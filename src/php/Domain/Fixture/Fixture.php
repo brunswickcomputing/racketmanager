@@ -10,9 +10,19 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\Fixture;
 
+use DateTimeImmutable;
+use DomainException;
+use InvalidArgumentException;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Hydration_DTO;
 use Racketmanager\Domain\Enums\Fixture_Status;
+use Racketmanager\Domain\Events\Domain_Event_Interface;
+use Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event;
+use Racketmanager\Domain\Fixture\Events\Fixture_Scheduled_Event;
 use Racketmanager\Domain\Result\Result;
+use Racketmanager\Domain\Value_Objects\Match_Day;
+use Racketmanager\Domain\Value_Objects\Season;
+use Racketmanager\Domain\Value_Objects\Team_Id;
+use stdClass;
 
 /**
  * Class Fixture
@@ -49,6 +59,13 @@ class Fixture {
      * @var int|null
      */
     public private(set) ?int $id = null;
+
+    /**
+     * Recorded domain events pending dispatch.
+     *
+     * @var array<int, Domain_Event_Interface>
+     */
+    private array $domain_events = array();
 
     /**
      * Group
@@ -433,9 +450,10 @@ class Fixture {
     }
 
     /**
-     * Create from a generic object.
+     * Creates an instance from the given data object.
      *
-     * @param object $data
+     * @param object $data Source data object.
+     *
      * @return self
      */
     public static function from_object( object $data ): self {
@@ -443,9 +461,10 @@ class Fixture {
     }
 
     /**
-     * Create from an associative array.
+     * Creates an instance from array data.
      *
-     * @param array $data
+     * @param array $data Source array data.
+     *
      * @return self
      */
     public static function from_array( array $data ): self {
@@ -453,6 +472,8 @@ class Fixture {
     }
 
     /**
+     * Gets the ID.
+     *
      * @return int|null
      */
     public function get_id(): ?int {
@@ -460,13 +481,19 @@ class Fixture {
     }
 
     /**
-     * @param int|null $id
+     * Sets the ID.
+     *
+     * @param int|null $id ID to set.
+     *
+     * @return void
      */
     public function set_id( ?int $id ): void {
         $this->id = $id;
     }
 
     /**
+     * Gets the group.
+     *
      * @return string|null
      */
     public function get_group(): ?string {
@@ -474,13 +501,19 @@ class Fixture {
     }
 
     /**
-     * @param string|null $group
+     * Sets the group.
+     *
+     * @param string|null $group Group to set.
+     *
+     * @return void
      */
     public function set_group( ?string $group ): void {
         $this->group = $group;
     }
 
     /**
+     * Gets the date.
+     *
      * @return string|null
      */
     public function get_date(): ?string {
@@ -488,7 +521,11 @@ class Fixture {
     }
 
     /**
-     * @param string|null $date
+     * Sets the date.
+     *
+     * @param string|null $date Date to set.
+     *
+     * @return void
      */
     public function set_date( ?string $date ): void {
         if ( null === $date || '' === trim( $date ) || str_starts_with( trim( $date ), '0000-00-00' ) ) {
@@ -524,6 +561,8 @@ class Fixture {
     }
 
     /**
+     * Gets the original date.
+     *
      * @return string|null
      */
     public function get_date_original(): ?string {
@@ -531,13 +570,19 @@ class Fixture {
     }
 
     /**
-     * @param string|null $date_original
+     * Sets the original date.
+     *
+     * @param string|null $date_original Date to set.
+     *
+     * @return void
      */
     public function set_date_original( ?string $date_original ): void {
         $this->date_original = $date_original;
     }
 
     /**
+     * Gets the home team.
+     *
      * @return string|null
      */
     public function get_home_team(): ?string {
@@ -545,13 +590,19 @@ class Fixture {
     }
 
     /**
+     * Sets the home team.
+     *
      * @param string|int|null $home_team Home team id.
+     *
+     * @return void
      */
     public function set_home_team( string|int|null $home_team ): void {
         $this->home_team = null !== $home_team ? (string) $home_team : null;
     }
 
     /**
+     * Gets the away team.
+     *
      * @return string|null
      */
     public function get_away_team(): ?string {
@@ -559,13 +610,19 @@ class Fixture {
     }
 
     /**
+     * Sets the away team.
+     *
      * @param string|int|null $away_team Away team id.
+     *
+     * @return void
      */
     public function set_away_team( string|int|null $away_team ): void {
         $this->away_team = null !== $away_team ? (string) $away_team : null;
     }
 
     /**
+     * Gets the match day.
+     *
      * @return int|null
      */
     public function get_match_day(): ?int {
@@ -573,13 +630,46 @@ class Fixture {
     }
 
     /**
-     * @param int|null $match_day
+     * Get home team ID value object.
+     *
+     * @return Team_Id|null
+     */
+    public function get_home_team_id(): ?Team_Id {
+        return Team_Id::try_from( $this->home_team );
+    }
+
+    /**
+     * Get away team ID value object.
+     *
+     * @return Team_Id|null
+     */
+    public function get_away_team_id(): ?Team_Id {
+        return Team_Id::try_from( $this->away_team );
+    }
+
+    /**
+     * Get match day value object.
+     *
+     * @return Match_Day|null
+     */
+    public function get_match_day_vo(): ?Match_Day {
+        return Match_Day::try_from( $this->match_day );
+    }
+
+    /**
+     * Sets the match day.
+     *
+     * @param int|null $match_day Match day to set.
+     *
+     * @return void
      */
     public function set_match_day( ?int $match_day ): void {
         $this->match_day = $match_day;
     }
 
     /**
+     * Gets the location.
+     *
      * @return string|null
      */
     public function get_location(): ?string {
@@ -587,13 +677,19 @@ class Fixture {
     }
 
     /**
-     * @param string|null $location
+     * Sets the location.
+     *
+     * @param string|null $location Location to set.
+     *
+     * @return void
      */
     public function set_location( ?string $location ): void {
         $this->location = $location;
     }
 
     /**
+     * Gets the host.
+     *
      * @return string|null
      */
     public function get_host(): ?string {
@@ -601,13 +697,19 @@ class Fixture {
     }
 
     /**
-     * @param string|null $host
+     * Sets the host.
+     *
+     * @param string|null $host Host to set.
+     *
+     * @return void
      */
     public function set_host( ?string $host ): void {
         $this->host = $host;
     }
 
     /**
+     * Gets the league id.
+     *
      * @return int|null
      */
     public function get_league_id(): ?int {
@@ -615,7 +717,11 @@ class Fixture {
     }
 
     /**
-     * @param int|null $league_id
+     * Sets the league id.
+     *
+     * @param int|null $league_id League id to set.
+     *
+     * @return void
      */
     public function set_league_id( ?int $league_id ): void {
         $this->league_id = $league_id;
@@ -633,7 +739,9 @@ class Fixture {
     /**
      * Attach the league read relation (loaded by Fixture_Relation_Loader).
      *
-     * @param object|null $league
+     * @param object|null $league League to set.
+     *
+     * @return void
      */
     public function set_league( ?object $league ): void {
         $this->league = $league;
@@ -643,6 +751,8 @@ class Fixture {
      * Attach home/away team read data (loaded by Fixture_Relation_Loader).
      *
      * @param array|null $teams Array keyed by 'home' and 'away'.
+     *
+     * @return void
      */
     public function set_teams( ?array $teams ): void {
         $this->teams = $teams;
@@ -658,9 +768,10 @@ class Fixture {
     }
 
     /**
-     * Get teams for this fixture.
+     * Gets the home and away teams for the match.
      *
-     * Translated labels may be supplied by callers in the presentation layer.
+     * @param string $bye_label Label to use when a team value represents a bye.
+     * @param string $unknown_label Label to use when a team value is unknown.
      *
      * @return array
      */
@@ -679,12 +790,12 @@ class Fixture {
             ? $bye_label
             : $unknown_label;
 
-        $home_team_obj                  = new \stdClass();
+        $home_team_obj                  = new stdClass();
         $home_team_obj->id              = $home_val;
         $home_team_obj->title           = $home_name;
         $home_team_obj->name            = $home_name;
         $home_team_obj->team_type       = is_numeric( $home_val ) ? 'T' : 'P';
-        $home_team_obj->club            = new \stdClass();
+        $home_team_obj->club            = new stdClass();
         $home_team_obj->club->id        = null;
         $home_team_obj->club->shortcode = '';
         $home_team_obj->players         = array();
@@ -696,12 +807,12 @@ class Fixture {
         $home_team_obj->match_time      = '';
         $home_team_obj->is_withdrawn    = false;
 
-        $away_team_obj                  = new \stdClass();
+        $away_team_obj                  = new stdClass();
         $away_team_obj->id              = $away_val;
         $away_team_obj->title           = $away_name;
         $away_team_obj->name            = $away_name;
         $away_team_obj->team_type       = is_numeric( $away_val ) ? 'T' : 'P';
-        $away_team_obj->club            = new \stdClass();
+        $away_team_obj->club            = new stdClass();
         $away_team_obj->club->id        = null;
         $away_team_obj->club->shortcode = '';
         $away_team_obj->players         = array();
@@ -727,13 +838,28 @@ class Fixture {
     }
 
     /**
-     * @param string|null $season
+     * Get season value object.
+     *
+     * @return Season|null
+     */
+    public function get_season_vo(): ?Season {
+        return Season::try_from( $this->season );
+    }
+
+    /**
+     * Sets the season.
+     *
+     * @param string|null $season Season to set.
+     *
+     * @return void
      */
     public function set_season( ?string $season ): void {
         $this->season = $season;
     }
 
     /**
+     * Gets the home points.
+     *
      * @return string|null
      */
     public function get_home_points(): ?string {
@@ -741,13 +867,19 @@ class Fixture {
     }
 
     /**
-     * @param string|null $home_points
+     * Sets the home points.
+     *
+     * @param string|null $home_points Home points to set.
+     *
+     * @return void
      */
     public function set_home_points( ?string $home_points ): void {
         $this->home_points = $home_points;
     }
 
     /**
+     * Gets the away points.
+     *
      * @return string|null
      */
     public function get_away_points(): ?string {
@@ -755,13 +887,19 @@ class Fixture {
     }
 
     /**
-     * @param string|null $away_points
+     * Sets the away points.
+     *
+     * @param string|null $away_points Away points to set.
+     *
+     * @return void
      */
     public function set_away_points( ?string $away_points ): void {
         $this->away_points = $away_points;
     }
 
     /**
+     * Gets the winner ID.
+     *
      * @return int|null
      */
     public function get_winner_id(): ?int {
@@ -769,13 +907,19 @@ class Fixture {
     }
 
     /**
-     * @param int|null $winner_id
+     * Sets the winner ID.
+     *
+     * @param int|null $winner_id Winner ID to set.
+     *
+     * @return void
      */
     public function set_winner_id( ?int $winner_id ): void {
         $this->winner_id = $winner_id;
     }
 
     /**
+     * Gets the loser ID.
+     *
      * @return int|null
      */
     public function get_loser_id(): ?int {
@@ -783,36 +927,60 @@ class Fixture {
     }
 
     /**
-     * @param int|null $loser_id
+     * Sets the loser ID.
+     *
+     * @param int|null $loser_id Loser ID to set.
+     *
+     * @return void
      */
     public function set_loser_id( ?int $loser_id ): void {
         $this->loser_id = $loser_id;
     }
 
     /**
+     * Gets the status.
+     *
      * @return int|null
      */
     public function get_status(): ?int {
         return $this->status;
     }
 
+    /**
+     * Get the fixture status enum.
+     *
+     * @return Fixture_Status|null
+     */
     public function get_status_enum(): ?Fixture_Status {
         return Fixture_Status::try_from_value( $this->status );
     }
 
     /**
-     * @param int|null $status
+     * Sets the status.
+     *
+     * @param int|null $status Status to set.
+     *
+     * @return void
      */
     public function set_status( ?int $status ): void {
         $this->status = $status;
         $this->set_status_flags();
     }
 
+    /**
+     * Set the fixture status from a status enum.
+     *
+     * @param Fixture_Status|null $status Status enum to set, or null to clear the status.
+     *
+     * @return void
+     */
     public function set_status_enum( ?Fixture_Status $status ): void {
         $this->set_status( $status?->value );
     }
 
     /**
+     * Gets the linked fixture ID.
+     *
      * @return int|null
      */
     public function get_linked_fixture(): ?int {
@@ -820,13 +988,19 @@ class Fixture {
     }
 
     /**
-     * @param int|null $linked_fixture
+     * Sets the linked fixture ID.
+     *
+     * @param int|null $linked_fixture Linked fixture ID to set.
+     *
+     * @return void
      */
     public function set_linked_fixture( ?int $linked_fixture ): void {
         $this->linked_fixture = $linked_fixture;
     }
 
     /**
+     * Gets the leg.
+     *
      * @return int|null
      */
     public function get_leg(): ?int {
@@ -834,13 +1008,19 @@ class Fixture {
     }
 
     /**
-     * @param int|null $leg
+     * Sets the leg.
+     *
+     * @param int|null $leg Leg to set.
+     *
+     * @return void
      */
     public function set_leg( ?int $leg ): void {
         $this->leg = $leg;
     }
 
     /**
+     * Gets the winner ID for a tie.
+     *
      * @return int|null
      */
     public function get_winner_id_tie(): ?int {
@@ -848,13 +1028,19 @@ class Fixture {
     }
 
     /**
-     * @param int|null $winner_id_tie
+     * Sets the winner ID for a tie.
+     *
+     * @param int|null $winner_id_tie Winner ID for a tie to set.
+     *
+     * @return void
      */
     public function set_winner_id_tie( ?int $winner_id_tie ): void {
         $this->winner_id_tie = $winner_id_tie;
     }
 
     /**
+     * Gets the loser ID for a tie.
+     *
      * @return int|null
      */
     public function get_loser_id_tie(): ?int {
@@ -862,13 +1048,19 @@ class Fixture {
     }
 
     /**
-     * @param int|null $loser_id_tie
+     * Sets the loser ID for a tie.
+     *
+     * @param int|null $loser_id_tie Loser ID for a tie to set.
+     *
+     * @return void
      */
     public function set_loser_id_tie( ?int $loser_id_tie ): void {
         $this->loser_id_tie = $loser_id_tie;
     }
 
     /**
+     * Gets the home points for a tie.
+     *
      * @return float|null
      */
     public function get_home_points_tie(): ?float {
@@ -876,13 +1068,19 @@ class Fixture {
     }
 
     /**
-     * @param float|null $home_points_tie
+     * Sets the home points for a tie.
+     *
+     * @param float|null $home_points_tie Home points for a tie to set.
+     *
+     * @return void
      */
     public function set_home_points_tie( ?float $home_points_tie ): void {
         $this->home_points_tie = $home_points_tie;
     }
 
     /**
+     * Gets the away points for a tie.
+     *
      * @return float|null
      */
     public function get_away_points_tie(): ?float {
@@ -890,13 +1088,19 @@ class Fixture {
     }
 
     /**
-     * @param float|null $away_points_tie
+     * Sets the away points for a tie.
+     *
+     * @param float|null $away_points_tie Away points for a tie to set.
+     *
+     * @return void
      */
     public function set_away_points_tie( ?float $away_points_tie ): void {
         $this->away_points_tie = $away_points_tie;
     }
 
     /**
+     * Gets the post ID.
+     *
      * @return int|null
      */
     public function get_post_id(): ?int {
@@ -904,13 +1108,19 @@ class Fixture {
     }
 
     /**
-     * @param int|null $post_id
+     * Sets the post ID.
+     *
+     * @param int|null $post_id Post ID to set.
+     *
+     * @return void
      */
     public function set_post_id( ?int $post_id ): void {
         $this->post_id = $post_id;
     }
 
     /**
+     * Gets the final round.
+     *
      * @return string|null
      */
     public function get_final(): ?string {
@@ -918,13 +1128,19 @@ class Fixture {
     }
 
     /**
-     * @param string|null $final
+     * Sets the final round.
+     *
+     * @param string|null $final_round Final round to set.
+     *
+     * @return void
      */
-    public function set_final( ?string $final ): void {
-        $this->final = $final;
+    public function set_final( ?string $final_round ): void {
+        $this->final = $final_round;
     }
 
     /**
+     * Gets the custom data.
+     *
      * @return array|null
      */
     public function get_custom(): ?array {
@@ -932,13 +1148,19 @@ class Fixture {
     }
 
     /**
-     * @param array|null $custom
+     * Sets the custom data.
+     *
+     * @param array|null $custom Custom data to set.
+     *
+     * @return void
      */
     public function set_custom( ?array $custom ): void {
         $this->custom = $custom;
     }
 
     /**
+     * Gets the user ID of the last update.
+     *
      * @return int|null
      */
     public function get_updated_user(): ?int {
@@ -946,13 +1168,19 @@ class Fixture {
     }
 
     /**
-     * @param int|null $updated_user
+     * Sets the user ID of the last update.
+     *
+     * @param int|null $updated_user User ID of the last update to set.
+     *
+     * @return void
      */
     public function set_updated_user( ?int $updated_user ): void {
         $this->updated_user = $updated_user;
     }
 
     /**
+     * Gets the date the result was entered.
+     *
      * @return string|null
      */
     public function get_updated(): ?string {
@@ -960,13 +1188,19 @@ class Fixture {
     }
 
     /**
-     * @param string|null $updated
+     * Sets the date the result was entered.
+     *
+     * @param string|null $updated Date the result was entered to set.
+     *
+     * @return void
      */
     public function set_updated( ?string $updated ): void {
         $this->updated = $updated;
     }
 
     /**
+     * Gets the date the result was entered.
+     *
      * @return string|null
      */
     public function get_date_result_entered(): ?string {
@@ -974,13 +1208,19 @@ class Fixture {
     }
 
     /**
-     * @param string|null $date_result_entered
+     * Sets the date the result was entered.
+     *
+     * @param string|null $date_result_entered Date the result was entered to set.
+     *
+     * @return void
      */
     public function set_date_result_entered( ?string $date_result_entered ): void {
         $this->date_result_entered = $date_result_entered;
     }
 
     /**
+     * Gets the date the result was confirmed.
+     *
      * @return string|null
      */
     public function get_date_result_confirmed(): ?string {
@@ -988,7 +1228,10 @@ class Fixture {
     }
 
     /**
+     * Sets the date the result was confirmed.
+     *
      * @param string|null $date_result_confirmed Confirmation timestamp (site-local YYYY-MM-DD HH:MM:SS) or null.
+     *
      * @return void
      */
     public function set_date_result_confirmed( ?string $date_result_confirmed ): void {
@@ -996,6 +1239,8 @@ class Fixture {
     }
 
     /**
+     * Gets the confirmation status of the result.
+     *
      * @return string|null
      */
     public function get_confirmed(): ?string {
@@ -1003,13 +1248,19 @@ class Fixture {
     }
 
     /**
-     * @param string|null $confirmed
+     * Sets the confirmation status of the result.
+     *
+     * @param string|null $confirmed Confirmation status to set.
+     *
+     * @return void
      */
     public function set_confirmed( ?string $confirmed ): void {
         $this->confirmed = $confirmed;
     }
 
     /**
+     * Gets the approver of the home team.
+     *
      * @return int|null
      */
     public function get_home_approver(): ?int {
@@ -1017,13 +1268,19 @@ class Fixture {
     }
 
     /**
-     * @param int|null $home_captain
+     * Sets the approver of the home team.
+     *
+     * @param int|null $home_captain Approver of the home team to set.
+     *
+     * @return void
      */
     public function set_home_approver( ?int $home_captain ): void {
         $this->home_captain = $home_captain;
     }
 
     /**
+     * Gets the captain of the home team.
+     *
      * @return int|null
      */
     public function get_home_captain(): ?int {
@@ -1031,13 +1288,19 @@ class Fixture {
     }
 
     /**
-     * @param int|null $home_captain
+     * Sets the captain of the home team.
+     *
+     * @param int|null $home_captain Captain of the home team to set.
+     *
+     * @return void
      */
     public function set_home_captain( ?int $home_captain ): void {
         $this->home_captain = $home_captain;
     }
 
     /**
+     * Gets the approver of the away team.
+     *
      * @return int|null
      */
     public function get_away_approver(): ?int {
@@ -1045,13 +1308,19 @@ class Fixture {
     }
 
     /**
-     * @param int|null $away_captain
+     * Sets the approver of the away team.
+     *
+     * @param int|null $away_captain Approver of the away team to set.
+     *
+     * @return void
      */
     public function set_away_approver( ?int $away_captain ): void {
         $this->away_captain = $away_captain;
     }
 
     /**
+     * Gets the captain of the away team.
+     *
      * @return int|null
      */
     public function get_away_captain(): ?int {
@@ -1059,13 +1328,19 @@ class Fixture {
     }
 
     /**
-     * @param int|null $away_captain
+     * Sets the captain of the away team.
+     *
+     * @param int|null $away_captain Captain of the away team to set.
+     *
+     * @return void
      */
     public function set_away_captain( ?int $away_captain ): void {
         $this->away_captain = $away_captain;
     }
 
     /**
+     * Gets the comments of the fixture.
+     *
      * @return array|null
      */
     public function get_comments(): ?array {
@@ -1073,13 +1348,19 @@ class Fixture {
     }
 
     /**
-     * @param array|null $comments
+     * Sets the comments of the fixture.
+     *
+     * @param array|null $comments Comments of the fixture to set.
+     *
+     * @return void
      */
     public function set_comments( ?array $comments ): void {
         $this->comments = $comments;
     }
 
     /**
+     * Gets the updated_by of the fixture.
+     *
      * @return string|null
      */
     public function get_updated_by(): ?string {
@@ -1087,26 +1368,35 @@ class Fixture {
     }
 
     /**
-     * @param string|null $updated_by
+     * Sets the updated_by of the fixture.
+     *
+     * @param string|null $updated_by Updated_by of the fixture to set.
+     *
+     * @return void
      */
     public function set_updated_by( ?string $updated_by ): void {
         $this->updated_by = $updated_by;
     }
 
     /**
+     * Gets the start_time of the fixture.
+     *
      * @return string|null
      */
     public function get_start_time(): ?string {
         try {
             return Fixture_Time_Parser::normalize_start_time( $this->start_time );
-        } catch ( \InvalidArgumentException ) {
+        } catch ( InvalidArgumentException ) {
             return null;
         }
     }
 
     /**
-     * @param string|null $start_time
-     * @throws \InvalidArgumentException If start_time is an invalid time format.
+     * Sets the start_time of the fixture.
+     *
+     * @param string|null $start_time Start_time of the fixture to set.
+     *
+     * @throws InvalidArgumentException If start_time is an invalid time format.
      */
     public function set_start_time( ?string $start_time ): void {
         $normalized       = Fixture_Time_Parser::normalize_start_time( $start_time );
@@ -1117,6 +1407,8 @@ class Fixture {
     }
 
     /**
+     * Is the fixture a walkover?
+     *
      * @return bool
      */
     public function is_walkover(): bool {
@@ -1124,6 +1416,8 @@ class Fixture {
     }
 
     /**
+     * Is the fixture retired?
+     *
      * @return bool
      */
     public function is_retired(): bool {
@@ -1131,6 +1425,8 @@ class Fixture {
     }
 
     /**
+     * Is the fixture shared?
+     *
      * @return bool
      */
     public function is_shared(): bool {
@@ -1138,6 +1434,8 @@ class Fixture {
     }
 
     /**
+     * Is the fixture withdrawn?
+     *
      * @return bool
      */
     public function is_withdrawn(): bool {
@@ -1145,6 +1443,8 @@ class Fixture {
     }
 
     /**
+     * Is the fixture abandoned?
+     *
      * @return bool
      */
     public function is_abandoned(): bool {
@@ -1152,6 +1452,8 @@ class Fixture {
     }
 
     /**
+     * Is the fixture cancelled?
+     *
      * @return bool
      */
     public function is_cancelled(): bool {
@@ -1159,6 +1461,8 @@ class Fixture {
     }
 
     /**
+     * Is the fixture pending?
+     *
      * @return bool
      */
     public function is_pending(): bool {
@@ -1166,6 +1470,8 @@ class Fixture {
     }
 
     /**
+     * Get walkover status.
+     *
      * @return string|null
      */
     public function get_walkover(): ?string {
@@ -1173,6 +1479,8 @@ class Fixture {
     }
 
     /**
+     * Get retired status.
+     *
      * @return string|null
      */
     public function get_retired(): ?string {
@@ -1180,6 +1488,8 @@ class Fixture {
     }
 
     /**
+     * Get shared status.
+     *
      * @return string|null
      */
     public function get_shared(): ?string {
@@ -1204,16 +1514,17 @@ class Fixture {
     }
 
     /**
-     * Reset finals data
+     * Resets final fixture data for the specified fixture date.
      *
-     * @param string $fixture_date
-     * @return bool
+     * @param string $fixture_date Fixture date to set.
+     *
+     * @return bool True if any data was updated, false otherwise.
      */
     public function reset_finals_data( string $fixture_date ): bool {
         $update = false;
         if ( $this->date !== $fixture_date ) {
             $this->set_date( $fixture_date );
-            $update     = true;
+            $update = true;
         }
         if ( ! is_null( $this->location ) ) {
             $this->location = null;
@@ -1223,17 +1534,18 @@ class Fixture {
     }
 
     /**
-     * Set finals data
+     * Sets the finals fixture date and location when they differ from the current values.
      *
-     * @param string $fixture_date
-     * @param string $location
-     * @return bool
+     * @param string $fixture_date Fixture date to set.
+     * @param string $location Fixture location to set.
+     *
+     * @return bool True if the date or location was updated, false otherwise.
      */
     public function set_finals_data( string $fixture_date, string $location ): bool {
         $update = false;
         if ( $this->date !== $fixture_date ) {
             $this->set_date( $fixture_date );
-            $update     = true;
+            $update = true;
         }
         if ( $this->location !== $location ) {
             $this->location = $location;
@@ -1245,12 +1557,21 @@ class Fixture {
     /**
      * Record fixture result from Result value object.
      *
-     * Synchronizes home/away points, winner, loser, status, custom sets, and status flags atomically.
+     * Synchronises home/away points, winner, loser, status, custom sets, and status flags atomically.
+     * When applied to a persisted fixture and a meaningful result transition occurs, records
+     * Fixture_Result_Recorded_Event.
      *
      * @param Result $result Result value object.
      * @return void
      */
     public function record_result( Result $result ): void {
+        $prev_home_points = $this->home_points;
+        $prev_away_points = $this->away_points;
+        $prev_winner_id   = $this->winner_id;
+        $prev_loser_id    = $this->loser_id;
+        $prev_status      = $this->status;
+        $prev_custom      = $this->custom;
+
         $this->home_points = (string) $result->get_home_points();
         $this->away_points = (string) $result->get_away_points();
         $this->winner_id   = $result->get_winner_id();
@@ -1263,6 +1584,83 @@ class Fixture {
         }
 
         $this->set_status_flags();
+
+        $has_transitioned = $this->has_result_transitioned(
+            $prev_home_points,
+            $prev_away_points,
+            $prev_winner_id,
+            $prev_loser_id,
+            $prev_status,
+            $prev_custom
+        );
+
+        if ( ! empty( $this->id ) && ! $result->is_reset() && $has_transitioned ) {
+            $event_sets = ! empty( $result->get_sets() )
+                ? $result->get_sets()
+                : ( $this->custom['sets'] ?? array() );
+
+            $this->record_event(
+                new Fixture_Result_Recorded_Event(
+                    fixture_id: (int) $this->id,
+                    league_id: $this->league_id ? (int) $this->league_id : null,
+                    season: $this->season,
+                    home_points: $result->get_home_points(),
+                    away_points: $result->get_away_points(),
+                    winner_id: $result->get_winner_id(),
+                    loser_id: $result->get_loser_id(),
+                    is_walkover: $result->is_walkover() || $this->is_walkover,
+                    sets: $event_sets,
+                    home_team_id: is_numeric( $this->home_team ) ? (int) $this->home_team : null,
+                    away_team_id: is_numeric( $this->away_team ) ? (int) $this->away_team : null,
+                )
+            );
+        }
+    }
+
+    /**
+     * Check whether newly recorded result values represent a meaningful transition.
+     *
+     * @param string|null $prev_home_points Previous home points.
+     * @param string|null $prev_away_points Previous away points.
+     * @param int|null    $prev_winner_id   Previous winner id.
+     * @param int|null    $prev_loser_id    Previous loser id.
+     * @param int|null    $prev_status      Previous status.
+     * @param array|null  $prev_custom      Previous custom array.
+     * @return bool
+     */
+    private function has_result_transitioned(
+        ?string $prev_home_points,
+        ?string $prev_away_points,
+        ?int $prev_winner_id,
+        ?int $prev_loser_id,
+        ?int $prev_status,
+        ?array $prev_custom
+    ): bool {
+        $points_changed = $this->have_points_changed( $prev_home_points, $this->home_points )
+            || $this->have_points_changed( $prev_away_points, $this->away_points );
+
+        return $points_changed
+            || ( (int) $prev_winner_id !== (int) $this->winner_id )
+            || ( (int) $prev_loser_id !== (int) $this->loser_id )
+            || ( (int) $prev_status !== (int) $this->status )
+            || ( $prev_custom !== $this->custom );
+    }
+
+    /**
+     * Compare previous and current point strings numerically.
+     *
+     * @param string|null $previous Previous points value.
+     * @param string|null $current Current points value.
+     * @return bool
+     */
+    private function have_points_changed( ?string $previous, ?string $current ): bool {
+        if ( $previous === $current ) {
+            return false;
+        }
+
+        $both_numeric = is_numeric( $previous ) && is_numeric( $current );
+
+        return ! $both_numeric || (float) $previous !== (float) $current;
     }
 
     /**
@@ -1315,6 +1713,233 @@ class Fixture {
     }
 
     /**
+     * Schedule fixture with match date, optional time, optional location, and optional match day.
+     *
+     * Validates that the fixture is persisted (has an ID).
+     * If the fixture is already scheduled with the exact same values, returns idempotently
+     * without recording duplicate domain events.
+     *
+     * @param DateTimeImmutable|string $match_date Match date or datetime.
+     * @param string|null              $match_time Optional match start time (HH:MM).
+     * @param string|null              $location   Optional venue or court location.
+     * @param int|null                 $match_day  Optional match day or round number.
+     * @return self
+     *
+     * @throws DomainException If unpersisted (fixture ID is empty).
+     * @throws InvalidArgumentException If match date, time, or match day is invalid.
+     */
+    public function schedule(
+        DateTimeImmutable|string $match_date,
+        ?string $match_time = null,
+        ?string $location = null,
+        ?int $match_day = null
+    ): self {
+        $this->validate_schedule_guards( $match_day );
+
+        list( $new_date_part, $new_start_time ) = $this->resolve_schedule_date_and_time( $match_date, $match_time );
+
+        $current_state    = $this->get_normalized_schedule_state();
+        $target_location  = $location ?? $this->location;
+        $target_match_day = $match_day ?? $this->match_day;
+
+        $has_transitioned = ( $current_state['date_part'] !== $new_date_part )
+            || ( $current_state['start_time'] !== $new_start_time )
+            || ( $current_state['location'] !== $target_location )
+            || ( $current_state['match_day'] !== $target_match_day );
+
+        if ( ! $has_transitioned ) {
+            return $this;
+        }
+
+        $this->reschedule( $new_date_part, $new_start_time, $target_location );
+        $this->set_match_day( $target_match_day );
+
+        $this->record_fixture_scheduled_event( $new_date_part );
+
+        return $this;
+    }
+
+    /**
+     * Validate prerequisites and boundaries for scheduling.
+     *
+     * @param int|null $match_day Match day / round index.
+     * @return void
+     * @throws DomainException If unpersisted (fixture ID is empty).
+     * @throws InvalidArgumentException If match day is out of tinyint range [0, 127].
+     */
+    private function validate_schedule_guards( ?int $match_day ): void {
+        if ( empty( $this->id ) ) {
+            throw new DomainException( 'Cannot schedule an unpersisted fixture without an ID.' );
+        }
+
+        if ( null !== $match_day && ( $match_day < 0 || $match_day > 127 ) ) {
+            // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            throw new InvalidArgumentException(
+                sprintf( 'Invalid match day %d. Match day must be a non-negative integer between 0 and 127.', $match_day )
+            );
+            // phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
+        }
+    }
+
+    /**
+     * Resolve date part and normalised start time from schedule arguments.
+     *
+     * @param DateTimeImmutable|string $match_date Match date or datetime.
+     * @param string|null              $match_time Optional start time.
+     * @return array{0: string, 1: string|null} Array of [date_part, normalized_time].
+     * @throws InvalidArgumentException If date or time is empty, sentinel, or invalid.
+     */
+    private function resolve_schedule_date_and_time(
+        DateTimeImmutable|string $match_date,
+        ?string $match_time
+    ): array {
+        if ( $match_date instanceof DateTimeImmutable ) {
+            return $this->resolve_datetime_immutable_schedule( $match_date, $match_time );
+        }
+
+        return $this->resolve_string_schedule( $match_date, $match_time );
+    }
+
+    /**
+     * Resolve date and time when input is a DateTimeImmutable instance.
+     *
+     * @param DateTimeImmutable $match_date DateTime instance.
+     * @param string|null       $match_time Optional start time override.
+     * @return array{0: string, 1: string|null}
+     */
+    private function resolve_datetime_immutable_schedule(
+        DateTimeImmutable $match_date,
+        ?string $match_time
+    ): array {
+        $date_part = $match_date->format( 'Y-m-d' );
+        if ( null !== $match_time ) {
+            $normalized_time = Fixture_Time_Parser::normalize_start_time( $match_time );
+        } else {
+            $time_candidate  = $match_date->format( 'H:i' );
+            $normalized_time = '00:00' !== $time_candidate ? $time_candidate : null;
+        }
+
+        return array( $date_part, $normalized_time );
+    }
+
+    /**
+     * Resolve date and time when input is a string.
+     *
+     * @param string      $match_date Date or datetime string.
+     * @param string|null $match_time Optional start time override.
+     * @return array{0: string, 1: string|null}
+     * @throws InvalidArgumentException If match date or time is invalid.
+     */
+    private function resolve_string_schedule( string $match_date, ?string $match_time ): array {
+        $trimmed_date = trim( $match_date );
+        if ( '' === $trimmed_date ) {
+            throw new InvalidArgumentException( 'Match date cannot be empty.' );
+        }
+
+        if ( str_starts_with( $trimmed_date, '0000-00-00' ) ) {
+            throw new InvalidArgumentException( 'Match date cannot be a zero date.' );
+        }
+
+        if ( preg_match( '/(?:[Zz]|[+-]\d{2}:?\d{2})$/', $trimmed_date ) ) {
+            // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            throw new InvalidArgumentException(
+                sprintf( 'Timezone offsets are not supported for fixture scheduling: "%s". Please provide a site-local date.', $match_date )
+            );
+            // phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
+        }
+
+        if ( ! Fixture_Time_Parser::is_valid_datetime( $trimmed_date ) ) {
+            // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            throw new InvalidArgumentException(
+                sprintf( 'Invalid match date: "%s".', $match_date )
+            );
+            // phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
+        }
+
+        if ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})/', $trimmed_date, $matches ) ) {
+            // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            throw new InvalidArgumentException(
+                sprintf( 'Invalid match date format: "%s".', $match_date )
+            );
+            // phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
+        }
+
+        $date_part = $matches[0];
+        if ( ! checkdate( (int) $matches[2], (int) $matches[3], (int) $matches[1] ) ) {
+            // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            throw new InvalidArgumentException(
+                sprintf( 'Invalid match date: "%s". Date is not a valid calendar date.', $match_date )
+            );
+            // phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
+        }
+
+        if ( null !== $match_time ) {
+            $normalized_time = Fixture_Time_Parser::normalize_start_time( $match_time );
+        } else {
+            $normalized_time = Fixture_Time_Parser::extract_time_from_datetime( $trimmed_date );
+        }
+
+        return array( $date_part, $normalized_time );
+    }
+
+    /**
+     * Extract normalised current schedule values for idempotent comparison.
+     *
+     * @return array{date_part: string|null, start_time: string|null, location: string|null, match_day: int|null}
+     */
+    private function get_normalized_schedule_state(): array {
+        $date_part = null;
+        if ( null !== $this->date ) {
+            $trimmed = trim( $this->date );
+            if ( preg_match( '/^(\d{4}-\d{2}-\d{2})/', $trimmed, $matches ) ) {
+                $date_part = $matches[1];
+            }
+        }
+
+        $start_time = $this->start_time;
+        if ( null === $start_time && null !== $this->date ) {
+            $start_time = Fixture_Time_Parser::extract_time_from_datetime( $this->date );
+        }
+
+        try {
+            $start_time = Fixture_Time_Parser::normalize_start_time( $start_time );
+        } catch ( InvalidArgumentException ) {
+            $start_time = null;
+        }
+
+        return array(
+            'date_part'  => $date_part,
+            'start_time' => $start_time,
+            'location'   => $this->location,
+            'match_day'  => $this->match_day,
+        );
+    }
+
+    /**
+     * Record a Fixture_Scheduled_Event using current aggregate state.
+     *
+     * @param string $match_date Normalized Y-m-d date.
+     * @return void
+     */
+    private function record_fixture_scheduled_event( string $match_date ): void {
+        $home_team_id = is_numeric( $this->home_team ) ? (int) $this->home_team : null;
+        $away_team_id = is_numeric( $this->away_team ) ? (int) $this->away_team : null;
+
+        $this->record_event(
+            new Fixture_Scheduled_Event(
+                fixture_id: (int) $this->id,
+                league_id: $this->league_id ? (int) $this->league_id : null,
+                home_team_id: $home_team_id,
+                away_team_id: $away_team_id,
+                match_date: $match_date,
+                match_time: $this->get_start_time(),
+                location: $this->location,
+                match_day: $this->match_day,
+            )
+        );
+    }
+
+    /**
      * Assign home and away teams to this fixture.
      *
      * @param string|int|null $home_team Home team id.
@@ -1352,6 +1977,40 @@ class Fixture {
 
         $this->set_status_flags();
     }
+
+    /**
+     * Record a domain event.
+     *
+     * @param Domain_Event_Interface $event Event to record.
+     * @return void
+     */
+    public function record_event( Domain_Event_Interface $event ): void {
+        $this->domain_events[] = $event;
+    }
+
+    /**
+     * Pull all recorded domain events and clear the internal buffer.
+     *
+     * @return array<int, Domain_Event_Interface>
+     */
+    public function pull_domain_events(): array {
+        $events              = $this->domain_events;
+        $this->domain_events = array();
+        return $events;
+    }
+
+    /**
+     * Check whether there are any recorded domain events.
+     *
+     * @return bool
+     */
+    public function has_domain_events(): bool {
+        return ! empty( $this->domain_events );
+    }
+
+    /**
+     * @return string|null
+     */
     public function get_link(): ?string {
         return $this->link;
     }
@@ -1367,9 +2026,10 @@ class Fixture {
     }
 
     /**
-     * Get match title.
+     * Gets the fixture title, or generates one from the home and away team names.
      *
-     * Translated labels may be supplied by callers in the presentation layer.
+     * @param string $bye_label Label to use for a bye team.
+     * @param string $unknown_label Label to use when a team name is unavailable.
      *
      * @return string
      */

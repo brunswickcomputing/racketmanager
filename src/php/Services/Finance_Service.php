@@ -14,6 +14,9 @@ use DateInterval;
 use DateMalformedIntervalStringException;
 use DateMalformedStringException;
 use DateTime;
+use DateTimeImmutable;
+use DomainException;
+use Exception;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
@@ -23,6 +26,7 @@ use Racketmanager\Domain\DTO\Finance\Invoice_Full_Details_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Invoice_Details_DTO;
 use Racketmanager\Domain\Enums\Charge_Status;
 use Racketmanager\Domain\Enums\Invoice_Status;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Domain\Finance\Charge_Factory;
 use Racketmanager\Domain\Finance\Invoice;
@@ -67,20 +71,22 @@ class Finance_Service implements Finance_Service_Interface {
     private Payment_Gateway_Interface $payment_gateway;
     private Mailer_Interface $mailer;
     private Option_Service $option_service;
+    private ?Domain_Event_Dispatcher_Interface $event_dispatcher;
 
     /**
      * Constructor.
      *
-     * @param RacketManager                   $plugin_instance       Plugin instance.
-     * @param Charge_Repository_Interface     $charge_repository     Charge repository.
-     * @param Invoice_Repository_Interface    $invoice_repository    Invoice repository.
-     * @param Club_Repository_Interface       $club_repository       Club repository.
-     * @param Tournament_Repository_Interface $tournament_repository Tournament repository.
-     * @param Competition_Service             $competition_service   Competition service.
-     * @param Player_Service                  $player_service        Player service.
-     * @param Payment_Gateway_Interface       $payment_gateway       Payment gateway.
-     * @param Mailer_Interface                $mailer                Mailer instance.
-     * @param Option_Service                  $option_service        Option service.
+     * @param RacketManager                          $plugin_instance       Plugin instance.
+     * @param Charge_Repository_Interface            $charge_repository     Charge repository.
+     * @param Invoice_Repository_Interface           $invoice_repository    Invoice repository.
+     * @param Club_Repository_Interface              $club_repository       Club repository.
+     * @param Tournament_Repository_Interface        $tournament_repository Tournament repository.
+     * @param Competition_Service                    $competition_service   Competition service.
+     * @param Player_Service                         $player_service        Player service.
+     * @param Payment_Gateway_Interface              $payment_gateway       Payment gateway.
+     * @param Mailer_Interface                       $mailer                Mailer instance.
+     * @param Option_Service                         $option_service        Option service.
+     * @param Domain_Event_Dispatcher_Interface|null $event_dispatcher      Domain event dispatcher.
      */
     public function __construct(
         RacketManager $plugin_instance,
@@ -92,7 +98,8 @@ class Finance_Service implements Finance_Service_Interface {
         Player_Service $player_service,
         Payment_Gateway_Interface $payment_gateway,
         Mailer_Interface $mailer,
-        Option_Service $option_service
+        Option_Service $option_service,
+        ?Domain_Event_Dispatcher_Interface $event_dispatcher = null
     ) {
         $this->racketmanager         = $plugin_instance;
         $this->charge_repository     = $charge_repository;
@@ -104,6 +111,7 @@ class Finance_Service implements Finance_Service_Interface {
         $this->payment_gateway       = $payment_gateway;
         $this->mailer                = $mailer;
         $this->option_service        = $option_service;
+        $this->event_dispatcher      = $event_dispatcher;
     }
 
     /**
@@ -297,7 +305,7 @@ class Finance_Service implements Finance_Service_Interface {
                 continue;
             }
             if ( $sent ) {
-                $invoice->set_status_enum( Invoice_Status::SENT );
+                $this->mark_invoice_sent( $invoice );
             }
         }
 
@@ -603,6 +611,67 @@ class Finance_Service implements Finance_Service_Interface {
         }
 
         return $invoice;
+    }
+
+    /**
+     * Mark an invoice as sent after its email has been delivered.
+     *
+     * Draft and new invoices are issued through the aggregate so that an Invoice_Issued_Event is recorded;
+     * the persisted status remains the legacy SENT status. Events are only dispatched once the invoice is saved.
+     *
+     * @param Invoice $invoice Invoice entity.
+     * @return void
+     */
+    private function mark_invoice_sent( Invoice $invoice ): void {
+        $status = $invoice->get_status_enum();
+        if ( null !== $status && ( $status->is_draft() || $status->is_new() ) ) {
+            try {
+                $invoice->issue( $this->get_invoice_issue_date( $invoice ) );
+            } catch ( DomainException $e ) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log( sprintf( 'Failed to issue invoice %s: %s', (string) $invoice->get_id(), $e->getMessage() ) );
+            }
+        }
+        $invoice->set_status_enum( Invoice_Status::SENT );
+
+        $saved = $this->invoice_repository->save( $invoice );
+        if ( false !== $saved ) {
+            $this->dispatch_events_for_invoice( $invoice );
+        }
+    }
+
+    /**
+     * Resolve the issue date for an invoice, preserving its own invoice date where available.
+     *
+     * @param Invoice $invoice Invoice entity.
+     * @return DateTimeImmutable|null
+     */
+    private function get_invoice_issue_date( Invoice $invoice ): ?DateTimeImmutable {
+        $date = $invoice->get_date();
+        if ( empty( $date ) ) {
+            return null;
+        }
+        try {
+            return new DateTimeImmutable( $date );
+        } catch ( Exception ) {
+            return null;
+        }
+    }
+
+    /**
+     * Dispatch buffered domain events for an invoice.
+     *
+     * @param Invoice $invoice Invoice aggregate.
+     * @return void
+     */
+    private function dispatch_events_for_invoice( Invoice $invoice ): void {
+        if ( null === $this->event_dispatcher || ! $invoice->has_domain_events() ) {
+            return;
+        }
+
+        foreach ( $invoice->pull_domain_events() as $event ) {
+            $this->event_dispatcher->dispatch( $event );
+        }
     }
 
     /**

@@ -6,12 +6,16 @@ namespace Racketmanager\Services\Container\Providers;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
+use Racketmanager\Application\Fixture\Listeners\Fixture_Result_Recorded_Listener;
+use Racketmanager\Application\Fixture\Listeners\Fixture_Scheduled_Listener;
 use Racketmanager\Application\Fixture\Listeners\Schedule_Fixture_Report_Listener;
+use Racketmanager\Application\Fixture\Listeners\Update_League_Standings_Listener;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Result_Notifier_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Result_Reporting_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Results_Checker_Manager_Interface;
@@ -32,6 +36,9 @@ use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Fixture\Events\Fixture_Result_Finalized_Event;
+use Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event;
+use Racketmanager\Domain\Fixture\Events\Fixture_Scheduled_Event;
+use Racketmanager\Domain\Fixture\Fixture_Team_Resolver_Interface;
 use Racketmanager\Infrastructure\Persistence\Legacy_Fixture_Listing_Finder;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Controller;
@@ -102,13 +109,24 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
      * @return void
      */
     public function register( Simple_Container $container ): void {
-        $app = $this->app;
-
-        // Repositories.
+        $this->register_repositories( $container );
+        $this->register_services( $container );
+        $this->register_result_services( $container );
+        $this->register_event_listeners( $container );
+        $this->register_query_handlers( $container );
+        $this->register_controllers_and_adaptors( $container );
+    }
+    /**
+     * Registers fixture repositories and related loaders.
+     *
+     * @param Simple_Container $container The service container.
+     * @return void
+     */
+    private function register_repositories( Simple_Container $container ): void {
         $container->set(
             Lazy_Fixture_Team_Resolver::class,
             fn( Simple_Container $c ): Lazy_Fixture_Team_Resolver => new Lazy_Fixture_Team_Resolver(
-                fn(): \Racketmanager\Domain\Fixture\Fixture_Team_Resolver_Interface => $c->get( Team_Service_Interface::class )
+                fn(): Fixture_Team_Resolver_Interface => $c->get( Team_Service_Interface::class )
             )
         );
         $container->alias( 'fixture_team_resolver', Lazy_Fixture_Team_Resolver::class );
@@ -159,8 +177,18 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         );
         $container->alias( Result_Repository::class, Result_Repository_Interface::class );
         $container->alias( 'result_repository', Result_Repository_Interface::class );
+    }
 
-        // Services.
+    /**
+     * Registers fixture service definitions and aliases in the container.
+     *
+     * @param Simple_Container $container Container used to register fixture services, factories, dependencies, and backward-compatible aliases.
+     *
+     * @return void
+     */
+    private function register_services( Simple_Container $container ): void {
+        $app = $this->app;
+
         $container->set( Fixture_Link_Service_Interface::class, fn(): Fixture_Link_Service_Interface => new Fixture_Link_Service() );
         $container->alias( Fixture_Link_Service::class, Fixture_Link_Service_Interface::class );
         $container->alias( 'fixture_link_service', Fixture_Link_Service_Interface::class );
@@ -188,59 +216,6 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         );
         $container->alias( Fixture_Detail_Service::class, Fixture_Detail_Service_Interface::class );
         $container->alias( 'fixture_detail_service', Fixture_Detail_Service_Interface::class );
-
-        $container->set(
-            Result_Reporting_Service_Interface::class,
-            fn( Simple_Container $c ): Result_Reporting_Service_Interface => new Result_Reporting_Service(
-                $c->get( Repository_Provider::class ),
-                $c->get( Option_Gateway_Interface::class )
-            )
-        );
-        $container->alias( Result_Reporting_Service::class, Result_Reporting_Service_Interface::class );
-        $container->alias( 'result_reporting_service', Result_Reporting_Service_Interface::class );
-
-        $container->set(
-            Schedule_Fixture_Report_Listener::class,
-            fn( Simple_Container $c ): Schedule_Fixture_Report_Listener => new Schedule_Fixture_Report_Listener(
-                $c->get( Result_Reporting_Service_Interface::class )
-            )
-        );
-        $container->alias( 'schedule_fixture_report_listener', Schedule_Fixture_Report_Listener::class );
-
-        if ( $container->has( Domain_Event_Dispatcher_Interface::class ) ) {
-            /** @var Domain_Event_Dispatcher_Interface $dispatcher */
-            $dispatcher = $container->get( Domain_Event_Dispatcher_Interface::class );
-            $dispatcher->subscribe(
-                Fixture_Result_Finalized_Event::class,
-                function ( Fixture_Result_Finalized_Event $event ) use ( $container ): void {
-                    /** @var Schedule_Fixture_Report_Listener $listener */
-                    $listener = $container->get( Schedule_Fixture_Report_Listener::class );
-                    $listener( $event );
-                }
-            );
-        }
-
-        $container->set(
-            Fixture_Finalization_Service::class,
-            fn( Simple_Container $c ): Fixture_Finalization_Service => new Fixture_Finalization_Service(
-                $c->get( Standings_Service_Interface::class ),
-                $c->get( Knockout_Progression_Service::class ),
-                $c->get( Result_Reporting_Service_Interface::class ),
-                $c->get( Domain_Event_Dispatcher_Interface::class )
-            )
-        );
-        $container->alias( 'fixture_finalization_service', Fixture_Finalization_Service::class );
-
-        $container->set(
-            Rubber_Result_Manager::class,
-            fn( Simple_Container $c ): Rubber_Result_Manager => new Rubber_Result_Manager(
-                $c->get( Score_Validation_Service::class ),
-                $c->get( League_Service_Interface::class ),
-                $c->get( Rubber_Repository_Interface::class ),
-                $c->get( Player_Validation_Service::class )
-            )
-        );
-        $container->alias( 'rubber_result_manager', Rubber_Result_Manager::class );
 
         $container->set(
             Internal_Fixture_Service_Provider::class,
@@ -281,22 +256,6 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         $container->alias( 'fixture_service', Fixture_Service_Interface::class );
 
         $container->set(
-            Fixture_Result_Manager_Interface::class,
-            function ( Simple_Container $c ): Fixture_Result_Manager_Interface {
-                $service_provider = $c->get( Internal_Fixture_Service_Provider::class );
-
-                $result_manager      = new Fixture_Result_Manager( $service_provider, $c->get( Repository_Provider::class ), $c->get( Standings_Service_Interface::class ) );
-                $maintenance_service = new Fixture_Maintenance_Service( $service_provider, $c->get( Repository_Provider::class ), $result_manager );
-                $result_manager->set_fixture_maintenance_service( $maintenance_service );
-                $service_provider->set_fixture_maintenance_service( $maintenance_service );
-
-                return $result_manager;
-            }
-        );
-        $container->alias( Fixture_Result_Manager::class, Fixture_Result_Manager_Interface::class );
-        $container->alias( 'fixture_result_manager', Fixture_Result_Manager_Interface::class );
-
-        $container->set(
             Fixture_Maintenance_Service_Interface::class,
             function ( Simple_Container $c ): Fixture_Maintenance_Service_Interface {
                 /** @var Fixture_Result_Manager $result_manager */
@@ -319,17 +278,6 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         $container->alias( 'fixture_lifecycle_service', Fixture_Lifecycle_Service::class );
 
         $container->set(
-            Pending_Result_Orchestrator_Interface::class,
-            fn( Simple_Container $c ): Pending_Result_Orchestrator_Interface => new Pending_Result_Orchestration_Service(
-                $c->get( Option_Service::class ),
-                $c->get( Fixture_Repository_Interface::class ),
-                $c->get( Fixture_Maintenance_Service_Interface::class )
-            )
-        );
-        $container->alias( Pending_Result_Orchestration_Service::class, Pending_Result_Orchestrator_Interface::class );
-        $container->alias( 'pending_result_orchestration_service', Pending_Result_Orchestrator_Interface::class );
-
-        $container->set(
             Fixture_Details_Assembler::class,
             fn( Simple_Container $c ): Fixture_Details_Assembler => new Fixture_Details_Assembler(
                 $c->get( League_Repository_Interface::class ),
@@ -349,6 +297,79 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         // Deprecated 10.1.0: former keys kept for backward compatibility; removed in v11.0.
         $container->alias( 'application_fixture_detail_service', Fixture_Details_Assembler::class );
         $container->alias( 'domain_fixture_detail_service', Fixture_Details_Assembler::class );
+    }
+
+    /**
+     * Registers result-related services, managers, validators, orchestrators, and notifier aliases in the container.
+     *
+     * @param Simple_Container $container Container used to define result service factories, dependencies, and aliases.
+     *
+     * @return void
+     */
+    private function register_result_services( Simple_Container $container ): void {
+        $container->set(
+            Result_Reporting_Service_Interface::class,
+            fn( Simple_Container $c ): Result_Reporting_Service_Interface => new Result_Reporting_Service(
+                $c->get( Repository_Provider::class ),
+                $c->get( Option_Gateway_Interface::class )
+            )
+        );
+        $container->alias( Result_Reporting_Service::class, Result_Reporting_Service_Interface::class );
+        $container->alias( 'result_reporting_service', Result_Reporting_Service_Interface::class );
+
+        $container->set(
+            Fixture_Finalization_Service::class,
+            fn( Simple_Container $c ): Fixture_Finalization_Service => new Fixture_Finalization_Service(
+                $c->get( Standings_Service_Interface::class ),
+                $c->get( Knockout_Progression_Service::class ),
+                $c->get( Result_Reporting_Service_Interface::class ),
+                $c->get( Domain_Event_Dispatcher_Interface::class )
+            )
+        );
+        $container->alias( 'fixture_finalization_service', Fixture_Finalization_Service::class );
+
+        $container->set(
+            Rubber_Result_Manager::class,
+            fn( Simple_Container $c ): Rubber_Result_Manager => new Rubber_Result_Manager(
+                $c->get( Score_Validation_Service::class ),
+                $c->get( League_Service_Interface::class ),
+                $c->get( Rubber_Repository_Interface::class ),
+                $c->get( Player_Validation_Service::class )
+            )
+        );
+        $container->alias( 'rubber_result_manager', Rubber_Result_Manager::class );
+
+        $container->set(
+            Fixture_Result_Manager_Interface::class,
+            function ( Simple_Container $c ): Fixture_Result_Manager_Interface {
+                $service_provider = $c->get( Internal_Fixture_Service_Provider::class );
+
+                $result_manager      = new Fixture_Result_Manager( $service_provider, $c->get( Repository_Provider::class ), $c->get( Standings_Service_Interface::class ) );
+                $maintenance_service = new Fixture_Maintenance_Service(
+                    $service_provider,
+                    $c->get( Repository_Provider::class ),
+                    $result_manager,
+                    $c->has( Domain_Event_Dispatcher_Interface::class ) ? $c->get( Domain_Event_Dispatcher_Interface::class ) : null
+                );
+                $result_manager->set_fixture_maintenance_service( $maintenance_service );
+                $service_provider->set_fixture_maintenance_service( $maintenance_service );
+
+                return $result_manager;
+            }
+        );
+        $container->alias( Fixture_Result_Manager::class, Fixture_Result_Manager_Interface::class );
+        $container->alias( 'fixture_result_manager', Fixture_Result_Manager_Interface::class );
+
+        $container->set(
+            Pending_Result_Orchestrator_Interface::class,
+            fn( Simple_Container $c ): Pending_Result_Orchestrator_Interface => new Pending_Result_Orchestration_Service(
+                $c->get( Option_Service::class ),
+                $c->get( Fixture_Repository_Interface::class ),
+                $c->get( Fixture_Maintenance_Service_Interface::class )
+            )
+        );
+        $container->alias( Pending_Result_Orchestration_Service::class, Pending_Result_Orchestrator_Interface::class );
+        $container->alias( 'pending_result_orchestration_service', Pending_Result_Orchestrator_Interface::class );
 
         $container->set(
             Result_Service::class,
@@ -358,9 +379,11 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
                 $c->get( Option_Service::class ),
                 $c->get( Template_Renderer_Interface::class ),
                 $c->get( Mailer_Interface::class ),
-                $c->get( League_Repository_Interface::class )
+                $c->get( League_Repository_Interface::class ),
+                $c->has( Domain_Event_Dispatcher_Interface::class ) ? $c->get( Domain_Event_Dispatcher_Interface::class ) : null
             )
         );
+        $container->alias( Fixture_Result_Notifier_Interface::class, Result_Service::class );
         $container->alias( 'result_service', Result_Service::class );
 
         $container->set( Score_Validation_Service::class, fn(): Score_Validation_Service => new Score_Validation_Service() );
@@ -382,8 +405,120 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         );
         $container->alias( Results_Checker_Manager::class, Results_Checker_Manager_Interface::class );
         $container->alias( 'results_checker_manager', Results_Checker_Manager_Interface::class );
+    }
 
-        // Finder.
+    /**
+     * Registers fixture-related event listener services in the container and subscribes them to supported domain events when a domain event dispatcher is available.
+     *
+     * @param Simple_Container $container Container used to define listener services, aliases, and resolve dependencies for event subscriptions.
+     *
+     * @return void
+     */
+    private function register_event_listeners( Simple_Container $container ): void {
+        $container->set(
+            Schedule_Fixture_Report_Listener::class,
+            fn( Simple_Container $c ): Schedule_Fixture_Report_Listener => new Schedule_Fixture_Report_Listener(
+                $c->get( Result_Reporting_Service_Interface::class )
+            )
+        );
+        $container->alias( 'schedule_fixture_report_listener', Schedule_Fixture_Report_Listener::class );
+
+        $container->set(
+            Fixture_Scheduled_Listener::class,
+            fn(): Fixture_Scheduled_Listener => new Fixture_Scheduled_Listener()
+        );
+
+        $container->set(
+            Fixture_Result_Recorded_Listener::class,
+            fn( Simple_Container $c ): Fixture_Result_Recorded_Listener => new Fixture_Result_Recorded_Listener(
+                $c->get( Fixture_Result_Notifier_Interface::class ),
+                $c->get( Fixture_Repository_Interface::class )
+            )
+        );
+
+        $container->set(
+            Update_League_Standings_Listener::class,
+            fn( Simple_Container $c ): Update_League_Standings_Listener => new Update_League_Standings_Listener(
+                $c->get( Standings_Service_Interface::class ),
+                $c->get( League_Repository_Interface::class )
+            )
+        );
+
+        if ( $container->has( Domain_Event_Dispatcher_Interface::class ) ) {
+            /** @var Domain_Event_Dispatcher_Interface $dispatcher */
+            $dispatcher = $container->get( Domain_Event_Dispatcher_Interface::class );
+            $dispatcher->subscribe(
+                Fixture_Result_Finalized_Event::class,
+                function ( Fixture_Result_Finalized_Event $event ) use ( $container ): void {
+                    /** @var Update_League_Standings_Listener $listener */
+                    $listener = $container->get( Update_League_Standings_Listener::class );
+                    $listener( $event );
+                }
+            );
+            $dispatcher->subscribe(
+                Fixture_Result_Finalized_Event::class,
+                function ( Fixture_Result_Finalized_Event $event ) use ( $container ): void {
+                    /** @var Schedule_Fixture_Report_Listener $listener */
+                    $listener = $container->get( Schedule_Fixture_Report_Listener::class );
+                    $listener( $event );
+                }
+            );
+            $dispatcher->subscribe(
+                Fixture_Scheduled_Event::class,
+                function ( Fixture_Scheduled_Event $event ) use ( $container ): void {
+                    /** @var Fixture_Scheduled_Listener $listener */
+                    $listener = $container->get( Fixture_Scheduled_Listener::class );
+                    $listener( $event );
+                }
+            );
+            $dispatcher->subscribe(
+                Fixture_Result_Recorded_Event::class,
+                function ( Fixture_Result_Recorded_Event $event ) use ( $container ): void {
+                    /** @var Fixture_Result_Recorded_Listener $listener */
+                    $listener = $container->get( Fixture_Result_Recorded_Listener::class );
+                    $listener( $event );
+                }
+            );
+        }
+    }
+
+    /**
+     * Registers fixture-related shortcode and AJAX controllers and adapters in the container.
+     *
+     * @param Simple_Container $container Container used to define controller services and aliases for shortcode and AJAX integrations.
+     *
+     * @return void
+     */
+    private function register_controllers_and_adaptors( Simple_Container $container ): void {
+        $app = $this->app;
+
+        $container->set( Fixture_Shortcode_Controller::class, fn(): Fixture_Shortcode_Controller => new Fixture_Shortcode_Controller( $app ) );
+        $container->alias( 'fixture_shortcode_controller', Fixture_Shortcode_Controller::class );
+
+        $container->alias( 'fixture_shortcode_adapter', Fixture_Shortcode_Adapter::class );
+        $container->alias( 'matches_shortcode_adapter', Matches_Shortcode_Adapter::class );
+
+        // AJAX Adapter & Controller.
+        $container->alias( 'fixture_ajax_adapter', Fixture_Ajax_Adapter::class );
+
+        $container->set(
+            Fixture_Ajax_Controller::class,
+            fn( Simple_Container $c ): Fixture_Ajax_Controller => new Fixture_Ajax_Controller(
+                $app,
+                $c->get( Fixture_Ajax_Adapter::class )
+            )
+        );
+        $container->alias( 'fixture_ajax_controller', Fixture_Ajax_Controller::class );
+    }
+
+    /**
+     * Registers fixture query finder and query handler services in the container, including aliases for resolving fixture listings, fixture details, daily matches, latest results, match scores, match headers, and match details.
+     *
+     * @param Simple_Container $container Container used to define query-related services, aliases, and dependencies.
+     *
+     * @return void
+     */
+    private function register_query_handlers( Simple_Container $container ): void {
         $container->set(
             Fixture_Listing_Finder_Interface::class,
             fn( Simple_Container $c ): Fixture_Listing_Finder_Interface => new Legacy_Fixture_Listing_Finder(
@@ -445,24 +580,5 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
             )
         );
         $container->alias( 'get_match_detail_handler', Get_Match_Detail_Handler::class );
-
-        // Shortcode Adapters & Controllers.
-        $container->set( Fixture_Shortcode_Controller::class, fn(): Fixture_Shortcode_Controller => new Fixture_Shortcode_Controller( $app ) );
-        $container->alias( 'fixture_shortcode_controller', Fixture_Shortcode_Controller::class );
-
-        $container->alias( 'fixture_shortcode_adapter', Fixture_Shortcode_Adapter::class );
-        $container->alias( 'matches_shortcode_adapter', Matches_Shortcode_Adapter::class );
-
-        // AJAX Adapter & Controller.
-        $container->alias( 'fixture_ajax_adapter', Fixture_Ajax_Adapter::class );
-
-        $container->set(
-            Fixture_Ajax_Controller::class,
-            fn( Simple_Container $c ): Fixture_Ajax_Controller => new Fixture_Ajax_Controller(
-                $app,
-                $c->get( Fixture_Ajax_Adapter::class )
-            )
-        );
-        $container->alias( 'fixture_ajax_controller', Fixture_Ajax_Controller::class );
     }
 }

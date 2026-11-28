@@ -254,6 +254,348 @@ final class Result_Calculator_Test extends TestCase {
         $this->assertEquals( 2.0, $points['away_points'] );
     }
 
+    public function test_calculate_points_from_stats_rubber_count_walkover(): void {
+        // Walkover fixture where home won 3 rubbers and away conceded 3 walkovers.
+        // Positive draw count and rubber_draw rule verify that draw bonus is excluded in walkover mode.
+        $stats_result = [
+            'home_win'      => 3,
+            'away_win'      => 0,
+            'draw'          => 1,
+            'home_walkover' => 0,
+            'away_walkover' => 3,
+            'home_points'   => 0.0,
+            'away_points'   => 0.0,
+        ];
+        $point_rule   = [
+            'match_result'       => 'rubber_count',
+            'rubber_win'         => 2.0,
+            'rubber_draw'        => 1.5,
+            'forwalkover_rubber' => 1.0,
+            'forwalkover_match'  => 2.0,
+        ];
+        $status       = Fixture_Status::WALKOVER->value;
+        $num_rubbers  = 4;
+
+        $points = Result_Calculator::calculate_points_from_stats( $stats_result, $point_rule, $status, $num_rubbers );
+
+        // Home: 3 wins * 2.0 - 0 = 6.0 points, 0 penalty = 6.0 (draw bonus 1.5 excluded).
+        // Away: 0 wins * 2.0 - 1.0 * 3 walkovers = -3.0 points, - 2.0 * 3 match penalty = -9.0 (draw bonus excluded).
+        $this->assertIsFloat( $points['home_points'] );
+        $this->assertIsFloat( $points['away_points'] );
+        $this->assertSame( 6.0, $points['home_points'] );
+        $this->assertSame( -9.0, $points['away_points'] );
+
+        // Reverse scenario: home conceded 2 walkovers, away won 2, draw bonus excluded.
+        $stats_result_reversed = [
+            'home_win'      => 0,
+            'away_win'      => 2,
+            'draw'          => 1,
+            'home_walkover' => 2,
+            'away_walkover' => 0,
+            'home_points'   => 0.0,
+            'away_points'   => 0.0,
+        ];
+
+        $points_reversed = Result_Calculator::calculate_points_from_stats( $stats_result_reversed, $point_rule, $status, $num_rubbers );
+
+        $this->assertSame( -6.0, $points_reversed['home_points'] );
+        $this->assertSame( 4.0, $points_reversed['away_points'] );
+
+        // Asymmetric walkovers conceded by BOTH teams in the same walkover fixture.
+        $stats_result_both = [
+            'home_win'      => 2,
+            'away_win'      => 1,
+            'draw'          => 1,
+            'home_walkover' => 1,
+            'away_walkover' => 2,
+            'home_points'   => 0.0,
+            'away_points'   => 0.0,
+        ];
+
+        $points_both = Result_Calculator::calculate_points_from_stats( $stats_result_both, $point_rule, $status, $num_rubbers );
+
+        // Home: 2 * 2.0 - 1.0 * 1 rubber - 2.0 * 1 match = 1.0 (draw bonus 1.5 excluded).
+        // Away: 1 * 2.0 - 1.0 * 2 rubber - 2.0 * 2 match = -4.0 (draw bonus 1.5 excluded).
+        $this->assertIsFloat( $points_both['home_points'] );
+        $this->assertIsFloat( $points_both['away_points'] );
+        $this->assertSame( 1.0, $points_both['home_points'] );
+        $this->assertSame( -4.0, $points_both['away_points'] );
+    }
+
+    public function test_calculate_points_from_stats_rubber_count_shared(): void {
+        $stats_result = [
+            'home_win'      => 1,
+            'away_win'      => 1,
+            'draw'          => 2,
+            'home_walkover' => 0,
+            'away_walkover' => 0,
+            'home_points'   => 0.0,
+            'away_points'   => 0.0,
+        ];
+        $point_rule   = [
+            'match_result' => 'rubber_count',
+            'shared_match' => 1.5,
+        ];
+        $status       = Fixture_Status::SHARED->value;
+        $num_rubbers  = 4;
+
+        $points = Result_Calculator::calculate_points_from_stats( $stats_result, $point_rule, $status, $num_rubbers );
+
+        // Shared match: shared_match * num_rubbers = 1.5 * 4 = 6.0.
+        $this->assertIsFloat( $points['home_points'] );
+        $this->assertIsFloat( $points['away_points'] );
+        $this->assertSame( 6.0, $points['home_points'] );
+        $this->assertSame( 6.0, $points['away_points'] );
+    }
+
+    public function test_calculate_points_from_stats_rubber_count_draw_and_penalties(): void {
+        $stats_result = [
+            'home_win'      => 2,
+            'away_win'      => 1,
+            'draw'          => 1,
+            'home_walkover' => 1,
+            'away_walkover' => 2,
+            'home_points'   => 0.0,
+            'away_points'   => 0.0,
+        ];
+        $point_rule   = [
+            'match_result'       => 'rubber_count',
+            'rubber_win'         => 2.0,
+            'rubber_draw'        => 1.0,
+            'forwalkover_rubber' => 0.5,
+            'forwalkover_match'  => 3.0,
+        ];
+        $status       = Fixture_Status::COMPLETE->value;
+        $num_rubbers  = 4;
+
+        $points = Result_Calculator::calculate_points_from_stats( $stats_result, $point_rule, $status, $num_rubbers );
+
+        // Non-walkover status: deducts ONLY per-rubber penalty; forwalkover_match is NOT deducted.
+        // Home: 2 * 2.0 + 1 * 1.0 - 0.5 * 1 = 4.5.
+        // Away: 1 * 2.0 + 1 * 1.0 - 0.5 * 2 = 2.0.
+        $this->assertSame( 4.5, $points['home_points'] );
+        $this->assertSame( 2.0, $points['away_points'] );
+    }
+
+    public function test_calculate_points_from_stats_games_mode(): void {
+        $stats_result = [
+            'stats'         => [
+                'games' => [
+                    'home' => 48,
+                    'away' => 36,
+                ],
+            ],
+            'home_walkover' => 1,
+            'away_walkover' => 2,
+        ];
+        $point_rule   = [
+            'match_result'      => 'games',
+            'forwalkover_match' => 5.0,
+        ];
+        $status       = Fixture_Status::COMPLETE->value;
+        $num_rubbers  = 6;
+
+        $points = Result_Calculator::calculate_points_from_stats( $stats_result, $point_rule, $status, $num_rubbers );
+
+        // Non-walkover status: forwalkover_match is NOT deducted despite nonzero walkover counts.
+        $this->assertIsFloat( $points['home_points'] );
+        $this->assertIsFloat( $points['away_points'] );
+        $this->assertSame( 48.0, $points['home_points'] );
+        $this->assertSame( 36.0, $points['away_points'] );
+    }
+
+    public function test_calculate_points_from_stats_games_mode_walkover(): void {
+        // Both teams concede asymmetric nonzero walkovers in games mode.
+        $stats_result = [
+            'stats'         => [
+                'games' => [
+                    'home' => 36,
+                    'away' => 12,
+                ],
+            ],
+            'home_walkover' => 1,
+            'away_walkover' => 2,
+        ];
+        $point_rule   = [
+            'match_result'      => 'games',
+            'forwalkover_match' => 5.0,
+        ];
+        $status       = Fixture_Status::WALKOVER->value;
+        $num_rubbers  = 6;
+
+        $points = Result_Calculator::calculate_points_from_stats( $stats_result, $point_rule, $status, $num_rubbers );
+
+        // Home: 36.0 - 5.0 * 1 = 31.0.
+        // Away: 12.0 - 5.0 * 2 = 2.0.
+        $this->assertIsFloat( $points['home_points'] );
+        $this->assertIsFloat( $points['away_points'] );
+        $this->assertSame( 31.0, $points['home_points'] );
+        $this->assertSame( 2.0, $points['away_points'] );
+    }
+
+    public function test_calculate_points_from_stats_games_mode_missing_games_fallback(): void {
+        $stats_result = [];
+        $point_rule   = [
+            'match_result' => 'games',
+        ];
+
+        $points = Result_Calculator::calculate_points_from_stats( $stats_result, $point_rule, null, 0 );
+
+        $this->assertIsFloat( $points['home_points'] );
+        $this->assertIsFloat( $points['away_points'] );
+        $this->assertSame( 0.0, $points['home_points'] );
+        $this->assertSame( 0.0, $points['away_points'] );
+    }
+
+    public function test_calculate_points_from_stats_standard_walkover(): void {
+        // Both teams concede asymmetric nonzero walkovers in standard match win mode.
+        $stats_result = [
+            'home_points'   => 6.0,
+            'away_points'   => 2.0,
+            'home_win'      => 3,
+            'away_win'      => 1,
+            'home_walkover' => 1,
+            'away_walkover' => 2,
+        ];
+        $point_rule   = [
+            'matches_win'       => 3.0,
+            'forwalkover_match' => 2.0,
+        ];
+        $status       = Fixture_Status::WALKOVER->value;
+        $num_rubbers  = 4;
+
+        $points = Result_Calculator::calculate_points_from_stats( $stats_result, $point_rule, $status, $num_rubbers );
+
+        // Home: 6.0 + 3.0 (win) - 2.0 * 1 = 7.0.
+        // Away: 2.0 + 0 (loss) - 2.0 * 2 = -2.0.
+        $this->assertIsFloat( $points['home_points'] );
+        $this->assertIsFloat( $points['away_points'] );
+        $this->assertSame( 7.0, $points['home_points'] );
+        $this->assertSame( -2.0, $points['away_points'] );
+    }
+
+    public function test_calculate_points_from_stats_standard_draw(): void {
+        $stats_result = [
+            'home_points'   => 3.0,
+            'away_points'   => 3.0,
+            'home_win'      => 2,
+            'away_win'      => 2,
+            'home_walkover' => 1,
+            'away_walkover' => 2,
+        ];
+        $point_rule   = [
+            'matches_win'       => 3.0,
+            'matches_draw'      => 1.5,
+            'forwalkover_match' => 4.0,
+        ];
+        $status       = Fixture_Status::COMPLETE->value;
+        $num_rubbers  = 4;
+
+        $points = Result_Calculator::calculate_points_from_stats( $stats_result, $point_rule, $status, $num_rubbers );
+
+        // Equal wins: both receive matches_draw (3.0 + 1.5 = 4.5).
+        // Non-walkover status: forwalkover_match is NOT deducted.
+        $this->assertSame( 4.5, $points['home_points'] );
+        $this->assertSame( 4.5, $points['away_points'] );
+    }
+
+    public function test_calculate_points_from_stats_non_walkover_status_ignores_match_penalty(): void {
+        $point_rule_standard = [
+            'matches_win'       => 3.0,
+            'forwalkover_match' => 5.0,
+        ];
+        $stats_standard      = [
+            'home_points'   => 4.0,
+            'away_points'   => 2.0,
+            'home_win'      => 3,
+            'away_win'      => 1,
+            'home_walkover' => 1,
+            'away_walkover' => 2,
+        ];
+
+        $points_standard = Result_Calculator::calculate_points_from_stats( $stats_standard, $point_rule_standard, Fixture_Status::COMPLETE->value, 4 );
+
+        // Standard: 4.0 + 3.0 win = 7.0; match penalty is NOT deducted. Away: 2.0.
+        $this->assertSame( 7.0, $points_standard['home_points'] );
+        $this->assertSame( 2.0, $points_standard['away_points'] );
+
+        $point_rule_games = [
+            'match_result'      => 'games',
+            'forwalkover_match' => 5.0,
+        ];
+        $stats_games      = [
+            'stats'         => [
+                'games' => [
+                    'home' => 50,
+                    'away' => 30,
+                ],
+            ],
+            'home_walkover' => 1,
+            'away_walkover' => 2,
+        ];
+
+        $points_games = Result_Calculator::calculate_points_from_stats( $stats_games, $point_rule_games, Fixture_Status::COMPLETE->value, 6 );
+
+        // Games: match penalty is NOT deducted.
+        $this->assertSame( 50.0, $points_games['home_points'] );
+        $this->assertSame( 30.0, $points_games['away_points'] );
+
+        $point_rule_rubber = [
+            'match_result'       => 'rubber_count',
+            'rubber_win'         => 2.0,
+            'rubber_draw'        => 1.0,
+            'forwalkover_rubber' => 0.5,
+            'forwalkover_match'  => 5.0,
+        ];
+        $stats_rubber      = [
+            'home_win'      => 2,
+            'away_win'      => 1,
+            'draw'          => 1,
+            'home_walkover' => 1,
+            'away_walkover' => 2,
+            'home_points'   => 0.0,
+            'away_points'   => 0.0,
+        ];
+
+        $points_rubber = Result_Calculator::calculate_points_from_stats( $stats_rubber, $point_rule_rubber, Fixture_Status::COMPLETE->value, 4 );
+
+        // Rubber count: per-rubber penalty is deducted, but match penalty (5.0) is NOT deducted.
+        // Home: 2 * 2.0 + 1 * 1.0 - 0.5 * 1 = 4.5.
+        // Away: 1 * 2.0 + 1 * 1.0 - 0.5 * 2 = 2.0.
+        $this->assertSame( 4.5, $points_rubber['home_points'] );
+        $this->assertSame( 2.0, $points_rubber['away_points'] );
+    }
+
+    public function test_calculate_points_from_stats_with_absent_rules_and_null_status(): void {
+        $stats_result = [
+            'home_points' => 2.0,
+            'away_points' => 1.0,
+            'home_win'    => 1,
+            'away_win'    => 0,
+        ];
+        $point_rule   = [];
+
+        $points = Result_Calculator::calculate_points_from_stats( $stats_result, $point_rule, null, 1 );
+
+        // Dispatches to default standard mode; missing matches_win/matches_draw fall back to 0.0.
+        $this->assertIsFloat( $points['home_points'] );
+        $this->assertIsFloat( $points['away_points'] );
+        $this->assertSame( 2.0, $points['home_points'] );
+        $this->assertSame( 1.0, $points['away_points'] );
+
+        // Also test unknown match_result string.
+        $point_rule_unknown = [
+            'match_result' => 'unrecognized_mode',
+            'matches_win'  => 2.5,
+        ];
+
+        $points_unknown = Result_Calculator::calculate_points_from_stats( $stats_result, $point_rule_unknown, null, 1 );
+
+        // Home wins (1 > 0): 2.0 + 2.5 = 4.5, away: 1.0.
+        $this->assertSame( 4.5, $points_unknown['home_points'] );
+        $this->assertSame( 1.0, $points_unknown['away_points'] );
+    }
+
     public function test_determine_winner_and_loser_standard(): void {
         $result = Result_Calculator::determine_winner_and_loser( 3.0, 1.0, 10, 20 );
         $this->assertEquals( 10, $result['winner_id'] );
@@ -409,12 +751,12 @@ final class Result_Calculator_Test extends TestCase {
     }
 
     public function test_determine_winner_and_loser_walkover_direction(): void {
-        // Custom walkover = home (home conceded -> away is winner)
+        // Custom walkover = home (home team is awarded the win)
         $res1 = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, 10, 20, 1, [ 'walkover' => 'home' ] );
         $this->assertSame( 10, $res1['winner_id'] );
         $this->assertSame( 20, $res1['loser_id'] );
 
-        // Custom walkover = away (away conceded -> home is winner)
+        // Custom walkover = away (away team is awarded the win)
         $res2 = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, 10, 20, 1, [ 'walkover' => 'away' ] );
         $this->assertSame( 20, $res2['winner_id'] );
         $this->assertSame( 10, $res2['loser_id'] );
@@ -505,5 +847,230 @@ final class Result_Calculator_Test extends TestCase {
         $this->assertSame( 5.0, $res['away_points_tie'] );
         $this->assertSame( 101, $res['winner_id_tie'] );
         $this->assertSame( '102', $res['loser_id_tie'] );
+    }
+
+    public function test_determine_winner_and_loser_status_only_and_custom_only(): void {
+        // Status only: withdrawn (status 7) with empty custom.
+        $res_withdrawn_status = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, 10, 20, Fixture_Status::WITHDRAWN->value, [] );
+        $this->assertSame( -1, $res_withdrawn_status['winner_id'] );
+        $this->assertSame( -1, $res_withdrawn_status['loser_id'] );
+
+        // Custom only: withdrawn flag with null status.
+        $res_withdrawn_custom = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, 10, 20, null, [ 'withdrawn' => true ] );
+        $this->assertSame( -1, $res_withdrawn_custom['winner_id'] );
+        $this->assertSame( -1, $res_withdrawn_custom['loser_id'] );
+
+        // Status only: walkover (status 1) without direction falls back to score comparison.
+        $res_walkover_status = Result_Calculator::determine_winner_and_loser( 3.0, 1.0, 10, 20, Fixture_Status::WALKOVER->value, [] );
+        $this->assertSame( 10, $res_walkover_status['winner_id'] );
+        $this->assertSame( 20, $res_walkover_status['loser_id'] );
+
+        // Custom only: walkover direction home.
+        $res_walkover_custom_home = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, 10, 20, null, [ 'walkover' => 'home' ] );
+        $this->assertSame( 10, $res_walkover_custom_home['winner_id'] );
+        $this->assertSame( 20, $res_walkover_custom_home['loser_id'] );
+
+        // Custom only: walkover direction away.
+        $res_walkover_custom_away = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, 10, 20, null, [ 'walkover' => 'away' ] );
+        $this->assertSame( 20, $res_walkover_custom_away['winner_id'] );
+        $this->assertSame( 10, $res_walkover_custom_away['loser_id'] );
+
+        // Status only: retired (status 2) without direction yields (0, 0).
+        $res_retired_status = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, 10, 20, Fixture_Status::RETIRED->value, [] );
+        $this->assertSame( 0, $res_retired_status['winner_id'] );
+        $this->assertSame( 0, $res_retired_status['loser_id'] );
+
+        // Custom only: retired direction away (away conceded -> home wins).
+        $res_retired_custom_away = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, 10, 20, null, [ 'retired' => 'away' ] );
+        $this->assertSame( 10, $res_retired_custom_away['winner_id'] );
+        $this->assertSame( 20, $res_retired_custom_away['loser_id'] );
+
+        // Custom only: retired direction home (home conceded -> away wins).
+        $res_retired_custom_home = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, 10, 20, null, [ 'retired' => 'home' ] );
+        $this->assertSame( 20, $res_retired_custom_home['winner_id'] );
+        $this->assertSame( 10, $res_retired_custom_home['loser_id'] );
+
+        // Custom only: retired direction unspecified yields (0, 0).
+        $res_retired_custom_unspecified = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, 10, 20, null, [ 'retired' => 'yes' ] );
+        $this->assertSame( 0, $res_retired_custom_unspecified['winner_id'] );
+        $this->assertSame( 0, $res_retired_custom_unspecified['loser_id'] );
+
+        // Status only: shared (status 3) with empty custom.
+        $res_shared_status = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, 10, 20, Fixture_Status::SHARED->value, [] );
+        $this->assertSame( -1, $res_shared_status['winner_id'] );
+        $this->assertSame( -1, $res_shared_status['loser_id'] );
+
+        // Custom only: shared flag with null status.
+        $res_shared_custom = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, 10, 20, null, [ 'share' => true ] );
+        $this->assertSame( -1, $res_shared_custom['winner_id'] );
+        $this->assertSame( -1, $res_shared_custom['loser_id'] );
+    }
+
+    public function test_determine_winner_and_loser_walkover_fallback_draw(): void {
+        // Walkover status with tied scores falls back to draw (-1, -1).
+        $res_tied = Result_Calculator::determine_winner_and_loser( 2.0, 2.0, 10, 20, Fixture_Status::WALKOVER->value, [] );
+        $this->assertSame( -1, $res_tied['winner_id'] );
+        $this->assertSame( -1, $res_tied['loser_id'] );
+
+        // Custom walkover with unrecognized direction and tied scores.
+        $res_custom_tied = Result_Calculator::determine_winner_and_loser( 3.5, 3.5, 10, 20, null, [ 'walkover' => 'unrecognized' ] );
+        $this->assertSame( -1, $res_custom_tied['winner_id'] );
+        $this->assertSame( -1, $res_custom_tied['loser_id'] );
+    }
+
+    public function test_determine_winner_and_loser_retired_home(): void {
+        // When home team retires ('home'), away team is awarded the win.
+        $res = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, 10, 20, Fixture_Status::RETIRED->value, [ 'retired' => 'home' ] );
+        $this->assertSame( 20, $res['winner_id'] );
+        $this->assertSame( 10, $res['loser_id'] );
+    }
+
+    public function test_determine_winner_and_loser_retired_unspecified(): void {
+        // Retirement with invalid/unrecognized direction string returns 0, 0.
+        $res_invalid = Result_Calculator::determine_winner_and_loser( 1.0, 2.0, 10, 20, Fixture_Status::RETIRED->value, [ 'retired' => 'unknown_direction' ] );
+        $this->assertSame( 0, $res_invalid['winner_id'] );
+        $this->assertSame( 0, $res_invalid['loser_id'] );
+
+        // Retirement with empty string returns 0, 0.
+        $res_empty = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, 10, 20, Fixture_Status::RETIRED->value, [ 'retired' => '' ] );
+        $this->assertSame( 0, $res_empty['winner_id'] );
+        $this->assertSame( 0, $res_empty['loser_id'] );
+    }
+
+    public function test_determine_winner_and_loser_shared(): void {
+        // Status SHARED (3) returns -1, -1.
+        $res_status = Result_Calculator::determine_winner_and_loser( 4.0, 2.0, 10, 20, Fixture_Status::SHARED->value );
+        $this->assertSame( -1, $res_status['winner_id'] );
+        $this->assertSame( -1, $res_status['loser_id'] );
+
+        // Custom share flag returns -1, -1 regardless of points.
+        $res_custom = Result_Calculator::determine_winner_and_loser( 6.0, 0.0, 10, 20, null, [ 'share' => '1' ] );
+        $this->assertSame( -1, $res_custom['winner_id'] );
+        $this->assertSame( -1, $res_custom['loser_id'] );
+    }
+
+    public function test_determine_winner_and_loser_bye_away(): void {
+        // Away team is bye placeholder '-1', home team wins and loser is 0.
+        $res = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, 10, '-1' );
+        $this->assertSame( 10, $res['winner_id'] );
+        $this->assertSame( 0, $res['loser_id'] );
+
+        // Away team is bye integer -1.
+        $res_int = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, 10, -1 );
+        $this->assertSame( 10, $res_int['winner_id'] );
+        $this->assertSame( 0, $res_int['loser_id'] );
+    }
+
+    public function test_determine_winner_and_loser_precedence(): void {
+        // 1. Withdrawn takes precedence over Walkover.
+        $res_w_wo = Result_Calculator::determine_winner_and_loser( 4.0, 0.0, 10, 20, Fixture_Status::WITHDRAWN->value, [ 'walkover' => 'home' ] );
+        $this->assertSame( -1, $res_w_wo['winner_id'] );
+        $this->assertSame( -1, $res_w_wo['loser_id'] );
+
+        // 2. Withdrawn takes precedence over Bye.
+        $res_w_bye = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, -1, 20, Fixture_Status::WITHDRAWN->value, [] );
+        $this->assertSame( -1, $res_w_bye['winner_id'] );
+        $this->assertSame( -1, $res_w_bye['loser_id'] );
+
+        // 3. Walkover takes precedence over Retired.
+        $res_wo_ret = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, 10, 20, Fixture_Status::WALKOVER->value, [ 'walkover' => 'home', 'retired' => 'home' ] );
+        $this->assertSame( 10, $res_wo_ret['winner_id'] );
+        $this->assertSame( 20, $res_wo_ret['loser_id'] );
+
+        // 4. Walkover takes precedence over Bye.
+        $res_wo_bye = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, -1, 20, Fixture_Status::WALKOVER->value, [ 'walkover' => 'away' ] );
+        $this->assertSame( 20, $res_wo_bye['winner_id'] );
+        $this->assertSame( -1, $res_wo_bye['loser_id'] );
+
+        // 5. Retired takes precedence over Shared.
+        $res_ret_sh = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, 10, 20, Fixture_Status::RETIRED->value, [ 'retired' => 'away', 'share' => true ] );
+        $this->assertSame( 10, $res_ret_sh['winner_id'] );
+        $this->assertSame( 20, $res_ret_sh['loser_id'] );
+
+        // 6. Retired takes precedence over Bye.
+        $res_ret_bye = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, -1, 20, Fixture_Status::RETIRED->value, [ 'retired' => 'home' ] );
+        $this->assertSame( 20, $res_ret_bye['winner_id'] );
+        $this->assertSame( -1, $res_ret_bye['loser_id'] );
+
+        // 7. Shared takes precedence over Bye.
+        $res_sh_bye = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, -1, 20, Fixture_Status::SHARED->value, [] );
+        $this->assertSame( -1, $res_sh_bye['winner_id'] );
+        $this->assertSame( -1, $res_sh_bye['loser_id'] );
+
+        // 8. Bye takes precedence over Points.
+        $res_bye_pts = Result_Calculator::determine_winner_and_loser( 10.0, 0.0, -1, 20, null, [] );
+        $this->assertSame( 20, $res_bye_pts['winner_id'] );
+        $this->assertSame( 0, $res_bye_pts['loser_id'] );
+    }
+
+    public function test_determine_winner_and_loser_mixed_id_types(): void {
+        // String team IDs.
+        $res_str = Result_Calculator::determine_winner_and_loser( 4.0, 2.0, 'team_1', 'team_2' );
+        $this->assertSame( 'team_1', $res_str['winner_id'] );
+        $this->assertSame( 'team_2', $res_str['loser_id'] );
+
+        // Mixed types: int home, string away.
+        $res_mixed_home = Result_Calculator::determine_winner_and_loser( 3.0, 1.0, 101, 'team_2' );
+        $this->assertSame( 101, $res_mixed_home['winner_id'] );
+        $this->assertSame( 'team_2', $res_mixed_home['loser_id'] );
+
+        // Mixed types: string home, int away.
+        $res_mixed_away = Result_Calculator::determine_winner_and_loser( 1.0, 3.0, 'team_1', 202 );
+        $this->assertSame( 202, $res_mixed_away['winner_id'] );
+        $this->assertSame( 'team_1', $res_mixed_away['loser_id'] );
+
+        // Mixed types with draw.
+        $res_mixed_draw = Result_Calculator::determine_winner_and_loser( 2.0, 2.0, 101, 'team_2' );
+        $this->assertSame( -1, $res_mixed_draw['winner_id'] );
+        $this->assertSame( -1, $res_mixed_draw['loser_id'] );
+
+        // Mixed types with walkover.
+        $res_mixed_wo = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, 'team_1', 202, null, [ 'walkover' => 'away' ] );
+        $this->assertSame( 202, $res_mixed_wo['winner_id'] );
+        $this->assertSame( 'team_1', $res_mixed_wo['loser_id'] );
+    }
+
+    public function test_determine_winner_and_loser_nan_scores(): void {
+        // Home points NaN returns draw (-1, -1).
+        $res_nan_home = Result_Calculator::determine_winner_and_loser( NAN, 2.0, 10, 20 );
+        $this->assertSame( -1, $res_nan_home['winner_id'] );
+        $this->assertSame( -1, $res_nan_home['loser_id'] );
+
+        // Away points NaN returns draw (-1, -1).
+        $res_nan_away = Result_Calculator::determine_winner_and_loser( 2.0, NAN, 10, 20 );
+        $this->assertSame( -1, $res_nan_away['winner_id'] );
+        $this->assertSame( -1, $res_nan_away['loser_id'] );
+
+        // Both points NaN returns draw (-1, -1).
+        $res_nan_both = Result_Calculator::determine_winner_and_loser( NAN, NAN, 10, 20 );
+        $this->assertSame( -1, $res_nan_both['winner_id'] );
+        $this->assertSame( -1, $res_nan_both['loser_id'] );
+
+        // Walkover score fallback with NaN points returns draw (-1, -1).
+        $res_wo_nan = Result_Calculator::determine_winner_and_loser( NAN, 2.0, 10, 20, Fixture_Status::WALKOVER->value, [] );
+        $this->assertSame( -1, $res_wo_nan['winner_id'] );
+        $this->assertSame( -1, $res_wo_nan['loser_id'] );
+    }
+
+    public function test_determine_winner_and_loser_both_byes(): void {
+        // Both teams are integer -1 placeholder.
+        $res_both_int = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, -1, -1 );
+        $this->assertSame( -1, $res_both_int['winner_id'] );
+        $this->assertSame( 0, $res_both_int['loser_id'] );
+
+        // Both teams are string '-1' placeholder.
+        $res_both_str = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, '-1', '-1' );
+        $this->assertSame( '-1', $res_both_str['winner_id'] );
+        $this->assertSame( 0, $res_both_str['loser_id'] );
+
+        // Mixed: home string '-1', away int -1.
+        $res_mixed_str_int = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, '-1', -1 );
+        $this->assertSame( -1, $res_mixed_str_int['winner_id'] );
+        $this->assertSame( 0, $res_mixed_str_int['loser_id'] );
+
+        // Mixed: home int -1, away string '-1'.
+        $res_mixed_int_str = Result_Calculator::determine_winner_and_loser( 0.0, 0.0, -1, '-1' );
+        $this->assertSame( '-1', $res_mixed_int_str['winner_id'] );
+        $this->assertSame( 0, $res_mixed_int_str['loser_id'] );
     }
 }

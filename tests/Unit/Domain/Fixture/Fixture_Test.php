@@ -3,8 +3,14 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Domain\Fixture;
 
+use DateTimeImmutable;
+use DomainException;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Hydration_DTO;
+use Racketmanager\Domain\Events\Domain_Event_Interface;
+use Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event;
+use Racketmanager\Domain\Fixture\Events\Fixture_Scheduled_Event;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Result\Result;
@@ -683,5 +689,506 @@ final class Fixture_Test extends TestCase {
 
         $this->assertSame( '101', $fixture->home_team );
         $this->assertSame( '202', $fixture->away_team );
+    }
+
+    public function test_domain_event_buffering_and_pulling(): void {
+        $fixture = Fixture_Factory::from_object( (object) array( 'id' => 1 ) );
+        $this->assertFalse( $fixture->has_domain_events() );
+        $this->assertSame( array(), $fixture->pull_domain_events() );
+
+        $event = new Fixture_Scheduled_Event(
+            fixture_id: 1,
+            league_id: null,
+            home_team_id: null,
+            away_team_id: null,
+            match_date: '2026-06-15',
+        );
+
+        $fixture->record_event( $event );
+        $this->assertTrue( $fixture->has_domain_events() );
+
+        $events = $fixture->pull_domain_events();
+        $this->assertCount( 1, $events );
+        $this->assertSame( $event, $events[0] );
+        $this->assertFalse( $fixture->has_domain_events() );
+        $this->assertSame( array(), $fixture->pull_domain_events() );
+    }
+
+    public function test_schedule_throws_when_fixture_is_unpersisted(): void {
+        $fixture = new Fixture();
+
+        $this->expectException( DomainException::class );
+        $this->expectExceptionMessage( 'Cannot schedule an unpersisted fixture without an ID.' );
+
+        $fixture->schedule( '2026-06-15' );
+    }
+
+    public function test_schedule_throws_when_match_date_is_empty(): void {
+        $fixture = Fixture_Factory::from_object( (object) array( 'id' => 10 ) );
+
+        $this->expectException( InvalidArgumentException::class );
+        $this->expectExceptionMessage( 'Match date cannot be empty.' );
+
+        $fixture->schedule( '   ' );
+    }
+
+    public function test_schedule_throws_when_match_date_is_invalid(): void {
+        $fixture = Fixture_Factory::from_object( (object) array( 'id' => 10 ) );
+
+        $this->expectException( InvalidArgumentException::class );
+        $this->expectExceptionMessage( 'Invalid match date: "invalid-date".' );
+
+        $fixture->schedule( 'invalid-date' );
+    }
+
+    public function test_schedule_throws_when_match_time_is_invalid(): void {
+        $fixture = Fixture_Factory::from_object( (object) array( 'id' => 10 ) );
+
+        $this->expectException( InvalidArgumentException::class );
+        $this->expectExceptionMessage( 'Invalid fixture start time: "25:99". Expected format HH:MM or HH:MM:SS.' );
+
+        $fixture->schedule( '2026-06-15', '25:99' );
+    }
+
+    public function test_schedule_throws_when_match_day_is_negative(): void {
+        $fixture = Fixture_Factory::from_object( (object) array( 'id' => 10 ) );
+
+        $this->expectException( InvalidArgumentException::class );
+        $this->expectExceptionMessage( 'Invalid match day -1. Match day must be a non-negative integer between 0 and 127.' );
+
+        $fixture->schedule( '2026-06-15', null, null, -1 );
+    }
+
+    public function test_schedule_throws_when_match_day_exceeds_tinyint_range(): void {
+        $fixture = Fixture_Factory::from_object( (object) array( 'id' => 10 ) );
+
+        $this->expectException( InvalidArgumentException::class );
+        $this->expectExceptionMessage( 'Invalid match day 128. Match day must be a non-negative integer between 0 and 127.' );
+
+        $fixture->schedule( '2026-06-15', null, null, 128 );
+    }
+
+    public function test_schedule_accepts_max_match_day_127(): void {
+        $fixture = Fixture_Factory::from_object( (object) array( 'id' => 10 ) );
+        $fixture->schedule( '2026-06-15', null, null, 127 );
+
+        $this->assertSame( 127, $fixture->match_day );
+    }
+
+    public function test_schedule_throws_when_match_date_is_zero_date(): void {
+        $fixture = Fixture_Factory::from_object( (object) array( 'id' => 10 ) );
+
+        $this->expectException( InvalidArgumentException::class );
+        $this->expectExceptionMessage( 'Match date cannot be a zero date.' );
+
+        $fixture->schedule( '0000-00-00' );
+    }
+
+    public function test_schedule_throws_when_timezone_offset_is_supplied(): void {
+        $fixture = Fixture_Factory::from_object( (object) array( 'id' => 10 ) );
+
+        $this->expectException( InvalidArgumentException::class );
+        $this->expectExceptionMessage( 'Timezone offsets are not supported for fixture scheduling' );
+
+        $fixture->schedule( '2026-06-15T19:30:00+01:00' );
+    }
+
+    public function test_schedule_throws_when_utc_timezone_designator_is_supplied(): void {
+        $fixture = Fixture_Factory::from_object( (object) array( 'id' => 10 ) );
+
+        $this->expectException( InvalidArgumentException::class );
+        $this->expectExceptionMessage( 'Timezone offsets are not supported for fixture scheduling' );
+
+        $fixture->schedule( '2026-06-15T19:30:00Z' );
+    }
+
+    public function test_schedule_atomicity_leaves_state_and_events_unchanged_on_failure_and_allows_retry(): void {
+        $fixture = Fixture_Factory::from_object(
+            (object) array(
+                'id'        => 10,
+                'date'      => '2026-05-01 10:00:00',
+                'location'  => 'Original Venue',
+                'match_day' => 1,
+            )
+        );
+
+        $this->assertSame( '2026-05-01 10:00:00', $fixture->date );
+        $this->assertSame( 'Original Venue', $fixture->location );
+        $this->assertSame( 1, $fixture->match_day );
+
+        try {
+            $fixture->schedule( '2026-06-15', 'invalid-time', 'New Venue', 2 );
+            $this->fail( 'Expected InvalidArgumentException for invalid start time' );
+        } catch ( InvalidArgumentException $e ) {
+            $this->assertStringContainsString( 'Invalid fixture start time', $e->getMessage() );
+        }
+
+        // State remains strictly unchanged
+        $this->assertSame( '2026-05-01 10:00:00', $fixture->date );
+        $this->assertSame( 'Original Venue', $fixture->location );
+        $this->assertSame( 1, $fixture->match_day );
+        $this->assertFalse( $fixture->has_domain_events() );
+
+        // Subsequent call with valid parameters succeeds
+        $fixture->schedule( '2026-06-15', '14:00', 'New Venue', 2 );
+
+        $this->assertSame( '2026-06-15 14:00:00', $fixture->date );
+        $this->assertSame( '14:00', $fixture->get_start_time() );
+        $this->assertSame( 'New Venue', $fixture->location );
+        $this->assertSame( 2, $fixture->match_day );
+
+        $events = $fixture->pull_domain_events();
+        $this->assertCount( 1, $events );
+        $event = $events[0];
+        $this->assertInstanceOf( Fixture_Scheduled_Event::class, $event );
+        $this->assertSame( 10, $event->fixture_id );
+        $this->assertSame( '2026-06-15', $event->match_date );
+        $this->assertSame( '14:00', $event->match_time );
+        $this->assertSame( 'New Venue', $event->location );
+        $this->assertSame( 2, $event->match_day );
+    }
+
+    public function test_schedule_with_string_date_only(): void {
+        $fixture = Fixture_Factory::from_object( (object) array( 'id' => 12 ) );
+        $result  = $fixture->schedule( '2026-06-15' );
+
+        $this->assertSame( $fixture, $result );
+        $this->assertSame( '2026-06-15', $fixture->date );
+        $this->assertNull( $fixture->get_start_time() );
+
+        $events = $fixture->pull_domain_events();
+        $this->assertCount( 1, $events );
+        $event = $events[0];
+        $this->assertInstanceOf( Fixture_Scheduled_Event::class, $event );
+        $this->assertSame( 12, $event->fixture_id );
+        $this->assertSame( '2026-06-15', $event->match_date );
+        $this->assertNull( $event->match_time );
+    }
+
+    public function test_schedule_with_datetime_string_extracts_time(): void {
+        $fixture = Fixture_Factory::from_object( (object) array( 'id' => 15 ) );
+        $fixture->schedule( '2026-06-15 18:30:00' );
+
+        $this->assertSame( '2026-06-15 18:30:00', $fixture->date );
+        $this->assertSame( '18:30', $fixture->get_start_time() );
+
+        $events = $fixture->pull_domain_events();
+        $this->assertCount( 1, $events );
+        $event = $events[0];
+        $this->assertInstanceOf( Fixture_Scheduled_Event::class, $event );
+        $this->assertSame( '2026-06-15', $event->match_date );
+        $this->assertSame( '18:30', $event->match_time );
+    }
+
+    public function test_schedule_with_datetime_immutable(): void {
+        $fixture = Fixture_Factory::from_object( (object) array( 'id' => 20 ) );
+        $dt      = new DateTimeImmutable( '2026-07-10 11:15:00' );
+        $fixture->schedule( $dt );
+
+        $this->assertSame( '2026-07-10 11:15:00', $fixture->date );
+        $this->assertSame( '11:15', $fixture->get_start_time() );
+
+        $events = $fixture->pull_domain_events();
+        $this->assertCount( 1, $events );
+        $event = $events[0];
+        $this->assertInstanceOf( Fixture_Scheduled_Event::class, $event );
+        $this->assertSame( '2026-07-10', $event->match_date );
+        $this->assertSame( '11:15', $event->match_time );
+    }
+
+    public function test_schedule_captures_teams_league_location_and_round(): void {
+        $fixture = Fixture_Factory::from_object(
+            (object) array(
+                'id'        => 30,
+                'league_id' => 8,
+                'home_team' => '101',
+                'away_team' => 202,
+            )
+        );
+
+        $fixture->schedule( '2026-08-05', '19:00', 'Court 2', 4 );
+
+        $this->assertSame( '2026-08-05 19:00:00', $fixture->date );
+        $this->assertSame( '19:00', $fixture->get_start_time() );
+        $this->assertSame( 'Court 2', $fixture->location );
+        $this->assertSame( 4, $fixture->match_day );
+
+        $events = $fixture->pull_domain_events();
+        $this->assertCount( 1, $events );
+        $event = $events[0];
+        $this->assertInstanceOf( Fixture_Scheduled_Event::class, $event );
+        $this->assertSame( 30, $event->fixture_id );
+        $this->assertSame( 8, $event->league_id );
+        $this->assertSame( 101, $event->home_team_id );
+        $this->assertSame( 202, $event->away_team_id );
+        $this->assertSame( '2026-08-05', $event->match_date );
+        $this->assertSame( '19:00', $event->match_time );
+        $this->assertSame( 'Court 2', $event->location );
+        $this->assertSame( 4, $event->match_day );
+    }
+
+    public function test_schedule_is_idempotent_when_called_with_identical_data(): void {
+        $fixture = Fixture_Factory::from_object( (object) array( 'id' => 40 ) );
+        $fixture->schedule( '2026-09-01', '14:00', 'Centre Court', 1 );
+
+        $this->assertCount( 1, $fixture->pull_domain_events() );
+
+        // Second call with exact same parameters
+        $fixture->schedule( '2026-09-01', '14:00', 'Centre Court', 1 );
+
+        // No new event recorded
+        $this->assertFalse( $fixture->has_domain_events() );
+        $this->assertSame( array(), $fixture->pull_domain_events() );
+    }
+
+    public function test_schedule_records_event_when_rescheduling(): void {
+        $fixture = Fixture_Factory::from_object( (object) array( 'id' => 50 ) );
+        $fixture->schedule( '2026-09-01', '14:00', 'Court 1' );
+        $this->assertCount( 1, $fixture->pull_domain_events() );
+
+        // Reschedule to a new date
+        $fixture->schedule( '2026-09-08', '15:00', 'Court 2' );
+
+        $events = $fixture->pull_domain_events();
+        $this->assertCount( 1, $events );
+        $event = $events[0];
+        $this->assertInstanceOf( Fixture_Scheduled_Event::class, $event );
+        $this->assertSame( '2026-09-08', $event->match_date );
+        $this->assertSame( '15:00', $event->match_time );
+        $this->assertSame( 'Court 2', $event->location );
+    }
+
+    public function test_record_result_does_not_record_event_when_fixture_is_unpersisted(): void {
+        $fixture = new Fixture();
+        $result  = new Result(
+            home_points: 3.0,
+            away_points: 1.0,
+            winner_id: 10,
+            loser_id: 20,
+            status: 0,
+        );
+
+        $fixture->record_result( $result );
+
+        $this->assertSame( '3', $fixture->home_points );
+        $this->assertSame( '1', $fixture->away_points );
+        $this->assertFalse( $fixture->has_domain_events() );
+    }
+
+    public function test_record_result_does_not_record_event_on_reset_result(): void {
+        $fixture = Fixture_Factory::from_object( (object) array( 'id' => 60 ) );
+        $result  = new Result(
+            home_points: 0.0,
+            away_points: 0.0,
+            status: null,
+            sets: array(),
+            custom: array(),
+        );
+
+        $fixture->record_result( $result );
+
+        $this->assertTrue( $result->is_reset() );
+        $this->assertFalse( $fixture->has_domain_events() );
+    }
+
+    public function test_record_result_records_event_on_persisted_fixture(): void {
+        $fixture = Fixture_Factory::from_object(
+            (object) array(
+                'id'        => 70,
+                'league_id' => 12,
+                'season'    => '2026',
+            )
+        );
+
+        $sets   = array( array( 'p1' => 6, 'p2' => 4 ), array( 'p1' => 6, 'p2' => 3 ) );
+        $result = new Result(
+            home_points: 4.0,
+            away_points: 0.0,
+            winner_id: 101,
+            loser_id: 202,
+            status: 0,
+            sets: $sets,
+        );
+
+        $fixture->record_result( $result );
+
+        $this->assertTrue( $fixture->has_domain_events() );
+        $events = $fixture->pull_domain_events();
+        $this->assertCount( 1, $events );
+
+        $event = $events[0];
+        $this->assertInstanceOf( Fixture_Result_Recorded_Event::class, $event );
+        $this->assertSame( 70, $event->fixture_id );
+        $this->assertSame( 12, $event->league_id );
+        $this->assertSame( '2026', $event->season );
+        $this->assertSame( 4.0, $event->home_points );
+        $this->assertSame( 0.0, $event->away_points );
+        $this->assertSame( 101, $event->winner_id );
+        $this->assertSame( 202, $event->loser_id );
+        $this->assertFalse( $event->is_walkover );
+        $this->assertSame( $sets, $event->sets );
+    }
+
+    public function test_record_result_idempotence_does_not_duplicate_event_on_identical_result(): void {
+        $fixture = Fixture_Factory::from_object( (object) array( 'id' => 80 ) );
+        $result  = new Result(
+            home_points: 3.5,
+            away_points: 1.5,
+            winner_id: 11,
+            loser_id: 22,
+            status: 0,
+        );
+
+        $fixture->record_result( $result );
+        $this->assertCount( 1, $fixture->pull_domain_events() );
+
+        // Second call with exact same result
+        $fixture->record_result( $result );
+
+        // No new event recorded
+        $this->assertFalse( $fixture->has_domain_events() );
+        $this->assertSame( array(), $fixture->pull_domain_events() );
+    }
+
+    public function test_record_result_records_new_event_when_result_changes(): void {
+        $fixture = Fixture_Factory::from_object( (object) array( 'id' => 90 ) );
+
+        $result1 = new Result(
+            home_points: 4.0,
+            away_points: 0.0,
+            winner_id: 11,
+            loser_id: 22,
+            status: 1, // Walkover
+        );
+        $fixture->record_result( $result1 );
+
+        $events1 = $fixture->pull_domain_events();
+        $this->assertCount( 1, $events1 );
+        $this->assertTrue( $events1[0]->is_walkover );
+
+        $result2 = new Result(
+            home_points: 2.0,
+            away_points: 3.0,
+            winner_id: 22,
+            loser_id: 11,
+            status: 0, // Complete
+        );
+        $fixture->record_result( $result2 );
+
+        $events2 = $fixture->pull_domain_events();
+        $this->assertCount( 1, $events2 );
+        $this->assertFalse( $events2[0]->is_walkover );
+        $this->assertSame( 22, $events2[0]->winner_id );
+        $this->assertSame( 2.0, $events2[0]->home_points );
+    }
+
+    public function test_schedule_is_idempotent_when_rehydrated_with_midnight_datetime(): void {
+        $fixture = Fixture_Factory::from_object(
+            (object) array(
+                'id'       => 91,
+                'date'     => '2026-09-10 00:00:00',
+                'location' => 'Court 1',
+            )
+        );
+
+        $fixture->schedule( '2026-09-10', null, 'Court 1' );
+
+        $this->assertSame( '2026-09-10 00:00:00', $fixture->date );
+        $this->assertFalse( $fixture->has_domain_events() );
+    }
+
+    public function test_schedule_is_idempotent_when_rehydrated_with_timed_datetime(): void {
+        $fixture = Fixture_Factory::from_object(
+            (object) array(
+                'id'         => 92,
+                'date'       => '2026-09-10 19:30:00',
+                'start_time' => '19:30',
+                'location'   => 'Court 2',
+            )
+        );
+
+        $fixture->schedule( '2026-09-10', '19:30', 'Court 2' );
+
+        $this->assertSame( '2026-09-10 19:30:00', $fixture->date );
+        $this->assertSame( '19:30', $fixture->get_start_time() );
+        $this->assertFalse( $fixture->has_domain_events() );
+    }
+
+    public function test_record_result_is_idempotent_when_rehydrated_from_database_values(): void {
+        $sets    = array( array( 'p1' => 6, 'p2' => 4 ) );
+        $fixture = Fixture_Factory::from_object(
+            (object) array(
+                'id'          => 95,
+                'home_points' => '4',
+                'away_points' => '0',
+                'winner_id'   => 101,
+                'loser_id'    => 202,
+                'status'      => 0,
+                'custom'      => array( 'sets' => $sets ),
+            )
+        );
+
+        $result = new Result(
+            home_points: 4.0,
+            away_points: 0.0,
+            winner_id: 101,
+            loser_id: 202,
+            status: 0,
+            sets: $sets,
+        );
+
+        $fixture->record_result( $result );
+
+        $this->assertFalse( $fixture->has_domain_events() );
+    }
+
+    public function test_record_result_event_payload_falls_back_to_custom_sets_when_result_sets_empty(): void {
+        $sets    = array( array( 'p1' => 6, 'p2' => 3 ) );
+        $fixture = Fixture_Factory::from_object( (object) array( 'id' => 96 ) );
+
+        $result = new Result(
+            home_points: 3.0,
+            away_points: 1.0,
+            winner_id: 11,
+            loser_id: 22,
+            status: 0,
+            sets: array(),
+            custom: array( 'sets' => $sets ),
+        );
+
+        $fixture->record_result( $result );
+
+        $events = $fixture->pull_domain_events();
+        $this->assertCount( 1, $events );
+        $this->assertSame( $sets, $events[0]->sets );
+    }
+
+    public function test_typed_value_object_boundary_accessors(): void {
+        $fixture = new Fixture();
+        $this->assertNull( $fixture->get_season_vo() );
+        $this->assertNull( $fixture->get_match_day_vo() );
+        $this->assertNull( $fixture->get_home_team_id() );
+        $this->assertNull( $fixture->get_away_team_id() );
+
+        $fixture->set_season( '2025-2026' );
+        $fixture->set_match_day( 3 );
+        $fixture->set_home_team( 10 );
+        $fixture->set_away_team( 20 );
+
+        $season_vo = $fixture->get_season_vo();
+        $this->assertNotNull( $season_vo );
+        $this->assertSame( '2025-2026', $season_vo->to_string() );
+
+        $match_day_vo = $fixture->get_match_day_vo();
+        $this->assertNotNull( $match_day_vo );
+        $this->assertSame( 3, $match_day_vo->get_round() );
+
+        $home_team_id = $fixture->get_home_team_id();
+        $this->assertNotNull( $home_team_id );
+        $this->assertSame( 10, $home_team_id->value() );
+
+        $away_team_id = $fixture->get_away_team_id();
+        $this->assertNotNull( $away_team_id );
+        $this->assertSame( 20, $away_team_id->value() );
     }
 }

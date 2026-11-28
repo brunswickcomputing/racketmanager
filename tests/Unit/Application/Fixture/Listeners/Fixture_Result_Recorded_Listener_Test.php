@@ -1,0 +1,196 @@
+<?php
+declare( strict_types=1 );
+
+namespace Racketmanager\Tests\Unit\Application\Fixture\Listeners;
+
+use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Fixture\Listeners\Fixture_Result_Recorded_Listener;
+use Racketmanager\Application\Fixture\Ports\Fixture_Result_Notifier_Interface;
+use Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event;
+use Racketmanager\Domain\Fixture\Fixture;
+use Racketmanager\Domain\Fixture\Fixture_Factory;
+use Racketmanager\Infrastructure\Events\Simple_Domain_Event_Dispatcher;
+use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+
+/**
+ * @covers \Racketmanager\Application\Fixture\Listeners\Fixture_Result_Recorded_Listener
+ */
+final class Fixture_Result_Recorded_Listener_Test extends TestCase {
+
+    private array $actions = [];
+
+    protected function setUp(): void {
+        parent::setUp();
+        $this->actions = [];
+        $GLOBALS['wp_stubs_do_action_callback'] = function ( string $hook, ...$args ): void {
+            $this->actions[ $hook ][] = $args;
+        };
+    }
+
+    protected function tearDown(): void {
+        unset( $GLOBALS['wp_stubs_do_action_callback'] );
+        parent::tearDown();
+    }
+
+    public function test_listener_fires_racketmanager_fixture_result_recorded_action(): void {
+        $listener = new Fixture_Result_Recorded_Listener();
+        $event    = new Fixture_Result_Recorded_Event(
+            fixture_id: 401,
+            league_id: 8,
+            season: '2026',
+            home_points: 6.0,
+            away_points: 2.0,
+            winner_id: 15,
+            loser_id: 16,
+            is_walkover: false,
+            sets: [ [ 'home' => 6, 'away' => 4 ] ]
+        );
+
+        $listener( $event );
+
+        $this->assertArrayHasKey( 'racketmanager_fixture_result_recorded', $this->actions );
+        $this->assertCount( 1, $this->actions['racketmanager_fixture_result_recorded'] );
+        $this->assertSame(
+            [ 401, 8, '2026', 6.0, 2.0, 15, 16, false, [ [ 'home' => 6, 'away' => 4 ] ] ],
+            $this->actions['racketmanager_fixture_result_recorded'][0]
+        );
+    }
+
+    public function test_listener_invoked_via_dispatcher(): void {
+        $dispatcher = new Simple_Domain_Event_Dispatcher();
+        $listener   = new Fixture_Result_Recorded_Listener();
+        $dispatcher->subscribe( Fixture_Result_Recorded_Event::class, $listener );
+
+        $dispatcher->dispatch(
+            new Fixture_Result_Recorded_Event(
+                fixture_id: 403,
+                league_id: 9,
+                season: '2026',
+                home_points: 4.0,
+                away_points: 4.0,
+                winner_id: null,
+                loser_id: null,
+                is_walkover: false,
+                sets: []
+            )
+        );
+
+        $this->assertArrayHasKey( 'racketmanager_fixture_result_recorded', $this->actions );
+        $this->assertSame(
+            [ 403, 9, '2026', 4.0, 4.0, null, null, false, [] ],
+            $this->actions['racketmanager_fixture_result_recorded'][0]
+        );
+    }
+
+    public function test_listener_notifies_favourites_when_collaborators_present(): void {
+        $fixture_data = (object) [
+            'id'        => 404,
+            'home_team' => 10,
+            'away_team' => 20,
+        ];
+        $fixture = Fixture_Factory::from_object( $fixture_data );
+
+        $notifier     = $this->createMock( Fixture_Result_Notifier_Interface::class );
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+
+        $fixture_repo->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( 404 )
+            ->willReturn( $fixture );
+
+        $notifier->expects( $this->once() )
+            ->method( 'notify_favourites' )
+            ->with( $fixture );
+
+        $listener = new Fixture_Result_Recorded_Listener( $notifier, $fixture_repo );
+        $event    = new Fixture_Result_Recorded_Event(
+            fixture_id: 404,
+            league_id: 9,
+            season: '2026',
+            home_points: 6.0,
+            away_points: 2.0,
+            home_team_id: 10,
+            away_team_id: 20
+        );
+
+        $listener( $event );
+    }
+
+    public function test_listener_suppresses_notifications_when_event_team_is_bye(): void {
+        $notifier     = $this->createMock( Fixture_Result_Notifier_Interface::class );
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+
+        $fixture_repo->expects( $this->never() )->method( 'find_by_id' );
+        $notifier->expects( $this->never() )->method( 'notify_favourites' );
+
+        $listener = new Fixture_Result_Recorded_Listener( $notifier, $fixture_repo );
+        $event    = new Fixture_Result_Recorded_Event(
+            fixture_id: 405,
+            league_id: 9,
+            season: '2026',
+            home_points: 6.0,
+            away_points: 0.0,
+            home_team_id: 10,
+            away_team_id: -1
+        );
+
+        $listener( $event );
+    }
+
+    public function test_listener_suppresses_notifications_when_fixture_team_is_bye(): void {
+        $fixture_data = (object) [
+            'id'        => 406,
+            'home_team' => '-1',
+            'away_team' => 20,
+        ];
+        $fixture = Fixture_Factory::from_object( $fixture_data );
+
+        $notifier     = $this->createMock( Fixture_Result_Notifier_Interface::class );
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+
+        $fixture_repo->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( 406 )
+            ->willReturn( $fixture );
+
+        $notifier->expects( $this->never() )->method( 'notify_favourites' );
+
+        $listener = new Fixture_Result_Recorded_Listener( $notifier, $fixture_repo );
+        $event    = new Fixture_Result_Recorded_Event(
+            fixture_id: 406,
+            league_id: 9,
+            season: '2026',
+            home_points: 0.0,
+            away_points: 6.0,
+            home_team_id: null,
+            away_team_id: 20
+        );
+
+        $listener( $event );
+    }
+
+    public function test_listener_does_nothing_when_fixture_not_found(): void {
+        $notifier     = $this->createMock( Fixture_Result_Notifier_Interface::class );
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+
+        $fixture_repo->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( 407 )
+            ->willReturn( null );
+
+        $notifier->expects( $this->never() )->method( 'notify_favourites' );
+
+        $listener = new Fixture_Result_Recorded_Listener( $notifier, $fixture_repo );
+        $event    = new Fixture_Result_Recorded_Event(
+            fixture_id: 407,
+            league_id: 9,
+            season: '2026',
+            home_points: 4.0,
+            away_points: 4.0,
+            home_team_id: 10,
+            away_team_id: 20
+        );
+
+        $listener( $event );
+    }
+}

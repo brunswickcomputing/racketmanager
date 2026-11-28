@@ -24,6 +24,7 @@ use Racketmanager\Domain\DTO\Tournament\Tournament_Entry_Response_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Invoice_Details_DTO;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Partner_Request_DTO;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
+use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Accepted_Event;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Submitted_Event;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Withdrawn_Event;
 use Racketmanager\Domain\Value_Objects\Money;
@@ -3976,6 +3977,133 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->assertSame( 'GBP', $event->currency->value );
         $this->assertInstanceOf( Money::class, $event->fee );
         $this->assertSame( 1550, $event->fee->get_cents() );
+    }
+
+    /**
+     * Arrange collaborators for a club tournament entry request and return the dispatched events collector.
+     *
+     * @param float $fee Event fee.
+     * @return object{events: list<object>}
+     */
+    private function arrange_club_entry_request( float $fee ): object {
+        $GLOBALS['wp_stubs_get_current_user_id'] = 10;
+        $dispatcher             = new Simple_Domain_Event_Dispatcher();
+        $this->event_dispatcher = $dispatcher;
+        $this->service          = $this->create_competition_entry_service();
+
+        $collector         = new \stdClass();
+        $collector->events = [];
+        $collect           = function ( object $event ) use ( $collector ): void {
+            $collector->events[] = $event;
+        };
+        $dispatcher->subscribe( Tournament_Entry_Submitted_Event::class, $collect );
+        $dispatcher->subscribe( Tournament_Entry_Accepted_Event::class, $collect );
+
+        $this->create_tournament( 1, '2026', '2026-08-30' );
+        $event = $this->create_tournament_event( 10, 'MS' );
+        $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( [ $event ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $event );
+        $this->player_service->method( 'get_player' )->willReturn( $this->create_tournament_player( 10, 'M', 1990 ) );
+        $this->league_team_repository->method( 'player_already_entered_league' )->willReturn( null );
+        $this->team_repository->method( 'find_team_by_players' )->willReturn( 500 );
+        $this->tournament_service->method( 'get_fees' )->willReturn( (object) [ 'event' => $fee, 'competition' => 0.0 ] );
+        $this->finance_service->method( 'get_tournament_paid_total_for_player' )->willReturn( 0.0 );
+
+        return $collector;
+    }
+
+    private function request_club_entry(): Tournament_Entry_Response_DTO {
+        return $this->service->request_tournament_entry(
+            $this->create_tournament_entry_request(
+                [
+                    'playerId'         => '10',
+                    'clubId'           => '1',
+                    'tournamentEvents' => '10',
+                    'event'            => [ '10' ],
+                ]
+            )
+        );
+    }
+
+    public function test_new_club_entry_is_saved_once_confirmed_and_dispatches_submitted_then_accepted(): void {
+        $collector = $this->arrange_club_entry_request( 15.50 );
+
+        $this->tournament_entry_repository->method( 'find_by_tournament_and_player' )->willReturn( null );
+        $saved_statuses = [];
+        $this->tournament_entry_repository->expects( $this->once() )
+            ->method( 'save' )
+            ->willReturnCallback(
+                function ( Tournament_Entry $entry ) use ( &$saved_statuses ): int {
+                    $saved_statuses[] = $entry->get_status();
+                    $entry->set_id( 77 );
+                    return 77;
+                }
+            );
+
+        $this->request_club_entry();
+
+        $this->assertSame( [ Tournament_Entry::STATUS_CONFIRMED ], $saved_statuses, 'Entry must be persisted once, already confirmed' );
+        $this->assertCount( 2, $collector->events );
+        $this->assertInstanceOf( Tournament_Entry_Submitted_Event::class, $collector->events[0] );
+        $this->assertInstanceOf( Tournament_Entry_Accepted_Event::class, $collector->events[1] );
+        $this->assertSame( 77, $collector->events[1]->entry_id );
+        $this->assertSame( 1, $collector->events[1]->club_id );
+    }
+
+    public function test_new_club_entry_dispatches_nothing_if_save_fails(): void {
+        $collector = $this->arrange_club_entry_request( 15.50 );
+
+        $this->tournament_entry_repository->method( 'find_by_tournament_and_player' )->willReturn( null );
+        $this->tournament_entry_repository->expects( $this->once() )->method( 'save' )->willReturn( false );
+
+        $this->request_club_entry();
+
+        $this->assertSame( [], $collector->events );
+    }
+
+    public function test_existing_pending_entry_with_club_applies_fee_then_accepts_and_dispatches_accepted_only(): void {
+        $collector = $this->arrange_club_entry_request( 15.50 );
+
+        $existing_entry = Tournament_Entry::from_array(
+            [
+                'id'            => 90,
+                'tournament_id' => 1,
+                'player_id'     => 10,
+                'status'        => Tournament_Entry::STATUS_PENDING,
+                'fee'           => '0.00',
+            ]
+        );
+        $this->tournament_entry_repository->method( 'find_by_tournament_and_player' )->willReturn( $existing_entry );
+        $this->tournament_entry_repository->expects( $this->once() )->method( 'save' )->willReturn( 90 );
+
+        $this->request_club_entry();
+
+        $this->assertSame( Tournament_Entry::STATUS_CONFIRMED, $existing_entry->get_status() );
+        $this->assertSame( 1550, $existing_entry->get_fee_money()?->get_cents() );
+        $this->assertSame( 1, $existing_entry->get_club_id() );
+        $this->assertCount( 1, $collector->events );
+        $this->assertInstanceOf( Tournament_Entry_Accepted_Event::class, $collector->events[0] );
+    }
+
+    public function test_existing_pending_entry_with_club_keeps_events_buffered_if_save_fails(): void {
+        $collector = $this->arrange_club_entry_request( 15.50 );
+
+        $existing_entry = Tournament_Entry::from_array(
+            [
+                'id'            => 91,
+                'tournament_id' => 1,
+                'player_id'     => 10,
+                'status'        => Tournament_Entry::STATUS_PENDING,
+                'fee'           => '0.00',
+            ]
+        );
+        $this->tournament_entry_repository->method( 'find_by_tournament_and_player' )->willReturn( $existing_entry );
+        $this->tournament_entry_repository->expects( $this->once() )->method( 'save' )->willReturn( false );
+
+        $this->request_club_entry();
+
+        $this->assertSame( [], $collector->events );
+        $this->assertTrue( $existing_entry->has_domain_events(), 'Accepted event must stay buffered when persistence fails' );
     }
 
     public function test_tournament_entry_submission_does_not_dispatch_if_save_fails(): void {

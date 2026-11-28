@@ -4,6 +4,10 @@ declare( strict_types=1 );
 namespace Racketmanager\Services\Fixture;
 
 use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interface;
+use DomainException;
+use InvalidArgumentException;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
+use Racketmanager\Domain\Events\Domain_Event_Interface;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Repositories\Repository_Provider;
 use Racketmanager\Services\Notification\Notification_Service;
@@ -37,7 +41,8 @@ class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interfa
     public function __construct(
         Service_Provider $service_provider,
         Repository_Provider $repository_provider,
-        Fixture_Result_Manager $fixture_result_manager
+        Fixture_Result_Manager $fixture_result_manager,
+        private readonly ?Domain_Event_Dispatcher_Interface $event_dispatcher = null
     ) {
         $this->fixture_repository         = $repository_provider->get_fixture_repository();
         $this->league_repository          = $repository_provider->get_league_repository();
@@ -261,6 +266,46 @@ class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interfa
      * @return bool
      */
     public function update_fixture_date( int $id, string $date, ?string $original_date = null ): bool {
-        return $this->fixture_repository->update_date( $id, $date, $original_date );
+        $events  = $this->record_schedule_events( $id, $date );
+        $updated = $this->fixture_repository->update_date( $id, $date, $original_date );
+
+        if ( $updated && null !== $this->event_dispatcher ) {
+            foreach ( $events as $event ) {
+                $this->event_dispatcher->dispatch( $event );
+            }
+        }
+
+        return $updated;
+    }
+
+    /**
+     * Let the fixture aggregate decide whether the new date is a schedule transition.
+     *
+     * The aggregate is loaded before the targeted date update so that the transition is detected
+     * against the persisted state. The events are only returned to the caller, which dispatches
+     * them once the update has been persisted, so a failed update never emits a Fixture_Scheduled_Event.
+     *
+     * @param int    $id   Fixture ID.
+     * @param string $date New date or datetime.
+     * @return Domain_Event_Interface[]
+     */
+    private function record_schedule_events( int $id, string $date ): array {
+        if ( null === $this->event_dispatcher ) {
+            return array();
+        }
+
+        $fixture = $this->fixture_repository->find_by_id( $id );
+        if ( ! $fixture instanceof Fixture ) {
+            return array();
+        }
+
+        try {
+            $fixture->schedule( $date );
+        } catch ( DomainException | InvalidArgumentException ) {
+            // Dates the aggregate rejects remain a legacy persistence concern; no event is emitted.
+            return array();
+        }
+
+        return $fixture->pull_domain_events();
     }
 }

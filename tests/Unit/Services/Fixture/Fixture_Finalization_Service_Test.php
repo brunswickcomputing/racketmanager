@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use Racketmanager\Application\Fixture\Listeners\Schedule_Fixture_Report_Listener;
+use Racketmanager\Application\Fixture\Listeners\Update_League_Standings_Listener;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\Stage;
 use Racketmanager\Domain\Enums\Fixture\Fixture_Update_Status;
@@ -50,6 +51,11 @@ class Fixture_Finalization_Service_Test extends TestCase {
         $this->dispatcher->subscribe( Fixture_Result_Finalized_Event::class, $this->listener );
 
         $this->standings_service = $this->createMock( Standings_Service::class );
+        $this->dispatcher->subscribe(
+            Fixture_Result_Finalized_Event::class,
+            new Update_League_Standings_Listener( $this->standings_service )
+        );
+
         $this->service = new Fixture_Finalization_Service(
             $this->standings_service,
             $this->progression_service,
@@ -129,14 +135,15 @@ class Fixture_Finalization_Service_Test extends TestCase {
         $this->league->method( 'get_name' )->willReturn( 'League 1' );
         $this->league->method( 'get_event_id' )->willReturn( 789 );
         $this->league->method( 'get_competition_type' )->willReturn( 'LTA' );
-        $this->standings_service->expects( $this->once() )->method( 'update_standings' )->with( $this->league, '2026' );
 
         $dispatched_events = [];
         $mock_dispatcher->expects( $this->once() )
             ->method( 'dispatch' )
-            ->willReturnCallback( function ( Domain_Event_Interface $event ) use ( &$dispatched_events ) {
-                $dispatched_events[] = $event;
-            } );
+            ->willReturnCallback(
+                function ( Domain_Event_Interface $event ) use ( &$dispatched_events ) {
+                    $dispatched_events[] = $event;
+                }
+            );
 
         $service = new Fixture_Finalization_Service(
             standings_service: $this->standings_service,
@@ -153,6 +160,59 @@ class Fixture_Finalization_Service_Test extends TestCase {
         $this->assertSame( 12, $dispatched_events[0]->league_id );
         $this->assertSame( '2026', $dispatched_events[0]->season );
         $this->assertSame( 'LTA', $dispatched_events[0]->competition_type );
+        $this->assertTrue( $dispatched_events[0]->standings_update_requested );
+        $this->assertSame( $this->league, $dispatched_events[0]->league );
+    }
+
+    public function test_finalize_with_real_dispatcher_and_standings_listener_propagates_missing_standings_service(): void {
+        $dispatcher = new Simple_Domain_Event_Dispatcher();
+        $dispatcher->subscribe(
+            Fixture_Result_Finalized_Event::class,
+            new Update_League_Standings_Listener( null )
+        );
+
+        $service = new Fixture_Finalization_Service(
+            null,
+            $this->progression_service,
+            null,
+            $dispatcher
+        );
+
+        $this->expectException( \LogicException::class );
+        $this->expectExceptionMessage( 'Standings_Service has not been configured.' );
+
+        $service->finalize( $this->fixture, $this->league, $this->result, true );
+    }
+
+    public function test_finalize_fallback_when_dispatcher_is_null_updates_standings(): void {
+        $this->fixture->method( 'get_season' )->willReturn( '2026' );
+        $this->standings_service->expects( $this->once() )
+            ->method( 'update_standings' )
+            ->with( $this->league, '2026' );
+
+        $service  = new Fixture_Finalization_Service(
+            $this->standings_service,
+            $this->progression_service,
+            null,
+            null
+        );
+        $outcomes = $service->finalize( $this->fixture, $this->league, $this->result, true );
+
+        $this->assertContains( Fixture_Update_Status::TABLE_UPDATED, $outcomes );
+    }
+
+    public function test_finalize_fallback_when_dispatcher_is_null_and_no_standings_service_throws(): void {
+        $service = new Fixture_Finalization_Service(
+            null,
+            $this->progression_service,
+            null,
+            null
+        );
+
+        $this->expectException( \LogicException::class );
+        $this->expectExceptionMessage( 'Standings_Service has not been configured.' );
+
+        $service->finalize( $this->fixture, $this->league, $this->result, true );
     }
 
     public function test_finalize_integration_with_real_dispatcher_and_schedule_report_listener(): void {

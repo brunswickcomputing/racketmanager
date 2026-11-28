@@ -5,6 +5,8 @@ namespace Racketmanager\Services\Container\Providers;
 
 use Racketmanager\Application\Finance\Commands\Set_Purchase_Order_Handler;
 use Racketmanager\Application\Finance\Commands\Update_Payment_Handler;
+use Racketmanager\Application\Finance\Listeners\Invoice_Issued_Listener;
+use Racketmanager\Domain\Finance\Events\Invoice_Issued_Event;
 use Racketmanager\Application\General\Queries\Get_Alert_Handler;
 use Racketmanager\Application\General\Queries\Get_Favourites_Handler;
 use Racketmanager\Application\General\Queries\Get_Invoice_Handler;
@@ -372,11 +374,30 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 $c->get( Player_Service::class ),
                 $c->get( Payment_Gateway_Interface::class ),
                 $c->get( Mailer_Interface::class ),
-                $c->get( Option_Service::class )
+                $c->get( Option_Service::class ),
+                $c->has( Domain_Event_Dispatcher_Interface::class ) ? $c->get( Domain_Event_Dispatcher_Interface::class ) : null
             )
         );
         $container->alias( Finance_Service::class, Finance_Service_Interface::class );
         $container->alias( 'finance_service', Finance_Service_Interface::class );
+
+        $container->set(
+            Invoice_Issued_Listener::class,
+            fn(): Invoice_Issued_Listener => new Invoice_Issued_Listener()
+        );
+
+        if ( $container->has( Domain_Event_Dispatcher_Interface::class ) ) {
+            /** @var Domain_Event_Dispatcher_Interface $dispatcher */
+            $dispatcher = $container->get( Domain_Event_Dispatcher_Interface::class );
+            $dispatcher->subscribe(
+                Invoice_Issued_Event::class,
+                function ( Invoice_Issued_Event $event ) use ( $container ): void {
+                    /** @var Invoice_Issued_Listener $listener */
+                    $listener = $container->get( Invoice_Issued_Listener::class );
+                    $listener( $event );
+                }
+            );
+        }
 
         $container->set(
             Competition_Config_Validator_Factory_Interface::class,

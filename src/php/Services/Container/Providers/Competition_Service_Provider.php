@@ -66,8 +66,10 @@ use Racketmanager\Application\Tournament\Commands\Generate_Tournament_Bracket_Ha
 use Racketmanager\Application\Tournament\Commands\Submit_Tournament_Entry_Handler;
 use Racketmanager\Application\Tournament\Commands\Submit_Tournament_Partner_Handler;
 use Racketmanager\Application\Tournament\Commands\Withdraw_Tournament_Entry_Handler;
+use Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Accepted_Listener;
 use Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Audit_Listener;
 use Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Withdrawn_Listener;
+use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Accepted_Event;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Submitted_Event;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Withdrawn_Event;
 use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
@@ -147,15 +149,34 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
     ) {}
 
     /**
-     * Registers services in the container.
+     * Registers competition-related repositories, query services, scheduling services, and aliases in the container.
      *
-     * @param Simple_Container $container The service container.
+     * @param Simple_Container $container Dependency injection container to configure.
+     *
      * @return void
      */
     public function register( Simple_Container $container ): void {
-        $app = $this->app;
+        $this->register_repositories( $container );
+        $this->register_query_and_schedule_services( $container );
+        $this->register_competition_and_league_services( $container );
+        $this->register_tournament_and_entry_services( $container );
+        $this->register_event_listeners( $container );
+        $this->register_competition_query_handlers( $container );
+        $this->register_league_query_handlers( $container );
+        $this->register_tournament_query_handlers( $container );
+        $this->register_event_query_handlers( $container );
+        $this->register_command_handlers( $container );
+        $this->register_controllers_and_adapters( $container );
+    }
 
-        // Repositories.
+    /**
+     * Registers repository services and aliases in the container.
+     *
+     * @param Simple_Container $container Container used to define repository services and aliases.
+     *
+     * @return void
+     */
+    private function register_repositories( Simple_Container $container ): void {
         $container->set(
             Competition_Repository_Interface::class,
             fn( Simple_Container $c ): Competition_Repository_Interface => new Competition_Repository(
@@ -218,7 +239,16 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         );
         $container->alias( League_Repository::class, League_Repository_Interface::class );
         $container->alias( 'league_repository', League_Repository_Interface::class );
+    }
 
+    /**
+     * Registers query and scheduling services with the dependency injection container.
+     *
+     * @param Simple_Container $container Container used to define service factories and aliases.
+     *
+     * @return void
+     */
+    private function register_query_and_schedule_services( Simple_Container $container ): void {
         $container->set(
             League_Query_Service_Interface::class,
             fn( Simple_Container $c ): League_Query_Service_Interface => new League_Query_Service(
@@ -277,8 +307,18 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( 'competition_schedule_service', Competition_Schedule_Service::class );
+    }
 
-        // Services.
+    /**
+     * Registers competition and league related services and aliases in the container.
+     *
+     * @param Simple_Container $container Dependency injection container used to define service factories and aliases.
+     *
+     * @return void
+     */
+    private function register_competition_and_league_services( Simple_Container $container ): void {
+        $app = $this->app;
+
         $container->set(
             Competition_Season_Service_Interface::class,
             fn( Simple_Container $c ): Competition_Season_Service_Interface => new Competition_Season_Service(
@@ -381,6 +421,17 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( 'knockout_progression_service', Knockout_Progression_Service::class );
+    }
+
+    /**
+     * Registers tournament and competition entry service definitions and aliases.
+     *
+     * @param Simple_Container $container Container used to register service factories and aliases.
+     *
+     * @return void
+     */
+    private function register_tournament_and_entry_services( Simple_Container $container ): void {
+        $app = $this->app;
 
         $container->set(
             Tournament_Service_Interface::class,
@@ -436,7 +487,16 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         );
         $container->alias( Competition_Entry_Service::class, Competition_Entry_Service_Interface::class );
         $container->alias( 'competition_entry_service', Competition_Entry_Service_Interface::class );
+    }
 
+    /**
+     * Registers tournament entry event listeners in the service container and subscribes them to supported domain events when a dispatcher is available.
+     *
+     * @param Simple_Container $container Container used to register listener services and retrieve the domain event dispatcher.
+     *
+     * @return void
+     */
+    private function register_event_listeners( Simple_Container $container ): void {
         $container->set(
             Tournament_Entry_Audit_Listener::class,
             fn(): Tournament_Entry_Audit_Listener => new Tournament_Entry_Audit_Listener()
@@ -445,6 +505,11 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         $container->set(
             Tournament_Entry_Withdrawn_Listener::class,
             fn(): Tournament_Entry_Withdrawn_Listener => new Tournament_Entry_Withdrawn_Listener()
+        );
+
+        $container->set(
+            Tournament_Entry_Accepted_Listener::class,
+            fn(): Tournament_Entry_Accepted_Listener => new Tournament_Entry_Accepted_Listener()
         );
 
         if ( $container->has( Domain_Event_Dispatcher_Interface::class ) ) {
@@ -466,9 +531,25 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                     $listener( $event );
                 }
             );
+            $dispatcher->subscribe(
+                Tournament_Entry_Accepted_Event::class,
+                function ( Tournament_Entry_Accepted_Event $event ) use ( $container ): void {
+                    /** @var Tournament_Entry_Accepted_Listener $listener */
+                    $listener = $container->get( Tournament_Entry_Accepted_Listener::class );
+                    $listener( $event );
+                }
+            );
         }
+    }
 
-        // Competition Queries.
+    /**
+     * Registers competition query handlers and related services in the service container with their service aliases.
+     *
+     * @param Simple_Container $container Container used to define handler factories, resolve service dependencies, and register aliases.
+     *
+     * @return void
+     */
+    private function register_competition_query_handlers( Simple_Container $container ): void {
         $container->set(
             Get_Competition_Handler::class,
             fn( Simple_Container $c ): Get_Competition_Handler => new Get_Competition_Handler(
@@ -570,7 +651,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( 'get_competition_payment_handler', Get_Competition_Payment_Handler::class );
-
         $container->set(
             Club_Entry_Selection_Service::class,
             fn( Simple_Container $c ): Club_Entry_Selection_Service => new Club_Entry_Selection_Service(
@@ -596,8 +676,16 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( 'get_competition_entry_handler', Get_Competition_Entry_Handler::class );
+    }
 
-        // League Queries.
+    /**
+     * Registers league query handler services in the container and assigns aliases for resolving league standings, championship, archive, crosstable, matches, teams, players, dropdown, and recent form queries.
+     *
+     * @param Simple_Container $container Container used to register league query handler services and their aliases.
+     *
+     * @return void
+     */
+    private function register_league_query_handlers( Simple_Container $container ): void {
         $container->set(
             Get_League_Standings_Handler::class,
             fn( Simple_Container $c ): Get_League_Standings_Handler => new Get_League_Standings_Handler(
@@ -697,8 +785,16 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( 'get_league_last_5_handler', Get_League_Last_5_Handler::class );
+    }
 
-        // Event Queries.
+    /**
+     * Registers event query handlers and related services in the service container with their aliases.
+     *
+     * @param Simple_Container $container Container used to register handler services, resolve dependencies, and define aliases.
+     *
+     * @return void
+     */
+    private function register_event_query_handlers( Simple_Container $container ): void {
         $container->set(
             Get_Event_Handler::class,
             fn( Simple_Container $c ): Get_Event_Handler => new Get_Event_Handler(
@@ -792,7 +888,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( 'get_event_team_matches_handler', Get_Event_Team_Matches_Handler::class );
-
         $container->set(
             Get_Team_Order_Players_Handler::class,
             fn( Simple_Container $c ): Get_Team_Order_Players_Handler => new Get_Team_Order_Players_Handler(
@@ -826,8 +921,16 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( 'get_event_dropdown_handler', Get_Event_Dropdown_Handler::class );
+    }
 
-        // Tournament Queries.
+    /**
+     * Registers tournament query handlers and their service aliases in the container.
+     *
+     * @param Simple_Container $container Container used to define tournament query handler services and aliases.
+     *
+     * @return void
+     */
+    private function register_tournament_query_handlers( Simple_Container $container ): void {
         $container->set(
             Get_Tournament_Handler::class,
             fn( Simple_Container $c ): Get_Tournament_Handler => new Get_Tournament_Handler(
@@ -919,7 +1022,16 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( 'get_tournament_withdrawal_handler', Get_Tournament_Withdrawal_Handler::class );
+    }
 
+    /**
+     * Registers competition and tournament command handlers in the service container with their service dependencies and aliases.
+     *
+     * @param Simple_Container $container Container used to register command handler services and aliases.
+     *
+     * @return void
+     */
+    private function register_command_handlers( Simple_Container $container ): void {
         // Command Handlers.
         $container->set(
             Submit_Cup_Entry_Handler::class,
@@ -976,6 +1088,17 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( 'generate_tournament_bracket_handler', Generate_Tournament_Bracket_Handler::class );
+    }
+
+    /**
+     * Registers shortcode adapter aliases, AJAX adapter aliases, and the tournament AJAX controller service in the container.
+     *
+     * @param Simple_Container $container Container used to register adapter aliases and controller service definitions.
+     *
+     * @return void
+     */
+    private function register_controllers_and_adapters( Simple_Container $container ): void {
+        $app = $this->app;
 
         // Shortcode Adapters (autowired via container class resolution).
         $container->alias( 'competition_shortcode_adapter', Competition_Shortcode_Adapter::class );

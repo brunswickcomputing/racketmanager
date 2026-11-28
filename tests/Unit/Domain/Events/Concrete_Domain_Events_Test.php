@@ -4,11 +4,14 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Domain\Events;
 
 use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Club\Events\Club_Player_Registered_Event;
 use Racketmanager\Domain\Competition\Events\Competition_Season_Cascaded_Event;
+use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Fixture\Events\Fixture_Result_Finalized_Event;
 
+#[AllowMockObjectsWithoutExpectations]
 final class Concrete_Domain_Events_Test extends TestCase {
     public function test_competition_season_cascaded_event_properties(): void {
         $now   = new DateTimeImmutable( '2026-06-01 10:00:00' );
@@ -40,16 +43,29 @@ final class Concrete_Domain_Events_Test extends TestCase {
     }
 
     public function test_fixture_result_finalized_event_properties(): void {
-        $event = new Fixture_Result_Finalized_Event(
+        $league = $this->createMock( League::class );
+        $event  = new Fixture_Result_Finalized_Event(
             fixture_id: 77,
             league_id: 14,
             season: '2026',
-            competition_type: 'LTA'
+            competition_type: 'LTA',
+            standings_update_requested: true,
+            league: $league
         );
 
         $this->assertSame( 77, $event->fixture_id );
         $this->assertSame( 14, $event->league_id );
         $this->assertSame( '2026', $event->season );
         $this->assertSame( 'LTA', $event->competition_type );
+        $this->assertTrue( $event->standings_update_requested );
+        $this->assertSame( $league, $event->league );
+
+        $default_event = new Fixture_Result_Finalized_Event(
+            fixture_id: 78,
+            league_id: null,
+            season: '2026'
+        );
+        $this->assertFalse( $default_event->standings_update_requested );
+        $this->assertNull( $default_event->league );
     }
 }

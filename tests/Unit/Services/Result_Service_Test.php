@@ -11,10 +11,12 @@ use Racketmanager\Application\Ports\Template_Renderer_Interface;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
+use Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Result\Result;
 use Racketmanager\Domain\Team\Team;
+use Racketmanager\Infrastructure\Events\Simple_Domain_Event_Dispatcher;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
@@ -169,52 +171,76 @@ class Result_Service_Test extends TestCase {
         $fixture_data->league_id = 456;
         $fixture_data->home_team = '1';
         $fixture_data->away_team = '2';
-        $fixture = Fixture_Factory::from_object($fixture_data);
+        $fixture = Fixture_Factory::from_object( $fixture_data );
 
-        $result = new Result(3, 1, 1, 2, 0, false, [], []);
-        $this->assertFalse($result->is_reset());
+        $result = new Result( 3, 1, 1, 2, 0, false, [], [] );
+        $this->assertFalse( $result->is_reset() );
 
-        $service = $this->getMockBuilder(Result_Service::class)
-            ->setConstructorArgs([
-                $this->fixture_repository,
-                $this->team_repository,
-                $this->make_option_service( [] ),
-                $this->template_renderer,
-                $this->createStub( Mailer_Interface::class ),
-            ])
-            ->onlyMethods(['notify_favourites'])
-            ->getMock();
+        $dispatcher = new Simple_Domain_Event_Dispatcher();
+        $dispatched = [];
+        $dispatcher->subscribe(
+            Fixture_Result_Recorded_Event::class,
+            function ( Fixture_Result_Recorded_Event $event ) use ( &$dispatched ): void {
+                $dispatched[] = $event;
+            }
+        );
 
-        $service->expects($this->once())
-            ->method('notify_favourites')
-            ->with($fixture);
+        $this->fixture_repository->expects( $this->once() )
+            ->method( 'save' )
+            ->willReturn( 1 );
 
-        $service->apply_to_fixture($fixture, $result, null);
+        $service = new Result_Service(
+            $this->fixture_repository,
+            $this->team_repository,
+            $this->make_option_service( [] ),
+            $this->template_renderer,
+            $this->createStub( Mailer_Interface::class ),
+            null,
+            $dispatcher
+        );
+
+        $service->apply_to_fixture( $fixture, $result, null );
+
+        $this->assertCount( 1, $dispatched );
+        $this->assertSame( 123, $dispatched[0]->fixture_id );
+        $this->assertSame( 1, $dispatched[0]->home_team_id );
+        $this->assertSame( 2, $dispatched[0]->away_team_id );
     }
 
     public function test_apply_to_fixture_suppresses_notifications_on_reset(): void {
         $fixture_data = new stdClass();
         $fixture_data->id = 123;
         $fixture_data->league_id = 456;
-        $fixture = Fixture_Factory::from_object($fixture_data);
+        $fixture = Fixture_Factory::from_object( $fixture_data );
 
-        $result = new Result(0, 0, null, null, null, false, [], []);
+        $result = new Result( 0, 0, null, null, null, false, [], [] );
 
-        $service = $this->getMockBuilder(Result_Service::class)
-            ->setConstructorArgs([
-                $this->fixture_repository,
-                $this->team_repository,
-                $this->make_option_service( [] ),
-                $this->template_renderer,
-                $this->createStub( Mailer_Interface::class ),
-            ])
-            ->onlyMethods(['notify_favourites'])
-            ->getMock();
+        $dispatcher = new Simple_Domain_Event_Dispatcher();
+        $dispatched = [];
+        $dispatcher->subscribe(
+            Fixture_Result_Recorded_Event::class,
+            function ( Fixture_Result_Recorded_Event $event ) use ( &$dispatched ): void {
+                $dispatched[] = $event;
+            }
+        );
 
-        $service->expects($this->never())
-            ->method('notify_favourites');
+        $this->fixture_repository->expects( $this->once() )
+            ->method( 'save' )
+            ->willReturn( 1 );
 
-        $service->apply_to_fixture($fixture, $result, null);
+        $service = new Result_Service(
+            $this->fixture_repository,
+            $this->team_repository,
+            $this->make_option_service( [] ),
+            $this->template_renderer,
+            $this->createStub( Mailer_Interface::class ),
+            null,
+            $dispatcher
+        );
+
+        $service->apply_to_fixture( $fixture, $result, null );
+
+        $this->assertSame( [], $dispatched );
     }
 
     public function test_notify_favourites_returns_early_when_league_unknown(): void {

@@ -10,8 +10,12 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\Finance;
 
+use DateTimeImmutable;
+use DomainException;
 use Racketmanager\Domain\DTO\Finance\Invoice_Hydration_DTO;
 use Racketmanager\Domain\Enums\Invoice_Status;
+use Racketmanager\Domain\Events\Domain_Event_Interface;
+use Racketmanager\Domain\Finance\Events\Invoice_Issued_Event;
 use Racketmanager\Domain\Tournament\Currency;
 use Racketmanager\Domain\Value_Objects\Json_Encoder;
 use Racketmanager\Domain\Value_Objects\Money;
@@ -28,6 +32,13 @@ class Invoice {
      * @var int|null
      */
     public private(set) ?int $id = null;
+
+    /**
+     * Recorded domain events pending dispatch.
+     *
+     * @var array<int, Domain_Event_Interface>
+     */
+    private array $domain_events = array();
 
     /**
      * Invoice number
@@ -394,6 +405,15 @@ class Invoice {
     }
 
     /**
+     * Determines whether the current status represents an issued state.
+     *
+     * @return bool True if the current status is issued, false otherwise.
+     */
+    public function is_issued(): bool {
+        return $this->get_status_enum()?->is_issued() ?? false;
+    }
+
+    /**
      * Determines whether the current status allows the item to be sent.
      *
      * @return bool True if the item can be sent, false otherwise.
@@ -548,5 +568,85 @@ class Invoice {
         }
         $encoded = Json_Encoder::encode( $this->details );
         return is_string( $encoded ) ? $encoded : null;
+    }
+
+    /**
+     * Issue the invoice and record an Invoice_Issued_Event.
+     *
+     * Validates that the invoice is persisted (has an ID, billable_id, and billable_type)
+     * and that the current status allows issuance (draft or new).
+     * If the invoice is already issued, returns idempotently without recording duplicate events.
+     *
+     * @param DateTimeImmutable|null $date Optional explicit issuance date (defaults to current date).
+     * @return self
+     *
+     * @throws DomainException If unpersisted, incomplete, or currently in an unissuable status.
+     */
+    public function issue( ?DateTimeImmutable $date = null ): self {
+        if ( $this->is_issued() ) {
+            return $this;
+        }
+
+        if ( empty( $this->id ) || empty( $this->billable_id ) || empty( $this->billable_type ) ) {
+            throw new DomainException( 'Cannot issue an incomplete or unpersisted invoice without ID, billable_id, and billable_type.' );
+        }
+
+        $is_draft_or_new = $this->is_draft() || $this->is_new();
+        if ( ! $is_draft_or_new ) {
+            // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            throw new DomainException(
+                sprintf( 'Cannot issue an invoice with status "%s". Only draft or new invoices can be issued.', $this->status )
+            );
+            // phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
+        }
+
+        $issue_date = $date ?? new DateTimeImmutable();
+        $currency   = $this->get_money()?->get_currency()->value;
+
+        $this->date   = $issue_date->format( 'Y-m-d' );
+        $this->status = Invoice_Status::ISSUED->value;
+
+        $this->record_event(
+            new Invoice_Issued_Event(
+                invoice_id: $this->id,
+                invoice_number: $this->invoice_number,
+                billable_id: $this->billable_id,
+                billable_type: $this->billable_type,
+                amount: $this->amount,
+                currency: $currency,
+                occurred_on: $issue_date,
+            )
+        );
+
+        return $this;
+    }
+
+    /**
+     * Record a domain event.
+     *
+     * @param Domain_Event_Interface $event Event to record.
+     */
+    public function record_event( Domain_Event_Interface $event ): void {
+        $this->domain_events[] = $event;
+    }
+
+    /**
+     * Pull all recorded domain events and clear the internal buffer.
+     *
+     * @return array<int, Domain_Event_Interface>
+     */
+    public function pull_domain_events(): array {
+        $events              = $this->domain_events;
+        $this->domain_events = array();
+        return $events;
+    }
+
+    /**
+     * Check whether there are any recorded domain events.
+     *
+     * @return bool
+     */
+    public function has_domain_events(): bool {
+        return ! empty( $this->domain_events );
     }
 }

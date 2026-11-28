@@ -1,0 +1,68 @@
+<?php
+declare( strict_types=1 );
+
+namespace Racketmanager\Application\Fixture\Listeners;
+
+use Racketmanager\Application\Fixture\Ports\Fixture_Result_Notifier_Interface;
+use Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event;
+use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+
+/**
+ * Listener for Fixture_Result_Recorded_Event.
+ *
+ * Decouples notifications, external reporting, and action hooks when a match
+ * result is recorded on a fixture, allowing side effects to respond asynchronously
+ * without tightly coupling to result persistence.
+ */
+final readonly class Fixture_Result_Recorded_Listener {
+
+    /**
+     * Fixture_Result_Recorded_Listener constructor.
+     *
+     * @param Fixture_Result_Notifier_Interface|null $notifier           Notifier port for favourites notifications.
+     * @param Fixture_Repository_Interface|null      $fixture_repository Fixture repository for loading fixture aggregate.
+     */
+    public function __construct(
+        private ?Fixture_Result_Notifier_Interface $notifier = null,
+        private ?Fixture_Repository_Interface $fixture_repository = null,
+    ) {}
+
+    /**
+     * Handle the event.
+     *
+     * @param Fixture_Result_Recorded_Event $event Result recorded event.
+     * @return void
+     */
+    public function __invoke( Fixture_Result_Recorded_Event $event ): void {
+        do_action(
+            'racketmanager_fixture_result_recorded',
+            $event->fixture_id,
+            $event->league_id,
+            $event->season,
+            $event->home_points,
+            $event->away_points,
+            $event->winner_id,
+            $event->loser_id,
+            $event->is_walkover,
+            $event->sets
+        );
+
+        if (
+            null === $this->notifier
+            || null === $this->fixture_repository
+            || -1 === $event->home_team_id
+            || -1 === $event->away_team_id
+        ) {
+            return;
+        }
+
+        $fixture = $this->fixture_repository->find_by_id( $event->fixture_id );
+        if (
+            null !== $fixture
+            && '-1' !== (string) $fixture->get_home_team()
+            && '-1' !== (string) $fixture->get_away_team()
+        ) {
+            $this->notifier->notify_favourites( $fixture );
+        }
+    }
+}

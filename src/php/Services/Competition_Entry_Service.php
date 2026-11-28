@@ -1621,8 +1621,16 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         $tournament_entry  = $this->get_tournament_entry_by_tournament_and_player( $tournament_id, $player_id );
 
         if ( $tournament_entry ) {
+            $was_confirmed = $tournament_entry->is_confirmed();
             $tournament_entry->set_club_id( $effective_club_id );
-            $tournament_entry->submit( $fee_money, null, $status );
+
+            if ( ! empty( $effective_club_id ) && ! $was_confirmed ) {
+                $tournament_entry->submit( $fee_money, $effective_club_id, Tournament_Entry::STATUS_PENDING );
+                $tournament_entry->accept( $effective_club_id );
+            } else {
+                $tournament_entry->submit( $fee_money, $effective_club_id, $status );
+            }
+
             $saved_id = $this->tournament_entry_repository->save( $tournament_entry );
             if ( false !== $saved_id ) {
                 if ( empty( $tournament_entry->get_id() ) && is_int( $saved_id ) && $saved_id > 0 ) {
@@ -1644,6 +1652,9 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                     $tournament_entry->set_id( $saved_id );
                 }
                 $tournament_entry->submit();
+                if ( ! empty( $effective_club_id ) ) {
+                    $tournament_entry->accept( $effective_club_id );
+                }
                 $this->dispatch_events_for_entry( $tournament_entry );
             }
         }

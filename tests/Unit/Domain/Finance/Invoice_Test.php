@@ -3,11 +3,14 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Domain\Finance;
 
+use DateTimeImmutable;
+use DomainException;
 use Error;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\DTO\Finance\Invoice_Hydration_DTO;
 use Racketmanager\Domain\Enums\Invoice_Status;
+use Racketmanager\Domain\Finance\Events\Invoice_Issued_Event;
 use Racketmanager\Domain\Finance\Invoice;
 use Racketmanager\Domain\Finance\Invoice_Factory;
 use Racketmanager\Domain\Tournament\Currency;
@@ -441,5 +444,262 @@ final class Invoice_Test extends TestCase {
         $invoice->set_status( 'final' );
         $update_result = $repo->save( $invoice );
         self::assertSame( 1, $update_result );
+    }
+
+    public function test_is_issued_helper(): void {
+        $invoice = new Invoice();
+        self::assertFalse( $invoice->is_issued() );
+
+        $invoice->set_status( Invoice_Status::ISSUED );
+        self::assertTrue( $invoice->is_issued() );
+
+        $invoice->set_status( 'issued' );
+        self::assertTrue( $invoice->is_issued() );
+
+        $invoice->set_status( 'paid' );
+        self::assertFalse( $invoice->is_issued() );
+    }
+
+    public function test_issue_transitions_draft_to_issued_and_records_event(): void {
+        $invoice = new Invoice();
+        $invoice->set_id( 123 );
+        $invoice->set_invoice_number( 2026123 );
+        $invoice->set_billable_id( 45 );
+        $invoice->set_billable_type( 'club' );
+        $invoice->set_amount( '250.00' );
+
+        self::assertFalse( $invoice->has_domain_events() );
+        self::assertFalse( $invoice->is_issued() );
+
+        $result = $invoice->issue();
+
+        self::assertSame( $invoice, $result );
+        self::assertTrue( $invoice->is_issued() );
+        self::assertSame( 'issued', $invoice->get_status() );
+        self::assertSame( Invoice_Status::ISSUED, $invoice->get_status_enum() );
+        self::assertSame( ( new DateTimeImmutable() )->format( 'Y-m-d' ), $invoice->get_date() );
+        self::assertTrue( $invoice->has_domain_events() );
+
+        $events = $invoice->pull_domain_events();
+        self::assertCount( 1, $events );
+        self::assertFalse( $invoice->has_domain_events() );
+
+        $event = $events[0];
+        self::assertInstanceOf( Invoice_Issued_Event::class, $event );
+        self::assertSame( 123, $event->invoice_id );
+        self::assertSame( 2026123, $event->invoice_number );
+        self::assertSame( 45, $event->billable_id );
+        self::assertSame( 'club', $event->billable_type );
+        self::assertSame( '250.00', $event->amount );
+        self::assertSame( 'GBP', $event->currency );
+    }
+
+    public function test_issue_transitions_new_to_issued_and_stamps_custom_date(): void {
+        $invoice = new Invoice();
+        $invoice->set_id( 124 );
+        $invoice->set_billable_id( 88 );
+        $invoice->set_billable_type( 'player' );
+        $invoice->set_status( 'new' );
+        $invoice->set_amount( '35.00' );
+
+        $custom_date = new DateTimeImmutable( '2026-11-20 09:30:00' );
+        $invoice->issue( $custom_date );
+
+        self::assertSame( 'issued', $invoice->get_status() );
+        self::assertSame( '2026-11-20', $invoice->get_date() );
+
+        $events = $invoice->pull_domain_events();
+        self::assertCount( 1, $events );
+        self::assertSame( $custom_date, $events[0]->get_occurred_on() );
+        self::assertSame( '35.00', $events[0]->amount );
+        self::assertSame( 'player', $events[0]->billable_type );
+    }
+
+    public function test_issue_is_idempotent_when_already_issued(): void {
+        $invoice = new Invoice();
+        $invoice->set_id( 125 );
+        $invoice->set_billable_id( 50 );
+        $invoice->set_billable_type( 'club' );
+
+        $invoice->issue();
+        self::assertTrue( $invoice->has_domain_events() );
+        $invoice->pull_domain_events();
+
+        // Second issue() should be a no-op and record no extra event
+        $result = $invoice->issue();
+        self::assertSame( $invoice, $result );
+        self::assertFalse( $invoice->has_domain_events() );
+        self::assertEmpty( $invoice->pull_domain_events() );
+    }
+
+    public function test_issue_throws_when_unpersisted_or_missing_billable_details(): void {
+        $invoice = new Invoice();
+        $invoice->set_billable_id( 10 );
+        $invoice->set_billable_type( 'club' );
+        // Missing ID
+
+        $this->expectException( DomainException::class );
+        $this->expectExceptionMessage( 'Cannot issue an incomplete or unpersisted invoice without ID, billable_id, and billable_type.' );
+
+        $invoice->issue();
+    }
+
+    #[DataProvider( 'unissuable_statuses_provider' )]
+    public function test_issue_throws_when_invoice_in_invalid_status_and_leaves_state_and_events_unchanged( Invoice_Status|string $status, string $expected_status_string ): void {
+        $invoice = new Invoice();
+        $invoice->set_id( 126 );
+        $invoice->set_billable_id( 10 );
+        $invoice->set_billable_type( 'club' );
+        $invoice->set_status( $status );
+        $invoice->set_date( '2026-01-15' );
+
+        try {
+            $invoice->issue();
+            self::fail( 'Expected DomainException when issuing an unissuable invoice.' );
+        } catch ( DomainException $e ) {
+            self::assertStringContainsString( sprintf( 'Cannot issue an invoice with status "%s"', $expected_status_string ), $e->getMessage() );
+        }
+
+        // Verify state and event buffer remain completely unchanged
+        self::assertSame( $expected_status_string, $invoice->get_status() );
+        self::assertSame( '2026-01-15', $invoice->get_date() );
+        self::assertFalse( $invoice->is_issued() );
+        self::assertFalse( $invoice->has_domain_events() );
+        self::assertEmpty( $invoice->pull_domain_events() );
+    }
+
+    /**
+     * Data provider for statuses that cannot be issued.
+     *
+     * @return array<string, array{0: Invoice_Status|string, 1: string}>
+     */
+    public static function unissuable_statuses_provider(): array {
+        return array(
+            'enum_paid'        => array( Invoice_Status::PAID, 'paid' ),
+            'enum_final'       => array( Invoice_Status::FINAL, 'final' ),
+            'enum_sent'        => array( Invoice_Status::SENT, 'sent' ),
+            'enum_cancelled'   => array( Invoice_Status::CANCELLED, 'cancelled' ),
+            'string_paid'      => array( 'paid', 'paid' ),
+            'string_final'     => array( 'final', 'final' ),
+            'string_sent'      => array( 'sent', 'sent' ),
+            'string_cancelled' => array( 'cancelled', 'cancelled' ),
+            'string_custom'    => array( 'custom_invalid', 'custom_invalid' ),
+        );
+    }
+
+    public function test_issue_event_currency_payload_rules(): void {
+        // Case 1: Null amount results in null amount and null currency
+        $invoice1 = new Invoice();
+        $invoice1->set_id( 128 );
+        $invoice1->set_billable_id( 15 );
+        $invoice1->set_billable_type( 'club' );
+        $invoice1->set_amount( null );
+        $invoice1->issue();
+
+        $events1 = $invoice1->pull_domain_events();
+        self::assertCount( 1, $events1 );
+        self::assertNull( $events1[0]->amount );
+        self::assertNull( $events1[0]->currency );
+
+        // Case 2: Empty string amount results in null amount and null currency
+        $invoice2 = new Invoice();
+        $invoice2->set_id( 129 );
+        $invoice2->set_billable_id( 16 );
+        $invoice2->set_billable_type( 'player' );
+        $invoice2->set_amount( '' );
+        $invoice2->issue();
+
+        $events2 = $invoice2->pull_domain_events();
+        self::assertCount( 1, $events2 );
+        self::assertNull( $events2[0]->amount );
+        self::assertNull( $events2[0]->currency );
+
+        // Case 3: Currency symbol in the persisted amount string is detected on issue
+        $invoice3 = new Invoice();
+        $invoice3->set_id( 130 );
+        $invoice3->set_billable_id( 17 );
+        $invoice3->set_billable_type( 'club' );
+        $invoice3->set_amount( '€85.00' );
+        $invoice3->issue();
+
+        $events3 = $invoice3->pull_domain_events();
+        self::assertCount( 1, $events3 );
+        self::assertSame( '€85.00', $events3[0]->amount );
+        self::assertSame( 'EUR', $events3[0]->currency );
+
+        // Case 4: set_money() persists only the numeric amount (no currency column), so the event defaults to GBP
+        $invoice4 = new Invoice();
+        $invoice4->set_id( 131 );
+        $invoice4->set_billable_id( 18 );
+        $invoice4->set_billable_type( 'player' );
+        $invoice4->set_money( Money::from_cents( 12000, Currency::USD ) );
+        $invoice4->issue();
+
+        $events4 = $invoice4->pull_domain_events();
+        self::assertCount( 1, $events4 );
+        self::assertSame( '120.00', $events4[0]->amount );
+        self::assertSame( 'GBP', $events4[0]->currency );
+
+        // Case 5: Plain amount string defaults to GBP currency
+        $invoice5 = new Invoice();
+        $invoice5->set_id( 132 );
+        $invoice5->set_billable_id( 19 );
+        $invoice5->set_billable_type( 'club' );
+        $invoice5->set_amount( '45.00' );
+        $invoice5->issue();
+
+        $events5 = $invoice5->pull_domain_events();
+        self::assertCount( 1, $events5 );
+        self::assertSame( '45.00', $events5[0]->amount );
+        self::assertSame( 'GBP', $events5[0]->currency );
+    }
+
+    public function test_issue_with_malformed_amount_leaves_state_and_events_unchanged_and_allows_retry(): void {
+        $invoice = new Invoice();
+        $invoice->set_id( 133 );
+        $invoice->set_billable_id( 20 );
+        $invoice->set_billable_type( 'club' );
+        $invoice->set_amount( 'abc' );
+        $invoice->set_date( '2026-01-15' );
+
+        try {
+            $invoice->issue();
+            self::fail( 'Expected InvalidArgumentException when issuing an invoice with a malformed amount.' );
+        } catch ( \InvalidArgumentException $e ) {
+            self::assertNotSame( '', $e->getMessage() );
+        }
+
+        self::assertSame( 'draft', $invoice->get_status() );
+        self::assertSame( '2026-01-15', $invoice->get_date() );
+        self::assertFalse( $invoice->is_issued() );
+        self::assertFalse( $invoice->has_domain_events() );
+        self::assertEmpty( $invoice->pull_domain_events() );
+
+        $invoice->set_amount( '45.00' );
+        $invoice->issue();
+
+        self::assertSame( 'issued', $invoice->get_status() );
+        $events = $invoice->pull_domain_events();
+        self::assertCount( 1, $events );
+        self::assertSame( '45.00', $events[0]->amount );
+        self::assertSame( 'GBP', $events[0]->currency );
+    }
+
+    public function test_domain_event_buffering_and_pulling(): void {
+        $invoice = new Invoice();
+        $invoice->set_id( 127 );
+        $invoice->set_billable_id( 12 );
+        $invoice->set_billable_type( 'club' );
+
+        self::assertFalse( $invoice->has_domain_events() );
+        self::assertEmpty( $invoice->pull_domain_events() );
+
+        $invoice->issue();
+        self::assertTrue( $invoice->has_domain_events() );
+
+        $events = $invoice->pull_domain_events();
+        self::assertCount( 1, $events );
+        self::assertFalse( $invoice->has_domain_events() );
+        self::assertEmpty( $invoice->pull_domain_events() );
     }
 }

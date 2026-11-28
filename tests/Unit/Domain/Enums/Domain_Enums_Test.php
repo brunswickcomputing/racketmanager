@@ -24,6 +24,7 @@ final class Domain_Enums_Test extends TestCase {
     public function test_invoice_status_enum(): void {
         self::assertSame( 'draft', Invoice_Status::DRAFT->value );
         self::assertSame( 'new', Invoice_Status::NEW->value );
+        self::assertSame( 'issued', Invoice_Status::ISSUED->value );
         self::assertSame( 'final', Invoice_Status::FINAL->value );
         self::assertSame( 'sent', Invoice_Status::SENT->value );
         self::assertSame( 'paid', Invoice_Status::PAID->value );
@@ -32,12 +33,14 @@ final class Domain_Enums_Test extends TestCase {
         self::assertTrue( Invoice_Status::PAID->is_paid() );
         self::assertTrue( Invoice_Status::DRAFT->is_draft() );
         self::assertTrue( Invoice_Status::NEW->is_new() );
+        self::assertTrue( Invoice_Status::ISSUED->is_issued() );
         self::assertTrue( Invoice_Status::FINAL->is_final() );
         self::assertTrue( Invoice_Status::SENT->is_sent() );
         self::assertTrue( Invoice_Status::CANCELLED->is_cancelled() );
 
         self::assertTrue( Invoice_Status::DRAFT->can_be_sent() );
         self::assertTrue( Invoice_Status::NEW->can_be_sent() );
+        self::assertTrue( Invoice_Status::ISSUED->can_be_sent() );
         self::assertTrue( Invoice_Status::FINAL->can_be_sent() );
         self::assertTrue( Invoice_Status::SENT->can_be_sent() );
         self::assertFalse( Invoice_Status::PAID->can_be_sent() );

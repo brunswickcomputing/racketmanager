@@ -139,7 +139,32 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertTrue( $container->has( 'fixture_result_manager' ) );
         $this->assertTrue( $container->has( 'fixture_permission_service' ) );
         $this->assertTrue( $container->has( 'fixture_detail_service' ) );
+        $this->assertTrue( $container->has( \Racketmanager\Application\Fixture\Listeners\Fixture_Scheduled_Listener::class ) );
+        $this->assertTrue( $container->has( \Racketmanager\Application\Fixture\Listeners\Fixture_Result_Recorded_Listener::class ) );
+        $this->assertTrue( $container->has( \Racketmanager\Application\Fixture\Listeners\Update_League_Standings_Listener::class ) );
         $this->assertFalse( $container->has( 'fixture_presenter' ) );
+    }
+
+    public function test_fixture_service_provider_subscribes_listeners_when_dispatcher_present(): void {
+        $dispatcher = $this->createMock( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class );
+        $subscribed = [];
+        $dispatcher->expects( $this->exactly( 4 ) )
+            ->method( 'subscribe' )
+            ->willReturnCallback(
+                function ( string $event_class ) use ( &$subscribed ): void {
+                    $subscribed[] = $event_class;
+                }
+            );
+
+        $container = new Simple_Container();
+        $container->set( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class, fn(): \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface => $dispatcher );
+
+        $provider = new Fixture_Service_Provider( $this->app );
+        $provider->register( $container );
+
+        $this->assertContains( \Racketmanager\Domain\Fixture\Events\Fixture_Result_Finalized_Event::class, $subscribed );
+        $this->assertContains( \Racketmanager\Domain\Fixture\Events\Fixture_Scheduled_Event::class, $subscribed );
+        $this->assertContains( \Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event::class, $subscribed );
     }
 
     public function test_competition_service_provider_registers_expected_keys(): void {
@@ -164,12 +189,13 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertTrue( $container->has( \Racketmanager\Repositories\Interfaces\Tournament_Entry_Repository_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Audit_Listener::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Withdrawn_Listener::class ) );
+        $this->assertTrue( $container->has( \Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Accepted_Listener::class ) );
     }
 
     public function test_competition_service_provider_subscribes_tournament_entry_listeners_when_dispatcher_present(): void {
         $dispatcher = $this->createMock( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class );
         $subscribed = [];
-        $dispatcher->expects( $this->exactly( 2 ) )
+        $dispatcher->expects( $this->exactly( 3 ) )
             ->method( 'subscribe' )
             ->willReturnCallback(
                 function ( string $event_class ) use ( &$subscribed ): void {
@@ -185,6 +211,7 @@ class Modular_Service_Providers_Test extends TestCase {
 
         $this->assertContains( \Racketmanager\Domain\Tournament\Events\Tournament_Entry_Submitted_Event::class, $subscribed );
         $this->assertContains( \Racketmanager\Domain\Tournament\Events\Tournament_Entry_Withdrawn_Event::class, $subscribed );
+        $this->assertContains( \Racketmanager\Domain\Tournament\Events\Tournament_Entry_Accepted_Event::class, $subscribed );
     }
 
     public function test_admin_service_provider_registers_expected_keys(): void {
@@ -469,6 +496,18 @@ class Modular_Service_Providers_Test extends TestCase {
         $fixture_finalization = $container->get( 'fixture_finalization_service' );
         $ref_fixture          = new \ReflectionProperty( \Racketmanager\Services\Fixture\Fixture_Finalization_Service::class, 'event_dispatcher' );
         $this->assertSame( $dispatcher, $ref_fixture->getValue( $fixture_finalization ) );
+
+        $maintenance_service = $container->get( \Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interface::class );
+        $ref_maintenance     = new \ReflectionProperty( \Racketmanager\Services\Fixture\Fixture_Maintenance_Service::class, 'event_dispatcher' );
+        $this->assertSame( $dispatcher, $ref_maintenance->getValue( $maintenance_service ) );
+
+        $result_service = $container->get( \Racketmanager\Services\Result_Service::class );
+        $ref_result     = new \ReflectionProperty( \Racketmanager\Services\Result_Service::class, 'event_dispatcher' );
+        $this->assertSame( $dispatcher, $ref_result->getValue( $result_service ) );
+
+        $finance_service = $container->get( \Racketmanager\Application\Ports\Finance_Service_Interface::class );
+        $ref_finance     = new \ReflectionProperty( \Racketmanager\Services\Finance_Service::class, 'event_dispatcher' );
+        $this->assertSame( $dispatcher, $ref_finance->getValue( $finance_service ) );
     }
 
     public function test_container_boot_wires_shared_league_query_service_for_five_consumers(): void {

@@ -8,15 +8,38 @@ use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
 use Racketmanager\Application\Event\DTOs\Event_Page_Result;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
-use Racketmanager\Util\Util;
+use Racketmanager\Domain\Shared\Seo_Slug;
 use function __;
 
-class Get_Event_Handler {
+/**
+ * Handles requests for event page data.
+ *
+ * Resolves an event from the supplied query, applies the requested season, validates that the
+ * event is available for its competition context, determines the active tab, and builds the
+ * menu options required to render the event page.
+ */
+readonly class Get_Event_Handler {
+    /**
+     * Initialises the service with competition and event query dependencies.
+     *
+     * @param Competition_Service_Interface $competition_service Competition service dependency.
+     * @param Event_Query_Service_Interface $event_query_service Event query service dependency.
+     *
+     * @return void
+     */
     public function __construct(
-        private readonly Competition_Service_Interface $competition_service,
-        private readonly Event_Query_Service_Interface $event_query_service
+        private Competition_Service_Interface $competition_service,
+        private Event_Query_Service_Interface $event_query_service
     ) {}
 
+    /**
+     * Handles an event page query by resolving the requested event, selecting the season and tab,
+     * validating event availability, and building the event page result data.
+     *
+     * @param Get_Event_Query $query Event page query containing the event identifier, season, tab, and request context.
+     *
+     * @return Event_Page_Result Event page result containing event data and menu options, or an error result when the event or season cannot be resolved.
+     */
     public function handle( Get_Event_Query $query ): Event_Page_Result {
         $identifier = $query->event_id ?? $query->event_name;
         if ( null === $identifier || '' === $identifier ) {
@@ -40,21 +63,21 @@ class Get_Event_Handler {
 
         $season          = isset( $event->current_season['name'] ) ? (string) $event->current_season['name'] : '';
         $seasons         = $event->get_seasons();
-        $is_championship = (bool) ( $event->competition->is_championship ?? false );
+        $is_championship = $event->competition->is_championship ?? false;
 
         $tab = $query->tab;
         if ( empty( $tab ) ) {
             $tab = $is_championship ? 'draw' : 'standings';
         }
 
-        $is_box          = ! empty( $event->is_box );
-        $is_singular     = $query->is_singular;
+        $is_box           = ! empty( $event->is_box );
+        $is_singular      = $query->is_singular;
         $competition_type = ( $event->competition->type instanceof BackedEnum ) ? $event->competition->type->value : (string) ( $event->competition->type ?? '' );
-        $event_seo_name   = Util::seo_url( (string) $event->name );
+        $event_seo_name   = Seo_Slug::encode( (string) $event->name );
 
         $menu_options = [];
         if ( $is_championship ) {
-            $menu_options['draw'] = [
+            $menu_options['draw']    = [
                 'name'        => 'draw',
                 'selected'    => 'draw' === $tab,
                 'available'   => true,

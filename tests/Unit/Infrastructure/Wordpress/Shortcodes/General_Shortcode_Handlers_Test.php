@@ -4,6 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Shortcodes;
 
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Common\Age_Group_Lookup;
+use Racketmanager\Application\Common\Event_Type_Lookup;
 use Racketmanager\Application\General\Queries\Get_Alert_Handler;
 use Racketmanager\Application\General\Queries\Get_Alert_Query;
 use Racketmanager\Application\General\Queries\Get_Favourites_Handler;
@@ -885,6 +887,12 @@ class General_Shortcode_Handlers_Test extends TestCase {
         $this->assertNotEmpty( $result->events );
         $this->assertIsArray( $result->event_types );
         $this->assertIsArray( $result->age_groups );
+        $this->assertSame( Event_Type_Lookup::all(), $result->event_types );
+        $this->assertSame( Age_Group_Lookup::all(), $result->age_groups );
+        $this->assertArrayHasKey( 'MS', $result->event_types );
+        $this->assertSame( 'Mens Singles', $result->event_types['MS'] );
+        $this->assertArrayHasKey( 'junior', $result->age_groups );
+        $this->assertSame( 'Junior', $result->age_groups['junior'] );
     }
 
     public function test_get_team_order_handler_with_injected_event_repository(): void {

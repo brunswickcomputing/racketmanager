@@ -12,7 +12,7 @@ use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
 use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Team\Team;
-use Racketmanager\Util\Util;
+use Racketmanager\Domain\Shared\Seo_Slug;
 use Throwable;
 use function __;
 use function current_user_can;
@@ -334,6 +334,6 @@ readonly class Get_League_Teams_Handler {
         $comp_type     = $raw_comp_type instanceof BackedEnum ? $raw_comp_type->value : (string) $raw_comp_type;
         $season_name   = $league->current_season['name'] ?? '';
 
-        return '/' . $comp_type . '/' . Util::seo_url( (string) ( $league->title ?? '' ) ) . '/' . $season_name;
+        return '/' . $comp_type . '/' . Seo_Slug::encode( (string) ( $league->title ?? '' ) ) . '/' . $season_name;
     }
 }

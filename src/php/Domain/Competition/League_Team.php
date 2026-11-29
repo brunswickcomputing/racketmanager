@@ -474,20 +474,9 @@ class League_Team {
         if ( ! isset( $this->club ) ) {
             $this->club = null;
         }
-        $this->roster = Serialized_Column::decode_legacy( $this->roster );
-        if ( 'W' === $this->status ) {
-            $this->is_withdrawn = true;
-        } else {
-            $this->is_withdrawn = false;
-        }
-        $this->status_icon = '';
-        if ( '+' === $this->status ) {
-            $this->status_icon = 'arrow-up';
-        } elseif ( '-' === $this->status ) {
-            $this->status_icon = 'arrow-down';
-        } elseif ( '=' === $this->status ) {
-            $this->status_icon = 'dot';
-        }
+        $this->roster       = Serialized_Column::decode_legacy( $this->roster );
+        $this->is_withdrawn = Standing_Status::is_withdrawn( $this->status );
+        $this->status_icon  = Standing_Status::icon( $this->status );
         if ( ! empty( $this->title ) && str_contains( $this->title, '_' ) ) {
             $placeholder = Team_Placeholder_Ref::parse( $this->title );
             if ( null !== $placeholder ) {

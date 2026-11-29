@@ -8,12 +8,36 @@ use function is_numeric;
 use function is_string;
 use function trim;
 
-final class Get_Tournament_Winners_Query {
+/**
+ * Represents the parameters used to query tournament winners.
+ *
+ * Encapsulates an optional tournament identifier and template name for winner
+ * retrieval or rendering. Instances may be created directly or normalised from
+ * shortcode attributes, query variables, and request parameters.
+ */
+final readonly class Get_Tournament_Winners_Query {
+    /**
+     * Initialises the instance with the tournament identifier and template.
+     *
+     * @param int|string|null $tournament_id Tournament identifier, or null when not specified.
+     * @param string          $template Template name or content.
+     *
+     * @return void
+     */
     public function __construct(
-        public readonly int|string|null $tournament_id = null,
-        public readonly string $template = ''
+        public int|string|null $tournament_id = null,
+        public string $template = ''
     ) {}
 
+    /**
+     * Creates an instance from shortcode attributes, query variables, and request values.
+     *
+     * @param array|string $atts Shortcode attributes as an array, or a non-array value to ignore.
+     * @param array        $query_vars Query variables used as fallback sources for the identifier.
+     * @param array        $get Request values used as fallback sources for the identifier.
+     *
+     * @return self Instance populated with the resolved identifier and template.
+     */
     public static function from_atts( array|string $atts, array $query_vars = [], array $get = [] ): self {
         $atts_array = is_array( $atts ) ? $atts : [];
 

@@ -7,8 +7,8 @@ use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Application\Tournament\DTOs\Tournament_Result;
 use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
-use Racketmanager\Util\Util;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Domain\Shared\Seo_Slug;
+use Racketmanager\Infrastructure\Wordpress\Request\Request_Context;
 use function __;
 
 /**
@@ -55,7 +55,7 @@ readonly class Get_Tournament_Handler {
             }
             $active_tournament = $this->tournament_service->get_active_tournament();
             if ( $active_tournament ) {
-                $new_url = '/tournament/' . Util::seo_url( $active_tournament->get_name() ) . '/';
+                $new_url = '/tournament/' . Seo_Slug::encode( $active_tournament->get_name() ) . '/';
             } else {
                 $new_url = '/tournaments/';
             }
@@ -93,7 +93,7 @@ readonly class Get_Tournament_Handler {
             } elseif ( ! empty( $query->match_day ) ) {
                 $tab = 'matches';
             } else {
-                $tab = Util_Lookup::get_tab() ?: 'overview';
+                $tab = Request_Context::tab( $this->query_vars ) ?: 'overview';
             }
         }
 

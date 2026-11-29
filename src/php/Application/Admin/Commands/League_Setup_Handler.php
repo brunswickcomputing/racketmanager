@@ -6,21 +6,42 @@ namespace Racketmanager\Application\Admin\Commands;
 use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
 use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
+use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Util\Util;
 
+/**
+ * Handles league setup tasks that update season configuration and derived league data.
+ *
+ * Coordinates competition season updates, propagates match date changes to related events,
+ * and delegates league rating calculation to the competition service.
+ */
 final readonly class League_Setup_Handler {
+    /**
+     * Initialises the service with required competition and event dependencies.
+     *
+     * @param Competition_Service_Interface $competition_service Service used to manage competition-related operations.
+     * @param Event_Repository_Interface    $event_repository Repository used to access event data.
+     *
+     * @return void
+     */
     public function __construct(
         private Competition_Service_Interface $competition_service,
         private Event_Repository_Interface $event_repository
     ) {
     }
 
+    /**
+     * Handles updating match dates for a competition season and propagates the updated dates to related events.
+     *
+     * @param Set_League_Match_Dates_Command $command Command containing the competition ID, season, and match dates to apply.
+     *
+     * @return Action_Result_DTO Result of the match date update operation, including any relevant admin message and status.
+     */
     public function handle_match_dates( Set_League_Match_Dates_Command $command ): Action_Result_DTO {
         $competition_id = $command->competition_id;
-        $season = $command->season;
+        $season         = $command->season;
         if ( null === $command->match_dates ) {
             return new Action_Result_DTO();
         }
@@ -62,12 +83,12 @@ final readonly class League_Setup_Handler {
                 $match_dates = array();
                 $i           = 0;
                 foreach ( $current_season['match_dates'] as $match_date ) {
-                    $match_dates[ $i ] = Util::amend_date( strval( $match_date ), intval( $competition_event->offset ), '+', 'week' );
+                    $match_dates[ $i ] = Date_Util::amend_date( strval( $match_date ), intval( $competition_event->offset ), '+', 'week' );
                     ++$i;
                 }
             }
             $event_seasons[ $season ]['match_dates'] = $match_dates;
-            $event_changed = $competition_event->update_seasons( $event_seasons );
+            $event_changed                           = $competition_event->update_seasons( $event_seasons );
             if ( $event_changed && ! empty( $competition_event->id ) ) {
                 $this->event_repository->update_seasons( (int) $competition_event->id, $event_seasons );
             }
@@ -79,6 +100,13 @@ final readonly class League_Setup_Handler {
         );
     }
 
+    /**
+     * Handles league rating calculation for the requested competition and season.
+     *
+     * @param Calculate_League_Ratings_Command $command Command containing the competition and season identifiers used for rating calculation.
+     *
+     * @return Action_Result_DTO Result containing the admin message and status for the rating calculation action.
+     */
     public function handle_ratings( Calculate_League_Ratings_Command $command ): Action_Result_DTO {
         $competition_id = isset( $command->competition_id ) ? intval( $command->competition_id ) : null;
         $season         = isset( $command->season ) ? intval( $command->season ) : null;

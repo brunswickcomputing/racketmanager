@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Application\Competition\Queries;
 
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Common\Match_Day_Lookup;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
@@ -126,6 +127,8 @@ class Get_Competition_Entry_Handler_Club_Entry_Test extends TestCase {
         $this->assertFalse( $result->is_error() );
         $this->assertSame( 'league', $result->type );
         $this->assertSame( [ 101 => true ], $club->entry );
+        $this->assertSame( Match_Day_Lookup::all(), $result->match_days );
+        $this->assertSame( 'Monday', $result->match_days['0'] );
     }
 
     public function test_league_entry_leaves_club_entry_untouched_when_no_event_is_entered(): void {
@@ -162,6 +165,7 @@ class Get_Competition_Entry_Handler_Club_Entry_Test extends TestCase {
         $this->assertSame( [ 101 ], array_keys( $club->entry ) );
         $this->assertSame( $event, $club->entry[101] );
         $this->assertSame( 'checked', $event->status );
+        $this->assertSame( Match_Day_Lookup::all(), $result->match_days );
     }
 
     public function test_cup_entry_leaves_club_entry_untouched_without_matching_teams(): void {

@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Tournament\Queries;
 
 use Racketmanager\Domain\Shared\Seo_Slug;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Request\Request_Context;
 
 use function htmlspecialchars;
 use function is_array;
@@ -14,12 +14,41 @@ use function trim;
 use function wp_strip_all_tags;
 use function wp_unslash;
 
-final class Get_Tournament_Players_Query {
+/**
+ * Represents a normalised query for retrieving tournament players.
+ *
+ * Encapsulates optional tournament and player identifiers resolved from
+ * shortcode attributes, query variables, or request data. Identifiers may be
+ * numeric IDs or non-empty string values, with empty or invalid input
+ * normalised to null.
+ *
+ * The factory method resolves tournament identifiers from the available
+ * request sources and resolves player identifiers through the request context
+ * after decoding and sanitising player slug input where applicable.
+ */
+final readonly class Get_Tournament_Players_Query {
+    /**
+     * Initialises the object with optional tournament and player identifiers.
+     *
+     * @param int|string|null $tournament_id Tournament identifier.
+     * @param int|string|null $player_id Player identifier.
+     *
+     * @return void
+     */
     public function __construct(
-        public readonly int|string|null $tournament_id = null,
-        public readonly int|string|null $player_id = null
+        public int|string|null $tournament_id = null,
+        public int|string|null $player_id = null
     ) {}
 
+    /**
+     * Creates an instance from attributes, query variables, and request values.
+     *
+     * @param array|string $atts Attributes containing optional tournament and player values.
+     * @param array        $query_vars Query variables used as fallback sources for tournament and player values.
+     * @param array        $get Request values used as fallback sources for tournament and player values.
+     *
+     * @return self Instance initialized with the resolved tournament and player identifiers.
+     */
     public static function from_atts( array|string $atts, array $query_vars = [], array $get = [] ): self {
         $atts_array = is_array( $atts ) ? $atts : [];
 
@@ -61,7 +90,7 @@ final class Get_Tournament_Players_Query {
             $players = null;
         }
 
-        $player_id = Util_Lookup::get_player_id( $players );
+        $player_id = Request_Context::player_id( $players );
         if ( is_numeric( $player_id ) ) {
             $player_id = (int) $player_id;
         }

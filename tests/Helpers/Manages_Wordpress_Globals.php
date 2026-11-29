@@ -80,6 +80,7 @@ trait Manages_Wordpress_Globals {
         'event',
         'league',
         'post',
+        'wp_stubs_the_ID',
         'match',
         'wp_query',
         'wp_rewrite_rules_added',

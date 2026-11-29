@@ -6,7 +6,7 @@ namespace Racketmanager\Application\Login\Queries;
 use Racketmanager\Application\Login\DTOs\Login_Form_Result;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
-use Racketmanager\Util\Util;
+use Racketmanager\Application\Auth\Auth_Error_Lookup;
 use function esc_url;
 use function esc_url_raw;
 use function htmlspecialchars_decode;
@@ -141,7 +141,7 @@ readonly class Get_Login_Form_Handler {
         }
         $error_codes = explode( ',', $csv );
         $errors      = array_map(
-            static fn ( string $code ): string => Util::get_error_message( trim( $code ) ),
+            static fn ( string $code ): string => Auth_Error_Lookup::message( trim( $code ) ),
             $error_codes
         );
         return [ $errors, $error_codes ];

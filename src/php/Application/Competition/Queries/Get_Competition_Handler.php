@@ -12,8 +12,8 @@ use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Application\Ports\Security_Service_Interface;
-use Racketmanager\Util\Util;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Domain\Shared\Seo_Slug;
+use Racketmanager\Infrastructure\Wordpress\Request\Request_Context;
 use function __;
 
 /**
@@ -55,7 +55,7 @@ readonly class Get_Competition_Handler {
         }
 
         if ( is_string( $comp_id ) ) {
-            $comp_id = Util::un_seo_url( $comp_id );
+            $comp_id = Seo_Slug::decode( $comp_id );
         }
 
         try {
@@ -82,9 +82,9 @@ readonly class Get_Competition_Handler {
 
         $season = $competition_season['name'] ?? '';
 
-        $tab                  = $query->tab ?: ( Util_Lookup::get_tab() ?: 'overview' );
+        $tab                  = $query->tab ?: ( Request_Context::tab() ?: 'overview' );
         $is_singular          = $query->is_singular;
-        $competition_seo_name = Util::seo_url( $competition->name ?? '' );
+        $competition_seo_name = Seo_Slug::encode( $competition->name ?? '' );
         $post_id              = $query->post_id;
         $pagename             = $query->pagename ?: $competition_seo_name;
 
@@ -138,18 +138,18 @@ readonly class Get_Competition_Handler {
 
         if ( ! empty( $competition->is_open ) && $is_logged_in ) {
             $comp_name  = $competition->name ?? '';
-            $entry_link = '/entry-form/' . Util::seo_url( $comp_name ) . '/' . $season . '/';
+            $entry_link = '/entry-form/' . Seo_Slug::encode( $comp_name ) . '/' . $season . '/';
             $clubs      = $this->club_selection_available( $competition );
             if ( $clubs ) {
                 if ( is_array( $clubs ) ) {
                     if ( 1 === count( $clubs ) ) {
                         $first_club = reset( $clubs );
                         if ( is_object( $first_club ) && isset( $first_club->shortcode ) ) {
-                            $entry_link .= Util::seo_url( (string) $first_club->shortcode ) . '/';
+                            $entry_link .= Seo_Slug::encode( (string) $first_club->shortcode ) . '/';
                         }
                     }
                 } elseif ( is_object( $clubs ) && isset( $clubs->shortcode ) ) {
-                    $entry_link .= Util::seo_url( (string) $clubs->shortcode ) . '/';
+                    $entry_link .= Seo_Slug::encode( (string) $clubs->shortcode ) . '/';
                 }
                 $competition->set_entry_link( $entry_link );
             }

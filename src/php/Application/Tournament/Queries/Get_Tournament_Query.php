@@ -3,7 +3,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Tournament\Queries;
 
-use Racketmanager\Util\Util;
+use Racketmanager\Domain\Shared\Seo_Slug;
+use function function_exists;
+use function get_query_var;
+use function get_the_ID;
 use function htmlspecialchars;
 use function is_array;
 use function is_int;
@@ -13,65 +16,247 @@ use function trim;
 use function wp_strip_all_tags;
 use function wp_unslash;
 
-final class Get_Tournament_Query {
+/**
+ * Represents normalised tournament query context derived from shortcode attributes,
+ * request parameters, and WordPress query variables.
+ *
+ * Encapsulates the values needed to resolve and render tournament-related views,
+ * including the selected tournament, template, tab, current post context, page name,
+ * match day, team filter, and event filter. Input values are normalised where needed,
+ * with tournament slugs decoded, numeric tournament identifiers cast to integers, and
+ * user-provided tab and tournament request values sanitised.
+ *
+ * Use from_atts() to build an instance from mixed attribute input together with
+ * optional query variable and request arrays.
+ */
+final readonly class Get_Tournament_Query {
+    /**
+     * Initialises the object with routing and filtering context.
+     *
+     * @param int|string|null $tournament Tournament identifier, slug, or null when not specified.
+     * @param string          $template Template name or path.
+     * @param string|null     $tab Active tab identifier, or null when not specified.
+     * @param string|int      $post_id Post identifier.
+     * @param string          $pagename Page name.
+     * @param string|null     $match_day Match day value, or null when not specified.
+     * @param int|string|null $team_id Team identifier, slug, or null when not specified.
+     * @param string|null     $event Event identifier, or null when not specified.
+     *
+     * @return void
+     */
     public function __construct(
-        public readonly int|string|null $tournament = null,
-        public readonly string $template = '',
-        public readonly ?string $tab = null,
-        public readonly string|int $post_id = '',
-        public readonly string $pagename = '',
-        public readonly ?string $match_day = null,
-        public readonly int|string|null $team_id = null,
-        public readonly ?string $event = null
+        public int|string|null $tournament = null,
+        public string $template = '',
+        public ?string $tab = null,
+        public string|int $post_id = '',
+        public string $pagename = '',
+        public ?string $match_day = null,
+        public int|string|null $team_id = null,
+        public ?string $event = null
     ) {}
 
+    /**
+     * Creates an instance from shortcode attributes, query variables, and request parameters.
+     *
+     * @param array|string $atts Shortcode attributes as an array, or a non-array value to ignore.
+     * @param array        $query_vars Query variables used as fallback values.
+     * @param array        $get Request parameters used for overriding selected values.
+     *
+     * @return self Instance populated with normalized routing and filtering context.
+     */
     public static function from_atts( array|string $atts, array $query_vars = [], array $get = [] ): self {
         $atts_array = is_array( $atts ) ? $atts : [];
+        $raw_event  = $atts_array['event'] ?? ( $query_vars['event'] ?? null );
 
-        $tournament = $atts_array['tournament'] ?? null;
+        return new self(
+            tournament: self::parse_tournament( $atts_array, $query_vars, $get ),
+            template: (string) ( $atts_array['template'] ?? '' ),
+            tab: self::parse_tab( $atts_array, $query_vars, $get ),
+            post_id: self::parse_post_id( $atts_array, $query_vars ),
+            pagename: self::parse_pagename( $atts_array, $query_vars ),
+            match_day: self::parse_match_day( $get, $query_vars ),
+            team_id: $get['team_id'] ?? ( $query_vars['team_id'] ?? null ),
+            event: $raw_event ? (string) $raw_event : null
+        );
+    }
+
+    /**
+     * Resolves and normalises the tournament identifier or slug.
+     *
+     * @param array $atts Shortcode attributes.
+     * @param array $query_vars Query variables.
+     * @param array $get Request parameters.
+     *
+     * @return int|string|null Normalised tournament identifier, slug, or null.
+     */
+    private static function parse_tournament( array $atts, array $query_vars, array $get ): int|string|null {
+        $tournament = $atts['tournament'] ?? null;
         if ( ! $tournament ) {
-            if ( ! empty( $get['tournament'] ) ) {
-                $tournament = htmlspecialchars( wp_strip_all_tags( wp_unslash( (string) $get['tournament'] ) ) );
-            } elseif ( isset( $query_vars['tournament'] ) ) {
-                $tournament = $query_vars['tournament'];
+            $tournament = self::fallback_tournament( $tournament, $query_vars, $get );
+        }
+
+        return self::normalize_tournament( $tournament );
+    }
+
+    /**
+     * Resolves fallback tournament value from request parameters or query variables.
+     *
+     * @param mixed $current Current tournament value before fallback.
+     * @param array $query_vars Query variables.
+     * @param array $get Request parameters.
+     *
+     * @return mixed Resolved fallback value or current value if no fallback matches.
+     */
+    private static function fallback_tournament( mixed $current, array $query_vars, array $get ): mixed {
+        if ( ! empty( $get['tournament'] ) ) {
+            return htmlspecialchars( wp_strip_all_tags( wp_unslash( (string) $get['tournament'] ) ) );
+        }
+
+        if ( isset( $query_vars['tournament'] ) ) {
+            return $query_vars['tournament'];
+        }
+
+        return $current;
+    }
+
+    /**
+     * Normalises a tournament identifier or slug into integer, decoded string, or null.
+     *
+     * @param mixed $tournament Raw tournament value to normalise.
+     *
+     * @return int|string|null Decoded slug, integer identifier, or null.
+     */
+    private static function normalize_tournament( mixed $tournament ): int|string|null {
+        if ( is_string( $tournament ) && '' !== trim( $tournament ) ) {
+            return Seo_Slug::decode( trim( $tournament ) );
+        }
+
+        if ( is_numeric( $tournament ) ) {
+            return (int) $tournament;
+        }
+
+        return null;
+    }
+
+    /**
+     * Resolves and sanitises the active tab parameter across input sources.
+     *
+     * @param array $atts Shortcode attributes.
+     * @param array $query_vars Query variables.
+     * @param array $get Request parameters.
+     *
+     * @return string|null Sanitised tab name, or null when not specified.
+     */
+    private static function parse_tab( array $atts, array $query_vars, array $get ): ?string {
+        $candidates = [ $get['tab'] ?? null, $atts['tab'] ?? null, $query_vars['tab'] ?? null ];
+        foreach ( $candidates as $candidate ) {
+            if ( ! empty( $candidate ) ) {
+                return wp_strip_all_tags( wp_unslash( (string) $candidate ) );
             }
         }
 
-        if ( is_string( $tournament ) && '' !== trim( $tournament ) ) {
-            $tournament = Util::un_seo_url( trim( $tournament ) );
-        } elseif ( is_numeric( $tournament ) ) {
-            $tournament = (int) $tournament;
-        } else {
-            $tournament = null;
+        return null;
+    }
+
+    /**
+     * Resolves the post identifier from attributes, query variables, or global post context.
+     *
+     * @param array $atts Shortcode attributes.
+     * @param array $query_vars Query variables.
+     *
+     * @return int|string Post identifier or empty string.
+     */
+    private static function parse_post_id( array $atts, array $query_vars ): int|string {
+        $raw_id = $atts['post_id'] ?? ( $query_vars['post_id'] ?? self::current_post_id() );
+
+        if ( is_int( $raw_id ) || is_string( $raw_id ) ) {
+            return $raw_id;
         }
 
-        $template = isset( $atts_array['template'] ) ? (string) $atts_array['template'] : '';
-        $raw_tab  = ! empty( $get['tab'] ) ? (string) $get['tab'] : ( ! empty( $atts_array['tab'] ) ? (string) $atts_array['tab'] : ( ! empty( $query_vars['tab'] ) ? (string) $query_vars['tab'] : null ) );
-        $tab      = null !== $raw_tab ? wp_strip_all_tags( wp_unslash( $raw_tab ) ) : null;
+        return '';
+    }
 
-        $post_id = $atts_array['post_id'] ?? ( $query_vars['post_id'] ?? ( function_exists( 'get_the_ID' ) && false !== get_the_ID() ? (int) get_the_ID() : '' ) );
-        if ( ! is_int( $post_id ) && ! is_string( $post_id ) ) {
-            $post_id = '';
+    /**
+     * Resolves the current WordPress post identifier if available.
+     *
+     * @return int|string Integer post identifier or empty string when unavailable.
+     */
+    private static function current_post_id(): int|string {
+        if ( function_exists( 'get_the_ID' ) ) {
+            $id = get_the_ID();
+            if ( false !== $id ) {
+                return (int) $id;
+            }
         }
 
-        $pagename = $atts_array['pagename'] ?? ( $query_vars['pagename'] ?? ( function_exists( 'get_query_var' ) ? (string) get_query_var( 'pagename' ) : '' ) );
-        if ( ! is_string( $pagename ) && ! is_int( $pagename ) ) {
-            $pagename = '';
+        return '';
+    }
+
+    /**
+     * Resolves the page name from attributes, query variables, or WordPress query context.
+     *
+     * @param array $atts Shortcode attributes.
+     * @param array $query_vars Query variables.
+     *
+     * @return string Page name or empty string.
+     */
+    private static function parse_pagename( array $atts, array $query_vars ): string {
+        $raw_pagename = $atts['pagename'] ?? ( $query_vars['pagename'] ?? self::current_query_var( 'pagename' ) );
+
+        if ( is_string( $raw_pagename ) || is_int( $raw_pagename ) ) {
+            return (string) $raw_pagename;
         }
 
-        $match_day = ! empty( $get['match_day'] ) ? (string) $get['match_day'] : ( ! empty( $query_vars['match_day'] ) ? (string) $query_vars['match_day'] : ( function_exists( 'get_query_var' ) && get_query_var( 'match_day' ) ? (string) get_query_var( 'match_day' ) : null ) );
-        $team_id   = $get['team_id'] ?? ( $query_vars['team_id'] ?? null );
-        $event     = $atts_array['event'] ?? ( $query_vars['event'] ?? null );
+        return '';
+    }
 
-        return new self(
-            tournament: $tournament,
-            template: $template,
-            tab: $tab,
-            post_id: $post_id,
-            pagename: (string) $pagename,
-            match_day: $match_day,
-            team_id: $team_id,
-            event: $event ? (string) $event : null
-        );
+    /**
+     * Resolves a WordPress query variable as a string if available.
+     *
+     * @param string $query_var_name Query variable name.
+     *
+     * @return string Query variable value or empty string.
+     */
+    private static function current_query_var( string $query_var_name ): string {
+        return (string) self::raw_query_var( $query_var_name );
+    }
+
+    /**
+     * Resolves a raw WordPress query variable without casting, if available.
+     *
+     * @param string $query_var_name Query variable name.
+     *
+     * @return mixed Raw query variable value or null when unavailable.
+     */
+    private static function raw_query_var( string $query_var_name ): mixed {
+        if ( function_exists( 'get_query_var' ) ) {
+            return get_query_var( $query_var_name );
+        }
+
+        return null;
+    }
+
+    /**
+     * Resolves the match day from request parameters, query variables, or WordPress query context.
+     *
+     * @param array $get Request parameters.
+     * @param array $query_vars Query variables.
+     *
+     * @return string|null Match day value or null when not specified.
+     */
+    private static function parse_match_day( array $get, array $query_vars ): ?string {
+        $candidates = [ $get['match_day'] ?? null, $query_vars['match_day'] ?? null ];
+        foreach ( $candidates as $candidate ) {
+            if ( ! empty( $candidate ) ) {
+                return (string) $candidate;
+            }
+        }
+
+        $global_match_day = self::raw_query_var( 'match_day' );
+        if ( ! empty( $global_match_day ) ) {
+            return (string) $global_match_day;
+        }
+
+        return null;
     }
 }

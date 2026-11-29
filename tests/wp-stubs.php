@@ -1224,6 +1224,18 @@ namespace {
         }
     }
 
+    if ( ! function_exists( 'get_the_ID' ) ) {
+        function get_the_ID() {
+            if ( array_key_exists( 'wp_stubs_the_ID', $GLOBALS ) ) {
+                return $GLOBALS['wp_stubs_the_ID'];
+            }
+            if ( isset( $GLOBALS['post'] ) && is_object( $GLOBALS['post'] ) && isset( $GLOBALS['post']->ID ) ) {
+                return $GLOBALS['post']->ID;
+            }
+            return false;
+        }
+    }
+
     if ( ! function_exists( 'is_category' ) ) {
         function is_category( $category = '' ): bool {
             $current = $GLOBALS['wp_stubs_is_category'] ?? false;
@@ -1421,12 +1433,18 @@ namespace {
 
     if ( ! function_exists( 'wp_next_scheduled' ) ) {
         function wp_next_scheduled( $hook, $args = [] ) {
+            if ( isset( $GLOBALS['wp_stubs_next_scheduled_callback'] ) ) {
+                return $GLOBALS['wp_stubs_next_scheduled_callback']( $hook, $args );
+            }
             return false;
         }
     }
 
     if ( ! function_exists( 'wp_clear_scheduled_hook' ) ) {
         function wp_clear_scheduled_hook( $hook, $args = [] ) {
+            if ( isset( $GLOBALS['wp_stubs_clear_scheduled_hook_callback'] ) ) {
+                return $GLOBALS['wp_stubs_clear_scheduled_hook_callback']( $hook, $args );
+            }
             return 0;
         }
     }

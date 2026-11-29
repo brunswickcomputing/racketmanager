@@ -11,10 +11,17 @@ declare( strict_types=1 );
 namespace Racketmanager\Util;
 
 use NumberFormatter;
-use Racketmanager\Domain\Player\Player;
+use Racketmanager\Application\Auth\Auth_Error_Lookup;
+use Racketmanager\Application\Common\Email_Opt_In_Lookup;
+use Racketmanager\Domain\Event\Age_Check_Result;
+use Racketmanager\Domain\Event\Age_Validator;
+use Racketmanager\Domain\Match\Set_Type_Rules;
+use Racketmanager\Domain\Player\Player_Index_Util;
+use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Domain\Team\Team_Placeholder_Ref;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Services\Club_Service;
@@ -100,25 +107,7 @@ class Util {
      * @return array list of players by initial
      */
     public static function get_players_list( array $players ): array {
-        $player_list = array();
-        $firstname   = array_column( $players, 'firstname' );
-        $surname     = array_column( $players, 'surname' );
-        array_multisort( $surname, SORT_ASC, $firstname, SORT_ASC, $players );
-        foreach ( $players as $player ) {
-            $key = strtoupper( substr( $player->surname, 0, 1 ) );
-            if ( false === array_key_exists( $key, $player_list ) ) {
-                $player_list[ $key ] = array();
-            }
-            $index = $player->surname . ', ' . $player->firstname;
-            if ( $player instanceof Player ) {
-                $player->set_index( $index );
-            } else {
-                // Supports raw database query result objects (stdClass) from Tournament_Entry_Repository::find_by_tournament().
-                $player->index = $index;
-            }
-            $player_list[ $key ][] = $player;
-        }
-        return $player_list;
+        return Player_Index_Util::group_by_initial( $players );
     }
     /**
      * Get set type function
@@ -133,68 +122,9 @@ class Util {
      * @return string set type.
      */
     public static function get_set_type( string $scoring, ?string $round = null, int $num_sets = 99, int $set = 1, ?int $rubber_number = null, ?int $num_rubbers = null, ?int $leg = null ): string {
-        if ( 'TB' === $scoring ) {
-            $set_type = 'TB';
-        } elseif ( 'TBM' === $scoring ) {
-            if ( 'final' === $round ) {
-                if ( $num_sets === $set ) {
-                    $set_type = 'MTB';
-                } else {
-                    $set_type = 'TB';
-                }
-            } else {
-                $set_type = 'TB';
-            }
-        } elseif ( 'TM' === $scoring ) {
-            if ( $num_sets === $set ) {
-                $set_type = 'MTB';
-            } else {
-                $set_type = 'TB';
-            }
-        } elseif ( 'F4' === $scoring ) {
-            $set_type = 'fast4';
-        } elseif ( 'FM' === $scoring ) {
-            if ( $num_sets === $set ) {
-                $set_type = 'MTB';
-            } else {
-                $set_type = 'fast4';
-            }
-        } elseif ( 'PR' === $scoring ) {
-            $set_type = 'pro';
-        } elseif ( 'TP' === $scoring ) {
-            $set_type = 'TB';
-            if ( $rubber_number && $rubber_number === $num_rubbers && 1 !== $set ) {
-                $set_type = 'null';
-            }
-        } elseif ( 'MP' === $scoring ) {
-            if ( $num_sets === $set ) {
-                $set_type = 'MTB';
-            } else {
-                $set_type = 'TB';
-            }
-            if ( $rubber_number && intval( $num_rubbers ) === $rubber_number ) {
-                $set_type = 'MTB';
-                if ( 1 !== $set ) {
-                    $set_type = 'null';
-                }
-            }
-        } elseif ( 'MPL' === $scoring ) {
-            if ( $num_sets === $set ) {
-                $set_type = 'MTB';
-            } else {
-                $set_type = 'TB';
-            }
-            if ( ( 2 === $leg || 'final' === $round ) && $rubber_number && intval( $num_rubbers ) === $rubber_number ) {
-                $set_type = 'MTB';
-                if ( 1 !== $set ) {
-                    $set_type = 'null';
-                }
-            }
-        } else {
-            $set_type = 'null';
-        }
-        return $set_type;
+        return Set_Type_Rules::type( $scoring, $round, $num_sets, $set, $rubber_number, $num_rubbers, $leg );
     }
+
     /**
      * Get set info function
      *
@@ -202,56 +132,7 @@ class Util {
      * @return object set information.
      */
     public static function get_set_info( string $set_type ): object {
-        $tiebreak_allowed  = false;
-        $tiebreak_required = false;
-        $tiebreak_set      = 6;
-        if ( 'TB' === $set_type ) {
-            $max_win          = 7;
-            $min_win          = 6;
-            $max_loss         = $max_win - 2;
-            $min_loss         = $min_win - 2;
-            $tiebreak_allowed = true;
-        } elseif ( 'MTB' === $set_type ) {
-            $max_win      = 99;
-            $min_win      = 10;
-            $max_loss     = $max_win - 2;
-            $min_loss     = $min_win - 2;
-            $tiebreak_set = null;
-        } elseif ( 'fast4' === $set_type ) {
-            $max_win          = 4;
-            $min_win          = 4;
-            $tiebreak_set     = 3;
-            $max_loss         = $max_win - 2;
-            $min_loss         = $min_win - 2;
-            $tiebreak_allowed = true;
-        } elseif ( 'standard' === $set_type ) {
-            $max_win  = 99;
-            $min_win  = 6;
-            $max_loss = $max_win - 2;
-            $min_loss = $min_win - 2;
-        } elseif ( 'pro' === $set_type ) {
-            $max_win      = 9;
-            $min_win      = 8;
-            $max_loss     = $max_win - 2;
-            $min_loss     = $min_win - 2;
-            $tiebreak_set = 7;
-            $tiebreak_allowed = true;
-        } else {
-            $max_win  = 0;
-            $min_win  = 0;
-            $max_loss = 0;
-            $min_loss = 0;
-        }
-        $set_info                    = new stdClass();
-        $set_info->set_type          = $set_type;
-        $set_info->max_win           = $max_win;
-        $set_info->min_win           = $min_win;
-        $set_info->max_loss          = $max_loss;
-        $set_info->min_loss          = $min_loss;
-        $set_info->tiebreak_set      = $tiebreak_set;
-        $set_info->tiebreak_allowed  = $tiebreak_allowed;
-        $set_info->tiebreak_required = $tiebreak_required;
-        return $set_info;
+        return Set_Type_Rules::info( $set_type );
     }
     /**
      * Get users for favourite
@@ -334,9 +215,7 @@ class Util {
      * @return void
      */
     public static function clear_scheduled_event( string $name, array $args ): void {
-        if ( wp_next_scheduled( $name, $args ) ) {
-            wp_clear_scheduled_hook( $name, $args );
-        }
+        Wp_Scheduler::clear_scheduled_event( $name, $args );
     }
     /**
      * Calculate championship rating function
@@ -460,12 +339,7 @@ class Util {
      * @return string new date.
      */
     public static function amend_date( string $date, int $adjustment_value, string $adjustment_type = '+', string $adjustment_period = 'day' ): string {
-        if ( $date && $adjustment_value ) {
-            $format = str_contains( $date, ':' ) ? 'Y-m-d H:i:s' : 'Y-m-d';
-            return gmdate( $format, strtotime( $date . ' ' . $adjustment_type . $adjustment_value . $adjustment_period ) );
-        } else {
-            return $date;
-        }
+        return Date_Util::amend_date( $date, $adjustment_value, $adjustment_type, $adjustment_period );
     }
 
     /**
@@ -530,27 +404,7 @@ class Util {
      * @return string               An error message.
      */
     public static function get_error_message( string $error_code ): string {
-        return match ($error_code) {
-            'empty_password' => __('You need to enter a password to login.', 'racketmanager'),
-            'incorrect_password' => __('Incorrect password.', 'racketmanager'),
-            'email' => __('The email address you entered is not valid.', 'racketmanager'),
-            'email_exists' => __('An account exists with this email address.', 'racketmanager'),
-            'closed' => __('Registering new users is currently not allowed.', 'racketmanager'),
-            'captcha' => __('Google reCAPTCHA verification failed', 'racketmanager'),
-            'empty_username' => __('Email address must be entered.', 'racketmanager'),
-            'invalid_email', 'invalidcombo', 'invalid_username' => __('There are no users registered with this email address.', 'racketmanager'),
-            'expiredkey', 'invalidkey' => __('Password reset link has expired.', 'racketmanager'),
-            'password_reset_mismatch' => __('The two passwords you entered do not match.', 'racketmanager'),
-            'password_reset_empty' => __("Password must be entered.", 'racketmanager'),
-            'firstname_field_empty', 'first_name' => __('First name must be entered', 'racketmanager'),
-            'lastname_field_empty', 'last_name' => __('Last name must be entered', 'racketmanager'),
-            'gender_field_empty' => __('Gender must be specified', 'racketmanager'),
-            'no_updates' => __('No updates to be made', 'racketmanager'),
-            'form_has_timedout' => __('The form has timed out.', 'racketmanager'),
-            'btm_field_empty' => __('LTA tennis number missing', 'racketmanager'),
-            'security' => __('Form has expired. Please refresh the page and resubmit.', 'racketmanager'),
-            default => $error_code,
-        };
+        return Auth_Error_Lookup::message( $error_code );
     }
     /**
      * Finds and returns a matching field for the given error code.
@@ -560,17 +414,7 @@ class Util {
      * @return string               A field.
      */
     public static function get_error_field( string $error_code ): string {
-        return match ($error_code) {
-            'empty_password', 'incorrect_password' => 'user_pass',
-            'email', 'email_exists', 'closed', 'empty_username', 'invalid_email', 'invalidcombo', 'invalid_username' => 'user_login',
-            'captcha' => 'captcha',
-            'password_reset_mismatch', 'password_reset_empty' => 'password',
-            'firstname_field_empty', 'first_name' => 'firstname',
-            'lastname_field_empty', 'last_name' => 'lastname',
-            'gender_field_empty' => 'gender',
-            'btm_field_empty' => 'btm',
-            default => 'top',
-        };
+        return Auth_Error_Lookup::field( $error_code );
     }
     /**
      * Get email opt in choices  function
@@ -578,9 +422,7 @@ class Util {
      * @return array
      */
     public static function get_email_opt_ins(): array {
-        $email_opt_ins      = array();
-        $email_opt_ins['1'] = __( 'Tournament notification', 'racketmanager' );
-        return $email_opt_ins;
+        return Email_Opt_In_Lookup::all();
     }
     /**
      * Get email opt in value function
@@ -589,8 +431,7 @@ class Util {
      * @return string $opt_in text
      */
     public static function get_email_opt_in( string $opt_in ): string {
-        $email_opt_ins = self::get_email_opt_ins();
-        return empty( $email_opt_ins[ $opt_in ] ) ? __( 'Unknown', 'racketmanager' ) : $email_opt_ins[ $opt_in ];
+        return Email_Opt_In_Lookup::label( $opt_in );
     }
 
     /**
@@ -604,24 +445,40 @@ class Util {
      * @return stdClass
      */
     public static function check_age_within_limit( ?int $player_age, int $age_limit, string $gender, ?int $age_offset ): object {
+        $result           = Age_Validator::check( $player_age, $age_limit, $gender, $age_offset );
         $age_check        = new stdClass();
-        $age_check->valid = true;
-        $age_check->msg   = null;
-        if ( empty( $player_age ) ) {
-            $age_check->valid = false;
-        } elseif ( $age_limit >= 30 ) {
-            if ( ! empty( $age_offset ) && 'F' === $gender ) {
-                $age_limit -= $age_offset;
-            }
-            if ( $player_age < $age_limit ) {
-                $age_check->valid = false;
-                $age_check->msg   = sprintf( __( 'player age (%1$d) less than event age limit (%2$d)', 'racketmanager' ), $player_age, $age_limit );
-            }
-        } elseif ( $player_age > $age_limit ) {
-            $age_check->valid = false;
-            $age_check->msg   = sprintf( __( 'player age (%1$d) greater than event age limit (%2$d)', 'racketmanager' ), $player_age, $age_limit );
-        }
+        $age_check->valid = $result->valid;
+        $age_check->msg   = self::format_age_check_message( $result );
+
         return $age_check;
+    }
+
+    /**
+     * Build the localised message for a failed age check.
+     *
+     * @param Age_Check_Result $result Domain age check result.
+     * @return string|null Message, or null when the check passed or the player age is missing.
+     */
+    private static function format_age_check_message( Age_Check_Result $result ): ?string {
+        if ( Age_Validator::REASON_LESS_THAN_LIMIT === $result->reason ) {
+            return sprintf(
+                /* translators: 1: player age, 2: event age limit */
+                __( 'player age (%1$d) less than event age limit (%2$d)', 'racketmanager' ),
+                $result->player_age,
+                $result->effective_limit
+            );
+        }
+
+        if ( Age_Validator::REASON_GREATER_THAN_LIMIT === $result->reason ) {
+            return sprintf(
+                /* translators: 1: player age, 2: event age limit */
+                __( 'player age (%1$d) greater than event age limit (%2$d)', 'racketmanager' ),
+                $result->player_age,
+                $result->effective_limit
+            );
+        }
+
+        return null;
     }
 
     /**

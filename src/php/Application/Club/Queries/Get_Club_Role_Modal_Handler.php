@@ -3,10 +3,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Club\Queries;
 
+use Racketmanager\Application\Club\Club_Role_Lookup;
 use Racketmanager\Application\Club\DTOs\Club_Role_Modal_Result;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Exceptions\Role_Assignment_Not_Found_Exception;
-use Racketmanager\Util\Util_Lookup;
 
 /**
  * Handles the [club-role-modal] query. Errors are rendered as modal alerts.
@@ -38,7 +38,7 @@ readonly class Get_Club_Role_Modal_Handler {
         return new Club_Role_Modal_Result(
             club_role: $club_role,
             modal: $query->modal,
-            club_roles: Util_Lookup::get_club_roles(),
+            club_roles: Club_Role_Lookup::roles(),
             template: $query->template
         );
     }

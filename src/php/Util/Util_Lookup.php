@@ -10,16 +10,23 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Util;
 
+use Racketmanager\Application\Club\Club_Role_Lookup;
+use Racketmanager\Application\Common\Age_Group_Lookup;
+use Racketmanager\Application\Common\Event_Type_Lookup;
+use Racketmanager\Application\Common\Match_Day_Lookup;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
-use Racketmanager\Domain\Enums\Club_Role;
+use Racketmanager\Domain\Competition\Standing_Status;
 use Racketmanager\Domain\Enums\Fixture_Status;
-use Racketmanager\Domain\Shared\Seo_Slug;
+use Racketmanager\Domain\Event\Age_Limit_Lookup;
+use Racketmanager\Domain\Event\Event_Grade_Lookup;
+use Racketmanager\Domain\Match\Match_Type;
+use Racketmanager\Domain\Match\Set_Type_Rules;
+use Racketmanager\Domain\Tournament\Seed_Rules;
+use Racketmanager\Infrastructure\Wordpress\Request\Request_Context;
 
 class Util_Lookup {
-    private static ?Query_Vars_Interface $query_vars = null;
-
     public static function set_query_vars( ?Query_Vars_Interface $query_vars ): void {
-        self::$query_vars = $query_vars;
+        Request_Context::set_query_vars( $query_vars );
     }
     /**
      * Get event types
@@ -27,23 +34,7 @@ class Util_Lookup {
      * @return array event types.
      */
     public static function get_event_types(): array {
-        $event_types       = array();
-        $event_types['BS'] = __( 'Boys Singles', 'racketmanager' );
-        $event_types['GS'] = __( 'Girls Singles', 'racketmanager' );
-        $event_types['WS'] = __( 'Ladies Singles', 'racketmanager' );
-        $event_types['MS'] = __( 'Mens Singles', 'racketmanager' );
-        $event_types['OS'] = __( 'Open Singles', 'racketmanager' );
-        $event_types['BD'] = __( 'Boys Doubles', 'racketmanager' );
-        $event_types['GD'] = __( 'Girls Doubles', 'racketmanager' );
-        $event_types['WD'] = __( 'Ladies Doubles', 'racketmanager' );
-        $event_types['MD'] = __( 'Mens Doubles', 'racketmanager' );
-        $event_types['XD'] = __( 'Mixed Doubles', 'racketmanager' );
-        $event_types['MT'] = __( 'Male Team Tennis', 'racketmanager' );
-        $event_types['WT'] = __( 'Female Team Tennis', 'racketmanager' );
-        $event_types['XT'] = __( 'Mixed Team Tennis', 'racketmanager' );
-        $event_types['OT'] = __( 'Open Team Tennis', 'racketmanager' );
-        $event_types['LD'] = __( 'The League', 'racketmanager' );
-        return $event_types;
+        return Event_Type_Lookup::all();
     }
 
     /**
@@ -53,12 +44,7 @@ class Util_Lookup {
      * @return string event description.
      */
     public static function get_event_type( string $type ): string {
-        $event_types = self::get_event_types();
-        if ( empty( $event_types[ $type ] ) ) {
-            return __( 'Unknown', 'racketmanager' );
-        } else {
-            return $event_types[ $type ];
-        }
+        return Event_Type_Lookup::label( $type );
     }
 
     /**
@@ -67,26 +53,33 @@ class Util_Lookup {
      * @return array
      */
     public static function get_standing_statuses(): array {
-        $standing_status       = array();
-        $standing_status['C']  = __( 'Champions', 'racketmanager' );
-        $standing_status['P1'] = __( 'Promoted in first place', 'racketmanager' );
-        $standing_status['P2'] = __( 'Promoted in second place', 'racketmanager' );
-        $standing_status['P3'] = __( 'Promoted in third place', 'racketmanager' );
-        $standing_status['P4'] = __( 'Promoted in fourth place', 'racketmanager' );
-        $standing_status['W1'] = __( 'League winners but league locked', 'racketmanager' );
-        $standing_status['W2'] = __( 'Second place but league locked', 'racketmanager' );
-        $standing_status['W3'] = __( 'Third place but league locked', 'racketmanager' );
-        $standing_status['RB'] = __( 'Relegated in bottom place', 'racketmanager' );
-        $standing_status['R2'] = __( 'Relegated in second bottom place', 'racketmanager' );
-        $standing_status['RQ'] = __( 'Relegated by request', 'racketmanager' );
-        $standing_status['RT'] = __( 'Relegated as team in division above', 'racketmanager' );
-        $standing_status['BT'] = __( 'Finished bottom but not relegated', 'racketmanager' );
-        $standing_status['NT'] = __( 'New team', 'racketmanager' );
-        $standing_status['W']  = __( 'Withdrawn', 'racketmanager' );
-        $standing_status['+']  = __( 'Move up', 'racketmanager' );
-        $standing_status['-']  = __( 'Move down', 'racketmanager' );
-        $standing_status['=']  = __( 'No movement', 'racketmanager' );
-        return $standing_status;
+        $translated = array(
+            'C'  => __( 'Champions', 'racketmanager' ),
+            'P1' => __( 'Promoted in first place', 'racketmanager' ),
+            'P2' => __( 'Promoted in second place', 'racketmanager' ),
+            'P3' => __( 'Promoted in third place', 'racketmanager' ),
+            'P4' => __( 'Promoted in fourth place', 'racketmanager' ),
+            'W1' => __( 'League winners but league locked', 'racketmanager' ),
+            'W2' => __( 'Second place but league locked', 'racketmanager' ),
+            'W3' => __( 'Third place but league locked', 'racketmanager' ),
+            'RB' => __( 'Relegated in bottom place', 'racketmanager' ),
+            'R2' => __( 'Relegated in second bottom place', 'racketmanager' ),
+            'RQ' => __( 'Relegated by request', 'racketmanager' ),
+            'RT' => __( 'Relegated as team in division above', 'racketmanager' ),
+            'BT' => __( 'Finished bottom but not relegated', 'racketmanager' ),
+            'NT' => __( 'New team', 'racketmanager' ),
+            'W'  => __( 'Withdrawn', 'racketmanager' ),
+            '+'  => __( 'Move up', 'racketmanager' ),
+            '-'  => __( 'Move down', 'racketmanager' ),
+            '='  => __( 'No movement', 'racketmanager' ),
+        );
+
+        $statuses = array();
+        foreach ( Standing_Status::all() as $key => $default_label ) {
+            $statuses[ $key ] = $translated[ $key ] ?? $default_label;
+        }
+
+        return $statuses;
     }
 
     /**
@@ -158,17 +151,24 @@ class Util_Lookup {
      * @return array
      */
     public static function get_scoring_types(): array {
-        $scoring_types        = array();
-        $scoring_types['F4']  = __( 'Fast 4', 'racketmanager' );
-        $scoring_types['FM']  = __( 'Fast 4 with match tie break', 'racketmanager' );
-        $scoring_types['PR']  = __( 'Pro', 'racketmanager' );
-        $scoring_types['TB']  = __( 'Tie break', 'racketmanager' );
-        $scoring_types['TBM'] = __( 'Tie break with match tie break in final', 'racketmanager' );
-        $scoring_types['TM']  = __( 'Tie break with match tie break', 'racketmanager' );
-        $scoring_types['TP']  = __( 'Tie break with tie break playoff', 'racketmanager' );
-        $scoring_types['MP']  = __( 'Tie break with match tie break playoff', 'racketmanager' );
-        $scoring_types['MPL'] = __( 'Tie break with match tie break playoff in 2nd Leg', 'racketmanager' );
-        return $scoring_types;
+        $translated = array(
+            'F4'  => __( 'Fast 4', 'racketmanager' ),
+            'FM'  => __( 'Fast 4 with match tie break', 'racketmanager' ),
+            'PR'  => __( 'Pro', 'racketmanager' ),
+            'TB'  => __( 'Tie break', 'racketmanager' ),
+            'TBM' => __( 'Tie break with match tie break in final', 'racketmanager' ),
+            'TM'  => __( 'Tie break with match tie break', 'racketmanager' ),
+            'TP'  => __( 'Tie break with tie break playoff', 'racketmanager' ),
+            'MP'  => __( 'Tie break with match tie break playoff', 'racketmanager' ),
+            'MPL' => __( 'Tie break with match tie break playoff in 2nd Leg', 'racketmanager' ),
+        );
+
+        $types = array();
+        foreach ( Set_Type_Rules::rules() as $key => $default_label ) {
+            $types[ $key ] = $translated[ $key ] ?? $default_label;
+        }
+
+        return $types;
     }
     /**
      * Get an array of supported point rules
@@ -265,15 +265,7 @@ class Util_Lookup {
      * @return array of match days
      */
     public static function get_match_days(): array {
-        $match_days      = array();
-        $match_days['0'] = __( 'Monday', 'racketmanager' );
-        $match_days['1'] = __( 'Tuesday', 'racketmanager' );
-        $match_days['2'] = __( 'Wednesday', 'racketmanager' );
-        $match_days['3'] = __( 'Thursday', 'racketmanager' );
-        $match_days['4'] = __( 'Friday', 'racketmanager' );
-        $match_days['5'] = __( 'Saturday', 'racketmanager' );
-        $match_days['6'] = __( 'Sunday', 'racketmanager' );
-        return $match_days;
+        return Match_Day_Lookup::all();
     }
     /**
      * Get the match day number from the match day name function
@@ -305,10 +297,17 @@ class Util_Lookup {
      * @return array of match types
      */
     public static function get_match_types(): array {
-        $match_types      = array();
-        $match_types['S'] = __( 'Singles', 'racketmanager' );
-        $match_types['D'] = __( 'Doubles', 'racketmanager' );
-        return $match_types;
+        $translated = array(
+            Match_Type::TYPE_SINGLES => __( 'Singles', 'racketmanager' ),
+            Match_Type::TYPE_DOUBLES => __( 'Doubles', 'racketmanager' ),
+        );
+
+        $types = array();
+        foreach ( Match_Type::all() as $key => $default_label ) {
+            $types[ $key ] = $translated[ $key ] ?? $default_label;
+        }
+
+        return $types;
     }
     /**
      * Get the match type key from the name function
@@ -337,16 +336,23 @@ class Util_Lookup {
      * @return array of event grades
      */
     public static function get_event_grades(): array {
-        $event_grades      = array();
-        $event_grades['1'] = __( 'National', 'racketmanager' );
-        $event_grades['2'] = __( 'National', 'racketmanager' );
-        $event_grades['3'] = __( 'Regional', 'racketmanager' );
-        $event_grades['4'] = __( 'County', 'racketmanager' );
-        $event_grades['5'] = __( 'Local', 'racketmanager' );
-        $event_grades['6'] = __( 'Match plays', 'racketmanager' );
-        $event_grades['7'] = __( 'Internal', 'racketmanager' );
-        $event_grades['U'] = __( 'Ungraded', 'racketmanager' );
-        return $event_grades;
+        $translated = array(
+            '1' => __( 'National', 'racketmanager' ),
+            '2' => __( 'National', 'racketmanager' ),
+            '3' => __( 'Regional', 'racketmanager' ),
+            '4' => __( 'County', 'racketmanager' ),
+            '5' => __( 'Local', 'racketmanager' ),
+            '6' => __( 'Match plays', 'racketmanager' ),
+            '7' => __( 'Internal', 'racketmanager' ),
+            'U' => __( 'Ungraded', 'racketmanager' ),
+        );
+
+        $grades = array();
+        foreach ( Event_Grade_Lookup::all() as $key => $default_label ) {
+            $grades[ $key ] = $translated[ $key ] ?? $default_label;
+        }
+
+        return $grades;
     }
 
     /**
@@ -357,37 +363,37 @@ class Util_Lookup {
      * @return array
      */
     public static function get_age_limits( ?string $age_range = null ): array {
-        $age_limits         = array();
-        if ( empty( $age_range ) || 'open' == $age_range ) {
-            $age_limits['open'] = __( 'Open', 'racketmanager' );
-        }
-        if ( empty( $age_range ) || 'junior' == $age_range ) {
-            $age_limits['8']    = __( 'Under 8', 'racketmanager' );
-            $age_limits['9']    = __( 'Under 9', 'racketmanager' );
-            $age_limits['10']   = __( 'Under 10', 'racketmanager' );
-            $age_limits['11']   = __( 'Under 11', 'racketmanager' );
-            $age_limits['12']   = __( 'Under 12', 'racketmanager' );
-            $age_limits['14']   = __( 'Under 14', 'racketmanager' );
-            $age_limits['16']   = __( 'Under 16', 'racketmanager' );
-            $age_limits['18']   = __( 'Under 18', 'racketmanager' );
-            $age_limits['21']   = __( 'Under 21', 'racketmanager' );
+        $translated = array(
+            'open' => __( 'Open', 'racketmanager' ),
+            '8'    => __( 'Under 8', 'racketmanager' ),
+            '9'    => __( 'Under 9', 'racketmanager' ),
+            '10'   => __( 'Under 10', 'racketmanager' ),
+            '11'   => __( 'Under 11', 'racketmanager' ),
+            '12'   => __( 'Under 12', 'racketmanager' ),
+            '14'   => __( 'Under 14', 'racketmanager' ),
+            '16'   => __( 'Under 16', 'racketmanager' ),
+            '18'   => __( 'Under 18', 'racketmanager' ),
+            '21'   => __( 'Under 21', 'racketmanager' ),
+            '30'   => __( 'Over 30', 'racketmanager' ),
+            '35'   => __( 'Over 35', 'racketmanager' ),
+            '40'   => __( 'Over 40', 'racketmanager' ),
+            '45'   => __( 'Over 45', 'racketmanager' ),
+            '50'   => __( 'Over 50', 'racketmanager' ),
+            '55'   => __( 'Over 55', 'racketmanager' ),
+            '60'   => __( 'Over 60', 'racketmanager' ),
+            '65'   => __( 'Over 65', 'racketmanager' ),
+            '70'   => __( 'Over 70', 'racketmanager' ),
+            '75'   => __( 'Over 75', 'racketmanager' ),
+            '80'   => __( 'Over 80', 'racketmanager' ),
+            '85'   => __( 'Over 85', 'racketmanager' ),
+        );
 
+        $limits = array();
+        foreach ( Age_Limit_Lookup::for_range( $age_range ) as $key => $default_label ) {
+            $limits[ $key ] = $translated[ $key ] ?? $default_label;
         }
-        if ( empty( $age_range ) || 'senior' == $age_range ) {
-            $age_limits['30']   = __( 'Over 30', 'racketmanager' );
-            $age_limits['35']   = __( 'Over 35', 'racketmanager' );
-            $age_limits['40']   = __( 'Over 40', 'racketmanager' );
-            $age_limits['45']   = __( 'Over 45', 'racketmanager' );
-            $age_limits['50']   = __( 'Over 50', 'racketmanager' );
-            $age_limits['55']   = __( 'Over 55', 'racketmanager' );
-            $age_limits['60']   = __( 'Over 60', 'racketmanager' );
-            $age_limits['65']   = __( 'Over 65', 'racketmanager' );
-            $age_limits['70']   = __( 'Over 70', 'racketmanager' );
-            $age_limits['75']   = __( 'Over 75', 'racketmanager' );
-            $age_limits['80']   = __( 'Over 80', 'racketmanager' );
-            $age_limits['85']   = __( 'Over 85', 'racketmanager' );
-        }
-        return $age_limits;
+
+        return $limits;
     }
     /**
      * Get age limit value function
@@ -405,21 +411,16 @@ class Util_Lookup {
      * @return array
      */
     public static function get_age_groups(): array {
-        $age_groups           = array();
-        $age_groups['open']   = __( 'Open', 'racketmanager' );
-        $age_groups['junior'] = __( 'Junior', 'racketmanager' );
-        $age_groups['senior'] = __( 'Senior', 'racketmanager' );
-        return $age_groups;
+        return Age_Group_Lookup::all();
     }
     /**
      * Get age group value function
      *
      * @param string|null $age_group age limit.
-     * @return string age_limit text
+     * @return string|false age_limit text
      */
-    public static function get_age_group( ?string $age_group ): string {
-        $age_groups = self::get_age_groups();
-        return empty( $age_groups[ $age_group ] ) ? false : $age_groups[ $age_group ];
+    public static function get_age_group( ?string $age_group ): string|false {
+        return Age_Group_Lookup::label( $age_group );
     }
     /**
      * Get club roles function
@@ -427,11 +428,7 @@ class Util_Lookup {
      * @return array
      */
     public static function get_club_roles(): array {
-        $club_roles      = array();
-        $club_roles[ (string) Club_Role::MATCH_SECRETARY->value ] = (object) [ 'desc' => __( 'Match secretary', 'racketmanager' ), 'limit' => Club_Role::MATCH_SECRETARY->limit() ];
-        $club_roles[ (string) Club_Role::COACH->value ]           = (object) [ 'desc' => __( 'Coach', 'racketmanager' ), 'limit' => Club_Role::COACH->limit() ];
-        $club_roles[ (string) Club_Role::TREASURER->value ]       = (object) [ 'desc' => __( 'Treasurer', 'racketmanager' ), 'limit' => Club_Role::TREASURER->limit() ];
-        return $club_roles;
+        return Club_Role_Lookup::roles();
     }
     /**
      * Get club role description function
@@ -489,24 +486,14 @@ class Util_Lookup {
         );
     }
 
+    /**
+     * Get number of seeds based on team count.
+     *
+     * @param int|null $num_teams Number of teams.
+     * @return int Number of seeds.
+     */
     public static function get_number_of_seeds( ?int $num_teams ): int {
-        if ( empty( $num_teams ) ) {
-            return 0;
-        }
-        if ( $num_teams <= 10 ) {
-            $num_seeds = 2;
-        } elseif ( $num_teams <= 20 ) {
-            $num_seeds = 4;
-        } elseif ( $num_teams <= 40 ) {
-            $num_seeds = 8;
-        } elseif ( $num_teams <= 80 ) {
-            $num_seeds = 16;
-        } elseif ( $num_teams <= 132 ) {
-            $num_seeds = 32;
-        } else {
-            $num_seeds = 0;
-        }
-        return $num_seeds;
+        return Seed_Rules::seed_count_for_teams( $num_teams );
     }
 
     /**
@@ -514,32 +501,11 @@ class Util_Lookup {
      *
      */
     public static function get_player_id( int|null|string $player_id = null, ?Query_Vars_Interface $query_vars = null ): ?string {
-        if ( $player_id ) {
-            return (string) $player_id;
-        }
-        $qv = $query_vars ?? self::$query_vars;
-        if ( ! empty( $_GET['player'] ) ) { //phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            $player_id = Seo_Slug::decode( htmlspecialchars( wp_strip_all_tags( wp_unslash( $_GET['player'] ) ) ) ); //phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        } elseif ( $qv?->has( 'player' ) ) {
-            $player_val = $qv->get( 'player' );
-            $player_id  = is_string( $player_val ) ? Seo_Slug::decode( $player_val ) : null;
-        } else {
-            $player_id = null;
-        }
-        return $player_id;
+        return Request_Context::player_id( $player_id, $query_vars );
     }
 
     public static function get_tab( ?Query_Vars_Interface $query_vars = null ): ?string {
-        $qv = $query_vars ?? self::$query_vars;
-        if ( ! empty( $_GET['tab'] ) ) { //phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            $tab = wp_strip_all_tags( wp_unslash( $_GET['tab'] ) ); //phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        } elseif ( $qv?->has( 'tab' ) ) {
-            $tab_val = $qv->get( 'tab' );
-            $tab     = is_string( $tab_val ) ? $tab_val : null;
-        } else {
-            $tab = null;
-        }
-        return $tab;
+        return Request_Context::tab( $query_vars );
     }
 
 

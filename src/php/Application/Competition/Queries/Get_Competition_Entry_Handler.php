@@ -22,7 +22,7 @@ use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Match_Day_Lookup;
 use stdClass;
 use function array_column;
 use function in_array;
@@ -276,7 +276,7 @@ final readonly class Get_Competition_Entry_Handler {
         $ladies_teams = $this->team_service->get_teams_for_club( (int) $club_id, 'WD' );
         $mens_teams   = $this->team_service->get_teams_for_club( (int) $club_id, 'MD' );
         $mixed_teams  = $this->team_service->get_teams_for_club( (int) $club_id, 'XD' );
-        $match_days   = Util_Lookup::get_match_days();
+        $match_days   = Match_Day_Lookup::all();
 
         $filename = ( ! empty( $template ) ) ? 'entry-cup-' . $template : 'entry-cup';
 
@@ -394,7 +394,7 @@ final readonly class Get_Competition_Entry_Handler {
             season: $season,
             competition_season: $competition_season,
             events: $events,
-            match_days: Util_Lookup::get_match_days(),
+            match_days: Match_Day_Lookup::all(),
             date_closing: $this->resolve_closing_date( $competition_season ),
             template: $filename
         );

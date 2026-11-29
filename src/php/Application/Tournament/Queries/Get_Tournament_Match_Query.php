@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Tournament\Queries;
 
-use Racketmanager\Util\Util;
+use Racketmanager\Domain\Shared\Seo_Slug;
 use function htmlspecialchars;
 use function is_array;
 use function is_numeric;
@@ -12,13 +12,40 @@ use function trim;
 use function wp_strip_all_tags;
 use function wp_unslash;
 
-final class Get_Tournament_Match_Query {
+/**
+ * Represents normalised query data used to resolve a tournament match.
+ *
+ * Stores the optional tournament name, fixture identifier, and referrer after input
+ * has been collected and normalised from attributes, query variables, and request
+ * parameters. Tournament values are decoded from SEO slugs, match identifiers are
+ * converted to integers when numeric, and blank values are treated as absent.
+ */
+final readonly class Get_Tournament_Match_Query {
+    /**
+     * Creates a new instance with optional tournament, fixture, and referrer context.
+     *
+     * @param string|null $tournament The tournament name or identifier.
+     * @param int|null    $fixture_id The fixture identifier.
+     * @param string|null $referrer The referrer value.
+     *
+     * @return void
+     */
     public function __construct(
-        public readonly ?string $tournament = null,
-        public readonly ?int $fixture_id = null,
-        public readonly ?string $referrer = null
+        public ?string $tournament = null,
+        public ?int $fixture_id = null,
+        public ?string $referrer = null
     ) {}
 
+    /**
+     * Creates an instance from shortcode attributes, query variables, request values, and an optional referrer.
+     *
+     * @param array|string $atts Shortcode attributes containing optional tournament and match identifier values.
+     * @param array        $query_vars Query variables used as fallback sources for tournament and match identifier values.
+     * @param array        $get Request values used as fallback sources before query variables.
+     * @param string|null  $referrer Optional referrer value to normalize.
+     *
+     * @return self Instance populated with the resolved tournament, fixture identifier, and referrer.
+     */
     public static function from_atts( array|string $atts, array $query_vars = [], array $get = [], ?string $referrer = null ): self {
         $atts_array = is_array( $atts ) ? $atts : [];
 
@@ -32,7 +59,7 @@ final class Get_Tournament_Match_Query {
         }
 
         if ( is_string( $tournament ) && '' !== trim( $tournament ) ) {
-            $tournament = Util::un_seo_url( trim( $tournament ) );
+            $tournament = Seo_Slug::decode( trim( $tournament ) );
         } else {
             $tournament = null;
         }

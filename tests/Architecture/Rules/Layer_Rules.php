@@ -534,11 +534,11 @@ final class Layer_Rules {
             new Layer_Rule(
                 'application.no_util_static',
                 'Application code must not call Util / Util_Lookup statics',
-                'Backlog 2026-11 P3-16: inject the formatter / lookup port the handler actually needs instead of the Util grab-bag (audit 2026-11, D4).',
+                'Backlog 2026-11 P3-16: call domain/application lookups or ports directly instead of the Util grab-bag (audit 2026-11, D4, P3-16 done).',
                 [ self::APPLICATION ],
                 Rule_Kind::FORBIDDEN_STATIC_CALL,
                 [ 'classes' => [ 'Racketmanager\Util\Util', 'Racketmanager\Util\Util_Lookup' ] ],
-                Rule_Mode::RATCHET
+                Rule_Mode::STRICT
             ),
             new Layer_Rule(
                 'application.no_global_wp',

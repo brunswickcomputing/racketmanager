@@ -10,10 +10,11 @@ use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
 use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
+use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Exceptions\Charge_Not_Found_Exception;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Util\Util;
 use stdClass;
 
 final readonly class Competition_Season_Handler {
@@ -199,7 +200,7 @@ final readonly class Competition_Season_Handler {
         $updates = false;
         if ( ! empty( $current_season->fee_lead_time ) ) {
             $fee_lead_time = $current_season->fee_lead_time * 7;
-            $fee_date      = Util::amend_date( $current_season->date_start, $fee_lead_time, '-' );
+            $fee_date      = Date_Util::amend_date( $current_season->date_start, $fee_lead_time, '-' );
         } else {
             $fee_date = $current_season->date_start;
         }
@@ -369,10 +370,10 @@ final readonly class Competition_Season_Handler {
         for ( $i = 0; $i < $num_match_days; ++$i ) {
             if ( $i === $halfway && ! empty( $season->home_away_diff ) ) {
                 $days_diff  = (int) $season->home_away_diff * 7;
-                $date_start = Util::amend_date( $date_start, $days_diff );
+                $date_start = Date_Util::amend_date( $date_start, $days_diff );
             }
             $match_dates[ $i ] = $date_start;
-            $date_start        = Util::amend_date( $date_start, $round_length );
+            $date_start        = Date_Util::amend_date( $date_start, $round_length );
         }
 
         return $match_dates;
@@ -402,7 +403,7 @@ final readonly class Competition_Season_Handler {
             $year            = intval( gmdate( 'Y', $schedule_date ) );
             $schedule_start  = mktime( 0, 0, 1, $month, $day, $year );
             $schedule_name   = 'rm_notify_team_entry_open';
-            Util::clear_scheduled_event( $schedule_name, $schedule_args );
+            Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
             $res = wp_schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
             if ( false === $res || is_wp_error( $res ) ) {
                 error_log( sprintf( 'Failed to schedule %s event', $schedule_name ) );
@@ -410,13 +411,13 @@ final readonly class Competition_Season_Handler {
         }
 
         if ( ! empty( $season->date_closing ) && $today <= $season->date_closing ) {
-            $chase_date     = Util::amend_date( $season->date_closing, 7, '-' );
+            $chase_date     = Date_Util::amend_date( $season->date_closing, 7, '-' );
             $day            = (int) substr( $chase_date, 8, 2 );
             $month          = (int) substr( $chase_date, 5, 2 );
             $year           = (int) substr( $chase_date, 0, 4 );
             $schedule_start = mktime( 0, 0, 1, $month, $day, $year );
             $schedule_name  = 'rm_notify_team_entry_reminder';
-            Util::clear_scheduled_event( $schedule_name, $schedule_args );
+            Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
             $res = wp_schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
             if ( false === $res || is_wp_error( $res ) ) {
                 error_log( sprintf( 'Failed to schedule %s event', $schedule_name ) );
@@ -441,7 +442,7 @@ final readonly class Competition_Season_Handler {
 
         $schedule_name   = 'rm_calculate_team_ratings';
         $schedule_args   = array( $competition_id, intval( $season->name ) );
-        Util::clear_scheduled_event( $schedule_name, $schedule_args );
+        Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
         wp_schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
     }
 
@@ -464,7 +465,7 @@ final readonly class Competition_Season_Handler {
         $schedule_start  = mktime( 0, 0, 1, $month, $day, $year );
         $schedule_name   = 'rm_send_invoices';
         $schedule_args   = array( $charge_id );
-        Util::clear_scheduled_event( $schedule_name, $schedule_args );
+        Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
         wp_schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
     }
 }

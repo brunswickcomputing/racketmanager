@@ -738,32 +738,6 @@
     "application.no_superglobals": {
         "src/php/Application/Login/Queries/Get_Login_Form_Query.php|$_SERVER": 1
     },
-    "application.no_util_static": {
-        "src/php/Application/Admin/Commands/Competition_Season_Handler.php|Racketmanager\\Util\\Util::amend_date()": 4,
-        "src/php/Application/Admin/Commands/Competition_Season_Handler.php|Racketmanager\\Util\\Util::clear_scheduled_event()": 4,
-        "src/php/Application/Admin/Commands/League_Setup_Handler.php|Racketmanager\\Util\\Util::amend_date()": 1,
-        "src/php/Application/Club/Queries/Get_Club_Role_Modal_Handler.php|Racketmanager\\Util\\Util_Lookup::get_club_roles()": 1,
-        "src/php/Application/Competition/Queries/Get_Competition_Entry_Handler.php|Racketmanager\\Util\\Util_Lookup::get_match_days()": 2,
-        "src/php/Application/Competition/Queries/Get_Competition_Handler.php|Racketmanager\\Util\\Util::seo_url()": 4,
-        "src/php/Application/Competition/Queries/Get_Competition_Handler.php|Racketmanager\\Util\\Util::un_seo_url()": 1,
-        "src/php/Application/Competition/Queries/Get_Competition_Handler.php|Racketmanager\\Util\\Util_Lookup::get_tab()": 1,
-        "src/php/Application/Competition/Queries/Get_Competition_Players_Handler.php|Racketmanager\\Util\\Util::get_players_list()": 1,
-        "src/php/Application/Event/Queries/Get_Event_Handler.php|Racketmanager\\Util\\Util::seo_url()": 1,
-        "src/php/Application/Event/Queries/Get_Event_Players_Handler.php|Racketmanager\\Util\\Util::get_players_list()": 1,
-        "src/php/Application/General/Queries/Get_Team_Order_Handler.php|Racketmanager\\Util\\Util_Lookup::get_age_groups()": 1,
-        "src/php/Application/General/Queries/Get_Team_Order_Handler.php|Racketmanager\\Util\\Util_Lookup::get_event_types()": 1,
-        "src/php/Application/League/Queries/Get_League_Teams_Handler.php|Racketmanager\\Util\\Util::seo_url()": 1,
-        "src/php/Application/Login/Queries/Get_Login_Form_Handler.php|Racketmanager\\Util\\Util::get_error_message()": 1,
-        "src/php/Application/Login/Queries/Get_Member_Account_Form_Handler.php|Racketmanager\\Util\\Util::get_email_opt_ins()": 1,
-        "src/php/Application/Login/Queries/Get_Password_Lost_Form_Handler.php|Racketmanager\\Util\\Util::get_error_message()": 1,
-        "src/php/Application/Login/Queries/Get_Password_Reset_Form_Handler.php|Racketmanager\\Util\\Util::get_error_message()": 1,
-        "src/php/Application/Tournament/Queries/Get_Latest_Tournament_Handler.php|Racketmanager\\Util\\Util::seo_url()": 1,
-        "src/php/Application/Tournament/Queries/Get_Tournament_Handler.php|Racketmanager\\Util\\Util::seo_url()": 1,
-        "src/php/Application/Tournament/Queries/Get_Tournament_Handler.php|Racketmanager\\Util\\Util_Lookup::get_tab()": 1,
-        "src/php/Application/Tournament/Queries/Get_Tournament_Match_Query.php|Racketmanager\\Util\\Util::un_seo_url()": 1,
-        "src/php/Application/Tournament/Queries/Get_Tournament_Players_Query.php|Racketmanager\\Util\\Util_Lookup::get_player_id()": 1,
-        "src/php/Application/Tournament/Queries/Get_Tournament_Query.php|Racketmanager\\Util\\Util::un_seo_url()": 1
-    },
     "domain.no_util_static": {
         "src/php/Domain/Club/Club_Role.php|Racketmanager\\Util\\Util_Lookup::get_club_role()": 1,
         "src/php/Domain/Club/Club_Role.php|Racketmanager\\Util\\Util_Lookup::get_club_role_ref()": 1,
@@ -789,7 +763,6 @@
         "src/php/Services/Competition/Competition_Season_Service.php|$_GET": 4,
         "src/php/Services/Competition/League_Query_Service.php|$_GET": 5,
         "src/php/Services/Validator/Player_Details_Validator.php|$_POST": 1,
-        "src/php/Services/Validator/Validator.php|$_REQUEST": 1,
-        "src/php/Util/Util_Lookup.php|$_GET": 4
+        "src/php/Services/Validator/Validator.php|$_REQUEST": 1
     }
 }

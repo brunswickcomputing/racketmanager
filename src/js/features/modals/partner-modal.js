@@ -1,7 +1,7 @@
 /**
  * Partner Modal (Phase 4)
- * Modularizes legacy Racketmanager.partnerModal and Racketmanager.partnerSave
- * - Uses centralized AJAX utilities and error handling
+ * Modularise legacy Racketmanager.partnerModal and Racketmanager.partnerSave
+ * - Uses centralised AJAX utilities and error handling
  * - Provides delegated handlers (no globals/back-compat)
  */
 
@@ -9,8 +9,7 @@ import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
 import { setEventPrice } from '../pricing/pricing.js';
 import { showModal, hideModal, disposeModal } from './modal-utils.js';
-import { initializePartnerLookup } from '../autocomplete/partner-lookup.js';
-import { destroyAutocompletesInContainer } from '../autocomplete/index.js';
+import { initializePartnerLookup, destroyAutocompletesInContainer} from '../autocomplete';
 import { dispatchContentLoaded } from '../../utils/dom-utils.js';
 
 const PARTNER_MODAL = '#partnerModal';
@@ -103,7 +102,7 @@ export async function openPartnerModal(event, eventId) {
     const html = await res.text();
     if (modalEl) {
       modalEl.innerHTML = html;
-      modalEl.setAttribute('data-event', String(eventId));
+        modalEl.dataset.event = String(eventId);
       modalEl.style.display = '';
       initializePartnerLookup(modalEl);
       showModal(PARTNER_MODAL);
@@ -126,7 +125,7 @@ export async function openPartnerModal(event, eventId) {
  */
 export async function savePartner(link) {
   const form = link?.form;
-  if (!form || !form.id) return;
+  if (!form?.id) return;
 
   const formData = new FormData(form);
   const params = new URLSearchParams(formData);
@@ -231,7 +230,7 @@ function handlePartnerModalClicks(e) {
 }
 
 /**
- * Initialize delegated handlers for the Partner modal workflow
+ * Initialise delegated handlers for the Partner modal workflow
  */
 export function initializePartnerModal() {
   document.removeEventListener('click', handlePartnerModalClicks);

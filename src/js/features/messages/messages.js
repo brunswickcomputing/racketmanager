@@ -56,7 +56,7 @@ export async function getMessage(event, messageId) {
 
         const response = await res.json().catch(() => null);
 
-        if (!res.ok || (response && response.success === false)) {
+        if (!res.ok || (response?.success === false)) {
             handleAjaxError(response || { status: res.status, statusText: res.statusText }, errorResponse, errorField);
             if (errorField) errorField.style.display = '';
         } else {
@@ -67,12 +67,12 @@ export async function getMessage(event, messageId) {
             if (String(data.status) === '1') {
                 const readMessagesEl = document.querySelector('#read-messages');
                 if (readMessagesEl) {
-                    const count = (parseInt(readMessagesEl.textContent || '0', 10) || 0) + 1;
+                    const count = (Number.parseInt(readMessagesEl.textContent || '0', 10) || 0) + 1;
                     readMessagesEl.textContent = String(count);
                 }
                 const unreadMessagesEl = document.querySelector('#unread-messages');
                 if (unreadMessagesEl) {
-                    const count = (parseInt(unreadMessagesEl.textContent || '0', 10) || 0) - 1;
+                    const count = (Number.parseInt(unreadMessagesEl.textContent || '0', 10) || 0) - 1;
                     unreadMessagesEl.textContent = String(count);
                 }
             }
@@ -134,7 +134,7 @@ export async function deleteMessage(event, messageId) {
 
         const response = await res.json().catch(() => null);
 
-        if (!res.ok || (response && response.success === false)) {
+        if (!res.ok || (response?.success === false)) {
             handleAjaxError(response || { status: res.status, statusText: res.statusText }, errorResponse, errorField);
             if (errorField) errorField.style.display = '';
         } else {
@@ -205,7 +205,7 @@ export async function deleteMessages(event, link) {
 
         const response = await res.json().catch(() => null);
 
-        if (!res.ok || (response && response.success === false)) {
+        if (!res.ok || (response?.success === false)) {
             handleAjaxError(response || { status: res.status, statusText: res.statusText }, errorResponse, errorField);
             if (errorField) errorField.style.display = '';
         } else {
@@ -237,13 +237,13 @@ function handleMessagesClick(e) {
 
     const summary = e.target.closest('.message-summary');
     if (summary) {
-        const messageId = summary.dataset.messageId || summary.getAttribute('data-message-id');
+        const messageId = summary.dataset.messageId;
         return getMessage(e, messageId);
     }
 
     const delSingle = e.target.closest('#deleteMessage');
     if (delSingle) {
-        const messageId = delSingle.dataset.msgId || delSingle.getAttribute('data-msg-id');
+        const messageId = delSingle.dataset.msgId;
         return deleteMessage(e, messageId);
     }
 
@@ -254,7 +254,7 @@ function handleMessagesClick(e) {
 }
 
 /**
- * Initialize the Messages feature and expose compatible globals.
+ * Initialise the Messages feature and expose compatible globals.
  * This preserves backward compatibility with templates calling Racketmanager.getMessage()
  */
 export function initializeMessages() {

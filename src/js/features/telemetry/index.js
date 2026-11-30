@@ -72,12 +72,14 @@ export function recordAjaxComplete(url) {
 export function fetchWithTelemetry(url, options) {
     if (!telemetryEnabled() && !perfMarksEnabled()) return fetch(url, options);
     recordAjaxSend(url);
+    let promise;
     try {
-        return fetch(url, options).finally(() => recordAjaxComplete(url));
+        promise = fetch(url, options);
     } catch (error) {
         recordAjaxComplete(url);
         throw error;
     }
+    return promise.finally(() => recordAjaxComplete(url));
 }
 
 /**

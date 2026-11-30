@@ -11,7 +11,7 @@
  */
 export function parseAutoplayInterval(container) {
   if (!container) return 0;
-  const raw = container.dataset?.autoplay ?? container.getAttribute('data-autoplay');
+  const raw = container.dataset?.autoplay ?? container.dataset.autoplay;
   if (raw === 'true') {
     return 5000;
   }
@@ -19,11 +19,11 @@ export function parseAutoplayInterval(container) {
     return 0;
   }
   const num = Number(raw);
-  return !isNaN(num) && num > 0 ? num : 0;
+  return !Number.isNaN(num) && num > 0 ? num : 0;
 }
 
 /**
- * Initialize native carousel on the clubs widget.
+ * Initialise native carousel on the club widget.
  *
  * @returns {object|null} Carousel controller or null if not applicable
  */
@@ -33,7 +33,7 @@ export function initializeWidgetCarousel() {
   const container = document.querySelector('#clubs.roll-club');
   if (!container) return null;
 
-  // Avoid double initialization
+  // Avoid double initialisation
   if (container.dataset.rmCarouselInit === '1') {
     return container._rmCarouselController || null;
   }
@@ -195,8 +195,8 @@ export function initializeWidgetCarousel() {
       container.removeEventListener('mouseleave', handleMouseLeave);
       container.removeEventListener('focusin', handleFocusIn);
       container.removeEventListener('focusout', handleFocusOut);
-      if (paginationEl && paginationEl.parentNode) {
-        paginationEl.parentNode.removeChild(paginationEl);
+      if (paginationEl?.parentNode) {
+        paginationEl.remove();
       }
       items.forEach((item) => {
         item.style.display = '';

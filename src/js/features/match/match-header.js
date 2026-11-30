@@ -5,8 +5,8 @@
 
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
-import { fetchWithTelemetry } from '../telemetry/index.js';
-import { destroyAutocompletesInContainer } from '../autocomplete/autocomplete-helpers.js';
+import { fetchWithTelemetry } from '../telemetry';
+import { destroyAutocompletesInContainer } from '../autocomplete';
 import { dispatchContentLoaded } from '../../utils/dom-utils.js';
 
 const MATCH_HEADER_CONTAINER = '#match-header';
@@ -50,18 +50,16 @@ export async function matchHeader(matchId, editMode = false) {
 
     const data = await res.json().catch(() => null);
 
-    if (!res.ok || (data && data.success === false)) {
+    if (!res.ok || (data?.success === false)) {
       handleAjaxError(data || { status: res.status, statusText: res.statusText }, errorTextField || '#headerResponseText', errorField || '#headerResponse');
       if (errorField) {
         errorField.style.display = '';
       }
-    } else {
-      if (container) {
+    } else if (container) {
         destroyAutocompletesInContainer(container);
         container.innerHTML = data?.data || '';
         dispatchContentLoaded(container);
         container.style.display = '';
-      }
     }
   } catch (err) {
     handleAjaxError(err, errorTextField || '#headerResponseText', errorField || '#headerResponse');

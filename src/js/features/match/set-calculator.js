@@ -203,11 +203,11 @@ function SetCalculator(inputdata) {
 	}
 
 	const setGroupEl = document.querySelector(setGroup);
-	let maxWin = setGroupEl ? Number.parseInt(getDataAttr(setGroupEl, 'maxwin') || setGroupEl.dataset?.maxwin, 10) : NaN;
-	let minWin = setGroupEl ? Number.parseInt(getDataAttr(setGroupEl, 'minwin') || setGroupEl.dataset?.minwin, 10) : NaN;
-	let maxLoss = setGroupEl ? Number.parseInt(getDataAttr(setGroupEl, 'maxloss') || setGroupEl.dataset?.maxloss, 10) : NaN;
-	let minLoss = setGroupEl ? Number.parseInt(getDataAttr(setGroupEl, 'minloss') || setGroupEl.dataset?.minloss, 10) : NaN;
-	let tiebreakSet = setGroupEl ? Number.parseInt(getDataAttr(setGroupEl, 'tiebreakset') || setGroupEl.dataset?.tiebreakset, 10) : NaN;
+	let maxWin = setGroupEl ? Number.parseInt(getDataAttr(setGroupEl, 'maxwin') || setGroupEl.dataset?.maxwin, 10) : Number.NaN;
+	let minWin = setGroupEl ? Number.parseInt(getDataAttr(setGroupEl, 'minwin') || setGroupEl.dataset?.minwin, 10) : Number.NaN;
+	let maxLoss = setGroupEl ? Number.parseInt(getDataAttr(setGroupEl, 'maxloss') || setGroupEl.dataset?.maxloss, 10) : Number.NaN;
+	let minLoss = setGroupEl ? Number.parseInt(getDataAttr(setGroupEl, 'minloss') || setGroupEl.dataset?.minloss, 10) : Number.NaN;
+	let tiebreakSet = setGroupEl ? Number.parseInt(getDataAttr(setGroupEl, 'tiebreakset') || setGroupEl.dataset?.tiebreakset, 10) : Number.NaN;
 
 	if (teamScoreAlt === null) {
 		teamScoreAlt = CalculateAltScore(teamScore, maxWin, maxLoss, minWin);

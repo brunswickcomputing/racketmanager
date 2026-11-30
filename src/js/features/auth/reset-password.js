@@ -5,7 +5,7 @@
 
 import { getAjaxUrl } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
-import { hideModal } from '../modals/modal-utils.js';
+import { hideModal } from '../modals';
 
 const LOGIN_ALERT = '#loginAlert';
 const LOGIN_ALERT_TEXT = '#loginAlertResponse';
@@ -34,7 +34,6 @@ export async function submitResetPassword(btnOrEvent) {
     const loginAlert = document.querySelector(LOGIN_ALERT);
     const loginAlertText = document.querySelector(LOGIN_ALERT_TEXT);
     const resetAlert = document.querySelector(RESET_ALERT);
-    const resetAlertText = document.querySelector(RESET_ALERT_TEXT);
 
     if (loginAlert) {
         loginAlert.style.display = 'none';
@@ -62,7 +61,7 @@ export async function submitResetPassword(btnOrEvent) {
         });
 
         const json = await res.json().catch(() => null);
-        if (!res.ok || (json && json.success === false)) {
+        if (!res.ok || (json?.success === false)) {
             const err = new Error(json?.data?.[0] || json?.data?.msg || json?.data || res.statusText || 'Password reset failed');
             err.response = json || { statusText: res.statusText };
             err.responseJSON = json;
@@ -91,7 +90,7 @@ function handleResetPasswordClick(e) {
     const btn = e.target?.closest?.('[data-action="reset-password"]');
     if (btn) {
         e.preventDefault();
-        submitResetPassword(btn);
+        void submitResetPassword(btn);
     }
 }
 

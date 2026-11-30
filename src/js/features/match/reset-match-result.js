@@ -5,8 +5,8 @@
 
 import { getAjaxUrl } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
-import { hideModal } from '../modals/modal-utils.js';
-import { fetchWithTelemetry } from '../telemetry/index.js';
+import { hideModal } from '../modals';
+import { fetchWithTelemetry } from '../telemetry';
 import { matchHeader } from './match-header.js';
 import { resetMatchScoresByFormId } from './reset-match-scores.js';
 
@@ -64,7 +64,7 @@ export async function resetMatchResult(link, isTournament = false) {
 
     const data = await res.json().catch(() => null);
 
-    if (!res.ok || (data && data.success === false)) {
+    if (!res.ok || (data?.success === false)) {
       handleAjaxError(data || { status: res.status, statusText: res.statusText }, alert2Text, alert2);
       if (alert2El) {
         alert2El.style.display = '';
@@ -92,7 +92,7 @@ export async function resetMatchResult(link, isTournament = false) {
       }
 
       // Refresh header
-      matchHeader(matchId);
+        void matchHeader(matchId);
 
       // Also reset any visible match score input forms, if present
       const candidates = [`form-match-${matchId}`, 'match-view', 'match'];

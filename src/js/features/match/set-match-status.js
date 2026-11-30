@@ -6,8 +6,8 @@
 import { getAjaxUrl } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
 import { setRubberStatusMessages, setRubberStatusClasses, setTeamMessage } from './rubber-status-ui.js';
-import { hideModal } from '../modals/modal-utils.js';
-import { fetchWithTelemetry } from '../telemetry/index.js';
+import { hideModal } from '../modals';
+import { fetchWithTelemetry } from '../telemetry';
 
 /**
  * Update status messages, classes, and values across rubbers
@@ -108,7 +108,7 @@ export async function setMatchStatus(link) {
 
         const data = await res.json().catch(() => null);
 
-        if (!res.ok || (data && data.success === false)) {
+        if (!res.ok || (data?.success === false)) {
             handleAjaxError(data || { status: res.status, statusText: res.statusText }, alertTextField || '#matchStatusResponseText', notifyField || '#matchStatusResponse');
             if (notifyField) {
                 notifyField.style.display = '';

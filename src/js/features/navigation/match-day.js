@@ -3,7 +3,7 @@
  */
 
 import { sanitizeUrlParam } from '../../utils/url-helpers.js';
-import { tabDataLink } from '../tabdata/index.js';
+import { tabDataLink } from '../tabdata';
 
 function handleMatchDayChange(e) {
     if (!e.target?.closest?.('#racketmanager_match_day_selection')) return;
@@ -18,7 +18,7 @@ function handleMatchDayChange(e) {
         '/matches/day' + matchday + '/';
     let leagueId = document.querySelector('#leagueId')?.value || '';
 
-    tabDataLink(e, 'league', leagueId, season, leagueLink, matchday, 'matches');
+    void tabDataLink(e, 'league', leagueId, season, leagueLink, matchday, 'matches');
 }
 
 export function initializeMatchDay() {

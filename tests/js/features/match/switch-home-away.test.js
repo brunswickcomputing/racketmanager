@@ -94,6 +94,30 @@ describe('switchHomeAway', () => {
     expect(matchHeader).toHaveBeenCalledWith(123);
   });
 
+  test('should catch and log error if matchHeader rejects', async () => {
+    const error = new Error('Header refresh failed');
+    matchHeader.mockRejectedValue(error);
+    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        success: true,
+        data: {
+          msg: 'Teams switched successfully',
+          match_id: 123
+        }
+      })
+    });
+
+    await switchHomeAway(mockLink);
+
+    expect(matchHeader).toHaveBeenCalledWith(123);
+    expect(consoleSpy).toHaveBeenCalledWith(error);
+
+    consoleSpy.mockRestore();
+  });
+
   test('should handle error path', async () => {
     const response = { status: 500, statusText: 'Internal Server Error' };
 

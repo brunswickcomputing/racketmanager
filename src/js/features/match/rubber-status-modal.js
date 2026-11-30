@@ -7,9 +7,9 @@ import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
 import { LOADING_MODAL } from '../../config/constants.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
 import { setRubberStatusMessages, setRubberStatusClasses } from './rubber-status-ui.js';
-import { showModal, hideModal, hideModalAsync, disposeModal } from '../modals/modal-utils.js';
-import { fetchWithTelemetry } from '../telemetry/index.js';
-import { destroyAutocompletesInContainer } from '../autocomplete/autocomplete-helpers.js';
+import { showModal, hideModal, hideModalAsync, disposeModal } from '../modals';
+import { fetchWithTelemetry } from '../telemetry';
+import { destroyAutocompletesInContainer } from '../autocomplete';
 import { dispatchContentLoaded } from '../../utils/dom-utils.js';
 
 const SCORE_STATUS_MODAL = '#scoreStatusModal';
@@ -92,21 +92,21 @@ export async function openRubberStatusModal(event) {
         try {
             const data = JSON.parse(text);
             msg = data.message || data.msg || msg;
-        } catch (_) {}
+        } catch (_) {
+            // Non-JSON response text; fallback to default error message
+        }
         if (errorResponseField) {
             errorResponseField.innerHTML = msg;
         }
         if (errorField) {
             errorField.style.display = '';
         }
-    } else {
-        if (modalEl) {
-            destroyAutocompletesInContainer(modalEl);
-            disposeModal(modalEl);
-            modalEl.innerHTML = text;
-            dispatchContentLoaded(modalEl);
-            showModal(modalEl);
-        }
+    } else if (modalEl) {
+        destroyAutocompletesInContainer(modalEl);
+        disposeModal(modalEl);
+        modalEl.innerHTML = text;
+        dispatchContentLoaded(modalEl);
+        showModal(modalEl);
     }
 }
 
@@ -151,7 +151,7 @@ export async function setRubberStatus(link) {
 
         const data = await res.json().catch(() => null);
 
-        if (!res.ok || (data && data.success === false)) {
+        if (!res.ok || (data?.success === false)) {
             handleAjaxError(data || { status: res.status, statusText: res.statusText }, ERROR_TEXT, ERROR_ALERT);
             if (errorAlert) {
                 errorAlert.style.display = '';
@@ -203,7 +203,7 @@ function handleRubberStatusClick(e) {
 }
 
 /**
- * Initialize delegated handlers for rubber status modal
+ * Initialise delegated handlers for rubber status modal
  */
 export function initializeRubberStatusModal() {
     if (!rubberStatusInitialized && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {

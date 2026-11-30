@@ -2,16 +2,16 @@
  * Match Options (Phase 10 - Stage 2)
  * Modularized implementation of legacy Racketmanager.matchOptions
  * - Opens a modal with match options like schedule, switch home/away, reset result
- * - Uses centralized AJAX utilities and error handling
+ * - Uses centralised AJAX utilities and error handling
  * - Delegated handlers on document for dynamic content
  */
 
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
 import { LOADING_MODAL } from '../../config/constants.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
-import { showModal, hideModalAsync, disposeModal } from '../modals/modal-utils.js';
-import { fetchWithTelemetry } from '../telemetry/index.js';
-import { destroyAutocompletesInContainer } from '../autocomplete/autocomplete-helpers.js';
+import { showModal, hideModalAsync, disposeModal } from '../modals';
+import { fetchWithTelemetry } from '../telemetry';
+import { destroyAutocompletesInContainer } from '../autocomplete';
 import { dispatchContentLoaded } from '../../utils/dom-utils.js';
 
 const MATCH_MODAL = '#matchModal';
@@ -103,14 +103,12 @@ export async function openMatchOptions(event, matchId, optionKey) {
     if (headerAlert) {
       headerAlert.style.display = '';
     }
-  } else {
-    if (modalEl) {
+  } else if (modalEl) {
       destroyAutocompletesInContainer(modalEl);
       disposeModal(modalEl);
       modalEl.innerHTML = text;
       dispatchContentLoaded(modalEl);
       showModal(modalEl);
-    }
   }
 }
 
@@ -120,13 +118,13 @@ function handleMatchOptionClick(e) {
   if (!e?.target || typeof e.target.closest !== 'function') return;
   const link = e.target.closest('.matchOptionLink');
   if (!link) return;
-  const matchId = link.dataset?.matchId || link.getAttribute('data-match-id');
-  const optionKey = link.dataset?.matchOption || link.getAttribute('data-match-option');
+  const matchId = link.dataset?.matchId || link.dataset.matchId;
+  const optionKey = link.dataset?.matchOption || link.dataset.matchOption;
   return openMatchOptions(e, matchId, optionKey);
 }
 
 /**
- * Initialize delegated handlers for match options links in header menus
+ * Initialise delegated handlers for match options links in header menus
  */
 export function initializeMatchOptions() {
   if (!matchOptionsInitialized && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {

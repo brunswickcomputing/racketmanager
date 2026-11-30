@@ -8,9 +8,8 @@
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
 import { updateTotalPrice } from '../pricing/pricing.js';
-import { checkToggle } from '../modals/index.js';
-import { showModal, hideModal } from '../modals/modal-utils.js';
-import { destroyAutocompletesInContainer } from '../autocomplete/index.js';
+import { checkToggle, showModal, hideModal} from '../modals';
+import { destroyAutocompletesInContainer } from '../autocomplete';
 import { dispatchContentLoaded } from '../../utils/dom-utils.js';
 
 const LIST_CONTAINER = '#liEventDetails';
@@ -126,7 +125,7 @@ export async function confirmTournamentWithdraw() {
 
         const response = await res.json().catch(() => null);
 
-        if (!res.ok || (response && response.success === false)) {
+        if (!res.ok || (response?.success === false)) {
             handleAjaxError(response || { status: res.status, statusText: res.statusText }, WITHDRAW_ALERT_TEXT, WITHDRAW_ALERT);
             if (withdrawAlert) withdrawAlert.style.display = '';
             return;

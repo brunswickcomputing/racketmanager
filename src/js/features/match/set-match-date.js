@@ -1,11 +1,11 @@
 /**
  * Set Match Date - Modularized
- * Mirrors legacy Racketmanager.setMatchDate with centralized config and error handling.
+ * Mirrors legacy Racketmanager.setMatchDate with centralised config and error handling.
  */
 
 import { getAjaxUrl } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
-import { fetchWithTelemetry } from '../telemetry/index.js';
+import { fetchWithTelemetry } from '../telemetry';
 import { matchHeader } from './match-header.js';
 
 const ALERT_MATCH = '#matchAlert';
@@ -65,14 +65,14 @@ function updateLeagueMatchDateUI(data, link, matchId) {
 
     const onHidden = function () {
       modalHiddenHandlers.delete(modalEl);
-      matchHeader(matchId);
+        void matchHeader(matchId);
     };
 
     modalHiddenHandlers.set(modalEl, onHidden);
     modalEl.addEventListener('hidden.bs.modal', onHidden, { once: true });
     return;
   }
-  matchHeader(matchId);
+    void matchHeader(matchId);
 }
 
 /**
@@ -148,7 +148,7 @@ export async function setMatchDate(link, isTournament = false) {
 
     const data = await res.json().catch(() => null);
 
-    if (!res.ok || (data && data.success === false)) {
+    if (!res.ok || (data?.success === false)) {
       handleAjaxError(data || { status: res.status, statusText: res.statusText }, ALERT_DATE_TEXT, ALERT_DATE);
       if (alertDateEl) {
         alertDateEl.style.display = '';

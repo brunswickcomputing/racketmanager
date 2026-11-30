@@ -2,7 +2,7 @@
  * Favourites management
  */
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
-import { fetchWithTelemetry } from '../telemetry/index.js';
+import { fetchWithTelemetry } from '../telemetry';
 
 /**
  * Toggle favourite status for an element
@@ -11,10 +11,10 @@ import { fetchWithTelemetry } from '../telemetry/index.js';
 export async function toggleFavourite(element) {
     if (!element) return;
 
-    const favouriteId = element.dataset?.favourite || element.getAttribute('data-favourite') || '';
-    const favouriteType = element.dataset?.type || element.getAttribute('data-type') || '';
-    const rawStatus = element.dataset?.status || element.getAttribute('data-status') || '0';
-    const favouriteStatus = parseInt(rawStatus, 10);
+    const favouriteId = element.dataset?.favourite || element.dataset.favourite || '';
+    const favouriteType = element.dataset?.type || element.dataset.type || '';
+    const rawStatus = element.dataset?.status || element.dataset.status || '0';
+    const favouriteStatus = Number.parseInt(rawStatus, 10);
     const notifyField = `#fav-msg-${favouriteId}`;
     const notifyEl = document.querySelector(notifyField);
 
@@ -22,15 +22,15 @@ export async function toggleFavourite(element) {
 
     // Toggle UI state
     if (favouriteStatus === 1) {
-        element.setAttribute('data-status', '0');
+        element.dataset.status = '0';
         if (element.dataset) element.dataset.status = '0';
-        element.setAttribute('data-bs-original-title', 'Add favourite');
+        element.dataset.bsOriginalTitle = 'Add favourite';
         element.classList.remove('is-favourite');
         if (icon) icon.classList.remove('fav-icon-svg-selected');
     } else {
-        element.setAttribute('data-status', '1');
+        element.dataset.status = '1';
         if (element.dataset) element.dataset.status = '1';
-        element.setAttribute('data-bs-original-title', 'Remove favourite');
+        element.dataset.bsOriginalTitle = 'Remove favourite';
         element.classList.add('is-favourite');
         if (icon) icon.classList.add('fav-icon-svg-selected');
     }
@@ -55,7 +55,7 @@ export async function toggleFavourite(element) {
 
         const response = await res.json().catch(() => null);
 
-        if (!res.ok || (response && response.success === false)) {
+        if (!res.ok || (response?.success === false)) {
             const errorMsg = response?.data || res.statusText || 'Error updating favourite';
             if (notifyEl) {
                 notifyEl.textContent = errorMsg;
@@ -79,7 +79,7 @@ function handleFavouriteClick(e) {
     const btn = e.target.closest('[data-js="add-favourite"]');
     if (!btn) return;
     if (typeof e.preventDefault === 'function') e.preventDefault();
-    toggleFavourite(btn);
+    void toggleFavourite(btn);
 }
 
 export function initializeFavourites() {

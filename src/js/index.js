@@ -8,18 +8,18 @@ import { initializeAcceptanceCheckbox } from './features/forms/acceptance-checkb
 import { initializePasswordToggle } from './features/forms/password-toggle.js';
 import { initializeCheckboxConditionals } from './features/forms/checkbox-conditionals.js';
 import { initializePasswordStrength } from './features/forms/password-strength.js';
-import { initializeNavigation } from './features/navigation/index.js';
-import { initializeAutocomplete } from './features/autocomplete/index.js';
+import { initializeNavigation } from './features/navigation';
+import { initializeAutocomplete } from './features/autocomplete';
 import { initializeTeamSelection } from './features/teams/team-selection.js';
 import { initializeTeamOrder } from './features/teams/team-order.js';
 import { initializeTeamsAdmin } from './features/teams/team-admin.js';
 import { initializeTeamUpdate } from './features/teams/team-update.js';
 import { initializeFavourites } from './features/favourites/favourites.js';
-import { initializeModals } from './features/modals/index.js';
+import { initializeModals } from './features/modals';
 import { initializeTournamentDate } from './features/tournaments/tournament-date.js';
 import { initializePopstateHandler } from './features/navigation/popstate-handler.js';
-import { initializePrinting } from './features/printing/index.js';
-import { initializeTabDataFeature } from './features/tabdata/index.js';
+import { initializePrinting } from './features/printing';
+import { initializeTabDataFeature } from './features/tabdata';
 import { initializeSwitchTab } from './features/navigation/switch-tab.js';
 import { initializeActivateTab } from './features/navigation/activate-tab.js';
 import { initializeAccountUpdate } from './features/account/account-update.js';
@@ -30,7 +30,7 @@ import { initializeSetMatchStatus } from './features/match/set-match-status.js';
 import { initializeLogin } from './features/auth/login.js';
 import { initializeResetPassword } from './features/auth/reset-password.js';
 import { initializeMessages } from './features/messages/messages.js';
-import { initializeTelemetry } from './features/telemetry/index.js';
+import { initializeTelemetry } from './features/telemetry';
 import { initializePlayerSearch } from './features/player/player-search.js';
 import { initializePricing } from './features/pricing/pricing.js';
 import { initializeTournamentWithdrawal } from './features/withdrawals/tournament-withdrawal.js';
@@ -51,7 +51,7 @@ import { initializeWidgetCarousel } from './features/widgets/widget-carousel.js'
 import { initializeSetCalculator } from './features/match/set-calculator.js';
 
 /**
- * Initialize all submodules on document ready
+ * Initialise all submodules on document ready
  */
 export function init() {
     // Global AJAX error handler
@@ -135,7 +135,7 @@ export function init() {
     // Stripe Payment Complete (handle return status)
     initializeStripePaymentComplete();
 
-    // Entry Requests (modularized legacy entryRequest)
+    // Entry Requests (modularised legacy entryRequest)
     initializeEntryRequest();
 
     // Club Admin (Phase 8)
@@ -167,7 +167,7 @@ export function init() {
 }
 
 /**
- * Re-initialize dynamic modules after asynchronous content injection.
+ * Re-initialise dynamic modules after asynchronous content injection.
  * Accepts an optional container context (e.g. modal element, tab pane).
  *
  * @param {HTMLElement|Element|Document} [container=document]
@@ -178,7 +178,7 @@ export function onContentLoaded(container = document) {
     // Ensure global error handler remains available
     initializeAjaxError();
 
-    // Scoped autocomplete initialization for injected markup
+    // Scoped autocomplete initialisation for injected markup
     initializeAutocomplete(context);
     initializeTooltips(context);
 
@@ -192,7 +192,7 @@ export function onContentLoaded(container = document) {
     initializePlayerUpdate();
     // Modals (some bind direct events, e.g., has-modal checkboxes)
     initializeModals();
-    // Navigation-related initializers that may depend on injected markup
+    // Navigation-related initialisers that may depend on injected markup
     initializeSwitchTab();
     initializeActivateTab();
     // Teams (ensure delegated handlers are bound after dynamic injections)

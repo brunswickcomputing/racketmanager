@@ -47,7 +47,7 @@ export function activateTab(tabId) {
 export function initializeActivateTab() {
   try {
     document.querySelectorAll('[data-action="activate-tab"]').forEach((elem) => {
-      const tabId = elem.dataset?.tabid || elem.getAttribute('data-tabid');
+      const tabId = elem.dataset?.tabid || elem.dataset.tabid;
       if (tabId) {
         activateTab(tabId);
       }

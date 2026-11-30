@@ -7,7 +7,7 @@
 
 import { getAjaxUrl } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
-import { fetchWithTelemetry } from '../telemetry/index.js';
+import { fetchWithTelemetry } from '../telemetry';
 
 // Common selectors used across templates
 const ALERT_ID_DEFAULT = '#matchAlert';
@@ -167,7 +167,7 @@ export async function updateMatchResults(link) {
 
     const data = await res.json().catch(() => null);
 
-    if (!res.ok || (data && data.success === false)) {
+    if (!res.ok || (data?.success === false)) {
       handleAjaxError(data || { status: res.status, statusText: res.statusText }, alertTextField, alertField);
       if (alertEl) {
         alertEl.style.display = '';

@@ -3,7 +3,7 @@
  */
 
 import { sanitizeUrlParam } from '../../utils/url-helpers.js';
-import { tabDataLink } from '../tabdata/index.js';
+import { tabDataLink } from '../tabdata';
 
 export function handleTournamentDateChange(e) {
     if (!e?.target || typeof e.target.closest !== 'function') return;
@@ -19,7 +19,7 @@ export function handleTournamentDateChange(e) {
     const linkId = match_date;
     const linkType = 'matches';
 
-    tabDataLink(e, 'tournament', tournamentId, null, tournamentLink, linkId, linkType);
+    void tabDataLink(e, 'tournament', tournamentId, null, tournamentLink, linkId, linkType);
     return false;
 }
 

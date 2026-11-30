@@ -56,7 +56,7 @@ export async function updatePlayer(e, link) {
 
         const response = await res.json().catch(() => null);
 
-        if (!res.ok || (response && response.success === false)) {
+        if (!res.ok || (response?.success === false)) {
             handleAjaxError(response || { status: res.status, statusText: res.statusText }, alertTextField, alertField);
         } else {
             const data = response?.data || {};

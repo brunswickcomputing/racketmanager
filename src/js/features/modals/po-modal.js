@@ -6,9 +6,9 @@
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
 import { showModal, hideModalAsync, disposeModal } from './modal-utils.js';
 import { LOADING_MODAL } from '../../config/constants.js';
-import { destroyAutocompletesInContainer } from '../autocomplete/index.js';
+import { destroyAutocompletesInContainer } from '../autocomplete';
 import { dispatchContentLoaded } from '../../utils/dom-utils.js';
-import { fetchWithTelemetry } from '../telemetry/index.js';
+import { fetchWithTelemetry } from '../telemetry';
 
 const DEFAULT_MODAL_ID = '#POModal';
 const ERROR_ALERT_ID = '#POUpdateResponse';
@@ -92,6 +92,7 @@ export async function openPurchaseOrderModal(e, invoiceId, options = {}) {
                 const data = JSON.parse(fetchError.message);
                 message = data?.message || fetchError.message;
             } catch (_) {
+                // If fetchError.message is not valid JSON, ignore parse error and use raw message string
                 message = fetchError.message;
             }
         }
@@ -105,7 +106,9 @@ export async function openPurchaseOrderModal(e, invoiceId, options = {}) {
         try {
             const data = JSON.parse(responseText);
             if (data?.message) message = data.message;
-        } catch (_) {}
+        } catch (_) {
+            // Ignore parse error when response is plain text or HTML; fall back to default error message
+        }
         if (errorText) errorText.textContent = message;
         if (errorAlert) errorAlert.style.display = '';
         return;
@@ -123,7 +126,7 @@ function handlePOModalClick(e) {
     const trigger = e.target?.closest?.('#POModalLink, [data-action="open-po-modal"]');
     if (trigger) {
         const invoiceId = trigger.dataset.invoiceId;
-        openPurchaseOrderModal(e, invoiceId);
+        void openPurchaseOrderModal(e, invoiceId);
     }
 }
 

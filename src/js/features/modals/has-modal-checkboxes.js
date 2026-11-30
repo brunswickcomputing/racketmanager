@@ -30,11 +30,11 @@ function checkToggle(target, event) {
 
     if (isCheckbox && hasAriaControls) {
         const target2 = document.getElementById(hasAriaControls);
-        if (target2 && target2.classList.contains('is-doubles')) {
+        if (target2?.classList.contains('is-doubles')) {
             target2.classList.toggle('form-checkboxes__conditional--hidden', !inputIsChecked);
             if (inputIsChecked) {
                 // Open Partner modal using modular function (no globals)
-                openPartnerModal(event, eventId);
+                void openPartnerModal(event, eventId);
             } else {
                 const partnerIdEl = document.getElementById(`partnerId-${eventId}`);
                 if (partnerIdEl) partnerIdEl.value = '';
@@ -53,9 +53,7 @@ function checkToggle(target, event) {
             }
             if (liEventDetails) liEventDetails.classList.remove('is-loading');
         }
-    } else {
-        if (liEventDetails) liEventDetails.classList.remove('is-loading');
-    }
+    } else if (liEventDetails) liEventDetails.classList.remove('is-loading');
 }
 
 // Export for use in partner-lookup

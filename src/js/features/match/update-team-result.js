@@ -6,14 +6,13 @@
 
 import { getAjaxUrl } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
-import { fetchWithTelemetry } from '../telemetry/index.js';
+import { fetchWithTelemetry } from '../telemetry';
 import { matchHeader } from './match-header.js';
 
 const ALERT_FIELD = '#matchAlert';
 const ALERT_TEXT = '#matchAlertResponse';
 const SPLASH = '#splash';
 const RUBBERS_CONTAINER = '#showMatchRubbers';
-const UPDATE_BUTTON = '#updateRubberResults';
 
 function setPlayerInputValues(teamName, rubberNo, team = []) {
   team.forEach((player, p) => {
@@ -182,7 +181,7 @@ export async function updateTeamResult(link) {
 
     const data = await res.json().catch(() => null);
 
-    if (!res.ok || (data && data.success === false)) {
+    if (!res.ok || (data?.success === false)) {
       handleAjaxError(data || { status: res.status, statusText: res.statusText }, ALERT_TEXT, ALERT_FIELD);
     } else {
       const payload = data?.data || {};
@@ -205,7 +204,7 @@ export async function updateTeamResult(link) {
 
       // Refresh header
       try {
-        matchHeader(matchId, match_edit);
+        await matchHeader(matchId, match_edit);
       } catch (e) {
         console.error(e);
       }

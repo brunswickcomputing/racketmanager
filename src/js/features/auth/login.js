@@ -66,7 +66,7 @@ export async function submitLogin(eventOrButton) {
         });
 
         const json = await res.json().catch(() => null);
-        if (!res.ok || (json && json.success === false)) {
+        if (!res.ok || (json?.success === false)) {
             const err = new Error(json?.data?.msg || json?.data || res.statusText || 'Login failed');
             err.response = json || { statusText: res.statusText };
             err.responseJSON = json;
@@ -93,7 +93,7 @@ function handleLoginSubmitClick(e) {
     const btn = e.target?.closest?.('[data-action="login-submit"]');
     if (btn) {
         e.preventDefault();
-        submitLogin(btn);
+        void submitLogin(btn);
     }
 }
 

@@ -102,7 +102,7 @@ function handleResetMatchScoresClick(e) {
 }
 
 /**
- * Initialize delegated handler for reset links/buttons
+ * Initialise delegated handler for reset links/buttons
  */
 export function initializeResetMatchScores() {
   if (!resetMatchScoresInitialized && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {

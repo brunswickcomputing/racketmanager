@@ -60,6 +60,15 @@ describe('native fetch telemetry', () => {
         expect(recordEvent).toHaveBeenNthCalledWith(2, 'ajax_complete', { url: '/error' });
     });
 
+    test('a synchronous fetch error still emits complete and throws synchronously', () => {
+        global.fetch.mockImplementation(() => {
+            throw new Error('sync failure');
+        });
+        expect(() => fetchWithTelemetry('/sync-error', { method: 'POST' })).toThrow('sync failure');
+        expect(recordEvent).toHaveBeenNthCalledWith(1, 'ajax_send', { url: '/sync-error' });
+        expect(recordEvent).toHaveBeenNthCalledWith(2, 'ajax_complete', { url: '/sync-error' });
+    });
+
     test('disabled telemetry does not dispatch events', async () => {
         telemetryEnabled.mockReturnValue(false);
         perfMarksEnabled.mockReturnValue(false);

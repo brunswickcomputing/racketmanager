@@ -6,7 +6,7 @@
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
 import { LOADING_MODAL } from '../../config/constants.js';
 import { showModal, hideModalAsync, disposeModal } from './modal-utils.js';
-import { destroyAutocompletesInContainer } from '../autocomplete/index.js';
+import { destroyAutocompletesInContainer } from '../autocomplete';
 import { dispatchContentLoaded } from '../../utils/dom-utils.js';
 
 const SCORE_STATUS_MODAL = '#scoreStatusModal';
@@ -104,7 +104,9 @@ export async function openMatchStatusModal(event, matchId) {
             const parsed = JSON.parse(responseText);
             if (parsed?.message) errorMsg = parsed.message;
             else if (parsed?.data?.message) errorMsg = parsed.data.message;
-        } catch (_) {}
+        } catch (_) {
+            // Non-JSON response text; fallback to default error message
+        }
 
         const headerResponseText = document.querySelector(HEADER_RESPONSE_TEXT_ID);
         if (headerResponseText) {
@@ -134,7 +136,7 @@ function handleMatchStatusClick(e) {
 }
 
 /**
- * Initialize the match status modal feature.
+ * Initialise the match status modal feature.
  */
 export function initializeMatchStatusModal() {
     document.removeEventListener('click', handleMatchStatusClick);

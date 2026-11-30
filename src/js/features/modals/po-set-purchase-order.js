@@ -24,7 +24,7 @@ export async function setPurchaseOrder(e, link) {
     }
 
     const form = link?.form;
-    if (!form || !form.id) {
+    if (!form?.id) {
         console.error('setPurchaseOrder: invalid link/form');
         return false;
     }

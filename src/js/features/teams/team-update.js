@@ -67,7 +67,7 @@ export async function updateTeam(link) {
 
         const data = await res.json().catch(() => null);
 
-        if (!res.ok || (data && data.success === false)) {
+        if (!res.ok || (data?.success === false)) {
             handleAjaxError(data || { status: res.status, statusText: res.statusText }, alertTextField, alertField);
         } else {
             // Mirror legacy: update captain/contact summary fields if present
@@ -106,7 +106,7 @@ function handleTeamUpdateClick(e) {
     const link = e.target.closest('[data-action="update-team"]');
     if (!link) return;
     if (typeof e.preventDefault === 'function') e.preventDefault();
-    updateTeam(link);
+    void updateTeam(link);
 }
 
 /**

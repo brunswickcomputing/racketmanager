@@ -6,8 +6,8 @@
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
 import { LOADING_MODAL } from '../../config/constants.js';
-import { showModal, hideModal } from '../modals/modal-utils.js';
-import { initializeCaptainLookup, destroyAutocompletesInContainer } from '../autocomplete/index.js';
+import { showModal, hideModal } from '../modals';
+import { initializeCaptainLookup, destroyAutocompletesInContainer } from '../autocomplete';
 import { dispatchContentLoaded } from '../../utils/dom-utils.js';
 import { fetchWithTelemetry } from '../telemetry/index.js';
 

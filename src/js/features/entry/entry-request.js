@@ -66,7 +66,7 @@ export async function entryRequest(event, type) {
 
         const response = await res.json().catch(() => null);
 
-        if (!res.ok || (response && response.success === false)) {
+        if (!res.ok || (response?.success === false)) {
             handleAjaxError(response || { status: res.status, statusText: res.statusText }, ALERT_TEXT, ALERT_FIELD);
         } else {
             let msg;
@@ -111,12 +111,12 @@ function handleEntryRequestClick(e) {
     if (!e?.target || typeof e.target.closest !== 'function') return;
     const btn = e.target.closest('[data-action="entry-submit"]');
     if (!btn) return;
-    const type = btn.dataset?.type || btn.getAttribute('data-type');
+    const type = btn.dataset?.type || btn.dataset.type;
     return entryRequest(e, type);
 }
 
 /**
- * Initialize delegated handler for entry submit
+ * Initialise delegated handler for entry submit
  */
 export function initializeEntryRequest() {
     if (!entryRequestInitialized) {

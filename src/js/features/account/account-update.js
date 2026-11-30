@@ -65,7 +65,7 @@ export async function accountUpdate(e, link) {
         });
 
         const json = await res.json().catch(() => null);
-        if (!res.ok || (json && json.success === false)) {
+        if (!res.ok || (json?.success === false)) {
             const err = new Error(json?.data?.msg || json?.data || res.statusText || 'Account update failed');
             err.response = json || { statusText: res.statusText };
             err.responseJSON = json;
@@ -99,7 +99,7 @@ export async function accountUpdate(e, link) {
 function handleAccountButtonClick(e) {
     const btn = e.target?.closest?.('#memberAccountButton');
     if (btn) {
-        accountUpdate(e, btn);
+        void accountUpdate(e, btn);
     }
 }
 

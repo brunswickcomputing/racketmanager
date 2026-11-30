@@ -267,6 +267,40 @@ describe('features/match/update-team-result', () => {
         spyHeader.mockRestore();
     });
 
+    test('catches error and logs to console.error if matchHeader fails', async () => {
+        const headerError = new Error('Failed to refresh header');
+        const spyHeader = jest.spyOn(matchHeaderModule, 'matchHeader').mockRejectedValue(headerError);
+        const spyConsoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+        document.body.innerHTML = `
+            <div id="matchAlert"><div id="matchAlertResponse"></div></div>
+            <div id="splash" class="d-none"></div>
+            <div id="showMatchRubbers"></div>
+            <form id="rubberForm">
+                <button id="submitBtn" type="button"></button>
+            </form>
+        `;
+
+        global.fetch = jest.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({
+                success: true,
+                data: { msg: 'Updated' }
+            })
+        });
+
+        const btn = document.getElementById('submitBtn');
+        await updateTeamResult(btn);
+
+        expect(spyHeader).toHaveBeenCalled();
+        expect(spyConsoleError).toHaveBeenCalledWith(headerError);
+        expect(btn.disabled).toBe(false);
+        expect(btn.dataset.busy).toBe('false');
+
+        spyHeader.mockRestore();
+        spyConsoleError.mockRestore();
+    });
+
     test('initializeTeamMatchResult binds click on [data-action="update-team-result"]', async () => {
         document.body.innerHTML = `
             <form id="actionForm">

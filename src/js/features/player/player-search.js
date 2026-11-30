@@ -5,7 +5,7 @@
 
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
-import { destroyAutocompletesInContainer } from '../autocomplete/index.js';
+import { destroyAutocompletesInContainer } from '../autocomplete';
 import { dispatchContentLoaded } from '../../utils/dom-utils.js';
 
 const FORM_SELECTOR = '#playerSearch';

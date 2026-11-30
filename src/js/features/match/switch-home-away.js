@@ -5,8 +5,8 @@
 
 import { getAjaxUrl } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
-import { hideModal } from '../modals/modal-utils.js';
-import { fetchWithTelemetry } from '../telemetry/index.js';
+import { hideModal } from '../modals';
+import { fetchWithTelemetry } from '../telemetry';
 import { matchHeader } from './match-header.js';
 
 const ALERT_MATCH_OPTIONS = '#matchOptionsAlert';
@@ -24,7 +24,6 @@ export async function switchHomeAway(link) {
   const alertMatchOptionsEl = document.querySelector(ALERT_MATCH_OPTIONS);
   const alertMatchOptionsTextEl = document.querySelector(ALERT_MATCH_OPTIONS_TEXT);
   const alertFixtureSwitchEl = document.querySelector(ALERT_FIXTURE_SWITCH);
-  const alertFixtureSwitchTextEl = document.querySelector(ALERT_FIXTURE_SWITCH_TEXT);
 
   // Reset alert states
   if (alertMatchOptionsEl) {
@@ -57,7 +56,7 @@ export async function switchHomeAway(link) {
 
     const data = await res.json().catch(() => null);
 
-    if (!res.ok || (data && data.success === false)) {
+    if (!res.ok || (data?.success === false)) {
       handleAjaxError(data || { status: res.status, statusText: res.statusText }, ALERT_FIXTURE_SWITCH_TEXT, ALERT_FIXTURE_SWITCH);
       if (alertFixtureSwitchEl) {
         alertFixtureSwitchEl.style.display = '';
@@ -88,7 +87,7 @@ export async function switchHomeAway(link) {
 
       // Refresh header if possible
       try {
-        matchHeader(matchId);
+        await matchHeader(matchId);
       } catch (e) {
         console.error(e);
       }

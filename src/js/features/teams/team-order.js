@@ -7,7 +7,7 @@
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
 import { resetMatchScoresByFormId } from '../match/reset-match-scores.js';
-import { destroyAutocompletesInContainer } from '../autocomplete/index.js';
+import { destroyAutocompletesInContainer } from '../autocomplete';
 import { dispatchContentLoaded } from '../../utils/dom-utils.js';
 
 const SELECT_CLUB = '#club_id';

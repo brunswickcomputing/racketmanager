@@ -4,7 +4,7 @@
  */
 
 /**
- * Initialize checkboxes that show/hide content without modals
+ * Initialise checkboxes that show/hide content without modals
  */
 function handleNoModalClick(event) {
     const target = event.target;

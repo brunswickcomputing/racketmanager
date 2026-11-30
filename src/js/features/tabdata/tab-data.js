@@ -5,11 +5,11 @@
 
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
 import { attachMatchViewEventListeners } from '../navigation';
-import { destroyAutocompletesInContainer } from '../autocomplete/index.js';
+import { destroyAutocompletesInContainer } from '../autocomplete';
 import { dispatchContentLoaded } from '../../utils/dom-utils.js';
 
 /**
- * Initialize tab data handlers
+ * Initialise tab data handlers
  */
 export function initializeTabData() {
     attachTabDataEventListeners();
@@ -17,7 +17,7 @@ export function initializeTabData() {
 }
 
 /**
- * Re-initialize event listeners after dynamic content load
+ * Re-initialise event listeners after dynamic content load
  */
 function reinitializeEventListeners() {
     attachTabDataEventListeners();
@@ -52,7 +52,7 @@ function handleTabDataClick(e) {
     const name = target.dataset.name;
     const competitionType = target.dataset.competitionType;
 
-    tabData(e, type, typeId, season, name, competitionType);
+    void tabData(e, type, typeId, season, name, competitionType);
 }
 
 /**
@@ -83,7 +83,7 @@ function handleTabDataLinkClick(e) {
     const linkId = target.dataset.linkId;
     const linkType = target.dataset.linkType;
 
-    tabDataLink(e, type, typeId, season, link, linkId, linkType);
+    void tabDataLink(e, type, typeId, season, link, linkId, linkType);
 }
 
 /**
@@ -164,7 +164,7 @@ export function tabData(e, type, targetId, season, name, competitionType) {
             destroyAutocompletesInContainer(targetContent);
             targetContent.innerHTML = response;
 
-            // Re-initialize event listeners for new content
+            // Re-initialise event listeners for new content
             reinitializeEventListeners();
             dispatchContentLoaded(targetContent);
 
@@ -280,7 +280,7 @@ export function tabDataLink(e, type, typeId, season, link, linkId, linkType) {
         if (targetTabPane) {
             targetTabPane.innerHTML = response;
 
-            // Re-initialize event listeners for new content
+            // Re-initialise event listeners for new content
             reinitializeEventListeners();
             dispatchContentLoaded(targetTabPane);
 

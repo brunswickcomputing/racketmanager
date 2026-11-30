@@ -1,5 +1,5 @@
 /**
- * Admin UI widgets and behaviors: tooltips, popovers,
+ * Admin UI widgets and behaviours: tooltips, popovers,
  * sortable tables, and scroll navigation.
  * Uses native Bootstrap 5 components, native HTML5 Drag and Drop,
  * and browser Fetch API without jQuery.
@@ -24,11 +24,11 @@ let goTopClickHandler = null;
 function escapeHtml(str) {
     if (str == null) return '';
     return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+        .replaceAll("&", '&amp;')
+        .replaceAll("<", '&lt;')
+        .replaceAll(">", '&gt;')
+        .replaceAll("\"", '&quot;')
+        .replaceAll("'", '&#39;');
 }
 
 /**
@@ -122,7 +122,7 @@ export function disposeTooltips(root = (typeof document !== 'undefined' ? docume
 }
 
 /**
- * Initialize Bootstrap 5 native tooltips.
+ * Initialise Bootstrap 5 native tooltips.
  *
  * @param {Document|HTMLElement} [root]
  */
@@ -170,7 +170,7 @@ export function disposePopovers(root = (typeof document !== 'undefined' ? docume
 }
 
 /**
- * Initialize Bootstrap 5 native popovers with dynamic async player club loading.
+ * Initialise Bootstrap 5 native popovers with dynamic async player club loading.
  *
  * @param {Document|HTMLElement} [root]
  */
@@ -184,9 +184,9 @@ export function initPopovers(root = (typeof document !== 'undefined' ? document 
     const elements = root.querySelectorAll('[data-bs-toggle="popover"]');
     for (const el of elements) {
         const popover = new bs.Popover(el, {
-            placement: el.getAttribute('data-bs-placement') || 'left',
+            placement: el.dataset.bsPlacement || 'left',
             html: true,
-            content: () => el.getAttribute('data-bs-content') || 'Please wait...',
+            content: () => el.dataset.bsContent || 'Please wait...',
         });
 
         const handleShow = async () => {
@@ -234,7 +234,7 @@ export function initPopovers(root = (typeof document !== 'undefined' ? document 
 }
 
 /**
- * Initialize "go to top" button scroll trigger and click action using window.scrollTo.
+ * Initialise "go to top" button scroll trigger and click action using window.scrollTo.
  */
 export function initGoTop() {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -316,7 +316,7 @@ export function disposeStandingsSortable(root = (typeof document !== 'undefined'
 }
 
 /**
- * Initialize native HTML5 drag-and-drop sortable on standings tables.
+ * Initialise native HTML5 drag-and-drop sortable on standings tables.
  *
  * @param {Document|HTMLElement} [root]
  */
@@ -345,7 +345,7 @@ export function initStandingsSortable(root = (typeof document !== 'undefined' ? 
 
         const handleDragStart = (ev) => {
             const row = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('tr') : null;
-            if (!row || row.parentElement !== tbody) return;
+            if (row?.parentElement !== tbody) return;
 
             const interactiveTarget = lastPointerDownTarget || ev.target;
             const interactive = interactiveTarget && typeof interactiveTarget.closest === 'function'
@@ -370,14 +370,14 @@ export function initStandingsSortable(root = (typeof document !== 'undefined' ? 
 
             row.classList.add('dragging');
             setTimeout(() => {
-                if (row && row.classList.contains('dragging')) {
+                if (row?.classList.contains('dragging')) {
                     row.style.opacity = '0.5';
                 }
             }, 0);
         };
 
         const handleDragOver = (ev) => {
-            if (!activeDraggedRow || activeDraggedRow.parentElement !== tbody) return;
+            if (activeDraggedRow?.parentElement !== tbody) return;
             ev.preventDefault();
             if (ev.dataTransfer) {
                 ev.dataTransfer.dropEffect = 'move';
@@ -409,7 +409,7 @@ export function initStandingsSortable(root = (typeof document !== 'undefined' ? 
             lastPointerDownTarget = null;
             if (activeDraggedRow) {
                 if (!isDropped && initialNextSibling !== undefined && initialNextSibling !== activeDraggedRow) {
-                    tbody.insertBefore(activeDraggedRow, initialNextSibling);
+                    initialNextSibling.before(activeDraggedRow);
                 }
                 activeDraggedRow.classList.remove('dragging');
                 activeDraggedRow.style.opacity = '';
@@ -471,7 +471,7 @@ export function initMiscellaneousUI(root = (typeof document !== 'undefined' ? do
 }
 
 /**
- * Initialize all admin UI enhancements.
+ * Initialise all admin UI enhancements.
  *
  * @param {Document|HTMLElement} [root]
  */

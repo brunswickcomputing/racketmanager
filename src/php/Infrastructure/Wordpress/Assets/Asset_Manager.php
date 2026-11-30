@@ -11,7 +11,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Infrastructure\Wordpress\Assets;
 
 /**
- * Manages registration, enqueuing, localization, and URL resolution for scripts and styles.
+ * Manages registration, enqueuing, localisation, and URL resolution for scripts and styles.
  */
 class Asset_Manager {
 
@@ -40,9 +40,9 @@ class Asset_Manager {
      * @return string
      */
     public function get_asset_url( string $relative_path, bool $prefer_min = true ): string {
-        $is_debug  = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) || ( defined( 'WP_DEBUG' ) && WP_DEBUG );
-        $base_url  = $this->get_base_url();
-        $full_url  = rtrim( $base_url, '/' ) . '/' . ltrim( $relative_path, '/' );
+        $is_debug = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) || ( defined( 'WP_DEBUG' ) && WP_DEBUG );
+        $base_url = $this->get_base_url();
+        $full_url = rtrim( $base_url, '/' ) . '/' . ltrim( $relative_path, '/' );
 
         if ( $prefer_min && ! $is_debug ) {
             $dot_pos = strrpos( $relative_path, '.' );
@@ -60,9 +60,9 @@ class Asset_Manager {
     }
 
     /**
-     * Enqueue and register frontend scripts, inline configs, and localization.
+     * Enqueue and register frontend scripts, inline configs, and localisation.
      *
-     * @param string $currency_code Currency code for JavaScript localization.
+     * @param string $currency_code Currency code for JavaScript localisation.
      */
     public function load_frontend_scripts( string $currency_code = 'GBP' ): void {
         $javascript_locale = str_replace( '_', '-', function_exists( 'get_locale' ) ? get_locale() : 'en_US' );
@@ -70,7 +70,7 @@ class Asset_Manager {
         $module_src        = $this->get_asset_url( 'dist/js/racketmanager.js' );
         $version           = $this->get_version();
 
-        // Enqueue jQuery UI dependencies FIRST
+        // Enqueue jQuery UI dependencies FIRST.
         wp_enqueue_script( 'jquery' );
         wp_enqueue_script( 'jquery-ui-core' );
         wp_enqueue_script( 'jquery-ui-autocomplete' );
@@ -80,7 +80,7 @@ class Asset_Manager {
         wp_enqueue_script( 'jquery-effects-core' );
         wp_enqueue_script( 'jquery-effects-slide' );
 
-        // Register a regular script JUST for the inline config
+        // Register a regular script JUST for the inline config.
         wp_register_script(
             'racketmanager-config',
             false,
@@ -90,20 +90,22 @@ class Asset_Manager {
         );
         wp_enqueue_script( 'racketmanager-config' );
 
-        // Add ajax_var to the config script
+        // Add ajax_var to the config script.
         wp_add_inline_script(
             'racketmanager-config',
-            'window.ajax_var = ' . wp_json_encode( array(
-                'url'        => admin_url( 'admin-ajax.php' ),
-                'ajax_nonce' => wp_create_nonce( 'ajax-nonce' ),
-            ) ) . ';'
+            'window.ajax_var = ' . wp_json_encode(
+                array(
+                    'url'        => admin_url( 'admin-ajax.php' ),
+                    'ajax_nonce' => wp_create_nonce( 'ajax-nonce' ),
+                )
+            ) . ';'
         );
 
-        // Register and enqueue JS module AFTER the config
+        // Register and enqueue JS module AFTER the config.
         wp_register_script_module( $module_handle, $module_src, array(), $version );
         wp_enqueue_script_module( $module_handle );
 
-        // Add locale config
+        // Add locale config.
         $config = array(
             'currency' => $currency_code,
             'locale'   => $javascript_locale,
@@ -111,14 +113,18 @@ class Asset_Manager {
         wp_add_inline_script( 'racketmanager-config', 'window.locale_var = ' . wp_json_encode( $config ) . ';' );
 
         wp_enqueue_script( 'password-strength-meter' );
-        wp_localize_script( 'password-strength-meter', 'pwsL10n', array(
-            'empty'    => __( 'But... it\'s empty!', 'theme-domain' ),
-            'short'    => __( 'Too short!', 'theme-domain' ),
-            'bad'      => __( 'Not even close!', 'theme-domain' ),
-            'good'     => __( 'You are getting closer...', 'theme-domain' ),
-            'strong'   => __( 'Now, that\'s a password!', 'theme-domain' ),
-            'mismatch' => __( 'They are completely different, come on!', 'theme-domain' ),
-        ) );
+        wp_localize_script(
+            'password-strength-meter',
+            'pwsL10n',
+            array(
+                'empty'    => __( 'But... it\'s empty!', 'racketmanager' ),
+                'short'    => __( 'Too short!', 'racketmanager' ),
+                'bad'      => __( 'Not even close!', 'racketmanager' ),
+                'good'     => __( 'You are getting closer...', 'racketmanager' ),
+                'strong'   => __( 'Now, that\'s a password!', 'racketmanager' ),
+                'mismatch' => __( 'They are completely different, come on!', 'racketmanager' ),
+            )
+        );
         ?>
     <script type="text/javascript">
     //<![CDATA[
@@ -163,71 +169,59 @@ class Asset_Manager {
     }
 
     /**
-     * Enqueue and register admin scripts, widgets, and localization.
+     * Enqueue and register admin scripts, widgets, and localisation.
      *
      * @param ?string $hook Optional current admin page hook.
      */
     public function load_admin_scripts( ?string $hook = null ): void {
-        $screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-        $page = ( isset( $_GET['page'] ) && is_string( $_GET['page'] ) ) ? sanitize_text_field( $_GET['page'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $screen       = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+        $page         = ( isset( $_GET['page'] ) && is_string( $_GET['page'] ) ) ? sanitize_text_field( $_GET['page'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         $is_rm_page   = ( '' !== $page && str_starts_with( $page, 'racketmanager' ) );
         $is_post_edit = $screen && in_array( $screen->base ?? '', array( 'post', 'post-new', 'post.php', 'post-new.php' ), true );
 
-        // If not a RacketManager admin page or post editor (for metabox), do nothing
+        // If not a RacketManager admin page or post editor (for metabox), do nothing.
         if ( ! $is_rm_page && ! $is_post_edit ) {
             return;
         }
 
-        // Common localization data
+        // Common localisation data.
         $l10n = array(
             'url'        => admin_url( 'admin-ajax.php' ),
             'ajax_nonce' => wp_create_nonce( 'ajax-nonce' ),
         );
 
-        // Enqueue base deps used by admin pages
-        wp_enqueue_script( 'jquery' );
-        wp_enqueue_script( 'jquery-ui-core' );
-        wp_enqueue_script( 'jquery-ui-datepicker' );
-        wp_enqueue_script( 'jquery-ui-sortable' );
-        wp_enqueue_script( 'jquery-ui-tooltip' );
-        wp_enqueue_script( 'jquery-effects-core' );
-        wp_enqueue_script( 'jquery-effects-slide' );
-        wp_enqueue_script( 'jquery-effects-explode' );
-        wp_enqueue_script( 'jquery-ui-autocomplete' );
-        wp_enqueue_script( 'iris' );
-
         $version = $this->get_version();
 
-        // Bootstrap only on plugin pages
+        // Bootstrap only on plugin pages.
         if ( $is_rm_page ) {
             wp_register_script( 'racketmanager-bootstrap', 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js', array(), $version, false );
             wp_enqueue_script( 'racketmanager-bootstrap' );
         }
 
-        // Admin AJAX helpers – required by metabox and many pages
+        // Admin AJAX helpers – required by metabox and many pages.
         wp_register_script(
             'racketmanager-admin-ajax',
             $this->get_asset_url( 'dist/js/admin/ajax.js' ),
-            array( 'jquery' ),
+            array(),
             $version,
             false
         );
         wp_enqueue_script( 'racketmanager-admin-ajax' );
         wp_localize_script( 'racketmanager-admin-ajax', 'ajax_var', $l10n );
 
-        // Functions bundle – only needed on plugin pages (UI widgets, handlers)
+        // Functions bundle – only needed on plugin pages (UI widgets, handlers).
         if ( $is_rm_page ) {
             wp_register_script(
                 'racketmanager-admin-functions',
                 $this->get_asset_url( 'dist/js/admin/functions.js' ),
-                array( 'thickbox', 'jquery', 'jquery-ui-core', 'jquery-ui-datepicker', 'jquery-ui-sortable', 'jquery-ui-tooltip', 'jquery-effects-core', 'jquery-effects-slide', 'jquery-effects-explode', 'jquery-ui-autocomplete', 'iris', 'racketmanager-admin-ajax' ),
+                array( 'thickbox', 'racketmanager-admin-ajax' ),
                 $version,
                 false
             );
             wp_enqueue_script( 'racketmanager-admin-functions' );
             wp_localize_script( 'racketmanager-admin-functions', 'ajax_var', $l10n );
 
-            // Small utilities used by many admin templates (e.g. Racketmanager.checkAll)
+            // Small utilities used by many admin templates (e.g. Racketmanager.checkAll).
             wp_register_script(
                 'racketmanager-admin-utils',
                 $this->get_asset_url( 'dist/js/admin/utils.js' ),
@@ -238,19 +232,19 @@ class Asset_Manager {
             wp_enqueue_script( 'racketmanager-admin-utils' );
         }
 
-        // Draggable interactions – only on tournaments / cups page
+        // Draggable interactions – only on tournaments / cups page.
         if ( $is_rm_page && ( 'racketmanager-tournaments' === $page || 'racketmanager-cups' === $page ) ) {
             wp_register_script(
                 'racketmanager-admin-draggable',
                 $this->get_asset_url( 'dist/js/admin/draggable.js' ),
-                array( 'jquery' ),
+                array(),
                 $version,
                 true
             );
             wp_enqueue_script( 'racketmanager-admin-draggable' );
         }
 
-        // Keep legacy inline i18n for specific strings
+        // Keep legacy inline i18n for specific strings.
         ?>
         <script type='text/javascript'>
         //<!--<![CDATA[-->
@@ -279,20 +273,11 @@ class Asset_Manager {
      * Enqueue and register admin styles.
      */
     public function load_admin_styles(): void {
-        $version  = $this->get_version();
-        $base_url = rtrim( $this->get_base_url(), '/' ) . '/';
+        $version = $this->get_version();
 
         wp_enqueue_style( 'racketmanager-bootstrap', 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css', false, $version, 'screen' );
         wp_enqueue_style( 'racketmanager', $this->get_asset_url( 'dist/css/admin.css' ), false, $version, 'screen' );
         wp_enqueue_style( 'racketmanager-modal', $this->get_asset_url( 'dist/css/modal.css' ), false, $version, 'screen' );
-
-        $jquery_ui_version = '1.13.2';
-        wp_register_style( 'jquery-ui', $base_url . 'css/jquery/jquery-ui.min.css', false, $jquery_ui_version );
-        wp_register_style( 'jquery-ui-structure', $base_url . 'css/jquery/jquery-ui.structure.min.css', array( 'jquery-ui' ), $jquery_ui_version );
-        wp_register_style( 'jquery-ui-theme', $base_url . 'css/jquery/jquery-ui.theme.min.css', array( 'jquery-ui', 'jquery-ui-structure' ), $jquery_ui_version );
-
-        wp_enqueue_style( 'jquery-ui-structure' );
-        wp_enqueue_style( 'jquery-ui-theme' );
 
         wp_enqueue_style( 'thickbox' );
     }

@@ -74,7 +74,7 @@ const html = `<!DOCTYPE html><html><body>
 const AJAX_URL = '/wp-admin/admin-ajax.php';
 const NONCE = 'nonce-123';
 
-// Creates a fresh window with a recording jQuery stub; WordPress globals are defined before any bundle runs.
+// Creates a fresh window with recording fetch and jQuery stubs; WordPress globals are defined before any bundle runs.
 const loadWindow = (bundles) => {
   const env = new JSDOMEnvironment(
     {
@@ -91,6 +91,7 @@ const loadWindow = (bundles) => {
   );
   const w = env.dom.window;
   const ajaxCalls = [];
+  const fetchCalls = [];
   const jq = () => ({ ready: () => {}, on: () => {}, autocomplete: () => {} });
   jq.fn = {};
   jq.ajax = (opts) => {
@@ -99,7 +100,46 @@ const loadWindow = (bundles) => {
   w.jQuery = w.$ = jq;
   w.ajaxurl = AJAX_URL;
   w.ajax_var = { ajax_nonce: NONCE, url: AJAX_URL };
-  return { env, dom: env.dom, w, bundles, ajaxCalls };
+
+  w.fetch = jest.fn(async (url, opts = {}) => {
+    const params = new URLSearchParams(opts.body || '');
+    const data = {};
+    for (const [k, v] of params.entries()) {
+      data[k] = v;
+    }
+    const callRecord = {
+      url,
+      method: opts.method || 'GET',
+      type: opts.method || 'GET',
+      headers: opts.headers || {},
+      body: opts.body,
+      data,
+    };
+    fetchCalls.push(callRecord);
+
+    let resData = { data: 'OK' };
+    if (data.action === 'racketmanager_notify_teams') {
+      resData = { data: { message: 'Teams notified' } };
+    } else if (data.action === 'racketmanager_get_event_dropdown') {
+      resData = { data: '<select id="event_id"></select>' };
+    } else if (data.action === 'racketmanager_get_league_dropdown') {
+      resData = { data: '<select id="league_id"></select>' };
+    } else if (data.action === 'racketmanager_get_season_dropdown') {
+      resData = { data: '<select id="season_id"></select>' };
+    } else if (data.action === 'racketmanager_get_match_dropdown') {
+      resData = { data: '<select id="match_id"></select>' };
+    }
+
+    return {
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      json: async () => resData,
+      text: async () => (typeof resData === 'string' ? resData : JSON.stringify(resData)),
+    };
+  });
+
+  return { env, dom: env.dom, w, bundles, ajaxCalls: fetchCalls, fetchCalls };
 };
 
 // Errors are NOT swallowed: any bundle that throws fails the test.
@@ -278,16 +318,15 @@ describe('built bundles (in-memory esbuild bundles, loaded in enqueue order)', (
       });
 
       it('notifyTeams still posts the notify request and renders the response after all bundles load', async () => {
-        const { env, w, ajaxCalls } = loadWindow(bundles);
+        const { env, w, fetchCalls } = loadWindow(bundles);
         try {
           evalBundles(w, bundles, WP_ENQUEUE_ORDER);
           w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
-          expect(() => w.Racketmanager.notifyTeams(7)).not.toThrow();
-          expect(ajaxCalls).toHaveLength(1);
-          expect(ajaxCalls[0].url).toBe(AJAX_URL);
-          expect(ajaxCalls[0].type).toBe('POST');
-          expect(ajaxCalls[0].data).toEqual({ matchId: 7, action: 'racketmanager_notify_teams', security: NONCE });
-          ajaxCalls[0].success({ data: { message: 'Teams notified' } });
+          await w.Racketmanager.notifyTeams(7);
+          expect(fetchCalls).toHaveLength(1);
+          expect(fetchCalls[0].url).toBe(AJAX_URL);
+          expect(fetchCalls[0].method).toBe('POST');
+          expect(fetchCalls[0].data).toEqual({ matchId: '7', action: 'racketmanager_notify_teams', security: NONCE });
           const el = w.document.getElementById('notifyMessage-7');
           expect(el.textContent).toBe('Teams notified');
           expect(el.className).toBe('message-success');
@@ -298,33 +337,32 @@ describe('built bundles (in-memory esbuild bundles, loaded in enqueue order)', (
       });
 
       it('dropdown cascades post the right payload via direct call and delegated change, after all bundles load', async () => {
-        const { env, w, ajaxCalls } = loadWindow(bundles);
+        const { env, w, fetchCalls } = loadWindow(bundles);
         try {
           evalBundles(w, bundles, WP_ENQUEUE_ORDER);
           w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
 
-          w.Racketmanager.getLeagueDropdown(9);
-          w.Racketmanager.getSeasonDropdown(4);
-          w.Racketmanager.getMatchDropdown(4, '2026');
-          w.Racketmanager.getEventDropdown(3);
-          expect(ajaxCalls.map((c) => c.data.action)).toEqual([
+          await w.Racketmanager.getLeagueDropdown(9);
+          await w.Racketmanager.getSeasonDropdown(4);
+          await w.Racketmanager.getMatchDropdown(4, '2026');
+          await w.Racketmanager.getEventDropdown(3);
+          expect(fetchCalls.map((c) => c.data.action)).toEqual([
             'racketmanager_get_league_dropdown',
             'racketmanager_get_season_dropdown',
             'racketmanager_get_match_dropdown',
             'racketmanager_get_event_dropdown',
           ]);
-          ajaxCalls.forEach((c) => {
+          fetchCalls.forEach((c) => {
             expect(c.url).toBe(AJAX_URL);
             expect(c.data.security).toBe(NONCE);
           });
 
-          ajaxCalls.length = 0;
+          fetchCalls.length = 0;
           w.document.getElementById('competition_id').dispatchEvent(new w.Event('change', { bubbles: true }));
+          await new Promise((r) => setTimeout(r, 10));
           // exactly one request: the delegated listener must not be registered twice
-          expect(ajaxCalls).toHaveLength(1);
-          expect(ajaxCalls[0].data).toMatchObject({ competition_id: '3', action: 'racketmanager_get_event_dropdown' });
-          ajaxCalls[0].success({ data: '<select id="event_id"></select>' });
-          ajaxCalls[0].complete();
+          expect(fetchCalls).toHaveLength(1);
+          expect(fetchCalls[0].data).toMatchObject({ competition_id: '3', action: 'racketmanager_get_event_dropdown' });
           const events = w.document.getElementById('events');
           expect(events.querySelector('#event_id')).not.toBeNull();
           expect(events.style.display).not.toBe('none');

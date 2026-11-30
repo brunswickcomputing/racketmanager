@@ -177,20 +177,22 @@ final class Asset_Manager_Test extends TestCase {
         $manager->load_admin_scripts();
         $output = ob_get_clean();
 
-        self::assertArrayHasKey( 'jquery', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        self::assertArrayNotHasKey( 'jquery', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        self::assertArrayNotHasKey( 'jquery-ui-core', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        self::assertArrayNotHasKey( 'jquery-ui-datepicker', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        self::assertArrayNotHasKey( 'jquery-ui-sortable', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        self::assertArrayNotHasKey( 'jquery-ui-tooltip', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        self::assertArrayNotHasKey( 'jquery-ui-autocomplete', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        self::assertArrayNotHasKey( 'iris', $GLOBALS['wp_stubs_enqueued_scripts'] );
         self::assertArrayHasKey( 'racketmanager-bootstrap', $GLOBALS['wp_stubs_enqueued_scripts'] );
         self::assertArrayHasKey( 'racketmanager-admin-ajax', $GLOBALS['wp_stubs_enqueued_scripts'] );
         self::assertArrayHasKey( 'racketmanager-admin-functions', $GLOBALS['wp_stubs_enqueued_scripts'] );
         self::assertArrayHasKey( 'racketmanager-admin-utils', $GLOBALS['wp_stubs_enqueued_scripts'] );
         self::assertArrayHasKey( 'racketmanager-admin-draggable', $GLOBALS['wp_stubs_enqueued_scripts'] );
 
-        // The admin AJAX bundle uses jQuery and must be enqueued after it.
-        self::assertContains( 'jquery', $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-ajax']['deps'] );
-        $order = $GLOBALS['wp_stubs_enqueued_scripts_order'];
-        self::assertLessThan(
-            array_search( 'racketmanager-admin-ajax', $order, true ),
-            array_search( 'jquery', $order, true )
-        );
+        // The admin AJAX bundle does not use jQuery and declares no legacy dependencies.
+        self::assertNotContains( 'jquery', $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-ajax']['deps'] );
+        self::assertEmpty( $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-ajax']['deps'] );
 
         // Dependencies and version on registered admin functions script
         self::assertArrayHasKey( 'racketmanager-admin-functions', $GLOBALS['wp_stubs_registered_scripts'] );
@@ -198,7 +200,21 @@ final class Asset_Manager_Test extends TestCase {
             'racketmanager-admin-ajax',
             $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-functions']['deps']
         );
+        self::assertContains(
+            'thickbox',
+            $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-functions']['deps']
+        );
+        self::assertNotContains(
+            'jquery',
+            $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-functions']['deps']
+        );
+        self::assertSame( array( 'thickbox', 'racketmanager-admin-ajax' ), $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-functions']['deps'] );
         self::assertSame( '10.0.0', $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-functions']['ver'] );
+
+        // Draggable interactions declare no legacy jQuery dependencies
+        self::assertArrayHasKey( 'racketmanager-admin-draggable', $GLOBALS['wp_stubs_registered_scripts'] );
+        self::assertNotContains( 'jquery', $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-draggable']['deps'] );
+        self::assertEmpty( $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-draggable']['deps'] );
 
         self::assertArrayHasKey( 'racketmanager-admin-ajax', $GLOBALS['wp_stubs_localized_scripts'] );
         self::assertArrayHasKey( 'racketmanager-admin-functions', $GLOBALS['wp_stubs_localized_scripts'] );
@@ -228,12 +244,9 @@ final class Asset_Manager_Test extends TestCase {
         $output_post = ob_get_clean();
 
         self::assertArrayHasKey( 'racketmanager-admin-ajax', $GLOBALS['wp_stubs_enqueued_scripts'] );
-        self::assertContains( 'jquery', $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-ajax']['deps'] );
-        $order = $GLOBALS['wp_stubs_enqueued_scripts_order'];
-        self::assertLessThan(
-            array_search( 'racketmanager-admin-ajax', $order, true ),
-            array_search( 'jquery', $order, true )
-        );
+        self::assertNotContains( 'jquery', $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-ajax']['deps'] );
+        self::assertEmpty( $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-ajax']['deps'] );
+        self::assertArrayNotHasKey( 'jquery', $GLOBALS['wp_stubs_enqueued_scripts'] );
         self::assertArrayNotHasKey( 'racketmanager-bootstrap', $GLOBALS['wp_stubs_enqueued_scripts'] );
         self::assertArrayNotHasKey( 'racketmanager-admin-functions', $GLOBALS['wp_stubs_enqueued_scripts'] );
         self::assertArrayNotHasKey( 'racketmanager-admin-utils', $GLOBALS['wp_stubs_enqueued_scripts'] );
@@ -266,7 +279,7 @@ final class Asset_Manager_Test extends TestCase {
 
         ob_start();
         $manager->load_admin_scripts();
-        $output_tournaments = ob_get_clean();
+        ob_end_clean();
 
         self::assertArrayHasKey( 'racketmanager-admin-draggable', $GLOBALS['wp_stubs_enqueued_scripts'] );
         self::assertTrue( $GLOBALS['wp_stubs_enqueued_scripts']['racketmanager-admin-draggable']['in_footer'] );
@@ -292,8 +305,9 @@ final class Asset_Manager_Test extends TestCase {
         self::assertArrayHasKey( 'racketmanager-bootstrap', $GLOBALS['wp_stubs_enqueued_styles'] );
         self::assertArrayHasKey( 'racketmanager', $GLOBALS['wp_stubs_enqueued_styles'] );
         self::assertArrayHasKey( 'racketmanager-modal', $GLOBALS['wp_stubs_enqueued_styles'] );
-        self::assertArrayHasKey( 'jquery-ui-structure', $GLOBALS['wp_stubs_enqueued_styles'] );
-        self::assertArrayHasKey( 'jquery-ui-theme', $GLOBALS['wp_stubs_enqueued_styles'] );
+        self::assertArrayNotHasKey( 'jquery-ui-structure', $GLOBALS['wp_stubs_enqueued_styles'] );
+        self::assertArrayNotHasKey( 'jquery-ui-theme', $GLOBALS['wp_stubs_enqueued_styles'] );
+        self::assertEmpty( $GLOBALS['wp_stubs_registered_styles'] ?? [] );
         self::assertArrayHasKey( 'thickbox', $GLOBALS['wp_stubs_enqueued_styles'] );
     }
 

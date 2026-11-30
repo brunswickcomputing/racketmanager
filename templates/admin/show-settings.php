@@ -22,9 +22,18 @@ if ( isset( $vm ) && $vm instanceof Options_Page_View_Model ) {
 $menu_page_url = manage_url( 'settings' );
 ?>
 <script type='text/javascript'>
-jQuery(document).ready(function(){
-    Racketmanager.activaTab('<?php echo esc_html( $tab ); ?>');
-});
+(function () {
+    function init() {
+        if (window.Racketmanager && typeof window.Racketmanager.activaTab === 'function') {
+            window.Racketmanager.activaTab('<?php echo esc_html( $tab ); ?>');
+        }
+    }
+    if (document.readyState !== 'loading') {
+        init();
+    } else {
+        document.addEventListener('DOMContentLoaded', init);
+    }
+})();
 </script>
 <div class='container'>
     <h1><?php esc_html_e( 'Racketmanager Global Settings', 'racketmanager' ); ?></h1>

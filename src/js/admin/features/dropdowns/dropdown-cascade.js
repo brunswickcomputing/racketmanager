@@ -13,148 +13,204 @@ const DROPDOWN_ACTION_MAP = Object.freeze(Object.assign(Object.create(null), {
     'get-season-dropdown': 'getSeasonDropdown',
 }));
 
+const activeRequests = new Map();
+
+const DESCENDANT_TARGETS = Object.freeze({
+    '#events': ['#leagues', '#seasons', '#matches'],
+    '#leagues': ['#seasons', '#matches'],
+    '#seasons': ['#matches'],
+});
+
+function cancelTargetRequest(targetSelector) {
+    const targetState = activeRequests.get(targetSelector);
+    if (targetState) {
+        targetState.id += 1;
+        if (targetState.controller) {
+            targetState.controller.abort();
+            targetState.controller = null;
+        }
+    }
+}
+
 /**
- * Fetch and render event dropdown for a given competition.
- *
- * @param {string|number} competition_id
+ * Reset active dropdown request tracking (primarily for testing).
  */
-export function getEventDropdown(competition_id) {
-    const notifyField = '#events';
-    const leaguesEl = document.querySelector('#leagues');
-    if (leaguesEl) leaguesEl.style.display = 'none';
-    const seasonsEl = document.querySelector('#seasons');
-    if (seasonsEl) seasonsEl.style.display = 'none';
-    const notifyEl = document.querySelector(notifyField);
+export function _resetDropdownRequests() {
+    activeRequests.forEach((state) => {
+        if (state.controller) {
+            state.controller.abort();
+        }
+    });
+    activeRequests.clear();
+}
+
+/**
+ * Post an admin AJAX request for dropdown cascade and render response into target element.
+ *
+ * @param {string} targetSelector
+ * @param {Record<string, string|number>} postData
+ * @returns {Promise<void>}
+ */
+async function postDropdownRequest(targetSelector, postData) {
+    const notifyEl = document.querySelector(targetSelector);
     if (notifyEl) {
         notifyEl.classList.remove('message-error');
     }
 
-    const jq = typeof window !== 'undefined' ? window['jQuery'] : null;
-    if (jq && typeof jq.ajax === 'function') {
-        jq.ajax({
-            url: getAjaxUrl(),
-            type: 'POST',
-            data: {
-                competition_id: competition_id,
-                action: 'racketmanager_get_event_dropdown',
-                security: getAjaxNonce(),
-            },
-            success: function (response) {
-                if (notifyEl) {
-                    notifyEl.innerHTML = response.data;
-                }
-            },
-            error: function (response) {
-                if (notifyEl) {
-                    if (response.responseJSON) {
-                        notifyEl.textContent = response.responseJSON.data;
-                    } else {
-                        notifyEl.textContent = response.statusText;
-                    }
-                    notifyEl.classList.add('message-error');
-                }
-            },
-            complete: function () {
-                if (notifyEl) {
-                    notifyEl.style.display = '';
-                }
+    const descendants = DESCENDANT_TARGETS[targetSelector];
+    if (descendants) {
+        for (const descendant of descendants) {
+            cancelTargetRequest(descendant);
+            const descendantEl = document.querySelector(descendant);
+            if (descendantEl) {
+                descendantEl.style.display = 'none';
+                descendantEl.classList.remove('message-error');
             }
-        });
+        }
     }
+
+    if (typeof window === 'undefined' || typeof fetch !== 'function') {
+        return;
+    }
+
+    let targetState = activeRequests.get(targetSelector);
+    if (!targetState) {
+        targetState = { id: 0, controller: null };
+        activeRequests.set(targetSelector, targetState);
+    }
+    targetState.id += 1;
+    const currentRequestId = targetState.id;
+
+    if (targetState.controller) {
+        targetState.controller.abort();
+    }
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    targetState.controller = controller;
+
+    const url = getAjaxUrl();
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(postData)) {
+        if (value !== undefined && value !== null) {
+            params.append(key, String(value));
+        }
+    }
+    params.append('security', getAjaxNonce());
+
+    try {
+        const fetchOptions = {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+            },
+            body: params.toString(),
+        };
+        if (controller) {
+            fetchOptions.signal = controller.signal;
+        }
+
+        const res = await fetch(url, fetchOptions);
+
+        if (targetState.id !== currentRequestId) {
+            return;
+        }
+
+        let json = null;
+        try {
+            json = await res.json();
+        } catch {
+            json = null;
+        }
+
+        if (targetState.id !== currentRequestId) {
+            return;
+        }
+
+        if (!res.ok) {
+            if (notifyEl) {
+                notifyEl.textContent = json?.data !== undefined ? json?.data : (res.statusText || 'Error');
+                notifyEl.classList.add('message-error');
+            }
+            return;
+        }
+
+        if (notifyEl) {
+            notifyEl.innerHTML = json?.data !== undefined ? json?.data : '';
+        }
+    } catch (err) {
+        if (err?.name === 'AbortError') {
+            return;
+        }
+        if (targetState.id !== currentRequestId) {
+            return;
+        }
+        if (notifyEl) {
+            notifyEl.textContent = err?.message || 'Error';
+            notifyEl.classList.add('message-error');
+        }
+    } finally {
+        if (targetState.id === currentRequestId) {
+            if (notifyEl) {
+                notifyEl.style.display = '';
+            }
+            if (targetState.controller === controller) {
+                targetState.controller = null;
+            }
+        }
+    }
+}
+
+/**
+ * Fetch and render event dropdown for a given competition.
+ *
+ * @param {string|number} competition_id
+ * @returns {Promise<void>}
+ */
+export function getEventDropdown(competition_id) {
+    const leaguesEl = document.querySelector('#leagues');
+    if (leaguesEl) leaguesEl.style.display = 'none';
+    const seasonsEl = document.querySelector('#seasons');
+    if (seasonsEl) seasonsEl.style.display = 'none';
+    const matchesEl = document.querySelector('#matches');
+    if (matchesEl) matchesEl.style.display = 'none';
+
+    return postDropdownRequest('#events', {
+        competition_id,
+        action: 'racketmanager_get_event_dropdown',
+    });
 }
 
 /**
  * Fetch and render league dropdown for a given event.
  *
  * @param {string|number} event_id
+ * @returns {Promise<void>}
  */
 export function getLeagueDropdown(event_id) {
-    const notifyField = '#leagues';
     const seasonsEl = document.querySelector('#seasons');
     if (seasonsEl) seasonsEl.style.display = 'none';
-    const notifyEl = document.querySelector(notifyField);
-    if (notifyEl) {
-        notifyEl.classList.remove('message-error');
-    }
+    const matchesEl = document.querySelector('#matches');
+    if (matchesEl) matchesEl.style.display = 'none';
 
-    const jq = typeof window !== 'undefined' ? window['jQuery'] : null;
-    if (jq && typeof jq.ajax === 'function') {
-        jq.ajax({
-            url: getAjaxUrl(),
-            type: 'POST',
-            data: {
-                event_id: event_id,
-                action: 'racketmanager_get_league_dropdown',
-                security: getAjaxNonce(),
-            },
-            success: function (response) {
-                if (notifyEl) {
-                    notifyEl.innerHTML = response.data;
-                }
-            },
-            error: function (response) {
-                if (notifyEl) {
-                    if (response.responseJSON) {
-                        notifyEl.textContent = response.responseJSON.data;
-                    } else {
-                        notifyEl.textContent = response.statusText;
-                    }
-                    notifyEl.classList.add('message-error');
-                }
-            },
-            complete: function () {
-                if (notifyEl) {
-                    notifyEl.style.display = '';
-                }
-            }
-        });
-    }
+    return postDropdownRequest('#leagues', {
+        event_id,
+        action: 'racketmanager_get_league_dropdown',
+    });
 }
 
 /**
  * Fetch and render season dropdown for a given league.
  *
  * @param {string|number} league_id
+ * @returns {Promise<void>}
  */
 export function getSeasonDropdown(league_id) {
-    const notifyField = '#seasons';
-    const notifyEl = document.querySelector(notifyField);
-    if (notifyEl) {
-        notifyEl.classList.remove('message-error');
-    }
+    const matchesEl = document.querySelector('#matches');
+    if (matchesEl) matchesEl.style.display = 'none';
 
-    const jq = typeof window !== 'undefined' ? window['jQuery'] : null;
-    if (jq && typeof jq.ajax === 'function') {
-        jq.ajax({
-            url: getAjaxUrl(),
-            type: 'POST',
-            data: {
-                league_id: league_id,
-                action: 'racketmanager_get_season_dropdown',
-                security: getAjaxNonce(),
-            },
-            success: function (response) {
-                if (notifyEl) {
-                    notifyEl.innerHTML = response.data;
-                }
-            },
-            error: function (response) {
-                if (notifyEl) {
-                    if (response.responseJSON) {
-                        notifyEl.textContent = response.responseJSON.data;
-                    } else {
-                        notifyEl.textContent = response.statusText;
-                    }
-                    notifyEl.classList.add('message-error');
-                }
-            },
-            complete: function () {
-                if (notifyEl) {
-                    notifyEl.style.display = '';
-                }
-            }
-        });
-    }
+    return postDropdownRequest('#seasons', {
+        league_id,
+        action: 'racketmanager_get_season_dropdown',
+    });
 }
 
 /**
@@ -162,43 +218,14 @@ export function getSeasonDropdown(league_id) {
  *
  * @param {string|number} league_id
  * @param {string|number} season
+ * @returns {Promise<void>}
  */
 export function getMatchDropdown(league_id, season) {
-    const notifyField = '#matches';
-    const notifyEl = document.querySelector(notifyField);
-    if (notifyEl) {
-        notifyEl.classList.remove('message-error');
-    }
-
-    const jq = typeof window !== 'undefined' ? window['jQuery'] : null;
-    if (jq && typeof jq.ajax === 'function') {
-        jq.ajax({
-            url: getAjaxUrl(),
-            type: 'POST',
-            data: {
-                league_id: league_id,
-                season: season,
-                action: 'racketmanager_get_match_dropdown',
-                security: getAjaxNonce(),
-            },
-            success: function (response) {
-                if (notifyEl) {
-                    notifyEl.innerHTML = response.data;
-                }
-            },
-            error: function (response) {
-                if (notifyEl) {
-                    if (response.responseJSON) {
-                        notifyEl.textContent = response.responseJSON.data;
-                    } else {
-                        notifyEl.textContent = response.statusText;
-                    }
-                    notifyEl.style.display = '';
-                    notifyEl.classList.add('message-error');
-                }
-            }
-        });
-    }
+    return postDropdownRequest('#matches', {
+        league_id,
+        season,
+        action: 'racketmanager_get_match_dropdown',
+    });
 }
 
 /**

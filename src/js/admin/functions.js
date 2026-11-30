@@ -5,24 +5,34 @@
  * @module admin/functions
  */
 
-if (typeof jQuery === 'undefined') {
-    throw new ReferenceError('functions.js requires jQuery');
-}
-
-import { initAdminUI } from './features/ui/index.js';
-import { initTeamValidation, initTeamAutocomplete } from './features/forms/index.js';
+import { initAdminUI } from './features/ui';
+import { initTeamValidation, initTeamAutocomplete } from './features/forms';
 
 function activaTab(tab) {
-    const jq = typeof window !== 'undefined' ? window['jQuery'] : null;
-    if (jq && typeof jq.fn?.tab === 'function') {
-        jq('.navbar-nav button[data-bs-target="#' + tab + '"]').tab('show');
-        jq('.nav-tabs button[data-bs-target="#' + tab + '"]').tab('show');
-        jq('.nav-pills button[data-bs-target="#' + tab + '"]').tab('show');
+    if (!tab || typeof document === 'undefined') {
+        return;
     }
+    const selector = `.navbar-nav button[data-bs-target="#${tab}"], .nav-tabs button[data-bs-target="#${tab}"], .nav-pills button[data-bs-target="#${tab}"]`;
+    const buttons = document.querySelectorAll(selector);
+    const bs = typeof window !== 'undefined' ? window.bootstrap : null;
+
+    buttons.forEach((btn) => {
+        if (bs && bs.Tab) {
+            if (typeof bs.Tab.getOrCreateInstance === 'function') {
+                bs.Tab.getOrCreateInstance(btn).show();
+            } else if (typeof bs.Tab === 'function') {
+                new bs.Tab(btn).show();
+            }
+        } else if (typeof btn.click === 'function') {
+            btn.click();
+        }
+    });
 }
 
-window.Racketmanager = window.Racketmanager || {};
-window.Racketmanager.activaTab = activaTab;
+if (typeof window !== 'undefined') {
+    window.Racketmanager = window.Racketmanager || {};
+    window.Racketmanager.activaTab = activaTab;
+}
 
 function onReady() {
     initAdminUI();

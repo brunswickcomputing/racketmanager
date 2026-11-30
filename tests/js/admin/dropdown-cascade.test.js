@@ -9,18 +9,33 @@ import {
   invokeRacketmanagerMethod,
   handleDropdownChange,
   registerDropdownCascades,
+  _resetDropdownRequests,
 } from '../../../src/js/admin/features/dropdowns/dropdown-cascade.js';
-import { createJQueryStub } from './support/jquery-stub.js';
 
 describe('Admin feature: dropdown-cascade requests', () => {
   let container;
-  let stub;
-  const request = () => stub.jq.ajax.mock.calls[0][0];
+  let originalFetch;
+  let mockFetch;
+
+  const getFetchCall = () => {
+    const call = mockFetch.mock.calls[0];
+    if (!call) return null;
+    const url = call[0];
+    const options = call[1];
+    const params = new URLSearchParams(options.body);
+    const bodyObj = {};
+    for (const [k, v] of params.entries()) {
+      bodyObj[k] = v;
+    }
+    return { url, options, data: bodyObj };
+  };
 
   beforeEach(() => {
+    _resetDropdownRequests();
     window.ajax_var = { url: '/wp-admin/admin-ajax.php', ajax_nonce: 'test-nonce-123' };
-    stub = createJQueryStub();
-    window.jQuery = stub.jq;
+    originalFetch = global.fetch;
+    mockFetch = jest.fn();
+    global.fetch = mockFetch;
 
     container = document.createElement('div');
     container.innerHTML = `
@@ -33,38 +48,56 @@ describe('Admin feature: dropdown-cascade requests', () => {
   });
 
   afterEach(() => {
+    _resetDropdownRequests();
     document.body.removeChild(container);
+    if (originalFetch !== undefined) {
+      global.fetch = originalFetch;
+    } else {
+      delete global.fetch;
+    }
     jest.clearAllMocks();
   });
 
   describe('getEventDropdown', () => {
-    it('hides leagues and seasons and posts the competition id with nonce', () => {
-      getEventDropdown(3);
+    it('hides leagues and seasons and posts the competition id with nonce', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: '<option value="1">Event 1</option>' }),
+      });
+
+      await getEventDropdown(3);
 
       expect(document.querySelector('#leagues').style.display).toBe('none');
       expect(document.querySelector('#seasons').style.display).toBe('none');
-      expect(request().url).toBe('/wp-admin/admin-ajax.php');
-      expect(request().data).toEqual({
-        competition_id: 3,
+      expect(getFetchCall().url).toBe('/wp-admin/admin-ajax.php');
+      expect(getFetchCall().data).toEqual({
+        competition_id: '3',
         action: 'racketmanager_get_event_dropdown',
         security: 'test-nonce-123',
       });
     });
 
-    it('renders returned markup into #events and shows the container on complete', () => {
-      getEventDropdown(3);
-      request().success({ data: '<option value="5">Event 5</option>' });
-      request().complete();
+    it('renders returned markup into #events and shows the container on complete', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: '<option value="5">Event 5</option>' }),
+      });
+
+      await getEventDropdown(3);
 
       const el = document.querySelector('#events');
       expect(el.innerHTML).toBe('<option value="5">Event 5</option>');
       expect(el.style.display).toBe('');
     });
 
-    it('renders responseJSON message in #events with message-error on failure', () => {
-      getEventDropdown(3);
-      request().error({ responseJSON: { data: 'Competition not found' } });
-      request().complete();
+    it('renders responseJSON message in #events with message-error on failure', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        statusText: 'Bad Request',
+        json: async () => ({ data: 'Competition not found' }),
+      });
+
+      await getEventDropdown(3);
 
       const el = document.querySelector('#events');
       expect(el.textContent).toBe('Competition not found');
@@ -72,49 +105,63 @@ describe('Admin feature: dropdown-cascade requests', () => {
       expect(el.style.display).toBe('');
     });
 
-    it('falls back to statusText when responseJSON is absent', () => {
-      getEventDropdown(3);
-      request().error({ statusText: 'Bad Gateway' });
+    it('falls back to statusText when responseJSON is absent', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        statusText: 'Bad Gateway',
+        json: async () => { throw new Error('Not JSON'); },
+      });
+
+      await getEventDropdown(3);
 
       expect(document.querySelector('#events').textContent).toBe('Bad Gateway');
     });
 
-    it('still hides sections but sends no request when jQuery is unavailable', () => {
-      window.jQuery = {};
-      getEventDropdown(3);
+    it('still hides sections but sends no request when fetch is unavailable', async () => {
+      delete global.fetch;
+      await getEventDropdown(3);
 
       expect(document.querySelector('#leagues').style.display).toBe('none');
-      expect(stub.jq.ajax).not.toHaveBeenCalled();
+      expect(mockFetch).not.toHaveBeenCalled();
     });
 
-    it('handles missing DOM elements in getEventDropdown gracefully', () => {
+    it('handles missing DOM elements in getEventDropdown gracefully', async () => {
       container.innerHTML = '';
-      expect(() => {
-        getEventDropdown(3);
-        request().success({ data: 'ok' });
-        request().error({ statusText: 'err' });
-        request().complete();
-      }).not.toThrow();
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: 'ok' }),
+      });
+
+      await expect(getEventDropdown(3)).resolves.not.toThrow();
     });
   });
 
   describe('getLeagueDropdown', () => {
-    it('hides seasons only and posts the event id with nonce', () => {
-      getLeagueDropdown(5);
+    it('hides seasons only and posts the event id with nonce', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: '<option value="2">Division 2</option>' }),
+      });
+
+      await getLeagueDropdown(5);
 
       expect(document.querySelector('#seasons').style.display).toBe('none');
-      expect(document.querySelector('#leagues').style.display).toBe('block');
-      expect(request().data).toEqual({
-        event_id: 5,
+      expect(document.querySelector('#leagues').style.display).toBe('');
+      expect(getFetchCall().data).toEqual({
+        event_id: '5',
         action: 'racketmanager_get_league_dropdown',
         security: 'test-nonce-123',
       });
     });
 
-    it('renders responseJSON message in #leagues with message-error on failure', () => {
-      getLeagueDropdown(5);
-      request().error({ responseJSON: { data: 'Event closed' } });
-      request().complete();
+    it('renders responseJSON message in #leagues with message-error on failure', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        statusText: 'Bad Request',
+        json: async () => ({ data: 'Event closed' }),
+      });
+
+      await getLeagueDropdown(5);
 
       const el = document.querySelector('#leagues');
       expect(el.textContent).toBe('Event closed');
@@ -122,61 +169,77 @@ describe('Admin feature: dropdown-cascade requests', () => {
       expect(el.style.display).toBe('');
     });
 
-    it('falls back to statusText on error when responseJSON is absent', () => {
-      getLeagueDropdown(5);
-      request().error({ statusText: 'Gateway Timeout' });
+    it('falls back to statusText on error when responseJSON is absent', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        statusText: 'Gateway Timeout',
+        json: async () => { throw new Error('Not JSON'); },
+      });
+
+      await getLeagueDropdown(5);
 
       const el = document.querySelector('#leagues');
       expect(el.textContent).toBe('Gateway Timeout');
       expect(el.classList.contains('message-error')).toBe(true);
     });
 
-    it('renders returned markup in #leagues on success', () => {
-      getLeagueDropdown(5);
-      request().success({ data: '<option value="2">Division 2</option>' });
+    it('renders returned markup in #leagues on success', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: '<option value="2">Division 2</option>' }),
+      });
+
+      await getLeagueDropdown(5);
 
       const el = document.querySelector('#leagues');
       expect(el.innerHTML).toBe('<option value="2">Division 2</option>');
     });
 
-    it('handles missing DOM elements in getLeagueDropdown gracefully', () => {
+    it('handles missing DOM elements in getLeagueDropdown gracefully', async () => {
       container.innerHTML = '';
-      expect(() => {
-        getLeagueDropdown(5);
-        request().success({ data: 'ok' });
-        request().error({ statusText: 'err' });
-        request().complete();
-      }).not.toThrow();
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: 'ok' }),
+      });
+
+      await expect(getLeagueDropdown(5)).resolves.not.toThrow();
     });
 
-    it('still hides seasons but sends no request when jQuery is unavailable', () => {
-      window.jQuery = {};
-      getLeagueDropdown(5);
+    it('still hides seasons but sends no request when fetch is unavailable', async () => {
+      delete global.fetch;
+      await getLeagueDropdown(5);
 
       expect(document.querySelector('#seasons').style.display).toBe('none');
-      expect(stub.jq.ajax).not.toHaveBeenCalled();
+      expect(mockFetch).not.toHaveBeenCalled();
     });
   });
 
   describe('getSeasonDropdown', () => {
-    it('posts the league id with nonce and renders seasons on success', () => {
-      getSeasonDropdown(12);
-      expect(request().data).toEqual({
-        league_id: 12,
+    it('posts the league id with nonce and renders seasons on success', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: '<option value="2026">2026</option>' }),
+      });
+
+      await getSeasonDropdown(12);
+
+      expect(getFetchCall().data).toEqual({
+        league_id: '12',
         action: 'racketmanager_get_season_dropdown',
         security: 'test-nonce-123',
       });
-
-      request().success({ data: '<option value="2026">2026</option>' });
-      request().complete();
       expect(document.querySelector('#seasons').innerHTML).toBe('<option value="2026">2026</option>');
       expect(document.querySelector('#seasons').style.display).toBe('');
     });
 
-    it('renders responseJSON message in #seasons with message-error on failure', () => {
-      getSeasonDropdown(12);
-      request().error({ responseJSON: { data: 'League not found' } });
-      request().complete();
+    it('renders responseJSON message in #seasons with message-error on failure', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        statusText: 'Bad Request',
+        json: async () => ({ data: 'League not found' }),
+      });
+
+      await getSeasonDropdown(12);
 
       const el = document.querySelector('#seasons');
       expect(el.textContent).toBe('League not found');
@@ -184,50 +247,64 @@ describe('Admin feature: dropdown-cascade requests', () => {
       expect(el.style.display).toBe('');
     });
 
-    it('falls back to statusText on error when responseJSON is absent', () => {
-      getSeasonDropdown(12);
-      request().error({ statusText: 'Not Found' });
+    it('falls back to statusText on error when responseJSON is absent', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        statusText: 'Not Found',
+        json: async () => { throw new Error('Not JSON'); },
+      });
+
+      await getSeasonDropdown(12);
 
       const el = document.querySelector('#seasons');
       expect(el.textContent).toBe('Not Found');
       expect(el.classList.contains('message-error')).toBe(true);
     });
 
-    it('handles missing DOM elements in getSeasonDropdown gracefully', () => {
+    it('handles missing DOM elements in getSeasonDropdown gracefully', async () => {
       container.innerHTML = '';
-      expect(() => {
-        getSeasonDropdown(12);
-        request().success({ data: 'ok' });
-        request().error({ statusText: 'err' });
-        request().complete();
-      }).not.toThrow();
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: 'ok' }),
+      });
+
+      await expect(getSeasonDropdown(12)).resolves.not.toThrow();
     });
 
-    it('sends no request when jQuery is unavailable', () => {
-      window.jQuery = {};
-      getSeasonDropdown(12);
+    it('sends no request when fetch is unavailable', async () => {
+      delete global.fetch;
+      await getSeasonDropdown(12);
 
-      expect(stub.jq.ajax).not.toHaveBeenCalled();
+      expect(mockFetch).not.toHaveBeenCalled();
     });
   });
 
   describe('getMatchDropdown', () => {
-    it('posts league id and season with nonce and renders matches on success', () => {
-      getMatchDropdown(12, '2026');
-      expect(request().data).toEqual({
-        league_id: 12,
+    it('posts league id and season with nonce and renders matches on success', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: '<option value="101">Match 101</option>' }),
+      });
+
+      await getMatchDropdown(12, '2026');
+
+      expect(getFetchCall().data).toEqual({
+        league_id: '12',
         season: '2026',
         action: 'racketmanager_get_match_dropdown',
         security: 'test-nonce-123',
       });
-
-      request().success({ data: '<option value="101">Match 101</option>' });
       expect(document.querySelector('#matches').innerHTML).toBe('<option value="101">Match 101</option>');
     });
 
-    it('shows #matches and renders error with message-error on failure', () => {
-      getMatchDropdown(12, '2026');
-      request().error({ statusText: 'Server Error' });
+    it('shows #matches and renders error with message-error on failure', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        statusText: 'Server Error',
+        json: async () => { throw new Error('Not JSON'); },
+      });
+
+      await getMatchDropdown(12, '2026');
 
       const el = document.querySelector('#matches');
       expect(el.textContent).toBe('Server Error');
@@ -235,9 +312,14 @@ describe('Admin feature: dropdown-cascade requests', () => {
       expect(el.style.display).toBe('');
     });
 
-    it('renders responseJSON error data in #matches on failure when present', () => {
-      getMatchDropdown(12, '2026');
-      request().error({ responseJSON: { data: 'No matches scheduled' } });
+    it('renders responseJSON error data in #matches on failure when present', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        statusText: 'Server Error',
+        json: async () => ({ data: 'No matches scheduled' }),
+      });
+
+      await getMatchDropdown(12, '2026');
 
       const el = document.querySelector('#matches');
       expect(el.textContent).toBe('No matches scheduled');
@@ -245,20 +327,21 @@ describe('Admin feature: dropdown-cascade requests', () => {
       expect(el.style.display).toBe('');
     });
 
-    it('handles missing DOM elements in getMatchDropdown gracefully', () => {
+    it('handles missing DOM elements in getMatchDropdown gracefully', async () => {
       container.innerHTML = '';
-      expect(() => {
-        getMatchDropdown(12, '2026');
-        request().success({ data: 'ok' });
-        request().error({ statusText: 'err' });
-      }).not.toThrow();
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: 'ok' }),
+      });
+
+      await expect(getMatchDropdown(12, '2026')).resolves.not.toThrow();
     });
 
-    it('sends no request when jQuery is unavailable', () => {
-      window.jQuery = {};
-      getMatchDropdown(12, '2026');
+    it('sends no request when fetch is unavailable', async () => {
+      delete global.fetch;
+      await getMatchDropdown(12, '2026');
 
-      expect(stub.jq.ajax).not.toHaveBeenCalled();
+      expect(mockFetch).not.toHaveBeenCalled();
     });
   });
 
@@ -533,6 +616,194 @@ describe('Admin feature: dropdown-cascade requests', () => {
       expect(window.Racketmanager.getLeagueDropdown).not.toHaveBeenCalled();
       expect(window.Racketmanager.getSeasonDropdown).not.toHaveBeenCalled();
       expect(window.Racketmanager.getMatchDropdown).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('out-of-order race conditions and abort handling', () => {
+    it('ignores superseded earlier response when later response arrives first', async () => {
+      let resolveFirst;
+      const firstPromise = new Promise((resolve) => {
+        resolveFirst = resolve;
+      });
+
+      let resolveSecond;
+      const secondPromise = new Promise((resolve) => {
+        resolveSecond = resolve;
+      });
+
+      mockFetch
+        .mockReturnValueOnce(firstPromise)
+        .mockReturnValueOnce(secondPromise);
+
+      // Start first request (competition 1)
+      const p1 = getEventDropdown(1);
+      // Start second request (competition 2)
+      const p2 = getEventDropdown(2);
+
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      const firstCallSignal = mockFetch.mock.calls[0][1].signal;
+      expect(firstCallSignal.aborted).toBe(true);
+
+      // Second request resolves first
+      resolveSecond({
+        ok: true,
+        json: async () => ({ data: '<option value="ev2">Event 2</option>' }),
+      });
+      await p2;
+
+      const eventsEl = document.querySelector('#events');
+      expect(eventsEl.innerHTML).toBe('<option value="ev2">Event 2</option>');
+
+      // First (superseded) request resolves later
+      resolveFirst({
+        ok: true,
+        json: async () => ({ data: '<option value="ev1">Event 1</option>' }),
+      });
+      await p1;
+
+      // Crucial: #events must still contain Event 2, NOT overwritten by Event 1!
+      expect(eventsEl.innerHTML).toBe('<option value="ev2">Event 2</option>');
+    });
+
+    it('ignores superseded earlier error response when later response succeeds', async () => {
+      let rejectFirst;
+      const firstPromise = new Promise((_, reject) => {
+        rejectFirst = reject;
+      });
+
+      let resolveSecond;
+      const secondPromise = new Promise((resolve) => {
+        resolveSecond = resolve;
+      });
+
+      mockFetch
+        .mockReturnValueOnce(firstPromise)
+        .mockReturnValueOnce(secondPromise);
+
+      const p1 = getEventDropdown(1);
+      const p2 = getEventDropdown(2);
+
+      resolveSecond({
+        ok: true,
+        json: async () => ({ data: '<option value="ev2">Event 2</option>' }),
+      });
+      await p2;
+
+      const eventsEl = document.querySelector('#events');
+      expect(eventsEl.innerHTML).toBe('<option value="ev2">Event 2</option>');
+      expect(eventsEl.classList.contains('message-error')).toBe(false);
+
+      // First request fails with network error
+      rejectFirst(new Error('Network error on request 1'));
+      await p1;
+
+      expect(eventsEl.innerHTML).toBe('<option value="ev2">Event 2</option>');
+      expect(eventsEl.classList.contains('message-error')).toBe(false);
+    });
+
+    it('cancels and invalidates pending descendant requests when parent dropdown changes', async () => {
+      let resolveLeagues;
+      const leaguesPromise = new Promise((resolve) => {
+        resolveLeagues = resolve;
+      });
+
+      let resolveEvents;
+      const eventsPromise = new Promise((resolve) => {
+        resolveEvents = resolve;
+      });
+
+      mockFetch
+        .mockReturnValueOnce(leaguesPromise)
+        .mockReturnValueOnce(eventsPromise);
+
+      // 1. User was viewing an event and requested league dropdown
+      const pLeague = getLeagueDropdown(10);
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      const leagueSignal = mockFetch.mock.calls[0][1].signal;
+      expect(leagueSignal.aborted).toBe(false);
+
+      // 2. User suddenly changes competition, triggering event dropdown
+      const pEvent = getEventDropdown(5);
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+
+      // The pending descendant league request must be aborted
+      expect(leagueSignal.aborted).toBe(true);
+      const leaguesEl = document.querySelector('#leagues');
+      const seasonsEl = document.querySelector('#seasons');
+      expect(leaguesEl.style.display).toBe('none');
+      expect(seasonsEl.style.display).toBe('none');
+
+      // 3. Late league response arrives
+      resolveLeagues({
+        ok: true,
+        json: async () => ({ data: '<option value="stale">Stale League</option>' }),
+      });
+      await pLeague;
+
+      // Crucial: descendant element must NOT be populated and must NOT be un-hidden!
+      expect(leaguesEl.innerHTML).toBe('');
+      expect(leaguesEl.style.display).toBe('none');
+
+      // 4. Event response arrives
+      resolveEvents({
+        ok: true,
+        json: async () => ({ data: '<option value="ev5">Event 5</option>' }),
+      });
+      await pEvent;
+
+      const eventsEl = document.querySelector('#events');
+      expect(eventsEl.innerHTML).toBe('<option value="ev5">Event 5</option>');
+      expect(eventsEl.style.display).toBe('');
+      // Downstream dropdown remains hidden
+      expect(leaguesEl.style.display).toBe('none');
+    });
+
+    it('invalidates pending seasons and matches when league dropdown is re-triggered', async () => {
+      let resolveSeasons;
+      const seasonsPromise = new Promise((resolve) => {
+        resolveSeasons = resolve;
+      });
+
+      let resolveLeagues;
+      const leaguesPromise = new Promise((resolve) => {
+        resolveLeagues = resolve;
+      });
+
+      mockFetch
+        .mockReturnValueOnce(seasonsPromise)
+        .mockReturnValueOnce(leaguesPromise);
+
+      // Start pending season dropdown request
+      const pSeason = getSeasonDropdown(20);
+      const seasonSignal = mockFetch.mock.calls[0][1].signal;
+      expect(seasonSignal.aborted).toBe(false);
+
+      // Change event, triggering league dropdown (parent of seasons)
+      const pLeague = getLeagueDropdown(15);
+      expect(seasonSignal.aborted).toBe(true);
+
+      const seasonsEl = document.querySelector('#seasons');
+      expect(seasonsEl.style.display).toBe('none');
+
+      resolveSeasons({
+        ok: true,
+        json: async () => ({ data: '<option value="s1">Stale Season</option>' }),
+      });
+      await pSeason;
+
+      expect(seasonsEl.innerHTML).toBe('');
+      expect(seasonsEl.style.display).toBe('none');
+
+      resolveLeagues({
+        ok: true,
+        json: async () => ({ data: '<option value="l1">League 1</option>' }),
+      });
+      await pLeague;
+
+      const leaguesEl = document.querySelector('#leagues');
+      expect(leaguesEl.innerHTML).toBe('<option value="l1">League 1</option>');
+      expect(leaguesEl.style.display).toBe('');
+      expect(seasonsEl.style.display).toBe('none');
     });
   });
 });

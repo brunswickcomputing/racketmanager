@@ -19,9 +19,18 @@ $postponed_matches             = $postponed_matches ?? $vars['postponed_matches'
 $tournament_results_matches    = $tournament_results_matches ?? $vars['tournament_results_matches'] ?? $vm->tournament_results_matches ?? array();
 ?>
 <script type='text/javascript'>
-jQuery(document).ready(function(){
-    Racketmanager.activaTab('<?php echo esc_attr( $tab ); ?>');
-});
+(function () {
+    function init() {
+        if (window.Racketmanager && typeof window.Racketmanager.activaTab === 'function') {
+            window.Racketmanager.activaTab('<?php echo esc_attr( $tab ); ?>');
+        }
+    }
+    if (document.readyState !== 'loading') {
+        init();
+    } else {
+        document.addEventListener('DOMContentLoaded', init);
+    }
+})();
 </script>
 <div class="container">
     <h1><?php esc_html_e( 'Results', 'racketmanager' ); ?></h1>

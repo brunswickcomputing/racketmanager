@@ -17,19 +17,33 @@ import {
   notifyTeams,
   insertHomeStadium,
   saveAddPoints,
+  fadeOutNotification,
 } from '../../../src/js/admin/features/ajax/admin-ajax.js';
-import { createJQueryStub } from './support/jquery-stub.js';
 
 describe('Admin feature: admin-ajax functions', () => {
   let container;
-  let stub;
-  const lastRequest = () => stub.jq.ajax.mock.calls[stub.jq.ajax.mock.calls.length - 1][0];
+  let originalFetch;
+  let mockFetch;
+
+  const lastFetchCall = () => {
+    const calls = mockFetch.mock.calls;
+    if (calls.length === 0) return null;
+    const call = calls[calls.length - 1];
+    const url = call[0];
+    const options = call[1];
+    const params = new URLSearchParams(options.body);
+    const bodyObj = {};
+    for (const [k, v] of params.entries()) {
+      bodyObj[k] = v;
+    }
+    return { url, options, data: bodyObj };
+  };
 
   beforeEach(() => {
     window.ajax_var = { url: '/wp-admin/admin-ajax.php', ajax_nonce: 'test-nonce-123' };
-
-    stub = createJQueryStub();
-    window.jQuery = stub.jq;
+    originalFetch = global.fetch;
+    mockFetch = jest.fn();
+    global.fetch = mockFetch;
 
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -37,6 +51,11 @@ describe('Admin feature: admin-ajax functions', () => {
 
   afterEach(() => {
     document.body.removeChild(container);
+    if (originalFetch !== undefined) {
+      global.fetch = originalFetch;
+    } else {
+      delete global.fetch;
+    }
     jest.useRealTimers();
     jest.clearAllMocks();
   });
@@ -346,28 +365,29 @@ describe('Admin feature: admin-ajax functions', () => {
       `;
     };
 
-    it('sends correct payload and sets dates and success alert on success', () => {
+    it('sends correct payload and sets dates and success alert on success', async () => {
       renderDom();
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          data: {
+            msg: 'Dates calculated',
+            date_open: '2026-05-01',
+            date_closing: '2026-06-20',
+            date_withdraw: '2026-06-25',
+          },
+        }),
+      });
 
-      setTournamentOpenDate();
-      expect(stub.jq.ajax).toHaveBeenCalledTimes(1);
-      expect(lastRequest().url).toBe('/wp-admin/admin-ajax.php');
-      expect(lastRequest().data).toEqual({
+      await setTournamentOpenDate();
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(lastFetchCall().url).toBe('/wp-admin/admin-ajax.php');
+      expect(lastFetchCall().data).toEqual({
         dateStart: '2026-07-01',
         grade: '4',
         action: 'racketmanager_set_tournament_dates',
         security: 'test-nonce-123',
       });
-
-      lastRequest().success({
-        data: {
-          msg: 'Dates calculated',
-          date_open: '2026-05-01',
-          date_closing: '2026-06-20',
-          date_withdraw: '2026-06-25',
-        },
-      });
-      lastRequest().complete();
 
       expect(container.querySelector('#dateOpen').value).toBe('2026-05-01');
       expect(container.querySelector('#dateClose').value).toBe('2026-06-20');
@@ -377,81 +397,83 @@ describe('Admin feature: admin-ajax functions', () => {
       expect(container.querySelector('#alert-dates').style.display).not.toBe('none');
     });
 
-    it('fades the success alert with delay(10000).fadeOut(slow) when jQuery FX is available', () => {
-      renderDom();
-
-      setTournamentOpenDate();
-      lastRequest().success({ data: { msg: 'ok', date_open: '', date_closing: '', date_withdraw: '' } });
-
-      expect(stub.delay).toHaveBeenCalledWith(10000);
-      expect(stub.fadeOut).toHaveBeenCalledWith('slow');
-    });
-
-    it('falls back to a 10 second timer when jQuery FX is unavailable', () => {
+    it('fades the success alert with fadeOutNotification timer', async () => {
       jest.useFakeTimers();
       renderDom();
-      stub.jq.mockReturnValueOnce({});
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          data: { msg: 'ok', date_open: '', date_closing: '', date_withdraw: '' },
+        }),
+      });
 
-      setTournamentOpenDate();
-      lastRequest().success({ data: { msg: 'ok', date_open: '', date_closing: '', date_withdraw: '' } });
-      lastRequest().complete();
+      await setTournamentOpenDate();
       expect(container.querySelector('#alert-dates').style.display).toBe('');
 
-      jest.advanceTimersByTime(10000);
+      jest.advanceTimersByTime(10400);
       expect(container.querySelector('#alert-dates').style.display).toBe('none');
     });
 
-    it('handles fadeOutNotification when element is null or notify DOM elements missing', () => {
+    it('handles fadeOutNotification when element is null or notify DOM elements missing', async () => {
       container.innerHTML = '';
-      expect(() => {
-        setTournamentOpenDate();
-        lastRequest().success({ data: { msg: 'ok' } });
-        lastRequest().error({ statusText: 'err' });
-        lastRequest().complete();
-      }).not.toThrow();
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: { msg: 'ok' } }),
+      });
+      await expect(setTournamentOpenDate()).resolves.not.toThrow();
+
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        statusText: 'err',
+        json: async () => { throw new Error('Not JSON'); },
+      });
+      await expect(setTournamentOpenDate()).resolves.not.toThrow();
     });
 
-    it('clears date fields when returned dates are empty string or null', () => {
+    it('clears date fields when returned dates are empty string or null', async () => {
       renderDom({ dateOpen: '2026-01-01', dateClose: '2026-02-01', dateWithdraw: '2026-03-01' });
-
-      setTournamentOpenDate();
-      lastRequest().success({
-        data: {
-          msg: 'Dates reset',
-          date_open: '',
-          date_closing: '',
-          date_withdraw: null,
-        },
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          data: {
+            msg: 'Dates reset',
+            date_open: '',
+            date_closing: '',
+            date_withdraw: null,
+          },
+        }),
       });
 
+      await setTournamentOpenDate();
       expect(container.querySelector('#dateOpen').value).toBe('');
       expect(container.querySelector('#dateClose').value).toBe('');
       expect(container.querySelector('#dateWithdraw').value).toBe('');
     });
 
-    it('renders error message and adds alert--danger on request failure', () => {
+    it('renders error message and adds alert--danger on request failure', async () => {
       renderDom();
-
-      setTournamentOpenDate();
-      lastRequest().error({
-        responseJSON: { data: 'Invalid tournament grade' },
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        json: async () => ({ data: 'Invalid tournament grade' }),
       });
-      lastRequest().complete();
 
+      await setTournamentOpenDate();
       expect(container.querySelector('#alert-dates-response').innerHTML).toBe('Invalid tournament grade');
       expect(container.querySelector('#alert-dates').classList.contains('alert--danger')).toBe(true);
       expect(container.querySelector('#alert-dates').style.display).toBe('');
     });
 
-    it('uses statusText when the failed request has no responseJSON', () => {
+    it('uses statusText when the failed request has no responseJSON', async () => {
       renderDom();
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        statusText: 'Service Unavailable',
+        json: async () => { throw new Error('Not JSON'); },
+      });
 
-      setTournamentOpenDate();
-      lastRequest().error({ statusText: 'Service Unavailable' });
-
+      await setTournamentOpenDate();
       expect(container.querySelector('#alert-dates-response').textContent).toBe('Service Unavailable');
       expect(container.querySelector('#alert-dates').classList.contains('alert--danger')).toBe(true);
-      expect(stub.delay).not.toHaveBeenCalled();
     });
   });
 
@@ -463,309 +485,353 @@ describe('Admin feature: admin-ajax functions', () => {
       `;
     };
 
-    it('sends correct payload and sets success message', () => {
+    it('sends correct payload and sets success message', async () => {
       renderDom();
       const e = { preventDefault: jest.fn() };
-
-      sendFixtures(e, 42);
-      expect(e.preventDefault).toHaveBeenCalled();
-      expect(stub.jq.ajax).toHaveBeenCalledTimes(1);
-      expect(lastRequest().data).toEqual({
-        security: 'test-nonce-123',
-        eventId: 42,
-        action: 'racketmanager_send_fixtures',
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: { msg: 'Fixtures sent successfully' } }),
       });
 
-      lastRequest().success({ data: { msg: 'Fixtures sent successfully' } });
-      lastRequest().complete();
+      await sendFixtures(e, 42);
+      expect(e.preventDefault).toHaveBeenCalled();
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(lastFetchCall().data).toEqual({
+        security: 'test-nonce-123',
+        eventId: '42',
+        action: 'racketmanager_send_fixtures',
+      });
 
       expect(container.querySelector('#alert-season-response').textContent).toBe('Fixtures sent successfully');
       expect(container.querySelector('#alert-season').classList.contains('alert--success')).toBe(true);
       expect(container.querySelector('#alert-season').style.display).toBe('');
     });
 
-    it('renders responseJSON message and adds alert--danger on error', () => {
+    it('renders responseJSON message and adds alert--danger on error', async () => {
       renderDom();
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        json: async () => ({ data: 'No teams in event' }),
+      });
 
-      sendFixtures({ preventDefault: jest.fn() }, 42);
-      lastRequest().error({ responseJSON: { data: 'No teams in event' } });
-      lastRequest().complete();
-
+      await sendFixtures({ preventDefault: jest.fn() }, 42);
       expect(container.querySelector('#alert-season-response').innerHTML).toBe('No teams in event');
       expect(container.querySelector('#alert-season').classList.contains('alert--danger')).toBe(true);
     });
 
-    it('renders statusText when responseJSON is absent and handles missing notify elements', () => {
+    it('renders statusText when responseJSON is absent and handles missing notify elements', async () => {
       renderDom();
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        statusText: 'Internal Error',
+        json: async () => { throw new Error('Not JSON'); },
+      });
 
-      sendFixtures({ preventDefault: jest.fn() }, 42);
-      lastRequest().error({ statusText: 'Internal Error' });
-      lastRequest().complete();
-
+      await sendFixtures({ preventDefault: jest.fn() }, 42);
       expect(container.querySelector('#alert-season-response').textContent).toBe('Internal Error');
       expect(container.querySelector('#alert-season').classList.contains('alert--danger')).toBe(true);
 
       // Missing notify DOM elements
       container.innerHTML = '';
-      expect(() => {
-        sendFixtures(null, 42);
-        lastRequest().success({});
-        lastRequest().error({ statusText: 'Error' });
-        lastRequest().complete();
-      }).not.toThrow();
+      mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({}) });
+      mockFetch.mockResolvedValueOnce({ ok: false, statusText: 'Error', json: async () => null });
+      await expect(sendFixtures(null, 42)).resolves.not.toThrow();
+      await expect(sendFixtures(null, 42)).resolves.not.toThrow();
     });
   });
 
   describe('notifyTournamentEntryOpen and notify_open', () => {
-    it('posts racketmanager_notify_tournament_entries_open with tournament ID', () => {
+    it('posts racketmanager_notify_tournament_entries_open with tournament ID', async () => {
       container.innerHTML = `
         <div id="alert-tournaments" style="display:none;"></div>
         <div id="alert-tournaments-response"></div>
       `;
       const e = { preventDefault: jest.fn() };
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: 'Entries open email queued' }),
+      });
 
-      notifyTournamentEntryOpen(e, 88);
+      await notifyTournamentEntryOpen(e, 88);
       expect(e.preventDefault).toHaveBeenCalled();
-      expect(lastRequest().data).toEqual({
-        tournamentId: 88,
+      expect(lastFetchCall().data).toEqual({
+        tournamentId: '88',
         action: 'racketmanager_notify_tournament_entries_open',
         security: 'test-nonce-123',
       });
 
-      lastRequest().success({ data: 'Entries open email queued' });
-      lastRequest().complete();
       expect(container.querySelector('#alert-tournaments-response').textContent).toBe('Entries open email queued');
       expect(container.querySelector('#alert-tournaments').classList.contains('alert--success')).toBe(true);
       expect(container.querySelector('#alert-tournaments').style.display).toBe('');
     });
 
-    it('renders error on tournament entries failure with responseJSON and statusText fallback, and handles missing elements', () => {
+    it('renders error on tournament entries failure with responseJSON and statusText fallback, and handles missing elements', async () => {
       container.innerHTML = `
         <div id="alert-tournaments" style="display:none;"></div>
         <div id="alert-tournaments-response"></div>
       `;
 
-      notifyTournamentEntryOpen({ preventDefault: jest.fn() }, 88);
-      lastRequest().error({ statusText: 'Forbidden' });
-      lastRequest().complete();
-
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        statusText: 'Forbidden',
+        json: async () => { throw new Error('Not JSON'); },
+      });
+      await notifyTournamentEntryOpen({ preventDefault: jest.fn() }, 88);
       expect(container.querySelector('#alert-tournaments-response').textContent).toBe('Forbidden');
       expect(container.querySelector('#alert-tournaments').classList.contains('alert--danger')).toBe(true);
 
-      notifyTournamentEntryOpen(null, 88);
-      lastRequest().error({ responseJSON: { data: 'Tournament full' } });
-      lastRequest().complete();
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        json: async () => ({ data: 'Tournament full' }),
+      });
+      await notifyTournamentEntryOpen(null, 88);
       expect(container.querySelector('#alert-tournaments-response').innerHTML).toBe('Tournament full');
 
       // Missing elements
       container.innerHTML = '';
-      expect(() => {
-        notifyTournamentEntryOpen(null, 88);
-        lastRequest().success({ data: 'ok' });
-        lastRequest().error({ statusText: 'Err' });
-        lastRequest().complete();
-      }).not.toThrow();
+      mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ data: 'ok' }) });
+      mockFetch.mockResolvedValueOnce({ ok: false, statusText: 'Err', json: async () => null });
+      await expect(notifyTournamentEntryOpen(null, 88)).resolves.not.toThrow();
+      await expect(notifyTournamentEntryOpen(null, 88)).resolves.not.toThrow();
     });
 
-    it('posts racketmanager_notify_competition_entries_open with competition ID and season', () => {
+    it('posts racketmanager_notify_competition_entries_open with competition ID and season', async () => {
       container.innerHTML = `
         <div id="alert-season" style="display:none;"></div>
         <div id="alert-season-response"></div>
       `;
       const e = { preventDefault: jest.fn() };
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: 'Competition entries open' }),
+      });
 
-      notify_open(e, 14, '2026');
+      await notify_open(e, 14, '2026');
       expect(e.preventDefault).toHaveBeenCalled();
-      expect(lastRequest().data).toEqual({
-        competitionId: 14,
+      expect(lastFetchCall().data).toEqual({
+        competitionId: '14',
         season: '2026',
         action: 'racketmanager_notify_competition_entries_open',
         security: 'test-nonce-123',
       });
 
-      lastRequest().success({ data: 'Competition entries open' });
-      lastRequest().complete();
       expect(container.querySelector('#alert-season-response').textContent).toBe('Competition entries open');
       expect(container.querySelector('#alert-season').classList.contains('alert--success')).toBe(true);
       expect(container.querySelector('#alert-season').style.display).toBe('');
     });
 
-    it('renders error on competition entries failure with statusText and responseJSON', () => {
+    it('renders error on competition entries failure with statusText and responseJSON', async () => {
       container.innerHTML = `
         <div id="alert-season" style="display:none;"></div>
         <div id="alert-season-response"></div>
       `;
 
-      notify_open({ preventDefault: jest.fn() }, 14, '2026');
-      lastRequest().error({ responseJSON: { data: 'Season closed' } });
-      lastRequest().complete();
-
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        json: async () => ({ data: 'Season closed' }),
+      });
+      await notify_open({ preventDefault: jest.fn() }, 14, '2026');
       expect(container.querySelector('#alert-season-response').innerHTML).toBe('Season closed');
       expect(container.querySelector('#alert-season').classList.contains('alert--danger')).toBe(true);
 
-      notify_open(null, 14, '2026');
-      lastRequest().error({ statusText: 'Bad Gateway' });
-      lastRequest().complete();
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        statusText: 'Bad Gateway',
+        json: async () => { throw new Error('Not JSON'); },
+      });
+      await notify_open(null, 14, '2026');
       expect(container.querySelector('#alert-season-response').textContent).toBe('Bad Gateway');
 
       // Missing elements
       container.innerHTML = '';
-      expect(() => {
-        notify_open(null, 14, '2026');
-        lastRequest().success({ data: 'ok' });
-        lastRequest().error({ statusText: 'Err' });
-        lastRequest().complete();
-      }).not.toThrow();
+      mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ data: 'ok' }) });
+      mockFetch.mockResolvedValueOnce({ ok: false, statusText: 'Err', json: async () => null });
+      await expect(notify_open(null, 14, '2026')).resolves.not.toThrow();
+      await expect(notify_open(null, 14, '2026')).resolves.not.toThrow();
     });
   });
 
   describe('emailConstitution and notifyTeams', () => {
-    it('emailConstitution posts racketmanager_email_constitution and displays success message with timed fade', () => {
+    it('emailConstitution posts racketmanager_email_constitution and displays success message with timed fade', async () => {
+      jest.useFakeTimers();
       container.innerHTML = `<div id="notifyMessage-constitution" style="display:none;"></div>`;
       const e = { preventDefault: jest.fn() };
-      emailConstitution(e, 19);
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: 'Constitution emailed' }),
+      });
+
+      await emailConstitution(e, 19);
 
       expect(e.preventDefault).toHaveBeenCalled();
-      expect(lastRequest().data).toEqual({
-        eventId: 19,
+      expect(lastFetchCall().data).toEqual({
+        eventId: '19',
         action: 'racketmanager_email_constitution',
         security: 'test-nonce-123',
       });
 
-      lastRequest().success({ data: 'Constitution emailed' });
       const el = container.querySelector('#notifyMessage-constitution');
       expect(el.textContent).toBe('Constitution emailed');
       expect(el.className).toBe('message-success');
       expect(el.style.display).toBe('');
-      expect(stub.delay).toHaveBeenCalledWith(10000);
-      expect(stub.fadeOut).toHaveBeenCalledWith('slow');
-    });
 
-    it('emailConstitution falls back to setTimeout when jQuery FX is absent', () => {
-      jest.useFakeTimers();
-      container.innerHTML = `<div id="notifyMessage-constitution" style="display:none;"></div>`;
-      stub.jq.mockReturnValueOnce({});
-
-      emailConstitution(null, 19);
-      lastRequest().success({ data: 'Constitution emailed' });
-
-      const el = container.querySelector('#notifyMessage-constitution');
-      expect(el.style.display).toBe('');
-      jest.advanceTimersByTime(10000);
+      jest.advanceTimersByTime(10400);
       expect(el.style.display).toBe('none');
     });
 
-    it('emailConstitution renders responseJSON message or statusText as message-error and handles missing element', () => {
+    it('emailConstitution falls back to setTimeout when timer completes', async () => {
+      jest.useFakeTimers();
       container.innerHTML = `<div id="notifyMessage-constitution" style="display:none;"></div>`;
-      emailConstitution({ preventDefault: jest.fn() }, 19);
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: 'Constitution emailed' }),
+      });
 
-      lastRequest().error({ responseJSON: { data: 'No constitution found' } });
+      await emailConstitution(null, 19);
+
+      const el = container.querySelector('#notifyMessage-constitution');
+      expect(el.style.display).toBe('');
+      jest.advanceTimersByTime(10400);
+      expect(el.style.display).toBe('none');
+    });
+
+    it('emailConstitution renders responseJSON message or statusText as message-error and handles missing element', async () => {
+      container.innerHTML = `<div id="notifyMessage-constitution" style="display:none;"></div>`;
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        json: async () => ({ data: 'No constitution found' }),
+      });
+      await emailConstitution({ preventDefault: jest.fn() }, 19);
+
       const el = container.querySelector('#notifyMessage-constitution');
       expect(el.textContent).toBe('No constitution found');
       expect(el.className).toBe('message-error');
       expect(el.style.display).toBe('');
-      expect(stub.fadeOut).not.toHaveBeenCalled();
 
-      emailConstitution(null, 19);
-      lastRequest().error({ statusText: 'Server Error' });
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        statusText: 'Server Error',
+        json: async () => { throw new Error('Not JSON'); },
+      });
+      await emailConstitution(null, 19);
       expect(el.textContent).toBe('Server Error');
 
       container.innerHTML = '';
-      expect(() => {
-        emailConstitution(null, 19);
-        lastRequest().success({ data: 'ok' });
-        lastRequest().error({ statusText: 'err' });
-      }).not.toThrow();
+      mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ data: 'ok' }) });
+      mockFetch.mockResolvedValueOnce({ ok: false, statusText: 'err', json: async () => null });
+      await expect(emailConstitution(null, 19)).resolves.not.toThrow();
+      await expect(emailConstitution(null, 19)).resolves.not.toThrow();
     });
 
-    it('notifyTeams posts racketmanager_notify_teams and updates match notify message with timed fade', () => {
+    it('notifyTeams posts racketmanager_notify_teams and updates match notify message with timed fade', async () => {
+      jest.useFakeTimers();
       container.innerHTML = `<div id="notifyMessage-55" style="display:none;"></div>`;
-      notifyTeams(55);
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: { message: 'Teams notified for match 55' } }),
+      });
 
-      expect(lastRequest().data).toEqual({
-        matchId: 55,
+      await notifyTeams(55);
+
+      expect(lastFetchCall().data).toEqual({
+        matchId: '55',
         action: 'racketmanager_notify_teams',
         security: 'test-nonce-123',
       });
 
-      lastRequest().success({ data: { message: 'Teams notified for match 55' } });
       const el = container.querySelector('#notifyMessage-55');
       expect(el.textContent).toBe('Teams notified for match 55');
       expect(el.className).toBe('message-success');
-      expect(stub.delay).toHaveBeenCalledWith(10000);
-      expect(stub.fadeOut).toHaveBeenCalledWith('slow');
+
+      jest.advanceTimersByTime(10400);
+      expect(el.style.display).toBe('none');
     });
 
-    it('notifyTeams falls back to setTimeout when jQuery FX is absent and handles empty message fallback', () => {
+    it('notifyTeams handles empty message fallback and timed fade', async () => {
       jest.useFakeTimers();
       container.innerHTML = `<div id="notifyMessage-55" style="display:none;"></div>`;
-      stub.jq.mockReturnValueOnce({});
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({}),
+      });
 
-      notifyTeams(55);
-      lastRequest().success({}); // response?.data?.message is empty
+      await notifyTeams(55);
 
       const el = container.querySelector('#notifyMessage-55');
       expect(el.textContent).toBe('');
       expect(el.style.display).toBe('');
-      jest.advanceTimersByTime(10000);
+      jest.advanceTimersByTime(10400);
       expect(el.style.display).toBe('none');
     });
 
-    it('notifyTeams renders statusText and responseJSON as message-error and handles missing element', () => {
+    it('notifyTeams renders statusText and responseJSON as message-error and handles missing element', async () => {
       container.innerHTML = `<div id="notifyMessage-56" style="display:none;"></div>`;
-      notifyTeams(56);
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        statusText: 'Gateway Timeout',
+        json: async () => { throw new Error('Not JSON'); },
+      });
+      await notifyTeams(56);
 
-      lastRequest().error({ statusText: 'Gateway Timeout' });
       const el = container.querySelector('#notifyMessage-56');
       expect(el.textContent).toBe('Gateway Timeout');
       expect(el.className).toBe('message-error');
-      expect(stub.fadeOut).not.toHaveBeenCalled();
 
-      notifyTeams(56);
-      lastRequest().error({ responseJSON: { data: 'Team not ready' } });
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        json: async () => ({ data: 'Team not ready' }),
+      });
+      await notifyTeams(56);
       expect(el.textContent).toBe('Team not ready');
 
       container.innerHTML = '';
-      expect(() => {
-        notifyTeams(56);
-        lastRequest().success({ data: { message: 'ok' } });
-        lastRequest().error({ statusText: 'err' });
-      }).not.toThrow();
+      mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({}) });
+      mockFetch.mockResolvedValueOnce({ ok: false, statusText: 'err', json: async () => null });
+      await expect(notifyTeams(56)).resolves.not.toThrow();
+      await expect(notifyTeams(56)).resolves.not.toThrow();
     });
   });
 
   describe('insertHomeStadium', () => {
-    it('sets stadium value into empty location input but preserves existing value', () => {
+    it('sets stadium value into empty location input but preserves existing value', async () => {
       container.innerHTML = `
         <input id="location_1" value="">
         <input id="location_2" value="Existing Stadium">
         <div id="feedback"></div>
       `;
 
-      insertHomeStadium(101, 1);
-      expect(stub.jq.ajax).toHaveBeenCalledTimes(1);
-      expect(lastRequest().data).toEqual({
-        team_id: 101,
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: 'Centre Court' }),
+      });
+      await insertHomeStadium(101, 1);
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(lastFetchCall().data).toEqual({
+        team_id: '101',
         action: 'racketmanager_insert_home_stadium',
         security: 'test-nonce-123',
       });
-
-      lastRequest().success({ data: 'Centre Court' });
       expect(container.querySelector('#location_1').value).toBe('Centre Court');
 
-      insertHomeStadium(102, 2);
-      stub.jq.ajax.mock.calls[1][0].success({ data: 'Court 2' });
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: 'Court 2' }),
+      });
+      await insertHomeStadium(102, 2);
       expect(container.querySelector('#location_2').value).toBe('Existing Stadium');
     });
 
-    it('renders responseJSON message in feedback as message-error on failure', () => {
+    it('renders responseJSON message in feedback as message-error on failure', async () => {
       container.innerHTML = `
         <input id="location_1" value="">
         <div id="feedback"></div>
       `;
 
-      insertHomeStadium(101, 1);
-      lastRequest().error({ responseJSON: { data: 'No home stadium set' } });
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        json: async () => ({ data: 'No home stadium set' }),
+      });
+      await insertHomeStadium(101, 1);
 
       const feedback = container.querySelector('#feedback');
       expect(feedback.innerHTML).toBe('No home stadium set');
@@ -773,14 +839,18 @@ describe('Admin feature: admin-ajax functions', () => {
       expect(container.querySelector('#location_1').value).toBe('');
     });
 
-    it('renders statusText in feedback as message-error when responseJSON is absent', () => {
+    it('renders statusText in feedback as message-error when responseJSON is absent', async () => {
       container.innerHTML = `
         <input id="location_1" value="">
         <div id="feedback"></div>
       `;
 
-      insertHomeStadium(101, 1);
-      lastRequest().error({ statusText: 'Bad Request' });
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        statusText: 'Bad Request',
+        json: async () => { throw new Error('Not JSON'); },
+      });
+      await insertHomeStadium(101, 1);
 
       const feedback = container.querySelector('#feedback');
       expect(feedback.textContent).toBe('Bad Request');
@@ -796,49 +866,48 @@ describe('Admin feature: admin-ajax functions', () => {
       `;
     };
 
-    it('posts racketmanager_save_add_points, fades loading with fast timing, and reloads page on success', () => {
+    it('posts racketmanager_save_add_points, hides loading, and reloads page on success', async () => {
       renderDom(7);
       const reloadPage = jest.fn();
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: 'Points saved' }),
+      });
 
-      saveAddPoints('3', 7, reloadPage);
-      expect(lastRequest().data).toEqual({
+      await saveAddPoints('3', 7, reloadPage);
+      expect(lastFetchCall().data).toEqual({
         action: 'racketmanager_save_add_points',
         security: 'test-nonce-123',
-        table_id: 7,
+        table_id: '7',
         points: '3',
       });
-      expect(container.querySelector('#loading_7').style.display).toBe('inline');
 
-      lastRequest().success();
-      lastRequest().complete();
-
-      expect(stub.jq).toHaveBeenCalledWith('#loading_7');
-      expect(stub.fadeOut).toHaveBeenCalledWith('fast');
       expect(reloadPage).toHaveBeenCalledTimes(1);
       expect(container.querySelector('#loading_7').style.display).toBe('none');
     });
 
-    it('does not reload the page when the request fails', () => {
+    it('does not reload the page when the request fails', async () => {
       renderDom(8);
       const reloadPage = jest.fn();
-
-      saveAddPoints('-2', 8, reloadPage);
-      lastRequest().error({
-        responseJSON: { data: 'Points cannot be negative' },
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        json: async () => ({ data: 'Points cannot be negative' }),
       });
-      lastRequest().complete();
+
+      await saveAddPoints('-2', 8, reloadPage);
 
       expect(reloadPage).not.toHaveBeenCalled();
       expect(container.querySelector('#loading_8').style.display).toBe('none');
     });
 
-    it('renders error message in feedback container on failure', () => {
+    it('renders error message in feedback container on failure', async () => {
       renderDom(8);
-
-      saveAddPoints('-2', 8, jest.fn());
-      lastRequest().error({
-        responseJSON: { data: 'Points cannot be negative' },
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        json: async () => ({ data: 'Points cannot be negative' }),
       });
+
+      await saveAddPoints('-2', 8, jest.fn());
 
       const notify = container.querySelector('#feedback_8');
       expect(notify.textContent).toBe('Points cannot be negative');
@@ -846,40 +915,36 @@ describe('Admin feature: admin-ajax functions', () => {
       expect(notify.style.display).toBe('inline-block');
     });
 
-    it('renders statusText when responseJSON is absent, handles non-jQuery loading hide fallback, and handles missing elements', () => {
+    it('renders statusText when responseJSON is absent and handles missing elements', async () => {
       renderDom(9);
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        statusText: 'Bad Request',
+        json: async () => { throw new Error('Not JSON'); },
+      });
 
-      saveAddPoints('5', 9, jest.fn());
-      lastRequest().error({ statusText: 'Bad Request' });
+      await saveAddPoints('5', 9, jest.fn());
       const notify = container.querySelector('#feedback_9');
       expect(notify.textContent).toBe('Bad Request');
       expect(notify.classList.contains('message-error')).toBe(true);
 
-      // Loading hide fallback when $loading.fadeOut is absent
-      stub.jq.mockReturnValueOnce({});
-      const reloadPage = jest.fn();
-      saveAddPoints('5', 9, reloadPage);
-      expect(container.querySelector('#loading_9').style.display).toBe('inline');
-      lastRequest().success();
-      expect(container.querySelector('#loading_9').style.display).toBe('none');
-      expect(reloadPage).toHaveBeenCalled();
-
       // When DOM elements are completely missing
       container.innerHTML = '';
-      expect(() => {
-        saveAddPoints('1', 99, jest.fn());
-        lastRequest().success();
-        lastRequest().error({ statusText: 'err' });
-        lastRequest().complete();
-      }).not.toThrow();
+      mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({}) });
+      mockFetch.mockResolvedValueOnce({ ok: false, statusText: 'err', json: async () => null });
+      await expect(saveAddPoints('1', 99, jest.fn())).resolves.not.toThrow();
+      await expect(saveAddPoints('1', 99, jest.fn())).resolves.not.toThrow();
     });
 
-    it('uses default reloadPage parameter reloading the page on success', () => {
+    it('uses default reloadPage parameter reloading the page on success', async () => {
       renderDom(10);
-      saveAddPoints('5', 10);
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: 'ok' }),
+      });
       const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
       try {
-        expect(() => lastRequest().success()).not.toThrow();
+        await expect(saveAddPoints('5', 10)).resolves.not.toThrow();
         expect(consoleErrorSpy).toHaveBeenCalledWith(
           expect.objectContaining({
             message: expect.stringContaining('Not implemented: navigation'),
@@ -890,80 +955,34 @@ describe('Admin feature: admin-ajax functions', () => {
       }
     });
 
-    it('uses pluginUrl when RacketManagerAjaxL10n is defined', () => {
+    it('uses pluginUrl when RacketManagerAjaxL10n is defined', async () => {
       renderDom(11);
       const origL10n = window.RacketManagerAjaxL10n;
       window.RacketManagerAjaxL10n = { pluginUrl: '/custom-plugin-url/' };
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: 'ok' }),
+      });
       try {
-        saveAddPoints('3', 11, jest.fn());
-        expect(lastRequest()).toBeDefined();
+        await saveAddPoints('3', 11, jest.fn());
+        expect(mockFetch).toHaveBeenCalled();
       } finally {
         window.RacketManagerAjaxL10n = origL10n;
       }
     });
-
-    it('hides loading via DOM fallback in success callback when jQuery fadeOut is absent', () => {
-      renderDom(12);
-      stub.jq.mockImplementation(() => ({}));
-      saveAddPoints('3', 12, jest.fn());
-      expect(container.querySelector('#loading_12').style.display).toBe('inline');
-      lastRequest().success();
-      expect(container.querySelector('#loading_12').style.display).toBe('none');
-    });
-
-    it('handles saveAddPoints success when loading element is missing and jQuery has no fadeOut', () => {
-      container.innerHTML = '';
-      stub.jq.mockImplementation(() => ({}));
-      saveAddPoints('3', 99, jest.fn());
-      expect(() => lastRequest().success()).not.toThrow();
-    });
   });
 
-  describe('collaborator guard when jQuery.ajax is unavailable', () => {
-    it('does nothing across all AJAX methods when jQuery.ajax is unavailable', () => {
-      delete window.jQuery.ajax;
-      expect(() => setTournamentOpenDate()).not.toThrow();
-      expect(() => sendFixtures()).not.toThrow();
-      expect(() => notifyTournamentEntryOpen('t1')).not.toThrow();
-      expect(() => notify_open('c1', 's1')).not.toThrow();
-      expect(() => emailConstitution('c1', 's1')).not.toThrow();
-      expect(() => notifyTeams('m1')).not.toThrow();
-      expect(() => insertHomeStadium('s1', 0)).not.toThrow();
-      expect(() => saveAddPoints('p1', 't1')).not.toThrow();
-    });
-
-    it('falls back when jQuery is not a function in emailConstitution, notifyTeams, and saveAddPoints', () => {
-      container.innerHTML = `
-        <div id="notifyMessage-constitution"></div>
-        <div id="notifyMessage-10"></div>
-        <span id="loading_50"></span>
-      `;
-      const origJq = window.jQuery;
-      // Object without function calling
-      const fakeJqObj = { ajax: origJq.ajax };
-      window.jQuery = fakeJqObj;
-      jest.useFakeTimers();
-      try {
-        emailConstitution('c1', 's1');
-        lastRequest().success({ data: 'Sent' });
-        expect(container.querySelector('#notifyMessage-constitution').style.display).toBe('');
-        jest.advanceTimersByTime(10000);
-        expect(container.querySelector('#notifyMessage-constitution').style.display).toBe('none');
-
-        notifyTeams(10);
-        lastRequest().success({ data: { message: 'Notified' } });
-        expect(container.querySelector('#notifyMessage-10').style.display).toBe('');
-        jest.advanceTimersByTime(10000);
-        expect(container.querySelector('#notifyMessage-10').style.display).toBe('none');
-
-        saveAddPoints('2', 50, jest.fn());
-        expect(container.querySelector('#loading_50').style.display).toBe('inline');
-        lastRequest().success();
-        expect(container.querySelector('#loading_50').style.display).toBe('none');
-      } finally {
-        window.jQuery = origJq;
-        jest.useRealTimers();
-      }
+  describe('collaborator guard when fetch is unavailable', () => {
+    it('does nothing across all AJAX methods when fetch is unavailable', async () => {
+      delete global.fetch;
+      await expect(setTournamentOpenDate()).resolves.not.toThrow();
+      await expect(sendFixtures()).resolves.not.toThrow();
+      await expect(notifyTournamentEntryOpen(null, 't1')).resolves.not.toThrow();
+      await expect(notify_open(null, 'c1', 's1')).resolves.not.toThrow();
+      await expect(emailConstitution(null, 'c1')).resolves.not.toThrow();
+      await expect(notifyTeams('m1')).resolves.not.toThrow();
+      await expect(insertHomeStadium('s1', 0)).resolves.not.toThrow();
+      await expect(saveAddPoints('p1', 't1')).resolves.not.toThrow();
     });
   });
 
@@ -1052,7 +1071,7 @@ describe('Admin feature: admin-ajax functions', () => {
   });
 
   describe('setTournamentOpenDate branch edge cases', () => {
-    it('handles response without data or without msg', () => {
+    it('handles response without data or without msg', async () => {
       container.innerHTML = `
         <input id="dateOpen" value="">
         <input id="dateClose" value="">
@@ -1060,30 +1079,26 @@ describe('Admin feature: admin-ajax functions', () => {
         <div id="alert-dates"></div>
         <div id="alert-dates-response"></div>
       `;
-      setTournamentOpenDate();
-      lastRequest().success({});
+      mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({}) });
+      await setTournamentOpenDate();
       expect(container.querySelector('#alert-dates-response').textContent).toBe('');
       expect(container.querySelector('#dateOpen').value).toBe('');
 
-      setTournamentOpenDate();
-      lastRequest().success({ data: {} });
+      mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ data: {} }) });
+      await setTournamentOpenDate();
       expect(container.querySelector('#alert-dates-response').textContent).toBe('');
     });
   });
 
   describe('insertHomeStadium branch edge cases', () => {
-    it('handles missing stadiumResponse feedback container in success and error paths', () => {
+    it('handles missing stadiumResponse feedback container in success and error paths', async () => {
       container.innerHTML = `<input id="location_1" value="">`;
-      expect(() => {
-        insertHomeStadium(101, 1);
-        lastRequest().success({ data: 'Test Stadium' });
-      }).not.toThrow();
+      mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ data: 'Test Stadium' }) });
+      await expect(insertHomeStadium(101, 1)).resolves.not.toThrow();
       expect(container.querySelector('#location_1').value).toBe('Test Stadium');
 
-      expect(() => {
-        insertHomeStadium(102, 2);
-        lastRequest().error({ statusText: 'Error' });
-      }).not.toThrow();
+      mockFetch.mockResolvedValueOnce({ ok: false, statusText: 'Error', json: async () => null });
+      await expect(insertHomeStadium(102, 2)).resolves.not.toThrow();
     });
   });
 

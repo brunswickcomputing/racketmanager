@@ -4,11 +4,9 @@
 
 describe('Admin entrypoints in Node (SSR / non-browser environment)', () => {
   it('handles functions.js when document is undefined', async () => {
-    const origJQuery = global.jQuery;
     const origWindow = global.window;
     try {
       global.window = {};
-      global.jQuery = { fn: {} };
       jest.resetModules();
       await import('../../../src/js/admin/functions.js');
       expect(typeof global.window.Racketmanager.activaTab).toBe('function');
@@ -16,8 +14,6 @@ describe('Admin entrypoints in Node (SSR / non-browser environment)', () => {
       delete global.window;
       expect(() => activaTab('tab-name')).not.toThrow();
     } finally {
-      if (origJQuery !== undefined) global.jQuery = origJQuery;
-      else delete global.jQuery;
       if (origWindow !== undefined) global.window = origWindow;
       else delete global.window;
     }
@@ -69,70 +65,63 @@ describe('Admin entrypoints in Node (SSR / non-browser environment)', () => {
       getElementById: () => mockNotify,
     };
     global.document = mockDoc;
-    let savedAjaxOpts;
-    const mockAjax = jest.fn((opts) => {
-      savedAjaxOpts = opts;
-    });
+    let mockFetch;
 
     try {
-      // test getJQueryAjax SSR branch when window is undefined
+      // test postAdminAjax SSR branch when window is undefined
       delete global.window;
       expect(() => adminAjax.setTournamentOpenDate()).not.toThrow();
       expect(() => adminAjax.sendFixtures()).not.toThrow();
 
       // test emailConstitution SSR branch
+      mockFetch = jest.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: 'Email sent' }),
+      });
       global.window = {
-        jQuery: { ajax: mockAjax },
+        fetch: mockFetch,
         ajax_var: { url: '/admin-ajax.php', ajax_nonce: 'xyz' },
       };
-      adminAjax.emailConstitution(null, 1);
-      delete global.window;
-      expect(savedAjaxOpts).toBeDefined();
-      savedAjaxOpts.success({ data: 'Email sent' });
+      global.fetch = mockFetch;
+      await adminAjax.emailConstitution(null, 1);
       expect(mockNotify.style.display).toBe('');
-      jest.advanceTimersByTime(10000);
+      jest.advanceTimersByTime(10400);
       expect(mockNotify.style.display).toBe('none');
 
       // test notifyTeams SSR branch
-      global.window = {
-        jQuery: { ajax: mockAjax },
-        ajax_var: { url: '/admin-ajax.php', ajax_nonce: 'xyz' },
-      };
-      adminAjax.notifyTeams(10);
-      delete global.window;
-      savedAjaxOpts.success({ data: { message: 'Teams notified' } });
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: { message: 'Teams notified' } }),
+      });
+      await adminAjax.notifyTeams(10);
       expect(mockNotify.style.display).toBe('');
-      jest.advanceTimersByTime(10000);
+      jest.advanceTimersByTime(10400);
       expect(mockNotify.style.display).toBe('none');
 
       // test saveAddPoints SSR branch
-      global.window = {
-        jQuery: { ajax: mockAjax },
-        ajax_var: { url: '/admin-ajax.php', ajax_nonce: 'xyz' },
-      };
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: 'ok' }),
+      });
       const reloadPage = jest.fn();
-      adminAjax.saveAddPoints('3', 10, reloadPage);
-      delete global.window;
-      savedAjaxOpts.success();
+      await adminAjax.saveAddPoints('3', 10, reloadPage);
       expect(reloadPage).toHaveBeenCalled();
 
       // test setTournamentOpenDate and fadeOutNotification SSR branches
       mockNotify.style.display = 'block';
-      global.window = {
-        jQuery: { ajax: mockAjax },
-        ajax_var: { url: '/admin-ajax.php', ajax_nonce: 'xyz' },
-      };
-      adminAjax.setTournamentOpenDate();
-      delete global.window;
-      savedAjaxOpts.success({ data: { msg: 'Date updated', dateStart: '2026-01-01', dateEnd: '2026-02-01' } });
-      if (savedAjaxOpts.complete) savedAjaxOpts.complete();
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: { msg: 'Date updated', date_open: '2026-01-01', date_closing: '2026-02-01', date_withdraw: '2026-02-02' } }),
+      });
+      await adminAjax.setTournamentOpenDate();
       expect(mockNotify.style.display).toBe('');
       expect(mockNotify.classList.add).toHaveBeenCalledWith('alert--success');
-      jest.advanceTimersByTime(10000);
+      jest.advanceTimersByTime(10400);
       expect(mockNotify.style.display).toBe('none');
     } finally {
       delete global.document;
       delete global.window;
+      delete global.fetch;
       jest.useRealTimers();
     }
   });

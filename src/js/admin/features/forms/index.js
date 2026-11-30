@@ -1,5 +1,6 @@
 export {
     validateTeamPlayerForm,
+    handleTeamFormSubmit,
     initTeamValidation,
 } from './team-validation.js';
 

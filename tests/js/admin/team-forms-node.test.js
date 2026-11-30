@@ -7,9 +7,9 @@ import { validateTeamPlayerForm } from '../../../src/js/admin/features/forms/tea
 
 describe('Admin team forms in Node environment (SSR / non-DOM guards)', () => {
   describe('team-autocomplete in Node', () => {
-    it('getPlayerDetails returns null when window is undefined', () => {
+    it('getPlayerDetails returns null when window is undefined', async () => {
       expect(typeof window).toBe('undefined');
-      expect(getPlayerDetails('Smith')).toBeNull();
+      await expect(getPlayerDetails('Smith')).resolves.toBeNull();
     });
 
     it('initTeamAutocomplete returns early when document is undefined', () => {
@@ -19,7 +19,7 @@ describe('Admin team forms in Node environment (SSR / non-DOM guards)', () => {
   });
 
   describe('team-validation in Node', () => {
-    it('validateTeamPlayerForm handles undefined window in duplicate check branch', () => {
+    it('validateTeamPlayerForm handles undefined window in duplicate check branch', async () => {
       expect(typeof window).toBe('undefined');
       const mockElements = {
         team: { value: 'New Team' },
@@ -33,7 +33,7 @@ describe('Admin team forms in Node environment (SSR / non-DOM guards)', () => {
 
       try {
         const preventDefault = jest.fn();
-        const result = validateTeamPlayerForm({ preventDefault });
+        const result = await validateTeamPlayerForm({ preventDefault });
         expect(result).toBe(true);
         expect(preventDefault).not.toHaveBeenCalled();
       } finally {

@@ -1,111 +1,253 @@
 /**
- * Admin UI widgets and behaviors: tooltips, popovers, iris colorpicker,
+ * Admin UI widgets and behaviors: tooltips, popovers,
  * sortable tables, and scroll navigation.
+ * Uses native Bootstrap 5 components, native HTML5 Drag and Drop,
+ * and browser Fetch API without jQuery.
  *
  * @module admin/features/ui/admin-ui
  */
 
 import { getAjaxUrl, getAjaxNonce } from '../../../config/ajax-config.js';
 
-function getJQuery() {
-    return typeof window !== 'undefined' ? window['jQuery'] : null;
+let activeDraggedRow = null;
+let initialNextSibling = null;
+let isDropped = false;
+let goTopScrollHandler = null;
+let goTopClickHandler = null;
+
+/**
+ * Escape HTML special characters to prevent XSS.
+ *
+ * @param {unknown} str
+ * @returns {string}
+ */
+function escapeHtml(str) {
+    if (str == null) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 /**
- * Fetch and format player clubs for popover display.
+ * Fetch and format player clubs for popover display using native fetch.
  *
- * @param {HTMLElement} link
- * @returns {string}
+ * @param {HTMLElement|object|null} link
+ * @returns {Promise<string>} Formatted HTML list of clubs or error message.
  */
-export function showPlayerClubs(link) {
-    const id = link?.id || '';
-    const split_id = id.split('_');
-    const player = split_id[1];
-    let msg = '';
-    const jq = getJQuery();
+export async function showPlayerClubs(link) {
+    if (typeof window === 'undefined' || typeof document === 'undefined' || typeof fetch !== 'function') {
+        return '';
+    }
 
-    if (jq && typeof jq.ajax === 'function') {
-        jq.ajax({
-            url: getAjaxUrl(),
-            datatype: 'json',
-            type: 'POST',
-            async: false,
-            data: {
-                player: player,
-                action: 'racketmanager_get_player_clubs',
-                security: getAjaxNonce(),
+    const id = link?.id || '';
+    const splitId = id.split('_');
+    const player = splitId[1];
+    let msg;
+
+    const formData = new URLSearchParams();
+    if (player !== undefined) {
+        formData.append('player', String(player));
+    }
+    formData.append('action', 'racketmanager_get_player_clubs');
+    formData.append('security', getAjaxNonce());
+
+    try {
+        const response = await fetch(getAjaxUrl(), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
             },
-            success: function (response) {
-                let message = 'Player not linked to clubs';
-                if (response?.data && response.data.length > 0) {
-                    message = '';
-                    const clubs = response.data;
-                    for (const club of clubs) {
-                        message += (club.name || '') + '<br />';
+            body: formData.toString(),
+        });
+
+        let data = null;
+        try {
+            data = await response.json();
+        } catch {
+            data = null;
+        }
+
+        if (response.ok) {
+            const clubs = data?.data;
+            if (Array.isArray(clubs) && clubs.length > 0) {
+                let message = '';
+                for (const club of clubs) {
+                    message += escapeHtml(club?.name || '') + '<br />';
+                }
+                msg = message;
+            } else {
+                msg = 'Player not linked to clubs';
+            }
+        } else {
+            const errorPayload = data?.data || data?.responseJSON?.data;
+            if (errorPayload && Array.isArray(errorPayload)) {
+                let message = escapeHtml(errorPayload[0] || '');
+                if (Array.isArray(errorPayload[1])) {
+                    for (const errorMsg of errorPayload[1]) {
+                        message += '<br />' + escapeHtml(errorMsg || '');
                     }
                 }
                 msg = message;
-            },
-            error: function (response) {
-                if (response?.responseJSON?.data && Array.isArray(response.responseJSON.data)) {
-                    let message = response.responseJSON.data[0] || '';
-                    if (Array.isArray(response.responseJSON.data[1])) {
-                        for (const errorMsg of response.responseJSON.data[1]) {
-                            message += '<br />' + errorMsg;
-                        }
-                    }
-                    msg = message;
-                } else {
-                    msg = response?.statusText || '';
-                }
+            } else {
+                msg = escapeHtml(response.statusText || '');
             }
-        });
+        }
+    } catch (err) {
+        msg = escapeHtml(err?.message || 'Network error');
     }
+
     return msg;
 }
 
 /**
- * Initialize Bootstrap / jQuery UI tooltips.
+ * Dispose existing Bootstrap tooltip instances within the given root.
+ *
+ * @param {Document|HTMLElement} [root]
  */
-export function initTooltips() {
-    const jq = getJQuery();
-    if (jq && typeof jq.fn?.tooltip === 'function') {
-        jq('[data-bs-toggle="tooltip"]').tooltip();
+export function disposeTooltips(root = (typeof document !== 'undefined' ? document : null)) {
+    if (!root || typeof root.querySelectorAll !== 'function') return;
+    const bs = typeof window !== 'undefined' ? window.bootstrap : null;
+    if (!bs || typeof bs.Tooltip?.getInstance !== 'function') return;
+
+    const elements = root.querySelectorAll('[data-bs-toggle="tooltip"]');
+    for (const el of elements) {
+        const existing = bs.Tooltip.getInstance(el);
+        if (existing && typeof existing.dispose === 'function') {
+            existing.dispose();
+        }
     }
 }
 
 /**
- * Initialize Bootstrap / jQuery popovers.
+ * Initialize Bootstrap 5 native tooltips.
+ *
+ * @param {Document|HTMLElement} [root]
  */
-export function initPopovers() {
-    const jq = getJQuery();
-    if (jq && typeof jq.fn?.popover === 'function') {
-        jq('[data-bs-toggle="popover"]').popover({
-            placement: 'left',
-            content: showPlayerClubs,
+export function initTooltips(root = (typeof document !== 'undefined' ? document : null)) {
+    if (!root || typeof root.querySelectorAll !== 'function') return;
+    const bs = typeof window !== 'undefined' ? window.bootstrap : null;
+    if (!bs || typeof bs.Tooltip !== 'function') return;
+
+    disposeTooltips(root);
+
+    const elements = root.querySelectorAll('[data-bs-toggle="tooltip"]');
+    for (const el of elements) {
+        new bs.Tooltip(el);
+    }
+}
+
+/**
+ * Dispose existing Bootstrap popover instances within the given root.
+ *
+ * @param {Document|HTMLElement} [root]
+ */
+export function disposePopovers(root = (typeof document !== 'undefined' ? document : null)) {
+    if (!root || typeof root.querySelectorAll !== 'function') return;
+    const bs = typeof window !== 'undefined' ? window.bootstrap : null;
+
+    const elements = root.querySelectorAll('[data-bs-toggle="popover"]');
+    for (const el of elements) {
+        if (el._popoverShowHandler) {
+            el.removeEventListener('show.bs.popover', el._popoverShowHandler);
+            delete el._popoverShowHandler;
+        }
+        if (el._popoverHiddenHandler) {
+            el.removeEventListener('hidden.bs.popover', el._popoverHiddenHandler);
+            delete el._popoverHiddenHandler;
+        }
+        delete el._popoverLoading;
+        delete el._popoverLoaded;
+        if (bs && typeof bs.Popover?.getInstance === 'function') {
+            const existing = bs.Popover.getInstance(el);
+            if (existing && typeof existing.dispose === 'function') {
+                existing.dispose();
+            }
+        }
+    }
+}
+
+/**
+ * Initialize Bootstrap 5 native popovers with dynamic async player club loading.
+ *
+ * @param {Document|HTMLElement} [root]
+ */
+export function initPopovers(root = (typeof document !== 'undefined' ? document : null)) {
+    if (!root || typeof root.querySelectorAll !== 'function') return;
+    const bs = typeof window !== 'undefined' ? window.bootstrap : null;
+    if (!bs || typeof bs.Popover !== 'function') return;
+
+    disposePopovers(root);
+
+    const elements = root.querySelectorAll('[data-bs-toggle="popover"]');
+    for (const el of elements) {
+        const popover = new bs.Popover(el, {
+            placement: el.getAttribute('data-bs-placement') || 'left',
             html: true,
+            content: () => el.getAttribute('data-bs-content') || 'Please wait...',
         });
+
+        const handleShow = async () => {
+            // Guard against re-entrant calls when Bootstrap 5.3 setContent() re-fires show.bs.popover
+            if (el._popoverLoading || el._popoverLoaded) {
+                return;
+            }
+            el._popoverLoading = true;
+            try {
+                const content = await showPlayerClubs(el);
+                el._popoverLoaded = true;
+                if (typeof popover.setContent === 'function') {
+                    popover.setContent({ '.popover-body': content });
+                } else if (popover.tip) {
+                    const body = popover.tip.querySelector('.popover-body');
+                    if (body) {
+                        body.innerHTML = content;
+                    }
+                }
+            } catch (err) {
+                el._popoverLoaded = true;
+                const errorContent = escapeHtml(err?.message || 'Error loading clubs');
+                if (typeof popover.setContent === 'function') {
+                    popover.setContent({ '.popover-body': errorContent });
+                } else if (popover.tip) {
+                    const body = popover.tip.querySelector('.popover-body');
+                    if (body) {
+                        body.innerHTML = errorContent;
+                    }
+                }
+            } finally {
+                el._popoverLoading = false;
+            }
+        };
+
+        const handleHidden = () => {
+            el._popoverLoaded = false;
+        };
+
+        el._popoverShowHandler = handleShow;
+        el._popoverHiddenHandler = handleHidden;
+        el.addEventListener('show.bs.popover', handleShow);
+        el.addEventListener('hidden.bs.popover', handleHidden);
     }
 }
 
 /**
- * Initialize WordPress Iris colorpicker on .racketmanager-colorpicker elements.
- */
-export function initColorpicker() {
-    const jq = getJQuery();
-    if (jq && typeof jq.fn?.iris === 'function') {
-        jq('.racketmanager-colorpicker').iris();
-    }
-}
-
-/**
- * Initialize "go to top" button scroll trigger and click action.
+ * Initialize "go to top" button scroll trigger and click action using window.scrollTo.
  */
 export function initGoTop() {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
-    window.addEventListener('scroll', function () {
-        const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+    if (goTopScrollHandler) {
+        window.removeEventListener('scroll', goTopScrollHandler);
+    }
+    if (goTopClickHandler) {
+        document.removeEventListener('click', goTopClickHandler);
+    }
+
+    goTopScrollHandler = function () {
+        const scrollTop = window.scrollY || document.documentElement?.scrollTop || 0;
         const goTopElements = document.querySelectorAll('.go-top');
         for (const el of goTopElements) {
             if (scrollTop > 800) {
@@ -114,35 +256,188 @@ export function initGoTop() {
                 el.classList.remove('show');
             }
         }
-    });
+    };
 
-    document.addEventListener('click', function (e) {
+    goTopClickHandler = function (e) {
         const target = e.target;
         const btn = target && typeof target.closest === 'function' ? target.closest('.go-top') : null;
         if (btn) {
             e.preventDefault();
             e.stopPropagation();
-            const jq = getJQuery();
-            if (jq && typeof jq === 'function' && typeof jq.fn?.animate === 'function') {
-                jq('html, body').animate({ scrollTop: 0 }, 1000);
-            } else if (typeof window.scrollTo === 'function') {
+            if (typeof window.scrollTo === 'function') {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+    };
+
+    window.addEventListener('scroll', goTopScrollHandler);
+    document.addEventListener('click', goTopClickHandler);
+}
+
+/**
+ * Update visible rank inputs and zebra striping classes on standings rows following reorder.
+ *
+ * @param {HTMLTableSectionElement} tbody
+ */
+export function updateRowRanks(tbody) {
+    if (!tbody || typeof tbody.querySelectorAll !== 'function') return;
+    const rows = tbody.querySelectorAll('tr');
+    const hasAlternate = Boolean(tbody.querySelector('tr.alternate'));
+
+    rows.forEach((row, index) => {
+        const rankInput = row.querySelector('input.rank-input');
+        if (rankInput) {
+            rankInput.value = String(index + 1);
+        }
+        if (hasAlternate) {
+            if (index % 2 === 1) {
+                row.classList.add('alternate');
+            } else {
+                row.classList.remove('alternate');
             }
         }
     });
 }
 
 /**
- * Initialize jQuery UI sortable on standings tables.
+ * Dispose drag-and-drop listeners on standings tables.
+ *
+ * @param {Document|HTMLElement} [root]
  */
-export function initStandingsSortable() {
-    const jq = getJQuery();
-    if (jq && typeof jq.fn?.sortable === 'function') {
-        jq('.standings-table.sortable').sortable({
-            axis: 'y',
-        });
+export function disposeStandingsSortable(root = (typeof document !== 'undefined' ? document : null)) {
+    if (!root || typeof root.querySelectorAll !== 'function') return;
+    const tables = root.querySelectorAll('.standings-table.sortable');
+    for (const tbody of tables) {
+        if (typeof tbody._sortableCleanup === 'function') {
+            tbody._sortableCleanup();
+            delete tbody._sortableCleanup;
+        }
     }
-    const sortableEls = document.querySelectorAll('.sortable');
+}
+
+/**
+ * Initialize native HTML5 drag-and-drop sortable on standings tables.
+ *
+ * @param {Document|HTMLElement} [root]
+ */
+export function initStandingsSortable(root = (typeof document !== 'undefined' ? document : null)) {
+    if (!root || typeof root.querySelectorAll !== 'function') return;
+
+    disposeStandingsSortable(root);
+
+    const tables = root.querySelectorAll('.standings-table.sortable');
+    for (const tbody of tables) {
+        let lastPointerDownTarget = null;
+
+        const rows = tbody.querySelectorAll('tr');
+        for (const row of rows) {
+            row.setAttribute('draggable', 'true');
+            row.style.cursor = 'move';
+            const links = row.querySelectorAll('a');
+            for (const link of links) {
+                link.setAttribute('draggable', 'false');
+            }
+        }
+
+        const handlePointerDown = (ev) => {
+            lastPointerDownTarget = ev.target;
+        };
+
+        const handleDragStart = (ev) => {
+            const row = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('tr') : null;
+            if (!row || row.parentElement !== tbody) return;
+
+            const interactiveTarget = lastPointerDownTarget || ev.target;
+            const interactive = interactiveTarget && typeof interactiveTarget.closest === 'function'
+                ? interactiveTarget.closest('input:not([disabled]), select, textarea, button')
+                : null;
+            if (interactive) {
+                if (typeof ev.preventDefault === 'function') {
+                    ev.preventDefault();
+                }
+                lastPointerDownTarget = null;
+                return;
+            }
+
+            activeDraggedRow = row;
+            initialNextSibling = row.nextSibling;
+            isDropped = false;
+
+            if (ev.dataTransfer) {
+                ev.dataTransfer.effectAllowed = 'move';
+                ev.dataTransfer.setData('text/plain', row.id || 'row');
+            }
+
+            row.classList.add('dragging');
+            setTimeout(() => {
+                if (row && row.classList.contains('dragging')) {
+                    row.style.opacity = '0.5';
+                }
+            }, 0);
+        };
+
+        const handleDragOver = (ev) => {
+            if (!activeDraggedRow || activeDraggedRow.parentElement !== tbody) return;
+            ev.preventDefault();
+            if (ev.dataTransfer) {
+                ev.dataTransfer.dropEffect = 'move';
+            }
+
+            const targetRow = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('tr') : null;
+            if (!targetRow || targetRow === activeDraggedRow || targetRow.parentElement !== tbody) return;
+
+            const children = Array.from(tbody.children);
+            const currentIndex = children.indexOf(activeDraggedRow);
+            const targetIndex = children.indexOf(targetRow);
+            if (targetIndex !== -1 && targetIndex !== currentIndex) {
+                const rect = typeof targetRow.getBoundingClientRect === 'function' ? targetRow.getBoundingClientRect() : null;
+                let placeAfter = currentIndex < targetIndex;
+                if (rect && rect.height > 0 && typeof ev.clientY === 'number') {
+                    placeAfter = ev.clientY > (rect.top + rect.height / 2);
+                }
+                tbody.insertBefore(activeDraggedRow, placeAfter ? targetRow.nextSibling : targetRow);
+            }
+        };
+
+        const handleDrop = (ev) => {
+            ev.preventDefault();
+            isDropped = true;
+            updateRowRanks(tbody);
+        };
+
+        const handleDragEnd = () => {
+            lastPointerDownTarget = null;
+            if (activeDraggedRow) {
+                if (!isDropped && initialNextSibling !== undefined && initialNextSibling !== activeDraggedRow) {
+                    tbody.insertBefore(activeDraggedRow, initialNextSibling);
+                }
+                activeDraggedRow.classList.remove('dragging');
+                activeDraggedRow.style.opacity = '';
+                updateRowRanks(tbody);
+            }
+            activeDraggedRow = null;
+            initialNextSibling = null;
+            isDropped = false;
+        };
+
+        tbody.addEventListener('pointerdown', handlePointerDown);
+        tbody.addEventListener('mousedown', handlePointerDown);
+        tbody.addEventListener('dragstart', handleDragStart);
+        tbody.addEventListener('dragover', handleDragOver);
+        tbody.addEventListener('drop', handleDrop);
+        tbody.addEventListener('dragend', handleDragEnd);
+
+        tbody._sortableCleanup = () => {
+            tbody.removeEventListener('pointerdown', handlePointerDown);
+            tbody.removeEventListener('mousedown', handlePointerDown);
+            tbody.removeEventListener('dragstart', handleDragStart);
+            tbody.removeEventListener('dragover', handleDragOver);
+            tbody.removeEventListener('drop', handleDrop);
+            tbody.removeEventListener('dragend', handleDragEnd);
+        };
+    }
+
+    const sortableEls = root.querySelectorAll('.sortable');
     for (const el of sortableEls) {
         el.style.cursor = 'move';
     }
@@ -150,24 +445,26 @@ export function initStandingsSortable() {
 
 /**
  * Apply miscellaneous UI setup (hide top links, disable rank inputs, active filter value).
+ *
+ * @param {Document|HTMLElement} [root]
  */
-export function initMiscellaneousUI() {
-    if (typeof document === 'undefined') return;
+export function initMiscellaneousUI(root = (typeof document !== 'undefined' ? document : null)) {
+    if (!root || typeof root.querySelectorAll !== 'function') return;
 
     // Hide top-links in documentation
-    const topLinks = document.querySelectorAll('.top-link');
+    const topLinks = root.querySelectorAll('.top-link');
     for (const link of topLinks) {
         link.style.display = 'none';
     }
 
     // Disable rank input fields
-    const rankInputs = document.querySelectorAll('input.rank-input');
+    const rankInputs = root.querySelectorAll('input.rank-input');
     for (const input of rankInputs) {
         input.disabled = true;
     }
 
     // Set js-active value to 1
-    const activeInputs = document.querySelectorAll('#teams-filter > input.js-active');
+    const activeInputs = root.querySelectorAll('#teams-filter > input.js-active');
     for (const input of activeInputs) {
         input.value = '1';
     }
@@ -175,12 +472,13 @@ export function initMiscellaneousUI() {
 
 /**
  * Initialize all admin UI enhancements.
+ *
+ * @param {Document|HTMLElement} [root]
  */
-export function initAdminUI() {
-    initTooltips();
-    initPopovers();
-    initColorpicker();
+export function initAdminUI(root = (typeof document !== 'undefined' ? document : null)) {
+    initTooltips(root);
+    initPopovers(root);
     initGoTop();
-    initStandingsSortable();
-    initMiscellaneousUI();
+    initStandingsSortable(root);
+    initMiscellaneousUI(root);
 }

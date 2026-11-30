@@ -6,13 +6,14 @@ describe('Admin functions: activaTab and namespace exposure', () => {
   let tabShowSpy;
 
   beforeAll(async () => {
-    // Mock jQuery.fn.tab if not present
+    // Mock window.bootstrap Tab API
     tabShowSpy = jest.fn();
-    jQuery.fn.tab = function (action) {
-      if (action === 'show') {
-        tabShowSpy(this);
-      }
-      return this;
+    window.bootstrap = {
+      Tab: {
+        getOrCreateInstance: jest.fn((el) => ({
+          show: () => tabShowSpy(el),
+        })),
+      },
     };
 
     window.ajaxurl = '/wp-admin/admin-ajax.php';
@@ -21,6 +22,14 @@ describe('Admin functions: activaTab and namespace exposure', () => {
   });
 
   beforeEach(() => {
+    tabShowSpy = jest.fn();
+    window.bootstrap = {
+      Tab: {
+        getOrCreateInstance: jest.fn((el) => ({
+          show: () => tabShowSpy(el),
+        })),
+      },
+    };
     container = document.createElement('div');
     document.body.appendChild(container);
     tabShowSpy.mockClear();
@@ -60,22 +69,20 @@ describe('Admin functions: activaTab and namespace exposure', () => {
     expect(tabShowSpy).toHaveBeenCalledTimes(3);
 
     // Verify the buttons targeted by the calls
-    const targetElements = tabShowSpy.mock.calls.map((call) => call[0].get(0));
+    const targetElements = tabShowSpy.mock.calls.map((call) => call[0]);
     expect(targetElements).toContain(document.getElementById('btn-nav'));
     expect(targetElements).toContain(document.getElementById('btn-tabs'));
     expect(targetElements).toContain(document.getElementById('btn-pills'));
   });
 
-  it('throws ReferenceError if jQuery is undefined', async () => {
+  it('does not require jQuery to load or execute', async () => {
     const originalJQuery = global.jQuery;
     const originalWindowJQuery = window.jQuery;
     try {
       delete global.jQuery;
       delete window.jQuery;
       jest.resetModules();
-      await expect(import('../../../src/js/admin/functions.js')).rejects.toThrow(
-        'functions.js requires jQuery',
-      );
+      await expect(import('../../../src/js/admin/functions.js')).resolves.toBeDefined();
     } finally {
       global.jQuery = originalJQuery;
       window.jQuery = originalWindowJQuery;
@@ -83,14 +90,50 @@ describe('Admin functions: activaTab and namespace exposure', () => {
     }
   });
 
-  it('does nothing when jQuery tab plugin is not available', () => {
-    const originalTab = jQuery.fn.tab;
+  it('falls back to element click when bootstrap Tab is not available', () => {
+    const origBootstrap = window.bootstrap;
     try {
-      delete jQuery.fn.tab;
-      expect(() => window.Racketmanager.activaTab('config')).not.toThrow();
+      delete window.bootstrap;
+      container.innerHTML = `
+        <div class="nav-tabs">
+          <button id="btn-click" data-bs-target="#config">Config</button>
+        </div>
+      `;
+      const btn = document.getElementById('btn-click');
+      const clickSpy = jest.spyOn(btn, 'click');
+
+      window.Racketmanager.activaTab('config');
+      expect(clickSpy).toHaveBeenCalled();
     } finally {
-      jQuery.fn.tab = originalTab;
+      window.bootstrap = origBootstrap;
     }
+  });
+
+  it('supports bootstrap.Tab constructor when getOrCreateInstance is not present', () => {
+    const origBootstrap = window.bootstrap;
+    const ctorShowSpy = jest.fn();
+    try {
+      window.bootstrap = {
+        Tab: function (el) {
+          return { show: () => ctorShowSpy(el) };
+        },
+      };
+      container.innerHTML = `
+        <div class="nav-tabs">
+          <button id="btn-ctor" data-bs-target="#config">Config</button>
+        </div>
+      `;
+      window.Racketmanager.activaTab('config');
+      expect(ctorShowSpy).toHaveBeenCalledWith(document.getElementById('btn-ctor'));
+    } finally {
+      window.bootstrap = origBootstrap;
+    }
+  });
+
+  it('does nothing when tab argument is missing or elements not found', () => {
+    expect(() => window.Racketmanager.activaTab()).not.toThrow();
+    expect(() => window.Racketmanager.activaTab('')).not.toThrow();
+    expect(() => window.Racketmanager.activaTab('non-existent')).not.toThrow();
   });
 
   it('preserves existing window.Racketmanager object', async () => {

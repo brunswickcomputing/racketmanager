@@ -1,10 +1,13 @@
 export {
     showPlayerClubs,
     initTooltips,
+    disposeTooltips,
     initPopovers,
-    initColorpicker,
+    disposePopovers,
     initGoTop,
     initStandingsSortable,
+    disposeStandingsSortable,
+    updateRowRanks,
     initMiscellaneousUI,
     initAdminUI,
 } from './admin-ui.js';

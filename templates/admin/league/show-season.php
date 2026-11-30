@@ -16,12 +16,21 @@ $competition_overview = $vm->competition_overview;
 $competition_events   = $vm->competition_events;
 $current_season       = $vm->current_season;
 $entry_urls           = $vm->entry_urls;
-$tab                  = $vm->tab;
+$tab                  = $vm->tab; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 ?>
 <script type='text/javascript'>
-jQuery(document).ready(function(){
-    Racketmanager.activaTab('<?php echo esc_html( $tab ); ?>');
-});
+(function () {
+    function init() {
+        if (window.Racketmanager && typeof window.Racketmanager.activaTab === 'function') {
+            window.Racketmanager.activaTab('<?php echo esc_html( $tab ); ?>');
+        }
+    }
+    if (document.readyState !== 'loading') {
+        init();
+    } else {
+        document.addEventListener('DOMContentLoaded', init);
+    }
+})();
 </script>
 <div class='container'>
     <div class="row justify-content-end">
@@ -47,13 +56,52 @@ jQuery(document).ready(function(){
                         <button class="nav-link" id="entries-tab" data-bs-toggle="tab" data-bs-target="#entries" type="button" role="tab" aria-controls="entries" aria-selected="true"><?php esc_html_e( 'Entries', 'racketmanager' ); ?></button>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" id="plan-tab" href="<?php echo esc_url( manage_url( $competition->get_type() . 's', 'plan', [ 'competition_id' => (string) $competition->id, 'season' => (string) $season ] ) ); ?>" type="button" role="tab"><?php esc_html_e( 'Schedule', 'racketmanager' ); ?></a>
+                        <a class="nav-link" id="plan-tab" href="
+                        <?php
+                        echo esc_url(
+                            manage_url(
+                                $competition->get_type() . 's',
+                                'plan',
+                                [
+                                    'competition_id' => (string) $competition->id,
+                                    'season'         => $season,
+                                ]
+                            )
+                        );
+                        ?>
+                        " type="button" role="tab"><?php esc_html_e( 'Schedule', 'racketmanager' ); ?></a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="<?php echo esc_url( manage_url( $competition->get_type() . 's', 'setup', [ 'competition_id' => (string) $competition->id, 'season' => (string) $season ] ) ); ?>" type="button" role="tab"><?php esc_html_e( 'Setup', 'racketmanager' ); ?></a>
+                        <a class="nav-link" href="
+                        <?php
+                        echo esc_url(
+                            manage_url(
+                                $competition->get_type() . 's',
+                                'setup',
+                                [
+                                    'competition_id' => (string) $competition->id,
+                                    'season'         => $season,
+                                ]
+                            )
+                        );
+                        ?>
+                        " type="button" role="tab"><?php esc_html_e( 'Setup', 'racketmanager' ); ?></a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="<?php echo esc_url( manage_url( $competition->get_type() . 's', 'contact', [ 'competition_id' => (string) $competition->id, 'season' => (string) $season ] ) ); ?>" type="button" role="tab"><?php esc_html_e( 'Contact', 'racketmanager' ); ?></a>
+                        <a class="nav-link" href="
+                        <?php
+                        echo esc_url(
+                            manage_url(
+                                $competition->get_type() . 's',
+                                'contact',
+                                [
+                                    'competition_id' => (string) $competition->id,
+                                    'season'         => $season,
+                                ]
+                            )
+                        );
+                        ?>
+                        " type="button" role="tab"><?php esc_html_e( 'Contact', 'racketmanager' ); ?></a>
                     </li>
                 </ul>
             </div>

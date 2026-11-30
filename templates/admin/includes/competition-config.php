@@ -167,9 +167,18 @@ if ( empty( $tournament ) ) {
         }
         ?>
         <script type='text/javascript'>
-        jQuery(document).ready(function(){
-            Racketmanager.activaTab('<?php echo esc_html( $tab ); ?>');
-        });
+        (function () {
+            function init() {
+                if (window.Racketmanager && typeof window.Racketmanager.activaTab === 'function') {
+                    window.Racketmanager.activaTab('<?php echo esc_html( $tab ); ?>');
+                }
+            }
+            if (document.readyState !== 'loading') {
+                init();
+            } else {
+                document.addEventListener('DOMContentLoaded', init);
+            }
+        })();
         </script>
     </div>
 </div>

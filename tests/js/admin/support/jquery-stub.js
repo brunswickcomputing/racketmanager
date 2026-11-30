@@ -11,7 +11,7 @@ export function createJQueryStub() {
   chain.animate = jest.fn(() => chain);
 
   const jq = jest.fn(() => chain);
-  jq.fn = { animate: jest.fn(), tooltip: undefined, popover: undefined, iris: undefined, sortable: undefined };
+  jq.fn = { animate: jest.fn(), tooltip: undefined, popover: undefined, sortable: undefined };
   jq.ajax = jest.fn();
 
   return { jq, chain, delay: chain.delay, fadeOut: chain.fadeOut, animate: chain.animate };

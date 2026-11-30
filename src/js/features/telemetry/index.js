@@ -61,6 +61,15 @@ export function recordAjaxComplete(url) {
     } catch (_) {}
 }
 
+async function runWithTelemetry(url, options) {
+    recordAjaxSend(url);
+    try {
+        return await fetch(url, options);
+    } finally {
+        recordAjaxComplete(url);
+    }
+}
+
 /**
  * Fetch with opt-in native request timing events for callers that use this wrapper.
  * Keep the native fetch response unchanged.
@@ -71,15 +80,7 @@ export function recordAjaxComplete(url) {
  */
 export function fetchWithTelemetry(url, options) {
     if (!telemetryEnabled() && !perfMarksEnabled()) return fetch(url, options);
-    recordAjaxSend(url);
-    let promise;
-    try {
-        promise = fetch(url, options);
-    } catch (error) {
-        recordAjaxComplete(url);
-        throw error;
-    }
-    return promise.finally(() => recordAjaxComplete(url));
+    return runWithTelemetry(url, options);
 }
 
 /**

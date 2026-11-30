@@ -37,7 +37,20 @@ $schedule_slots = $vm->schedule_slots;
 <div class="container">
     <div class='row justify-content-end'>
         <div class='col-auto racketmanager_breadcrumb'>
-            <a href="<?php echo esc_url( manage_url( $competition->get_type() . 's' ) ); ?>"><?php echo esc_html( ucfirst( $competition->get_type() ) ); ?>s</a> &raquo; <a href="<?php echo esc_url( manage_url( $competition->get_type() . 's', 'seasons', [ 'competition_id' => (string) $competition->id ] ) ); ?>"><?php echo esc_html( $competition->name ); ?></a> &raquo; <a href="<?php echo esc_url( manage_url( $competition->get_type() . 's', 'overview', [ 'competition_id' => (string) $competition->id, 'season' => $season ] ) ); ?>"><?php echo esc_html( $season ); ?></a> &raquo; <?php esc_html_e( 'Plan', 'racketmanager' ); ?>
+            <a href="<?php echo esc_url( manage_url( $competition->get_type() . 's' ) ); ?>"><?php echo esc_html( ucfirst( $competition->get_type() ) ); ?>s</a> &raquo; <a href="<?php echo esc_url( manage_url( $competition->get_type() . 's', 'seasons', [ 'competition_id' => (string) $competition->id ] ) ); ?>"><?php echo esc_html( $competition->name ); ?></a> &raquo; <a href="
+            <?php
+            echo esc_url(
+                manage_url(
+                    $competition->get_type() . 's',
+                    'overview',
+                    [
+                        'competition_id' => (string) $competition->id,
+                        'season'         => $season,
+                    ]
+                )
+            );
+            ?>
+            "><?php echo esc_html( $season ); ?></a> &raquo; <?php esc_html_e( 'Plan', 'racketmanager' ); ?>
         </div>
     </div>
     <h1><?php echo esc_html( $competition->name ); ?> <?php echo esc_html( $season ); ?> - <?php esc_html_e( 'Plan', 'racketmanager' ); ?></h1>
@@ -71,7 +84,20 @@ $schedule_slots = $vm->schedule_slots;
     </ul>
     <div class="tab-content">
         <div class="tab-pane fade" id="config" role="tabpanel" aria-labelledby="config-tab">
-            <form id="cupDetails" class="form-control" method="POST" action="<?php echo esc_url( manage_url( 'cups', 'plan', [ 'competition_id' => (string) $competition->id, 'season' => $season ] ) ); ?>">
+            <form id="cupDetails" class="form-control" method="POST" action="
+            <?php
+            echo esc_url(
+                manage_url(
+                    'cups',
+                    'plan',
+                    [
+                        'competition_id' => (string) $competition->id,
+                        'season'         => $season,
+                    ]
+                )
+            );
+            ?>
+            ">
                 <?php wp_nonce_field( 'racketmanager_cup', 'racketmanager_cup-nonce' ); ?>
                 <input type="hidden" name="competition_id" value="<?php echo esc_attr( $competition->id ); ?>" />
                 <input type="hidden" name="season" value="<?php echo esc_attr( $season ); ?>" />
@@ -185,7 +211,20 @@ $schedule_slots = $vm->schedule_slots;
             if ( $max_schedules ) {
                 ?>
                 <h2><?php esc_html_e( 'Schedule', 'racketmanager' ); ?></h2>
-                <form id="cup-planner" method="post" action="<?php echo esc_url( manage_url( 'cups', 'plan', [ 'competition_id' => (string) $competition->id, 'season' => $season ] ) ); ?>">
+                <form id="cup-planner" method="post" action="
+                <?php
+                echo esc_url(
+                    manage_url(
+                        'cups',
+                        'plan',
+                        [
+                            'competition_id' => (string) $competition->id,
+                            'season'         => $season,
+                        ]
+                    )
+                );
+                ?>
+                                                                ">
                     <?php wp_nonce_field( 'racketmanager_cup-planner', 'racketmanager_cup-planner-nonce' ); ?>
                     <input type="hidden" name="numFinals" value="<?php echo esc_attr( count( $vm->final_matches ) ); ?>" />
                     <input type="hidden" name="numCourts" value="<?php echo esc_attr( $cup_season->num_courts ); ?>" />
@@ -268,7 +307,3 @@ $schedule_slots = $vm->schedule_slots;
             ?>
         </div>
 </div>
-<?php
-wp_register_script( 'racketmanager-draggable', plugins_url( '/js/draggable.js', __DIR__ ), array(), RACKETMANAGER_VERSION, true );
-wp_enqueue_script( 'racketmanager-draggable' );
-?>

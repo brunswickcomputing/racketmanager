@@ -228,6 +228,21 @@ describe('Admin feature: admin-ui', () => {
       });
       expect(await showPlayerClubs(makeLink())).toBe('Base error');
     });
+
+    it('does not format non-string error or club values as [object Object]', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: [{ name: { unexpected: 'object' } }] }),
+      });
+      expect(await showPlayerClubs(makeLink())).toBe('<br />');
+
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        statusText: 'Error',
+        json: async () => ({ data: [{ errorObj: true }, [{ reasonObj: true }]] }),
+      });
+      expect(await showPlayerClubs(makeLink())).toBe('<br />');
+    });
   });
 
   describe('initGoTop', () => {

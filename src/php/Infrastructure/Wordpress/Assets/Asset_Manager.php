@@ -193,7 +193,7 @@ class Asset_Manager {
             wp_register_script(
                 'racketmanager-admin-functions',
                 $this->get_asset_url( 'dist/js/admin/functions.js' ),
-                array( 'thickbox', 'racketmanager-admin-ajax' ),
+                array( 'racketmanager-admin-ajax' ),
                 $version,
                 false
             );
@@ -257,8 +257,6 @@ class Asset_Manager {
         wp_enqueue_style( 'racketmanager-bootstrap', 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css', false, $version, 'screen' );
         wp_enqueue_style( 'racketmanager', $this->get_asset_url( 'dist/css/admin.css' ), false, $version, 'screen' );
         wp_enqueue_style( 'racketmanager-modal', $this->get_asset_url( 'dist/css/modal.css' ), false, $version, 'screen' );
-
-        wp_enqueue_style( 'thickbox' );
     }
 
     /**

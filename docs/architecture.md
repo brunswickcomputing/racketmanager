@@ -11,7 +11,7 @@ This document describes the recommended, future‑proof structure for the Racket
 - **Domain purity (10.1.0, audit P1-4):** `src/php/Domain/` calls no WordPress function and the `domain.no_wordpress_functions` guardrail is strict. HTTP request/command DTOs live in `src/php/Infrastructure/Wordpress/Request/<Context>/` (old `Domain\DTO\…` names were aliased until v11.0, when the aliases were removed); entities decode serialised columns with `Domain\Shared\Serialized_Column`, slugs with `Domain\Shared\Slug::normalise()` (a `sanitize_title()` port), and read the time through the `Domain\Ports\Clock_Interface` port — implemented by `Infrastructure\Time\Wordpress_Clock` and available from the container as `clock` (or `Clock_Interface::class`); inject it rather than calling `current_time()` in services.
 - **Application & Services layer purity (10.1.0, audit P2-11):** `Application/` and `Services/` are completely decoupled from `Presentation/` and `Admin/` classes. Both `application.no_presentation_imports` and `services.no_presentation_imports` architecture guardrails are strict at 0. Query handlers return typed pure Application DTOs/results; driving shortcode adapters (`Club_Shortcode_Adapter`, `Competition_Shortcode_Adapter`, etc.) and controllers coordinate with presenters to generate view models and render output. `Export_Criteria` lives in `Application\Export\DTO\Export_Criteria` (its former BC alias in `src/php/aliases.php` was retired in v11.0), freeing repositories from service imports. Presentation and admin screen registrations are isolated in dedicated `Presentation_Service_Provider` and `Admin_Screens_Service_Provider`.
 - **strict_types (10.1.0, audit P1-5):** every file under `src/php/` declares `strict_types=1` and the `all.strict_types` guardrail is strict — new files must carry the declaration directly after `<?php`, and int/string boundaries (request DTOs, `$wpdb` rows, `season` values) are coerced with explicit casts at the call site rather than by loosening declared types. With this the audit's P1 backlog is closed.
-- Earlier DDD notes (`ddd-audit-report.md`, `ddd-architecture-report.md`, `ddd-analysis-2026.md`, `ddd-migration-summary.md`) are kept for history; use the dated audit for current figures.
+- Earlier DDD notes (`docs/archive/ddd-audit-report.md`, `docs/archive/ddd-architecture-report.md`, `docs/archive/ddd-analysis-2026.md`, `docs/archive/ddd-migration-summary.md`) are kept for history in `docs/archive/`; use the dated audit for current figures.
 
 ---
 
@@ -451,7 +451,7 @@ Alignment highlights
   - Template helpers remain in template-tags.php and functions.php; they are included from RacketManager::load_libraries(). ✓
 - JavaScript
   - Modular source exists under src/js/ with index.js, utils/, and features/. There is no core/ module: the unused empty placeholders (core/initialisation.js, core/ajax-complete.js) were removed. ✓
-  - A documented migration plan exists for moving legacy JS into modules (docs/migration-plan.md). ✓
+  - A documented migration plan exists for moving legacy JS into modules (docs/archive/migration-plan.md). ✓
   - A legacy script exists at js/racketmanager.legacy.js, acting as compatibility glue. ✓
 
 Notable differences or open items
@@ -462,7 +462,7 @@ Notable differences or open items
 - JS build artifacts
   - Build configured: src/js/index.js is bundled by esbuild to dist/js/racketmanager.js (see package.json). RacketManager::load_scripts() enqueues the dist bundle via wp_register_script_module. CSS build remains TODO if/when a Sass pipeline is added.
 - Legacy shims
-  - include/ contains thin shims for a few classes. This is intentional for a stabilization period and noted in psr4-relocation-plan.md. Removal is planned after one stable release without external direct requires. ✓/TODO later.
+  - include/ contains thin shims for a few classes. This is intentional for a stabilization period and noted in docs/archive/psr4-relocation-plan.md. Removal is planned after one stable release without external direct requires. ✓/TODO later.
 - Repositories layer
   - The architecture outlines a Repositories/ layer as optional. If data access abstractions are mixed into Services/ or Domain/ today, consider extracting to Repositories/ incrementally. TODO (as needed).
 
@@ -734,7 +734,7 @@ Alignment highlights
   - Template helpers remain in template-tags.php and functions.php; they are included from RacketManager::load_libraries(). ✓
 - JavaScript
   - Modular source exists under src/js/ with index.js, utils/, and features/. There is no core/ module: the unused empty placeholders (core/initialisation.js, core/ajax-complete.js) were removed. ✓
-  - A documented migration plan exists for moving legacy JS into modules (docs/migration-plan.md). ✓
+  - A documented migration plan exists for moving legacy JS into modules (docs/archive/migration-plan.md). ✓
   - A legacy script exists at js/racketmanager.legacy.js, acting as compatibility glue. ✓
 
 Notable differences or open items
@@ -745,7 +745,7 @@ Notable differences or open items
 - JS build artifacts
   - Build configured: src/js/index.js is bundled by esbuild to dist/js/racketmanager.js (see package.json). RacketManager::load_scripts() enqueues the dist bundle via wp_register_script_module. CSS build remains TODO if/when a Sass pipeline is added.
 - Legacy shims
-  - include/ contains thin shims for a few classes. This is intentional for a stabilization period and noted in psr4-relocation-plan.md. Removal is planned after one stable release without external direct requires. ✓/TODO later.
+  - include/ contains thin shims for a few classes. This is intentional for a stabilization period and noted in docs/archive/psr4-relocation-plan.md. Removal is planned after one stable release without external direct requires. ✓/TODO later.
 - Repositories layer
   - The architecture outlines a Repositories/ layer as optional. If data access abstractions are mixed into Services/ or Domain/ today, consider extracting to Repositories/ incrementally. TODO (as needed).
 

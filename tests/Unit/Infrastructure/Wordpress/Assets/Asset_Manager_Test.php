@@ -239,7 +239,7 @@ final class Asset_Manager_Test extends TestCase {
             'racketmanager-admin-ajax',
             $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-functions']['deps']
         );
-        self::assertContains(
+        self::assertNotContains(
             'thickbox',
             $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-functions']['deps']
         );
@@ -247,7 +247,7 @@ final class Asset_Manager_Test extends TestCase {
             'jquery',
             $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-functions']['deps']
         );
-        self::assertSame( array( 'thickbox', 'racketmanager-admin-ajax' ), $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-functions']['deps'] );
+        self::assertSame( array( 'racketmanager-admin-ajax' ), $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-functions']['deps'] );
         self::assertSame( '10.0.0', $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-functions']['ver'] );
 
         // Draggable interactions declare no legacy jQuery dependencies
@@ -347,7 +347,7 @@ final class Asset_Manager_Test extends TestCase {
         self::assertArrayNotHasKey( 'jquery-ui-structure', $GLOBALS['wp_stubs_enqueued_styles'] );
         self::assertArrayNotHasKey( 'jquery-ui-theme', $GLOBALS['wp_stubs_enqueued_styles'] );
         self::assertEmpty( $GLOBALS['wp_stubs_registered_styles'] ?? [] );
-        self::assertArrayHasKey( 'thickbox', $GLOBALS['wp_stubs_enqueued_styles'] );
+        self::assertArrayNotHasKey( 'thickbox', $GLOBALS['wp_stubs_enqueued_styles'] );
     }
 
     public function test_container_wiring_and_resolution(): void {
@@ -418,7 +418,7 @@ final class Asset_Manager_Test extends TestCase {
 
         $admin->load_styles();
         self::assertArrayHasKey( 'racketmanager', $GLOBALS['wp_stubs_enqueued_styles'] );
-        self::assertArrayHasKey( 'thickbox', $GLOBALS['wp_stubs_enqueued_styles'] );
+        self::assertArrayNotHasKey( 'thickbox', $GLOBALS['wp_stubs_enqueued_styles'] );
         self::assertSame( 'https://custom.test/plugin/dist/css/admin.css', $GLOBALS['wp_stubs_enqueued_styles']['racketmanager']['src'] );
         self::assertSame( '4.0.0', $GLOBALS['wp_stubs_enqueued_styles']['racketmanager']['ver'] );
 
@@ -448,7 +448,7 @@ final class Asset_Manager_Test extends TestCase {
 
         $admin->load_styles();
         self::assertArrayHasKey( 'racketmanager', $GLOBALS['wp_stubs_enqueued_styles'] );
-        self::assertArrayHasKey( 'thickbox', $GLOBALS['wp_stubs_enqueued_styles'] );
+        self::assertArrayNotHasKey( 'thickbox', $GLOBALS['wp_stubs_enqueued_styles'] );
         self::assertSame( 'https://container.test/plugin/dist/css/admin.css', $GLOBALS['wp_stubs_enqueued_styles']['racketmanager']['src'] );
         self::assertSame( '5.0.0', $GLOBALS['wp_stubs_enqueued_styles']['racketmanager']['ver'] );
 

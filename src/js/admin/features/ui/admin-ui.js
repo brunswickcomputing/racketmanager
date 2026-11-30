@@ -18,12 +18,12 @@ let goTopClickHandler = null;
 /**
  * Escape HTML special characters to prevent XSS.
  *
- * @param {unknown} str
+ * @param {string} str
  * @returns {string}
  */
 function escapeHtml(str) {
-    if (str == null) return '';
-    return String(str)
+    if (typeof str !== 'string') return '';
+    return str
         .replaceAll("&", '&amp;')
         .replaceAll("<", '&lt;')
         .replaceAll(">", '&gt;')

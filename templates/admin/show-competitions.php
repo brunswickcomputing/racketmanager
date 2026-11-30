@@ -9,7 +9,8 @@ namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Competitions_Page_View_Model;
 use Racketmanager\Admin\View_Models\Error_Bag;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Age_Group_Lookup;
+use Racketmanager\Application\Common\Competition_Type_Lookup;
 
 /** @var Competitions_Page_View_Model $vm */
 if ( isset( $vm ) && $vm instanceof Competitions_Page_View_Model ) {
@@ -82,7 +83,7 @@ $add_comp_title = match ( $competition_type ?? '' ) {
                             <select class="form-select <?php echo $is_invalid ? esc_attr( $is_invalid_class ) : ''; ?>" name="type" id="type">
                                 <option disabled selected><?php esc_html_e( 'Select type', 'racketmanager' ); ?></option>
                                 <?php
-                                foreach ( Util_Lookup::get_competition_types() as $competition_type_key => $competition_type_desc ) {
+                                foreach ( Competition_Type_Lookup::all() as $competition_type_key => $competition_type_desc ) {
                                     ?>
                                     <option value="<?php echo esc_attr( $competition_type_key ); ?>"><?php echo esc_html( ucfirst( $competition_type_desc ) ); ?></option>
                                     <?php
@@ -111,7 +112,7 @@ $add_comp_title = match ( $competition_type ?? '' ) {
                         <select class="form-select <?php echo $is_invalid ? esc_attr( $is_invalid_class ) : ''; ?>" name="age_group" id="age_group">
                             <option disabled <?php selected( empty( $selected_competition_age_group ) ); ?>><?php esc_html_e( 'Select age group', 'racketmanager' ); ?></option>
                             <?php
-                            foreach ( Util_Lookup::get_age_groups() as $age_group_key => $age_group_desc ) {
+                            foreach ( Age_Group_Lookup::all() as $age_group_key => $age_group_desc ) {
                                 ?>
                                 <option value="<?php echo esc_attr( $age_group_key ); ?>" <?php selected( ( $selected_competition_age_group ?? '' ) === $age_group_key ); ?>><?php echo esc_html( $age_group_desc ); ?></option>
                                 <?php

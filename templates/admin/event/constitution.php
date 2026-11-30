@@ -9,7 +9,7 @@ declare( strict_types=1 );
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\League_Constitution_Page_View_Model;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Standing_Status_Lookup;
 use stdClass;
 
 /** @var object $event */
@@ -51,7 +51,7 @@ if ( empty( $event->is_box ) && empty( $seasons ) ) {
     $constitution_action = $constitution_action ?? $vars['constitution_action'] ?? $vm->constitution_action ?? 'update';
     $constitution_exists = $constitution_exists ?? $vars['constitution_exists'] ?? $vm->constitution_exists ?? ! empty( $teams );
     $leagues             = $leagues ?? $vars['leagues'] ?? $vm->leagues ?? array();
-    $standing_status     = $standing_status ?? $vars['standing_status'] ?? $vm->standing_status ?? Util_Lookup::get_standing_statuses();
+    $standing_status     = $standing_status ?? $vars['standing_status'] ?? $vm->standing_status ?? Standing_Status_Lookup::all();
     ?>
     <h2 class="header"><?php esc_html_e( 'Constitution', 'racketmanager' ); ?> - <?php echo esc_html( $latest_season ); ?></h2>
     <form id="teams-filter" method="post" action="

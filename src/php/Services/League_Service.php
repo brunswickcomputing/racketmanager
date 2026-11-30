@@ -26,9 +26,9 @@ use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
 use Racketmanager\Services\Competition\Competition_Notification_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Fixture\Fixture_Result_Manager;
+use Racketmanager\Application\Common\Match_Status_Lookup;
 use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Services\Standings\Standings_Service;
-use Racketmanager\Util\Util_Lookup;
 use RuntimeException;
 use stdClass;
 
@@ -1060,7 +1060,7 @@ class League_Service implements League_Service_Interface {
                 }
 
                 $status_code = $fixture->get_status();
-                $status      = empty( $status_code ) ? null : Util_Lookup::get_match_status( $status_code );
+                $status      = empty( $status_code ) ? null : Match_Status_Lookup::label( $status_code );
                 if ( 'Withdrawn' !== $status ) {
                     if ( ! empty( $league_obj->is_championship ) ) {
                         if ( intval( $fixture->get_home_team() ) === $team_id ) {
@@ -1078,7 +1078,7 @@ class League_Service implements League_Service_Interface {
                         $result_data = array(
                             'home_points' => 0,
                             'away_points' => 0,
-                            'status'      => Util_Lookup::get_match_status_code( 'cancelled' ),
+                            'status'      => Match_Status_Lookup::code( 'cancelled' ),
                             'custom'      => $fixture->get_custom() ?? array(),
                             'sets'        => array(),
                         );

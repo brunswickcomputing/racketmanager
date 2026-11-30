@@ -10,11 +10,12 @@ use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Factory;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
+use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
 use Racketmanager\Services\Fixture_Service;
+use Racketmanager\Application\Common\Match_Day_Lookup;
 use Racketmanager\Services\Schedule_Round_Robin;
-use Racketmanager\Util\Util;
-use Racketmanager\Util\Util_Lookup;
 use RuntimeException;
 use stdClass;
 
@@ -38,11 +39,12 @@ class League_Schedule_Service implements League_Schedule_Service_Interface {
     /**
      * Initialise the schedule service with optional dependencies.
      *
-     * @param Fixture_Service|null              $fixture_service Fixture service instance.
-     * @param Schedule_Round_Robin|null         $schedule_round_robin Round-robin schedule data or configuration.
-     * @param League_Repository_Interface|null  $league_repository League repository instance.
-     * @param Event_Query_Service|null          $event_query_service Event query service instance.
-     * @param League_Query_Service|Closure|null $league_query_service League query service instance.
+     * @param Fixture_Service|null                          $fixture_service Fixture service instance.
+     * @param Schedule_Round_Robin|null                     $schedule_round_robin Round-robin schedule data or configuration.
+     * @param League_Repository_Interface|null              $league_repository League repository instance.
+     * @param Event_Query_Service|null                      $event_query_service Event query service instance.
+     * @param League_Query_Service|Closure|null             $league_query_service League query service instance.
+     * @param League_Team_Repository_Interface|Closure|null $league_team_repository League team repository instance.
      *
      * @return void
      */
@@ -51,7 +53,8 @@ class League_Schedule_Service implements League_Schedule_Service_Interface {
         ?Schedule_Round_Robin $schedule_round_robin = null,
         ?League_Repository_Interface $league_repository = null,
         private readonly ?Event_Query_Service $event_query_service = null,
-        private League_Query_Service|Closure|null $league_query_service = null
+        private League_Query_Service|Closure|null $league_query_service = null,
+        private League_Team_Repository_Interface|Closure|null $league_team_repository = null,
     ) {
         $this->fixture_service      = $fixture_service;
         $this->schedule_round_robin = $schedule_round_robin ?? new Schedule_Round_Robin();
@@ -121,8 +124,8 @@ class League_Schedule_Service implements League_Schedule_Service_Interface {
 
         foreach ( $schedule_teams as $team ) {
             if ( empty( $team->group ) && ! empty( $refs ) ) {
-                $group = $refs[0];
-                Util::set_table_group( $group, $team->table_id );
+                $group = (string) $refs[0];
+                $this->league_team_repository()->update_group( (int) $team->table_id, $group );
                 array_splice( $refs, 0, 1 );
             }
         }
@@ -224,8 +227,8 @@ class League_Schedule_Service implements League_Schedule_Service_Interface {
                     } else {
                         $match_day        = $home_team_dtls->match_day ?? '';
                         $match_time       = $home_team_dtls->match_time ?? '';
-                        $day              = Util_Lookup::get_match_day_number( $match_day );
-                        $match_date       = Util::amend_date( (string) $start_date, $day );
+                        $day              = Match_Day_Lookup::number( $match_day );
+                        $match_date       = Date_Util::amend_date( (string) $start_date, $day );
                         $match->date      = $match_date . ' ' . $match_time;
                         $match->match_day = $round_number;
                         $match->location  = $home_team_dtls->club->shortcode ?? '';
@@ -339,5 +342,21 @@ class League_Schedule_Service implements League_Schedule_Service_Interface {
             throw new LogicException( 'League_Query_Service is required by League_Schedule_Service but was not configured.' );
         }
         return $this->league_query_service;
+    }
+
+    /**
+     * Get the configured league team repository.
+     *
+     * @return League_Team_Repository_Interface League team repository.
+     * @throws LogicException If the league team repository is not configured.
+     */
+    private function league_team_repository(): League_Team_Repository_Interface {
+        if ( $this->league_team_repository instanceof Closure ) {
+            $this->league_team_repository = ( $this->league_team_repository )();
+        }
+        if ( ! $this->league_team_repository instanceof League_Team_Repository_Interface ) {
+            throw new LogicException( 'League_Team_Repository is required by League_Schedule_Service but was not configured.' );
+        }
+        return $this->league_team_repository;
     }
 }

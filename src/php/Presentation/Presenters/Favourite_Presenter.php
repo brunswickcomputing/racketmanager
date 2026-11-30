@@ -4,10 +4,10 @@ declare( strict_types=1 );
 namespace Racketmanager\Presentation\Presenters;
 
 use Racketmanager\Application\Account\Ports\User_Favourites_Gateway_Interface;
+use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Presentation\View_Models\Favourite_Controls_View_Model;
 use Racketmanager\Presentation\View_Models\Favourite_List_Item_View_Model;
 use Racketmanager\Presentation\View_Models\Favourite_State_View_Model;
-use Racketmanager\Util\Util;
 use function __;
 use function defined;
 use function is_int;
@@ -101,13 +101,13 @@ final readonly class Favourite_Presenter {
             [ $url, $icon ] = match ( $type ) {
                 'league' => [
                     ( is_object( $detail ) && ! empty( $detail->title ) && is_string( $detail->title ) )
-                        ? '/league/' . Util::seo_url( $detail->title ) . '/'
+                        ? '/league/' . Seo_Slug::encode( $detail->title ) . '/'
                         : '',
                     'assets/icons/bootstrap-icons.svg#table',
                 ],
                 'club' => [
                     ( is_object( $detail ) && ! empty( $detail->shortcode ) && is_string( $detail->shortcode ) )
-                        ? '/clubs/' . Util::seo_url( $detail->shortcode ) . '/'
+                        ? '/clubs/' . Seo_Slug::encode( $detail->shortcode ) . '/'
                         : '',
                     'assets/icons/lta-icons-extra.svg#icon-team',
                 ],
@@ -121,7 +121,7 @@ final readonly class Favourite_Presenter {
                 ],
                 'player' => [
                     ( is_object( $detail ) && ! empty( $detail->display_name ) && is_string( $detail->display_name ) )
-                        ? '/player/' . Util::seo_url( $detail->display_name ) . '/'
+                        ? '/player/' . Seo_Slug::encode( $detail->display_name ) . '/'
                         : '',
                     'assets/icons/bootstrap-icons.svg#person-fill',
                 ],
@@ -160,7 +160,7 @@ final readonly class Favourite_Presenter {
         }
 
         if ( is_string( $club_shortcode ) && '' !== trim( $club_shortcode ) ) {
-            return '/clubs/' . Util::seo_url( trim( $club_shortcode ) ) . '/competitions/';
+            return '/clubs/' . Seo_Slug::encode( trim( $club_shortcode ) ) . '/competitions/';
         }
 
         return '';
@@ -193,7 +193,7 @@ final readonly class Favourite_Presenter {
             : ( ( isset( $favourite->name ) && is_string( $favourite->name ) ) ? $favourite->name : null );
 
         if ( is_string( $competition_name ) && '' !== $competition_name && is_string( $event_name ) && '' !== $event_name ) {
-            return '/tournaments/' . Util::seo_url( $competition_name ) . '/' . Util::seo_url( $event_name ) . '/';
+            return '/tournaments/' . Seo_Slug::encode( $competition_name ) . '/' . Seo_Slug::encode( $event_name ) . '/';
         }
 
         return '';

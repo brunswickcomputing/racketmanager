@@ -11,7 +11,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Repositories;
 
 use Racketmanager\Repositories\Interfaces\Player_Statistics_Repository_Interface;
-use Racketmanager\Util\Util;
+use Racketmanager\Repositories\Support\Query_Builder;
 use wpdb;
 
 /**
@@ -54,7 +54,7 @@ class Player_Statistics_Repository implements Player_Statistics_Repository_Inter
             "SELECT c.id, c.name, m.season FROM $wpdb->racketmanager_rubber_players rp, $wpdb->racketmanager_rubbers r, $wpdb->racketmanager_matches m, $wpdb->racketmanager l, $wpdb->racketmanager_events e, $wpdb->racketmanager_competitions c WHERE rp.`player_id` = %d AND rp.rubber_id = r.id AND r.match_id = m.id AND m.league_id = l.id AND l.event_id = e.id AND e.competition_id = c.id",
             $player_id
         );
-        $sql         .= Util::search_string( $search_terms );
+        $sql         .= Query_Builder::search_string( $search_terms );
         $sql         .= ' GROUP BY c.id, c.name, m.season';
         $sql         .= ' ORDER BY m.season DESC, c.name ASC';
         $competitions = wp_cache_get( md5( $sql ), 'player_competitions' );
@@ -82,7 +82,7 @@ class Player_Statistics_Repository implements Player_Statistics_Repository_Inter
         if ( $season ) {
             $search_terms[] = $wpdb->prepare( 'm.`season` = %s', $season );
         }
-        $search  = Util::search_string( $search_terms );
+        $search  = Query_Builder::search_string( $search_terms );
         $sql     = $wpdb->prepare(
             "SELECT 'teams' as `stat_type`, m.`season`, e.`type` ,rp.`player_team`, m.`home_team`, m.`away_team`, r.`winner_id`, r.`loser_id` FROM $wpdb->racketmanager_rubber_players rp, $wpdb->racketmanager_rubbers r, $wpdb->racketmanager_matches m, $wpdb->racketmanager l, $wpdb->racketmanager_events e WHERE rp.`player_id` = %d AND rp.`rubber_id` = r.`id` AND r.`match_id` = m.`id` AND m.`league_id` = l.`id` AND l.`event_id` = e.`id` ",
             $player_id
@@ -113,7 +113,7 @@ class Player_Statistics_Repository implements Player_Statistics_Repository_Inter
         if ( $season ) {
             $search_terms[] = $wpdb->prepare( 'm.`season` = %s', $season );
         }
-        $search  = Util::search_string( $search_terms );
+        $search  = Query_Builder::search_string( $search_terms );
         $sql     = $wpdb->prepare(
             "SELECT 'players' as `stat_type`,m.`season`, e.`type` ,tp.`team_id`, m.`home_team`, m.`away_team`, m.`winner_id`, m.`loser_id` FROM $wpdb->racketmanager_team_players tp, $wpdb->racketmanager_teams t,$wpdb->racketmanager_matches m, $wpdb->racketmanager l, $wpdb->racketmanager_events e WHERE tp.`player_id` = %d AND tp.`team_id` = t.`id` AND (m.`home_team` = t.`id` OR m.`away_team` = t.`id`) AND m.`league_id` = l.`id` AND l.`event_id` = e.`id` ",
             $player_id

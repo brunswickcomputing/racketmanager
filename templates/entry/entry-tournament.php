@@ -21,7 +21,7 @@
 
 namespace Racketmanager;
 
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Match_Type_Lookup;
 
 /** @var object $player */
 /** @var object $tournament */
@@ -174,7 +174,7 @@ if ( ! $changes_allowed ) {
                                                 <?php
                                                 $rating      = $player->wtn;
                                                 $help_text   = __( 'World Tennis Number for', 'racketmanager' );
-                                                $match_types = Util_Lookup::get_match_types();
+                                                $match_types = Match_Type_Lookup::all();
                                                 foreach ( $match_types as $match_type => $description ) :
                                                     $rating_value = $rating[ $match_type ] ?? '';
                                                     $tooltip_text = sprintf( '%s %s', $help_text, $description );

@@ -12,6 +12,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Admin\Controllers;
 
 use Racketmanager\Admin\View_Models\Tournament_Fixtures_Page_View_Model;
+use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
@@ -21,7 +22,6 @@ use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Team_Service;
-use Racketmanager\Util\Util;
 use stdClass;
 
 final readonly class League_Match_Admin_Controller {
@@ -156,7 +156,7 @@ final readonly class League_Match_Admin_Controller {
 
                 if ( 'add' === $mode ) {
                     /* translators: %s: round name */
-                    $form_title = sprintf( __( 'Add Matches - %s', 'racketmanager' ), Util::get_final_name( $final_key ) );
+                    $form_title = sprintf( __( 'Add Matches - %s', 'racketmanager' ), Final_Round_Lookup::name( $final_key, '__' ) );
                     for ( $h = 0; $h < $max_matches; $h++ ) {
                         $matches[ $h ] = new stdClass();
                         if ( 'final' !== $final_key ) {
@@ -172,7 +172,7 @@ final readonly class League_Match_Admin_Controller {
                     }
                 } else {
                     /* translators: %s: round name */
-                    $form_title = sprintf( __( 'Edit Matches - %s', 'racketmanager' ), Util::get_final_name( $final_key ) );
+                    $form_title = sprintf( __( 'Edit Matches - %s', 'racketmanager' ), Final_Round_Lookup::name( $final_key, '__' ) );
                     $match_args = array(
                         'final'   => $final_key,
                         'orderby' => array( 'id' => 'ASC' ),

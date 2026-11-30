@@ -8,7 +8,7 @@
 
 namespace Racketmanager;
 
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Match_Day_Lookup;
 
 /** @var object $club */
 /** @var bool   $user_can_update */
@@ -18,7 +18,7 @@ $club            = $club ?? $vm->club ?? ( $vars['club'] ?? null );
 $team            = $team ?? $vm->team ?? ( $vars['team'] ?? null );
 $event           = $event ?? $vm->event ?? ( $vars['event'] ?? null );
 $user_can_update = $user_can_update ?? ( $vm->user_can_update ?? ( $vars['user_can_update'] ?? false ) );
-$match_days      = Util_Lookup::get_match_days();
+$match_days      = Match_Day_Lookup::all();
 $header_level    = 1;
 require_once RACKETMANAGER_PATH . 'templates/includes/club-header.php';
 ?>

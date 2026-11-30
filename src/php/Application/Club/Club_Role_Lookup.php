@@ -35,4 +35,35 @@ class Club_Role_Lookup {
             ],
         ];
     }
+
+    /**
+     * Get club role by key.
+     *
+     * @param string|null $role Role key.
+     * @return object|false
+     */
+    public static function role( ?string $role ): object|false {
+        $roles = self::roles();
+
+        return empty( $roles[ $role ] ) ? false : $roles[ $role ];
+    }
+
+    /**
+     * Get club role reference ID from description.
+     *
+     * @param string $desc Club role description.
+     * @return int Club role ID, or the last role ID when no description matches.
+     */
+    public static function ref( string $desc ): int {
+        $roles   = self::roles();
+        $role_id = 0;
+        foreach ( $roles as $id => $details ) {
+            $role_id = $id;
+            if ( $desc === $details->desc ) {
+                break;
+            }
+        }
+
+        return (int) $role_id;
+    }
 }

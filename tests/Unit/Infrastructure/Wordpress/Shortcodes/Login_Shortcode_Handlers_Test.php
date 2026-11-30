@@ -22,8 +22,8 @@ use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
 use Racketmanager\Services\Settings_Service;
+use Racketmanager\Application\Common\Email_Opt_In_Lookup;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
-use Racketmanager\Util\Util;
 
 class Login_Shortcode_Handlers_Test extends TestCase {
     use Creates_Test_Container;
@@ -219,7 +219,7 @@ class Login_Shortcode_Handlers_Test extends TestCase {
         $this->assertSame( 'form-member-account', $vm->template );
         $this->assertSame( 'form', $vm->template_type );
         $this->assertSame( $user, $vm->vars['user'] );
-        $this->assertSame( Util::get_email_opt_ins(), $vm->vars['opt_in_choices'] );
+        $this->assertSame( Email_Opt_In_Lookup::all(), $vm->vars['opt_in_choices'] );
     }
 
     public function test_adapter_delegation(): void {

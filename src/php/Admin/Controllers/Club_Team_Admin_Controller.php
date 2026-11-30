@@ -22,9 +22,9 @@ use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\League_Service;
+use Racketmanager\Application\Common\Match_Day_Lookup;
 use Racketmanager\Services\Team_Service;
 use Racketmanager\Services\Tournament_Service;
-use Racketmanager\Util\Util_Lookup;
 
 /**
  * Coordinates the WordPress admin team-editing workflow for club, league, and tournament contexts.
@@ -106,7 +106,7 @@ final readonly class Club_Team_Admin_Controller {
 
         if ( $league ) {
             $season     = isset( $query['season'] ) ? sanitize_text_field( wp_unslash( strval( $query['season'] ) ) ) : '';
-            $match_days = Util_Lookup::get_match_days();
+            $match_days = Match_Day_Lookup::all();
             if ( ! empty( $league->event->competition->is_player_entry ) ) {
                 $file = 'player-team.php';
             }

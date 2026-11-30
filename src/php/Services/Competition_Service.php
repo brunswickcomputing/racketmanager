@@ -11,11 +11,14 @@ declare( strict_types=1 );
 namespace Racketmanager\Services;
 
 use Closure;
+use Racketmanager\Application\Competition\Competition_Message_Lookup;
 use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Factory;
+use Racketmanager\Domain\Tournament\Championship_Rating;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Championship_Rounds_Request_DTO;
+use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 use Racketmanager\Domain\DTO\Competition\Competition_Overview_DTO;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
@@ -34,10 +37,9 @@ use Racketmanager\Repositories\Interfaces\Season_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
 use Racketmanager\Services\Validator\Validator;
 use Racketmanager\Services\Validator\Validator_Config;
+use Racketmanager\Application\Common\Match_Day_Lookup;
+use Racketmanager\Application\Common\Standings_Display_Option_Lookup;
 use Racketmanager\Services\Validator\Validator_Plan;
-use Racketmanager\Util\Util;
-use Racketmanager\Util\Util_Lookup;
-use Racketmanager\Util\Util_Messages;
 use stdClass;
 use WP_Error;
 
@@ -130,7 +132,7 @@ class Competition_Service implements Competition_Service_Interface {
     public function get_event_by_id( null|string|int $event_id ): Event {
         $event = $this->event_repository->find_by_id( $event_id );
         if ( ! $event ) {
-            throw new Competition_Not_Found_Exception( Util_Messages::event_not_found( $event_id ) );
+            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::event_not_found( $event_id ) );
         }
         return $event;
     }
@@ -186,7 +188,7 @@ class Competition_Service implements Competition_Service_Interface {
         }
 
         if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( Util_Messages::competition_not_found( $competition_id ) );
+            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) );
         }
 
         return $competition;
@@ -195,7 +197,7 @@ class Competition_Service implements Competition_Service_Interface {
     public function get_by_id( null|string|int $competition_id ): Competition {
         $competition = $this->competition_repository->find_by_id( $competition_id );
         if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( Util_Messages::competition_not_found( $competition_id ) );
+            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) );
         }
         return $competition;
     }
@@ -203,7 +205,7 @@ class Competition_Service implements Competition_Service_Interface {
     public function get_competition_by_season( null|int $competition_id, ?int $season ): Competition {
         $competition = $this->competition_repository->find_by_id( $competition_id );
         if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( Util_Messages::competition_not_found( $competition_id ) );
+            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) );
         }
         $this->is_season_valid_for_competition( $competition, $season );
 
@@ -381,7 +383,7 @@ class Competition_Service implements Competition_Service_Interface {
     public function amend_details( int $competition_id, stdClass $config ): int|WP_Error {
         $competition = $this->competition_repository->find_by_id( $competition_id );
         if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( Util_Messages::competition_not_found( $competition_id ) );
+            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) );
         }
         $competition_valid = $this->validate_config( $config, $competition->is_team_entry );
         if ( is_wp_error( $competition_valid ) ) {
@@ -393,7 +395,7 @@ class Competition_Service implements Competition_Service_Interface {
         $competition->set_settings( $settings );
         $result = $this->competition_repository->save( $competition );
         if ( false === $result ) {
-            throw new Database_Operation_Exception( Util_Messages::competition_not_updated() );
+            throw new Database_Operation_Exception( Competition_Message_Lookup::competition_not_updated() );
         }
         return ( int ) $result; // Returns 1 if updated, 0 if no change
     }
@@ -401,7 +403,7 @@ class Competition_Service implements Competition_Service_Interface {
     public function is_season_valid_for_competition( Competition $competition, int $season ): array {
         $current_season = $competition->get_season_by_name( (string) $season );
         if ( ! $current_season ) {
-            throw new Season_Not_Found_Exception( Util_Messages::season_not_found( $season ) );
+            throw new Season_Not_Found_Exception( Competition_Message_Lookup::season_not_found( $season ) );
         }
         return $current_season;
     }
@@ -440,7 +442,7 @@ class Competition_Service implements Competition_Service_Interface {
     public function set_plan_config( ?int $competition_id, ?int $season, ?string $start_time, ?int $num_courts, ?string $time_increment ): int| WP_Error {
         $competition = $this->competition_repository->find_by_id( $competition_id );
         if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( Util_Messages::competition_not_found( $competition_id ) );
+            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) );
         }
         $current_season = $this->is_season_valid_for_competition( $competition, $season );
         $seasons   = $competition->get_seasons();
@@ -458,7 +460,7 @@ class Competition_Service implements Competition_Service_Interface {
         $competition->set_seasons( $seasons );
         $result = $this->competition_repository->save( $competition );
         if ( false === $result ) {
-            throw new Database_Operation_Exception( Util_Messages::competition_not_updated() );
+            throw new Database_Operation_Exception( Competition_Message_Lookup::competition_not_updated() );
         }
         return ( int ) $result;
     }
@@ -478,7 +480,7 @@ class Competition_Service implements Competition_Service_Interface {
     public function save_plan( ?int $competition_id, ?int $season, array $courts, array $start_times, array $matches, array $match_times ): int {
         $competition = $this->competition_repository->find_by_id( $competition_id );
         if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( Util_Messages::competition_not_found( $competition_id ) );
+            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) );
         }
         $current_season = $this->is_season_valid_for_competition( $competition, $season );
         $seasons       = $competition->get_seasons();
@@ -510,7 +512,7 @@ class Competition_Service implements Competition_Service_Interface {
         $competition->set_seasons( $seasons );
         $result = $this->competition_repository->save( $competition );
         if ( false === $result ) {
-            throw new Database_Operation_Exception( Util_Messages::competition_not_updated() );
+            throw new Database_Operation_Exception( Competition_Message_Lookup::competition_not_updated() );
         }
         return ( int ) $result;
     }
@@ -527,7 +529,7 @@ class Competition_Service implements Competition_Service_Interface {
     public function reset_plan( int $competition_id, int $season, array $matches ): int {
         $competition = $this->competition_repository->find_by_id( $competition_id );
         if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( Util_Messages::competition_not_found( $competition_id ) );
+            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) );
         }
         $current_season = $this->is_season_valid_for_competition( $competition, $season );
         $seasons   = $competition->get_seasons();
@@ -553,7 +555,7 @@ class Competition_Service implements Competition_Service_Interface {
             $competition->set_seasons( $seasons );
             $result = $this->competition_repository->save( $competition );
             if ( false === $result ) {
-                throw new Database_Operation_Exception( Util_Messages::competition_not_updated() );
+                throw new Database_Operation_Exception( Competition_Message_Lookup::competition_not_updated() );
             }
         }
         return ( int ) $result;
@@ -681,7 +683,7 @@ class Competition_Service implements Competition_Service_Interface {
             $settings['filler_weeks'] = $config->filler_weeks;
         }
         if ( 'tournament' !== $config->type ) {
-            $match_days = Util_Lookup::get_match_days();
+            $match_days = Match_Day_Lookup::all();
             foreach ( $match_days as $match_day => $value ) {
                 $config->match_days_allowed[ $match_day ] = isset( $config->match_days_allowed[ $match_day ] ) ? 1 : 0;
             }
@@ -694,7 +696,7 @@ class Competition_Service implements Competition_Service_Interface {
         $settings['point_format'] = $config->point_format;
         $settings['point_2_format'] = $config->point_2_format;
         $settings['num_matches_per_page'] = $config->num_matches_per_page;
-        $standing_display_options       = Util_Lookup::get_standings_display_options();
+        $standing_display_options       = Standings_Display_Option_Lookup::all();
         foreach ( $standing_display_options as $display_option => $value ) {
             $config->standings[ $display_option ] = isset( $config->standings[ $display_option ] ) ? 1 : 0;
         }
@@ -758,11 +760,11 @@ class Competition_Service implements Competition_Service_Interface {
                 unset( $seasons_data[ $season_name ] );
                 $schedule_args   = array( intval( $competition->id ), intval( $season_name ) );
                 $schedule_name   = 'rm_notify_team_entry_open';
-                Util::clear_scheduled_event( $schedule_name, $schedule_args );
+                Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
                 $schedule_name = 'rm_notify_team_entry_reminder';
-                Util::clear_scheduled_event( $schedule_name, $schedule_args );
+                Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
                 $schedule_name = 'rm_calculate_team_ratings';
-                Util::clear_scheduled_event( $schedule_name, $schedule_args );
+                Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
             }
         }
         if ( $deleted ) {
@@ -843,7 +845,7 @@ class Competition_Service implements Competition_Service_Interface {
                     )
                 );
                 foreach ( $matches as $match ) {
-                    $points       = Util::calculate_championship_rating( $match, $team->team_id );
+                    $points       = self::calculate_championship_rating( $match, $team->team_id );
                     $team_points += $points;
                 }
             }
@@ -862,7 +864,7 @@ class Competition_Service implements Competition_Service_Interface {
         } else {
             $season_data                   = new stdClass();
             $season_data->season           = $season->name;
-            $season_data->num_match_days   = Util::get_default_match_days( $competition->get_type(), $this->option_service, $this->club_repository );
+            $season_data->num_match_days   = self::get_default_match_days( $competition->get_type(), $this->option_service, $this->club_repository );
             $season_data->match_dates      = array();
             $season_data->fixed_dates      = $competition->settings['fixed_dates'] ?? null;
             $season_data->home_away        = $competition->settings['home_away'] ?? null;
@@ -875,7 +877,7 @@ class Competition_Service implements Competition_Service_Interface {
         $season_data->date_end         = $season->date_end;
         $season_data->competition_code = $season->competition_code;
         $season_data->venue            = $season->venue;
-        $season_data->num_match_days   = $season->num_match_days ?? Util::get_default_match_days( $competition->get_type(), $this->option_service, $this->club_repository );
+        $season_data->num_match_days   = $season->num_match_days ?? self::get_default_match_days( $competition->get_type(), $this->option_service, $this->club_repository );
         $season_data->match_dates      = $season->match_dates ?? array();
         $seasons[ $season->name ]      = $season_data;
         if ( $new_season ) {
@@ -930,7 +932,7 @@ class Competition_Service implements Competition_Service_Interface {
         foreach ( $request->rounds as $r => $round ) {
             $err_field = 'rounds-' . $r . '-match_date';
             if ( empty( $round->date ) ) {
-                $validator->set_errors( $err_field, Util_Messages::date_missing() );
+                $validator->set_errors( $err_field, Competition_Message_Lookup::date_missing() );
             } elseif ( ! empty( $next_round_date ) && $round->date >= $next_round_date ) {
                 $validator->set_errors( $err_field, __( 'Match date after next round date', 'racketmanager' ) );
             } else {
@@ -1115,5 +1117,59 @@ class Competition_Service implements Competition_Service_Interface {
                 'email'
             )
         );
+    }
+
+    /**
+     * Get default number of match days for a competition type.
+     *
+     * @param string                                 $type             Competition type.
+     * @param Option_Service                         $option_service   Options service.
+     * @param Club_Repository_Interface|Club_Service $club_collaborator Club repository or service.
+     *
+     * @return int Default number of match days.
+     */
+    public static function get_default_match_days(
+        string $type,
+        Option_Service $option_service,
+        Club_Repository_Interface|Club_Service $club_collaborator
+    ): int {
+        $options                = $option_service->get_options();
+        $rm_options             = $options['championship'] ?? array();
+        $default_num_match_days = $rm_options['numRounds'] ?? 1;
+        switch ( $type ) {
+            case 'cup':
+                $args      = array(
+                    'count' => true,
+                    'type'  => 'affiliated',
+                );
+                $num_clubs = $club_collaborator instanceof Club_Service
+                    ? $club_collaborator->get_clubs( $args )
+                    : $club_collaborator->find_all( $args );
+                if ( $num_clubs ) {
+                    $num_match_days = (int) ceil( log( (float) $num_clubs, 2 ) );
+                } else {
+                    $num_match_days = (int) $default_num_match_days;
+                }
+                break;
+            case 'tournament':
+                $num_match_days = (int) $default_num_match_days;
+                break;
+            default:
+                $num_match_days = 0;
+                break;
+        }
+        return $num_match_days;
+    }
+
+    /**
+     * Calculate championship rating for a match and team.
+     *
+     * @param object $match   Match object.
+     * @param int    $team_id Team identifier.
+     *
+     * @return int Points calculated.
+     */
+    public static function calculate_championship_rating( object $match, int $team_id ): int {
+        return Championship_Rating::calculate( $match, $team_id );
     }
 }

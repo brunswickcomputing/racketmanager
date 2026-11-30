@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Presentation\Formatters;
 
+use NumberFormatter;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Presentation\Formatters\Currency_Formatter;
 
@@ -54,5 +55,12 @@ final class Currency_Formatter_Test extends TestCase {
     public function test_formats_default_currency_amount(): void {
         $formatted = Currency_Formatter::format_currency( '12.5' );
         self::assertSame( '£12.50', $formatted );
+    }
+
+    public function test_default_currency_code_and_formatter_use_wordpress_locale(): void {
+        self::assertSame( 'GBP', Currency_Formatter::get_currency_code() );
+        $formatter = Currency_Formatter::get_currency_format();
+        self::assertInstanceOf( NumberFormatter::class, $formatter );
+        self::assertSame( get_locale(), $formatter->getLocale() );
     }
 }

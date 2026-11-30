@@ -47,7 +47,6 @@ use Racketmanager\Services\Registration_Service;
 use Racketmanager\Services\Team_Service;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Services\View\Template_Scope;
-use Racketmanager\Util\Util_Lookup;
 use function Racketmanager\show_alert;
 
 /**

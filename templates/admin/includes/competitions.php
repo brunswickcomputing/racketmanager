@@ -9,7 +9,7 @@ namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Competitions_Page_View_Model;
 use Racketmanager\Admin\View_Models\Index_Page_View_Model;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Age_Group_Lookup;
 
 if ( isset( $vm ) && ( $vm instanceof Index_Page_View_Model || $vm instanceof Competitions_Page_View_Model ) ) {
     $competitions     = $vm->competitions;
@@ -20,7 +20,7 @@ if ( isset( $vm ) && ( $vm instanceof Index_Page_View_Model || $vm instanceof Co
     $view_name        = $vm instanceof Competitions_Page_View_Model ? $vm->view_name : '';
 } else {
     $competitions     = $competitions ?? ( $vm->competitions ?? ( $vars['competitions'] ?? array() ) );
-    $age_groups       = $age_groups ?? ( $vm->age_groups ?? ( $vars['age_groups'] ?? Util_Lookup::get_age_groups() ) );
+    $age_groups       = $age_groups ?? ( $vm->age_groups ?? ( $vars['age_groups'] ?? Age_Group_Lookup::all() ) );
     $age_group_select = $age_group_select ?? ( $vm->age_group_select ?? ( $vars['age_group_select'] ?? '' ) );
     $page_name        = $page_name ?? ( $vm->page_name ?? ( $vars['page_name'] ?? 'racketmanager' ) );
     $action_url       = $action_url ?? '';

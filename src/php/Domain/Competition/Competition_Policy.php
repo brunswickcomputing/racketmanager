@@ -3,8 +3,6 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\Competition;
 
-use Racketmanager\Util\Util;
-
 /**
  * Policy for Competition logic.
  */
@@ -22,8 +20,8 @@ class Competition_Policy {
         for ( $round = 1; $round <= $max_rounds; ++$round ) {
             $num_teams      = pow( 2, $round );
             $num_matches    = $num_teams / 2;
-            $key            = Util::get_final_key( $num_teams );
-            $name           = Util::get_final_name( $key );
+            $key            = Final_Round_Lookup::key( (int) $num_teams );
+            $name           = Final_Round_Lookup::name( $key );
             $finals[ $key ] = [
                 'key'         => $key,
                 'name'        => $name,

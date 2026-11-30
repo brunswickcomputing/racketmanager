@@ -10,7 +10,11 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
+use Racketmanager\Application\Club\Club_Message_Lookup;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
+use Racketmanager\Application\Competition\Competition_Message_Lookup;
+use Racketmanager\Application\Team\Team_Message_Lookup;
+use Racketmanager\Application\Tournament\Tournament_Message_Lookup;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
 use Racketmanager\Domain\DTO\Team\Team_Fixture_Settings_DTO;
@@ -26,10 +30,9 @@ use Racketmanager\Repositories\Club_Repository;
 use Racketmanager\Repositories\Event_Repository;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Repositories\Team_Repository;
-use Racketmanager\Util\Util;
-use Racketmanager\Util\Util_Lookup;
-use Racketmanager\Util\Util_Messages;
+use Racketmanager\Application\Common\Event_Type_Lookup;
+use Racketmanager\Application\Common\Match_Day_Lookup;
+use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use WP_Error;
 
 /**
@@ -84,7 +87,7 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
      */
     public function get_teams_for_club( ?int $club_id, ?string $type = null ): array {
         if ( ! $this->club_repository->find_by_id( $club_id ) ) {
-            throw new Club_Not_Found_Exception( Util_Messages::club_not_found( $club_id ) );
+            throw new Club_Not_Found_Exception( Club_Message_Lookup::club_not_found( $club_id ) );
         }
 
         return $this->team_repository->find_by_club( $club_id, $type );
@@ -98,7 +101,7 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
      * @return array
      */
     public function get_player_teams( ?string $type ): array {
-        $team_types = Util_Lookup::get_event_types();
+        $team_types = Event_Type_Lookup::all();
         if ( empty( $team_types[ $type ] ) ) {
             throw new Invalid_Argument_Exception( __( 'Team type not found', 'racketmanager' ) );
         }
@@ -114,11 +117,11 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
      */
     public function get_team_details( int|string|null $team_id ): Team_Details_DTO {
         if ( ! $team_id ) {
-            throw new Invalid_Argument_Exception( Util_Messages::invalid_team_id() );
+            throw new Invalid_Argument_Exception( esc_html( Team_Message_Lookup::invalid_team_id() ) );
         }
         $team = $this->team_repository->find_by_id( $team_id );
         if ( ! $team ) {
-            throw new Team_Not_Found_Exception( Util_Messages::team_not_found( (string) $team_id ) );
+            throw new Team_Not_Found_Exception( esc_html( Team_Message_Lookup::team_not_found( (string) $team_id ) ) );
         }
 
         if ( - 1 === (int) $team->get_id() ) {
@@ -127,7 +130,7 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
 
         $club = $this->club_repository->find_by_id( $team->get_club_id() );
         if ( ! $club ) {
-            throw new Club_Not_Found_Exception( Util_Messages::club_not_found( $team->get_club_id() ) );
+            throw new Club_Not_Found_Exception( esc_html( Team_Message_Lookup::club_not_found( $team->get_club_id() ) ) );
         }
         $match_secretary = $this->player_service->get_match_secretary_details( $club->get_id() );
 
@@ -145,15 +148,15 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
     public function get_latest_team_details_for_event( ?int $team_id, ?int $event_id = null ): Team_Fixture_Settings_DTO {
         $team = $this->team_repository->find_by_id( $team_id );
         if ( ! $team ) {
-            throw new Team_Not_Found_Exception( Util_Messages::team_not_found( $team->$team_id ) );
+            throw new Team_Not_Found_Exception( esc_html( Team_Message_Lookup::team_not_found( $team->$team_id ) ) );
         }
         $event = $this->event_repository->find_by_id( $event_id );
         if ( ! $event ) {
-            throw new Event_Not_Found_Exception( Util_Messages::event_not_found( $team->$event_id ) );
+            throw new Event_Not_Found_Exception( esc_html( Tournament_Message_Lookup::event_not_found( $team->$event_id ) ) );
         }
         $team_info = $this->team_repository->find_team_settings_for_event( $team_id, $event_id );
         if ( ! $team_info ) {
-            throw new Team_Not_Found_Exception( Util_Messages::team_not_found( $team->$team_id ) );
+            throw new Team_Not_Found_Exception( esc_html( Team_Message_Lookup::team_not_found( $team->$team_id ) ) );
         }
 
         return $team_info;
@@ -177,7 +180,7 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
             default => null,
         };
         if ( empty( $type_name ) ) {
-            throw new Invalid_Argument_Exception( Util_Messages::invalid_team_type() );
+            throw new Invalid_Argument_Exception( esc_html( Team_Message_Lookup::invalid_team_type() ) );
         }
         $name_parts = explode( ' ', $team->get_name() );
         if ( $type === $team->get_type() ) {
@@ -204,7 +207,7 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
     public function get_team_by_id( null|string|int $team_id ): Team {
         $team = $this->team_repository->find_by_id( $team_id );
         if ( ! $team ) {
-            throw new Team_Not_Found_Exception( Util_Messages::team_not_found( (string) $team_id ) );
+            throw new Team_Not_Found_Exception( esc_html( Team_Message_Lookup::team_not_found( (string) $team_id ) ) );
         }
 
         return $team;
@@ -246,10 +249,10 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
     ): false|string|null {
         $event = $this->event_repository->find_by_id( $event_id );
         if ( ! $event ) {
-            throw new Event_Not_Found_Exception( Util_Messages::event_not_found( $event_id ) );
+            throw new Event_Not_Found_Exception( esc_html( Competition_Message_Lookup::event_not_found( $event_id ) ) );
         }
 
-        $match_day = is_null( $matchday ) ? '' : Util_Lookup::get_match_day( (string) $matchday );
+        $match_day = is_null( $matchday ) ? '' : Match_Day_Lookup::label( (string) $matchday );
         $current   = $this->event_query_service->get_team_info( $event, $team_id );
         $updates   = false;
         $msg       = null;
@@ -344,7 +347,7 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
                 '2' => __( 'Loser', 'racketmanager' ),
                 default => null
             };
-            $round_name = Util::get_final_name( $final );
+            $round_name = Final_Round_Lookup::name( $final, '__' ) ?: '';
             $match_num  = $team[2] ?? '';
 
             /* translators: %1$s: type (Winner/Loser), %2$s: round name, %3$s: match number */

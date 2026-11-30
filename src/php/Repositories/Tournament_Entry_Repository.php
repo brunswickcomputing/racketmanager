@@ -13,7 +13,7 @@ namespace Racketmanager\Repositories;
 use Racketmanager\Domain\Tournament\Tournament_Entry;
 use Racketmanager\Domain\Tournament\Tournament_Entry_Factory;
 use Racketmanager\Repositories\Interfaces\Tournament_Entry_Repository_Interface;
-use Racketmanager\Util\Util;
+use Racketmanager\Repositories\Support\Query_Builder;
 use wpdb;
 
 /**
@@ -214,7 +214,7 @@ class Tournament_Entry_Repository implements Tournament_Entry_Repository_Interfa
                 $search_terms[] = 'te.`status` = 3';
             }
         }
-        $search = Util::search_string( $search_terms );
+        $search = Query_Builder::search_string( $search_terms );
         $query  = $this->wpdb->prepare(
             "SELECT
             p.ID as id,

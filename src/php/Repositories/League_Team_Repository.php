@@ -16,11 +16,11 @@ use Racketmanager\Domain\Enums\Team_Profile;
 use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Competition\League_Team_Factory;
 use Racketmanager\Domain\Team\Team_Placeholder_Ref;
+use Racketmanager\Domain\Team\Team_Naming;
 use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Util\Util;
 use stdClass;
 use wpdb;
 
@@ -162,14 +162,14 @@ class League_Team_Repository implements League_Team_Repository_Interface {
 
         $fixture_repo = $this->get_fixture_repository();
         if ( null !== $fixture_repo ) {
-            $expanded = Util::generate_team_name( $ref, $fixture_repo );
+            $expanded = Team_Naming::generate_name( $ref, $fixture_repo, '__' );
             if ( ! empty( $expanded ) ) {
                 $league_team->set_title( $expanded );
                 return;
             }
         }
 
-        $league_team->set_title( Util::format_placeholder_label( $placeholder ) );
+        $league_team->set_title( Team_Naming::format_placeholder_label( $placeholder, '__' ) );
     }
 
     /**
@@ -429,6 +429,27 @@ class League_Team_Repository implements League_Team_Repository_Interface {
         ) !== false;
 
         wp_cache_delete( $table_id, 'league-teams' );
+        return $result;
+    }
+
+    /**
+     * Updates the group assigned to a league table entry.
+     *
+     * @param int    $id The league table entry identifier.
+     * @param string $group The group to set.
+     *
+     * @return bool True if the update query completed successfully, false otherwise.
+     */
+    public function update_group( int $id, string $group ): bool {
+        $result = $this->wpdb->update(
+            $this->table_name,
+            array( 'group' => $group ),
+            array( 'id' => $id ),
+            array( '%s' ),
+            array( '%d' )
+        ) !== false;
+
+        wp_cache_delete( $id, 'league-teams' );
         return $result;
     }
 

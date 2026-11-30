@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Repositories;
 
 use Closure;
+use Racketmanager\Application\Common\Email_Opt_In_Lookup;
 use Racketmanager\Domain\Player\User;
 use Racketmanager\Domain\Player\User_Factory;
 use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
@@ -12,7 +13,6 @@ use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
-use Racketmanager\Util\Util;
 use stdClass;
 use function add_user_meta;
 use function count;
@@ -303,7 +303,7 @@ class User_Repository implements User_Repository_Interface {
 
     private function sync_opt_ins( int $user_id, User $entity ): bool {
         $updates          = false;
-        $opt_in_choices   = Util::get_email_opt_ins();
+        $opt_in_choices   = Email_Opt_In_Lookup::all();
         $existing_opt_ins = get_user_meta( $user_id, 'racketmanager_opt_in' ) ?: array();
         $existing_opt_ins = array_map( 'strval', is_array( $existing_opt_ins ) ? $existing_opt_ins : array() );
         $desired          = array_values( array_unique( array_map( 'strval', $entity->opt_ins ) ) );

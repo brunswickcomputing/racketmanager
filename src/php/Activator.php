@@ -8,7 +8,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager;
 
-use Racketmanager\Util\Util;
+use Racketmanager\Infrastructure\Wordpress\Page_Installer;
+use Racketmanager\Infrastructure\Wordpress\Upload_Path;
 
 defined('ABSPATH') || die('Access denied !');
 
@@ -40,7 +41,7 @@ class Activator {
         }
 
         // create directory.
-        wp_mkdir_p(Util::get_file_path());
+        wp_mkdir_p(Upload_Path::get_file_path());
 
         /*
         * Set Capabilities
@@ -105,7 +106,7 @@ class Activator {
                 'content'       => '[custom-password-reset-form]',
             ),
         );
-        Util::add_racketmanager_pages( $page_definitions );
+        Page_Installer::add_pages( $page_definitions );
     }
 
     /**
@@ -140,7 +141,7 @@ class Activator {
                 'content'       => '[clubs]'
             ),
         );
-        Util::add_racketmanager_pages($pages);
+        Page_Installer::add_pages( $pages );
     }
 
     /**

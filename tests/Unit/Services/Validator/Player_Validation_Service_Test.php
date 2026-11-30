@@ -333,12 +333,248 @@ class Player_Validation_Service_Test extends TestCase {
             'players' => [ 'home' => [ '1' => $player ], 'away' => [] ]
         ];
 
-        // We expect a save call because 40 < 45
+        // We expect a save call because 40 < 45 with exact description
         $this->results_checker_repository->expects( $this->once() )
             ->method( 'save' )
-            ->with( $this->callback( function ( $check ) {
-                return $check->player_id === 5 && strpos( $check->description, 'age' ) !== false;
-            } ) );
+            ->with(
+                $this->callback(
+                    function ( $check ) {
+                        return 5 === $check->player_id && 'player age (40) less than event age limit (45)' === $check->description;
+                    }
+                )
+            );
+
+        $this->service->run_fixture_checks( $fixture, $league, [ $rubber ], $options );
+    }
+
+    public function test_age_limit_check_junior_violation_exact_message(): void {
+        $fixture_data            = new stdClass();
+        $fixture_data->id        = 123;
+        $fixture_data->league_id = 456;
+        $fixture_data->home_team = 1000;
+        $fixture_data->season    = '2026';
+        $fixture                 = Fixture_Factory::from_object( $fixture_data );
+
+        $league      = $this->createMock( League::class );
+        $event       = new Event();
+        $competition = Competition_Test_Factory::create( id: 1, type: Competition_Type::LEAGUE, seasons: [ '2026' => [] ] );
+        $competition->set_rules( [ 'ageLimitCheck' => true ] );
+        $event->set_competition( $competition );
+        League_Test_Factory::set_property( $league, 'event', $event );
+        $event->set_age_limit( '18' ); // Under 18s (junior)
+        $event->set_age_offset( '0' );
+        $options = [ 'checks' => [ 'ageLimitCheck' => true ] ];
+
+        $player = (object) [
+            'id'     => 7,
+            'age'    => 19,
+            'gender' => 'M',
+            'wtn'    => [ 'S' => 20.0 ],
+        ];
+        $rubber = [
+            'id'      => 10,
+            'players' => [ 'home' => [ '1' => $player ], 'away' => [] ],
+        ];
+
+        $this->results_checker_repository->expects( $this->once() )
+            ->method( 'save' )
+            ->with(
+                $this->callback(
+                    function ( $check ) {
+                        return 7 === $check->player_id && 'player age (19) greater than event age limit (18)' === $check->description;
+                    }
+                )
+            );
+
+        $this->service->run_fixture_checks( $fixture, $league, [ $rubber ], $options );
+    }
+
+    public function test_age_limit_check_female_offset_senior_violation_exact_message(): void {
+        $fixture_data            = new stdClass();
+        $fixture_data->id        = 123;
+        $fixture_data->league_id = 456;
+        $fixture_data->home_team = 1000;
+        $fixture_data->season    = '2026';
+        $fixture                 = Fixture_Factory::from_object( $fixture_data );
+
+        $league      = $this->createMock( League::class );
+        $event       = new Event();
+        $competition = Competition_Test_Factory::create( id: 1, type: Competition_Type::LEAGUE, seasons: [ '2026' => [] ] );
+        $competition->set_rules( [ 'ageLimitCheck' => true ] );
+        $event->set_competition( $competition );
+        League_Test_Factory::set_property( $league, 'event', $event );
+        $event->set_age_limit( '40' ); // Senior 40+
+        $event->set_age_offset( '5' );  // Female offset 5 -> effective limit 35
+        $options = [ 'checks' => [ 'ageLimitCheck' => true ] ];
+
+        $player = (object) [
+            'id'     => 8,
+            'age'    => 34,
+            'gender' => 'F',
+            'wtn'    => [ 'S' => 20.0 ],
+        ];
+        $rubber = [
+            'id'      => 10,
+            'players' => [ 'home' => [ '1' => $player ], 'away' => [] ],
+        ];
+
+        $this->results_checker_repository->expects( $this->once() )
+            ->method( 'save' )
+            ->with(
+                $this->callback(
+                    function ( $check ) {
+                        return 8 === $check->player_id && 'player age (34) less than event age limit (35)' === $check->description;
+                    }
+                )
+            );
+
+        $this->service->run_fixture_checks( $fixture, $league, [ $rubber ], $options );
+    }
+
+    public function test_age_limit_check_violation_messages_use_localization(): void {
+        $GLOBALS['wp_stubs_translate_callback'] = static function ( string $text, string $domain ): string {
+            if ( 'racketmanager' === $domain ) {
+                if ( 'player age (%1$d) less than event age limit (%2$d)' === $text ) {
+                    return 'loc: player age (%1$d) less than event age limit (%2$d)';
+                }
+                if ( 'player age (%1$d) greater than event age limit (%2$d)' === $text ) {
+                    return 'loc: player age (%1$d) greater than event age limit (%2$d)';
+                }
+            }
+            return $text;
+        };
+
+        try {
+            $fixture_data            = new stdClass();
+            $fixture_data->id        = 123;
+            $fixture_data->league_id = 456;
+            $fixture_data->home_team = 1000;
+            $fixture_data->season    = '2026';
+            $fixture                 = Fixture_Factory::from_object( $fixture_data );
+
+            $league      = $this->createMock( League::class );
+            $event       = new Event();
+            $competition = Competition_Test_Factory::create( id: 1, type: Competition_Type::LEAGUE, seasons: [ '2026' => [] ] );
+            $competition->set_rules( [ 'ageLimitCheck' => true ] );
+            $event->set_competition( $competition );
+            League_Test_Factory::set_property( $league, 'event', $event );
+            $event->set_age_limit( '45' );
+            $event->set_age_offset( '0' );
+            $options = [ 'checks' => [ 'ageLimitCheck' => true ] ];
+
+            $player = (object) [
+                'id'     => 5,
+                'age'    => 40,
+                'gender' => 'M',
+                'wtn'    => [ 'S' => 20.0 ],
+            ];
+            $rubber = [
+                'id'      => 10,
+                'players' => [ 'home' => [ '1' => $player ], 'away' => [] ],
+            ];
+
+            $this->results_checker_repository->expects( $this->once() )
+                ->method( 'save' )
+                ->with(
+                    $this->callback(
+                        static function ( $check ) {
+                            return 5 === $check->player_id && 'loc: player age (40) less than event age limit (45)' === $check->description;
+                        }
+                    )
+                );
+
+            $this->service->run_fixture_checks( $fixture, $league, [ $rubber ], $options );
+        } finally {
+            unset( $GLOBALS['wp_stubs_translate_callback'] );
+        }
+    }
+
+    public function test_age_limit_check_violation_greater_than_limit_uses_localization(): void {
+        $GLOBALS['wp_stubs_translate_callback'] = static function ( string $text, string $domain ): string {
+            if ( 'racketmanager' === $domain ) {
+                if ( 'player age (%1$d) greater than event age limit (%2$d)' === $text ) {
+                    return 'loc: player age (%1$d) greater than event age limit (%2$d)';
+                }
+            }
+            return $text;
+        };
+
+        try {
+            $fixture_data            = new stdClass();
+            $fixture_data->id        = 123;
+            $fixture_data->league_id = 456;
+            $fixture_data->home_team = 1000;
+            $fixture_data->season    = '2026';
+            $fixture                 = Fixture_Factory::from_object( $fixture_data );
+
+            $league      = $this->createMock( League::class );
+            $event       = new Event();
+            $competition = Competition_Test_Factory::create( id: 1, type: Competition_Type::LEAGUE, seasons: [ '2026' => [] ] );
+            $competition->set_rules( [ 'ageLimitCheck' => true ] );
+            $event->set_competition( $competition );
+            League_Test_Factory::set_property( $league, 'event', $event );
+            $event->set_age_limit( '18' );
+            $event->set_age_offset( '0' );
+            $options = [ 'checks' => [ 'ageLimitCheck' => true ] ];
+
+            $player = (object) [
+                'id'     => 6,
+                'age'    => 19,
+                'gender' => 'M',
+                'wtn'    => [ 'S' => 20.0 ],
+            ];
+            $rubber = [
+                'id'      => 10,
+                'players' => [ 'home' => [ '1' => $player ], 'away' => [] ],
+            ];
+
+            $this->results_checker_repository->expects( $this->once() )
+                ->method( 'save' )
+                ->with(
+                    $this->callback(
+                        static function ( $check ) {
+                            return 6 === $check->player_id && 'loc: player age (19) greater than event age limit (18)' === $check->description;
+                        }
+                    )
+                );
+
+            $this->service->run_fixture_checks( $fixture, $league, [ $rubber ], $options );
+        } finally {
+            unset( $GLOBALS['wp_stubs_translate_callback'] );
+        }
+    }
+
+    public function test_age_limit_check_valid_player_does_not_save_violation(): void {
+        $fixture_data            = new stdClass();
+        $fixture_data->id        = 123;
+        $fixture_data->league_id = 456;
+        $fixture_data->home_team = 1000;
+        $fixture_data->season    = '2026';
+        $fixture                 = Fixture_Factory::from_object( $fixture_data );
+
+        $league      = $this->createMock( League::class );
+        $event       = new Event();
+        $competition = Competition_Test_Factory::create( id: 1, type: Competition_Type::LEAGUE, seasons: [ '2026' => [] ] );
+        $competition->set_rules( [ 'ageLimitCheck' => true ] );
+        $event->set_competition( $competition );
+        League_Test_Factory::set_property( $league, 'event', $event );
+        $event->set_age_limit( '45' );
+        $event->set_age_offset( '0' );
+        $options = [ 'checks' => [ 'ageLimitCheck' => true ] ];
+
+        $player = (object) [
+            'id'     => 9,
+            'age'    => 45,
+            'gender' => 'M',
+            'wtn'    => [ 'S' => 20.0 ],
+        ];
+        $rubber = [
+            'id'      => 10,
+            'players' => [ 'home' => [ '1' => $player ], 'away' => [] ],
+        ];
+
+        $this->results_checker_repository->expects( $this->never() )
+            ->method( 'save' );
 
         $this->service->run_fixture_checks( $fixture, $league, [ $rubber ], $options );
     }

@@ -39,6 +39,7 @@ use Racketmanager\Application\Tournament\Queries\Get_Tournament_Withdrawal_Query
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
+use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Presentation\Presenters\Order_Of_Play_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
@@ -47,7 +48,6 @@ use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\RacketManager;
 use Racketmanager\Services\Competition_Service;
-use Racketmanager\Util\Util;
 use function __;
 use function esc_url;
 use function get_permalink;
@@ -114,7 +114,7 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
 
         $tournament_details  = $result->tournament_details;
         $tournament          = $result->tournament ?? ( $tournament_details ? $tournament_details->tournament : null );
-        $tournament_seo_name = $tournament ? Util::seo_url( (string) $tournament->name ) : '';
+        $tournament_seo_name = $tournament ? Seo_Slug::encode( (string) $tournament->name ) : '';
         $post_id             = $result->post_id;
         $filename            = ( '' !== $result->template ) ? 'tournament-' . $result->template : 'tournament';
 

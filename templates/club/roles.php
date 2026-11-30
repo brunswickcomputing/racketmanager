@@ -12,6 +12,8 @@
 
 namespace Racketmanager;
 
+use Racketmanager\Application\Club\Club_Role_Lookup;
+
 /** @var object $club */
 /** @var array $roles */
 $club         = $club ?? $vm->club ?? ( $vars['club'] ?? null );
@@ -49,9 +51,11 @@ require RACKETMANAGER_PATH . 'templates/includes/club-header.php';
                 </div>
                 <?php
                 foreach ( $roles as $role ) {
+                    $role_details = Club_Role_Lookup::role( (string) ( $role->role_id ?? '' ) );
+                    $role_label   = is_object( $role_details ) ? $role_details->desc : (string) ( $role->role->desc ?? '' );
                     ?>
                     <div class="row mb-2 row-list">
-                        <div class="col-2 col-md-2"><?php echo esc_html( $role->role->desc ); ?></div>
+                        <div class="col-2 col-md-2"><?php echo esc_html( $role_label ); ?></div>
                         <div class="col-6 col-md-3">
                             <a href="#" class="club-role" data-action="open-club-role-modal" data-club-role-id="<?php echo esc_attr( $role->id ); ?>"><span><?php echo esc_html( $role->user->display_name ); ?></span></a>
                         </div>

@@ -24,4 +24,15 @@ final class Event_Type_Lookup_Test extends TestCase {
         $this->assertSame( 'Mixed Team Tennis', Event_Type_Lookup::label( 'XT' ) );
         $this->assertSame( 'Unknown', Event_Type_Lookup::label( 'NONEXISTENT' ) );
     }
+
+    public function test_event_types_include_team_tennis_labels(): void {
+        $types = Event_Type_Lookup::all();
+
+        $this->assertSame( 'Male Team Tennis', $types['MT'] );
+        $this->assertSame( 'Female Team Tennis', $types['WT'] );
+        $this->assertSame( 'Mixed Team Tennis', $types['XT'] );
+        $this->assertSame( 'Open Team Tennis', $types['OT'] );
+        $this->assertSame( 'Mixed Doubles', $types['XD'] );
+        $this->assertSame( 'The League', $types['LD'] );
+    }
 }

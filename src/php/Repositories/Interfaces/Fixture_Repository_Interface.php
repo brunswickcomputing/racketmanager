@@ -12,11 +12,12 @@ namespace Racketmanager\Repositories\Interfaces;
 
 use Racketmanager\Application\Export\DTO\Export_Criteria;
 use Racketmanager\Domain\Fixture\Fixture;
+use Racketmanager\Domain\Ports\Fixture_Lookup_Interface;
 
 /**
  * Interface to implement the Fixture repository
  */
-interface Fixture_Repository_Interface extends Repository_Interface {
+interface Fixture_Repository_Interface extends Repository_Interface, Fixture_Lookup_Interface {
     /**
      * Save a fixture entity.
      *

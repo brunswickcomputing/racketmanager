@@ -29,4 +29,30 @@ class Match_Day_Lookup {
             '6' => __( 'Sunday', 'racketmanager' ),
         ];
     }
+
+    /**
+     * Get the match day label from the day key.
+     *
+     * @param int|string $day Match day number/key.
+     * @return string Match day label or 'Unknown'.
+     */
+    public static function label( int|string $day ): string {
+        $days = self::all();
+        $key  = (string) $day;
+
+        return empty( $days[ $key ] ) ? __( 'Unknown', 'racketmanager' ) : $days[ $key ];
+    }
+
+    /**
+     * Get the match day number from the match day name.
+     *
+     * @param string $day Match day name.
+     * @return int Match day number, or 0 if not found.
+     */
+    public static function number( string $day ): int {
+        $days  = self::all();
+        $found = array_search( $day, $days, true );
+
+        return false === $found ? 0 : (int) $found;
+    }
 }

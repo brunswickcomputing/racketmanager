@@ -3,8 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Validator;
 
+use Racketmanager\Domain\Match\Set_Type_Rules;
 use Racketmanager\Domain\Scoring\Scoring_Context;
-use Racketmanager\Util\Util;
 
 /**
  * Extracted validation logic for match scores, previously in Validator_Fixture.
@@ -60,8 +60,8 @@ class Score_Validation_Service {
 
             foreach ( $sets as $s => $set ) {
                 $set_prefix = $set_prefix_start . $s . '_';
-                $set_type   = Util::get_set_type( $scoring, $context->final_round, $context->num_sets, $s, $rubber_number, $context->num_rubbers, $context->leg );
-                $set_info   = Util::get_set_info( $set_type );
+                $set_type   = Set_Type_Rules::type( $scoring, $context->final_round, $context->num_sets, $s, $rubber_number, $context->num_rubbers, $context->leg );
+                $set_info   = Set_Type_Rules::info( $set_type );
                 if ( 1 === $s ) {
                     $num_games_to_win = $set_info->min_win;
                 }

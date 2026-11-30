@@ -66,7 +66,7 @@ final class Frontend_Modals_And_Partials_Render_Test extends TestCase {
         $club_role->id      = 12;
         $club_role->role_id = 1;
         $club_role->club_id = 10;
-        $club_role->role    = (object) [ 'desc' => 'Chairman' ];
+        $club_role->role    = (object) [ 'desc' => 'Match secretary' ];
         $club_role->user = (object) [
             'display_name' => 'John Doe',
             'id'           => 45,
@@ -84,11 +84,22 @@ final class Frontend_Modals_And_Partials_Render_Test extends TestCase {
             'club_roles' => [ $role_opt ],
         ];
 
-        $html = $this->render_strictly( 'club/club-role-modal', $vars );
+        $previous_callback = $GLOBALS['wp_stubs_translate_callback'] ?? null;
+        $GLOBALS['wp_stubs_translate_callback'] = static fn( string $text ): string => 'translated ' . $text;
+
+        try {
+            $html = $this->render_strictly( 'club/club-role-modal', $vars );
+        } finally {
+            if ( null === $previous_callback ) {
+                unset( $GLOBALS['wp_stubs_translate_callback'] );
+            } else {
+                $GLOBALS['wp_stubs_translate_callback'] = $previous_callback;
+            }
+        }
 
         $this->assertStringContainsString( 'name="clubRoleId" value="12"', $html );
         $this->assertStringContainsString( 'John Doe', $html );
-        $this->assertStringContainsString( 'Chairman', $html );
+        $this->assertStringContainsString( 'translated Match secretary', $html );
     }
 
     public function test_purchase_order_modal_renders_strictly(): void {

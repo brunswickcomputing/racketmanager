@@ -40,6 +40,7 @@ use Racketmanager\Application\Event\Queries\Get_Team_Order_Players_Query;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Team\Team;
+use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
@@ -48,7 +49,6 @@ use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\RacketManager;
-use Racketmanager\Util\Util;
 use function is_array;
 use function is_numeric;
 use function is_object;
@@ -450,7 +450,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             $comp_type = isset( $event->competition->type )
                 ? ( $event->competition->type instanceof BackedEnum ? $event->competition->type->value : (string) $event->competition->type )
                 : 'event';
-            $item_link = '/' . $comp_type . '/' . Util::seo_url( (string) $event->name ) . '/' . $result->curr_season;
+            $item_link = '/' . $comp_type . '/' . Seo_Slug::encode( (string) $event->name ) . '/' . $result->curr_season;
             $team_rows = $details_presenter->present_team_rows(
                 $result->teams,
                 $event,

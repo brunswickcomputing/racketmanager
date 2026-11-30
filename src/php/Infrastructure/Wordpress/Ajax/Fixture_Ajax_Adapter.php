@@ -6,6 +6,7 @@ namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 use Exception;
 use InvalidArgumentException;
 use LogicException;
+use Racketmanager\Application\Fixture\Fixture_Message_Lookup;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Handler;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Query;
 use Racketmanager\Exceptions\Fixture_Update_Exception;
@@ -33,7 +34,6 @@ use Racketmanager\Services\Fixture\Fixture_Detail_Service;
 use Racketmanager\Services\Fixture\Fixture_Result_Manager;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Services\Validator\Validator_Fixture;
-use Racketmanager\Util\Util_Messages;
 use function Racketmanager\show_alert;
 
 /**
@@ -84,7 +84,7 @@ readonly class Fixture_Ajax_Adapter {
 
             $dto = $this->fixture_detail_service->get_fixture_with_details( $match_id );
             if ( ! $dto ) {
-                throw new Fixture_Not_Found_Exception( Util_Messages::fixture_not_found( $match_id ), 404 );
+                throw new Fixture_Not_Found_Exception( Fixture_Message_Lookup::fixture_not_found( $match_id ), 404 );
             }
 
             $match    = $dto->fixture;
@@ -130,7 +130,7 @@ readonly class Fixture_Ajax_Adapter {
             $fixture            = $fixture_repository->find_by_id( $fixture_id );
 
             if ( ! $fixture ) {
-                throw new Fixture_Not_Found_Exception( Util_Messages::fixture_not_found( $fixture_id ), 404 );
+                throw new Fixture_Not_Found_Exception( Fixture_Message_Lookup::fixture_not_found( $fixture_id ), 404 );
             }
 
             $result_manager  = $this->get_fixture_result_manager();
@@ -177,7 +177,7 @@ readonly class Fixture_Ajax_Adapter {
 
             $dto = $this->fixture_detail_service->get_fixture_with_details( $request->fixture_id );
             if ( ! $dto ) {
-                throw new Fixture_Not_Found_Exception( Util_Messages::fixture_not_found( $request->fixture_id ), 404 );
+                throw new Fixture_Not_Found_Exception( Fixture_Message_Lookup::fixture_not_found( $request->fixture_id ), 404 );
             }
 
             $vars = $this->presenter->map_to_status_options( $dto, $request->match_status, $request->modal );
@@ -349,7 +349,7 @@ readonly class Fixture_Ajax_Adapter {
             $fixture_repository = $this->container->get( 'fixture_repository' );
             $match              = $fixture_repository->find_by_id( $request->match_id );
             if ( ! $match ) {
-                throw new Fixture_Not_Found_Exception( Util_Messages::fixture_not_found( $request->match_id ), 404 );
+                throw new Fixture_Not_Found_Exception( Fixture_Message_Lookup::fixture_not_found( $request->match_id ), 404 );
             }
 
             $current_match_date = $match->get_date();
@@ -433,7 +433,7 @@ readonly class Fixture_Ajax_Adapter {
             $fixture_repository = $this->container->get( 'fixture_repository' );
             $fixture            = $fixture_repository->find_by_id( $request->match_id );
             if ( ! $fixture ) {
-                throw new Fixture_Not_Found_Exception( Util_Messages::fixture_not_found( $request->match_id ), 404 );
+                throw new Fixture_Not_Found_Exception( Fixture_Message_Lookup::fixture_not_found( $request->match_id ), 404 );
             }
 
             $league_repository = $this->container->get( 'league_repository' );
@@ -501,7 +501,7 @@ readonly class Fixture_Ajax_Adapter {
             $fixture            = $fixture_repository->find_by_id( $request->fixture_id );
 
             if ( ! $fixture ) {
-                throw new Fixture_Not_Found_Exception( Util_Messages::fixture_not_found(), 400 );
+                throw new Fixture_Not_Found_Exception( Fixture_Message_Lookup::fixture_not_found( $request->fixture_id ), 400 );
             }
 
             $fixture_result_manager = $this->get_fixture_result_manager();
@@ -572,7 +572,7 @@ readonly class Fixture_Ajax_Adapter {
             $dto   = $this->fixture_details_handler->handle( $query );
 
             if ( ! $dto ) {
-                throw new Fixture_Not_Found_Exception( Util_Messages::fixture_not_found(), 400 );
+                throw new Fixture_Not_Found_Exception( Fixture_Message_Lookup::fixture_not_found(), 400 );
             }
 
             $model  = $this->presenter->map_to_header_read_model( $dto, $edit_mode );
@@ -611,7 +611,7 @@ readonly class Fixture_Ajax_Adapter {
             $fixture            = $fixture_repository->find_by_id( $request->match_id );
 
             if ( ! $fixture ) {
-                throw new Fixture_Not_Found_Exception( Util_Messages::fixture_not_found(), 400 );
+                throw new Fixture_Not_Found_Exception( Fixture_Message_Lookup::fixture_not_found( $request->match_id ), 400 );
             }
 
             $result_manager = $this->get_fixture_result_manager();
@@ -679,7 +679,7 @@ readonly class Fixture_Ajax_Adapter {
             $fixture            = $fixture_repository->find_by_id( $request->fixture_id );
 
             if ( ! $fixture ) {
-                throw new Fixture_Not_Found_Exception( Util_Messages::fixture_not_found(), 400 );
+                throw new Fixture_Not_Found_Exception( Fixture_Message_Lookup::fixture_not_found(), 400 );
             }
 
             $league_repository = $this->container->get( 'league_repository' );

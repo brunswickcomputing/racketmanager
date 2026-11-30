@@ -7,6 +7,7 @@ use Racketmanager\Tests\Helpers\League_Test_Factory;
 use Racketmanager\Tests\Helpers\Player_Test_Factory;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Common\Match_Status_Lookup;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Team;
@@ -20,7 +21,6 @@ use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
-use Racketmanager\Util\Util_Lookup;
 
 require_once dirname( __DIR__, 3 ) . '/wp-stubs.php';
 
@@ -114,7 +114,7 @@ final class League_Read_Api_Characterization_Test extends TestCase {
 
 		$this->assertSame( array( $first, $second ), $matches );
 		$this->assertSame( array( $first, $second ), $league->matches );
-		$this->assertSame( Util_Lookup::get_match_status_code( 'cancelled' ), $captured['status_value'] );
+		$this->assertSame( Match_Status_Lookup::code( 'cancelled' ), $captured['status_value'] );
 		$this->assertSame( '!=', $captured['status_compare'] );
 		$this->assertSame( '2026', $captured['current_season'] );
 		$this->assertSame( 0, $captured['offset'] );

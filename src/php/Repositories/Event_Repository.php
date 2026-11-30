@@ -16,7 +16,7 @@ use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Util\Util;
+use Racketmanager\Repositories\Support\Query_Builder;
 
 /**
  * Class to implement the Event repository
@@ -297,8 +297,8 @@ class Event_Repository implements Event_Repository_Interface {
                 break;
         }
 
-        $search = Util::search_string( $search_terms, true );
-        $order  = Util::order_by_string( $orderby );
+        $search = Query_Builder::search_string( $search_terms, true );
+        $order  = Query_Builder::order_by_string( $orderby );
 
         $sql = $this->wpdb->prepare(
             "SELECT `name`, `id`, `num_sets`, `num_rubbers`, `type`, `settings`, `seasons`, `competition_id` FROM $this->table_name $search $order LIMIT %d, %d",
@@ -579,12 +579,12 @@ class Event_Repository implements Event_Repository_Interface {
         if ( $season ) {
             $search_terms[] = $this->wpdb->prepare( "`id` IN (SELECT DISTINCT `league_id` FROM $league_teams_table t, $leagues_table l WHERE t.`league_id` = l.`id` AND `season` = %d AND `event_id` = %d)", intval( $season ), $event_id );
         }
-        $search = Util::search_string( $search_terms, true );
+        $search = Query_Builder::search_string( $search_terms, true );
         if ( $count ) {
             $sql = "SELECT COUNT(*) FROM $leagues_table $search ";
             return (int) $this->wpdb->get_var( $sql );
         }
-        $order   = Util::order_by_string( $orderby );
+        $order   = Query_Builder::order_by_string( $orderby );
         $sql     = $this->wpdb->prepare(
             "SELECT `title`, `id`, `settings`, `event_id` FROM $leagues_table $search $order LIMIT %d, %d",
             intval( $offset ),
@@ -655,7 +655,7 @@ class Event_Repository implements Event_Repository_Interface {
         }
 
         $order       = '`club_id`, `fullname` ';
-        $search_2    = Util::search_string( $search_terms2 );
+        $search_2    = Query_Builder::search_string( $search_terms2 );
         $sql2        = $sql2 . $search_2;
         $sql         = $sql1 . ' AND ro.`id` in (SELECT ro.id ' . $sql2 . ')';
         $sql        .= " ORDER BY $order";
@@ -750,8 +750,8 @@ class Event_Repository implements Event_Repository_Interface {
             $search_terms[] = 'B.`home` = 1';
         }
 
-        $search = Util::search_string( $search_terms );
-        $order  = Util::order_by_string( $orderby );
+        $search = Query_Builder::search_string( $search_terms );
+        $order  = Query_Builder::order_by_string( $orderby );
         $sql    = "SELECT DISTINCT B.`id`, B.`title`, A.`captain`, B.`club_id`, B.`stadium`, B.`home`, B.`roster`, B.`profile`, A.`group`, A.`match_day`, A.`match_time` FROM $teams_table B, $league_teams_table A WHERE B.id = A.team_id AND A.league_id in (select `id` from $leagues_table WHERE `event_id` = " . intval( $event_id ) . ') AND A.season = ' . $this->wpdb->prepare( '%s', $season ) . " $search $order";
 
         $teams = wp_cache_get( md5( $sql ), 'teams' );
@@ -862,7 +862,7 @@ class Event_Repository implements Event_Repository_Interface {
             $search_terms[] = $this->wpdb->prepare( 't2.`club_id` = %d', intval( $club ) );
         }
 
-        $search = Util::search_string( $search_terms );
+        $search = Query_Builder::search_string( $search_terms );
         if ( $count ) {
             $sql = 'SELECT COUNT(*)';
         } else {
@@ -944,7 +944,7 @@ class Event_Repository implements Event_Repository_Interface {
             $search_terms[] = $this->wpdb->prepare( 't2.`club_id` = %d', intval( $club ) );
         }
 
-        $search        = Util::search_string( $search_terms );
+        $search        = Query_Builder::search_string( $search_terms );
         $sql           = $this->wpdb->prepare(
             "SELECT `l`.`title` AS `old_league_name`, `l`.`title` AS `old_league_title`, l.`id` AS `old_league_id`, t2.`id` AS `team_id`, t1.`id` AS `table_id`, `t2`.`title`,`t1`.`rank` AS old_rank, l.`id`, t1.`points_plus`, t1.`add_points`, t1.`status`, t1.`profile`, t1.captain, t1.match_day, t1.match_time FROM $leagues_table l, $league_teams_table t1, $teams_table t2 WHERE t1.`team_id` = t2.`id` AND l.`id` = t1.`league_id` $search ORDER BY l.`title` ASC, t1.`rank` ASC LIMIT %d, %d",
             intval( $offset ),
@@ -1004,7 +1004,7 @@ class Event_Repository implements Event_Repository_Interface {
             $search_terms[] = $this->wpdb->prepare( 't2.`title` like %s', '%' . $name . '%' );
         }
 
-        $search = Util::search_string( $search_terms );
+        $search = Query_Builder::search_string( $search_terms );
         if ( $count ) {
             $sql = 'SELECT COUNT(DISTINCT(c.`id`))';
         } else {
@@ -1114,7 +1114,7 @@ class Event_Repository implements Event_Repository_Interface {
         if ( $partner ) {
             $search_terms[] = $this->wpdb->prepare( "t2.`id` IN (SELECT `team_id` FROM $team_players_table WHERE `player_id` = %d )", $partner );
         }
-        $search = Util::search_string( $search_terms );
+        $search = Query_Builder::search_string( $search_terms );
         if ( $count ) {
             $sql = 'SELECT COUNT(distinct(`team_id`))';
         } else {
@@ -1130,7 +1130,7 @@ class Event_Repository implements Event_Repository_Interface {
             }
             return (int) $event_teams;
         }
-        $sql        .= Util::order_by_string( $orderby );
+        $sql        .= Query_Builder::order_by_string( $orderby );
         $sql         = $this->wpdb->prepare(
             $sql . ' LIMIT %d, %d',
             intval( $offset ),
@@ -1222,8 +1222,8 @@ class Event_Repository implements Event_Repository_Interface {
             $search_args[]  = $club;
             $search_args[]  = 'away';
         }
-        $search = Util::search_string( $search_terms );
-        $order  = Util::order_by_string( $orderby );
+        $search = Query_Builder::search_string( $search_terms );
+        $order  = Query_Builder::order_by_string( $orderby );
         $sql   .= $search;
         if ( $count ) {
             $sql         = $this->wpdb->prepare(
@@ -1278,7 +1278,7 @@ class Event_Repository implements Event_Repository_Interface {
         if ( $team ) {
             $search_terms[] = $this->wpdb->prepare( '`team_id` = %d', $team );
         }
-        $search = Util::search_string( $search_terms );
+        $search = Query_Builder::search_string( $search_terms );
         $result = $this->wpdb->query(
             $this->wpdb->prepare(
                 "UPDATE $league_teams_table SET `profile` = 3, `status` = 'W' WHERE `league_id` IN (select `id` FROM $leagues_table WHERE `event_id` = %d) AND `season` = %s AND `team_id` IN (SELECT `id` FROM $teams_table WHERE `club_id` = %d) $search ",
@@ -1479,12 +1479,12 @@ class Event_Repository implements Event_Repository_Interface {
         if ( $pending ) {
             $search_terms[] = 'm.`winner_id` = 0';
         }
-        $search = Util::search_string( $search_terms );
+        $search = Query_Builder::search_string( $search_terms );
         $sql    = $sql_fields . $sql_from . $sql . $search;
         if ( $count ) {
             return (int) $this->wpdb->get_var( $sql );
         }
-        $sql    .= Util::order_by_string( $orderby );
+        $sql    .= Query_Builder::order_by_string( $orderby );
         $matches = $this->wpdb->get_results( $sql );
         return $matches ?: [];
     }

@@ -18,9 +18,10 @@ use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Service;
+use Racketmanager\Application\Common\Competition_Type_Lookup;
+use Racketmanager\Application\Common\Age_Group_Lookup;
 use Racketmanager\Services\Registration_Service;
 use Racketmanager\Services\Player_Service;
-use Racketmanager\Util\Util_Lookup;
 use stdClass;
 use WP_Error;
 use function Racketmanager\is_lta_number_required;
@@ -551,7 +552,7 @@ class Validator {
             $this->err_flds[] = 'type';
             $this->err_msgs[] = __( 'Competition type not specified', 'racketmanager' );
         } else {
-            $valid = Util_Lookup::get_competition_type( $type );
+            $valid = Competition_Type_Lookup::label( $type );
             if ( ! $valid ) {
                 $this->error      = true;
                 $this->err_flds[] = 'type';
@@ -573,7 +574,7 @@ class Validator {
             $this->err_flds[] = 'age_group';
             $this->err_msgs[] = __( 'Age group not specified', 'racketmanager' );
         } else {
-            $valid = Util_Lookup::get_age_group( $age_group );
+            $valid = Age_Group_Lookup::label( $age_group );
             if ( ! $valid ) {
                 $this->error      = true;
                 $this->err_flds[] = 'age_group';

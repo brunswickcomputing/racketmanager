@@ -8,7 +8,8 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Model;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Point_Format_Lookup;
+use Racketmanager\Application\Common\Standings_Display_Option_Lookup;
 
 /** @var Tournament_Competition_Config_Page_View_Model $vm */
 /** @var boolean $is_invalid */
@@ -20,7 +21,7 @@ $tab_name = 'display';
         <div class="col-md-6 mb-3 mb-md-0">
             <fieldset class="mb-3">
                 <?php
-                $point_formats = Util_lookup::get_point_formats();
+                $point_formats = Point_Format_Lookup::all();
                 ?>
                 <legend class=""><?php esc_html_e( 'Point format', 'racketmanager' ); ?></legend>
                 <div class="row gx-3">
@@ -115,7 +116,7 @@ $tab_name = 'display';
         </div>
         <fieldset class="col-md-6">
             <?php
-            $standings_options = Util_lookup::get_standings_display_options();
+            $standings_options = Standings_Display_Option_Lookup::all();
             if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'standings_option', $validator->err_flds, true ) ) ) {
                 $error_tab  = empty( $error_tab ) ? $tab_name : $error_tab;
                 $is_invalid = true;

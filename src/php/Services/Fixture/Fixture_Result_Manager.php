@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Fixture;
 
+use Racketmanager\Application\Common\Match_Status_Lookup;
+use Racketmanager\Application\Fixture\Fixture_Message_Lookup;
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\Stage;
@@ -46,8 +48,6 @@ use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
 use Racketmanager\Repositories\Repository_Provider;
 use Racketmanager\Services\Result\Result_Reporting_Service;
 use Racketmanager\Services\Validator\Validator_Fixture;
-use Racketmanager\Util\Util_Lookup;
-use Racketmanager\Util\Util_Messages;
 
 /**
  * Service for managing fixture results and state transitions.
@@ -266,7 +266,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         $league_id = $fixture->get_league_id();
         $league = $league_id ? $this->league_service->get_league( $league_id ) : null;
         if ( ! $league ) {
-            throw new League_Not_Found_Exception( Util_Messages::league_not_found_for_fixture( $fixture->get_id() ) );
+            throw new League_Not_Found_Exception( Fixture_Message_Lookup::league_not_found_for_fixture( $fixture->get_id() ) );
         }
 
         $is_update_allowed = $this->is_update_allowed( $fixture );
@@ -478,7 +478,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         $match_points = Result_Calculator::calculate_points_from_stats(
             $stats_result,
             $league->get_point_rule(),
-            Util_Lookup::get_match_status_code( $request->match_status ),
+            Match_Status_Lookup::code( $request->match_status ),
             (int) $league->num_rubbers
         );
 
@@ -490,7 +490,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
             $match_points['away_points'],
             (int) $fixture->get_home_team(),
             (int) $fixture->get_away_team(),
-            Util_Lookup::get_match_status_code( $request->match_status ),
+            Match_Status_Lookup::code( $request->match_status ),
             $custom
         );
 
@@ -499,7 +499,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
             away_points: $match_points['away_points'],
             winner_id: $determined['winner_id'] ? (int) $determined['winner_id'] : null,
             loser_id: $determined['loser_id'] ? (int) $determined['loser_id'] : null,
-            status: Util_Lookup::get_match_status_code( $request->match_status ),
+            status: Match_Status_Lookup::code( $request->match_status ),
             sets: [], // Team fixture sets are in rubbers
             custom: $custom
         );
@@ -669,7 +669,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         $league_id = $fixture->get_league_id();
         $league    = $league_id ? $this->league_service->get_league( $league_id ) : null;
         if ( ! $league ) {
-            throw new League_Not_Found_Exception( Util_Messages::league_not_found_for_fixture( $fixture->get_id() ) );
+            throw new League_Not_Found_Exception( Fixture_Message_Lookup::league_not_found_for_fixture( $fixture->get_id() ) );
         }
         return $league;
     }

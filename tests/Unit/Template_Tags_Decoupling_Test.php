@@ -129,7 +129,7 @@ final class Template_Tags_Decoupling_Test extends TestCase {
         $this->assertStringContainsString( 'Men Doubles', $list_out );
         $this->assertStringContainsString( 'Matches', $list_out );
         $this->assertStringContainsString( 'Leg 1', $list_out );
-        // Event link slug is computed in the template via Util::seo_url() (no legacy seo_url() helper).
+        // Event link slug is computed in the template via Seo_Slug::encode() (no legacy seo_url() helper).
         $this->assertStringContainsString( 'href="/leagues/men-doubles/2026/"', $list_out );
 
         // 3. match-teams.php
@@ -163,7 +163,7 @@ final class Template_Tags_Decoupling_Test extends TestCase {
         $this->assertStringContainsString( 'How does it work?', $result_out );
         $this->assertStringContainsString( 'Results', $result_out );
         $this->assertStringContainsString( 'Players', $result_out );
-        // No referrer: the cancel link falls back to <type>/<league slug>/<season>/ built with Util::seo_url().
+        // No referrer: the cancel link falls back to <type>/<league slug>/<season>/ built with Seo_Slug::encode().
         $this->assertStringContainsString( 'id="cancelResults" href="league/division-1/2026/"', $result_out );
 
         // Verify deprecation notices recorded for all 4 orphan templates

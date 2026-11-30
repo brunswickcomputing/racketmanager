@@ -9,7 +9,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories;
 
-use Racketmanager\Util\Util;
+use Racketmanager\Repositories\Support\Query_Builder;
 
 /**
  * Query builder and executor for league teams queries.
@@ -173,7 +173,7 @@ class League_Query_Teams_Query {
      */
     private function build_order( array $args ): string {
         $orderby = $args['orderby'] ?? array();
-        return Util::order_by_string( $orderby );
+        return Query_Builder::order_by_string( $orderby );
     }
 
     /**

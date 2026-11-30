@@ -10,7 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\DTO\Player;
 
-use Racketmanager\Util\Player_Link_Util;
+use Racketmanager\Domain\Player\Player_Url;
 use function is_array;
 
 /**
@@ -71,7 +71,7 @@ class Players_List_DTO {
         if ( isset( $data->link ) && '' !== $data->link ) {
             $this->link = (string) $data->link;
         } elseif ( ! empty( $this->display_name ) ) {
-            $this->link = Player_Link_Util::generate_link( $this->display_name, $this->btm ?? null );
+            $this->link = Player_Url::generate( $this->display_name, $this->btm ?? null );
         } else {
             $this->link = null;
         }

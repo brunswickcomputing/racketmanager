@@ -8,7 +8,7 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Tournament_Team_Page_View_Model;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Event_Type_Lookup;
 
 /** @var Tournament_Team_Page_View_Model $vm */
 $team        = $vm->team;
@@ -101,7 +101,7 @@ $competition_type = $league && isset( $league->event->competition->type ) ? ( $l
                         <?php esc_html_e( 'Select', 'racketmanager' ); ?>
                     </option>
                     <?php
-                    $event_types = Util_Lookup::get_event_types();
+                    $event_types = Event_Type_Lookup::all();
                     foreach ( $event_types as $key => $event_type ) {
                         ?>
                         <option value="<?php echo esc_attr( $key ); ?>"<?php selected( $team->type ?? null, $key ); ?>><?php echo esc_html( $event_type ); ?></option>

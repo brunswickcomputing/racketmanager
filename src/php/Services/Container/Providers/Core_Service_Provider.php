@@ -84,6 +84,7 @@ use Racketmanager\Infrastructure\Wordpress\Auth\Login_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Auth\Password_Reset_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Export\Export_Delivery_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Infrastructure\Wordpress\Request\Request_Context;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Query_Vars;
 use Racketmanager\Infrastructure\Wordpress\Response\Json_Response_Factory;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
@@ -123,7 +124,6 @@ use Racketmanager\Services\Settings_Service;
 use Racketmanager\Services\Validator\Competition_Config_Validator_Factory;
 use Racketmanager\Services\View\Php_View_Renderer;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
-use Racketmanager\Util\Util_Lookup;
 
 /**
  * Service provider for core infrastructure, gateways, shared repositories, and general handlers.
@@ -149,7 +149,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $this->register_ajax_controllers( $container );
         $this->register_shortcodes_and_handlers( $container );
 
-        Util_Lookup::set_query_vars( $container->get( Query_Vars_Interface::class ) );
+        Request_Context::set_query_vars( $container->get( Query_Vars_Interface::class ) );
     }
 
     /**

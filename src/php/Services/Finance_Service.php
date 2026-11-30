@@ -17,9 +17,11 @@ use DateTime;
 use DateTimeImmutable;
 use DomainException;
 use Exception;
+use Racketmanager\Application\Finance\Finance_Message_Lookup;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Tournament\Tournament_Message_Lookup;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\DTO\Finance\Charge_Details_DTO;
 use Racketmanager\Domain\DTO\Finance\Invoice_Full_Details_DTO;
@@ -46,14 +48,13 @@ use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Exceptions\Role_Assignment_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Interfaces\Charge_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Invoice_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Tournament_Repository_Interface;
 use Racketmanager\Services\Validator\Validator_Finance;
-use Racketmanager\Util\Util;
-use Racketmanager\Util\Util_Messages;
 use stdClass;
 use WP_Error;
 
@@ -124,8 +125,7 @@ class Finance_Service implements Finance_Service_Interface {
     public function get_charge( int|string|null $charge_id ): Charge {
         $charge = $this->charge_repository->find_by_id( $charge_id );
         if ( ! $charge ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Charge_Not_Found_Exception( Util_Messages::charge_not_found( $charge_id ) );
+            throw new Charge_Not_Found_Exception( esc_html( Finance_Message_Lookup::charge_not_found( $charge_id ) ) );
         }
 
         return $charge;
@@ -142,8 +142,7 @@ class Finance_Service implements Finance_Service_Interface {
     public function get_charge_with_details( int|string|null $charge_id ): Charge_Details_DTO {
         $charge = $this->charge_repository->find_by_id_with_details( $charge_id );
         if ( ! $charge ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Charge_Not_Found_Exception( Util_Messages::charge_not_found( $charge_id ) );
+            throw new Charge_Not_Found_Exception( esc_html( Finance_Message_Lookup::charge_not_found( $charge_id ) ) );
         }
 
         return $charge;
@@ -171,12 +170,10 @@ class Finance_Service implements Finance_Service_Interface {
     public function remove_charge( int|string $charge_id ): bool {
         $charge = $this->charge_repository->find_by_id( $charge_id );
         if ( ! $charge ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Charge_Not_Found_Exception( Util_Messages::charge_not_found( $charge_id ) );
+            throw new Charge_Not_Found_Exception( esc_html( Finance_Message_Lookup::charge_not_found( $charge_id ) ) );
         }
         if ( $this->invoice_repository->has_invoices( $charge_id ) ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Charge_Not_Deleted_Exception( Util_Messages::charge_has_invoices( $charge_id ) );
+            throw new Charge_Not_Deleted_Exception( esc_html( Finance_Message_Lookup::charge_has_invoices( $charge_id ) ) );
         }
 
         return $this->charge_repository->delete( $charge_id );
@@ -248,7 +245,7 @@ class Finance_Service implements Finance_Service_Interface {
         $charge = $this->charge_repository->find_by_id( $updated_charge->id );
         if ( ! $charge ) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Charge_Not_Found_Exception( Util_Messages::charge_not_found( $updated_charge->id ) );
+            throw new Charge_Not_Found_Exception( Finance_Message_Lookup::charge_not_found( $updated_charge->id ) );
         }
         $validator = $this->validate_charge( $updated_charge, $charge_id );
         if ( is_wp_error( $validator ) ) {
@@ -264,8 +261,7 @@ class Finance_Service implements Finance_Service_Interface {
         if ( $updates ) {
             return $charge;
         } else {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Charge_Not_Updated_Exception( Util_Messages::no_updates() );
+            throw new Charge_Not_Updated_Exception( esc_html( Finance_Message_Lookup::no_updates() ) );
         }
     }
 
@@ -281,13 +277,12 @@ class Finance_Service implements Finance_Service_Interface {
     public function send_invoices_for_charge( ?int $charge_id, bool $clear = false ): bool {
         $charge = $this->charge_repository->find_by_id( $charge_id );
         if ( ! $charge ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Charge_Not_Found_Exception( Util_Messages::charge_not_found( $charge_id ) );
+            throw new Charge_Not_Found_Exception( esc_html( Finance_Message_Lookup::charge_not_found( $charge_id ) ) );
         }
         if ( $clear ) {
             $schedule_name   = 'rm_send_invoices';
             $schedule_args[] = $charge_id;
-            Util::clear_scheduled_event( $schedule_name, $schedule_args );
+            Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
         }
         $sent         = false;
         $club_charges = $this->get_charges_for_clubs( $charge_id );
@@ -326,7 +321,7 @@ class Finance_Service implements Finance_Service_Interface {
     public function generate_invoices( int $charge_id, ?string $user_id = null ): int {
         $charge = $this->charge_repository->find_by_id( $charge_id );
         if ( ! $charge ) {
-            throw new Charge_Not_Found_Exception( esc_html( Util_Messages::charge_not_found( $charge_id ) ) );
+            throw new Charge_Not_Found_Exception( esc_html( Finance_Message_Lookup::charge_not_found( $charge_id ) ) );
         }
         $count        = 0;
         $club_charges = $this->get_charges_for_clubs( $charge_id );
@@ -350,8 +345,7 @@ class Finance_Service implements Finance_Service_Interface {
     public function get_charges_for_clubs( int $charge_id ): array {
         $charge = $this->charge_repository->find_by_id( $charge_id );
         if ( ! $charge ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Charge_Not_Found_Exception( Util_Messages::charge_not_found( $charge_id ) );
+            throw new Charge_Not_Found_Exception( esc_html( Finance_Message_Lookup::charge_not_found( $charge_id ) ) );
         }
         $club_entries = array();
         $clubs        = $this->club_repository->find_all();
@@ -428,8 +422,7 @@ class Finance_Service implements Finance_Service_Interface {
     public function add_invoice( string $type, int $charge_id, string $invoice_date, stdClass|Tournament_Invoice_Details_DTO $entry, string|Invoice_Status $status = Invoice_Status::DRAFT ): Invoice|bool {
         $billing = $this->racketmanager->get_options( 'billing' );
         if ( ! $billing ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Invoice_Not_Created_Exception( Util_Messages::no_billing_details() );
+            throw new Invoice_Not_Created_Exception( esc_html__( 'No billing details', 'racketmanager' ) );
         }
         try {
             $date_due = new DateTime( $invoice_date );
@@ -513,8 +506,7 @@ class Finance_Service implements Finance_Service_Interface {
     public function send_invoice( int $invoice_id, bool $resend = false ): bool {
         $invoice = $this->get_full_invoice_details( $invoice_id );
         if ( ! $invoice ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Invoice_Not_Found_Exception( Util_Messages::invoice_not_found( $invoice_id ) );
+            throw new Invoice_Not_Found_Exception( esc_html( Finance_Message_Lookup::invoice_not_found( $invoice_id ) ) );
         }
         $email_to              = $invoice->contact->display_name . ' <' . $invoice->contact->email . '>';
         $competition_type      = $invoice->competition_type;
@@ -560,8 +552,7 @@ class Finance_Service implements Finance_Service_Interface {
     public function get_full_invoice_details( ?int $invoice_id ): ?Invoice_Full_Details_DTO {
         $invoice = $this->invoice_repository->find_by_id( $invoice_id );
         if ( ! $invoice ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Invoice_Not_Found_Exception( Util_Messages::invoice_not_found( $invoice_id ) );
+            throw new Invoice_Not_Found_Exception( esc_html( Finance_Message_Lookup::invoice_not_found( $invoice_id ) ) );
         }
         $billable_name    = '';
         $billable_address = '';
@@ -606,8 +597,7 @@ class Finance_Service implements Finance_Service_Interface {
     public function get_invoice( int|string|null $invoice_id ): ?Invoice {
         $invoice = $this->invoice_repository->find_by_id( $invoice_id );
         if ( ! $invoice ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Invoice_Not_Found_Exception( Util_Messages::invoice_not_found( $invoice_id ) );
+            throw new Invoice_Not_Found_Exception( esc_html( Finance_Message_Lookup::invoice_not_found( $invoice_id ) ) );
         }
 
         return $invoice;
@@ -685,8 +675,7 @@ class Finance_Service implements Finance_Service_Interface {
     public function get_invoice_by_charge_and_club( ?int $charge_id, ?int $club_id ): ?Invoice {
         $invoice = $this->invoice_repository->find_by_charge_and_billable( $charge_id, $club_id );
         if ( ! $invoice ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Invoice_Not_Found_Exception( Util_Messages::invoice_not_found() );
+            throw new Invoice_Not_Found_Exception( esc_html( Finance_Message_Lookup::invoice_not_found() ) );
         }
 
         return $invoice;
@@ -715,8 +704,7 @@ class Finance_Service implements Finance_Service_Interface {
     public function amend_invoice( ?int $invoice_id, ?string $status, ?string $purchase_order ): Invoice|WP_Error {
         $invoice = $this->invoice_repository->find_by_id( $invoice_id );
         if ( ! $invoice ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Invoice_Not_Found_Exception( Util_Messages::invoice_not_found( $invoice_id ) );
+            throw new Invoice_Not_Found_Exception( esc_html( Finance_Message_Lookup::invoice_not_found( $invoice_id ) ) );
         }
         $validator = $this->validate_invoice( $invoice_id, $status );
         if ( is_wp_error( $validator ) ) {
@@ -725,7 +713,7 @@ class Finance_Service implements Finance_Service_Interface {
         $status_enum = Invoice_Status::try_from_value( $status );
         if ( ! $status_enum ) {
             $invalid = new Validator_Finance();
-            $message = Util_Messages::invalid_parameter( (string) $status );
+            $message = Finance_Message_Lookup::invalid_parameter( (string) $status );
             $invalid->set_errors( 'status', $message, 400 );
             $invalid->err->add( 'status', $message );
             return $invalid->err;
@@ -736,8 +724,7 @@ class Finance_Service implements Finance_Service_Interface {
         if ( $updates ) {
             return $invoice;
         } else {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Invoice_Not_Updated_Exception( Util_Messages::no_updates() );
+            throw new Invoice_Not_Updated_Exception( esc_html( Finance_Message_Lookup::no_updates() ) );
         }
     }
 
@@ -779,11 +766,10 @@ class Finance_Service implements Finance_Service_Interface {
         $invoice = $this->invoice_repository->find_by_id( $invoice_id );
         if ( ! $invoice ) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Invoice_Not_Found_Exception( Util_Messages::invoice_not_found( $invoice_id ) );
+            throw new Invoice_Not_Found_Exception( Finance_Message_Lookup::invoice_not_found( $invoice_id ) );
         }
         if ( ! $action ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Invalid_Argument_Exception( Util_Messages::missing_action_parameter() );
+            throw new Invalid_Argument_Exception( esc_html__( 'Action parameter missing', 'racketmanager' ) );
         }
         $result = match ( $action ) {
             'resend' => $this->send_invoice( $invoice_id, true ),
@@ -848,8 +834,7 @@ class Finance_Service implements Finance_Service_Interface {
     public function remove_invoice( int|string $invoice_id ): bool {
         $invoice = $this->invoice_repository->find_by_id( $invoice_id );
         if ( ! $invoice ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Invoice_Not_Found_Exception( Util_Messages::invoice_not_found( $invoice_id ) );
+            throw new Invoice_Not_Found_Exception( esc_html( Finance_Message_Lookup::invoice_not_found( $invoice_id ) ) );
         }
 
         return $this->invoice_repository->delete( $invoice_id );
@@ -880,7 +865,7 @@ class Finance_Service implements Finance_Service_Interface {
         $status_enum    = Invoice_Status::try_from_value( $status );
         $valid_statuses = [ Invoice_Status::DRAFT, Invoice_Status::FINAL, Invoice_Status::PAID, Invoice_Status::CANCELLED ];
         if ( ! $status_enum || ! in_array( $status_enum, $valid_statuses, true ) ) {
-            return Util_Messages::invalid_parameter( is_scalar( $status ) ? (string) $status : '' );
+            return Finance_Message_Lookup::invalid_parameter( is_scalar( $status ) ? (string) $status : '' );
         }
         $invoice->set_status_enum( $status_enum );
         $result = $this->invoice_repository->save( $invoice );
@@ -905,8 +890,7 @@ class Finance_Service implements Finance_Service_Interface {
     public function set_charge_used( string $key ): bool {
         $charge = $this->charge_repository->find_by_id( $key );
         if ( ! $charge ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Charge_Not_Found_Exception( Util_Messages::charge_not_found( is_numeric( $key ) ? (int) $key : null ) );
+            throw new Charge_Not_Found_Exception( esc_html( Finance_Message_Lookup::charge_not_found( is_numeric( $key ) ? (int) $key : null ) ) );
         }
         if ( $charge->is_final() ) {
             return false;
@@ -928,12 +912,10 @@ class Finance_Service implements Finance_Service_Interface {
     public function set_purchase_order_for_invoice( ?int $invoice_id, ?string $purchase_order ): bool {
         $invoice = $this->invoice_repository->find_by_id( $invoice_id );
         if ( ! $invoice ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Invoice_Not_Found_Exception( Util_Messages::invoice_not_found( $invoice_id ) );
+            throw new Invoice_Not_Found_Exception( esc_html( Finance_Message_Lookup::invoice_not_found( $invoice_id ) ) );
         }
         if ( $purchase_order === $invoice->get_purchase_order() ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Invalid_Argument_Exception( Util_Messages::purchase_order_unchanged() );
+            throw new Invalid_Argument_Exception( esc_html( Finance_Message_Lookup::purchase_order_unchanged() ) );
         }
         $invoice->set_purchase_order( $purchase_order );
         return $this->invoice_repository->save( $invoice );
@@ -964,13 +946,11 @@ class Finance_Service implements Finance_Service_Interface {
     public function create_tournament_payment_request( ?int $tournament_id, ?int $player_id, ?int $invoice_id ): string {
         $invoice = $this->invoice_repository->find_by_id( $invoice_id );
         if ( ! $invoice ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Invoice_Not_Found_Exception( Util_Messages::invoice_not_found( $invoice_id ) );
+            throw new Invoice_Not_Found_Exception( esc_html( Finance_Message_Lookup::invoice_not_found( $invoice_id ) ) );
         }
         $tournament = $this->tournament_repository->find_by_id( $tournament_id );
         if ( ! $tournament ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            throw new Tournament_Not_Found_Exception( Util_Messages::tournament_not_found( $tournament_id ) );
+            throw new Tournament_Not_Found_Exception( esc_html( Tournament_Message_Lookup::tournament_not_found( $tournament_id ) ) );
         }
         $tournament_name = $tournament->get_name();
         try {

@@ -226,7 +226,8 @@ final class Admin_Club_Templates_Render_Test extends TestCase {
         $club = Club_Test_Factory::create( id: 10, name: 'Leigh LTC', shortcode: 'LLTC' );
 
         $role = (object) array(
-            'id'   => 301,
+            'id'      => 301,
+            'role_id' => 3,
             'role' => (object) array(
                 'name' => 'treasurer',
                 'desc' => 'Treasurer',

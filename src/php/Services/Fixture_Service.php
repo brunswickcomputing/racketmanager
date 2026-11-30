@@ -22,9 +22,9 @@ use Racketmanager\Repositories\Repository_Provider;
 use Racketmanager\Services\Fixture\Fixture_Permission_Service;
 use Racketmanager\Services\Fixture\Fixture_Detail_Service;
 use Racketmanager\Services\Fixture\Service_Provider;
+use Racketmanager\Application\Common\Match_Day_Lookup;
+use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Services\Notification\Notification_Service;
-use Racketmanager\Util\Util;
-use Racketmanager\Util\Util_Lookup;
 use stdClass;
 
 /**
@@ -180,7 +180,7 @@ class Fixture_Service implements Fixture_Service_Interface {
 
         $new_fixture = clone $fixture;
         $weeks_diff  = empty( $competition_season['home_away_diff'] ) ? 2 : $competition_season['home_away_diff'];
-        $new_fixture->set_date( Util::amend_date( $fixture->get_date(), $weeks_diff, '+', 'weeks' ) );
+        $new_fixture->set_date( Date_Util::amend_date( $fixture->get_date(), $weeks_diff, '+', 'weeks' ) );
         $new_fixture->set_linked_fixture( $fixture->get_id() );
         $new_fixture->set_leg( 2 ); // Explicitly setting it to 2
 
@@ -250,7 +250,7 @@ class Fixture_Service implements Fixture_Service_Interface {
                     $linked_fixture->set_away_team( (string) $away_team );
                 }
                 if ( ! empty( $date ) ) {
-                    $linked_fixture->set_date( Util::amend_date( $date, 14, '+', 'day' ) );
+                    $linked_fixture->set_date( Date_Util::amend_date( $date, 14, '+', 'day' ) );
                 }
                 if ( ! empty( $host ) ) {
                     $linked_fixture->set_host( 'home' === $host ? 'away' : 'home' );
@@ -295,8 +295,8 @@ class Fixture_Service implements Fixture_Service_Interface {
             $start_date = substr( $start_date, 0, 10 );
         }
         if ( ! empty( $match_day ) ) {
-            $day        = Util_Lookup::get_match_day_number( $match_day );
-            $match_date = Util::amend_date( $start_date, $day );
+            $day        = Match_Day_Lookup::number( $match_day );
+            $match_date = Date_Util::amend_date( $start_date, $day );
         } else {
             $match_date = $start_date;
         }

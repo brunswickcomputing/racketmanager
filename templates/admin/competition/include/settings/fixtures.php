@@ -8,7 +8,7 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Model;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Match_Day_Lookup;
 
 /** @var Tournament_Competition_Config_Page_View_Model $vm */
 /** @var bool   $is_invalid */
@@ -225,7 +225,7 @@ $tab_name = 'fixtures';
                 <?php
                 $is_invalid = false;
                 $msg        = null;
-                $match_days = Util_Lookup::get_match_days();
+                $match_days = Match_Day_Lookup::all();
                 if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'fixed_match_dates', $validator->err_flds, true ) ) ) {
                     $error_tab  = empty( $error_tab ) ? $tab_name : $error_tab;
                     $is_invalid = true;

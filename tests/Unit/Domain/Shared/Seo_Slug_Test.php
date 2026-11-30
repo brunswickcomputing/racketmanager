@@ -7,7 +7,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Domain\Shared\Slug;
-use Racketmanager\Util\Util;
 
 final class Seo_Slug_Test extends TestCase {
 
@@ -75,13 +74,6 @@ final class Seo_Slug_Test extends TestCase {
     public function test_decode_matches_expected_and_legacy_algorithm( string $input, string $expected ): void {
         $this->assertSame( $expected, Seo_Slug::decode( $input ) );
         $this->assertSame( self::legacy_un_seo_url( $input ), Seo_Slug::decode( $input ) );
-    }
-
-    #[DataProvider( 'encode_samples' )]
-    public function test_util_helpers_delegate_to_the_codec( string $input, string $expected ): void {
-        $this->assertSame( $expected, Util::seo_url( $input ) );
-        $this->assertSame( Seo_Slug::encode( $input ), Util::seo_url( $input ) );
-        $this->assertSame( Seo_Slug::decode( $input ), Util::un_seo_url( $input ) );
     }
 
     public function test_round_trip_restores_lower_case_name_with_single_spaces(): void {

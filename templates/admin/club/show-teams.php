@@ -8,7 +8,7 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Club_Teams_Page_View_Model;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Event_Type_Lookup;
 
 /** @var Club_Teams_Page_View_Model $vm */
 $club    = $vm->club;
@@ -88,7 +88,7 @@ $club_id = $vm->club_id;
                 <select class="form-select" size='1' required="required" name='team_type' id='team_type'>
                     <option value=""><?php esc_html_e( 'Select event type', 'racketmanager' ); ?></option>
                     <?php
-                    $event_types = Util_Lookup::get_event_types();
+                    $event_types = Event_Type_Lookup::all();
                     foreach ( $event_types as $key => $event_type ) {
                         ?>
                         <option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $event_type ); ?></option>

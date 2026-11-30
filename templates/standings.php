@@ -7,6 +7,7 @@
 
 namespace Racketmanager;
 
+use Racketmanager\Application\Common\Standing_Status_Lookup;
 use Racketmanager\Presentation\View_Models\League_Standings_View_Model;
 
 /** @var object $league */
@@ -119,7 +120,7 @@ if ( count( $league->teams ) ) {
                         <?php
                         if ( $is_column_visible( 'status' ) ) {
                             ?>
-                            <td class="num d-none d-md-table-cell" title="<?php echo esc_html( $team->status_text ); ?>">
+                            <td class="num d-none d-md-table-cell" title="<?php echo esc_html( ! empty( $team->status ) ? Standing_Status_Lookup::label( (string) $team->status ) : (string) ( $team->status_text ?? '' ) ); ?>">
                                 <svg width="32" height="32" class="icon " aria-label="<?php esc_attr_e( 'Status', 'racketmanager' ); ?>">
                                     <use xlink:href="<?php echo esc_url( RACKETMANAGER_URL . 'assets/icons/bootstrap-icons.svg#' . $team->status_icon ); ?>"></use>
                                 </svg>

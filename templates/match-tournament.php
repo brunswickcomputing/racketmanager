@@ -12,8 +12,8 @@
 namespace Racketmanager;
 
 use Racketmanager\Domain\DTO\Fixture\Fixture_Details_DTO;
+use Racketmanager\Domain\Match\Set_Type_Rules;
 use Racketmanager\Domain\Scoring\Set_Score;
-use Racketmanager\Util\Util;
 
 /** @var object $is_update_allowed */
 /** @var object $match */
@@ -500,8 +500,8 @@ $match                    = $fixture;
                             ?>
                             <?php
                             if ( $match_editable || ( ! empty( $set ) ) ) {
-                                $set_type = Util::get_set_type( $league->scoring, $fixture->final, $league->num_sets, $i, false, $league->num_rubbers, $match->leg );
-                                $set_info = Util::get_set_info( $set_type );
+                                $set_type = Set_Type_Rules::type( $league->scoring, $fixture->final, $league->num_sets, $i, null, $league->num_rubbers, $match->leg );
+                                $set_info = Set_Type_Rules::info( $set_type );
                                 ?>
                                 <span class="set-group" id="set_<?php echo esc_html( $i ); ?>"
                                       data-settype="<?php echo esc_attr( $set_type ); ?>"

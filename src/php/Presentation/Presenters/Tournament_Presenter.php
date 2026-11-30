@@ -5,6 +5,7 @@ namespace Racketmanager\Presentation\Presenters;
 
 use BackedEnum;
 use Racketmanager\Domain\Competition\Competition_Type;
+use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Details_DTO;
@@ -36,7 +37,6 @@ use Racketmanager\Presentation\View_Models\Tournament_Match_Date_Tab_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Match_Group_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Matches_View_Model;
 use Racketmanager\Services\Fixture\Fixture_Detail_Service;
-use Racketmanager\Util\Util;
 use function __;
 use function get_current_user_id;
 use function is_array;
@@ -217,7 +217,7 @@ readonly class Tournament_Presenter {
      * @return string Tournament entry form URL.
      */
     private function build_entry_url( string $name ): string {
-        return '/tournament/entry-form/' . Util::seo_url( $name ) . '/';
+        return '/tournament/entry-form/' . Seo_Slug::encode( $name ) . '/';
     }
 
     /**
@@ -261,7 +261,7 @@ readonly class Tournament_Presenter {
     public function get_link( object $tournament ): string {
         $name = $tournament->name ?? ( method_exists( $tournament, 'get_name' ) ? $tournament->get_name() : '' );
 
-        return '/tournament/' . Util::seo_url( (string) $name ) . '/';
+        return '/tournament/' . Seo_Slug::encode( (string) $name ) . '/';
     }
 
     /**
@@ -275,7 +275,7 @@ readonly class Tournament_Presenter {
     public function get_event_link( object $tournament, object|string $event ): string {
         $event_name = is_object( $event ) ? ( $event->name ?? '' ) : (string) $event;
 
-        return $this->get_link( $tournament ) . 'event/' . Util::seo_url( (string) $event_name ) . '/';
+        return $this->get_link( $tournament ) . 'event/' . Seo_Slug::encode( (string) $event_name ) . '/';
     }
 
     /**
@@ -289,7 +289,7 @@ readonly class Tournament_Presenter {
     public function get_draw_link( object $tournament, object|string $event ): string {
         $event_name = is_object( $event ) ? ( $event->name ?? '' ) : (string) $event;
 
-        return $this->get_link( $tournament ) . 'draw/' . Util::seo_url( (string) $event_name ) . '/';
+        return $this->get_link( $tournament ) . 'draw/' . Seo_Slug::encode( (string) $event_name ) . '/';
     }
 
     /**
@@ -305,7 +305,7 @@ readonly class Tournament_Presenter {
             ? ( method_exists( $player, 'get_fullname' ) ? $player->get_fullname() : ( $player->fullname ?? $player->name ?? $player->display_name ?? '' ) )
             : (string) $player;
 
-        return $this->get_link( $tournament ) . 'player/' . Util::seo_url( (string) $player_name ) . '/';
+        return $this->get_link( $tournament ) . 'player/' . Seo_Slug::encode( (string) $player_name ) . '/';
     }
 
     /**
@@ -459,7 +459,7 @@ readonly class Tournament_Presenter {
             ? $referrer
             : ( $tournament ? $tournament_link . 'matches/' : '' );
         $tournament_header   = $tournament ? $this->present_header( $tournament ) : null;
-        $tournament_seo_name = $tournament ? Util::seo_url( $tournament->name ?? '' ) : '';
+        $tournament_seo_name = $tournament ? Seo_Slug::encode( $tournament->name ?? '' ) : '';
 
         $tournament_date_range_display = '';
         $date_start                    = null;
@@ -500,16 +500,16 @@ readonly class Tournament_Presenter {
             if ( ! empty( $league->is_championship ) ) {
                 $svg_link_text     = __( 'Draw', 'racketmanager' );
                 $svg_link          = $event->name;
-                $svg_link_location = $tournament_link . 'draw/' . Util::seo_url( $event->name ) . '/';
+                $svg_link_location = $tournament_link . 'draw/' . Seo_Slug::encode( $event->name ) . '/';
             } else {
                 $season_text       = ! empty( $event->is_box ) ? __( 'round', 'racketmanager' ) . '-' . ( $match_obj?->season ?? '' ) : ( $match_obj?->season ?? '' );
                 $svg_link_text     = __( 'League', 'racketmanager' );
                 $svg_link          = $league->title;
-                $svg_link_location = '/league/' . Util::seo_url( $league->title ) . '/' . $season_text . '/';
+                $svg_link_location = '/league/' . Seo_Slug::encode( $league->title ) . '/' . $season_text . '/';
             }
         }
 
-        $round_name = ! empty( $match_obj?->final ) ? Util::get_final_name( $match_obj->final ) : '';
+        $round_name = ! empty( $match_obj?->final ) ? Final_Round_Lookup::name( $match_obj->final, '__' ) : '';
 
         $player_urls = [];
         if ( $fixture_details ) {
@@ -520,7 +520,7 @@ readonly class Tournament_Presenter {
                         if ( is_object( $player ) && '' !== $tournament_seo_name ) {
                             $player_id = method_exists( $player, 'get_id' ) ? $player->get_id() : ( $player->id ?? $player->ID ?? null );
                             $fullname  = method_exists( $player, 'get_fullname' ) ? $player->get_fullname() : ( $player->fullname ?? '' );
-                            $url       = '/tournament/' . $tournament_seo_name . '/player/' . Util::seo_url( trim( $fullname ) );
+                            $url       = '/tournament/' . $tournament_seo_name . '/player/' . Seo_Slug::encode( trim( $fullname ) );
                             if ( $player_id ) {
                                 $player_urls[ $player_id ] = $url;
                             }
@@ -1014,7 +1014,7 @@ readonly class Tournament_Presenter {
         }
 
         $final      = $fixture ? ( method_exists( $fixture, 'get_final' ) ? $fixture->get_final() : ( $fixture->final ?? '' ) ) : '';
-        $final_name = (string) ( Util::get_final_name( (string) $final ) ?: '' );
+        $final_name = (string) ( Final_Round_Lookup::name( (string) $final, '__' ) ?: '' );
 
         $draw_link      = null;
         $show_draw_link = false;
@@ -1240,14 +1240,14 @@ readonly class Tournament_Presenter {
         $presented  = [];
         $tourn_name = method_exists( $tournament, 'get_name' ) ? $tournament->get_name() : ( $tournament->name ?? '' );
         $tourn_id   = method_exists( $tournament, 'get_id' ) ? $tournament->get_id() : ( $tournament->id ?? 0 );
-        $tourn_slug = Util::seo_url( (string) $tourn_name );
+        $tourn_slug = Seo_Slug::encode( (string) $tourn_name );
 
         foreach ( $winners as $key => $winner_group ) {
             $presented_group = [];
             foreach ( $winner_group as $winner ) {
                 $w                 = is_object( $winner ) ? clone $winner : (object) $winner;
                 $event_name        = $w->event_name ?? '';
-                $w->link_url       = '/tournament/' . $tourn_slug . '/draw/' . Util::seo_url( (string) $event_name ) . '/';
+                $w->link_url       = '/tournament/' . $tourn_slug . '/draw/' . Seo_Slug::encode( (string) $event_name ) . '/';
                 $w->link_class     = 'tabDataLink';
                 $w->data_season    = null;
                 $w->data_type      = 'tournament';

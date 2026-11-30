@@ -87,68 +87,100 @@ class Set_Type_Rules {
         ?int $num_rubbers = null,
         ?int $leg = null
     ): string {
-        if ( self::FORMAT_TIEBREAK === $scoring ) {
-            $set_type = self::SET_TYPE_TB;
-        } elseif ( self::FORMAT_TIEBREAK_MATCH_TIEBREAK_FINAL === $scoring ) {
-            if ( 'final' === $round ) {
-                if ( $num_sets === $set ) {
-                    $set_type = self::SET_TYPE_MTB;
-                } else {
-                    $set_type = self::SET_TYPE_TB;
-                }
-            } else {
-                $set_type = self::SET_TYPE_TB;
-            }
-        } elseif ( self::FORMAT_TIEBREAK_MATCH_TIEBREAK === $scoring ) {
-            if ( $num_sets === $set ) {
-                $set_type = self::SET_TYPE_MTB;
-            } else {
-                $set_type = self::SET_TYPE_TB;
-            }
-        } elseif ( self::FORMAT_FAST4 === $scoring ) {
-            $set_type = self::SET_TYPE_FAST4;
-        } elseif ( self::FORMAT_FAST4_MATCH_TIEBREAK === $scoring ) {
-            if ( $num_sets === $set ) {
-                $set_type = self::SET_TYPE_MTB;
-            } else {
-                $set_type = self::SET_TYPE_FAST4;
-            }
-        } elseif ( self::FORMAT_PRO === $scoring ) {
-            $set_type = self::SET_TYPE_PRO;
-        } elseif ( self::FORMAT_TIEBREAK_PLAYOFF === $scoring ) {
-            $set_type = self::SET_TYPE_TB;
-            if ( $rubber_number && $rubber_number === $num_rubbers && 1 !== $set ) {
-                $set_type = self::SET_TYPE_NULL;
-            }
-        } elseif ( self::FORMAT_MATCH_TIEBREAK_PLAYOFF === $scoring ) {
-            if ( $num_sets === $set ) {
-                $set_type = self::SET_TYPE_MTB;
-            } else {
-                $set_type = self::SET_TYPE_TB;
-            }
-            if ( $rubber_number && (int) $num_rubbers === $rubber_number ) {
-                $set_type = self::SET_TYPE_MTB;
-                if ( 1 !== $set ) {
-                    $set_type = self::SET_TYPE_NULL;
-                }
-            }
-        } elseif ( self::FORMAT_MATCH_TIEBREAK_PLAYOFF_LEG2 === $scoring ) {
-            if ( $num_sets === $set ) {
-                $set_type = self::SET_TYPE_MTB;
-            } else {
-                $set_type = self::SET_TYPE_TB;
-            }
-            if ( ( 2 === $leg || 'final' === $round ) && $rubber_number && (int) $num_rubbers === $rubber_number ) {
-                $set_type = self::SET_TYPE_MTB;
-                if ( 1 !== $set ) {
-                    $set_type = self::SET_TYPE_NULL;
-                }
-            }
-        } else {
-            $set_type = self::SET_TYPE_NULL;
+        return match ( $scoring ) {
+            self::FORMAT_TIEBREAK                      => self::SET_TYPE_TB,
+            self::FORMAT_FAST4                         => self::SET_TYPE_FAST4,
+            self::FORMAT_PRO                           => self::SET_TYPE_PRO,
+            self::FORMAT_TIEBREAK_MATCH_TIEBREAK       => $num_sets === $set ? self::SET_TYPE_MTB : self::SET_TYPE_TB,
+            self::FORMAT_TIEBREAK_MATCH_TIEBREAK_FINAL => ( 'final' === $round && $num_sets === $set ) ? self::SET_TYPE_MTB : self::SET_TYPE_TB,
+            self::FORMAT_FAST4_MATCH_TIEBREAK          => $num_sets === $set ? self::SET_TYPE_MTB : self::SET_TYPE_FAST4,
+            self::FORMAT_TIEBREAK_PLAYOFF              => self::type_tiebreak_playoff( $set, $rubber_number, $num_rubbers ),
+            self::FORMAT_MATCH_TIEBREAK_PLAYOFF        => self::type_match_tiebreak_playoff( $set, $num_sets, $rubber_number, $num_rubbers ),
+            self::FORMAT_MATCH_TIEBREAK_PLAYOFF_LEG2   => self::type_match_tiebreak_playoff_leg2( $round, $leg, $set, $num_sets, $rubber_number, $num_rubbers ),
+            default                                    => self::SET_TYPE_NULL,
+        };
+    }
+
+    /**
+     * Determine whether the rubber is the playoff rubber.
+     *
+     * @param int|null $rubber_number Rubber number.
+     * @param int|null $num_rubbers Number of rubbers.
+     *
+     * @return bool True if the rubber number is set and matches the total number of rubbers, false otherwise.
+     */
+    private static function is_playoff_rubber( ?int $rubber_number, ?int $num_rubbers ): bool {
+        return ! empty( $rubber_number ) && $rubber_number === $num_rubbers;
+    }
+
+    /**
+     * Determine the set type for a tiebreak playoff context.
+     *
+     * @param int      $set Set number.
+     * @param int|null $rubber_number Rubber number.
+     * @param int|null $num_rubbers Number of rubbers.
+     *
+     * @return string Set type ('TB' or 'null').
+     */
+    private static function type_tiebreak_playoff( int $set, ?int $rubber_number, ?int $num_rubbers ): string {
+        if ( self::is_playoff_rubber( $rubber_number, $num_rubbers ) && 1 !== $set ) {
+            return self::SET_TYPE_NULL;
         }
 
-        return $set_type;
+        return self::SET_TYPE_TB;
+    }
+
+    /**
+     * Determine the set type for a match tiebreak playoff format.
+     *
+     * @param int      $set Current set number.
+     * @param int      $num_sets Total number of sets in the match.
+     * @param int|null $rubber_number Rubber number.
+     * @param int|null $num_rubbers Total number of rubbers.
+     *
+     * @return string Set type for the current set.
+     */
+    private static function type_match_tiebreak_playoff(
+        int $set,
+        int $num_sets,
+        ?int $rubber_number,
+        ?int $num_rubbers
+    ): string {
+        if ( self::is_playoff_rubber( $rubber_number, $num_rubbers ) ) {
+            return 1 === $set ? self::SET_TYPE_MTB : self::SET_TYPE_NULL;
+        }
+
+        return $num_sets === $set ? self::SET_TYPE_MTB : self::SET_TYPE_TB;
+    }
+
+    /**
+     * Determine the set type for a match tiebreak playoff format that applies in leg two or the final round.
+     *
+     * @param string|null $round Round name.
+     * @param int|null    $leg Leg number.
+     * @param int         $set Set number.
+     * @param int         $num_sets Number of sets.
+     * @param int|null    $rubber_number Rubber number.
+     * @param int|null    $num_rubbers Number of rubbers.
+     *
+     * @return string Set type for the applicable match tiebreak playoff context.
+     */
+    private static function type_match_tiebreak_playoff_leg2(
+        ?string $round,
+        ?int $leg,
+        int $set,
+        int $num_sets,
+        ?int $rubber_number,
+        ?int $num_rubbers
+    ): string {
+        $applies = 2 === $leg || 'final' === $round;
+
+        return self::type_match_tiebreak_playoff(
+            $set,
+            $num_sets,
+            $applies ? $rubber_number : null,
+            $num_rubbers
+        );
     }
 
     /**

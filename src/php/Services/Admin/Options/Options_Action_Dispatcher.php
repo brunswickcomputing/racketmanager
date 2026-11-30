@@ -13,12 +13,13 @@ namespace Racketmanager\Services\Admin\Options;
 use Closure;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Admin\Ports\Options_Action_Dispatcher_Interface;
+use Racketmanager\Application\Common\Competition_Type_Lookup;
+use Racketmanager\Application\Common\Event_Grade_Lookup;
 use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
 use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\Util\Util;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 
 /**
  * Handles global plugin settings and options update actions for the admin options screen.
@@ -74,13 +75,13 @@ readonly final class Options_Action_Dispatcher implements Options_Action_Dispatc
         $provider = $options_provider ?? ( $option_service->get_options( ... ) );
         $this->options_provider = $provider( ... );
 
-        $schedule        = $scheduler ?? ( Util::schedule_result_chase( ... ) );
+        $schedule        = $scheduler ?? ( Wp_Scheduler::schedule_confirmation_events( ... ) );
         $this->scheduler = $schedule( ... );
 
-        $types_fn                         = $competition_types_provider ?? ( Util_Lookup::get_competition_types( ... ) );
+        $types_fn                         = $competition_types_provider ?? ( Competition_Type_Lookup::all( ... ) );
         $this->competition_types_provider = $types_fn( ... );
 
-        $grades_fn                   = $event_grades_provider ?? ( Util_Lookup::get_event_grades( ... ) );
+        $grades_fn                   = $event_grades_provider ?? ( Event_Grade_Lookup::all( ... ) );
         $this->event_grades_provider = $grades_fn( ... );
     }
 

@@ -8,8 +8,8 @@ use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Presentation\View_Models\Club_Competition_View_Model;
 use Racketmanager\Presentation\View_Models\Club_Event_View_Model;
 use Racketmanager\Presentation\View_Models\Club_Roster_Player_View_Model;
+use Racketmanager\Application\Common\Match_Type_Lookup;
 use Racketmanager\Presentation\View_Models\Club_View_Model;
-use Racketmanager\Util\Util_Lookup;
 
 /**
  * Presenter for Club domain objects and templates.
@@ -146,7 +146,7 @@ readonly class Club_Presenter {
      */
     public function format_rating_display( array $rating ): string {
         $parts = [];
-        foreach ( array_keys( Util_Lookup::get_match_types() ) as $match_type ) {
+        foreach ( array_keys( Match_Type_Lookup::all() ) as $match_type ) {
             $value   = $rating[ $match_type ] ?? '-';
             $parts[] = '[' . $match_type . ':' . $value . ']';
         }

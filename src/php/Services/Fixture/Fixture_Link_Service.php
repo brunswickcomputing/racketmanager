@@ -5,9 +5,9 @@ namespace Racketmanager\Services\Fixture;
 
 use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
 use Racketmanager\Domain\Fixture\Fixture;
+use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Services\Tournament_Service;
-use Racketmanager\Util\Util;
 
 /**
  * Service to encapsulate fixture link generation logic.
@@ -55,7 +55,7 @@ class Fixture_Link_Service implements Fixture_Link_Service_Interface {
 
         try {
             if ( ! isset( $this->tournament_service ) ) {
-                return home_url( self::LEAGUE_URL_PATH . Util::seo_url( $league_name ) . self::MATCH_URL_PATH . $fixture->get_id() . '/' );
+                return home_url( self::LEAGUE_URL_PATH . Seo_Slug::encode( $league_name ) . self::MATCH_URL_PATH . $fixture->get_id() . '/' );
             }
 
             $tournament     = $this->tournament_service->get_tournament( $tournament_code, 'shortcode' );
@@ -63,13 +63,13 @@ class Fixture_Link_Service implements Fixture_Link_Service_Interface {
             $away_team_name = $fixture->get_custom()['away_team_name'] ?? '';
 
             if ( ! empty( $home_team_name ) && ! empty( $away_team_name ) ) {
-                return home_url( self::TOURNAMENT_URL_PATH . Util::seo_url( $tournament->name ) . self::MATCH_URL_PATH . Util::seo_url( $league_name ) . '/' . Util::seo_url( $home_team_name ) . '-vs-' . Util::seo_url( $away_team_name ) . '/' . $fixture->get_id() . '/' );
+                return home_url( self::TOURNAMENT_URL_PATH . Seo_Slug::encode( $tournament->name ) . self::MATCH_URL_PATH . Seo_Slug::encode( $league_name ) . '/' . Seo_Slug::encode( $home_team_name ) . '-vs-' . Seo_Slug::encode( $away_team_name ) . '/' . $fixture->get_id() . '/' );
             }
         } catch ( Tournament_Not_Found_Exception ) {
             // Fallback to league link if tournament not found
         }
 
-        return home_url( self::LEAGUE_URL_PATH . Util::seo_url( $league_name ) . self::MATCH_URL_PATH . $fixture->get_id() . '/' );
+        return home_url( self::LEAGUE_URL_PATH . Seo_Slug::encode( $league_name ) . self::MATCH_URL_PATH . $fixture->get_id() . '/' );
     }
 
     /**
@@ -81,7 +81,7 @@ class Fixture_Link_Service implements Fixture_Link_Service_Interface {
         if ( 'box' === $type ) {
             $league_name = method_exists( $league, 'get_name' ) ? $league->get_name() : ( $league->name ?? $league->title ?? '' );
             $url = home_url( self::LEAGUE_URL_PATH );
-            $url .= Util::seo_url( $league_name ) . self::MATCH_URL_PATH . $fixture->get_id() . '/';
+            $url .= Seo_Slug::encode( $league_name ) . self::MATCH_URL_PATH . $fixture->get_id() . '/';
 
             return $url;
         }
@@ -109,7 +109,7 @@ class Fixture_Link_Service implements Fixture_Link_Service_Interface {
         $league_name = method_exists( $league, 'get_name' ) ? $league->get_name() : ( $league->name ?? $league->title ?? '' );
 
         if ( ! empty( $home_team_name ) && ! empty( $away_team_name ) && ! empty( $league_name ) ) {
-            $url = home_url( self::MATCH_URL_PATH . Util::seo_url( $league_name ) . '/' . $fixture->get_season() . '/' . $match_ref . '/' . Util::seo_url( $home_team_name ) . '-vs-' . Util::seo_url( $away_team_name ) . '/' );
+            $url = home_url( self::MATCH_URL_PATH . Seo_Slug::encode( $league_name ) . '/' . $fixture->get_season() . '/' . $match_ref . '/' . Seo_Slug::encode( $home_team_name ) . '-vs-' . Seo_Slug::encode( $away_team_name ) . '/' );
         } else {
             return '';
         }

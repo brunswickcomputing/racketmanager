@@ -12,6 +12,8 @@ namespace Racketmanager\Services;
 
 use ArrayAccess;
 use Exception;
+use Racketmanager\Application\Club\Club_Message_Lookup;
+use Racketmanager\Application\Competition\Competition_Message_Lookup;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\DTO\Team\Team_Entry_DTO;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Entry_Request_DTO;
@@ -54,10 +56,9 @@ use Racketmanager\Repositories\Team_Repository;
 use Racketmanager\Repositories\Tournament_Entry_Repository;
 use Racketmanager\Repositories\Tournament_Repository;
 use Racketmanager\Services\Competition\Event_Query_Service;
+use Racketmanager\Application\Common\Match_Day_Lookup;
 use Racketmanager\Services\Validator\Validator;
 use Racketmanager\Services\Validator\Validator_Entry_Form;
-use Racketmanager\Util\Util_Lookup;
-use Racketmanager\Util\Util_Messages;
 use stdClass;
 use Throwable;
 use WP_Error;
@@ -769,7 +770,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     public function league_entry_valid( int $club_id, object $club_entry ): bool {
         $club = $this->club_repository->find_by_id( $club_id );
         if ( ! $club ) {
-            throw new Club_Not_Found_Exception( Util_Messages::club_not_found( $club_id ) );
+            throw new Club_Not_Found_Exception( Club_Message_Lookup::club_not_found( $club_id ) );
         }
         $club_entry->club_name = $club->get_name();
         $event_details         = array();
@@ -778,7 +779,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             $league_event_entry['event'] = $event_entry->name;
             $league_entries              = array();
             foreach ( $event_entry->team as $team_entry ) {
-                $match_day = Util_Lookup::get_match_day( (string) $team_entry->match_day );
+                $match_day = Match_Day_Lookup::label( (string) $team_entry->match_day );
 
                 if ( empty( $team_entry->id ) ) {
                     $team    = $this->club_service->create_team( $club_id, $event_entry->type );
@@ -928,7 +929,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     public function send_entry_form( int $club_id, array $template_args, object $club_entry, string $email_from, string $template, string $email_subject, array $headers ): void {
         $club = $this->club_repository->find_by_id( $club_id );
         if ( ! $club ) {
-            throw new Club_Not_Found_Exception( Util_Messages::club_not_found( $club_id ) );
+            throw new Club_Not_Found_Exception( Club_Message_Lookup::club_not_found( $club_id ) );
         }
         $match_secretary = $this->player_service->get_match_secretary_details( $club_id );
         $email_to        = $match_secretary->display_name . ' <' . $match_secretary->email . '> ';
@@ -1051,7 +1052,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     public function cup_entry_valid( int $club_id, object $club_entry ): void {
         $club = $this->club_repository->find_by_id( $club_id );
         if ( ! $club ) {
-            throw new Club_Not_Found_Exception( Util_Messages::club_not_found( $club_id ) );
+            throw new Club_Not_Found_Exception( Club_Message_Lookup::club_not_found( $club_id ) );
         }
         $club_entry->club_name = $club->get_name();
 
@@ -1061,7 +1062,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             $team_id      = $team->id;
             $league_teams = $this->league_team_repository->find_by_event_id( $event_id, '' === (string) $club_entry->season ? null : (int) $club_entry->season, $team_id );
             if ( ! $league_teams && ( empty( $team->league_id ) || (int) $team->league_id <= 0 ) ) {
-                throw new League_Not_Found_Exception( Util_Messages::league_not_found_for_event( (int) $event_id ) );
+                throw new League_Not_Found_Exception( Competition_Message_Lookup::league_not_found_for_event( (int) $event_id ) );
             }
         }
 
@@ -1072,7 +1073,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             $cup_entry    = array();
             $team         = $event_entry->team;
             $team_id      = $team->id;
-            $match_day    = Util_Lookup::get_match_day( $team->match_day );
+            $match_day    = Match_Day_Lookup::label( $team->match_day );
             $league_teams = $this->league_team_repository->find_by_event_id( $event_id, '' === (string) $club_entry->season ? null : (int) $club_entry->season, $team_id );
             if ( $league_teams ) {
                 foreach ( $league_teams as $league_team ) {
@@ -1125,11 +1126,11 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     private function notify_tournament_entry( int $tournament_id, string $type = 'open' ): int {
         $tournament = $this->tournament_repository->find_by_id( $tournament_id );
         if ( ! $tournament ) {
-            throw new Tournament_Not_Found_Exception( Util_Messages::tournament_not_found( $tournament_id ) );
+            throw new Tournament_Not_Found_Exception( Competition_Message_Lookup::tournament_not_found( $tournament_id ) );
         }
         $from_email = $this->option_service->get_confirmation_email( 'tournament' );
         if ( ! $from_email ) {
-            throw new Invalid_Argument_Exception( Util_Messages::secretary_email_not_found( 'tournament' ) );
+            throw new Invalid_Argument_Exception( Competition_Message_Lookup::secretary_email_not_found( 'tournament' ) );
         }
         $url              = rtrim( $this->racketmanager->site_url, '/' ) . '/entry-form/' . Seo_Slug::encode( $tournament->name ) . '-tournament/';
         $competition_name = $tournament->name . ' ' . __( 'Tournament', 'racketmanager' );
@@ -1150,7 +1151,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 $remaining    = $this->get_remaining_days( $tournament->date_closing );
                 break;
             default:
-                throw new Invalid_Argument_Exception( Util_Messages::invalid_notification_type( $type ) );
+                throw new Invalid_Argument_Exception( Competition_Message_Lookup::invalid_notification_type( $type ) );
         }
         $limit   = 2;
         $players = $this->tournament_repository->find_previous_tournament_players_with_optin( $tournament_id, $limit, $entered );
@@ -1226,7 +1227,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         $validator  = $this->create_entry_validator();
         $tournament = $this->tournament_repository->find_by_id( $request->tournament_id );
         if ( ! $tournament ) {
-            $validator->set_errors( 'event', Util_Messages::tournament_not_found( $request->tournament_id ) );
+            $validator->set_errors( 'event', Competition_Message_Lookup::tournament_not_found( $request->tournament_id ) );
         } else {
             $validator = $validator->tournament_open( $tournament );
             if ( (string) $season !== (string) $tournament->season ) {

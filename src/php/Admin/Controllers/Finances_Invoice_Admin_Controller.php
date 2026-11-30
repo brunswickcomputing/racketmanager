@@ -14,12 +14,12 @@ namespace Racketmanager\Admin\Controllers;
 use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Admin\View_Models\Error_Bag;
 use Racketmanager\Admin\View_Models\Finances_Invoice_Page_View_Model;
+use Racketmanager\Application\Finance\Finance_Message_Lookup;
 use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
 use Racketmanager\Services\Admin\Finance\Finance_Invoice_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Finance_Service;
-use Racketmanager\Util\Util_Messages;
 use function Racketmanager\show_invoice;
 
 final readonly class Finances_Invoice_Admin_Controller {
@@ -74,7 +74,7 @@ final readonly class Finances_Invoice_Admin_Controller {
         } elseif ( $invoice_id ) {
             $invoice = $this->finance_service->get_full_invoice_details( $invoice_id );
         } else {
-            throw new Invoice_Not_Found_Exception( Util_Messages::invoice_not_found() );
+            throw new Invoice_Not_Found_Exception( Finance_Message_Lookup::invoice_not_found( $invoice_id ) );
         }
 
         $form_data = $flash_data['form_data'] ?? array();

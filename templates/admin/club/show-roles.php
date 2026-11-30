@@ -8,7 +8,7 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Club_Roles_Page_View_Model;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Club\Club_Role_Lookup;
 
 /** @var Club_Roles_Page_View_Model $vm */
 $club         = $vm->club;
@@ -57,13 +57,15 @@ $club_id      = $vm->club_id;
                     <tbody>
                         <?php
                         foreach ( $roles as $role ) {
+                            $role_details = Club_Role_Lookup::role( (string) ( $role->role_id ?? '' ) );
+                            $role_label   = is_object( $role_details ) ? $role_details->desc : (string) ( $role->role->desc ?? '' );
                             ?>
                             <tr>
                                 <td class="col-1 check-column">
                                     <label for="role-<?php echo esc_html( $role->id ); ?>" class="visually-hidden"><?php esc_html_e( 'Check', 'racketmanager' ); ?></label><input type="checkbox" value="<?php echo esc_html( $role->id ); ?>" name="role[<?php echo esc_html( $role->id ); ?>]" id="role-<?php echo esc_html( $role->id ); ?>" />
                                 </td>
                                 <td class="col-1 column-num"><?php echo esc_html( $role->id ); ?></td>
-                                <td class="col-3 team-name"><?php echo esc_html( $role->role->desc ); ?></td>
+                                <td class="col-3 team-name"><?php echo esc_html( $role_label ); ?></td>
                                 <td class="col-3"><?php echo esc_html( $role->user->display_name ); ?></td>
                             </tr>
                             <?php
@@ -87,7 +89,7 @@ $club_id      = $vm->club_id;
                         <select class="form-select" size='1' required="required" name='role_id' id='role_id'>
                             <option disabled selected><?php esc_html_e( 'Select role', 'racketmanager' ); ?></option>
                             <?php
-                            $club_roles = Util_Lookup::get_club_roles();
+                            $club_roles = Club_Role_Lookup::roles();
                             foreach ( $club_roles as $key => $club_role ) {
                                 ?>
                                 <option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $club_role->desc ); ?></option>

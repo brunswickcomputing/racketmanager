@@ -22,9 +22,9 @@ use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Services\Admin\Cup\Cup_Setup_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Competition_Service;
-use Racketmanager\Util\Util;
 
 final readonly class Cup_Setup_Event_Admin_Controller {
 
@@ -126,7 +126,7 @@ final readonly class Cup_Setup_Event_Admin_Controller {
                         if ( $i === $num_match_dates - 1 ) {
                             $match_dates[ $i ] = $match_date;
                         } else {
-                            $match_dates[ $i ] = Util::amend_date( (string) $match_date, (int) $league->event->offset, '+', 'week' );
+                            $match_dates[ $i ] = Date_Util::amend_date( (string) $match_date, (int) $league->event->offset, '+', 'week' );
                         }
                         ++$i;
                     }

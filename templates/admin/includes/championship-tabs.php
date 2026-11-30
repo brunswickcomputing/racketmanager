@@ -7,10 +7,10 @@
 
 namespace Racketmanager;
 
-use Racketmanager\Util\Util;
 use Racketmanager\Admin\View_Models\Cup_Draw_Page_View_Model;
 use Racketmanager\Admin\View_Models\League_Standings_Page_View_Model;
 use Racketmanager\Admin\View_Models\Tournament_Draw_Page_View_Model;
+use Racketmanager\Domain\Competition\Final_Round_Lookup;
 
 /** @var Tournament_Draw_Page_View_Model|Cup_Draw_Page_View_Model|League_Standings_Page_View_Model|\stdClass $vm */
 // Read page and view generically from $vm, $vars, or parent locals.
@@ -69,7 +69,7 @@ if ( $draw_vm ) {
             <?php require RACKETMANAGER_PATH . 'templates/admin/championship/final-results.php'; ?>
         </div>
         <div class="tab-pane fade" id="fixtures" role="tabpanel" aria-labelledby="fixtures-tab">
-            <h2><?php echo esc_html( Util::get_final_name() ); ?></h2>
+            <h2><?php echo esc_html( (string) Final_Round_Lookup::name( false, '__' ) ); ?></h2>
             <?php require RACKETMANAGER_PATH . 'templates/admin/championship/finals.php'; ?>
         </div>
         <div class="tab-pane fade" id="preliminary" role="tabpanel" aria-labelledby="preliminary-tab">

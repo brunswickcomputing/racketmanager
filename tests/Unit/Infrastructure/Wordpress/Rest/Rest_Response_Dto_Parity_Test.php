@@ -7,9 +7,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\DTO\Rest\Rest_Match_Response;
 use Racketmanager\Domain\DTO\Rest\Rest_Standing_Response;
+use Racketmanager\Application\Common\Match_Status_Lookup;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
-use Racketmanager\Util\Util_Lookup;
 use stdClass;
 
 require_once __DIR__ . '/../../../../wp-stubs.php';
@@ -42,7 +42,7 @@ final class Rest_Response_Dto_Parity_Test extends TestCase {
         if ( ! empty( $match->winner_id ) ) {
             $json_result->score = str_replace( '"', '', (string) ( $match->score ?? '' ) );
             if ( ! is_null( $match->status ?? null ) ) {
-                $json_result->status = Util_Lookup::get_match_status( (int) $match->status );
+                $json_result->status = Match_Status_Lookup::label( (int) $match->status );
             } else {
                 $json_result->status = $match->status ?? null;
             }

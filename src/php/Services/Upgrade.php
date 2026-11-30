@@ -9,8 +9,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
+use Racketmanager\Infrastructure\Wordpress\Page_Installer;
 use Racketmanager\RacketManager;
-use Racketmanager\Util\Util;
 use wpdb;
 
 /**
@@ -144,7 +144,7 @@ class Upgrade {
                 );
 
                 // Insert the parent page into the database and get its ID
-                $parent_page_id = Util::add_racketmanager_page( $parent_page_slug, $parent_args );
+                $parent_page_id = Page_Installer::add_page( $parent_page_slug, $parent_args );
             } else {
                 // Get the existing parent page ID
                 $parent_page_id = $parent_page->ID;
@@ -169,7 +169,7 @@ class Upgrade {
                     );
 
                     // Insert the child page
-                    Util::add_racketmanager_page( $child_page_slug, $child_args);
+                    Page_Installer::add_page( $child_page_slug, $child_args );
                 }
             }
             $this->wpdb->query( "ALTER TABLE {$this->wpdb->prefix}racketmanager_clubs DROP `latitude`" );

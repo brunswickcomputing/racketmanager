@@ -36,7 +36,6 @@ use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Season_Service;
 use Racketmanager\Services\Validator\Validator;
-use Racketmanager\Util\Util_Lookup;
 use Stripe\Event;
 use Stripe\Exception\SignatureVerificationException;
 use Stripe\Stripe;

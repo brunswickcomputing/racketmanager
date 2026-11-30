@@ -11,12 +11,36 @@ declare( strict_types=1 );
 namespace Racketmanager\Presentation\Formatters;
 
 use NumberFormatter;
-use Racketmanager\Util\Util;
 
 /**
  * Currency formatting for presentation templates, view models, and views.
  */
 final readonly class Currency_Formatter {
+
+    /**
+     * Get the NumberFormatter for the current WordPress locale.
+     *
+     * @return NumberFormatter|null Currency formatter, or null when unavailable.
+     */
+    public static function get_currency_format(): ?NumberFormatter {
+        $locale    = function_exists( 'get_locale' ) ? get_locale() : 'en_GB';
+        $formatter = numfmt_create( $locale, NumberFormatter::CURRENCY );
+
+        return false === $formatter ? null : $formatter;
+    }
+
+    /**
+     * Get the ISO currency code for the current WordPress locale.
+     *
+     * @return string Currency code (GBP when the locale provides none).
+     */
+    public static function get_currency_code(): string {
+        $locale = function_exists( 'get_locale' ) ? get_locale() : 'en_GB';
+        setlocale( LC_ALL, $locale );
+        $locale_info = localeconv();
+
+        return empty( $locale_info['int_curr_symbol'] ) ? 'GBP' : trim( $locale_info['int_curr_symbol'] );
+    }
 
     /**
      * Format a currency amount according to locale and currency code.
@@ -29,7 +53,7 @@ final readonly class Currency_Formatter {
     public static function format_currency( string|float|int|null $amount, ?string $currency_code = null, ?string $locale = null ): string {
         $numeric_amount = ( null === $amount || '' === (string) $amount || ! is_numeric( (string) $amount ) ) ? 0.0 : (float) $amount;
         $loc            = $locale ?? ( function_exists( 'get_locale' ) ? get_locale() : 'en_GB' );
-        $code           = $currency_code ?? Util::get_currency_code();
+        $code           = $currency_code ?? self::get_currency_code();
 
         if ( null !== $locale && '' !== $locale ) {
             $formatter = numfmt_create( $locale, NumberFormatter::CURRENCY );
@@ -40,8 +64,8 @@ final readonly class Currency_Formatter {
                 }
             }
         } else {
-            $formatter = Util::get_currency_format();
-            if ( is_object( $formatter ) && $formatter instanceof NumberFormatter ) {
+            $formatter = self::get_currency_format();
+            if ( null !== $formatter ) {
                 $formatted = numfmt_format_currency( $formatter, $numeric_amount, $code );
                 if ( false !== $formatted ) {
                     return $formatted;

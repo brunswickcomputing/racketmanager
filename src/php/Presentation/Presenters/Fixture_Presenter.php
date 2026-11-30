@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Presentation\Presenters;
 
 use Racketmanager\Domain\Competition\Competition;
+use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Exceptions\Template_Not_Found_Exception;
 use Racketmanager\Application\Fixture\DTOs\Fixture_Date_Update_Read_Model;
 use Racketmanager\Application\Fixture\DTOs\Fixture_Detail_Read_Model;
@@ -24,12 +25,12 @@ use Racketmanager\Domain\Enums\Fixture\Fixture_Update_Status;
 use Racketmanager\Domain\Enums\Fixture_Reset_Status;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Scoring\Set_Score;
+use Racketmanager\Domain\Match\Set_Type_Rules;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Presentation\View_Models\Team_Match_Row_View_Model;
 use Racketmanager\Services\Fixture\Fixture_Link_Service;
+use Racketmanager\Application\Common\Match_Status_Lookup;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
-use Racketmanager\Util\Util;
-use Racketmanager\Util\Util_Lookup;
 use stdClass;
 
 use function __;
@@ -574,7 +575,7 @@ readonly class Fixture_Presenter {
         $status_message     = null;
         $status_description = null;
         if ( ! empty( $fixture->get_status() ) ) {
-            $status_message = Util_Lookup::get_match_status( (int) $fixture->get_status() );
+            $status_message = Match_Status_Lookup::label( (int) $fixture->get_status() );
             if ( 1 === (int) $fixture->get_status() ) {
                 $team_ref_alt = $fixture->get_walkover();
                 if ( $team_ref_alt ) {
@@ -614,7 +615,7 @@ readonly class Fixture_Presenter {
             league_name: ( 'cup' === $comp_type ) ? '' : ( $league->name ?? $league->title ?? '' ),
             league_url: '/' . $comp_type . '/' . Seo_Slug::encode( $league->title ?? '' ) . '/' . $fixture->get_season() . '/',
             season: $fixture->get_season(),
-            round_name: $fixture->get_final() ? Util::get_final_name( $fixture->get_final() ) : null,
+            round_name: $fixture->get_final() ? Final_Round_Lookup::name( $fixture->get_final(), '__' ) : null,
             match_day: $fixture->get_match_day() ? (int) $fixture->get_match_day() : null,
             leg: $fixture->get_leg() ? (int) $fixture->get_leg() : null,
             fixture_date: $fixture->get_date(),
@@ -761,8 +762,8 @@ readonly class Fixture_Presenter {
         foreach ( $dto->rubbers as $rubber ) {
             $rubber_scoring = [];
             for ( $i = 1; $i <= $num_sets; $i++ ) {
-                $set_type             = Util::get_set_type( $scoring, $dto->fixture->final, $num_sets, $i, $rubber->rubber_number, $dto->event->num_rubbers, $dto->fixture->leg );
-                $set_info             = Util::get_set_info( $set_type );
+                $set_type             = Set_Type_Rules::type( $scoring, $dto->fixture->final, $num_sets, $i, $rubber->rubber_number, $dto->event->num_rubbers, $dto->fixture->leg );
+                $set_info             = Set_Type_Rules::info( $set_type );
                 $rubber_scoring[ $i ] = [
                     'set_type'     => $set_type,
                     'max_win'      => $set_info->max_win,

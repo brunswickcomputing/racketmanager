@@ -20,8 +20,8 @@ use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Services\Admin\Cup\Cup_Setup_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Services\Competition_Service;
-use Racketmanager\Util\Util;
 
 final readonly class Cup_Setup_Admin_Controller {
 
@@ -91,7 +91,7 @@ final readonly class Cup_Setup_Admin_Controller {
             $date_end     = date_create( $season_data['date_end'] ?? '' );
             $day_end      = $date_end ? date_format( $date_end, 'N' ) : 1;
             $day_adjust   = (int) $day_end - 1;
-            $end_date     = Util::amend_date( (string) ( $season_data['date_end'] ?? '' ), $day_adjust, '-' );
+            $end_date     = Date_Util::amend_date( (string) ( $season_data['date_end'] ?? '' ), $day_adjust, '-' );
             $round_length = $season_data['round_length'] ?? 7;
             $match_date   = null;
             $i            = 0;
@@ -102,14 +102,14 @@ final readonly class Cup_Setup_Admin_Controller {
                     $match_date = $season_data['date_end'] ?? '';
                 } elseif ( 1 === $i ) {
                     if ( ! empty( $competition->settings['fixed_match_dates'] ) ) {
-                        $match_date = Util::amend_date( (string) $end_date, (int) $round_length, '-' );
+                        $match_date = Date_Util::amend_date( (string) $end_date, (int) $round_length, '-' );
                     } else {
-                        $match_date = Util::amend_date( (string) ( $season_data['date_end'] ?? '' ), 7 );
+                        $match_date = Date_Util::amend_date( (string) ( $season_data['date_end'] ?? '' ), 7 );
                     }
                 } elseif ( 0 === $r && ! empty( $competition->settings['fixed_match_dates'] ) ) {
                     $match_date = $season_data['date_start'] ?? '';
                 } else {
-                    $match_date = Util::amend_date( (string) $match_date, (int) $round_length, '-' );
+                    $match_date = Date_Util::amend_date( (string) $match_date, (int) $round_length, '-' );
                 }
                 $match_dates[ $r ] = $match_date;
                 ++$i;

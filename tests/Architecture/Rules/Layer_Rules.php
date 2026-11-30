@@ -31,7 +31,6 @@ final class Layer_Rules {
     public const string PRESENTATION   = 'src/php/Presentation/';
     public const string ADMIN          = 'src/php/Admin/';
     public const string REST           = 'src/php/Rest/';
-    public const string UTIL           = 'src/php/Util/';
     public const string PUBLIC         = 'src/php/Public/';
     public const string SRC            = 'src/php/';
     public const string TEMPLATES      = 'templates/';
@@ -431,11 +430,11 @@ final class Layer_Rules {
             new Layer_Rule(
                 'domain.no_util_static',
                 'Domain code must not call Util / Util_Lookup statics',
-                'Backlog P3-13: inject a formatter/scheduler port instead of Util::seo_url/amend_date/clear_scheduled_event (audit L4).',
+                'Decompose Util / Util_Lookup into dedicated domain and application services (audit L4, P3-16 done).',
                 [ self::DOMAIN ],
                 Rule_Kind::FORBIDDEN_STATIC_CALL,
                 [ 'classes' => [ 'Racketmanager\Util\Util', 'Racketmanager\Util\Util_Lookup' ] ],
-                Rule_Mode::RATCHET
+                Rule_Mode::STRICT
             ),
             new Layer_Rule(
                 'domain.no_untyped_constructor',
@@ -542,9 +541,9 @@ final class Layer_Rules {
             ),
             new Layer_Rule(
                 'application.no_global_wp',
-                'Application, Services, Presentation, Repositories and Util code must not read the WordPress globals $wp, $wp_query, $post or $current_user',
+                'Application, Services, Presentation and Repositories code must not read the WordPress globals $wp, $wp_query, $post or $current_user',
                 'Backlog 2026-11 P1-2: inject Application/Ports/Query_Vars_Interface (Infrastructure/Wordpress/Request/Wp_Query_Vars) or pass the resolved value in from the adapter (audit 2026-11, N6).',
-                [ self::APPLICATION, self::SERVICES, self::PRESENTATION, self::REPOSITORIES, self::UTIL ],
+                [ self::APPLICATION, self::SERVICES, self::PRESENTATION, self::REPOSITORIES ],
                 Rule_Kind::FORBIDDEN_GLOBAL,
                 self::WORDPRESS_GLOBALS,
                 Rule_Mode::STRICT
@@ -568,9 +567,9 @@ final class Layer_Rules {
             ),
             new Layer_Rule(
                 'services.no_global_racketmanager',
-                'Services, Infrastructure, Presentation, Admin, Rest, Util, Public code, Public_Api and Admin.php must not use the global $racketmanager service locator',
+                'Services, Infrastructure, Presentation, Admin, Rest, Public code, Public_Api and Admin.php must not use the global $racketmanager service locator',
                 'Inject the collaborator through the container provider instead of global $racketmanager / $GLOBALS[\'racketmanager\'] (audit L5, P3-12 done).',
-                [ self::SERVICES, self::INFRASTRUCTURE, self::PRESENTATION, self::ADMIN, self::REST, self::UTIL, self::PUBLIC, self::SRC . 'Public_Api.php', self::SRC . 'Admin.php' ],
+                [ self::SERVICES, self::INFRASTRUCTURE, self::PRESENTATION, self::ADMIN, self::REST, self::PUBLIC, self::SRC . 'Public_Api.php', self::SRC . 'Admin.php' ],
                 Rule_Kind::FORBIDDEN_GLOBAL,
                 [ 'racketmanager' ],
                 Rule_Mode::STRICT,
@@ -597,9 +596,9 @@ final class Layer_Rules {
             ),
             new Layer_Rule(
                 'services.no_superglobals',
-                'Services, Repositories, Presentation and Util code must not read superglobals',
+                'Services, Repositories and Presentation code must not read superglobals',
                 'Backlog 2026-11 P1-1: parse HTTP input in Infrastructure/Wordpress/Request and pass typed values into the service (audit 2026-11, N5).',
-                [ self::SERVICES, self::REPOSITORIES, self::PRESENTATION, self::UTIL ],
+                [ self::SERVICES, self::REPOSITORIES, self::PRESENTATION ],
                 Rule_Kind::FORBIDDEN_VARIABLE,
                 self::SUPERGLOBALS,
                 Rule_Mode::RATCHET

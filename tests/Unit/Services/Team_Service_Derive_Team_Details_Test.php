@@ -5,6 +5,7 @@ namespace Racketmanager\Tests\Unit\Services;
 
 use Racketmanager\Services\Competition\Event_Query_Service;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
 use Racketmanager\Repositories\Club_Repository;
@@ -70,5 +71,34 @@ final class Team_Service_Derive_Team_Details_Test extends TestCase {
 
         self::assertInstanceOf( Team_Details_DTO::class, $details );
         self::assertSame( 'Winner Semi Final 2', $details->team->get_name() );
+    }
+
+    #[DataProvider( 'placeholder_title_provider' )]
+    public function test_placeholder_title_derived_from_final_round_lookup( string $team_ref, string $expected_title ): void {
+        $details = $this->service()->derive_team_details( $team_ref );
+
+        self::assertInstanceOf( Team_Details_DTO::class, $details );
+        self::assertSame( $expected_title, $details->team->get_name() );
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function placeholder_title_provider(): array {
+        return [
+            'winner of semi 3'       => [ '1_semi_3', 'Winner Semi Final 3' ],
+            'loser of semi 1'        => [ '2_semi_1', 'Loser Semi Final 1' ],
+            'winner of quarter 4'    => [ '1_quarter_4', 'Winner Quarter Final 4' ],
+            'loser of quarter 2'     => [ '2_quarter_2', 'Loser Quarter Final 2' ],
+            'winner of final 1'      => [ '1_final_1', 'Winner Final 1' ],
+            'loser of final 1'       => [ '2_final_1', 'Loser Final 1' ],
+            'winner of third place'  => [ '1_third_1', 'Winner Third Place 1' ],
+            'winner of round of 16'  => [ '1_last-16_2', 'Winner Round of 16 2' ],
+            'loser of round of 32'   => [ '2_last-32_5', 'Loser Round of 32 5' ],
+        ];
+    }
+
+    public function test_derive_team_details_returns_null_when_final_round_is_empty(): void {
+        self::assertNull( $this->service()->derive_team_details( '1__2' ) );
     }
 }

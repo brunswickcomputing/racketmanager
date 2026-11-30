@@ -12,9 +12,9 @@ namespace Racketmanager\Domain\Competition;
 
 use InvalidArgumentException;
 use Racketmanager\Domain\DTO\Competition\Competition_Hydration_DTO;
+use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Domain\Shared\Slug;
 use Racketmanager\Domain\Value_Objects\Json_Encoder;
-use Racketmanager\Util\Util;
 use stdClass;
 
 /**
@@ -1681,7 +1681,7 @@ class Competition {
         if ( ! isset( $data ) || false === $data ) {
             $today = gmdate( 'Y-m-d' );
             foreach ( $seasons->reverse() as $season_item ) {
-                $date_active = empty( $season_item['date_closing'] ) ? null : Util::amend_date( $season_item['date_closing'], 7 );
+                $date_active = empty( $season_item['date_closing'] ) ? null : Date_Util::amend_date( (string) $season_item['date_closing'], 7 );
                 if ( ! empty( $date_active ) && $date_active <= $today ) {
                     $data = $season_item;
                     break;

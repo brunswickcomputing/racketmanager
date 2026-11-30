@@ -13,6 +13,7 @@ namespace Racketmanager\Services\Admin\Finance;
 use Exception;
 use Racketmanager\Application\Finance\Commands\Generate_Charge_Invoices_Command;
 use Racketmanager\Application\Finance\Commands\Generate_Charge_Invoices_Handler;
+use Racketmanager\Application\Finance\Finance_Message_Lookup;
 use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
 use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
@@ -23,7 +24,6 @@ use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Invoice_Not_Created_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Finance_Service;
-use Racketmanager\Util\Util_Messages;
 use stdClass;
 use WP_Error;
 
@@ -110,9 +110,9 @@ final readonly class Finance_Charge_Action_Dispatcher {
             try {
                 $deleted = $this->finance_service->remove_charge( $charge_id );
                 if ( $deleted ) {
-                    $messages[] = Util_Messages::charge_deleted( $charge_id );
+                    $messages[] = Finance_Message_Lookup::charge_deleted( $charge_id );
                 } else {
-                    $messages[]    = Util_Messages::charge_not_deleted( $charge_id );
+                    $messages[]    = Finance_Message_Lookup::charge_not_deleted( $charge_id );
                     $message_error = true;
                 }
             } catch ( Charge_Not_Found_Exception | Charge_Not_Deleted_Exception $e ) {

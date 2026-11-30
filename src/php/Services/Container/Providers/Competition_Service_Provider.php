@@ -286,7 +286,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 null,
                 $c->get( League_Repository_Interface::class ),
                 $c->get( Event_Query_Service_Interface::class ),
-                fn() => $c->get( League_Query_Service_Interface::class )
+                fn() => $c->get( League_Query_Service_Interface::class ),
+                $c->get( League_Team_Repository_Interface::class )
             )
         );
         $container->alias( Competition_League_Schedule_Service::class, League_Schedule_Service_Interface::class );

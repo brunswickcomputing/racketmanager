@@ -11,12 +11,12 @@ declare( strict_types=1 );
 namespace Racketmanager\Services;
 
 use Exception;
+use Racketmanager\Application\Player\Player_Message_Lookup;
 use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Enums\Club_Role;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Player\Player_Factory;
-use Racketmanager\Domain\Player\Player_Error;
 use Racketmanager\Domain\Player\Player_Error_Factory;
 use Racketmanager\Domain\Ports\Rating_Gateway_Interface;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
@@ -38,8 +38,6 @@ use Racketmanager\Repositories\Interfaces\Player_Error_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Registration_Repository_Interface;
 use Racketmanager\Repositories\Player_Repository;
 use Racketmanager\Services\Validator\Player_Details_Validator;
-use Racketmanager\Services\Validator\Validator;
-use Racketmanager\Util\Util_Messages;
 use stdClass;
 use WP_Error;
 
@@ -197,7 +195,7 @@ class Player_Service implements Player_Service_Interface {
     public function get_player( ?int $player_id ): Player {
         $player = $this->player_repository->find( $player_id );
         if ( ! $player ) {
-            throw new Player_Not_Found_Exception( Util_Messages::player_not_found( $player_id ) );
+            throw new Player_Not_Found_Exception( esc_html( Player_Message_Lookup::player_not_found( $player_id ) ) );
         }
         return $player;
     }
@@ -276,7 +274,7 @@ class Player_Service implements Player_Service_Interface {
     public function amend_player_details( ?int $player_id, ?array $request = null ): Player|WP_Error {
         $player = $this->player_repository->find( $player_id );
         if ( ! $player ) {
-            throw new Player_Not_Found_Exception( Util_Messages::player_not_found( $player_id ) );
+            throw new Player_Not_Found_Exception( esc_html( Player_Message_Lookup::player_not_found( $player_id ) ) );
         }
         $player = $this->validate_player( $request );
         if ( is_wp_error( $player ) ) {
@@ -303,7 +301,7 @@ class Player_Service implements Player_Service_Interface {
     public function update_player( int $player_id, object $updated_player ): Player|bool {
         $player = $this->player_repository->find( $player_id );
         if ( ! $player ) {
-            throw new Player_Not_Found_Exception( Util_Messages::player_not_found( $player_id ) );
+            throw new Player_Not_Found_Exception( esc_html( Player_Message_Lookup::player_not_found( $player_id ) ) );
         }
         $updates      = array();
         $display_name = $updated_player->firstname . ' ' . $updated_player->surname;
@@ -585,7 +583,7 @@ class Player_Service implements Player_Service_Interface {
     public function get_latest_wtn( ?int $player_id ): void {
         $player = $this->player_repository->find( $player_id );
         if ( ! $player ) {
-            throw new Player_Not_Found_Exception( Util_Messages::player_not_found( $player_id ) );
+            throw new Player_Not_Found_Exception( esc_html( Player_Message_Lookup::player_not_found( $player_id ) ) );
         }
         if ( empty( $player->get_btm() ) ) {
             throw new LTA_Tennis_Number_Not_Found_Exception( sprintf( __( 'LTA Tennis number not found for %s', 'racketmanager' ), $player->display_name ) );
@@ -645,7 +643,7 @@ class Player_Service implements Player_Service_Interface {
     public function get_titles_for_player( ?int $player_id ): array {
         $player = $this->player_repository->find( $player_id );
         if ( ! $player ) {
-            throw new Player_Not_Found_Exception( Util_Messages::player_not_found( $player_id ) );
+            throw new Player_Not_Found_Exception( esc_html( Player_Message_Lookup::player_not_found( $player_id ) ) );
         }
         return $this->player_repository->get_titles( $player_id );
     }
@@ -695,7 +693,7 @@ class Player_Service implements Player_Service_Interface {
     public function find_all_associated_clubs( int $player_id, string $type, ?int $club_id ): array {
         // Ensure the player exists first
         if ( ! $this->player_repository->find( $player_id ) ) {
-            throw new Player_Not_Found_Exception( Util_Messages::player_not_found( $player_id ) );
+            throw new Player_Not_Found_Exception( esc_html( Player_Message_Lookup::player_not_found( $player_id ) ) );
         }
 
         if ( 'player' === $type ) {

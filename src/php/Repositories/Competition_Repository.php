@@ -23,6 +23,7 @@ use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
+use Racketmanager\Repositories\Support\Query_Builder;
 use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
 use wpdb;
 
@@ -479,7 +480,7 @@ class Competition_Repository implements Competition_Repository_Interface {
             $search_terms[] = $this->wpdb->prepare( 't2.`title` like %s', '%' . $name . '%' );
         }
 
-        $search = \Racketmanager\Util\Util::search_string( $search_terms );
+        $search = Query_Builder::search_string( $search_terms );
         if ( $count ) {
             $sql = 'SELECT COUNT(*)';
         } else {
@@ -491,7 +492,7 @@ class Competition_Repository implements Competition_Repository_Interface {
             $result = $this->wpdb->get_var( $sql );
             return null !== $result ? (int) $result : 0;
         }
-        $sql .= \Racketmanager\Util\Util::order_by_string( $orderby );
+        $sql .= Query_Builder::order_by_string( $orderby );
         $sql  = $this->wpdb->prepare(
             $sql . ' LIMIT %d, %d',
             intval( $offset ),
@@ -573,7 +574,7 @@ class Competition_Repository implements Competition_Repository_Interface {
             $search_terms[] = $this->wpdb->prepare( 't.`club_id` = %d', intval( $club ) );
         }
 
-        $search = \Racketmanager\Util\Util::search_string( $search_terms );
+        $search = Query_Builder::search_string( $search_terms );
 
         if ( $count ) {
             $sql = 'SELECT COUNT(DISTINCT rp.`player_id`)';
@@ -695,7 +696,7 @@ class Competition_Repository implements Competition_Repository_Interface {
             $search_terms[] = $this->wpdb->prepare( 'rp.`player_id` = %d', $player_id );
         }
 
-        $search = \Racketmanager\Util\Util::search_string( $search_terms, true );
+        $search = Query_Builder::search_string( $search_terms, true );
 
         $order_clauses = [];
         $select_fields = [ 'm.id' ];

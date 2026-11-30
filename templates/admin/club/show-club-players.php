@@ -8,7 +8,7 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Club_Players_Page_View_Model;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Match_Type_Lookup;
 
 /** @var Club_Players_Page_View_Model $vm */
 $club    = $vm->club;
@@ -108,7 +108,7 @@ $club_id = $vm->club_id;
                             </td>
                             <td class="col-4 col-md-2">
                                 <?php
-                                $match_types    = Util_Lookup::get_match_types();
+                                $match_types = Match_Type_Lookup::all();
                                 $wtn            = $player->wtn ?? array();
                                 $wtn_display = '';
                                 foreach ( $match_types as $match_type => $description ) {

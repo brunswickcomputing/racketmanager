@@ -8,8 +8,11 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Model;
-use Racketmanager\Util\Util;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Age_Group_Lookup;
+use Racketmanager\Application\Common\Competition_Type_Lookup;
+use Racketmanager\Application\Common\Entry_Type_Lookup;
+use Racketmanager\Application\Common\Event_Grade_Lookup;
+use Racketmanager\Application\Common\Sport_Lookup;
 
 /** @var Tournament_Competition_Config_Page_View_Model $vm */
 /** @var object $competition */
@@ -48,7 +51,7 @@ $tab_name = 'general';
                 <?php
                 $is_invalid = false;
                 $msg        = null;
-                $sports     = Util::get_sports();
+                $sports     = Sport_Lookup::all();
                 if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'sport', $validator->err_flds, true ) ) ) {
                     $error_tab  = empty( $error_tab ) ? $tab_name : $error_tab;
                     $is_invalid = true;
@@ -82,7 +85,7 @@ $tab_name = 'general';
                 <?php
                 $is_invalid = false;
                 $msg        = null;
-                $types      = Util_Lookup::get_competition_types();
+                $types      = Competition_Type_Lookup::all();
                 if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'type', $validator->err_flds, true ) ) ) {
                     $error_tab  = empty( $error_tab ) ? $tab_name : $error_tab;
                     $is_invalid = true;
@@ -115,8 +118,8 @@ $tab_name = 'general';
             <div class="form-floating">
                 <?php
                 $is_invalid  = false;
-                $msg        = null;
-                $entry_types = Util_Lookup::get_entry_types();
+                $msg         = null;
+                $entry_types = Entry_Type_Lookup::all();
                 if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'entry_type', $validator->err_flds, true ) ) ) {
                     $error_tab  = empty( $error_tab ) ? $tab_name : $error_tab;
                     $is_invalid = true;
@@ -152,7 +155,7 @@ $tab_name = 'general';
                 <?php
                 $is_invalid = false;
                 $msg        = null;
-                $age_groups = Util_Lookup::get_age_groups();
+                $age_groups = Age_Group_Lookup::all();
                 if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'age_group', $validator->err_flds, true ) ) ) {
                     $error_tab  = empty( $error_tab ) ? $tab_name : $error_tab;
                     $is_invalid = true;
@@ -210,7 +213,7 @@ $tab_name = 'general';
                 <?php
                 $is_invalid = false;
                 $msg        = null;
-                $grades     = Util_Lookup::get_event_grades();
+                $grades     = Event_Grade_Lookup::all();
                 if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'grade', $validator->err_flds, true ) ) ) {
                     $error_tab  = empty( $error_tab ) ? $tab_name : $error_tab;
                     $is_invalid = true;

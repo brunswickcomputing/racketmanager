@@ -22,6 +22,7 @@ use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Player_Already_Registered_Exception;
 use Racketmanager\Exceptions\Player_Exists_Exception;
 use Racketmanager\Exceptions\Registration_Not_Found_Exception;
+use Racketmanager\Infrastructure\Wordpress\Upload_Path;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
 use Racketmanager\Services\Competition\League_Query_Service;
@@ -30,7 +31,6 @@ use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Registration_Service;
 use Racketmanager\Services\Standings\Standings_Service;
 use Racketmanager\Services\Team_Service;
-use Racketmanager\Util\Util;
 use stdClass;
 
 /**
@@ -161,7 +161,7 @@ readonly final class Import_Action_Dispatcher implements Import_Action_Dispatche
             );
         }
 
-        $new_file = Util::get_file_path( strval( $file['name'] ) );
+        $new_file = Upload_Path::get_file_path( strval( $file['name'] ) );
         if ( ! $wp_filesystem->copy( strval( $file['tmp_name'] ?? '' ), $new_file, true ) ) {
             return new Action_Result_DTO(
                 message: sprintf( __( 'The uploaded file could not be moved to %s.', 'racketmanager' ), ABSPATH . 'wp-content/uploads' ),

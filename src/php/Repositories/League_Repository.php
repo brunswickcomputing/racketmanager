@@ -16,8 +16,8 @@ use Racketmanager\Domain\Competition\League_Factory;
 use Racketmanager\Domain\Tournament\Championship_Settings;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Repositories\Support\Query_Builder;
 use Racketmanager\Services\Championship_Factory;
-use Racketmanager\Util\Util;
 
 /**
  * Class to implement the League repository
@@ -776,9 +776,9 @@ class League_Repository implements League_Repository_Interface {
             $search_args[]  = $club;
             $search_args[]  = 'away';
         }
-        $search  = Util::search_string( $search_terms );
+        $search  = Query_Builder::search_string( $search_terms );
         $orderby = $args['orderby'] ?? array();
-        $order   = Util::order_by_string( $orderby );
+        $order   = Query_Builder::order_by_string( $orderby );
 
         if ( $count ) {
             // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -844,7 +844,7 @@ class League_Repository implements League_Repository_Interface {
             $search_terms[] = 'ro.`player_id` = %d';
             $search_args[]  = (int) $player;
         }
-        $search = Util::search_string( $search_terms );
+        $search = Query_Builder::search_string( $search_terms );
         // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $sql = "SELECT distinct t.`id`, t.`title` FROM $teams_table AS t, $rubbers_table AS r, $rubber_players_table AS rp, $matches_table AS m, $club_players_table AS ro WHERE r.`winner_id` != 0 AND r.`id` = rp.`rubber_id` AND rp.`club_player_id` = ro.`id` AND ((rp.`player_team` = 'home' AND m.`home_team` = t.`id`) OR (rp.`player_team` = 'away' AND m.`away_team` = t.`id`)) AND ro.`club_id` = t.`club_id` AND r.`match_id` = m.`id` AND m.`league_id` = %d " . $search;
         // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -953,8 +953,8 @@ class League_Repository implements League_Repository_Interface {
             $search_terms[] = $this->wpdb->prepare( "`event_id` in (select e.`id` from $events_table e, $competitions_table c WHERE e.`competition_id` = c.`id` AND c.`type` = %s)", $competition_type );
             // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         }
-        $search = Util::search_string( $search_terms, true );
-        $order  = Util::order_by_string( $orderby );
+        $search = Query_Builder::search_string( $search_terms, true );
+        $order  = Query_Builder::order_by_string( $orderby );
         // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $sql = $this->wpdb->prepare(
             "SELECT `id` FROM $this->table_name $search $order LIMIT %d, %d",

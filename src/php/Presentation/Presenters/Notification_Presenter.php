@@ -23,7 +23,6 @@ use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Fixture\Fixture_Link_Service;
 use Racketmanager\Services\Fixture\Fixture_Permission_Service;
 use Racketmanager\Services\Team_Service;
-use Racketmanager\Util\Util;
 use stdClass;
 use function __;
 use function sanitize_title;

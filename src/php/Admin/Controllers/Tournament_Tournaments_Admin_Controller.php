@@ -13,9 +13,9 @@ use Racketmanager\Admin\View_Models\Tournament_Tournaments_Page_View_Model;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition_Service;
+use Racketmanager\Application\Common\Age_Group_Lookup;
 use Racketmanager\Services\Season_Service;
 use Racketmanager\Services\Tournament_Service;
-use Racketmanager\Util\Util_Lookup;
 
 readonly final class Tournament_Tournaments_Admin_Controller {
 
@@ -59,7 +59,7 @@ readonly final class Tournament_Tournaments_Admin_Controller {
             age_group_select: $filters['age_group_select'],
             seasons: $this->season_service->get_all_seasons(),
             competitions: $this->competition_service->get_tournament_competitions(),
-            age_groups: Util_Lookup::get_age_groups(),
+            age_groups: Age_Group_Lookup::all(),
         );
 
         $result = array(

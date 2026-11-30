@@ -103,7 +103,6 @@ final class Layer_Rules_Test extends TestCase {
         yield 'application.no_global_wp (services, GLOBALS post)' => [ 'application.no_global_wp', 'src/php/Services/Seo/Page_Title_Service.php', "<?php\nnamespace Racketmanager\\Services\\Seo;\n" . 'class Page_Title_Service { function f() { return $GLOBALS[\'post\']->ID; } }', "\$GLOBALS['post']" ];
         yield 'application.no_global_wp (presentation)' => [ 'application.no_global_wp', 'src/php/Presentation/Adapters/Competition_Shortcode_Adapter.php', "<?php\nnamespace Racketmanager\\Presentation\\Adapters;\n" . 'class A { function f() { global $wp_query; } }', 'global $wp_query' ];
         yield 'services.no_superglobals' => [ 'services.no_superglobals', 'src/php/Services/Login.php', $svc . 'class Login { function f() { return $_POST[\'user_login\']; } }', '$_POST' ];
-        yield 'services.no_superglobals (util)' => [ 'services.no_superglobals', 'src/php/Util/Util_Lookup.php', "<?php\nnamespace Racketmanager\\Util;\n" . 'class Util_Lookup { static function f() { return $_SERVER[\'REQUEST_URI\']; } }', '$_SERVER' ];
         yield 'services.no_wordpress_hooks' => [ 'services.no_wordpress_hooks', 'src/php/Services/Login.php', $svc . 'class Login { function f() { add_action( "init", [ $this, "x" ] ); add_filter( "authenticate", [ $this, "y" ] ); } }', 'add_action()' ];
         yield 'services.no_wordpress_hooks (rewrite)' => [ 'services.no_wordpress_hooks', 'src/php/Services/Rewrites.php', $svc . 'class Rewrites { function f() { add_rewrite_rule( "^x", "index.php", "top" ); } }', 'add_rewrite_rule()' ];
         yield 'services.no_wordpress_hooks (application)' => [ 'services.no_wordpress_hooks', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f() { register_rest_route( "rm/v1", "/x", [] ); } }', 'register_rest_route()' ];
@@ -241,6 +240,7 @@ final class Layer_Rules_Test extends TestCase {
                 'domain.no_outer_layer_imports',
                 'domain.no_superglobals',
                 'domain.no_wordpress_functions',
+                'domain.no_util_static',
                 'domain.no_untyped_constructor',
                 'domain.no_lenient_from_object',
                 'domain.no_public_mutable_properties',
@@ -347,8 +347,6 @@ final class Layer_Rules_Test extends TestCase {
         }
 
         self::assertTrue( Layer_Rules::get( 'application.no_global_wp' )->applies_to( 'src/php/Application/Tournament/Queries/Get_Tournament_Handler.php' ) );
-        self::assertTrue( Layer_Rules::get( 'application.no_global_wp' )->applies_to( 'src/php/Util/Util_Lookup.php' ) );
-        self::assertTrue( Layer_Rules::get( 'services.no_superglobals' )->applies_to( 'src/php/Util/Util_Lookup.php' ) );
         self::assertFalse( Layer_Rules::get( 'services.no_superglobals' )->applies_to( 'src/php/Application/Club/Handlers/H.php' ), 'Application superglobals are tracked by application.no_superglobals' );
         self::assertTrue( Layer_Rules::get( 'services.no_wordpress_hooks' )->applies_to( 'src/php/Application/Club/Handlers/H.php' ) );
         self::assertFalse( Layer_Rules::get( 'services.no_wordpress_hooks' )->applies_to( 'src/php/Util/Util.php' ) );

@@ -8,7 +8,7 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Model;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Scoring_Type_Lookup;
 
 /** @var Tournament_Competition_Config_Page_View_Model $vm */
 $tab_name   = 'matches';
@@ -20,7 +20,7 @@ $msg        = null;
         <div class="col-md-4 mb-3 mb-md-0">
             <div class="form-floating">
                 <?php
-                $scoring_types = Util_Lookup::get_scoring_types();
+                $scoring_types = Scoring_Type_Lookup::all();
                 if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'scoring', $validator->err_flds, true ) ) ) {
                     $error_tab  = empty( $error_tab ) ? $tab_name : $error_tab;
                     $is_invalid = true;

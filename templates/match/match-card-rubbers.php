@@ -7,9 +7,9 @@
 
 namespace Racketmanager;
 
+use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Details_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
-use Racketmanager\Util\Util;
 
 /** @var Fixture_Details_DTO $dto */
 /** @var Fixture $match */
@@ -31,7 +31,7 @@ $points_span = 2 + intval( $dto->league->num_sets );
                 <div class="matchday">
                     <?php
                     if ( $dto->competition->is_championship ) {
-                        echo esc_html( Util::get_final_name( $match->get_final() ) );
+                        echo esc_html( (string) Final_Round_Lookup::name( $match->get_final(), '__' ) );
                     } else {
                         echo 'Week' . esc_html( $match->get_match_day() );
                     }

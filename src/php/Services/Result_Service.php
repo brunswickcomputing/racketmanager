@@ -13,10 +13,10 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
+use Racketmanager\Infrastructure\Wordpress\User_Favourite_Lookup;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Util\Util;
 
 /**
  * Coordinates fixture result processing and result-related notifications.
@@ -203,8 +203,8 @@ class Result_Service implements Fixture_Result_Notifier_Interface {
      */
     private function get_favourited_users( League $league, ?Team $home_team, ?Team $away_team ): array {
         $user_ids = array_merge(
-            Util::get_users_for_favourite( 'league', (string) $league->id ),
-            Util::get_users_for_favourite( 'competition', (string) $league->event->id ),
+            User_Favourite_Lookup::find_user_ids( 'league', (string) $league->id ),
+            User_Favourite_Lookup::find_user_ids( 'competition', (string) $league->event->id ),
             $this->get_team_and_club_favourite_users( $home_team ),
             $this->get_team_and_club_favourite_users( $away_team )
         );
@@ -224,9 +224,9 @@ class Result_Service implements Fixture_Result_Notifier_Interface {
             return [];
         }
 
-        $users = Util::get_users_for_favourite( 'team', (string) $team->get_id() );
+        $users = User_Favourite_Lookup::find_user_ids( 'team', (string) $team->get_id() );
         if ( $team->get_club_id() ) {
-            $users = array_merge( $users, Util::get_users_for_favourite( 'club', (string) $team->get_club_id() ) );
+            $users = array_merge( $users, User_Favourite_Lookup::find_user_ids( 'club', (string) $team->get_club_id() ) );
         }
 
         return $users;

@@ -13,10 +13,11 @@ use DateMalformedStringException;
 use DateTimeImmutable;
 use DateTimeZone;
 use Racketmanager\Domain\Competition\Competition;
+use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Hydration_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Update_DTO;
+use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Domain\Value_Objects\Date_Range;
-use Racketmanager\Util\Util;
 use stdClass;
 
 /**
@@ -498,8 +499,8 @@ class Tournament {
         for ( $round = 1; $round <= $max_rounds; ++$round ) {
             $num_teams      = pow( 2, $round );
             $num_matches    = $num_teams / 2;
-            $key            = Util::get_final_key( $num_teams );
-            $name           = Util::get_final_name( $key );
+            $key            = Final_Round_Lookup::key( (int) $num_teams );
+            $name           = Final_Round_Lookup::name( $key );
             $finals[ $key ] = array(
                 'key'         => $key,
                 'name'        => $name,
@@ -1132,9 +1133,9 @@ class Tournament {
             if ( 0 === $i ) {
                 $match_date = $this->date_end;
             } elseif ( 1 === $i ) {
-                $match_date = Util::amend_date( $this->date_end, 7, '-' );
+                $match_date = Date_Util::amend_date( (string) $this->date_end, 7, '-' );
             } else {
-                $match_date = Util::amend_date( $match_date, $round_length, '-' );
+                $match_date = Date_Util::amend_date( (string) $match_date, $round_length, '-' );
             }
             $match_dates[ $r ] = $match_date;
             ++$i;

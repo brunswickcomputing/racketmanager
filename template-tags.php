@@ -10,10 +10,10 @@ namespace Racketmanager;
 use Racketmanager\Application\League\DTOs\League_View_State;
 use Racketmanager\Application\Ports\Manage_Url_Resolver_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Infrastructure\Wordpress\Request\Request_Context;
 use Racketmanager\Presentation\Formatters\Currency_Formatter;
 use Racketmanager\Presentation\Formatters\Date_Time_Formatter;
 use Racketmanager\Presentation\Presenters\League_Standings_Presenter;
-use Racketmanager\Util\Util_Lookup;
 
 /**
  * Get specific template
@@ -1074,7 +1074,7 @@ function show_invoice( int $invoice_id, array $args = array() ): string {
      * Get tab
      */
 function get_tab(): ?string {
-    return Util_Lookup::get_tab();
+    return Request_Context::tab();
 }
 
     /**

@@ -11,7 +11,8 @@ use BackedEnum;
 use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Model;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Age_Limit_Lookup;
+use Racketmanager\Application\Common\Event_Type_Lookup;
 
 /** @var Tournament_Competition_Config_Page_View_Model $vm */
 /** @var Competition $competition */
@@ -72,8 +73,8 @@ if ( 'tournament' === $competition_type && ! empty( $vm->tournament ) ) {
                     <tr>
                         <td class="check-column"><input type="checkbox" id="event-select-<?php echo esc_attr( $event->id ); ?>" value="<?php echo esc_html( $event->id ); ?>" name="event[<?php echo esc_html( $event->id ); ?>]" /><label for="event-select-<?php echo esc_attr( $event->id ); ?>" class="visually-hidden"><?php esc_html_e( 'Check', 'racketmanager' ); ?></label></td>
                         <td class=""><a href="<?php echo esc_url( $event_url ); ?>"><?php echo esc_html( $event->name ); ?></a></td>
-                        <td class=""><?php echo esc_html( Util_Lookup::get_event_type( $event->type ) ); ?></td>
-                        <td class=""><?php echo esc_html( Util_Lookup::get_age_limit( $event->age_limit ) ); ?></td>
+                        <td class=""><?php echo esc_html( Event_Type_Lookup::label( $event->type ) ); ?></td>
+                        <td class=""><?php echo esc_html( Age_Limit_Lookup::label( $event->age_limit ) ); ?></td>
                     </tr>
                     <?php
                 }

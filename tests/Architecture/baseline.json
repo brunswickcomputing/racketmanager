@@ -738,19 +738,6 @@
     "application.no_superglobals": {
         "src/php/Application/Login/Queries/Get_Login_Form_Query.php|$_SERVER": 1
     },
-    "domain.no_util_static": {
-        "src/php/Domain/Club/Club_Role.php|Racketmanager\\Util\\Util_Lookup::get_club_role()": 1,
-        "src/php/Domain/Club/Club_Role.php|Racketmanager\\Util\\Util_Lookup::get_club_role_ref()": 1,
-        "src/php/Domain/Competition/Competition.php|Racketmanager\\Util\\Util::amend_date()": 1,
-        "src/php/Domain/Competition/Competition_Policy.php|Racketmanager\\Util\\Util::get_final_key()": 1,
-        "src/php/Domain/Competition/Competition_Policy.php|Racketmanager\\Util\\Util::get_final_name()": 1,
-        "src/php/Domain/Competition/Event.php|Racketmanager\\Util\\Util_Lookup::get_match_days()": 1,
-        "src/php/Domain/Competition/League_Team.php|Racketmanager\\Util\\Util_Lookup::get_standing_status()": 1,
-        "src/php/Domain/DTO/Team/Team_Fixture_Settings_DTO.php|Racketmanager\\Util\\Util_Lookup::get_match_day_number()": 1,
-        "src/php/Domain/Tournament/Tournament.php|Racketmanager\\Util\\Util::amend_date()": 2,
-        "src/php/Domain/Tournament/Tournament.php|Racketmanager\\Util\\Util::get_final_key()": 1,
-        "src/php/Domain/Tournament/Tournament.php|Racketmanager\\Util\\Util::get_final_name()": 1
-    },
     "repositories.no_service_imports": {
         "src/php/Repositories/Competition_Repository.php|depends on Racketmanager\\Services\\Fixture\\Fixture_Relation_Loader": 1,
         "src/php/Repositories/Fixture_Repository.php|depends on Racketmanager\\Services\\Fixture\\Fixture_Relation_Loader": 1,

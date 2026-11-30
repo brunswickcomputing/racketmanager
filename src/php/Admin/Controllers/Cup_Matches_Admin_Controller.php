@@ -23,9 +23,9 @@ use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Competition_Service;
-use Racketmanager\Util\Util;
 
 final readonly class Cup_Matches_Admin_Controller {
 
@@ -133,7 +133,7 @@ final readonly class Cup_Matches_Admin_Controller {
             $max_matches = is_array( $final ) && isset( $final['num_matches'] ) ? (int) $final['num_matches'] : 0;
 
             /* translators: %s: round name */
-            $form_title = sprintf( __( 'Edit Matches - %s', 'racketmanager' ), Util::get_final_name( (string) $final_key ) );
+            $form_title = sprintf( __( 'Edit Matches - %s', 'racketmanager' ), Final_Round_Lookup::name( (string) $final_key, '__' ) );
             $match_args = array(
                 'final'   => $final_key,
                 'orderby' => array(

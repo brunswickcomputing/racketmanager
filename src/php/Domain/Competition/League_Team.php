@@ -16,7 +16,6 @@ use Racketmanager\Domain\Enums\Team_Profile;
 use Racketmanager\Domain\Shared\Serialized_Column;
 use Racketmanager\Domain\Shared\Typed_Property_Hydrator;
 use Racketmanager\Domain\Team\Team_Placeholder_Ref;
-use Racketmanager\Util\Util_Lookup;
 
 /**
  * Class to implement the League_Team object
@@ -469,7 +468,7 @@ class League_Team {
         if ( empty( $this->status ) ) {
             $this->status_text = '';
         } else {
-            $this->status_text = Util_Lookup::get_standing_status( $this->status );
+            $this->status_text = Standing_Status::label( $this->status );
         }
         if ( ! isset( $this->club ) ) {
             $this->club = null;

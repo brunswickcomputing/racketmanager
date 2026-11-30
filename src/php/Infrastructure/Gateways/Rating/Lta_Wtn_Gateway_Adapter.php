@@ -3,10 +3,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Gateways\Rating;
 
+use Racketmanager\Application\Common\Match_Type_Lookup;
 use Racketmanager\Domain\Ports\Rating_Gateway_Interface;
 use Racketmanager\Exceptions\LTA_System_Not_Available_Exception;
 use Racketmanager\Exceptions\WTN_Error_Exception;
-use Racketmanager\Util\Util_Lookup;
 
 /**
  * Concrete secondary adapter for the LTA World Tennis Number (WTN) external rating gateway.
@@ -228,7 +228,7 @@ class Lta_Wtn_Gateway_Adapter implements Rating_Gateway_Interface {
             return null;
         }
         return array(
-            'key'   => Util_Lookup::get_match_type_key( $type ),
+            'key'   => Match_Type_Lookup::key( $type ),
             'value' => trim( $wtn_value ),
             'next'  => (int) strpos( $wtn_block, '</span>', $type_start ),
         );

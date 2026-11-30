@@ -354,4 +354,87 @@ class Result_Service_Test extends TestCase {
 
         $this->service->notify_favourites( $fixture );
     }
+
+    public function test_notify_favourites_queries_and_merges_all_favourite_types_deduplicating_recipients(): void {
+        $queried_args                  = [];
+        $GLOBALS['wp_stubs_get_users'] = function ( array $args ) use ( &$queried_args ): array {
+            $queried_args[] = $args;
+            return match ( $args['meta_key'] ) {
+                'favourite-league'      => [ 101, 102 ],
+                'favourite-competition' => [ 102, 103 ],
+                'favourite-team'        => [ 103, 104 ],
+                'favourite-club'        => [ 104, 105 ],
+                default                 => [],
+            };
+        };
+
+        $fixture_data            = new stdClass();
+        $fixture_data->id        = 123;
+        $fixture_data->league_id = 456;
+        $fixture_data->home_team = '10';
+        $fixture_data->away_team = '20';
+        $fixture                 = Fixture_Factory::from_object( $fixture_data );
+
+        $competition = \Racketmanager\Tests\Helpers\Competition_Test_Factory::create( id: 1, type: Competition_Type::LEAGUE );
+        $event       = new Event();
+        $event->set_id( 789 );
+        $event->set_competition( $competition );
+
+        $league = $this->createMock( League::class );
+        League_Test_Factory::set_property( $league, 'id', 456 );
+        League_Test_Factory::set_property( $league, 'title', 'Division 1' );
+        League_Test_Factory::set_property( $league, 'event', $event );
+
+        $home_team = $this->createMock( Team::class );
+        $home_team->method( 'get_id' )->willReturn( 10 );
+        $home_team->method( 'get_club_id' )->willReturn( 99 );
+
+        $away_team = $this->createMock( Team::class );
+        $away_team->method( 'get_id' )->willReturn( 20 );
+        $away_team->method( 'get_club_id' )->willReturn( 88 );
+
+        $this->league_repository->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( 456 )
+            ->willReturn( $league );
+
+        $this->team_repository->expects( $this->exactly( 2 ) )
+            ->method( 'find_by_id' )
+            ->willReturnMap(
+                [
+                    [ 10, $home_team ],
+                    [ 20, $away_team ],
+                ]
+            );
+
+        $this->template_renderer->method( 'render' )
+            ->willReturn( '<p>Result Notification Body</p>' );
+
+        $recipients = [];
+        $this->mailer->expects( $this->exactly( 5 ) )
+            ->method( 'send' )
+            ->willReturnCallback(
+                function ( string $to ) use ( &$recipients ): bool {
+                    $recipients[] = $to;
+                    return true;
+                }
+            );
+
+        $this->service->notify_favourites( $fixture );
+
+        $meta_keys = array_column( $queried_args, 'meta_key' );
+        $this->assertContains( 'favourite-league', $meta_keys );
+        $this->assertContains( 'favourite-competition', $meta_keys );
+        $this->assertContains( 'favourite-team', $meta_keys );
+        $this->assertContains( 'favourite-club', $meta_keys );
+
+        $expected_recipients = [
+            'User 101 <user101@example.test>',
+            'User 102 <user102@example.test>',
+            'User 103 <user103@example.test>',
+            'User 104 <user104@example.test>',
+            'User 105 <user105@example.test>',
+        ];
+        $this->assertSame( $expected_recipients, $recipients );
+    }
 }

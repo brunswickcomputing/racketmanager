@@ -12,7 +12,7 @@ namespace Racketmanager\Services\Validator;
 
 use DateMalformedStringException;
 use DateTime;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Match_Day_Lookup;
 
 /**
  * Class to implement the Entry form Validator object
@@ -272,7 +272,7 @@ final class Validator_Entry_Form extends Validator {
     public function court_needs( int $num_courts_available, array $court_data, string $match_day, string $match_time ): object {
         $court_needs        = $court_data['courts'] / $court_data['teams'];
         $court_needs_by_day = $court_needs * ceil( $court_data['teams'] / 2 );
-        $match_day_name     = Util_Lookup::get_match_day( $match_day );
+        $match_day_name     = Match_Day_Lookup::label( (string) $match_day );
         if ( $court_needs_by_day > $num_courts_available ) {
             $error_field = 'numCourtsAvailable';
             /* translators: %1$s: match day, %2$s: match time, %3$s: courts needed */

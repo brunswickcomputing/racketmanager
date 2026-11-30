@@ -14,7 +14,7 @@ use Racketmanager\Domain\DTO\Finance\Invoice_Details_DTO;
 use Racketmanager\Domain\Finance\Invoice;
 use Racketmanager\Domain\Finance\Invoice_Factory;
 use Racketmanager\Repositories\Interfaces\Invoice_Repository_Interface;
-use Racketmanager\Util\Util;
+use Racketmanager\Repositories\Support\Query_Builder;
 use wpdb;
 
 /**
@@ -136,7 +136,7 @@ class Invoice_Repository implements Invoice_Repository_Interface {
         if ( $season ) {
             $search_terms[] = $this->wpdb->prepare( '`season` = %s', $season );
         }
-        $search = Util::search_string( $search_terms, true );
+        $search = Query_Builder::search_string( $search_terms, true );
         // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names and search clauses are prepared or safe.
         $results = $this->wpdb->get_results(
             "

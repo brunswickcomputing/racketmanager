@@ -25,8 +25,8 @@ use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Services\Standings\Standings_Service;
+use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Services\Validator\Validator;
-use Racketmanager\Util\Util;
 use stdClass;
 use function Racketmanager\event_dropdown;
 use function Racketmanager\league_dropdown;
@@ -344,9 +344,9 @@ class Admin_Ajax_Adapter {
             return $this->response_factory->create_error_response( __( 'No lead time parameters set', 'racketmanager' ), 500 );
         }
 
-        $date_open     = Util::amend_date( $date_start, (int) $parameters['open_lead_time'], '-' );
-        $date_closing  = Util::amend_date( $date_start, (int) ( $parameters['date_closing'][ $grade ] ?? 0 ), '-' );
-        $date_withdraw = Util::amend_date( $date_start, (int) ( $parameters['date_withdrawal'][ $grade ] ?? 0 ), '-' );
+        $date_open     = Date_Util::amend_date( $date_start, (int) $parameters['open_lead_time'], '-' );
+        $date_closing  = Date_Util::amend_date( $date_start, (int) ( $parameters['date_closing'][ $grade ] ?? 0 ), '-' );
+        $date_withdraw = Date_Util::amend_date( $date_start, (int) ( $parameters['date_withdrawal'][ $grade ] ?? 0 ), '-' );
 
         $res                = new stdClass();
         $res->msg           = __( 'Dates set', 'racketmanager' );

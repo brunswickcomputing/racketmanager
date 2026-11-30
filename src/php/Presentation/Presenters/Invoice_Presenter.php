@@ -10,7 +10,6 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Presentation\Presenters;
 
-use NumberFormatter;
 use Racketmanager\Admin\View_Models\Error_Bag;
 use Racketmanager\Admin\View_Models\Finances_Charge_Item_View_Model;
 use Racketmanager\Admin\View_Models\Finances_Charge_Page_View_Model;
@@ -26,19 +25,16 @@ use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Invoice_Presenter_
 use Racketmanager\Presentation\View_Models\Club_Invoices_List_View_Model;
 use Racketmanager\Presentation\View_Models\Invoice_Item_View_Model;
 use Racketmanager\Presentation\View_Models\Invoice_Summary_View_Model;
+use Racketmanager\Application\Common\Event_Type_Lookup;
+use Racketmanager\Presentation\Formatters\Currency_Formatter;
 use Racketmanager\Presentation\View_Models\Invoice_View_Model;
-use Racketmanager\Util\Util;
-use Racketmanager\Util\Util_Lookup;
 use function __;
-use function class_exists;
 use function function_exists;
-use function get_locale;
 use function is_iterable;
 use function is_object;
 use function is_scalar;
 use function method_exists;
 use function mysql2date;
-use function numfmt_create;
 use function numfmt_format_currency;
 use function sprintf;
 use function str_replace;
@@ -146,7 +142,7 @@ class Invoice_Presenter implements Invoice_Presenter_Interface {
 
         $currency_code = isset( $billing['billingCurrency'] ) && '' !== trim( (string) $billing['billingCurrency'] )
             ? (string) $billing['billingCurrency']
-            : ( class_exists( Util::class ) ? Util::get_currency_code() : 'GBP' );
+            : Currency_Formatter::get_currency_code();
 
         $details_obj   = is_object( $invoice ) && isset( $invoice->details ) && is_object( $invoice->details ) ? $invoice->details : null;
         $has_breakdown = null !== $details_obj && ( isset( $details_obj->events ) || isset( $details_obj->fee_competition ) );
@@ -163,8 +159,8 @@ class Invoice_Presenter implements Invoice_Presenter_Interface {
             foreach ( $details_obj->events as $event ) {
                 if ( isset( $event->name ) ) {
                     $desc = (string) $event->name;
-                } elseif ( isset( $event->type ) && class_exists( Util_Lookup::class ) ) {
-                    $desc = Util_Lookup::get_event_type( $event->type );
+                } elseif ( isset( $event->type ) ) {
+                    $desc = (string) ( Event_Type_Lookup::label( (string) $event->type ) ?: '' );
                 } else {
                     $desc = '';
                 }
@@ -279,7 +275,7 @@ class Invoice_Presenter implements Invoice_Presenter_Interface {
         ?string $currency_code = null,
         string $date_format = 'd-m-Y'
     ): Club_Invoices_List_View_Model {
-        $currency     = ! empty( $currency_code ) ? $currency_code : ( class_exists( Util::class ) ? Util::get_currency_code() : 'GBP' );
+        $currency     = ! empty( $currency_code ) ? $currency_code : Currency_Formatter::get_currency_code();
         $items        = [];
         $total_amount = 0.0;
 
@@ -338,7 +334,7 @@ class Invoice_Presenter implements Invoice_Presenter_Interface {
         ?string $currency_code = null,
         Error_Bag $errors = new Error_Bag()
     ): Finances_Charges_Page_View_Model {
-        $currency     = ! empty( $currency_code ) ? $currency_code : ( class_exists( Util::class ) ? Util::get_currency_code() : 'GBP' );
+        $currency     = ! empty( $currency_code ) ? $currency_code : Currency_Formatter::get_currency_code();
         $items        = [];
         $total_amount = 0.0;
 
@@ -409,7 +405,7 @@ class Invoice_Presenter implements Invoice_Presenter_Interface {
         string $date_format = 'Y-m-d',
         Error_Bag $errors = new Error_Bag()
     ): Finances_Invoices_Page_View_Model {
-        $currency      = ! empty( $currency_code ) ? $currency_code : ( class_exists( Util::class ) ? Util::get_currency_code() : 'GBP' );
+        $currency      = ! empty( $currency_code ) ? $currency_code : Currency_Formatter::get_currency_code();
         $items         = [];
         $total_amount  = 0.0;
         $billable_type = 'club-invoices' === $tab ? __( 'Club', 'racketmanager' ) : __( 'Player', 'racketmanager' );
@@ -491,7 +487,7 @@ class Invoice_Presenter implements Invoice_Presenter_Interface {
         Error_Bag $errors = new Error_Bag(),
         ?string $currency_code = null
     ): Finances_Charge_Page_View_Model {
-        $currency        = ! empty( $currency_code ) ? $currency_code : ( class_exists( Util::class ) ? Util::get_currency_code() : 'GBP' );
+        $currency        = ! empty( $currency_code ) ? $currency_code : Currency_Formatter::get_currency_code();
         $presented_clubs = [];
 
         foreach ( $club_charges as $club_charge ) {
@@ -505,7 +501,7 @@ class Invoice_Presenter implements Invoice_Presenter_Interface {
             if ( is_object( $club_charge ) && isset( $club_charge->events ) && is_iterable( $club_charge->events ) ) {
                 foreach ( $club_charge->events as $event ) {
                     $ev_type    = is_object( $event ) && isset( $event->type ) ? $event->type : '';
-                    $ev_type_nm = class_exists( Util_Lookup::class ) ? Util_Lookup::get_event_type( $ev_type ) : (string) $ev_type;
+                    $ev_type_nm = Event_Type_Lookup::label( (string) $ev_type ) ?: (string) $ev_type;
                     $ev_count   = is_object( $event ) && isset( $event->count ) ? $event->count : 0;
                     $ev_fee     = is_object( $event ) && isset( $event->fee ) ? $event->fee : null;
                     $ev_fee_val = null !== $ev_fee && '' !== $ev_fee ? (float) $ev_fee : null;
@@ -630,9 +626,9 @@ class Invoice_Presenter implements Invoice_Presenter_Interface {
             $amount = 0.0;
         }
         $amount_float = (float) $amount;
-        $code         = ! empty( $currency_code ) ? $currency_code : ( class_exists( Util::class ) ? Util::get_currency_code() : 'GBP' );
+        $code         = ! empty( $currency_code ) ? $currency_code : Currency_Formatter::get_currency_code();
 
-        $currency_fmt = class_exists( Util::class ) ? Util::get_currency_format() : null;
+        $currency_fmt = Currency_Formatter::get_currency_format();
         if ( $currency_fmt ) {
             $formatted = numfmt_format_currency( $currency_fmt, $amount_float, $code );
             if ( false !== $formatted ) {

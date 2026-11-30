@@ -10,12 +10,12 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories;
 
+use Racketmanager\Application\Club\Club_Role_Lookup;
 use Racketmanager\Domain\Club\Club_Role;
 use Racketmanager\Domain\Club\Club_Role_Factory;
 use Racketmanager\Repositories\Interfaces\Club_Role_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
-use Racketmanager\Util\Util;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Repositories\Support\Query_Builder;
 use wpdb;
 
 /**
@@ -202,7 +202,7 @@ class Club_Role_Repository implements Club_Role_Repository_Interface {
         if ( $group ) {
             $search_terms[] = "'group' = 'group'";
         }
-        $search     = Util::search_string( $search_terms, true );
+        $search     = Query_Builder::search_string( $search_terms, true );
         $sql        = "SELECT `id` FROM $this->table_name " . $search;
         $club_roles = wp_cache_get( md5( $sql ), 'club-roles' );
         if ( ! $club_roles ) {
@@ -297,7 +297,7 @@ class Club_Role_Repository implements Club_Role_Repository_Interface {
      * @return array List of matching club IDs.
      */
     public function find_clubs_by_player_and_role( int $user_id, string $role_name, ?int $club_id ): array {
-        $role_id = Util_Lookup::get_club_role_ref( $role_name );
+        $role_id = Club_Role_Lookup::ref( $role_name );
         if ( $role_id ) {
             $sql    = "SELECT club_id FROM $this->table_name WHERE user_id = %d AND role_id= %d";
             $params = array( $user_id, $role_id );

@@ -15,13 +15,14 @@ use Racketmanager\Domain\DTO\Team\Team_Competition_DTO;
 use Racketmanager\Domain\DTO\Team\Team_Fixture_Settings_DTO;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Team\Team_Factory;
+use Racketmanager\Domain\Team\Team_Naming;
 use Racketmanager\Domain\Team\Team_Placeholder_Ref;
 use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Repositories\Concerns\Wpdb_Transactions;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Util\Util;
+use Racketmanager\Repositories\Support\Query_Builder;
 use Throwable;
 
 /**
@@ -205,14 +206,14 @@ class Team_Repository implements Team_Repository_Interface {
 
         $fixture_repo = $this->get_fixture_repository();
         if ( null !== $fixture_repo ) {
-            $expanded = Util::generate_team_name( $ref, $fixture_repo );
+            $expanded = Team_Naming::generate_name( $ref, $fixture_repo, '__' );
             if ( ! empty( $expanded ) ) {
                 $team->set_title( $expanded );
                 return;
             }
         }
 
-        $team->set_title( Util::format_placeholder_label( $placeholder ) );
+        $team->set_title( Team_Naming::format_placeholder_label( $placeholder, '__' ) );
     }
 
     /**
@@ -785,7 +786,7 @@ class Team_Repository implements Team_Repository_Interface {
                 $partner
             );
         }
-        $search = Util::search_string( $search_terms, true );
+        $search = Query_Builder::search_string( $search_terms, true );
         if ( $count ) {
             $sql = 'SELECT COUNT(distinct(`id`))';
         } else {
@@ -801,7 +802,7 @@ class Team_Repository implements Team_Repository_Interface {
             }
             return (int) $teams;
         }
-        $sql  .= Util::order_by_string( $orderby );
+        $sql  .= Query_Builder::order_by_string( $orderby );
         $sql   = $this->wpdb->prepare(
             $sql . ' LIMIT %d, %d', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
             intval( $offset ),

@@ -13,9 +13,8 @@ use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Player_Presenter_I
 use Racketmanager\Presentation\View_Models\Club_Link_View_Model;
 use Racketmanager\Presentation\View_Models\Club_Membership_View_Model;
 use Racketmanager\Presentation\View_Models\Competition_List_Item_View_Model;
+use Racketmanager\Application\Common\Match_Type_Lookup;
 use Racketmanager\Presentation\View_Models\Player_View_Model;
-use Racketmanager\Util\Util;
-use Racketmanager\Util\Util_Lookup;
 use function mysql2date;
 use function str_starts_with;
 
@@ -227,10 +226,7 @@ readonly class Player_Presenter implements Player_Presenter_Interface {
         }
 
         $help_text   = function_exists( '__' ) ? __( 'World Tennis Number for', 'racketmanager' ) : 'World Tennis Number for';
-        $match_types = class_exists( Util_Lookup::class ) ? Util_Lookup::get_match_types() : array(
-            'S' => 'Singles',
-            'D' => 'Doubles',
-        );
+        $match_types = Match_Type_Lookup::all();
 
         $badges = array();
         foreach ( $match_types as $match_type => $description ) {
@@ -461,7 +457,7 @@ readonly class Player_Presenter implements Player_Presenter_Interface {
         $league_name      = (string) ( ( is_object( $league ) && method_exists( $league, 'get_name' ) ) ? $league->get_name() : ( $league->name ?? $league->title ?? '' ) );
         $season_name      = (string) ( $league->current_season['name'] ?? '' );
 
-        return '/' . Util::seo_url( $competition_type ) . '/' . Util::seo_url( $league_name ) . '/' . $season_name . '/';
+        return '/' . Seo_Slug::encode( $competition_type ) . '/' . Seo_Slug::encode( $league_name ) . '/' . $season_name . '/';
     }
 
     /**
@@ -536,11 +532,11 @@ readonly class Player_Presenter implements Player_Presenter_Interface {
 
         $team_link = '';
         if ( '' !== $team_title ) {
-            $team_link = $base_url . 'team/' . Util::seo_url( $team_title ) . '/';
+            $team_link = $base_url . 'team/' . Seo_Slug::encode( $team_title ) . '/';
         }
 
         return [
-            'player_link' => $base_url . 'player/' . Util::seo_url( $player_name ) . '/',
+            'player_link' => $base_url . 'player/' . Seo_Slug::encode( $player_name ) . '/',
             'team_link'   => $team_link,
         ];
     }
@@ -819,8 +815,8 @@ readonly class Player_Presenter implements Player_Presenter_Interface {
             $m                 = is_object( $match ) ? clone $match : (object) $match;
             $t_name            = $m->tournament ?? $tournament;
             $d_name            = $m->draw ?? '';
-            $m->tournament_url = '/tournament/' . Util::seo_url( (string) $t_name ) . '/';
-            $m->draw_url       = '/tournament/' . Util::seo_url( (string) $t_name ) . '/draw/' . Util::seo_url( (string) $d_name ) . '/';
+            $m->tournament_url = '/tournament/' . Seo_Slug::encode( (string) $t_name ) . '/';
+            $m->draw_url       = '/tournament/' . Seo_Slug::encode( (string) $t_name ) . '/draw/' . Seo_Slug::encode( (string) $d_name ) . '/';
             $presented[]       = $m;
         }
 

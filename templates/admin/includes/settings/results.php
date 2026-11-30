@@ -9,6 +9,7 @@ declare( strict_types=1 );
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Options_Page_View_Model;
+use Racketmanager\Application\Common\Competition_Type_Lookup;
 
 /** @var Options_Page_View_Model|\stdClass $vm */
 $options = $options ?? ( $vm->options ?? array() );
@@ -18,9 +19,7 @@ $options = $options ?? ( $vm->options ?? array() );
     <!-- Nav tabs -->
     <ul class="nav nav-tabs mb-3" id="myTab" role="tablist">
         <li class="nav-item" role="presentation">
-            <button class="nav-link active" id="competitions-cup-tab" data-bs-toggle="tab" data-bs-target="#competitions-cup" type="button" role="tab" aria-controls="competitions-cup" aria-selected="true"><?php use Racketmanager\Util\Util_Lookup;
-
-                esc_html_e( 'Cups', 'racketmanager' ); ?></button>
+            <button class="nav-link active" id="competitions-cup-tab" data-bs-toggle="tab" data-bs-target="#competitions-cup" type="button" role="tab" aria-controls="competitions-cup" aria-selected="true"><?php esc_html_e( 'Cups', 'racketmanager' ); ?></button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="competitions-tab" data-bs-toggle="tab" data-bs-target="#competitions-league" type="button" role="tab" aria-controls="competitions-league" aria-selected="false"><?php esc_html_e( 'Leagues', 'racketmanager' ); ?></button>
@@ -32,7 +31,7 @@ $options = $options ?? ( $vm->options ?? array() );
     <!-- Tab panes -->
     <div class="tab-content">
         <?php
-        $competition_types = Util_Lookup::get_competition_types();
+        $competition_types = Competition_Type_Lookup::all();
         $i                 = 0;
         foreach ( $competition_types as $competition_type ) {
             $i ++;

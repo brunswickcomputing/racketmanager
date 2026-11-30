@@ -43,9 +43,9 @@ use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Services\View\Php_View_Renderer;
+use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
-use Racketmanager\Util\Util;
 use Racketmanager\Tests\Helpers\Creates_Competition_Season_Service;
 
 #[AllowMockObjectsWithoutExpectations]
@@ -589,7 +589,7 @@ class Draw_And_Winners_Templates_Test extends TestCase {
         $this->assertSame( [], $warnings );
 
         // Crucial regression check: exact tournament match URL is present, generic link is NOT used
-        $expected_match_slug = Util::seo_url( 'Scott Bowman & Lloyd Watts' ) . '-vs-' . Util::seo_url( 'Archie Taylor & Liam Maskell' );
+        $expected_match_slug = Seo_Slug::encode( 'Scott Bowman & Lloyd Watts' ) . '-vs-' . Seo_Slug::encode( 'Archie Taylor & Liam Maskell' );
         $expected_match_url  = '/tournament/summer-2026/match/mens-doubles/' . $expected_match_slug . '/159507/';
         $this->assertStringContainsString( 'href="' . $expected_match_url . '"', $output );
         $this->assertStringNotContainsString( 'href="' . $generic_link . '"', $output );

@@ -8,7 +8,7 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Tournament_Modify_Page_View_Model;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Event_Grade_Lookup;
 
 // Preferred input.
 $vm = isset( $vm ) && ( $vm instanceof Tournament_Modify_Page_View_Model ) ? $vm : null;
@@ -212,7 +212,7 @@ if ( $vm ) {
                         <?php
                         $is_invalid = false;
                         $msg        = null;
-                        $grades     = Util_Lookup::get_event_grades();
+                        $grades     = Event_Grade_Lookup::all();
                         if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'grade', $validator->err_flds, true ) ) ) {
                             $is_invalid = true;
                             $msg_id     = array_search( 'grade', $validator->err_flds, true );

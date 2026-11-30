@@ -206,25 +206,13 @@ namespace Racketmanager\Tests\Unit\Services\Validator {
         public function test_validate_mtb_set_score_no_tiebreak_required(): void
         {
             // Simulating MTB set with 9-11 score. 
-            // According to Util::get_set_info('MTB'):
+            // According to Set_Type_Rules::info('MTB'):
             // min_win = 10, tiebreak_allowed = false, tiebreak_set = null
             
             // We use standard context but we need to ensure the set_type is MTB for the 3rd set.
-            // Score_Validation_Service::validate calls Util::get_set_type
-            // and Util::get_set_info.
-            // Since we can't easily mock Util (it's static), and Score_Validation_Service uses it directly,
-            // we should try to set up the context so Util::get_set_type returns 'MTB'.
-            
-            // Looking at Util::get_set_type:
-            /*
-            public static function get_set_type( string $scoring, ?string $round, int $num_sets, int $set, ?int $rubber_number, ?int $num_rubbers, ?int $leg ): string {
-                // ...
-                if ( 'MTB' === $scoring && $set === $num_sets ) {
-                    return 'MTB';
-                }
-                // ...
-            }
-            */
+            // Score_Validation_Service::validate calls Set_Type_Rules::type
+            // and Set_Type_Rules::info.
+            // We set up the context so Set_Type_Rules::type returns 'MTB'.
             
             $context = $this->create_scoring_context([
                 'scoring_type' => 'MTB',

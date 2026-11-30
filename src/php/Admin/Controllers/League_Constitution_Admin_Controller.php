@@ -19,9 +19,9 @@ use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
 use Racketmanager\Services\Admin\League\League_Constitution_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;
+use Racketmanager\Application\Common\Standing_Status_Lookup;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Season_Service;
-use Racketmanager\Util\Util_Lookup;
 
 final readonly class League_Constitution_Admin_Controller {
 
@@ -96,7 +96,7 @@ final readonly class League_Constitution_Admin_Controller {
         $updates_allowed     = false;
         $latest_season       = '';
         $latest_event_season = '';
-        $standing_status     = Util_Lookup::get_standing_statuses();
+        $standing_status     = Standing_Status_Lookup::all();
 
         $has_content = ! ( ( empty( $event->is_box ) && empty( $seasons ) ) || ( empty( $event->leagues ) && empty( $leagues ) ) || empty( $event_seasons ) );
 

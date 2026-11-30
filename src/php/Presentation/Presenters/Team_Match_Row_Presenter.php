@@ -12,11 +12,11 @@ use Racketmanager\Presentation\View_Models\Tournament_Match_Card_View_Model;
 use Racketmanager\Presentation\View_Models\Team_Matches_Group_View_Model;
 use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Application\Common\Match_Status_Lookup;
+use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Services\Fixture\Fixture_Link_Service;
 use Racketmanager\Services\Fixture\Fixture_Permission_Service;
 use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
-use Racketmanager\Util\Util;
-use Racketmanager\Util\Util_Lookup;
 use InvalidArgumentException;
 use function __;
 use function get_current_user_id;
@@ -105,14 +105,14 @@ final readonly class Team_Match_Row_Presenter {
         $league_title = $league_name;
 
         $final_round = $fixture->get_final();
-        $final_name  = $final_round ? ( Util::get_final_name( (string) $final_round ) ?: (string) $final_round ) : null;
+        $final_name  = $final_round ? ( Final_Round_Lookup::name( (string) $final_round, '__' ) ?: (string) $final_round ) : null;
 
         $match_day_text = ( null !== $match_day && (int) $match_day > 0 ) ? sprintf( __( 'Match Day %d', 'racketmanager' ), (int) $match_day ) : null;
         $leg_text       = ( null !== $leg && (int) $leg > 0 ) ? sprintf( __( 'Leg %d', 'racketmanager' ), (int) $leg ) : null;
 
         $formatted_date = ! empty( $raw_date ) ? (string) mysql2date( $date_format, (string) $raw_date ) : null;
 
-        $status_message = $status > 0 ? Util_Lookup::get_match_status( $status ) : null;
+        $status_message = $status > 0 ? Match_Status_Lookup::label( $status ) : null;
 
         $is_pending = empty( $winner_id ) && '-1' !== (string) $loser_id && ( null === $home_points || '' === (string) $home_points ) && ( null === $away_points || '' === (string) $away_points );
 

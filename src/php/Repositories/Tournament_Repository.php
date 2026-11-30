@@ -22,8 +22,8 @@ use Racketmanager\Domain\Tournament\Tournament_Factory;
 use Racketmanager\Repositories\Concerns\Wpdb_Transactions;
 use Racketmanager\Repositories\Interfaces\Charge_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Tournament_Repository_Interface;
+use Racketmanager\Repositories\Support\Query_Builder;
 use Racketmanager\Services\Competition_Service;
-use Racketmanager\Util\Util;
 use stdClass;
 use Throwable;
 use wpdb;
@@ -417,8 +417,8 @@ class Tournament_Repository implements Tournament_Repository_Interface {
         if ( $age_group ) {
             $search_terms[] = $this->wpdb->prepare( " `competition_id` in (select `id` from `$this->competition_table` WHERE `age_group` = %s)", $age_group );
         }
-        $search      = Util::search_string( $search_terms, true );
-        $order       = Util::order_by_string( $orderby );
+        $search      = Query_Builder::search_string( $search_terms, true );
+        $order       = Query_Builder::order_by_string( $orderby );
         $sql         = "SELECT * FROM `$this->table_name` $search $order";
         $cachekey    = md5( $sql );
         $tournaments = wp_cache_get( $cachekey, 'tournaments' );

@@ -16,9 +16,9 @@ use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\League_Service;
+use Racketmanager\Application\Common\Match_Day_Lookup;
 use Racketmanager\Services\Team_Service;
 use Racketmanager\Services\Tournament_Service;
-use Racketmanager\Util\Util_Lookup;
 
 /**
  * Coordinates the tournament team administration workflow.
@@ -85,7 +85,7 @@ final readonly class Tournament_Team_Admin_Controller {
             $league_id  = intval( $query['league_id'] );
             $league     = $this->league_service->get_league( $league_id );
             $season     = isset( $query['season'] ) ? sanitize_text_field( wp_unslash( $query['season'] ) ) : '';
-            $match_days = Util_Lookup::get_match_days();
+            $match_days = Match_Day_Lookup::all();
             if ( $league && $league->event->competition->is_player_entry ) {
                 $file = 'player-team.php';
             }

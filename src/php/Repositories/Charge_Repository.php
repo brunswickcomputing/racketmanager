@@ -15,7 +15,7 @@ use Racketmanager\Domain\Finance\Charge_Factory;
 use Racketmanager\Repositories\Interfaces\Charge_Repository_Interface;
 use Racketmanager\Domain\DTO\Finance\Charge_Details_DTO;
 use Racketmanager\Domain\DTO\Finance\Charges_With_Totals_DTO;
-use Racketmanager\Util\Util;
+use Racketmanager\Repositories\Support\Query_Builder;
 use wpdb;
 
 /**
@@ -216,8 +216,8 @@ class Charge_Repository implements Charge_Repository_Interface {
             default:
                 break;
         }
-        $search  = Util::search_string( $search_terms, true );
-        $order   = Util::order_by_string( $orderby );
+        $search  = Query_Builder::search_string( $search_terms, true );
+        $order   = Query_Builder::order_by_string( $orderby );
         $results = $this->wpdb->get_results(
             // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared
             // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared

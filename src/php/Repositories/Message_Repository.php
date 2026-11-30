@@ -6,7 +6,7 @@ namespace Racketmanager\Repositories;
 use Racketmanager\Domain\Communication\Message;
 use Racketmanager\Domain\Communication\Message_Factory;
 use Racketmanager\Repositories\Interfaces\Message_Repository_Interface;
-use Racketmanager\Util\Util;
+use Racketmanager\Repositories\Support\Query_Builder;
 use wpdb;
 use function is_array;
 use function is_numeric;
@@ -147,7 +147,7 @@ class Message_Repository implements Message_Repository_Interface {
             return (int) $message_count;
         }
 
-        $order     = Util::order_by_string( $orderby );
+        $order     = Query_Builder::order_by_string( $orderby );
         $query     = $this->wpdb->prepare(
             'SELECT `id`' . $sql . ( '' !== $order ? $order : '' ),
             ...$params

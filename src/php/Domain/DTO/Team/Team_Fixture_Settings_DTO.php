@@ -10,7 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\DTO\Team;
 
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Domain\Match\Match_Day;
 use stdClass;
 
 /**
@@ -36,7 +36,7 @@ class Team_Fixture_Settings_DTO {
         $this->captain_email      = $data->captain_email;
         $this->captain_contact_no = $data->captain_contact_no;
         $this->match_day          = $data->match_day;
-        $this->match_day_num      = Util_Lookup::get_match_day_number( (string) ( $data->match_day ?? '' ) );
+        $this->match_day_num      = Match_Day::number( (string) ( $data->match_day ?? '' ) );
         $this->match_time         = $data->match_time;
     }
 

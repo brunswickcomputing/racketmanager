@@ -8,13 +8,15 @@ use Racketmanager\Application\Account\Commands\Delete_Messages_Command;
 use Racketmanager\Application\Account\Commands\Login_Command;
 use Racketmanager\Application\Account\Commands\Reset_Password_Command;
 use Racketmanager\Application\Account\Commands\Update_Account_Command;
+use Racketmanager\Application\Auth\Auth_Error_Lookup;
+use Racketmanager\Application\Common\Email_Opt_In_Lookup;
+use Racketmanager\Application\Common\Message_Status_Lookup;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Repositories\Interfaces\Message_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
-use Racketmanager\Util\Util;
 use stdClass;
 use function Racketmanager\show_alert;
 use function Racketmanager\show_message;
@@ -72,8 +74,8 @@ class Account_Ajax_Adapter {
             $details->err_flds = array();
             $details->err_msgs = array();
             foreach ( $user->errors as $field => $error ) {
-                $details->err_flds[] = Util::get_error_field( $field );
-                $details->err_msgs[] = Util::get_error_message( $field );
+                $details->err_flds[] = Auth_Error_Lookup::field( $field );
+                $details->err_msgs[] = Auth_Error_Lookup::message( $field );
             }
             $details->status = 401;
             $details->msg    = __( 'Login failed', 'racketmanager' );
@@ -193,7 +195,7 @@ class Account_Ajax_Adapter {
             return $this->response_factory->create_error_response( $details, 404 );
         }
 
-        $message_type_name  = is_numeric( $command->message_type ) ? Util::get_message_type( (int) $command->message_type ) : (string) $command->message_type;
+        $message_type_name  = is_numeric( $command->message_type ) ? Message_Status_Lookup::label( (int) $command->message_type ) : (string) $command->message_type;
         $success            = $this->message_repository->delete_by_user_and_type( (int) $user->id, (string) $command->message_type );
         $alert_class        = $success ? 'success' : ( 0 === $success ? 'warning' : 'danger' );
         $alert_text         = $success ? __( 'Messages deleted', 'racketmanager' ) : ( 0 === $success ? __( 'No messages to delete', 'racketmanager' ) : __( 'Unable to delete messages', 'racketmanager' ) );
@@ -269,35 +271,35 @@ class Account_Ajax_Adapter {
         if ( empty( $command->username ) ) {
             $valid     = false;
             $err_fld[] = 'username';
-            $err_msg[] = Util::get_error_message( 'empty_username' );
+            $err_msg[] = Auth_Error_Lookup::message( 'empty_username' );
         }
         if ( empty( $command->firstname ) ) {
             $valid     = false;
             $err_fld[] = 'firstname';
-            $err_msg[] = Util::get_error_message( 'firstname_field_empty' );
+            $err_msg[] = Auth_Error_Lookup::message( 'firstname_field_empty' );
         }
         if ( empty( $command->lastname ) ) {
             $valid     = false;
             $err_fld[] = 'lastname';
-            $err_msg[] = Util::get_error_message( 'lastname_field_empty' );
+            $err_msg[] = Auth_Error_Lookup::message( 'lastname_field_empty' );
         }
         if ( empty( $command->gender ) ) {
             $valid     = false;
             $err_fld[] = 'gender';
-            $err_msg[] = Util::get_error_message( 'gender_field_empty' );
+            $err_msg[] = Auth_Error_Lookup::message( 'gender_field_empty' );
         }
         if ( empty( $command->btm ) ) {
             $player_options = $this->option_service ? $this->option_service->get_options( 'rosters' ) : [];
             if ( isset( $player_options['btm'] ) && '1' === $player_options['btm'] ) {
                 $valid     = false;
                 $err_fld[] = 'btm';
-                $err_msg[] = Util::get_error_message( 'btm_field_empty' );
+                $err_msg[] = Auth_Error_Lookup::message( 'btm_field_empty' );
             }
         }
         if ( $command->password !== $command->re_password ) {
             $valid     = false;
             $err_fld[] = 'password';
-            $err_msg[] = Util::get_error_message( 'password_reset_mismatch' );
+            $err_msg[] = Auth_Error_Lookup::message( 'password_reset_mismatch' );
         }
 
         $validator = new stdClass();
@@ -341,7 +343,7 @@ class Account_Ajax_Adapter {
         if ( ! is_array( $opt_ins ) || [] === $opt_ins ) {
             return array();
         }
-        $choices = array_map( 'strval', array_keys( Util::get_email_opt_ins() ) );
+        $choices = array_map( 'strval', array_keys( Email_Opt_In_Lookup::all() ) );
         $normalized = array();
         if ( array_is_list( $opt_ins ) ) {
             foreach ( $opt_ins as $value ) {

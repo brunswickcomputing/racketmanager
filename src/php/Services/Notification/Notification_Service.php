@@ -11,6 +11,7 @@ use Racketmanager\Application\Notification\Ports\Notification_Presenter_Interfac
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\Event;
+use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Result\Results_Checker;
 use Racketmanager\Domain\Shared\Seo_Slug;
@@ -25,7 +26,6 @@ use Racketmanager\Repositories\Repository_Provider;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Settings_Service;
-use Racketmanager\Util\Util;
 
 /**
  * Service for handling fixture-related notifications.
@@ -531,7 +531,7 @@ class Notification_Service {
         if ( empty( $fixture->get_final() ) ) {
             $round_name = '';
         } else {
-            $round_name            = Util::get_final_name( $fixture->get_final() );
+            $round_name            = Final_Round_Lookup::name( $fixture->get_final(), '__' );
             $message_args['round'] = $round_name;
         }
 
@@ -669,7 +669,7 @@ class Notification_Service {
         }
 
         if ( empty( $round_name ) && ! empty( $fixture->get_final() ) ) {
-            $round_name = Util::get_final_name( $fixture->get_final() ) ? : '';
+            $round_name = Final_Round_Lookup::name( $fixture->get_final(), '__' ) ? : '';
         }
 
         $comp_type = $this->get_competition_type_string( $league->event->competition->type ?? 'league' );

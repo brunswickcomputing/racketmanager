@@ -7,6 +7,7 @@
 
 namespace Racketmanager;
 
+use Racketmanager\Application\Common\Standing_Status_Lookup;
 /** @var object $league */
 /** @var array  $teams */
 $league = $league ?? $vm->league ?? ( is_array( $vars ?? null ) ? ( $vars['league'] ?? null ) : null );
@@ -43,7 +44,7 @@ if ( ! empty( $teams ) ) {
                         ?>
                     </td>
                     <td class="num">
-                        <?php echo esc_html( $team->status_text ); ?>
+                        <?php echo esc_html( ! empty( $team->status ) ? Standing_Status_Lookup::label( (string) $team->status ) : (string) ( $team->status_text ?? '' ) ); ?>
                     </td>
                 </tr>
                 <?php

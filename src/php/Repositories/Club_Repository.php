@@ -15,7 +15,7 @@ use Racketmanager\Domain\Club\Club_Factory;
 use Racketmanager\Domain\DTO\Club\Club_Competition_DTO;
 use Racketmanager\Domain\Team\Team_Factory;
 use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Util\Util;
+use Racketmanager\Repositories\Support\Query_Builder;
 use wpdb;
 
 /**
@@ -245,7 +245,7 @@ class Club_Repository implements Club_Repository_Interface {
         $args     = array_merge( $defaults, $args );
 
         $search_terms = $this->build_search_terms( $args );
-        $search       = Util::search_string( $search_terms, true );
+        $search       = Query_Builder::search_string( $search_terms, true );
 
         if ( ! empty( $args['count'] ) ) {
             $sql = "SELECT COUNT(ID) FROM $this->table_name $search";
@@ -524,7 +524,7 @@ class Club_Repository implements Club_Repository_Interface {
             $search_terms[] = '`removed_date` IS NULL';
         }
 
-        $search             = Util::search_string( $search_terms, true );
+        $search             = Query_Builder::search_string( $search_terms, true );
         $club_players_table = $this->wpdb->prefix . 'racketmanager_club_players';
         $sql                = "SELECT COUNT(ID) FROM $club_players_table " . $search;
         $count              = $this->wpdb->get_var( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared

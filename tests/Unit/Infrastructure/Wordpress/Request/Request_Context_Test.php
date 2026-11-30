@@ -74,6 +74,10 @@ final class Request_Context_Test extends TestCase {
     }
 
     public function test_player_id_returns_null_when_not_found(): void {
+        $query_vars = $this->createMock( Query_Vars_Interface::class );
+        $query_vars->method( 'has' )->willReturn( false );
+
+        $this->assertNull( Request_Context::player_id( null, $query_vars ) );
         $this->assertNull( Request_Context::player_id() );
     }
 

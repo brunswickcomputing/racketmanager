@@ -30,9 +30,9 @@ use Racketmanager\Presentation\View_Models\Club_View_Model;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Application\Common\Match_Day_Lookup;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition\Event_Query_Service;
-use Racketmanager\Util\Util_Lookup;
 use function current_user_can;
 use function is_user_logged_in;
 use function shortcode_atts;
@@ -545,7 +545,7 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
                     'team'       => $team,
                     'event'      => $event,
                     'modal'      => $args['modal'],
-                    'match_days' => Util_Lookup::get_match_days(),
+                    'match_days' => Match_Day_Lookup::all(),
                     'event_team' => $this->event_query_service->get_team_info( $event, $team_id ),
                 ],
                 template_type: 'club'

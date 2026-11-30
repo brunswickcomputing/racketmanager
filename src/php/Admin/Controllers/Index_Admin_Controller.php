@@ -16,8 +16,8 @@ use Racketmanager\Admin\View_Models\Error_Bag;
 use Racketmanager\Admin\View_Models\Index_Page_View_Model;
 use Racketmanager\Application\Admin\Ports\Index_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Application\Common\Age_Group_Lookup;
 use Racketmanager\Services\Competition_Service;
-use Racketmanager\Util\Util_Lookup;
 
 /**
  * Class Index_Admin_Controller
@@ -76,7 +76,7 @@ final readonly class Index_Admin_Controller {
 
         $age_group_select = isset( $query['age_group'] ) ? sanitize_text_field( wp_unslash( strval( $query['age_group'] ) ) ) : '';
         $competitions     = $this->competition_service->find_competitions_with_summary( $age_group_select, null );
-        $age_groups       = Util_Lookup::get_age_groups();
+        $age_groups       = Age_Group_Lookup::all();
         $page_name        = isset( $query['page'] ) ? sanitize_text_field( wp_unslash( strval( $query['page'] ) ) ) : 'racketmanager';
 
         return array(

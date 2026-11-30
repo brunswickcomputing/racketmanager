@@ -94,6 +94,7 @@ final class Set_Type_Rules_Test extends TestCase {
 
     public function test_type_unrecognized_scoring(): void {
         $this->assertSame( 'null', Set_Type_Rules::type( 'UNKNOWN' ) );
+        $this->assertSame( 'null', Set_Type_Rules::type( 'nonexistent' ) );
     }
 
     public function test_info_for_all_set_types(): void {
@@ -142,5 +143,10 @@ final class Set_Type_Rules_Test extends TestCase {
         $this->assertSame( 0, $unknown->max_win );
         $this->assertSame( 0, $unknown->min_win );
         $this->assertFalse( $unknown->tiebreak_allowed );
+
+        $other = Set_Type_Rules::info( 'other' );
+        $this->assertSame( 0, $other->max_win );
+        $this->assertSame( 0, $other->min_win );
+        $this->assertFalse( $other->tiebreak_allowed );
     }
 }

@@ -9,7 +9,6 @@ use Racketmanager\Domain\Club\Club_Role;
 use Racketmanager\Domain\Club\Club_Role_Factory;
 use Racketmanager\Domain\DTO\Club\Club_Role_Hydration_DTO;
 use Racketmanager\Domain\Enums\Club_Role as Club_Role_Enum;
-use Racketmanager\Util\Util_Lookup;
 
 final class Club_Role_Test extends TestCase {
 
@@ -60,8 +59,8 @@ final class Club_Role_Test extends TestCase {
         $this->assertSame( 78, $club_role->get_club_id() );
         $this->assertSame( 1, $club_role->role_id );
         $this->assertSame( 1, $club_role->get_role_id() );
-        $this->assertEquals( Util_Lookup::get_club_role( '1' ), $club_role->role );
-        $this->assertEquals( Util_Lookup::get_club_role( '1' ), $club_role->get_role() );
+        $this->assertEquals( Club_Role_Enum::MATCH_SECRETARY->role_object(), $club_role->role );
+        $this->assertEquals( Club_Role_Enum::MATCH_SECRETARY->role_object(), $club_role->get_role() );
         $this->assertSame( 'Match secretary', $club_role->role->desc );
         $this->assertSame( 'Match secretary', $club_role->get_role()->desc );
         $this->assertSame( $club_obj, $club_role->club );
@@ -93,8 +92,8 @@ final class Club_Role_Test extends TestCase {
         $this->assertSame( 202, $club_role->get_club_id() );
         $this->assertSame( 2, $club_role->role_id );
         $this->assertSame( 2, $club_role->get_role_id() );
-        $this->assertEquals( Util_Lookup::get_club_role( '2' ), $club_role->role );
-        $this->assertEquals( Util_Lookup::get_club_role( '2' ), $club_role->get_role() );
+        $this->assertEquals( Club_Role_Enum::COACH->role_object(), $club_role->role );
+        $this->assertEquals( Club_Role_Enum::COACH->role_object(), $club_role->get_role() );
         $this->assertSame( 'Coach', $club_role->role->desc );
         $this->assertSame( 'Coach', $club_role->get_role()->desc );
         $this->assertSame( $club_obj, $club_role->club );
@@ -117,8 +116,8 @@ final class Club_Role_Test extends TestCase {
         $this->assertSame( 1, $club_role->get_role_id() );
         $this->assertIsObject( $club_role->role );
         $this->assertIsObject( $club_role->get_role() );
-        $this->assertEquals( Util_Lookup::get_club_role( '1' ), $club_role->role );
-        $this->assertEquals( Util_Lookup::get_club_role( '1' ), $club_role->get_role() );
+        $this->assertEquals( Club_Role_Enum::MATCH_SECRETARY->role_object(), $club_role->role );
+        $this->assertEquals( Club_Role_Enum::MATCH_SECRETARY->role_object(), $club_role->get_role() );
         $this->assertSame( 'Match secretary', $club_role->role->desc );
     }
 
@@ -152,7 +151,7 @@ final class Club_Role_Test extends TestCase {
 
         $club_role = Club_Role_Factory::from_array( $data );
 
-        $expected_role_id = Util_Lookup::get_club_role_ref( 'Match secretary' );
+        $expected_role_id = Club_Role_Enum::ref_from_description( 'Match secretary' );
         $this->assertSame( 1, $expected_role_id );
         $this->assertSame( $expected_role_id, $club_role->role_id );
         $this->assertSame( $expected_role_id, $club_role->get_role_id() );

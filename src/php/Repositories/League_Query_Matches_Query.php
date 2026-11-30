@@ -9,7 +9,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories;
 
-use Racketmanager\Util\Util;
+use Racketmanager\Repositories\Support\Query_Builder;
 
 /**
  * Query builder and executor for league matches queries.
@@ -361,7 +361,7 @@ class League_Query_Matches_Query {
             $orderby['date'] = 'DESC';
         }
 
-        $sql = Util::order_by_string( $orderby );
+        $sql = Query_Builder::order_by_string( $orderby );
 
         $limit  = $query_args['limit'] ?? 0;
         $offset = $query_args['offset'] ?? 0;

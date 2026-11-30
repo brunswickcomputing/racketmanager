@@ -10,7 +10,9 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
+use Racketmanager\Application\Club\Club_Message_Lookup;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Team\Team_Message_Lookup;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Club\Club_Factory;
 use Racketmanager\Domain\Club\Club_Role;
@@ -28,8 +30,7 @@ use Racketmanager\Exceptions\Role_Assignment_Not_Found_Exception;
 use Racketmanager\Repositories\Club_Repository;
 use Racketmanager\Repositories\Player_Repository;
 use Racketmanager\Repositories\Team_Repository;
-use Racketmanager\Util\Util_Lookup;
-use Racketmanager\Util\Util_Messages;
+use Racketmanager\Application\Club\Club_Role_Lookup;
 use stdClass;
 
 /**
@@ -174,7 +175,7 @@ class Club_Service implements Club_Service_Interface {
     public function get_club( mixed $club_id ): Club {
         $club = $this->club_repository->find_by_id( $club_id );
         if ( ! $club ) {
-            throw new Club_Not_Found_Exception( esc_html( Util_Messages::club_not_found( $club_id ) ) );
+            throw new Club_Not_Found_Exception( esc_html( Club_Message_Lookup::club_not_found( $club_id ) ) );
         }
 
         return $club;
@@ -192,7 +193,7 @@ class Club_Service implements Club_Service_Interface {
     public function get_club_by_shortcode( mixed $club_id ): Club {
         $club = $this->club_repository->find_by_id( $club_id, 'shortcode' );
         if ( ! $club ) {
-            throw new Club_Not_Found_Exception( esc_html( Util_Messages::club_shortcode_not_found( $club_id ) ) );
+            throw new Club_Not_Found_Exception( esc_html( Club_Message_Lookup::club_shortcode_not_found( $club_id ) ) );
         }
         return $club;
     }
@@ -210,7 +211,7 @@ class Club_Service implements Club_Service_Interface {
     public function remove_club( int $club_id ): void {
         $club = $this->club_repository->find_by_id( $club_id );
         if ( ! $club ) {
-            throw new Club_Not_Found_Exception( esc_html( Util_Messages::club_not_found( $club_id ) ) );
+            throw new Club_Not_Found_Exception( esc_html( Club_Message_Lookup::club_not_found( $club_id ) ) );
         }
         if ( $this->team_repository->has_teams( $club_id ) ) {
             // Translators: %s is the name of the club.
@@ -265,7 +266,7 @@ class Club_Service implements Club_Service_Interface {
      * @return bool|Club_Role Club role assignment on success, or false if the role details cannot be found.
      */
     public function set_club_role( int $club_id, ?int $role_id, ?int $user_id ): bool|Club_Role {
-        $role_details = Util_Lookup::get_club_role( (string) $role_id );
+        $role_details = Club_Role_Lookup::role( (string) $role_id );
         if ( $role_details ) {
             if ( 1 === $role_details->limit ) {
                 $club_role = $this->club_role_repository->search(
@@ -388,7 +389,7 @@ class Club_Service implements Club_Service_Interface {
     public function get_club_details( int $club_id ): Club_Details_DTO {
         $club = $this->club_repository->find_by_id( $club_id );
         if ( ! $club ) {
-            throw new Club_Not_Found_Exception( esc_html( Util_Messages::club_not_found( $club_id ) ) );
+            throw new Club_Not_Found_Exception( esc_html( Club_Message_Lookup::club_not_found( $club_id ) ) );
         }
         $roles = $this->club_role_repository->get_roles_for_club( $club_id );
         try {
@@ -525,7 +526,7 @@ class Club_Service implements Club_Service_Interface {
     public function create_team( ?int $club_id, string $type ): Team {
         $club = $this->club_repository->find_by_id( $club_id );
         if ( ! $club ) {
-            throw new Club_Not_Found_Exception( esc_html( Util_Messages::club_not_found( $club_id ) ) );
+            throw new Club_Not_Found_Exception( esc_html( Club_Message_Lookup::club_not_found( $club_id ) ) );
         }
         $type_name = match ( substr( $type, 0, 1 ) ) {
             'B' => __( 'Boys', 'racketmanager' ),
@@ -537,7 +538,7 @@ class Club_Service implements Club_Service_Interface {
         };
 
         if ( empty( $type_name ) ) {
-            throw new Invalid_Argument_Exception( esc_html( Util_Messages::invalid_team_type() ) );
+            throw new Invalid_Argument_Exception( esc_html( Team_Message_Lookup::invalid_team_type() ) );
         }
 
         // 1. Get the next available sequence number

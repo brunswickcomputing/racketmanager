@@ -16,7 +16,8 @@ if ( function_exists( '_deprecated_file' ) ) {
 
 use Racketmanager\Domain\Scoring\Set_Score;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
-use Racketmanager\Util\Util;
+use Racketmanager\Domain\Match\Set_Type_Rules;
+use Racketmanager\Domain\Shared\Seo_Slug;
 use function get_userdata;
 
 /** @var object $match */
@@ -50,8 +51,8 @@ $resolve_user_display_name = static function ( mixed $user_id ): string {
     return ( is_object( $user ) && isset( $user->display_name ) ) ? $user->display_name : '';
 };
 $tournament_link           = empty( $tournament ) ? null : new Tournament_Presenter()->get_link( $tournament );
-$league_slug               = Util::seo_url( (string) ( $match->league->name ?? $match->league->title ?? '' ) );
-$event_slug                = Util::seo_url( (string) ( $match->league->event->name ?? '' ) );
+$league_slug               = Seo_Slug::encode( (string) ( $match->league->name ?? $match->league->title ?? '' ) );
+$event_slug                = Seo_Slug::encode( (string) ( $match->league->event->name ?? '' ) );
 $user_can_update           = $is_update_allowed->user_can_update ?? false;
 $user_type                 = $is_update_allowed->user_type ?? '';
 $user_team                 = $is_update_allowed->user_team ?? '';
@@ -445,7 +446,7 @@ if ( $match->is_walkover ) {
                                                                                             } elseif ( ! empty( $rubber->players[ $opponent ][ $player_number ] ) ) {
                                                                                                 $player_detail = $rubber->players[ $opponent ][ $player_number ];
                                                                                                 if ( empty( $player_detail->system_record ) ) {
-                                                                                                    $profile_url = $player_detail->profile_url ?? ( '/' . $match->league->event->competition->get_type() . 's/' . $event_slug . '/' . $match->season . '/player/' . Util::seo_url( (string) $player_detail->display_name ) . '/' );
+                                                                                                    $profile_url = $player_detail->profile_url ?? ( '/' . $match->league->event->competition->get_type() . 's/' . $event_slug . '/' . $match->season . '/player/' . Seo_Slug::encode( (string) $player_detail->display_name ) . '/' );
                                                                                                     ?>
                                                                                                     <a href="<?php echo esc_attr( $profile_url ); ?>">
                                                                                                     <?php
@@ -596,8 +597,8 @@ if ( $match->is_walkover ) {
                                                                     } else {
                                                                         $winner_set = null;
                                                                     }
-                                                                    $set_type = Util::get_set_type( $match->league->scoring, $match->final_round, $match->league->num_sets, $i, $r, $match->num_rubbers, $match->leg );
-                                                                    $set_info = Util::get_set_info( $set_type );
+                                                                    $set_type = Set_Type_Rules::type( $match->league->scoring, $match->final_round, $match->league->num_sets, $i, $r, $match->num_rubbers, $match->leg );
+                                                                    $set_info = Set_Type_Rules::info( $set_type );
                                                                     ?>
                                                                     <ul class="match-points set-points" id="set_<?php echo esc_html( $r ); ?>_<?php echo esc_html( $i ); ?>" data-settype="<?php echo esc_attr( $set_type ); ?>" data-maxwin="<?php echo esc_attr( $set_info->max_win ); ?>" data-maxloss="<?php echo esc_attr( $set_info->max_loss ); ?>" data-minwin="<?php echo esc_attr( $set_info->min_win ); ?>" data-minloss="<?php echo esc_attr( $set_info->min_loss ); ?>" data-tiebreakset="<?php echo esc_attr( $set_info->tiebreak_set ); ?>">
                                                                         <?php

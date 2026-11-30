@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Tournament;
 
+use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Domain\DTO\Admin\Tournament\Tournament_Fixtures_Data_DTO;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
@@ -17,7 +18,6 @@ use Racketmanager\Services\Fixture_Service;
 use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Team_Service;
 use Racketmanager\Services\Tournament_Service;
-use Racketmanager\Util\Util;
 
 /**
  * Service to prepare data for the Tournament Fixtures admin page.
@@ -153,7 +153,7 @@ class Tournament_Fixtures_Admin_Service {
         $max_fixtures = intval( $final['num_matches'] ?? 0 );
 
         /* translators: %s: round name */
-        $title = sprintf( __( 'Edit Fixtures - %s', 'racketmanager' ), Util::get_final_name( $final_key ) );
+        $title = sprintf( __( 'Edit Fixtures - %s', 'racketmanager' ), Final_Round_Lookup::name( $final_key, '__' ) );
 
         $fixture_args = array(
             'final'   => $final_key,

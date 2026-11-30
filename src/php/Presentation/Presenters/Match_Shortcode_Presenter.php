@@ -6,9 +6,10 @@ namespace Racketmanager\Presentation\Presenters;
 use Racketmanager\Application\Matches\DTOs\Match_Detail_Result;
 use Racketmanager\Application\Matches\DTOs\Match_Header_Result;
 use Racketmanager\Application\Matches\DTOs\Match_Score_Result;
+use Racketmanager\Domain\Competition\Final_Round_Lookup;
+use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\Services\Player_Service;
-use Racketmanager\Util\Util;
 use function __;
 use function is_array;
 use function is_object;
@@ -162,15 +163,15 @@ class Match_Shortcode_Presenter {
                         if ( '' === $event_name || empty( $display_name ) ) {
                             continue;
                         }
-                        $rubber_player_urls[ $rubber_id ][ $side ][ $p_idx ] = '/' . $competition_type . 's/' . Util::seo_url( $event_name ) . '/' . $season . '/player/' . Util::seo_url( $display_name ) . '/';
+                        $rubber_player_urls[ $rubber_id ][ $side ][ $p_idx ] = '/' . $competition_type . 's/' . Seo_Slug::encode( $event_name ) . '/' . $season . '/player/' . Seo_Slug::encode( $display_name ) . '/';
                     }
                 }
             }
         }
 
         $final_name = ( $fixture && method_exists( $fixture, 'get_final' ) && ! empty( $fixture->get_final() ) )
-            ? Util::get_final_name( $fixture->get_final() )
-            : ( ! empty( $fixture?->final ) ? Util::get_final_name( $fixture->final ) : '' );
+            ? Final_Round_Lookup::name( $fixture->get_final(), '__' )
+            : ( ! empty( $fixture?->final ) ? Final_Round_Lookup::name( $fixture->final, '__' ) : '' );
 
         $vars = [
             'dto'                    => $result->details,

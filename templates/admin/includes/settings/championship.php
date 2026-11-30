@@ -6,11 +6,11 @@ declare( strict_types=1 );
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Options_Page_View_Model;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Event_Grade_Lookup;
 
 /** @var Options_Page_View_Model|\stdClass $vm */
 $options = $options ?? ( $vm->options ?? array() );
-$grades  = Util_Lookup::get_event_grades();
+$grades  = Event_Grade_Lookup::all();
 ?>
 <div class="form-control">
     <fieldset class="row gx-3 mb-3">

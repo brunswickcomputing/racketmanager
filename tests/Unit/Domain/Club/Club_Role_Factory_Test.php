@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Club\Club_Role;
 use Racketmanager\Domain\Club\Club_Role_Factory;
 use Racketmanager\Domain\DTO\Club\Club_Role_Hydration_DTO;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Domain\Enums\Club_Role as Club_Role_Enum;
 use TypeError;
 
 final class Club_Role_Factory_Test extends TestCase {
@@ -23,7 +23,7 @@ final class Club_Role_Factory_Test extends TestCase {
         $this->assertSame( 1, $club_role->get_role_id() );
         $this->assertSame( $user, $club_role->user );
         $this->assertNull( $club_role->club );
-        $this->assertEquals( Util_Lookup::get_club_role( '1' ), $club_role->role );
+        $this->assertEquals( Club_Role_Enum::MATCH_SECRETARY->role_object(), $club_role->role );
         $this->assertIsObject( $club_role->role );
     }
 
@@ -34,7 +34,7 @@ final class Club_Role_Factory_Test extends TestCase {
         $this->assertSame( 10, $club_role->user_id );
         $this->assertSame( 5, $club_role->club_id );
         $this->assertSame( 1, $club_role->role_id );
-        $this->assertEquals( Util_Lookup::get_club_role( '1' ), $club_role->role );
+        $this->assertEquals( Club_Role_Enum::MATCH_SECRETARY->role_object(), $club_role->role );
     }
 
     public function test_from_array_and_lenient_entity_helpers_match_from_object(): void {

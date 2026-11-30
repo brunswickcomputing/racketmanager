@@ -9,7 +9,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories;
 
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Domain\Match\Match_Type;
 
 /**
  * Hydrates WordPress user data objects with player metadata.
@@ -108,7 +108,7 @@ class Player_Metadata_Hydrator {
      * @return void
      */
     public function hydrate_wtn_meta( object $data ): void {
-        $match_types = Util_Lookup::get_match_types();
+        $match_types = Match_Type::all();
         foreach ( $match_types as $match_type => $description ) {
             $wtn_type                 = 'wtn_' . $match_type;
             $data->wtn[ $match_type ] = get_user_meta( $data->ID, $wtn_type, true );

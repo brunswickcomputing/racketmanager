@@ -484,6 +484,50 @@ namespace {
         }
     }
 
+    if ( ! function_exists( 'update_option' ) ) {
+        function update_option( $option, $value, $autoload = null ) {
+            $GLOBALS['wp_stubs_updated_options'][ $option ] = $value;
+            if ( isset( $GLOBALS['wp_stubs_update_option'] ) && is_callable( $GLOBALS['wp_stubs_update_option'] ) ) {
+                return ( $GLOBALS['wp_stubs_update_option'] )( $option, $value, $autoload );
+            }
+            $GLOBALS['wp_stubs_options'][ $option ] = $value;
+            return true;
+        }
+    }
+
+    if ( ! function_exists( 'is_page' ) ) {
+        function is_page( $page = '' ) {
+            if ( isset( $GLOBALS['wp_stubs_is_page'] ) && is_callable( $GLOBALS['wp_stubs_is_page'] ) ) {
+                return ( $GLOBALS['wp_stubs_is_page'] )( $page );
+            }
+            return $GLOBALS['wp_stubs_is_page'] ?? false;
+        }
+    }
+
+    if ( ! function_exists( 'wp_insert_post' ) ) {
+        function wp_insert_post( $postarr, $wp_error = false ) {
+            $GLOBALS['wp_stubs_wp_insert_post_calls'][] = $postarr;
+            if ( isset( $GLOBALS['wp_stubs_wp_insert_post'] ) && is_callable( $GLOBALS['wp_stubs_wp_insert_post'] ) ) {
+                return ( $GLOBALS['wp_stubs_wp_insert_post'] )( $postarr, $wp_error );
+            }
+            return $GLOBALS['wp_stubs_insert_post_id'] ?? 123;
+        }
+    }
+
+    if ( ! function_exists( 'sanitize_title_with_dashes' ) ) {
+        function sanitize_title_with_dashes( $title ) {
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags
+            $title = strip_tags( (string) $title );
+            $title = preg_replace( '|%([a-fA-F0-9][a-fA-F0-9])|', '---$1---', $title );
+            $title = str_replace( '%', '', $title );
+            $title = preg_replace( '/&.+?;/', '', $title );
+            $title = strtolower( $title );
+            $title = preg_replace( '/\s+/', '-', $title );
+            $title = preg_replace( '|-+|', '-', $title );
+            return trim( $title, '-' );
+        }
+    }
+
     if ( ! class_exists( 'wpdb' ) ) {
         eval('
         #[\AllowDynamicProperties]
@@ -1460,6 +1504,21 @@ namespace {
                 'hook'      => $hook,
                 'args'      => $args,
                 'wp_error'  => $wp_error,
+            ];
+            return true;
+        }
+    }
+
+    if ( ! function_exists( 'wp_schedule_event' ) ) {
+        function wp_schedule_event( $timestamp, $recurrence, $hook, $args = [], $wp_error = false ) {
+            if ( isset( $GLOBALS['wp_stubs_schedule_event_callback'] ) ) {
+                return $GLOBALS['wp_stubs_schedule_event_callback']( $timestamp, $recurrence, $hook, $args, $wp_error );
+            }
+            $GLOBALS['wp_recurring_events'][] = [
+                'timestamp'  => $timestamp,
+                'recurrence' => $recurrence,
+                'hook'       => $hook,
+                'args'       => $args,
             ];
             return true;
         }

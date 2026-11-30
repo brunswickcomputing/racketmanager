@@ -825,6 +825,31 @@ class Finance_Service_Test extends TestCase {
         self::assertSame( 0, $service->generate_invoices( 10 ) );
     }
 
+    public function test_send_invoices_clears_scheduled_event_when_requested(): void {
+        $charge_repo = $this->createStub( Charge_Repository_Interface::class );
+        $charge_repo->method( 'find_by_id' )->willReturn( new Charge() );
+
+        $club_repo = $this->createStub( Club_Repository_Interface::class );
+        $club_repo->method( 'find_all' )->willReturn( array() );
+
+        $cleared_events = array();
+        $GLOBALS['wp_stubs_next_scheduled_callback'] = static fn( string $hook, array $args ): int|false =>
+            'rm_send_invoices' === $hook && array( 7 ) === $args ? 1700000000 : false;
+        $GLOBALS['wp_stubs_clear_scheduled_hook_callback'] = static function ( string $hook, array $args ) use ( &$cleared_events ): int {
+            $cleared_events[] = array( $hook, $args );
+            return 1;
+        };
+
+        try {
+            $service = $this->create_service( charge_repo: $charge_repo, club_repo: $club_repo );
+
+            self::assertFalse( $service->send_invoices_for_charge( 7, true ) );
+            self::assertSame( array( array( 'rm_send_invoices', array( 7 ) ) ), $cleared_events );
+        } finally {
+            unset( $GLOBALS['wp_stubs_next_scheduled_callback'], $GLOBALS['wp_stubs_clear_scheduled_hook_callback'] );
+        }
+    }
+
     public function test_generate_invoices_counts_only_saved_invoices(): void {
         $charge = new Charge();
         $charge->set_id( 10 );

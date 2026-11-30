@@ -6,6 +6,8 @@ namespace Racketmanager\Tests\Unit\Services;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
+use Racketmanager\Application\Club\Club_Message_Lookup;
+use Racketmanager\Application\Tournament\Tournament_Message_Lookup;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Tests\Helpers\Player_Test_Factory;
@@ -60,7 +62,6 @@ use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
-use Racketmanager\Util\Util_Messages;
 use stdClass;
 use WP_Error;
 
@@ -156,7 +157,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $club->set_shortcode( 'TC' );
         $this->club_to_return = $club;
         $this->club_repository->method( 'find_by_id' )->willReturnCallback( fn() => $this->club_to_return );
-        $this->club_service->method( 'get_club' )->willReturnCallback( fn( $cid = null ) => ! empty( $cid ) ? $this->club_to_return : throw new Club_Not_Found_Exception( Util_Messages::club_not_found( (int) $cid ) ) );
+        $this->club_service->method( 'get_club' )->willReturnCallback( fn( $cid = null ) => ! empty( $cid ) ? $this->club_to_return : throw new Club_Not_Found_Exception( Club_Message_Lookup::club_not_found( (int) $cid ) ) );
 
         $this->tournament_entry_repository = $this->createMock( Tournament_Entry_Repository::class );
 
@@ -1363,7 +1364,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertInstanceOf( WP_Error::class, $result );
         $this->assertContains( 'event', $result->get_error_codes() );
-        $this->assertContains( Util_Messages::tournament_not_found( 999 ), $result->get_error_messages() );
+        $this->assertContains( Tournament_Message_Lookup::tournament_not_found( 999 ), $result->get_error_messages() );
     }
 
     public function test_tournament_entry_rejects_season_not_in_competition_seasons(): void {

@@ -12,11 +12,11 @@ declare( strict_types=1 );
 namespace Racketmanager\Services;
 
 use Closure;
+use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Domain\Tournament\Championship;
 use Racketmanager\Domain\Tournament\Championship_Settings;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Services\Competition\League_Query_Service;
-use Racketmanager\Util\Util;
 
 final class Championship_Factory {
     /**
@@ -93,7 +93,7 @@ final class Championship_Factory {
             $finals_by_key[ $final_key ] = array(
                 'key'         => $final_key,
                 'is_final'    => $is_final,
-                'name'        => Util::get_final_name( $final_key ),
+                'name'        => Final_Round_Lookup::name( $final_key, '__' ),
                 'num_matches' => $num_matches,
                 'num_teams'   => $round_team_count,
                 'colspan'     => ( $num_teams_first_round / 2 >= 4 ) ? (int) ceil( 4 / $num_matches ) : (int) ceil( ( $num_teams_first_round / 2 ) / $num_matches ),
@@ -105,7 +105,7 @@ final class Championship_Factory {
             if ( 2 === $round_team_count && $settings->match_place3 ) {
                 $finals_by_key['third'] = array(
                     'key'         => 'third',
-                    'name'        => Util::get_final_name( 'third' ),
+                    'name'        => Final_Round_Lookup::name( 'third', '__' ),
                     'num_matches' => $num_matches,
                     'num_teams'   => $round_team_count,
                     'colspan'     => ( $num_teams_first_round / 2 >= 4 ) ? (int) ceil( 4 / $num_matches ) : (int) ceil( ( $num_teams_first_round / 2 ) / $num_matches ),

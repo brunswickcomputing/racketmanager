@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Services\Fixture;
 
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
+use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Details_DTO;
 use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
@@ -19,7 +20,6 @@ use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
 use Racketmanager\Repositories\Repository_Provider;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Team_Service;
-use Racketmanager\Util\Util;
 use Throwable;
 
 /**
@@ -195,7 +195,7 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
             '2' => __( 'Loser', 'racketmanager' ),
             default => null
         };
-        $round_name  = Util::get_final_name( $team[1] );
+        $round_name  = Final_Round_Lookup::name( $team[1], '__' );
         $fixture_num = $team[2] ?? '';
 
         /* translators: %1$s: type (Winner/Loser), %2$s: round name, %3$s: fixture number */

@@ -13,9 +13,9 @@ use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
+use Racketmanager\Domain\Match\Set_Type_Rules;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\League_Service;
-use Racketmanager\Util\Util;
 
 /**
  * Service for calculating and managing competition standings (league tables).
@@ -500,8 +500,8 @@ class Standings_Service implements Standings_Service_Interface {
         $data['matches_shared'] = 0;
 
         $walkover_sets  = $league->num_sets_to_win ?? 2;
-        $set_type       = Util::get_set_type( $league->scoring ?? '' );
-        $set_info       = Util::get_set_info( $set_type );
+        $set_type       = Set_Type_Rules::type( $league->scoring ?? '' );
+        $set_info       = Set_Type_Rules::info( $set_type );
         $games_to_win   = $set_info->min_win ?? 6;
         $walkover_games = $walkover_sets * $games_to_win;
 
@@ -549,7 +549,7 @@ class Standings_Service implements Standings_Service_Interface {
                                 }
                             }
                             for ( $j = 1; $j <= (int) $league->num_sets; $j++ ) {
-                                $set_type = Util::get_set_type( $league->scoring ?? '', null, $league->num_sets ?? 3, $j );
+                                $set_type = Set_Type_Rules::type( $league->scoring ?? '', null, $league->num_sets ?? 3, $j );
                                 if ( isset( $rubber->sets[ $j ]['player1'] ) && null !== $rubber->sets[ $j ]['player1'] ) {
                                     $set        = $rubber->sets[ $j ];
                                     $set_winner = null;

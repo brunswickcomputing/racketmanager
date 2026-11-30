@@ -10,8 +10,6 @@ use Racketmanager\Services\Competition\League_Schedule_Service;
 use Racketmanager\Services\Fixture_Service;
 use Racketmanager\Services\Schedule_Round_Robin;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
-use Racketmanager\Util\Util;
-use Racketmanager\Util\Util_Lookup;
 use RuntimeException;
 use stdClass;
 
@@ -31,9 +29,6 @@ class League_Schedule_Service_Import_Test extends TestCase {
 	}
 
 	public function test_schedule_service_imports_resolve(): void {
-		$this->assertTrue( class_exists( Util::class ) );
-		$this->assertTrue( class_exists( Util_Lookup::class ) );
-
 		$service = new League_Schedule_Service();
 		$this->assertInstanceOf( League_Schedule_Service::class, $service );
 		$this->assertNull( $service->get_fixture_service() );
@@ -96,10 +91,12 @@ class League_Schedule_Service_Import_Test extends TestCase {
 
 		$service->expects( $this->exactly( 2 ) )
 			->method( 'schedule_league' )
-			->with( $this->logicalOr(
-				$this->identicalTo( $league1 ),
-				$this->identicalTo( $league2 )
-			) );
+			->with(
+				$this->logicalOr(
+					$this->identicalTo( $league1 ),
+					$this->identicalTo( $league2 )
+				)
+			);
 
 		$this->assertSame( array( 'scheduled' => 2, 'skipped' => 1 ), $service->generate_box_league_matches( $event ) );
 	}

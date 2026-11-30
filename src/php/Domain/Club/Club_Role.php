@@ -12,7 +12,6 @@ namespace Racketmanager\Domain\Club;
 use Racketmanager\Domain\DTO\Club\Club_Role_Hydration_DTO;
 use Racketmanager\Domain\Enums\Club_Role as Club_Role_Enum;
 use Racketmanager\Domain\Shared\Typed_Property_Hydrator;
-use Racketmanager\Util\Util_Lookup;
 
 /**
  * Class to implement the Club_Role object
@@ -78,12 +77,12 @@ class Club_Role {
                 Typed_Property_Hydrator::assign( $this, $key, $value );
             }
             if ( ! empty( $this->role_id ) ) {
-                $this->role = Util_Lookup::get_club_role( (string) $this->role_id ) ?: null;
+                $this->role = Club_Role_Enum::try_from_value( $this->role_id )?->role_object();
             } elseif ( $this->role ) {
                 $role_desc     = is_object( $this->role ) && isset( $this->role->desc )
                     ? (string) $this->role->desc
                     : (string) $this->role;
-                $this->role_id = Util_Lookup::get_club_role_ref( $role_desc );
+                $this->role_id = Club_Role_Enum::ref_from_description( $role_desc );
             }
         }
     }

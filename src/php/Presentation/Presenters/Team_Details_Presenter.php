@@ -4,12 +4,12 @@ declare( strict_types=1 );
 namespace Racketmanager\Presentation\Presenters;
 
 use BackedEnum;
+use Racketmanager\Application\Common\Match_Type_Lookup;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
+use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Presentation\View_Models\Team_Details_View_Model;
 use Racketmanager\Presentation\View_Models\Team_Row_View_Model;
 use Racketmanager\Services\Settings_Service;
-use Racketmanager\Util\Util;
-use Racketmanager\Util\Util_Lookup;
 use function __;
 use function add_query_arg;
 use function esc_attr;
@@ -69,7 +69,7 @@ final readonly class Team_Details_Presenter {
             if ( 'S' !== $format && 'D' !== $format ) {
                 $format = 'S';
             }
-            $format_type = Util_Lookup::get_match_type( $format );
+            $format_type = Match_Type_Lookup::label( $format );
             if ( $format_type ) {
                 $help_text = $format_type . ' ' . $help_text;
             }
@@ -89,10 +89,10 @@ final readonly class Team_Details_Presenter {
 
         $season_name    = $target_object->current_season['name'] ?? '';
         $object_name    = $target_object->title ?? $target_object->name ?? '';
-        $standings_link = '/' . $comp_type . '/' . Util::seo_url( $object_name ) . '/' . $season_name . '/';
+        $standings_link = '/' . $comp_type . '/' . Seo_Slug::encode( $object_name ) . '/' . $season_name . '/';
 
         $club_link = ! empty( $team_details?->club?->shortcode )
-            ? '/clubs/' . Util::seo_url( $team_details->club->shortcode ) . '/'
+            ? '/clubs/' . Seo_Slug::encode( $team_details->club->shortcode ) . '/'
             : '';
 
         $player_links = [];
@@ -102,7 +102,7 @@ final readonly class Team_Details_Presenter {
                 $player_id   = method_exists( $player, 'get_id' ) ? $player->get_id() : ( $player->id ?? $player->ID ?? null );
                 $player_name = method_exists( $player, 'get_fullname' ) ? $player->get_fullname() : ( $player->name ?? '' );
                 if ( null !== $player_id ) {
-                    $player_links[ $player_id ] = '/' . $comp_type . '/' . Util::seo_url( $object_name ) . '/' . $season_name . '/player/' . Util::seo_url( $player_name ) . '/';
+                    $player_links[ $player_id ] = '/' . $comp_type . '/' . Seo_Slug::encode( $object_name ) . '/' . $season_name . '/player/' . Seo_Slug::encode( $player_name ) . '/';
                 }
             }
         }
@@ -182,7 +182,7 @@ final readonly class Team_Details_Presenter {
             $team_link  = '#';
             $data_attrs = 'data-action="open-team-edit-modal" data-team-id="' . esc_attr( (string) $team_id ) . '" data-event-id="' . esc_attr( (string) ( $event_id ?? '' ) ) . '"';
         } else {
-            $team_link  = $team->link ?? ( $team_links[ $team_id ] ?? ( $item_link . '/team/' . esc_attr( Util::seo_url( (string) $team_title ) ) . '/' ) );
+            $team_link  = $team->link ?? ( $team_links[ $team_id ] ?? ( $item_link . '/team/' . esc_attr( Seo_Slug::encode( (string) $team_title ) ) . '/' ) );
             $data_attrs = 'class="nav--link tabDataLink" data-type="' . esc_attr( (string) $object_type ) . '" data-type-id="' . esc_attr( (string) ( $target_object->id ?? '' ) ) . '" data-season="' . esc_attr( (string) $season_name ) . '" data-link="' . esc_attr( $team_link ) . '" data-link-id="' . esc_attr( (string) $team_id ) . '" data-link-type="teams"';
         }
 

@@ -9,7 +9,7 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Error_Bag;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Match_Type_Lookup;
 /** @var object|null $vm */
 /** @var object $player */
 /** @var array $error_fields */
@@ -187,7 +187,7 @@ if ( $club_id || isset( $club->id ) ) {
     </fieldset>
     <?php
     if ( isset( $player->wtn ) ) {
-        $match_types = Util_Lookup::get_match_types();
+        $match_types = Match_Type_Lookup::all();
         ?>
         <div class="border rounded-3 p-3 mb-4">
             <h2 class="fs-5 fw-semibold mb-3"><?php esc_html_e( 'Ratings', 'racketmanager' ); ?></h2>

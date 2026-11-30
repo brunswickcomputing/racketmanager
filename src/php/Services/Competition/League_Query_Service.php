@@ -19,9 +19,9 @@ use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Application\Common\Match_Status_Lookup;
+use Racketmanager\Domain\Team\Team_Naming;
 use Racketmanager\Services\Championship_Factory;
-use Racketmanager\Util\Util;
-use Racketmanager\Util\Util_Lookup;
 use stdClass;
 use Throwable;
 use function __;
@@ -399,7 +399,7 @@ class League_Query_Service implements League_Query_Service_Interface {
         }
 
         if ( str_contains( (string) ( $team->title ?? '' ), '_' ) ) {
-            $team_name = Util::generate_team_name( $team->title, $this->get_fixture_repository() );
+            $team_name = Team_Naming::generate_name( $team->title, $this->get_fixture_repository(), '__' );
             if ( ! empty( $team_name ) ) {
                 $team->title = $team_name;
             }
@@ -986,7 +986,7 @@ class League_Query_Service implements League_Query_Service_Interface {
                 $status_code = $status['status_code'] ?? null;
                 $compare     = $status['compare'] ?? null;
                 if ( $status_code ) {
-                    $status_value = Util_Lookup::get_match_status_code( $status_code );
+                    $status_value = Match_Status_Lookup::code( $status_code );
                     if ( $status_value ) {
                         $query_args_to_pass['status_value']   = $status_value;
                         $query_args_to_pass['status_compare'] = $compare;

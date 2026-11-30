@@ -26,4 +26,21 @@ final class Club_Role_Lookup_Test extends TestCase {
         $this->assertSame( 'Treasurer', $roles['3']->desc );
         $this->assertSame( 1, $roles['3']->limit );
     }
+
+    public function test_role_returns_role_object_or_false(): void {
+        $role = Club_Role_Lookup::role( '1' );
+        $this->assertIsObject( $role );
+        $this->assertSame( 'Match secretary', $role->desc );
+        $this->assertSame( 1, $role->limit );
+
+        $this->assertFalse( Club_Role_Lookup::role( '999' ) );
+        $this->assertFalse( Club_Role_Lookup::role( null ) );
+    }
+
+    public function test_ref_returns_role_id_or_legacy_last_role_id_for_unknown_description(): void {
+        $this->assertSame( 1, Club_Role_Lookup::ref( 'Match secretary' ) );
+        $this->assertSame( 2, Club_Role_Lookup::ref( 'Coach' ) );
+        $this->assertSame( 3, Club_Role_Lookup::ref( 'Treasurer' ) );
+        $this->assertSame( 3, Club_Role_Lookup::ref( 'Non-existent' ) );
+    }
 }

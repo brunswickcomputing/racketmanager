@@ -7,6 +7,7 @@ use BackedEnum;
 use DateTimeInterface;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
+use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Domain\Value_Objects\Date_Range;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Exceptions\Template_Not_Found_Exception;
@@ -17,7 +18,6 @@ use Racketmanager\Presentation\View_Models\Competition_Overview_View_Model;
 use Racketmanager\Presentation\View_Models\Competition_View_Model;
 use Racketmanager\Presentation\View_Models\Event_Header_View_Model;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
-use Racketmanager\Util\Util;
 use Throwable;
 use function __;
 use function get_permalink;
@@ -115,7 +115,7 @@ readonly class Competition_Shortcode_Presenter {
                 season: null,
                 seasons: $vm->seasons,
                 post_id: $this->extract_post_id( $vm ),
-                pagename: '' !== $vm->pagename ? $vm->pagename : Util::seo_url( (string) ( $vm->competition->name ?? '' ) ),
+                pagename: '' !== $vm->pagename ? $vm->pagename : Seo_Slug::encode( (string) ( $vm->competition->name ?? '' ) ),
             );
         }
 
@@ -345,7 +345,7 @@ readonly class Competition_Shortcode_Presenter {
         $competition_name = $event->competition->name ?? null;
         $competition_link = null;
         if ( ! empty( $competition_name ) ) {
-            $competition_link = '/' . Util::seo_url( (string) $competition_name ) . '/' . $curr_season_str . '/';
+            $competition_link = '/' . Seo_Slug::encode( (string) $competition_name ) . '/' . $curr_season_str . '/';
         }
 
         $date_format = $this->resolve_date_format( $date_format );
@@ -394,14 +394,14 @@ readonly class Competition_Shortcode_Presenter {
     ): string {
         if ( 'club/event' === $pagename_query && $club ) {
             $club_shortcode = (string) ( $club->shortcode ?? '' );
-            return self::PATH_CLUBS . Util::seo_url( $club_shortcode ) . '/event/' . Util::seo_url( $event_name ) . '/';
+            return self::PATH_CLUBS . Seo_Slug::encode( $club_shortcode ) . '/event/' . Seo_Slug::encode( $event_name ) . '/';
         }
 
         if ( self::TYPE_TOURNAMENT === $competition_type ) {
             return $pagename_query;
         }
 
-        return '/' . $competition_type . 's/' . Util::seo_url( $event_name ) . '/';
+        return '/' . $competition_type . 's/' . Seo_Slug::encode( $event_name ) . '/';
     }
 
     /**
@@ -494,10 +494,10 @@ readonly class Competition_Shortcode_Presenter {
     ): array {
         $comp_name = (string) ( $competition->name ?? '' );
         if ( self::TYPE_TOURNAMENT === $competition_type ) {
-            $competition_link = '/' . self::TYPE_TOURNAMENT . '/' . Util::seo_url( $comp_name ) . '/';
+            $competition_link = '/' . self::TYPE_TOURNAMENT . '/' . Seo_Slug::encode( $comp_name ) . '/';
             $display_name     = $comp_name;
         } else {
-            $competition_link = '/' . Util::seo_url( $comp_name ) . '/';
+            $competition_link = '/' . Seo_Slug::encode( $comp_name ) . '/';
             if ( empty( $competition->season ) ) {
                 $display_name = $comp_name;
             } else {
@@ -508,7 +508,7 @@ readonly class Competition_Shortcode_Presenter {
 
         if ( ! empty( $player ) ) {
             $player_name       = (string) ( $player->display_name ?? '' );
-            $competition_link .= ltrim( self::PATH_PLAYER, '/' ) . Util::seo_url( $player_name ) . '/';
+            $competition_link .= ltrim( self::PATH_PLAYER, '/' ) . Seo_Slug::encode( $player_name ) . '/';
         }
 
         return [ $competition_link, $display_name ];
@@ -534,7 +534,7 @@ readonly class Competition_Shortcode_Presenter {
             return null;
         }
 
-        $entry_url = '/' . Util::seo_url( $competition_type ) . '/entry-form/' . Util::seo_url( $display_name ) . '/';
+        $entry_url = '/' . Seo_Slug::encode( $competition_type ) . '/entry-form/' . Seo_Slug::encode( $display_name ) . '/';
         if ( self::TYPE_TOURNAMENT !== $competition_type && ! empty( $competition->current_season['name'] ) ) {
             $entry_url .= $competition->current_season['name'] . '/';
         }
@@ -688,7 +688,7 @@ readonly class Competition_Shortcode_Presenter {
     public function get_rules_url( object $competition ): string {
         $name = (string) ( $competition->name ?? ( method_exists( $competition, 'get_name' ) ? $competition->get_name() : '' ) );
 
-        return self::PATH_RULES . Util::seo_url( $name ) . '-rules/';
+        return self::PATH_RULES . Seo_Slug::encode( $name ) . '-rules/';
     }
 
     /**
@@ -733,7 +733,7 @@ readonly class Competition_Shortcode_Presenter {
         foreach ( $clubs as $club ) {
             $club_id           = $this->extract_club_id( $club );
             $shortcode         = $this->extract_club_shortcode_from_club( $club );
-            $links[ $club_id ] = '/' . Util::seo_url( $comp_name ) . '/' . $season_name . self::PATH_CLUB . Util::seo_url( $shortcode ) . '/';
+            $links[ $club_id ] = '/' . Seo_Slug::encode( $comp_name ) . '/' . $season_name . self::PATH_CLUB . Seo_Slug::encode( $shortcode ) . '/';
         }
 
         return $links;
@@ -754,7 +754,7 @@ readonly class Competition_Shortcode_Presenter {
         $shortcode       = (string) ( $competition_club->shortcode ?? '' );
         $is_championship = ! empty( $competition->is_championship );
 
-        $club_url     = self::PATH_CLUBS . Util::seo_url( $shortcode ) . '/';
+        $club_url     = self::PATH_CLUBS . Seo_Slug::encode( $shortcode ) . '/';
         $team_links   = $this->build_competition_club_team_links( $competition_club, $comp_type, $season, $is_championship );
         $player_links = $this->build_competition_club_player_links( $competition_club, $comp_name, $season );
 
@@ -812,8 +812,8 @@ readonly class Competition_Shortcode_Presenter {
     ): array {
         $team_name   = $this->extract_team_name( $team );
         $group_title = $this->extract_club_team_group_title( $team, $is_championship );
-        $title_slug  = Util::seo_url( $group_title );
-        $team_link   = '/' . $comp_type . '/' . $title_slug . '/' . $season . self::PATH_TEAM . Util::seo_url( $team_name ) . '/';
+        $title_slug  = Seo_Slug::encode( $group_title );
+        $team_link   = '/' . $comp_type . '/' . $title_slug . '/' . $season . self::PATH_TEAM . Seo_Slug::encode( $team_name ) . '/';
         $prefix      = $is_championship ? $comp_type . 's' : $comp_type;
         $league_link = '/' . $prefix . '/' . $title_slug . '/' . $season . '/';
 
@@ -845,7 +845,7 @@ readonly class Competition_Shortcode_Presenter {
         foreach ( $competition_club->players as $player ) {
             $player_id                  = $this->extract_player_id( $player );
             $player_name                = $this->extract_club_player_name( $player );
-            $player_links[ $player_id ] = '/' . Util::seo_url( $comp_name ) . '/' . $season . self::PATH_PLAYER . Util::seo_url( $player_name ) . '/';
+            $player_links[ $player_id ] = '/' . Seo_Slug::encode( $comp_name ) . '/' . $season . self::PATH_PLAYER . Seo_Slug::encode( $player_name ) . '/';
         }
 
         return $player_links;
@@ -894,9 +894,9 @@ readonly class Competition_Shortcode_Presenter {
         $club_shortcode = $this->extract_club_shortcode( $team );
 
         return [
-            'team_link'   => '/' . $comp_type . '/' . Util::seo_url( $league_name ) . '/' . $season . self::PATH_TEAM . Util::seo_url( $team_name ) . '/',
-            'club_link'   => '/' . Util::seo_url( $comp_name ) . '/' . $season . self::PATH_CLUB . Util::seo_url( $club_shortcode ) . '/',
-            'league_link' => '/' . $comp_type . '/' . Util::seo_url( $league_name ) . '/' . $season . '/',
+            'team_link'   => '/' . $comp_type . '/' . Seo_Slug::encode( $league_name ) . '/' . $season . self::PATH_TEAM . Seo_Slug::encode( $team_name ) . '/',
+            'club_link'   => '/' . Seo_Slug::encode( $comp_name ) . '/' . $season . self::PATH_CLUB . Seo_Slug::encode( $club_shortcode ) . '/',
+            'league_link' => '/' . $comp_type . '/' . Seo_Slug::encode( $league_name ) . '/' . $season . '/',
         ];
     }
 
@@ -910,7 +910,7 @@ readonly class Competition_Shortcode_Presenter {
     public function get_competition_player_base_url( object $competition ): string {
         $comp_name = (string) ( $competition->name ?? '' );
         $season    = (string) ( $competition->current_season['name'] ?? '' );
-        return '/' . Util::seo_url( $comp_name ) . '/' . $season . self::PATH_PLAYER;
+        return '/' . Seo_Slug::encode( $comp_name ) . '/' . $season . self::PATH_PLAYER;
     }
 
     /**
@@ -929,7 +929,7 @@ readonly class Competition_Shortcode_Presenter {
         foreach ( $events as $event ) {
             $event_id           = $this->extract_event_id( $event );
             $event_name         = $this->extract_event_name( $event );
-            $links[ $event_id ] = '/' . $comp_type . 's/' . Util::seo_url( $event_name ) . '/' . $season . '/';
+            $links[ $event_id ] = '/' . $comp_type . 's/' . Seo_Slug::encode( $event_name ) . '/' . $season . '/';
         }
 
         return $links;
@@ -996,7 +996,7 @@ readonly class Competition_Shortcode_Presenter {
         $comp_type  = $this->resolve_competition_type( $event->competition ?? null );
         $event_name = (string) ( $event->name ?? '' );
         $season     = (string) ( $event->current_season['name'] ?? '' );
-        return '/' . $comp_type . 's/' . Util::seo_url( $event_name ) . '/' . $season . self::PATH_PLAYER;
+        return '/' . $comp_type . 's/' . Seo_Slug::encode( $event_name ) . '/' . $season . self::PATH_PLAYER;
     }
 
     /**
@@ -1016,7 +1016,7 @@ readonly class Competition_Shortcode_Presenter {
         foreach ( $clubs as $club ) {
             $club_id           = $this->extract_club_id( $club );
             $shortcode         = $this->extract_club_shortcode_from_club( $club );
-            $links[ $club_id ] = '/' . $comp_type . 's/' . Util::seo_url( $event_name ) . '/' . $season . self::PATH_CLUB . Util::seo_url( $shortcode ) . '/';
+            $links[ $club_id ] = '/' . $comp_type . 's/' . Seo_Slug::encode( $event_name ) . '/' . $season . self::PATH_CLUB . Seo_Slug::encode( $shortcode ) . '/';
         }
 
         return $links;
@@ -1072,7 +1072,7 @@ readonly class Competition_Shortcode_Presenter {
         $season     = (string) ( $event->current_season['name'] ?? '' );
         $shortcode  = (string) ( $event_club->shortcode ?? '' );
 
-        $club_url     = self::PATH_CLUBS . Util::seo_url( $shortcode ) . '/';
+        $club_url     = self::PATH_CLUBS . Seo_Slug::encode( $shortcode ) . '/';
         $team_links   = $this->build_event_club_team_links( $event_club, $comp_type, $season );
         $player_links = $this->build_event_club_player_links( $event_club, $comp_type, $event_name, $season );
 
@@ -1108,8 +1108,8 @@ readonly class Competition_Shortcode_Presenter {
             $league_title = $this->extract_league_name_from_team( $team );
 
             $team_links[ $team_id ] = [
-                'team_link'   => '/' . $comp_type . '/' . Util::seo_url( $league_title ) . '/' . $season . self::PATH_TEAM . Util::seo_url( $team_name ) . '/',
-                'league_link' => '/' . $comp_type . '/' . Util::seo_url( $league_title ) . '/' . $season . '/',
+                'team_link'   => '/' . $comp_type . '/' . Seo_Slug::encode( $league_title ) . '/' . $season . self::PATH_TEAM . Seo_Slug::encode( $team_name ) . '/',
+                'league_link' => '/' . $comp_type . '/' . Seo_Slug::encode( $league_title ) . '/' . $season . '/',
             ];
         }
 
@@ -1140,7 +1140,7 @@ readonly class Competition_Shortcode_Presenter {
         foreach ( $event_club->players as $player ) {
             $player_id                  = $this->extract_player_id( $player );
             $player_name                = $this->extract_club_player_name( $player );
-            $player_links[ $player_id ] = '/' . $comp_type . 's/' . Util::seo_url( $event_name ) . '/' . $season . self::PATH_PLAYER . Util::seo_url( $player_name ) . '/';
+            $player_links[ $player_id ] = '/' . $comp_type . 's/' . Seo_Slug::encode( $event_name ) . '/' . $season . self::PATH_PLAYER . Seo_Slug::encode( $player_name ) . '/';
         }
 
         return $player_links;
@@ -1192,14 +1192,14 @@ readonly class Competition_Shortcode_Presenter {
         $club_shortcode = $this->extract_club_shortcode( $team );
 
         if ( $is_box ) {
-            $league_link = '/' . $comp_type . '/' . Util::seo_url( $league_title ) . '/' . __( 'round', 'racketmanager' ) . '-' . $season . '/';
+            $league_link = '/' . $comp_type . '/' . Seo_Slug::encode( $league_title ) . '/' . __( 'round', 'racketmanager' ) . '-' . $season . '/';
         } else {
-            $league_link = '/' . $comp_type . '/' . Util::seo_url( $league_title ) . '/' . $season . '/';
+            $league_link = '/' . $comp_type . '/' . Seo_Slug::encode( $league_title ) . '/' . $season . '/';
         }
 
         return [
-            'team_link'   => '/' . $comp_type . '/' . Util::seo_url( $league_title ) . '/' . $season . self::PATH_TEAM . Util::seo_url( $team_name ) . '/',
-            'club_link'   => '/' . $comp_type . 's/' . Util::seo_url( $event_name ) . '/' . $season . self::PATH_CLUB . Util::seo_url( $club_shortcode ) . '/',
+            'team_link'   => '/' . $comp_type . '/' . Seo_Slug::encode( $league_title ) . '/' . $season . self::PATH_TEAM . Seo_Slug::encode( $team_name ) . '/',
+            'club_link'   => '/' . $comp_type . 's/' . Seo_Slug::encode( $event_name ) . '/' . $season . self::PATH_CLUB . Seo_Slug::encode( $club_shortcode ) . '/',
             'league_link' => $league_link,
         ];
     }
@@ -1429,7 +1429,7 @@ readonly class Competition_Shortcode_Presenter {
         string $season_name,
         bool $is_box
     ): string {
-        $href = $base_url . '/' . __( 'league', 'racketmanager' ) . '/' . Util::seo_url( $league_title ) . '/';
+        $href = $base_url . '/' . __( 'league', 'racketmanager' ) . '/' . Seo_Slug::encode( $league_title ) . '/';
         if ( $is_box ) {
             $href .= __( 'round', 'racketmanager' ) . '-';
         }
@@ -1469,8 +1469,8 @@ readonly class Competition_Shortcode_Presenter {
                 $season      = $league->season ?? '';
 
                 $links[ (string) $key ] = [
-                    'event_link'  => '/' . $comp_type . 's/' . Util::seo_url( $event_name ) . '/' . $season . '/',
-                    'league_link' => '/' . $comp_type . '/' . Util::seo_url( $league_name ) . '/' . $season . '/',
+                    'event_link'  => '/' . $comp_type . 's/' . Seo_Slug::encode( $event_name ) . '/' . $season . '/',
+                    'league_link' => '/' . $comp_type . '/' . Seo_Slug::encode( $league_name ) . '/' . $season . '/',
                 ];
             }
         }
@@ -1515,7 +1515,7 @@ readonly class Competition_Shortcode_Presenter {
                 $comp_type         = $w->competition_type ?? 'competition';
                 $event_name        = $w->event_name ?? '';
                 $season            = $w->season ?? '';
-                $w->link_url       = '/' . Util::seo_url( (string) $comp_type ) . 's/' . Util::seo_url( (string) $event_name ) . '/' . Util::seo_url( (string) $season ) . '/';
+                $w->link_url       = '/' . Seo_Slug::encode( (string) $comp_type ) . 's/' . Seo_Slug::encode( (string) $event_name ) . '/' . Seo_Slug::encode( (string) $season ) . '/';
                 $w->link_class     = null;
                 $w->data_season    = null;
                 $w->data_type      = null;
@@ -1545,7 +1545,7 @@ readonly class Competition_Shortcode_Presenter {
         foreach ( $player_stats as $stat ) {
             $fn = $this->extract_stat_fullname( $stat );
             if ( '' !== $fn ) {
-                $player_links[ $fn ] = $base_url . Util::seo_url( $fn ) . '/';
+                $player_links[ $fn ] = $base_url . Seo_Slug::encode( $fn ) . '/';
             }
         }
 
@@ -1563,7 +1563,7 @@ readonly class Competition_Shortcode_Presenter {
     private function build_club_event_player_base_url( object $event, ?string $season_name ): string {
         $comp_type        = ( isset( $event->competition->type ) ) ? $event->competition->type : self::TYPE_LEAGUE;
         $competition_type = $comp_type instanceof BackedEnum ? $comp_type->value : (string) $comp_type;
-        $event_slug       = Util::seo_url( (string) ( $event->name ?? '' ) );
+        $event_slug       = Seo_Slug::encode( (string) ( $event->name ?? '' ) );
         $season_slug      = (string) ( $season_name ?? ( $event->current_season['name'] ?? '' ) );
 
         return '/' . $competition_type . 's/' . $event_slug . '/' . $season_slug . self::PATH_PLAYER;
@@ -1654,7 +1654,7 @@ readonly class Competition_Shortcode_Presenter {
         foreach ( $clubs as $c ) {
             $c_id        = is_object( $c ) ? ( $c->id ?? 0 ) : ( $c['id'] ?? 0 );
             $c_shortcode = is_object( $c ) ? ( $c->shortcode ?? '' ) : ( $c['shortcode'] ?? '' );
-            $slug        = Util::seo_url( (string) $c_shortcode );
+            $slug        = Seo_Slug::encode( (string) $c_shortcode );
             if ( '' !== (string) $c_id ) {
                 $club_urls[ (string) $c_id ] = $slug . '/';
                 $club_urls[ (int) $c_id ]    = $slug . '/';
@@ -1698,7 +1698,7 @@ readonly class Competition_Shortcode_Presenter {
                 foreach ( $players as $player ) {
                     $player_id           = $this->extract_player_id( $player );
                     $player_name         = $this->extract_grouped_player_name( $player );
-                    $links[ $player_id ] = $base_url . Util::seo_url( $player_name ) . '/';
+                    $links[ $player_id ] = $base_url . Seo_Slug::encode( $player_name ) . '/';
                 }
             }
         }

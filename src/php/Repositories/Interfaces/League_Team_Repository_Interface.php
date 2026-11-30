@@ -26,6 +26,15 @@ interface League_Team_Repository_Interface extends Repository_Interface {
     public function set_constitution_rank( int $table_id, int $league_id, int $rank, string $status, string|int $profile ): bool;
     public function amend_points( int $table_id, float $points ): bool;
     public function update_details( int $table_id, int $captain, string $match_day, string $match_time ): bool;
+    /**
+     * Update the group assigned to a league table entry.
+     *
+     * @param int    $id    League table entry identifier.
+     * @param string $group Group to set.
+     *
+     * @return bool True if the update query completed successfully, false otherwise.
+     */
+    public function update_group( int $id, string $group ): bool;
     public function update_stats(
         int $table_id,
         int $done_matches,

@@ -10,7 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Admin\Presenters;
 
-use Racketmanager\Util\Util;
+use Racketmanager\Domain\Shared\Seo_Slug;
 
 /**
  * Builds entry URL mappings for admin competition season pages.
@@ -36,11 +36,11 @@ final readonly class Admin_Entry_Link_Presenter {
             return $entry_urls;
         }
 
-        $comp_slug = Util::seo_url( $comp_name );
+        $comp_slug = Seo_Slug::encode( $comp_name );
         foreach ( $entries as $club ) {
             $club_shortcode = is_object( $club ) ? (string) ( $club->shortcode ?? '' ) : (string) ( $club['shortcode'] ?? '' );
             $club_id        = is_object( $club ) ? ( $club->id ?? null ) : ( $club['id'] ?? null );
-            $club_slug      = Util::seo_url( $club_shortcode );
+            $club_slug      = Seo_Slug::encode( $club_shortcode );
             $url            = '/entry-form/' . $comp_slug . '/' . $season . '/' . $club_slug . '/';
 
             if ( '' !== $club_shortcode ) {
@@ -69,7 +69,7 @@ final readonly class Admin_Entry_Link_Presenter {
             return $player_entry_urls;
         }
 
-        $tournament_slug = Util::seo_url( $tournament_name );
+        $tournament_slug = Seo_Slug::encode( $tournament_name );
         foreach ( $categorized_entries as $groups ) {
             if ( ! is_array( $groups ) ) {
                 continue;
@@ -81,7 +81,7 @@ final readonly class Admin_Entry_Link_Presenter {
                 foreach ( $players as $player ) {
                     $player_name = is_object( $player ) ? (string) ( $player->display_name ?? '' ) : (string) ( $player['display_name'] ?? '' );
                     $player_id   = is_object( $player ) ? (string) ( $player->id ?? $player->ID ?? '' ) : (string) ( $player['id'] ?? '' );
-                    $url         = '/tournament/entry-form/' . $tournament_slug . '/player/' . Util::seo_url( $player_name ) . '/';
+                    $url         = '/tournament/entry-form/' . $tournament_slug . '/player/' . Seo_Slug::encode( $player_name ) . '/';
 
                     if ( '' !== $player_name ) {
                         $player_entry_urls[ $player_name ] = $url;

@@ -12,8 +12,9 @@ use Racketmanager\Domain\DTO\Player\Validation_Context_DTO;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
+use Racketmanager\Domain\Event\Age_Check_Result;
+use Racketmanager\Domain\Event\Age_Validator;
 use Racketmanager\Services\Registration_Service;
-use Racketmanager\Util\Util;
 use DateTime;
 use DateMalformedStringException;
 use stdClass;
@@ -366,11 +367,42 @@ class Player_Validation_Service {
         }
 
         $player_age = $this->calculate_effective_player_age( $player, $context->competition_season, $context->event_season );
-        $age_check  = Util::check_age_within_limit( $player_age, (int) $context->league->event->age_limit, (string) $player->gender, (int) $context->league->event->age_offset );
+        $age_check  = Age_Validator::check( $player_age, (int) $context->league->event->age_limit, (string) $player->gender, (int) $context->league->event->age_offset );
 
         if ( ! $age_check->valid ) {
-            $this->add_player_result_check( $context->fixture, $context->team_id, (int) $player->id, $age_check->msg, $context->rubber_id );
+            $msg = $this->format_age_check_message( $age_check );
+            if ( $msg ) {
+                $this->add_player_result_check( $context->fixture, $context->team_id, (int) $player->id, $msg, $context->rubber_id );
+            }
         }
+    }
+
+    /**
+     * Build the localised message for a failed age check.
+     *
+     * @param Age_Check_Result $result Domain age check result.
+     * @return string|null Message, or null when the check passed or the player age is missing.
+     */
+    private function format_age_check_message( Age_Check_Result $result ): ?string {
+        if ( Age_Validator::REASON_LESS_THAN_LIMIT === $result->reason ) {
+            return sprintf(
+                /* translators: 1: player age, 2: event age limit */
+                __( 'player age (%1$d) less than event age limit (%2$d)', 'racketmanager' ),
+                $result->player_age,
+                $result->effective_limit
+            );
+        }
+
+        if ( Age_Validator::REASON_GREATER_THAN_LIMIT === $result->reason ) {
+            return sprintf(
+                /* translators: 1: player age, 2: event age limit */
+                __( 'player age (%1$d) greater than event age limit (%2$d)', 'racketmanager' ),
+                $result->player_age,
+                $result->effective_limit
+            );
+        }
+
+        return null;
     }
 
     /**

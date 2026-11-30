@@ -7,11 +7,11 @@ use BackedEnum;
 use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Scoring\Set_Score;
+use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Presentation\View_Models\Draw_Fixture_View_Model;
 use Racketmanager\Presentation\View_Models\Draw_Opponent_View_Model;
 use Racketmanager\Presentation\View_Models\Draw_Player_View_Model;
 use Racketmanager\Presentation\View_Models\Draw_Set_Score_View_Model;
-use Racketmanager\Util\Util;
 use function __;
 use function is_array;
 use function is_numeric;
@@ -208,9 +208,9 @@ class Draw_Presenter {
             return $detail_link;
         }
 
-        return '/tournament/' . Util::seo_url( self::name_of( $tournament ) )
-            . '/match/' . Util::seo_url( (string) ( $league->title ?? '' ) )
-            . '/' . Util::seo_url( (string) ( $home_team->title ?? '' ) ) . '-vs-' . Util::seo_url( (string) ( $away_team->title ?? '' ) )
+        return '/tournament/' . Seo_Slug::encode( self::name_of( $tournament ) )
+            . '/match/' . Seo_Slug::encode( (string) ( $league->title ?? '' ) )
+            . '/' . Seo_Slug::encode( (string) ( $home_team->title ?? '' ) ) . '-vs-' . Seo_Slug::encode( (string) ( $away_team->title ?? '' ) )
             . '/' . ( $fixture->id ?? '' ) . '/';
     }
 
@@ -259,8 +259,8 @@ class Draw_Presenter {
             $comp_type = $comp_type->value;
         }
 
-        return '/' . Util::seo_url( (string) $comp_type ) . 's/' . Util::seo_url( self::name_of( $competition ) )
-            . '/' . Util::seo_url( (string) ( $league->title ?? '' ) ) . '/' . Util::seo_url( $team_title );
+        return '/' . Seo_Slug::encode( (string) $comp_type ) . 's/' . Seo_Slug::encode( self::name_of( $competition ) )
+            . '/' . Seo_Slug::encode( (string) ( $league->title ?? '' ) ) . '/' . Seo_Slug::encode( $team_title );
     }
 
     /**
@@ -271,7 +271,7 @@ class Draw_Presenter {
         if ( empty( $raw_players ) || ! is_array( $raw_players ) ) {
             return [];
         }
-        $tournament_slug = empty( $tournament ) ? null : Util::seo_url( self::name_of( $tournament ) );
+        $tournament_slug = empty( $tournament ) ? null : Seo_Slug::encode( self::name_of( $tournament ) );
         $players         = [];
         foreach ( $raw_players as $player ) {
             if ( is_object( $player ) ) {
@@ -280,7 +280,7 @@ class Draw_Presenter {
                 $name = (string) $player;
             }
             $name      = trim( $name );
-            $url       = ( null !== $tournament_slug && '' !== $name ) ? '/tournament/' . $tournament_slug . '/player/' . Util::seo_url( $name ) . '/' : null;
+            $url       = ( null !== $tournament_slug && '' !== $name ) ? '/tournament/' . $tournament_slug . '/player/' . Seo_Slug::encode( $name ) . '/' : null;
             $players[] = new Draw_Player_View_Model( name: $name, url: $url );
         }
 

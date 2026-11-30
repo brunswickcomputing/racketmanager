@@ -7,7 +7,7 @@
 
 namespace Racketmanager;
 
-use Racketmanager\Util\Util;
+use Racketmanager\Application\Auth\Auth_Error_Lookup;
 
 /** @var array $vars */
 $users_can_register = (bool) ( $users_can_register ?? $vm->users_can_register ?? ( is_array( $vars ?? null ) ? ( $vars['users_can_register'] ?? false ) : false ) );
@@ -56,34 +56,34 @@ $tab = $tab ?? $vm->tab ?? 'login';
                         case 'empty_username':
                         case 'invalid_username':
                             $username_error   = true;
-                            $username_message = Util::get_error_message( $error_code );
+                            $username_message = Auth_Error_Lookup::message( $error_code );
                             break;
                         case 'incorrect_password':
                         case 'empty_password':
                             $password_error   = true;
-                            $password_message = Util::get_error_message( $error_code );
+                            $password_message = Auth_Error_Lookup::message( $error_code );
                             break;
                         case 'email_exists':
                         case 'email':
                             $email_error   = true;
-                            $email_message = Util::get_error_message( $error_code );
+                            $email_message = Auth_Error_Lookup::message( $error_code );
                             break;
                         case 'captcha':
                             $recaptcha_error   = true;
-                            $recaptcha_message = Util::get_error_message( $error_code );
+                            $recaptcha_message = Auth_Error_Lookup::message( $error_code );
                             break;
                         case 'first_name':
                             $firstname_error   = true;
-                            $firstname_message = Util::get_error_message( $error_code );
+                            $firstname_message = Auth_Error_Lookup::message( $error_code );
                             break;
                         case 'last_name':
                             $surname_error   = true;
-                            $surname_message = Util::get_error_message( $error_code );
+                            $surname_message = Auth_Error_Lookup::message( $error_code );
                             break;
                         case 'security':
                         case 'invalidkey':
                             $other_error   = true;
-                            $error_message = Util::get_error_message( $error_code );
+                            $error_message = Auth_Error_Lookup::message( $error_code );
                             break;
                         default:
                             break;

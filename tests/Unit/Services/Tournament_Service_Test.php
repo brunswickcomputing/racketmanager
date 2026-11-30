@@ -7,6 +7,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Racketmanager\Application\Mail\Mailer_Interface;
+use Racketmanager\Application\Tournament\Tournament_Message_Lookup;
 use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Tests\Helpers\Player_Test_Factory;
@@ -14,7 +15,9 @@ use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Exceptions\Invalid_Argument_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Charge_Repository;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
@@ -29,7 +32,6 @@ use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Player_Stats_Service;
 use Racketmanager\Services\Tournament_Service;
-use Racketmanager\Util\Util_Messages;
 
 require_once __DIR__ . '/../../wp-stubs.php';
 
@@ -50,7 +52,7 @@ class Tournament_Service_Test extends TestCase {
 
         $result = $service->bulk_remove_tournaments( [ 123, 456 ] );
 
-        $expected_message = Util_Messages::tournament_deleted( 123 ) . '<br>' . Util_Messages::tournament_deleted( 456 );
+        $expected_message = Tournament_Message_Lookup::tournament_deleted( 123 ) . '<br>' . Tournament_Message_Lookup::tournament_deleted( 456 );
         self::assertEquals( $expected_message, $result['message'] );
         self::assertFalse( $result['message_type'] );
     }
@@ -182,9 +184,61 @@ class Tournament_Service_Test extends TestCase {
 
         $result = $service->bulk_remove_tournaments( [ 123, 456 ] );
 
-        $expected_message = Util_Messages::tournament_deleted( 123 ) . '<br>Not found 456';
+        $expected_message = Tournament_Message_Lookup::tournament_deleted( 123 ) . '<br>Not found 456';
         self::assertEquals( $expected_message, $result['message'] );
         self::assertTrue( $result['message_type'] );
+    }
+
+    public function test_tournament_scheduling_preserves_dates_arguments_and_clears_previous_events(): void {
+        $tournament = $this->createStub( Tournament::class );
+        $tournament->method( 'get_id' )->willReturn( 42 );
+        $tournament->method( 'get_open_date' )->willReturn( '2026-04-15' );
+        $tournament->method( 'get_closing_date' )->willReturn( '2026-04-20' );
+        $tournament->method( 'get_end_date' )->willReturn( '2026-04-25' );
+        $service = $this->get_mocked_service( $this->createMock( Tournament_Repository_Interface::class ) );
+
+        $cleared_events = array();
+        $GLOBALS['wp_stubs_next_scheduled_callback'] = static fn(): int => 1700000000;
+        $GLOBALS['wp_stubs_clear_scheduled_hook_callback'] = static function ( string $hook, array $args ) use ( &$cleared_events ): int {
+            $cleared_events[] = array( $hook, $args );
+            return 1;
+        };
+        $previous_events = $GLOBALS['wp_scheduled_events'] ?? null;
+        $GLOBALS['wp_scheduled_events'] = array();
+
+        try {
+            ( new \ReflectionMethod( Tournament_Service::class, 'schedule_tournament_emails' ) )->invoke( $service, $tournament );
+            ( new \ReflectionMethod( Tournament_Service::class, 'schedule_tournament_ratings' ) )->invoke( $service, $tournament );
+
+            self::assertSame(
+                array(
+                    array( Wp_Scheduler::get_schedule_date( '2026-04-15' ), 'rm_notify_tournament_entry_open', array( 42 ), false ),
+                    array( Wp_Scheduler::get_schedule_date( Date_Util::amend_date( '2026-04-20', 7, '-' ) ), 'rm_notify_tournament_entry_reminder', array( 42 ), false ),
+                    array( Wp_Scheduler::get_schedule_date( Date_Util::amend_date( '2026-04-25', 5, '-' ) ), 'rm_notify_tournament_finalists', array( 42 ), false ),
+                    array( Wp_Scheduler::get_schedule_date( Date_Util::amend_date( '2026-04-20', 1 ) ), 'rm_calculate_tournament_ratings', array( 42 ), false ),
+                ),
+                array_map(
+                    static fn( array $event ): array => array( $event['timestamp'], $event['hook'], $event['args'], $event['wp_error'] ),
+                    $GLOBALS['wp_scheduled_events']
+                )
+            );
+            self::assertSame(
+                array(
+                    array( 'rm_notify_tournament_entry_open', array( 42 ) ),
+                    array( 'rm_notify_tournament_entry_reminder', array( 42 ) ),
+                    array( 'rm_notify_tournament_finalists', array( 42 ) ),
+                    array( 'rm_calculate_tournament_ratings', array( 42 ) ),
+                ),
+                $cleared_events
+            );
+        } finally {
+            unset( $GLOBALS['wp_stubs_next_scheduled_callback'], $GLOBALS['wp_stubs_clear_scheduled_hook_callback'] );
+            if ( null === $previous_events ) {
+                unset( $GLOBALS['wp_scheduled_events'] );
+            } else {
+                $GLOBALS['wp_scheduled_events'] = $previous_events;
+            }
+        }
     }
 
     private function make_entry_event( int $id, string $name, int $competition_id = 10, array $seasons = [ '2026' => [ 'name' => '2026' ] ] ): \Racketmanager\Domain\Competition\Event {
@@ -218,15 +272,19 @@ class Tournament_Service_Test extends TestCase {
         return $tournament;
     }
 
-    private function make_entry_service( $competition_service ): Tournament_Service {
+    private function make_entry_service(
+        $competition_service,
+        ?Tournament_Repository_Interface $tournament_repository = null,
+        ?Tournament_Entry_Repository_Interface $tournament_entry_repository = null
+    ): Tournament_Service {
         return new Tournament_Service(
             $this->createMock( RacketManager::class ),
-            $this->createMock( Tournament_Repository_Interface::class ),
+            $tournament_repository ?? $this->createMock( Tournament_Repository_Interface::class ),
             $this->createMock( Charge_Repository::class ),
             $this->createMock( Event_Repository_Interface::class ),
             $this->createMock( Fixture_Service::class ),
             $this->createMock( League_Team_Repository_Interface::class ),
-            $this->createMock( Tournament_Entry_Repository_Interface::class ),
+            $tournament_entry_repository ?? $this->createMock( Tournament_Entry_Repository_Interface::class ),
             $competition_service,
             $this->createMock( Player_Service::class ),
             $this->createMock( Player_Stats_Service::class ),
@@ -287,6 +345,44 @@ class Tournament_Service_Test extends TestCase {
         self::assertSame( [], $this->make_entry_service( $competition_service )->get_unavailable_entry_events( $this->make_entry_tournament( null ), [] ) );
     }
 
+    public function test_get_event_details_for_tournament_counts_seeds_from_entries_without_mocking_seed_rules(): void {
+        $tournament = $this->make_entry_tournament( null );
+        $entries    = [];
+        for ( $i = 1; $i <= 12; $i++ ) {
+            $entries[] = (object) [
+                'team_id'     => $i,
+                'team_name'   => 'Team ' . $i,
+                'rank'        => $i,
+                'rating'      => 1000.0,
+                'player_data' => '',
+            ];
+        }
+
+        $tournament_repository = $this->createMock( Tournament_Repository_Interface::class );
+        $tournament_repository->method( 'find_event_for_tournament' )->willReturn( $this->make_entry_event( 11, 'Men Doubles' ) );
+        $tournament_repository->method( 'find_teams_for_tournament_event' )->willReturn( $entries );
+
+        $details = $this->make_entry_service( $this->createMock( Competition_Service::class ), $tournament_repository )
+            ->get_event_details_for_tournament( $tournament, 11 );
+
+        self::assertSame( 11, $details->id );
+        self::assertSame( 'Men Doubles', $details->name );
+        self::assertCount( 12, $details->entries );
+        self::assertSame( 4, $details->num_seeds );
+    }
+
+    public function test_get_event_details_for_tournament_returns_zero_seeds_when_event_has_no_entries(): void {
+        $tournament_repository = $this->createMock( Tournament_Repository_Interface::class );
+        $tournament_repository->method( 'find_event_for_tournament' )->willReturn( $this->make_entry_event( 11, 'Men Doubles' ) );
+        $tournament_repository->method( 'find_teams_for_tournament_event' )->willReturn( [] );
+
+        $details = $this->make_entry_service( $this->createMock( Competition_Service::class ), $tournament_repository )
+            ->get_event_details_for_tournament( $this->make_entry_tournament( null ), 11 );
+
+        self::assertSame( [], $details->entries );
+        self::assertSame( 0, $details->num_seeds );
+    }
+
     /**
      * Invoke the private save_tournament_and_fees() against a service whose tournament repository
      * answers save_with_charge() with the given result.
@@ -329,14 +425,14 @@ class Tournament_Service_Test extends TestCase {
 
     public function test_save_tournament_and_fees_throws_tournament_message_when_tournament_save_fails(): void {
         $this->expectException( Database_Operation_Exception::class );
-        $this->expectExceptionMessage( Util_Messages::tournament_failed_to_save() );
+        $this->expectExceptionMessageIsOrContains( Tournament_Message_Lookup::tournament_failed_to_save() );
 
         $this->save_tournament_and_fees_with( [ 'tournament' => false, 'charge' => null ] );
     }
 
     public function test_save_tournament_and_fees_throws_charge_message_when_charge_save_fails(): void {
         $this->expectException( Database_Operation_Exception::class );
-        $this->expectExceptionMessage( Util_Messages::charge_failed_to_save() );
+        $this->expectExceptionMessageIsOrContains( Tournament_Message_Lookup::charge_failed_to_save() );
 
         $this->save_tournament_and_fees_with( [ 'tournament' => 7, 'charge' => false ] );
     }
@@ -350,5 +446,110 @@ class Tournament_Service_Test extends TestCase {
 
     public function test_save_tournament_and_fees_reports_no_updates_when_both_records_unchanged(): void {
         self::assertFalse( $this->save_tournament_and_fees_with( [ 'tournament' => 0, 'charge' => 0 ] ) );
+    }
+
+    public function test_get_players_for_tournament_groups_players_by_surname_initial(): void {
+        $tournament = $this->createStub( Tournament::class );
+        $tournament->method( 'get_id' )->willReturn( 42 );
+
+        $tournament_repo = $this->createMock( Tournament_Repository_Interface::class );
+        $tournament_repo->expects( self::once() )
+            ->method( 'find_by_id' )
+            ->with( 42, 'id' )
+            ->willReturn( $tournament );
+
+        $entries = [
+            (object) [
+                'firstname' => 'Alice',
+                'surname'   => 'Baker',
+            ],
+            (object) [
+                'firstname' => 'Charlie',
+                'surname'   => 'Adams',
+            ],
+            (object) [
+                'firstname' => 'Bob',
+                'surname'   => 'Baker',
+            ],
+        ];
+
+        $entry_repo = $this->createMock( Tournament_Entry_Repository_Interface::class );
+        $entry_repo->expects( self::once() )
+            ->method( 'find_by_tournament' )
+            ->with( 42, null )
+            ->willReturn( $entries );
+
+        $service = $this->make_entry_service( $this->createMock( Competition_Service::class ), $tournament_repo, $entry_repo );
+        $grouped = $service->get_players_for_tournament( 42 );
+
+        self::assertIsArray( $grouped );
+        self::assertArrayHasKey( 'A', $grouped );
+        self::assertArrayHasKey( 'B', $grouped );
+        self::assertCount( 1, $grouped['A'] );
+        self::assertCount( 2, $grouped['B'] );
+        self::assertSame( 'Charlie', $grouped['A'][0]->firstname );
+        self::assertSame( 'Adams, Charlie', $grouped['A'][0]->index );
+        self::assertSame( 'Alice', $grouped['B'][0]->firstname );
+        self::assertSame( 'Baker, Alice', $grouped['B'][0]->index );
+        self::assertSame( 'Bob', $grouped['B'][1]->firstname );
+        self::assertSame( 'Baker, Bob', $grouped['B'][1]->index );
+    }
+
+    public function test_get_categorized_players_for_tournament_groups_each_category_by_surname_initial(): void {
+        $tournament = $this->createStub( Tournament::class );
+        $tournament->method( 'get_id' )->willReturn( 42 );
+
+        $tournament_repo = $this->createMock( Tournament_Repository_Interface::class );
+        $tournament_repo->expects( self::once() )
+            ->method( 'find_by_id' )
+            ->with( 42, 'id' )
+            ->willReturn( $tournament );
+
+        $entries = [
+            (object) [
+                'firstname'      => 'Dan',
+                'surname'        => 'Pending',
+                'status'         => 0,
+                'invoice_status' => null,
+            ],
+            (object) [
+                'firstname'      => 'Wendy',
+                'surname'        => 'Withdrawn',
+                'status'         => 3,
+                'invoice_status' => null,
+            ],
+            (object) [
+                'firstname'      => 'Connie',
+                'surname'        => 'Confirmed',
+                'status'         => 2,
+                'invoice_status' => 'paid',
+            ],
+            (object) [
+                'firstname'      => 'Ursula',
+                'surname'        => 'Unpaid',
+                'status'         => 2,
+                'invoice_status' => 'pending',
+            ],
+        ];
+
+        $entry_repo = $this->createMock( Tournament_Entry_Repository_Interface::class );
+        $entry_repo->expects( self::once() )
+            ->method( 'find_by_tournament' )
+            ->with( 42 )
+            ->willReturn( $entries );
+
+        $service     = $this->make_entry_service( $this->createMock( Competition_Service::class ), $tournament_repo, $entry_repo );
+        $categorized = $service->get_categorized_players_for_tournament( 42 );
+
+        self::assertIsArray( $categorized );
+        self::assertArrayHasKey( 'confirmed', $categorized );
+        self::assertArrayHasKey( 'unpaid', $categorized );
+        self::assertArrayHasKey( 'pending', $categorized );
+        self::assertArrayHasKey( 'withdrawn', $categorized );
+
+        self::assertSame( 'Confirmed, Connie', $categorized['confirmed']['C'][0]->index );
+        self::assertSame( 'Unpaid, Ursula', $categorized['unpaid']['U'][0]->index );
+        self::assertSame( 'Pending, Dan', $categorized['pending']['P'][0]->index );
+        self::assertSame( 'Withdrawn, Wendy', $categorized['withdrawn']['W'][0]->index );
     }
 }

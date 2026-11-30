@@ -272,6 +272,37 @@ class League_Team_Repository_Test extends TestCase {
         $this->assertArrayNotHasKey( '104', $GLOBALS['wp_stubs_cache']['league-teams'] ?? [] );
     }
 
+    public function test_update_group_updates_table_and_clears_cache(): void {
+        $GLOBALS['wp_stubs_cache_enabled'] = true;
+        $GLOBALS['wp_stubs_cache']['league-teams']['106'] = 'dummy';
+
+        $this->wpdb->expects( $this->once() )
+            ->method( 'update' )
+            ->with(
+                'wp_racketmanager_league_teams',
+                [ 'group' => 'A' ],
+                [ 'id' => 106 ],
+                [ '%s' ],
+                [ '%d' ]
+            )
+            ->willReturn( 1 );
+
+        $this->assertTrue( $this->repository->update_group( 106, 'A' ) );
+        $this->assertArrayNotHasKey( '106', $GLOBALS['wp_stubs_cache']['league-teams'] ?? [] );
+    }
+
+    public function test_update_group_returns_true_when_no_rows_changed(): void {
+        $this->wpdb->method( 'update' )->willReturn( 0 );
+
+        $this->assertTrue( $this->repository->update_group( 107, 'B' ) );
+    }
+
+    public function test_update_group_returns_false_on_database_error(): void {
+        $this->wpdb->method( 'update' )->willReturn( false );
+
+        $this->assertFalse( $this->repository->update_group( 108, 'C' ) );
+    }
+
     public function test_update_stats_updates_all_statistics_and_clears_cache(): void {
         $GLOBALS['wp_stubs_cache_enabled'] = true;
         $GLOBALS['wp_stubs_cache']['league-teams']['105'] = 'dummy';

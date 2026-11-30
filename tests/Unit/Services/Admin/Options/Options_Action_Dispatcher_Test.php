@@ -461,4 +461,24 @@ final class Options_Action_Dispatcher_Test extends TestCase {
         self::assertArrayNotHasKey( 'recaptchaSecretKey', $result->flash_data['options']['keys'] );
         self::assertSame( 'pk_live_pub', $result->flash_data['options']['billing']['api_publishable_key_live'] );
     }
+
+    public function test_default_scheduler_uses_wp_scheduler_for_competition_options(): void {
+        $GLOBALS['wp_recurring_events'] = [];
+        $dispatcher                    = new Options_Action_Dispatcher(
+            action_guard: $this->createStub( Action_Guard_Interface::class ),
+            option_service: $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
+            options_updater: static function ( array $options ): void {
+                unset( $options );
+            },
+            options_provider: static fn(): array => array(),
+            competition_types_provider: static fn(): array => array( 'league' ),
+            event_grades_provider: static fn(): array => array()
+        );
+
+        $result = $dispatcher->handle( array(), array( 'updateRacketManager' => '1' ) );
+
+        self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
+        self::assertSame( [ 'rm_resultPending', 'rm_confirmationPending' ], array_column( $GLOBALS['wp_recurring_events'], 'hook' ) );
+        unset( $GLOBALS['wp_recurring_events'] );
+    }
 }

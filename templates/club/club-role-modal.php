@@ -7,6 +7,8 @@
 
 namespace Racketmanager;
 
+use Racketmanager\Application\Club\Club_Role_Lookup;
+
 /** @var object $club_role */
 /** @var object $club_roles */
 /** @var string $modal */
@@ -16,6 +18,8 @@ $club_roles = $vars['club_roles'] ?? $vm->club_roles ?? [];
 if ( ! $club_role ) {
     return;
 }
+$role_details = Club_Role_Lookup::role( (string) ( $club_role->role_id ?? '' ) );
+$role_label   = is_object( $role_details ) ? $role_details->desc : (string) ( $club_role->role->desc ?? '' );
 ?>
 <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content">
@@ -32,7 +36,7 @@ if ( ! $club_role ) {
             <div class="modal-body ui-front">
                 <div class="container">
                     <fieldset>
-                        <legend><?php echo esc_html( $club_role->role->desc ); ?></legend>
+                        <legend><?php echo esc_html( $role_label ); ?></legend>
                         <div class="row mb-3">
                             <div class="form-floating">
                                 <input type="text" class="form-control userName" id="userName" name="userName" value="<?php echo esc_html( $club_role->user->display_name ); ?>" />

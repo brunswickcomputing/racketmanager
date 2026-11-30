@@ -13,7 +13,7 @@ use LogicException;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Util\Util;
+use Racketmanager\Repositories\Support\Query_Builder;
 use wpdb;
 
 /**
@@ -441,7 +441,7 @@ class Fixture_Find_All_Query {
             return array();
         }
 
-        $order     = Util::order_by_string( $orderby );
+        $order     = Query_Builder::order_by_string( $orderby );
         $sql       = $query_sql . $order;
         $cache_key = md5( $sql );
         $matches   = wp_cache_get( $cache_key, 'matches' );

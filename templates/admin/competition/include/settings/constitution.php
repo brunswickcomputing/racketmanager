@@ -8,7 +8,8 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Model;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Point_Rule_Lookup;
+use Racketmanager\Application\Common\Ranking_Type_Lookup;
 
 /** @var Tournament_Competition_Config_Page_View_Model $vm */
 $competition_type = $vm->competition->type instanceof \BackedEnum ? $vm->competition->type->value : (string) ( $vm->competition->type ?? '' );
@@ -164,7 +165,7 @@ $msg        = null;
                 <?php
                 $is_invalid    = false;
                 $msg           = null;
-                $ranking_types = Util_lookup::get_ranking_types();
+                $ranking_types = Ranking_Type_Lookup::all();
                 if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'team_ranking', $validator->err_flds, true ) ) ) {
                     $error_tab  = empty( $error_tab ) ? $tab_name : $error_tab;
                     $is_invalid = true;
@@ -201,7 +202,7 @@ $msg        = null;
                 <?php
                 $is_invalid  = false;
                 $msg         = null;
-                $point_rules = Util_lookup::get_point_rules();
+                $point_rules = Point_Rule_Lookup::all();
                 if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'point_rule', $validator->err_flds, true ) ) ) {
                     $error_tab  = empty( $error_tab ) ? $tab_name : $error_tab;
                     $is_invalid = true;

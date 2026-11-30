@@ -16,7 +16,7 @@ use Racketmanager\Domain\Player\Player_Factory;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Update_Exception;
 use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Util\Util;
+use Racketmanager\Repositories\Support\Query_Builder;
 use WP_User;
 use wpdb;
 
@@ -499,7 +499,7 @@ class Player_Repository implements Player_Repository_Interface {
             $min_year_of_birth = $current_year - (int) $max_age;
             $search_terms[]    = $this->wpdb->prepare( 'CAST(um_yob.meta_value AS UNSIGNED) >= %d', $min_year_of_birth );
         }
-        $search = Util::search_string( $search_terms, true );
+        $search = Query_Builder::search_string( $search_terms, true );
         $query .= " $search GROUP BY u.ID, c.id, r.id ";
 
         if ( ! empty( $gender ) ) {

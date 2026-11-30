@@ -10,6 +10,7 @@ use Racketmanager\Domain\Club\Club_Player;
 use Racketmanager\Domain\Club\Club_Player_Factory;
 use Racketmanager\Domain\Club\Club_Role;
 use Racketmanager\Domain\Club\Club_Role_Factory;
+use Racketmanager\Domain\Competition\Standing_Status;
 use Racketmanager\Domain\Communication\Message;
 use Racketmanager\Domain\Communication\Message_Factory;
 use Racketmanager\Domain\Communication\Results_Report;
@@ -28,6 +29,7 @@ use Racketmanager\Domain\Finance\Invoice;
 use Racketmanager\Domain\Finance\Invoice_Factory;
 use Racketmanager\Domain\Fixture\Rubber;
 use Racketmanager\Domain\Fixture\Rubber_Factory;
+use Racketmanager\Domain\Enums\Club_Role as Club_Role_Enum;
 use Racketmanager\Domain\Player\Player_Error;
 use Racketmanager\Domain\Player\Player_Error_Factory;
 use Racketmanager\Domain\Player\User;
@@ -250,7 +252,7 @@ final class Entity_Hydration_Characterization_Test extends TestCase {
         $this->assertSame( 6.0, $from_factory->points_minus );
         $this->assertSame( '+12.0', $from_factory->diff );
         $this->assertSame( 'arrow-up', $from_factory->status_icon );
-        $this->assertSame( \Racketmanager\Util\Util_Lookup::get_standing_status( '+' ), $from_factory->status_text );
+        $this->assertSame( Standing_Status::label( '+' ), $from_factory->status_text );
         $this->assertSame( '1_semi-final_1', $from_factory->team_ref );
         $this->assertSame( 'Winner of', $from_factory->title );
         $this->assertEquals( $from_factory, $from_lenient );
@@ -497,12 +499,12 @@ final class Entity_Hydration_Characterization_Test extends TestCase {
         $this->assertSame( 12, $from_factory->get_club_id() );
         $this->assertSame( 42, $from_factory->get_user_id() );
         $this->assertSame( 1, $from_factory->role_id );
-        $this->assertEquals( \Racketmanager\Util\Util_Lookup::get_club_role( '1' ), $from_factory->role );
+        $this->assertEquals( Club_Role_Enum::MATCH_SECRETARY->role_object(), $from_factory->role );
         $this->assertIsObject( $from_factory->role );
         $this->assertEquals( $from_factory, $from_lenient );
 
         // 2. Reverse lookup: role object -> role_id resolution
-        $role_obj = \Racketmanager\Util\Util_Lookup::get_club_role( '1' );
+        $role_obj = Club_Role_Enum::MATCH_SECRETARY->role_object();
         $raw_reverse = (object) [
             'id'      => '1202',
             'club_id' => '12',

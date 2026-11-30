@@ -11,11 +11,14 @@ declare( strict_types=1 );
 namespace Racketmanager\Services;
 
 use LogicException;
+use Racketmanager\Application\Competition\Competition_Message_Lookup;
 use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Tournament_Message_Lookup;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\DTO\Admin\Tournament\Tournament_Draw_Data_DTO;
 use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Domain\Finance\Charge_Factory;
+use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Championship_Rounds_Request_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Details_DTO;
@@ -29,6 +32,8 @@ use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Player\Player;
+use Racketmanager\Domain\Player\Player_Index_Util;
+use Racketmanager\Domain\Tournament\Seed_Rules;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
@@ -41,6 +46,7 @@ use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Updated_Exception;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Interfaces\Charge_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
@@ -50,9 +56,6 @@ use Racketmanager\Repositories\Interfaces\Tournament_Entry_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Tournament_Repository_Interface;
 use Racketmanager\Services\Validator\Validator_Plan;
 use Racketmanager\Services\Validator\Validator_Tournament;
-use Racketmanager\Util\Util;
-use Racketmanager\Util\Util_Lookup;
-use Racketmanager\Util\Util_Messages;
 use stdClass;
 use WP_Error;
 
@@ -194,7 +197,7 @@ class Tournament_Service implements Tournament_Service_Interface {
     public function get_tournament( null|string|int $tournament_id, string $search_term = 'id' ): ?Tournament {
         $tournament = $this->tournament_repository->find_by_id( $tournament_id, $search_term );
         if ( ! $tournament ) {
-            throw new Tournament_Not_Found_Exception( Util_Messages::tournament_not_found( $tournament_id ) );
+            throw new Tournament_Not_Found_Exception( esc_html( Tournament_Message_Lookup::tournament_not_found( $tournament_id ) ) );
         }
 
         return $tournament;
@@ -219,7 +222,7 @@ class Tournament_Service implements Tournament_Service_Interface {
     public function get_tournament_with_details( int|string|null $tournament_id ): ?Tournament_Details_DTO {
         $tournament = $this->tournament_repository->find_by_id( $tournament_id );
         if ( ! $tournament ) {
-            throw new Tournament_Not_Found_Exception( Util_Messages::tournament_not_found( $tournament_id ) );
+            throw new Tournament_Not_Found_Exception( esc_html( Tournament_Message_Lookup::tournament_not_found( $tournament_id ) ) );
         }
 
         return $this->get_tournament_details( $tournament );
@@ -228,7 +231,7 @@ class Tournament_Service implements Tournament_Service_Interface {
     public function get_tournament_overview( int $tournament_id ): ?stdClass {
         $tournament = $this->tournament_repository->find_tournament_overview( $tournament_id );
         if ( ! $tournament ) {
-            throw new Tournament_Not_Found_Exception( Util_Messages::tournament_not_found( $tournament_id ) );
+            throw new Tournament_Not_Found_Exception( esc_html( Tournament_Message_Lookup::tournament_not_found( $tournament_id ) ) );
         }
 
         return $tournament;
@@ -247,7 +250,7 @@ class Tournament_Service implements Tournament_Service_Interface {
     public function get_tournament_and_fees( ?int $tournament_id ): array {
         $tournament = $this->tournament_repository->find_by_id( $tournament_id );
         if ( ! $tournament ) {
-            throw new Tournament_Not_Found_Exception( Util_Messages::tournament_not_found( $tournament_id ) );
+            throw new Tournament_Not_Found_Exception( esc_html( Tournament_Message_Lookup::tournament_not_found( $tournament_id ) ) );
         }
         $fees = $this->get_fees( $tournament_id );
 
@@ -257,7 +260,7 @@ class Tournament_Service implements Tournament_Service_Interface {
     public function get_fees( ?int $tournament_id ): stdClass {
         $tournament = $this->tournament_repository->find_by_id( $tournament_id );
         if ( ! $tournament ) {
-            throw new Tournament_Not_Found_Exception( Util_Messages::tournament_not_found( $tournament_id ) );
+            throw new Tournament_Not_Found_Exception( esc_html( Tournament_Message_Lookup::tournament_not_found( $tournament_id ) ) );
         }
         $args                = array();
         $args['competition'] = $tournament->competition_id;
@@ -337,7 +340,7 @@ class Tournament_Service implements Tournament_Service_Interface {
 
             return $tournament;
         }
-        throw new Tournament_Not_Updated_Exception( Util_Messages::no_updates() );
+        throw new Tournament_Not_Updated_Exception( esc_html( Tournament_Message_Lookup::no_updates() ) );
     }
 
     private function validate_tournament( Tournament_Request_DTO $tournament ): bool|WP_Error {
@@ -401,10 +404,10 @@ class Tournament_Service implements Tournament_Service_Interface {
     private function save_tournament_and_fees( Tournament $tournament, Charge $charge ): bool {
         $result = $this->tournament_repository->save_with_charge( $tournament, $charge, $this->charge_repository );
         if ( false === $result['tournament'] ) {
-            throw new Database_Operation_Exception( Util_Messages::tournament_failed_to_save() );
+            throw new Database_Operation_Exception( esc_html( Tournament_Message_Lookup::tournament_failed_to_save() ) );
         }
         if ( false === $result['charge'] ) {
-            throw new Database_Operation_Exception( Util_Messages::charge_failed_to_save() );
+            throw new Database_Operation_Exception( esc_html( Tournament_Message_Lookup::charge_failed_to_save() ) );
         }
 
         return 0 !== $result['tournament'] || 0 !== $result['charge'];
@@ -439,8 +442,8 @@ class Tournament_Service implements Tournament_Service_Interface {
         $schedule_args[] = $tournament->get_id();
         if ( ! empty( $tournament->get_open_date() ) ) {
             $schedule_name = 'rm_notify_tournament_entry_open';
-            Util::clear_scheduled_event( $schedule_name, $schedule_args );
-            $schedule_start = Util::get_schedule_date( $tournament->get_open_date() );
+            Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
+            $schedule_start = Wp_Scheduler::get_schedule_date( $tournament->get_open_date() );
             $success        = wp_schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
             if ( ! $success ) {
                 error_log( __( 'Error scheduling tournament open emails', 'racketmanager' ) ); //phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
@@ -448,9 +451,9 @@ class Tournament_Service implements Tournament_Service_Interface {
         }
         if ( ! empty( $tournament->get_closing_date() ) ) {
             $schedule_name = 'rm_notify_tournament_entry_reminder';
-            Util::clear_scheduled_event( $schedule_name, $schedule_args );
-            $chase_date     = Util::amend_date( $tournament->get_closing_date(), 7, '-' );
-            $schedule_start = Util::get_schedule_date( $chase_date );
+            Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
+            $chase_date     = Date_Util::amend_date( $tournament->get_closing_date(), 7, '-' );
+            $schedule_start = Wp_Scheduler::get_schedule_date( $chase_date );
             $success        = wp_schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
             if ( ! $success ) {
                 error_log( __( 'Error scheduling tournament reminder emails', 'racketmanager' ) ); //phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
@@ -458,9 +461,9 @@ class Tournament_Service implements Tournament_Service_Interface {
         }
         if ( ! empty( $tournament->get_end_date() ) ) {
             $schedule_name = 'rm_notify_tournament_finalists';
-            Util::clear_scheduled_event( $schedule_name, $schedule_args );
-            $finalists_date = Util::amend_date( $tournament->get_end_date(), 5, '-' );
-            $schedule_start = Util::get_schedule_date( $finalists_date );
+            Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
+            $finalists_date = Date_Util::amend_date( $tournament->get_end_date(), 5, '-' );
+            $schedule_start = Wp_Scheduler::get_schedule_date( $finalists_date );
             $success        = wp_schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
             if ( ! $success ) {
                 error_log( __( 'Error scheduling tournament finalists emails', 'racketmanager' ) ); //phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
@@ -480,9 +483,9 @@ class Tournament_Service implements Tournament_Service_Interface {
         $schedule_args   = array();
         $schedule_args[] = $tournament->get_id();
         $schedule_name   = 'rm_calculate_tournament_ratings';
-        Util::clear_scheduled_event( $schedule_name, $schedule_args );
-        $date_schedule  = Util::amend_date( $tournament->get_closing_date(), 1 );
-        $schedule_start = Util::get_schedule_date( $date_schedule );
+        Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
+        $date_schedule  = Date_Util::amend_date( $tournament->get_closing_date(), 1 );
+        $schedule_start = Wp_Scheduler::get_schedule_date( $date_schedule );
         $success        = wp_schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
         if ( ! $success ) {
             error_log( __( 'Error scheduling tournament ratings calculation', 'racketmanager' ) ); //phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
@@ -501,7 +504,7 @@ class Tournament_Service implements Tournament_Service_Interface {
     public function update_tournament( Tournament_Request_DTO $tournament_request ): Tournament|int|WP_Error {
         $tournament = $this->tournament_repository->find_by_id( $tournament_request->id );
         if ( ! $tournament ) {
-            throw new Tournament_Not_Found_Exception( Util_Messages::tournament_not_found( $tournament_request->id ) );
+            throw new Tournament_Not_Found_Exception( esc_html( Tournament_Message_Lookup::tournament_not_found( $tournament_request->id ) ) );
         }
 
         return $this->save_tournament( $tournament, $tournament_request );
@@ -522,19 +525,19 @@ class Tournament_Service implements Tournament_Service_Interface {
     public function remove_tournament( ?int $tournament_id ): bool {
         $tournament = $this->tournament_repository->find_by_id( $tournament_id );
         if ( ! $tournament ) {
-            throw new Tournament_Not_Found_Exception( Util_Messages::tournament_not_found( $tournament_id ) );
+            throw new Tournament_Not_Found_Exception( esc_html( Tournament_Message_Lookup::tournament_not_found( $tournament_id ) ) );
         }
         $this->competition_service->remove_season_for_competition( $tournament->competition_id, $tournament->season );
         $this->remove_tournament_fees( $tournament->competition_id, $tournament->season );
         $schedule_args = array( $tournament_id );
         $schedule_name = 'rm_calculate_tournament_ratings';
-        Util::clear_scheduled_event( $schedule_name, $schedule_args );
+        Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
         $schedule_name = 'rm_notify_tournament_entry_open';
-        Util::clear_scheduled_event( $schedule_name, $schedule_args );
+        Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
         $schedule_name = 'rm_notify_tournament_entry_reminder';
-        Util::clear_scheduled_event( $schedule_name, $schedule_args );
+        Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
         $schedule_name = 'rm_notify_tournament_finalists';
-        Util::clear_scheduled_event( $schedule_name, $schedule_args );
+        Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
         if ( isset( $this->charge ) ) {
             $this->charge->delete();
         }
@@ -556,8 +559,8 @@ class Tournament_Service implements Tournament_Service_Interface {
             try {
                 $deleted    = $this->remove_tournament( $tournament_id );
                 $messages[] = $deleted
-                    ? Util_Messages::tournament_deleted( $tournament_id )
-                    : Util_Messages::tournament_not_deleted( $tournament_id );
+                    ? Tournament_Message_Lookup::tournament_deleted( $tournament_id )
+                    : Tournament_Message_Lookup::tournament_not_deleted( $tournament_id );
             } catch ( Tournament_Not_Found_Exception $e ) {
                 $messages[]    = $e->getMessage();
                 $message_error = true;
@@ -592,10 +595,10 @@ class Tournament_Service implements Tournament_Service_Interface {
 
     public function get_tournament_event_entry_details_for_player( ?int $player_id, ?int $tournament_id ): array {
         if ( empty( $player_id ) ) {
-            throw new Player_Not_Found_Exception( Util_Messages::player_not_found( $player_id ) );
+            throw new Player_Not_Found_Exception( esc_html( Tournament_Message_Lookup::player_not_found( $player_id ) ) );
         }
         if ( empty( $tournament_id ) ) {
-            throw new Tournament_Not_Found_Exception( Util_Messages::tournament_not_found( $tournament_id ) );
+            throw new Tournament_Not_Found_Exception( esc_html( Tournament_Message_Lookup::tournament_not_found( $tournament_id ) ) );
         }
 
         return $this->tournament_repository->find_event_entry_details_for_player_in_tournament( $player_id, $tournament_id );
@@ -644,7 +647,7 @@ class Tournament_Service implements Tournament_Service_Interface {
         $action_url = $this->racketmanager->site_url . '/tournament/' . Seo_Slug::encode( $tournament->name ) . '/order_of_play/';
         $from_email = $this->option_service->get_confirmation_email( 'tournament' );
         if ( ! $from_email ) {
-            throw new Invalid_Argument_Exception( Util_Messages::secretary_email_not_found( 'tournament' ) );
+            throw new Invalid_Argument_Exception( esc_html( Competition_Message_Lookup::secretary_email_not_found( 'tournament' ) ) );
         }
         $message_sent      = false;
         $headers[]         = RACKETMANAGER_FROM_EMAIL . 'Tournament Secretary <' . $from_email . '>';
@@ -676,11 +679,11 @@ class Tournament_Service implements Tournament_Service_Interface {
     public function get_event_details_for_tournament( Tournament $tournament, null|int|string $event_id ): ?Tournament_Event_DTO {
         $event = $this->tournament_repository->find_event_for_tournament( $tournament->get_id(), $event_id );
         if ( ! $event ) {
-            throw new Event_Not_Found_Exception( Util_Messages::event_not_found( $event_id ) );
+            throw new Event_Not_Found_Exception( esc_html( Tournament_Message_Lookup::event_not_found( $event_id ) ) );
         }
 
         $entries   = $this->get_event_entries_for_tournament( $tournament->get_id(), $event->get_id() );
-        $num_seeds = Util_Lookup::get_number_of_seeds( count( $entries ) );
+        $num_seeds = Seed_Rules::seed_count_for_teams( count( $entries ) );
 
         return new Tournament_Event_DTO( $event->get_id(), $event->get_name(), $entries, $num_seeds );
     }
@@ -706,7 +709,7 @@ class Tournament_Service implements Tournament_Service_Interface {
     public function get_draw_details_for_tournament( Tournament $tournament, null|int|string $event_id ): ?Event {
         $event = $this->tournament_repository->find_event_for_tournament( $tournament->get_id(), $event_id );
         if ( ! $event ) {
-            throw new Event_Not_Found_Exception( Util_Messages::event_not_found( $event_id ) );
+            throw new Event_Not_Found_Exception( esc_html( Tournament_Message_Lookup::event_not_found( $event_id ) ) );
         }
 
         // 1. Fetch all leagues and all fixtures for the event at once to avoid N+1 issues
@@ -764,7 +767,7 @@ class Tournament_Service implements Tournament_Service_Interface {
         }
         $players = $this->tournament_entry_repository->find_by_tournament( $tournament->get_id(), $status );
 
-        return Util::get_players_list( $players );
+        return Player_Index_Util::group_by_initial( $players );
     }
 
     /**
@@ -802,10 +805,10 @@ class Tournament_Service implements Tournament_Service_Interface {
         }
 
         return array(
-            'confirmed' => Util::get_players_list( $confirmed ),
-            'unpaid'    => Util::get_players_list( $unpaid ),
-            'pending'   => Util::get_players_list( $pending ),
-            'withdrawn' => Util::get_players_list( $withdrawn ),
+            'confirmed' => Player_Index_Util::group_by_initial( $confirmed ),
+            'unpaid'    => Player_Index_Util::group_by_initial( $unpaid ),
+            'pending'   => Player_Index_Util::group_by_initial( $pending ),
+            'withdrawn' => Player_Index_Util::group_by_initial( $withdrawn ),
         );
     }
 
@@ -823,7 +826,7 @@ class Tournament_Service implements Tournament_Service_Interface {
         $tournament_id    = $tournament->get_id();
         $tournament_entry = $this->tournament_entry_repository->find_by_tournament_and_player( $tournament_id, $player_id );
         if ( ! $tournament_entry ) {
-            throw new Tournament_Entry_Not_Found_Exception( Util_Messages::tournament_entry_not_found() );
+            throw new Tournament_Entry_Not_Found_Exception( esc_html( Tournament_Message_Lookup::tournament_entry_not_found() ) );
         }
         if ( ! empty( $tournament_entry->get_club_id() ) ) {
             $player->set_club( $this->club_service->get_club( $tournament_entry->get_club_id() ) );
@@ -961,7 +964,7 @@ class Tournament_Service implements Tournament_Service_Interface {
 
     public function get_fixtures_by_date_for_tournament( Tournament $tournament, ?string $match_date ): array {
         if ( empty( $match_date ) ) {
-            throw new Invalid_Argument_Exception( Util_Messages::date_missing() );
+            throw new Invalid_Argument_Exception( esc_html( Tournament_Message_Lookup::date_missing() ) );
         }
         $fixtures           = $this->tournament_repository->find_matches_by_date_for_tournament( $tournament->get_id(), $match_date );
         $tournament_matches = array();

@@ -11,10 +11,10 @@ declare( strict_types=1 );
 namespace Racketmanager\Domain\Competition;
 
 use Racketmanager\Domain\DTO\Competition\Event_Hydration_DTO;
+use Racketmanager\Domain\Match\Match_Day;
 use Racketmanager\Domain\Shared\Serialized_Column;
 use Racketmanager\Domain\Shared\Typed_Property_Hydrator;
 use Racketmanager\Domain\Value_Objects\Json_Encoder;
-use Racketmanager\Util\Util_Lookup;
 use stdClass;
 
 /**
@@ -1463,7 +1463,7 @@ class Event {
             $this->primary_league     = $primary_league;
         }
         if ( $is_league ) {
-            $match_days = Util_Lookup::get_match_days();
+            $match_days = Match_Day::all();
             if ( ! isset( $config->match_days_allowed ) || ! is_array( $config->match_days_allowed ) ) {
                 $config->match_days_allowed = array();
             }

@@ -5,10 +5,10 @@ namespace Racketmanager\Presentation\Presenters;
 
 use BackedEnum;
 use Racketmanager\Domain\Value_Objects\Date_Range;
+use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Application\League\DTOs\League_View_State;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Presentation\View_Models\League_Archive_View_Model;
-use Racketmanager\Util\Util;
 use function __;
 use function array_reverse;
 use function function_exists;
@@ -43,7 +43,7 @@ class League_Archive_Presenter {
         $league_id       = $league->id ?? 0;
         $league_name     = (string) ( ( is_object( $league ) && method_exists( $league, 'get_name' ) ) ? $league->get_name() : ( $league->name ?? $league->title ?? '' ) );
         $league_title    = $league_name;
-        $league_seo_name = Util::seo_url( $league_name );
+        $league_seo_name = Seo_Slug::encode( $league_name );
         $pagename        = '/' . $competition_type . '/' . $league_seo_name . '/';
 
         $icon_path = match ( $competition_type ) {
@@ -59,12 +59,12 @@ class League_Archive_Presenter {
         $current_season_name = (string) ( $league->current_season['name'] ?? '' );
 
         $event_url = '' !== $event_name
-            ? '/' . Util::seo_url( $competition_type ) . 's/' . Util::seo_url( $event_name ) . '/' . $current_season_name . '/'
+            ? '/' . Seo_Slug::encode( $competition_type ) . 's/' . Seo_Slug::encode( $event_name ) . '/' . $current_season_name . '/'
             : '';
 
         $competition_name = (string) ( $event->competition->name ?? '' );
         $competition_url  = '' !== $competition_name
-            ? '/' . Util::seo_url( $competition_name ) . '/' . $current_season_name . '/'
+            ? '/' . Seo_Slug::encode( $competition_name ) . '/' . $current_season_name . '/'
             : '';
 
         $competition_season = [];
@@ -115,7 +115,7 @@ class League_Archive_Presenter {
             $league_options[] = [
                 'id'       => $l_id,
                 'title'    => (string) $l_title,
-                'slug'     => Util::seo_url( (string) $l_title ),
+                'slug'     => Seo_Slug::encode( (string) $l_title ),
                 'selected' => ( $l_id === $league_id ),
             ];
         }

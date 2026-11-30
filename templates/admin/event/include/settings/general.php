@@ -8,7 +8,9 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Tournament_Event_Config_Page_View_Model;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Age_Limit_Lookup;
+use Racketmanager\Application\Common\Event_Type_Lookup;
+use Racketmanager\Application\Common\Scoring_Type_Lookup;
 
 /** @var Tournament_Event_Config_Page_View_Model|null $vm */
 /** @var object $competition */
@@ -47,7 +49,7 @@ $tab_name    = 'general';
             <div class="form-floating">
                 <?php
                 $is_invalid = false;
-                $types      = Util_Lookup::get_event_types();
+                $types      = Event_Type_Lookup::all();
                 if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'type', $validator->err_flds, true ) ) ) {
                     $error_tab  = empty( $error_tab ) ? $tab_name : $error_tab;
                     $is_invalid = true;
@@ -79,7 +81,7 @@ $tab_name    = 'general';
             <div class="form-floating">
                 <?php
                 $is_invalid = false;
-                $age_limits = Util_Lookup::get_age_limits( $competition->age_group );
+                $age_limits = Age_Limit_Lookup::for_range( $competition->age_group );
                 if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'age_limit', $validator->err_flds, true ) ) ) {
                     $error_tab  = empty( $error_tab ) ? $tab_name : $error_tab;
                     $is_invalid = true;
@@ -138,7 +140,7 @@ $tab_name    = 'general';
             <div class="form-floating">
                 <?php
                 $is_invalid    = false;
-                $scoring_types = Util_Lookup::get_scoring_types();
+                $scoring_types = Scoring_Type_Lookup::all();
                 $scoring       = empty( $event->config->scoring ) ? null : $event->config->scoring;
                 if ( empty( $scoring ) ) {
                     $scoring = $competition->scoring ?? null;

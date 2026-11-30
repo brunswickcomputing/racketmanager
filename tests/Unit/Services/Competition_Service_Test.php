@@ -294,6 +294,40 @@ class Competition_Service_Test extends TestCase {
         return Competition_Test_Factory::create( id: 10, name: 'Test Comp', seasons: $seasons );
     }
 
+    public function test_delete_seasons_clears_the_competition_cron_events(): void {
+        $competition = $this->make_season_competition();
+        $this->competition_repository->expects( $this->exactly( 2 ) )
+            ->method( 'find_by_id' )
+            ->with( 10 )
+            ->willReturn( $competition );
+        $this->competition_repository->expects( $this->once() )
+            ->method( 'save' )
+            ->with( $competition )
+            ->willReturn( true );
+
+        $cleared_events = array();
+        $GLOBALS['wp_stubs_next_scheduled_callback'] = static fn(): int => 1700000000;
+        $GLOBALS['wp_stubs_clear_scheduled_hook_callback'] = static function ( string $hook, array $args ) use ( &$cleared_events ): int {
+            $cleared_events[] = array( $hook, $args );
+            return 1;
+        };
+
+        try {
+            $this->service->delete_seasons( 10, [ '2026' ] );
+
+            $this->assertSame(
+                [
+                    [ 'rm_notify_team_entry_open', [ 10, 2026 ] ],
+                    [ 'rm_notify_team_entry_reminder', [ 10, 2026 ] ],
+                    [ 'rm_calculate_team_ratings', [ 10, 2026 ] ],
+                ],
+                $cleared_events
+            );
+        } finally {
+            unset( $GLOBALS['wp_stubs_next_scheduled_callback'], $GLOBALS['wp_stubs_clear_scheduled_hook_callback'] );
+        }
+    }
+
     public function test_get_competition_events_loads_events_from_repository(): void {
         $competition = $this->make_season_competition();
         $events      = [ $this->make_event( 1 ) ];

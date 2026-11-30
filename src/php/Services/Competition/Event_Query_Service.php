@@ -19,8 +19,8 @@ use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Util\Util;
-use Racketmanager\Util\Util_Lookup;
+use Racketmanager\Application\Common\Match_Day_Lookup;
+use Racketmanager\Domain\Team\Team_Naming;
 use stdClass;
 
 /**
@@ -435,7 +435,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
             $event_team->roster = maybe_unserialize( $event_team->roster );
             $event_team->club   = $club_repo->find_by_id( (int) $event_team->club_id );
             if ( str_contains( (string) $event_team->name, '_' ) ) {
-                $team_name = Util::generate_team_name( (string) $event_team->name, $this->get_fixture_repository() );
+                $team_name = Team_Naming::generate_name( (string) $event_team->name, $this->get_fixture_repository(), '__' );
                 if ( ! empty( $team_name ) ) {
                     $event_team->title = $team_name;
                 }
@@ -538,7 +538,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
 
         if ( $team ) {
             if ( ! empty( $team->match_day ) ) {
-                $team->match_day_num = Util_Lookup::get_match_day_number( $team->match_day );
+                $team->match_day_num = Match_Day_Lookup::number( (string) $team->match_day );
             } else {
                 $team->match_day_num = null;
             }

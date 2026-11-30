@@ -14,9 +14,9 @@ use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Application\Common\Match_Status_Lookup;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Export\Formatters\Export_Formatter_Interface;
-use Racketmanager\Util\Util_Lookup;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -272,7 +272,7 @@ class Rest_Controller_Adapter {
 
             $raw_status = method_exists( $match, 'get_status' ) ? $match->get_status() : ( $match->status ?? null );
             if ( ! is_null( $raw_status ) && '' !== (string) $raw_status ) {
-                $status = Util_Lookup::get_match_status( (int) $raw_status );
+                $status = Match_Status_Lookup::label( (int) $raw_status );
             }
         }
 

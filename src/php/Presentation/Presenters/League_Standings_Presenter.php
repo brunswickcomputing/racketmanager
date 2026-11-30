@@ -7,9 +7,9 @@ use BackedEnum;
 use Racketmanager\Application\League\DTOs\League_Standings_Result;
 use Racketmanager\Application\League\DTOs\League_View_State;
 use Racketmanager\Exceptions\Template_Not_Found_Exception;
+use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Presentation\View_Models\League_Standings_View_Model;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
-use Racketmanager\Util\Util;
 use Throwable;
 use function __;
 use function esc_html;
@@ -120,12 +120,12 @@ class League_Standings_Presenter {
         $season_link         = $is_box ? ( __( 'round', 'racketmanager' ) . '-' . $current_season_name ) : $current_season_name;
         $comp_type           = ( isset( $league->event ) && isset( $league->event->competition->type ) ) ? $league->event->competition->type : 'league';
         $competition_type    = $comp_type instanceof BackedEnum ? $comp_type->value : (string) $comp_type;
-        $league_slug         = Util::seo_url( (string) ( $league->title ?? '' ) );
+        $league_slug         = Seo_Slug::encode( (string) ( $league->title ?? '' ) );
 
         foreach ( $vm->teams as $team ) {
             $team_id    = is_object( $team ) ? ( $team->id ?? $team->table_id ?? '' ) : ( $team['id'] ?? '' );
             $team_title = is_object( $team ) ? ( $team->title ?? '' ) : ( $team['title'] ?? '' );
-            $link       = '/' . $competition_type . '/' . $league_slug . '/' . $season_link . '/team/' . Util::seo_url( (string) $team_title ) . '/';
+            $link       = '/' . $competition_type . '/' . $league_slug . '/' . $season_link . '/team/' . Seo_Slug::encode( (string) $team_title ) . '/';
 
             if ( '' !== (string) $team_id ) {
                 $team_links[ (string) $team_id ] = $link;

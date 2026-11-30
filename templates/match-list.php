@@ -14,7 +14,8 @@ if ( function_exists( '_deprecated_file' ) ) {
     _deprecated_file( __FILE__, '10.0.0', null, 'Orphan template retained for custom theme backward compatibility; scheduled for removal in 11.0.0.' );
 }
 
-use Racketmanager\Util\Util;
+use Racketmanager\Domain\Competition\Final_Round_Lookup;
+use Racketmanager\Domain\Shared\Seo_Slug;
 
 /** @var object $league */
 /** @var string $season */
@@ -39,7 +40,7 @@ if ( isset( $league->event->competition->type ) ) {
         : (string) $league->event->competition->type;
 }
 $event_name     = $league->event->name ?? ( $league->name ?? ( $league->title ?? '' ) );
-$event_slug     = Util::seo_url( (string) $event_name );
+$event_slug     = Seo_Slug::encode( (string) $event_name );
 $season_str     = (string) ( $season ?? '' );
 $home_team_name = is_object( $home_team ?? null ) ? ( $home_team->name ?? $home_team->title ?? '' ) : (string) ( $home_team ?? '' );
 $away_team_name = is_object( $away_team ?? null ) ? ( $away_team->name ?? $away_team->title ?? '' ) : (string) ( $away_team ?? '' );
@@ -55,7 +56,7 @@ $away_team_name = is_object( $away_team ?? null ) ? ( $away_team->name ?? $away_
                         <?php
                         if ( ! empty( $round ) ) {
                             ?>
-                            <span><?php echo esc_html( Util::get_final_name( $round ) ); ?></span>
+                            <span><?php echo esc_html( (string) Final_Round_Lookup::name( $round, '__' ) ); ?></span>
                             <?php
                         } elseif ( ! empty( $match_day ) ) {
                             ?>

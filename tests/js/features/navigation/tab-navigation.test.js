@@ -8,12 +8,10 @@ import { switchTab, initializeSwitchTab } from '../../../../src/js/features/navi
 describe('features/navigation/tab-navigation', () => {
     beforeEach(() => {
         document.body.innerHTML = '';
-        window.jQuery = window.$ = require('jquery');
         jest.clearAllMocks();
     });
 
     afterEach(() => {
-        jQuery(document).off('click.racketmanager.switchTab');
         jest.restoreAllMocks();
     });
 
@@ -39,7 +37,7 @@ describe('features/navigation/tab-navigation', () => {
             expect(loginPane.classList.contains('active')).toBe(true);
         });
 
-        test('falls back to jQuery.data("tabid") when dataset.tabid is missing', () => {
+        test('falls back to getAttribute("data-tabid") when dataset is unavailable or element uses attribute', () => {
             document.body.innerHTML = `
                 <div class="nav-tabs">
                     <button class="nav-link active" data-bs-target="#tab-a">Tab A</button>
@@ -53,7 +51,7 @@ describe('features/navigation/tab-navigation', () => {
 
             const activator = document.createElement('div');
             activator.setAttribute('data-action', 'activate-tab');
-            jQuery(activator).data('tabid', 'tab-b');
+            activator.setAttribute('data-tabid', 'tab-b');
             document.body.appendChild(activator);
 
             initializeActivateTab();
@@ -62,16 +60,20 @@ describe('features/navigation/tab-navigation', () => {
             expect(btnB.classList.contains('active')).toBe(true);
         });
 
-        test('uses jQuery tab("show") plugin when available', () => {
+        test('uses native bootstrap.Tab instance when available', () => {
             document.body.innerHTML = `
                 <div class="nav-tabs">
                     <button class="nav-link" data-bs-target="#tab-plugin">Plugin Tab</button>
                 </div>
             `;
-            const tabSpy = jest.fn();
-            const hadTabPlugin = Object.prototype.hasOwnProperty.call(jQuery.fn, 'tab');
-            const originalTabPlugin = jQuery.fn.tab;
-            jQuery.fn.tab = tabSpy;
+            const showSpy = jest.fn();
+            globalThis.bootstrap = {
+                Tab: {
+                    getOrCreateInstance: jest.fn(() => ({
+                        show: showSpy
+                    }))
+                }
+            };
 
             try {
                 const activator = document.createElement('div');
@@ -81,22 +83,23 @@ describe('features/navigation/tab-navigation', () => {
 
                 initializeActivateTab();
 
-                expect(tabSpy).toHaveBeenCalledWith('show');
+                expect(globalThis.bootstrap.Tab.getOrCreateInstance).toHaveBeenCalled();
+                expect(showSpy).toHaveBeenCalled();
             } finally {
-                if (hadTabPlugin) {
-                    jQuery.fn.tab = originalTabPlugin;
-                } else {
-                    delete jQuery.fn.tab;
-                }
+                delete globalThis.bootstrap;
             }
         });
     });
 
     describe('switch-tab', () => {
-        test('switches to tab-grid and tab-list via dataset.tabid', () => {
+        test('switches to tab-grid and tab-list via dataset.tabid across multiple match-group containers', () => {
             document.body.innerHTML = `
-                <div class="match-group"></div>
-                <div class="match"></div>
+                <div class="match-group outer">
+                    <div class="match-group inner-1"></div>
+                    <div class="match-group inner-2"></div>
+                </div>
+                <div class="match match--list"></div>
+                <div class="match match--list"></div>
                 <button id="tab-list" class="active">List</button>
                 <button id="tab-grid">Grid</button>
                 <button id="btnGrid" data-action="switch-tab" data-tabid="tab-grid">Switch Grid</button>
@@ -108,14 +111,26 @@ describe('features/navigation/tab-navigation', () => {
             const btnGrid = document.getElementById('btnGrid');
             btnGrid.click();
 
-            expect(document.querySelector('.match-group').classList.contains('match-group--grid')).toBe(true);
+            const matchGroups = document.querySelectorAll('.match-group');
+            expect(matchGroups).toHaveLength(3);
+            matchGroups.forEach(mg => {
+                expect(mg.classList.contains('match-group--grid')).toBe(true);
+            });
+            document.querySelectorAll('.match').forEach(m => {
+                expect(m.classList.contains('match--list')).toBe(false);
+            });
             expect(document.getElementById('tab-grid').classList.contains('active')).toBe(true);
             expect(document.getElementById('tab-list').classList.contains('active')).toBe(false);
 
             const btnList = document.getElementById('btnList');
             btnList.click();
 
-            expect(document.querySelector('.match-group').classList.contains('match-group--grid')).toBe(false);
+            matchGroups.forEach(mg => {
+                expect(mg.classList.contains('match-group--grid')).toBe(false);
+            });
+            document.querySelectorAll('.match').forEach(m => {
+                expect(m.classList.contains('match--list')).toBe(true);
+            });
             expect(document.getElementById('tab-list').classList.contains('active')).toBe(true);
             expect(document.getElementById('tab-grid').classList.contains('active')).toBe(false);
         });

@@ -10,24 +10,23 @@
 export function switchTab(elem) {
   if (!elem) return;
   const selectedTab = (elem.dataset?.tabid || '').toLowerCase();
-  const $matches = jQuery('.match');
-  const $matchGroup = jQuery('.match-group');
-  const $tabList = jQuery('#tab-list');
-  const $tabGrid = jQuery('#tab-grid');
+  const matches = document.querySelectorAll('.match');
+  const matchGroups = document.querySelectorAll('.match-group');
+  const tabList = document.querySelector('#tab-list');
+  const tabGrid = document.querySelector('#tab-grid');
 
   switch (selectedTab) {
     case 'tab-grid':
-      $matchGroup.addClass('match-group--grid');
-      $matches.removeClass('match--list');
-      $tabList.removeClass('active');
-      $matches.removeClass('match--list');
-      $tabGrid.addClass('active');
+      matchGroups.forEach(mg => mg.classList.add('match-group--grid'));
+      matches.forEach(m => m.classList.remove('match--list'));
+      tabList?.classList.remove('active');
+      tabGrid?.classList.add('active');
       break;
     case 'tab-list':
-      $matchGroup.removeClass('match-group--grid');
-      $tabGrid.removeClass('active');
-      $matches.addClass('match--list');
-      $tabList.addClass('active');
+      matchGroups.forEach(mg => mg.classList.remove('match-group--grid'));
+      tabGrid?.classList.remove('active');
+      matches.forEach(m => m.classList.add('match--list'));
+      tabList?.classList.add('active');
       break;
     default:
       // no-op
@@ -36,13 +35,20 @@ export function switchTab(elem) {
 }
 
 /**
+ * Delegated handler for switch-tab clicks
+ */
+function handleSwitchTabClick(e) {
+  const btn = e.target?.closest?.('[data-action="switch-tab"]');
+  if (btn) {
+    if (typeof e.preventDefault === 'function') e.preventDefault();
+    switchTab(btn);
+  }
+}
+
+/**
  * Initialize delegated handler for switch-tab
  */
 export function initializeSwitchTab() {
-  jQuery(document)
-    .off('click.racketmanager.switchTab', '[data-action="switch-tab"]')
-    .on('click.racketmanager.switchTab', '[data-action="switch-tab"]', function (e) {
-      if (e && typeof e.preventDefault === 'function') e.preventDefault();
-      return switchTab(this);
-    });
+  document.removeEventListener('click', handleSwitchTabClick);
+  document.addEventListener('click', handleSwitchTabClick);
 }

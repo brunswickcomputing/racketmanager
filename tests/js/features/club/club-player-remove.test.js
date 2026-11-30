@@ -5,56 +5,56 @@
 import { clubPlayerRemove, initializeClubPlayerRemove } from '../../../../src/js/features/club/club-player-remove.js';
 
 describe('features/club/club-player-remove', () => {
+    let originalFetch;
+
     beforeEach(() => {
         document.body.innerHTML = '';
         jest.clearAllMocks();
         window.ajax_var = { url: '/wp-admin/admin-ajax.php', ajax_nonce: 'nonce-rm' };
-        window.jQuery = window.$ = require('jquery');
+        originalFetch = global.fetch;
+        global.fetch = jest.fn();
     });
 
     afterEach(() => {
+        global.fetch = originalFetch;
         jest.restoreAllMocks();
     });
 
     describe('clubPlayerRemove', () => {
-        test('returns early if form selector matches no elements', () => {
-            const spyAjax = jest.spyOn(jQuery, 'ajax');
-            clubPlayerRemove('#nonExistentForm', 'M');
-            expect(spyAjax).not.toHaveBeenCalled();
-            spyAjax.mockRestore();
+        test('returns early if form selector matches no elements', async () => {
+            await clubPlayerRemove('#nonExistentForm', 'M');
+            expect(global.fetch).not.toHaveBeenCalled();
         });
 
-        test('submits AJAX request, updates alerts and removes checked player rows on success', () => {
+        test('submits fetch request, updates alerts and removes checked player rows on success', async () => {
             document.body.innerHTML = `
                 <div id="playerDelMResponse" style="display: none;"></div>
                 <div id="playerDelMResponseText"></div>
                 <form id="playerDelMForm">
-                    <input type="checkbox" class="checkbox" value="101" checked />
-                    <input type="checkbox" class="checkbox" value="102" />
-                    <input type="checkbox" class="checkbox" value="103" checked />
+                    <input type="checkbox" class="checkbox" name="player[]" value="101" checked />
+                    <input type="checkbox" class="checkbox" name="player[]" value="102" />
+                    <input type="checkbox" class="checkbox" name="player[]" value="103" checked />
                 </form>
                 <div id="club_player-101">Player 101</div>
                 <div id="club_player-102">Player 102</div>
                 <div id="club_player-103">Player 103</div>
             `;
 
-            const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation((opts) => {
-                opts.success({
+            global.fetch.mockResolvedValueOnce({
+                ok: true,
+                json: async () => ({
                     data: {
                         status: 'success',
                         msg: 'Players removed successfully'
                     }
-                });
-                opts.complete();
+                })
             });
 
-            clubPlayerRemove('#playerDelMForm', 'M');
+            await clubPlayerRemove('#playerDelMForm', 'M');
 
-            expect(spyAjax).toHaveBeenCalledWith(expect.objectContaining({
-                url: '/wp-admin/admin-ajax.php',
-                type: 'POST',
-                async: false,
-                data: expect.stringContaining('action=racketmanager_club_players_remove')
+            expect(global.fetch).toHaveBeenCalledWith('/wp-admin/admin-ajax.php', expect.objectContaining({
+                method: 'POST',
+                body: expect.stringContaining('action=racketmanager_club_players_remove')
             }));
 
             const alertField = document.getElementById('playerDelMResponse');
@@ -68,53 +68,51 @@ describe('features/club/club-player-remove', () => {
             expect(document.getElementById('club_player-101')).toBeNull();
             expect(document.getElementById('club_player-102')).not.toBeNull();
             expect(document.getElementById('club_player-103')).toBeNull();
-
-            spyAjax.mockRestore();
         });
 
-        test('handles string response message', () => {
+        test('handles string response message', async () => {
             document.body.innerHTML = `
                 <div id="playerDelFResponse" style="display: none;"></div>
                 <div id="playerDelFResponseText"></div>
                 <form id="playerDelFForm"></form>
             `;
 
-            const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation((opts) => {
-                opts.success({
+            global.fetch.mockResolvedValueOnce({
+                ok: true,
+                json: async () => ({
                     data: 'All selected players removed'
-                });
-                opts.complete();
+                })
             });
 
-            clubPlayerRemove('#playerDelFForm', 'F');
+            await clubPlayerRemove('#playerDelFForm', 'F');
 
             expect(document.getElementById('playerDelFResponseText').textContent).toBe('All selected players removed');
             expect(document.getElementById('playerDelFResponse').className).toContain('alert--success');
-            spyAjax.mockRestore();
         });
 
-        test('handles AJAX error response', () => {
+        test('handles fetch error response', async () => {
             document.body.innerHTML = `
                 <div id="playerDelMResponse" style="display: none;"></div>
                 <div id="playerDelMResponseText"></div>
                 <form id="playerDelMForm"></form>
             `;
 
-            const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation((opts) => {
-                opts.error({ responseJSON: { data: { message: 'Failed to remove players' } } });
-                opts.complete();
+            global.fetch.mockResolvedValueOnce({
+                ok: false,
+                status: 500,
+                statusText: 'Server Error',
+                json: async () => ({ data: { message: 'Failed to remove players' } })
             });
 
-            clubPlayerRemove('#playerDelMForm', 'M');
+            await clubPlayerRemove('#playerDelMForm', 'M');
 
             expect(document.getElementById('playerDelMResponseText').textContent).toContain('Failed to remove players');
             expect(document.getElementById('playerDelMResponse').style.display).not.toBe('none');
-            spyAjax.mockRestore();
         });
     });
 
     describe('initializeClubPlayerRemove', () => {
-        test('triggers removal with data-form-id when clicked', () => {
+        test('triggers removal with data-form-id when clicked', async () => {
             document.body.innerHTML = `
                 <form id="playerDelMForm"></form>
                 <button type="button"
@@ -123,37 +121,41 @@ describe('features/club/club-player-remove', () => {
                     data-gender="M">Remove Players</button>
             `;
 
-            const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation(() => {});
+            global.fetch.mockResolvedValueOnce({
+                ok: true,
+                json: async () => ({ data: 'ok' })
+            });
 
             initializeClubPlayerRemove();
             const btn = document.querySelector('[data-action="club-player-remove"]');
             btn.click();
 
-            expect(spyAjax).toHaveBeenCalledWith(expect.objectContaining({
-                data: expect.stringContaining('action=racketmanager_club_players_remove')
+            expect(global.fetch).toHaveBeenCalledWith('/wp-admin/admin-ajax.php', expect.objectContaining({
+                method: 'POST',
+                body: expect.stringContaining('action=racketmanager_club_players_remove')
             }));
-
-            spyAjax.mockRestore();
         });
 
-        test('infers form selector from this.form.id when data-form-id is omitted', () => {
+        test('infers form selector from this.form.id when data-form-id is omitted', async () => {
             document.body.innerHTML = `
                 <form id="inferredForm">
                     <button type="button" id="clubPlayerRemoveSubmit" data-gender="F">Remove</button>
                 </form>
             `;
 
-            const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation(() => {});
+            global.fetch.mockResolvedValueOnce({
+                ok: true,
+                json: async () => ({ data: 'ok' })
+            });
 
             initializeClubPlayerRemove();
             const btn = document.getElementById('clubPlayerRemoveSubmit');
             btn.click();
 
-            expect(spyAjax).toHaveBeenCalledWith(expect.objectContaining({
-                data: expect.stringContaining('action=racketmanager_club_players_remove')
+            expect(global.fetch).toHaveBeenCalledWith('/wp-admin/admin-ajax.php', expect.objectContaining({
+                method: 'POST',
+                body: expect.stringContaining('action=racketmanager_club_players_remove')
             }));
-
-            spyAjax.mockRestore();
         });
 
         test('returns early if button has onclick attribute', () => {
@@ -165,14 +167,11 @@ describe('features/club/club-player-remove', () => {
                     onclick="return false;">Remove</button>
             `;
 
-            const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation(() => {});
-
             initializeClubPlayerRemove();
             const btn = document.querySelector('[data-action="club-player-remove"]');
             btn.click();
 
-            expect(spyAjax).not.toHaveBeenCalled();
-            spyAjax.mockRestore();
+            expect(global.fetch).not.toHaveBeenCalled();
         });
 
         test('returns early if form selector cannot be resolved', () => {
@@ -182,14 +181,11 @@ describe('features/club/club-player-remove', () => {
                     data-gender="M">Remove</button>
             `;
 
-            const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation(() => {});
-
             initializeClubPlayerRemove();
             const btn = document.querySelector('[data-action="club-player-remove"]');
             btn.click();
 
-            expect(spyAjax).not.toHaveBeenCalled();
-            spyAjax.mockRestore();
+            expect(global.fetch).not.toHaveBeenCalled();
         });
 
         test('returns early if gender is missing', () => {
@@ -199,14 +195,11 @@ describe('features/club/club-player-remove', () => {
                     data-form-id="playerDelMForm">Remove</button>
             `;
 
-            const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation(() => {});
-
             initializeClubPlayerRemove();
             const btn = document.querySelector('[data-action="club-player-remove"]');
             btn.click();
 
-            expect(spyAjax).not.toHaveBeenCalled();
-            spyAjax.mockRestore();
+            expect(global.fetch).not.toHaveBeenCalled();
         });
     });
 });

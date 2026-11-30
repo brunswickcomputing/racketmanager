@@ -5,6 +5,7 @@
 
 import { getAjaxUrl } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
+import { hideModal } from './modal-utils.js';
 
 const INVOICE_ALERT_ID = '#invoiceAlert';
 const INVOICE_RESPONSE_ID = '#invoiceResponse';
@@ -12,77 +13,117 @@ const PO_ALERT_ID = '#POUpdateResponse';
 const PO_RESPONSE_TEXT_ID = '#POUpdateResponseText';
 
 /**
- * Submit purchase order form via AJAX
- * Mirrors legacy behaviour for minimal change risk
+ * Submit purchase order form via native fetch
  *
  * @param {Event} e
  * @param {HTMLButtonElement|HTMLAnchorElement} link - element inside a form (uses link.form)
  */
-export function setPurchaseOrder(e, link) {
+export async function setPurchaseOrder(e, link) {
     if (e && typeof e.preventDefault === 'function') {
         e.preventDefault();
     }
 
-    if (!link?.form?.id) {
+    const form = link?.form;
+    if (!form || !form.id) {
         console.error('setPurchaseOrder: invalid link/form');
         return false;
     }
 
-    const formId = `#${link.form.id}`;
-    let $form = jQuery(formId).serialize();
-    $form += '&action=racketmanager_set_purchase_order';
+    const formData = new FormData(form);
+    const params = new URLSearchParams(formData);
+    params.set('action', 'racketmanager_set_purchase_order');
 
     // Reset alerts
-    jQuery(INVOICE_ALERT_ID).hide().removeClass('alert--success alert--warning alert--danger');
-    jQuery(PO_ALERT_ID).hide().removeClass('alert--success alert--warning alert--danger');
+    const invoiceAlert = document.querySelector(INVOICE_ALERT_ID);
+    if (invoiceAlert) {
+        invoiceAlert.style.display = 'none';
+        invoiceAlert.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+    }
+    const poAlert = document.querySelector(PO_ALERT_ID);
+    if (poAlert) {
+        poAlert.style.display = 'none';
+        poAlert.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+    }
 
     // Clear validation state
-    jQuery('.is-invalid').removeClass('is-invalid');
+    document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
 
-    jQuery.ajax({
-        url: getAjaxUrl(),
-        type: 'POST',
-        data: $form,
-        success: function (response) {
-            const data = response.data || {};
-            const message = data.msg || '';
-            const modal = `#${data.modal || ''}`;
-            const invoice = data.invoice;
+    try {
+        const response = await fetch(getAjaxUrl(), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: params.toString(),
+        });
 
-            jQuery(INVOICE_ALERT_ID).show();
-            jQuery(INVOICE_ALERT_ID).addClass('alert--success');
-            jQuery(INVOICE_RESPONSE_ID).html(message);
+        let json;
+        try {
+            json = await response.json();
+        } catch (_) {
+            json = { status: response.status, statusText: response.statusText };
+        }
 
-            if (data.modal) {
-                try {
-                    // Bootstrap 5 hide
-                    jQuery(modal).modal('hide');
-                } catch (e) { console.error(e); }
+        if (!response.ok || json?.success === false) {
+            handleAjaxError(
+                {
+                    status: response.status,
+                    statusText: response.statusText,
+                    responseJSON: json,
+                    ...json,
+                },
+                PO_RESPONSE_TEXT_ID,
+                PO_ALERT_ID
+            );
+            if (poAlert) poAlert.style.display = '';
+            return false;
+        }
+
+        const data = json.data || {};
+        const message = data.msg || '';
+        const modal = data.modal ? `#${data.modal}` : '';
+        const invoice = data.invoice;
+
+        if (invoiceAlert) {
+            invoiceAlert.style.display = '';
+            invoiceAlert.classList.add('alert--success');
+        }
+        const invoiceResponse = document.querySelector(INVOICE_RESPONSE_ID);
+        if (invoiceResponse) {
+            invoiceResponse.innerHTML = message;
+        }
+
+        if (modal) {
+            try {
+                hideModal(modal);
+            } catch (err) { console.error(err); }
+        }
+        if (invoice) {
+            const invoiceDetails = document.getElementById('invoiceDetails');
+            if (invoiceDetails) {
+                invoiceDetails.innerHTML = invoice;
             }
-            if (invoice) {
-                jQuery('#invoiceDetails').html(invoice);
-            }
-        },
-        error: function (response) {
-            handleAjaxError(response, PO_RESPONSE_TEXT_ID, PO_ALERT_ID);
-            jQuery(PO_ALERT_ID).show();
-        },
-        complete: function () {}
-    });
+        }
+    } catch (err) {
+        handleAjaxError(err, PO_RESPONSE_TEXT_ID, PO_ALERT_ID);
+        if (poAlert) poAlert.style.display = '';
+    }
 
     return false;
 }
 
+function handleSetPOClick(e) {
+    const trigger = e.target?.closest?.('[data-action="set-purchase-order"]');
+    if (trigger) {
+        return setPurchaseOrder(e, trigger);
+    }
+}
 
 /**
- * Initialise delegated handler for setting purchase order (no legacy globals)
+ * Initialise delegated handler for setting purchase order
  */
 export function initializeSetPurchaseOrder() {
-    // Delegate clicks on elements with data-action="set-purchase-order"
-    // This enables progressive enhancement without relying on legacy globals.
-    jQuery(document)
-        .off('click.racketmanager.setPO', '[data-action="set-purchase-order"]')
-        .on('click.racketmanager.setPO', '[data-action="set-purchase-order"]', function (e) {
-            return setPurchaseOrder(e, this);
-        });
+    document.removeEventListener('click', handleSetPOClick);
+    document.addEventListener('click', handleSetPOClick);
 }

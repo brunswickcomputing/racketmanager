@@ -13,62 +13,100 @@ import { handleAjaxError } from '../ajax/handle-ajax-error.js';
  * @param {Event} e - The event from the click/submit handler.
  * @param {HTMLElement} link - The triggering element; expected to have a form property.
  */
-export function accountUpdate(e, link) {
-    e.preventDefault();
+export async function accountUpdate(e, link) {
+    if (e && typeof e.preventDefault === 'function') {
+        e.preventDefault();
+    }
 
     const alertField = '#userAlert';
     const alertResponseField = '#userAlertResponse';
     const loadingField = '#accountUpdateModule';
     const notifyField = '#memberAccountForm';
 
+    const alertEl = document.querySelector(alertField);
+    const alertResponseEl = document.querySelector(alertResponseField);
+    const loadingEl = document.querySelector(loadingField);
+    const notifyEl = document.querySelector(notifyField);
+
     // Reset UI
-    jQuery(alertField).hide();
-    jQuery(alertField).removeClass('alert--success alert--warning alert--danger');
-    jQuery(alertResponseField).val('');
-    jQuery('.is-invalid').removeClass('is-invalid');
+    if (alertEl) {
+        alertEl.style.display = 'none';
+        alertEl.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+    }
+    if (alertResponseEl) {
+        alertResponseEl.innerHTML = '';
+        if ('value' in alertResponseEl) {
+            alertResponseEl.value = '';
+        }
+    }
+    document.querySelectorAll('.is-invalid').forEach((el) => {
+        el.classList.remove('is-invalid');
+    });
 
     // Show loading
-    jQuery(loadingField).addClass('is-loading');
-    jQuery(notifyField).hide();
+    if (loadingEl) {
+        loadingEl.classList.add('is-loading');
+    }
+    if (notifyEl) {
+        notifyEl.style.display = 'none';
+    }
 
-    // Build form payload
-    const formId = '#' + link.form.id;
-    let form = jQuery(formId).serialize();
-    form += '&action=racketmanager_update_account';
+    const form = link?.form || (link?.closest ? link.closest('form') : null) || document.querySelector('form#memberAccountForm');
+    const params = form ? new URLSearchParams(new FormData(form)) : new URLSearchParams();
+    params.set('action', 'racketmanager_update_account');
 
-    jQuery.ajax({
-        type: 'POST',
-        datatype: 'json',
-        url: getAjaxUrl(),
-        async: false,
-        data: form,
-        success: function (response) {
-            const data = response.data;
-            const msg = data.msg;
-            jQuery(alertResponseField).html(msg);
-            const alertClass = 'alert--' + data.class;
-            jQuery(alertField).addClass(alertClass);
-        },
-        error: function (response) {
-            handleAjaxError(response, alertResponseField, alertField);
-        },
-        complete: function () {
-            jQuery(alertField).show();
-            jQuery(notifyField).show();
-            jQuery(loadingField).removeClass('is-loading');
+    try {
+        const res = await fetch(getAjaxUrl(), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+            },
+            body: params.toString()
+        });
+
+        const json = await res.json().catch(() => null);
+        if (!res.ok || (json && json.success === false)) {
+            const err = new Error(json?.data?.msg || json?.data || res.statusText || 'Account update failed');
+            err.response = json || { statusText: res.statusText };
+            err.responseJSON = json;
+            err.statusText = res.statusText;
+            throw err;
         }
-    });
+
+        const data = json.data;
+        const msg = data?.msg || '';
+        if (alertResponseEl) {
+            alertResponseEl.innerHTML = msg;
+        }
+        if (data?.class && alertEl) {
+            alertEl.classList.add('alert--' + data.class);
+        }
+    } catch (err) {
+        handleAjaxError(err.responseJSON || err.response || err, alertResponseField, alertField);
+    } finally {
+        if (alertEl) {
+            alertEl.style.display = '';
+        }
+        if (notifyEl) {
+            notifyEl.style.display = '';
+        }
+        if (loadingEl) {
+            loadingEl.classList.remove('is-loading');
+        }
+    }
+}
+
+function handleAccountButtonClick(e) {
+    const btn = e.target?.closest?.('#memberAccountButton');
+    if (btn) {
+        accountUpdate(e, btn);
+    }
 }
 
 /**
  * Initialize feature: expose accountUpdate on global Racketmanager for templates relying on it.
  */
 export function initializeAccountUpdate() {
-    // Bind click handler to the Member Account button (id=memberAccountButton)
-    // Use a namespaced delegated event so we can safely re-initialize after AJAX loads without duplicates
-    jQuery(document)
-        .off('click.racketmanagerAccount', '#memberAccountButton')
-        .on('click.racketmanagerAccount', '#memberAccountButton', function (e) {
-            accountUpdate(e, this);
-        });
+    document.removeEventListener('click', handleAccountButtonClick);
+    document.addEventListener('click', handleAccountButtonClick);
 }

@@ -7,6 +7,7 @@
 
 import { getAjaxUrl } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
+import { fetchWithTelemetry } from '../telemetry/index.js';
 
 // Common selectors used across templates
 const ALERT_ID_DEFAULT = '#matchAlert';
@@ -40,26 +41,40 @@ function parsePayload(payload) {
 }
 
 function renderSuccessUI({ message, homePoints, awayPoints, winner, sets }) {
-  const $alert = jQuery(ALERT_ID_DEFAULT);
-  const $alertText = jQuery(ALERT_TEXT_DEFAULT);
+  const alertEl = document.querySelector(ALERT_ID_DEFAULT);
+  const alertTextEl = document.querySelector(ALERT_TEXT_DEFAULT);
 
   // Use an alert container if present (tournament/match pages)
-  $alert.attr('role', $alert.attr('role') || 'alert');
-  $alert.removeClass('alert--warning alert--danger').addClass('alert--success').show();
-  $alertText.html(message);
+  if (alertEl) {
+    alertEl.setAttribute('role', alertEl.getAttribute('role') || 'alert');
+    alertEl.classList.remove('alert--warning', 'alert--danger');
+    alertEl.classList.add('alert--success');
+    alertEl.style.display = '';
+  }
+  if (alertTextEl) {
+    alertTextEl.innerHTML = message;
+  }
 
   // Update points fields if present
   if (homePoints !== null && homePoints !== undefined) {
-    jQuery('#home_points').val(homePoints);
+    const homePointsEl = document.querySelector('#home_points');
+    if (homePointsEl) {
+      homePointsEl.value = homePoints;
+    }
   }
   if (awayPoints !== null && awayPoints !== undefined) {
-    jQuery('#away_points').val(awayPoints);
+    const awayPointsEl = document.querySelector('#away_points');
+    if (awayPointsEl) {
+      awayPointsEl.value = awayPoints;
+    }
   }
 
   // Mark match winner (singles context)
   if (winner) {
-    const winnerField = `#match-status-${winner}`;
-    jQuery(winnerField).addClass('winner');
+    const winnerEl = document.querySelector(`#match-status-${winner}`);
+    if (winnerEl) {
+      winnerEl.classList.add('winner');
+    }
   }
 
   // Update sets (supports [setNo, {player1,player2}] entries or object maps)
@@ -70,16 +85,20 @@ function renderSuccessUI({ message, homePoints, awayPoints, winner, sets }) {
         const setNo = entry[0];
         const teamScores = entry[1] || {};
         Object.entries(teamScores).forEach(([teamKey, val]) => {
-          const field = `#set_${setNo}_${teamKey}`;
-          jQuery(field).val(val);
+          const field = document.querySelector(`#set_${setNo}_${teamKey}`);
+          if (field) {
+            field.value = val;
+          }
         });
       }
     } else if (typeof sets === 'object') {
       // If sets is an object map {setNo: {player1, player2}}
       Object.entries(sets).forEach(([setNo, teamScores]) => {
         Object.entries(teamScores || {}).forEach(([teamKey, val]) => {
-          const field = `#set_${setNo}_${teamKey}`;
-          jQuery(field).val(val);
+          const field = document.querySelector(`#set_${setNo}_${teamKey}`);
+          if (field) {
+            field.value = val;
+          }
         });
       });
     }
@@ -91,70 +110,120 @@ function renderSuccessUI({ message, homePoints, awayPoints, winner, sets }) {
  * Accepts the clicked element inside a form (button), where "link.form" is the form element
  * @param {HTMLElement} link
  */
-export function updateMatchResults(link) {
-  if (!link?.form?.id) return;
+export async function updateMatchResults(link) {
+  if (!link?.form) return;
 
-  const $btn = jQuery(link);
-  if ($btn.data('busy') === true) return; // reentrancy guard
-  $btn.data('busy', true).prop('disabled', true).addClass('disabled').attr('aria-busy', 'true');
-
-  const formId = `#${link.form.id}`;
-  let $form = jQuery(formId).serialize();
-  $form += '&action=racketmanager_update_match';
+  if (link.dataset.busy === 'true' || link.disabled) return; // reentrancy guard
+  link.dataset.busy = 'true';
+  link.disabled = true;
+  link.classList.add('disabled');
+  link.setAttribute('aria-busy', 'true');
 
   const alertField = ALERT_ID_DEFAULT;
   const alertTextField = ALERT_TEXT_DEFAULT;
   const splash = SPLASH_DEFAULT;
 
+  const alertEl = document.querySelector(alertField);
+  const splashEl = document.querySelector(splash);
+
   // Pre-request clean-up (parity with legacy)
-  jQuery(alertField).hide().removeClass('alert--success alert--warning alert--danger');
-  jQuery('.is-invalid').removeClass('is-invalid');
+  if (alertEl) {
+    alertEl.style.display = 'none';
+    alertEl.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+  }
+  document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
   // Clear any existing winner indicators
-  jQuery('.winner').val('').removeClass('winner');
+  document.querySelectorAll('.winner').forEach((el) => {
+    if ('value' in el) el.value = '';
+    el.classList.remove('winner');
+  });
 
   // Splash/body visibility (mirror legacy)
-  jQuery(splash).removeClass('d-none').css('opacity', 1).show();
-  jQuery('.match__body').hide();
+  if (splashEl) {
+    splashEl.classList.remove('d-none');
+    splashEl.style.opacity = '1';
+    splashEl.style.display = '';
+  }
+  document.querySelectorAll('.match__body').forEach((el) => {
+    el.style.display = 'none';
+  });
 
-  jQuery.ajax({
-    url: getAjaxUrl(),
-    type: 'POST',
-    data: $form,
-    success: function (response) {
-      const payload = (response?.data !== undefined) ? response.data : null;
+  const formData = new FormData(link.form);
+  const params = new URLSearchParams();
+  for (const [key, value] of formData.entries()) {
+    params.append(key, value);
+  }
+  params.set('action', 'racketmanager_update_match');
+
+  try {
+    const res = await fetchWithTelemetry(getAjaxUrl(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: params.toString(),
+    });
+
+    const data = await res.json().catch(() => null);
+
+    if (!res.ok || (data && data.success === false)) {
+      handleAjaxError(data || { status: res.status, statusText: res.statusText }, alertTextField, alertField);
+      if (alertEl) {
+        alertEl.style.display = '';
+      }
+    } else {
+      const payload = (data?.data !== undefined) ? data.data : null;
       const parsed = parsePayload(payload);
       renderSuccessUI(parsed);
-    },
-    error: function (response) {
-      handleAjaxError(response, alertTextField, alertField);
-      jQuery(alertField).show();
-    },
-    complete: function () {
-      // Restore UI state (legacy parity)
-      jQuery(splash).css('opacity', 0).hide();
-      jQuery('.match__body').show();
-      // Re-enable button
-      try { $btn.prop('disabled', false).removeClass('disabled').data('busy', false).removeAttr('aria-busy'); } catch (e) { console.error(e); }
     }
-  });
+  } catch (err) {
+    handleAjaxError(err, alertTextField, alertField);
+    if (alertEl) {
+      alertEl.style.display = '';
+    }
+  } finally {
+    // Restore UI state (legacy parity)
+    if (splashEl) {
+      splashEl.style.opacity = '0';
+      splashEl.style.display = 'none';
+    }
+    document.querySelectorAll('.match__body').forEach((el) => {
+      el.style.display = '';
+    });
+    // Re-enable button
+    link.disabled = false;
+    link.classList.remove('disabled');
+    link.dataset.busy = 'false';
+    link.removeAttribute('aria-busy');
+  }
+}
+
+let updateMatchResultsInitialized = false;
+
+function handleUpdateMatchClick(e) {
+  if (!e?.target || typeof e.target.closest !== 'function') return;
+
+  const btnAction = e.target.closest('[data-action="update-match-results"]');
+  if (btnAction) {
+    if (typeof e.preventDefault === 'function') e.preventDefault();
+    return updateMatchResults(btnAction);
+  }
+
+  const btnFallback = e.target.closest('#updateMatchResults');
+  if (btnFallback) {
+    if (btnFallback.getAttribute('onclick')) return; // legacy template still active
+    if (typeof e.preventDefault === 'function') e.preventDefault();
+    return updateMatchResults(btnFallback);
+  }
 }
 
 /**
  * Initialise delegated handlers for Update Match Results buttons
  */
 export function initializeUpdateMatchResults() {
-  jQuery(document)
-    .off('click.racketmanager.updateMatch', '[data-action="update-match-results"]')
-    .on('click.racketmanager.updateMatch', '[data-action="update-match-results"]', function (e) {
-      if (e && typeof e.preventDefault === 'function') e.preventDefault();
-      return updateMatchResults(this);
-    })
-    // Fallback in case data-action was missed but id is present
-    .off('click.racketmanager.updateMatchFallback', '#updateMatchResults')
-    .on('click.racketmanager.updateMatchFallback', '#updateMatchResults', function (e) {
-      // Only trigger if no inline onclick attribute is present
-      if (this.getAttribute('onclick')) return; // legacy template still active
-      if (e && typeof e.preventDefault === 'function') e.preventDefault();
-      return updateMatchResults(this);
-    });
+  if (!updateMatchResultsInitialized && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('click', handleUpdateMatchClick);
+    updateMatchResultsInitialized = true;
+  }
 }

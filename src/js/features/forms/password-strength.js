@@ -1,22 +1,118 @@
 // password-strength.js
-// Move of legacy password-strength-meter-mediator.js into main module bundle
-// Requires WordPress core script 'password-strength-meter' to be enqueued and pwsL10n localized
+// Native password-strength meter supporting zxcvbn and standard localized strings without jQuery.
 
-function meterPasswordStrength($pwd, $confirmPwd, $strengthStatus, $submitBtn, blacklistedWords) {
-  const pwd = $pwd.val();
-  const confirmPwd = $confirmPwd.val();
+/**
+ * Builds an array of words that should be penalized.
+ * Based on user input fields and page metadata (matching WordPress core semantics).
+ *
+ * @returns {string[]} Array of disallowed words
+ */
+export function getUserInputDisallowedList() {
+  const rawValues = [];
+  if (typeof document !== 'undefined') {
+    if (document.title) rawValues.push(document.title);
+    if (document.URL) rawValues.push(document.URL);
+    const userInputFields = [
+      'user_login',
+      'first_name',
+      'last_name',
+      'nickname',
+      'display_name',
+      'email',
+      'url',
+      'description',
+      'weblog_title',
+      'admin_email',
+    ];
+    for (const fieldId of userInputFields) {
+      const field = document.getElementById(fieldId);
+      if (field) {
+        if (field.defaultValue) rawValues.push(field.defaultValue);
+        if (field.value) rawValues.push(field.value);
+      }
+    }
+  }
+
+  let disallowedList = [];
+  for (const raw of rawValues) {
+    if (raw) {
+      const words = raw.replace(/\W/g, ' ').split(/\s+/);
+      disallowedList = disallowedList.concat(words);
+    }
+  }
+
+  return disallowedList.filter((value, index, self) => {
+    return value && value.length >= 4 && self.indexOf(value) === index;
+  });
+}
+
+/**
+ * Determines the strength of a given password natively without jQuery.
+ * Matches WordPress core wp.passwordStrength.meter semantics:
+ * - Returns 5 if password and confirm password mismatch
+ * - Returns -1 if zxcvbn is undefined
+ * - Returns zxcvbn(password, disallowedList).score (0 to 4)
+ *
+ * @param {string} password - Subject password
+ * @param {Array} [disallowedList=[]] - Disallowed words
+ * @param {string} [confirmPassword=''] - Confirm password
+ * @returns {number} Score from -1 to 5
+ */
+export function calculatePasswordStrength(password, disallowedList = [], confirmPassword = '') {
+  const disallowed = Array.isArray(disallowedList)
+    ? disallowedList
+    : (disallowedList ? [String(disallowedList)] : []);
+
+  if (password !== confirmPassword && confirmPassword && confirmPassword.length > 0) {
+    return 5;
+  }
+
+  if (typeof globalThis.zxcvbn !== 'function') {
+    return -1;
+  }
+
+  try {
+    const result = globalThis.zxcvbn(password, disallowed);
+    return typeof result?.score === 'number' ? result.score : -1;
+  } catch {
+    return -1;
+  }
+}
+
+export function meterPasswordStrength(pwdEl, confirmPwdEl, strengthStatusEl, submitBtnEl, blacklistedWords) {
+  const pwd = pwdEl?.value || '';
+  const confirmPwd = confirmPwdEl?.value || '';
 
   // extend the blacklisted words array with those from the site data
+  let words = Array.isArray(blacklistedWords) ? [...blacklistedWords] : [];
   try {
     if (globalThis.wp && wp.passwordStrength && typeof wp.passwordStrength.userInputDisallowedList === 'function') {
-      blacklistedWords = blacklistedWords.concat(wp.passwordStrength.userInputDisallowedList());
+      words = words.concat(wp.passwordStrength.userInputDisallowedList());
+    } else {
+      words = words.concat(getUserInputDisallowedList());
     }
   } catch (e) { console.error(e); }
 
+  const submitBtns = submitBtnEl
+    ? (submitBtnEl instanceof NodeList || Array.isArray(submitBtnEl) ? Array.from(submitBtnEl) : [submitBtnEl])
+    : [];
+
   // every time a letter is typed, reset the submit button and the strength meter status
-  $submitBtn.attr('disabled', 'disabled');
-  $strengthStatus.removeClass('empty short bad good strong');
-  jQuery('#password-strength').show();
+  for (const btn of submitBtns) {
+    if (btn) {
+      btn.disabled = true;
+      btn.setAttribute('disabled', 'disabled');
+    }
+  }
+
+  if (strengthStatusEl) {
+    strengthStatusEl.classList.remove('empty', 'short', 'bad', 'good', 'strong');
+  }
+
+  const passwordStrengthContainer = document.querySelector('#password-strength');
+  if (passwordStrengthContainer) {
+    passwordStrengthContainer.style.display = '';
+  }
 
   const t = (globalThis.pwsL10n || {
     empty: "Empty",
@@ -28,7 +124,10 @@ function meterPasswordStrength($pwd, $confirmPwd, $strengthStatus, $submitBtn, b
   });
 
   if (!pwd) {
-    $strengthStatus.addClass('empty').html(t.empty);
+    if (strengthStatusEl) {
+      strengthStatusEl.classList.add('empty');
+      strengthStatusEl.innerHTML = t.empty;
+    }
     return 0;
   }
 
@@ -36,60 +135,81 @@ function meterPasswordStrength($pwd, $confirmPwd, $strengthStatus, $submitBtn, b
   let pwdStrength = 0;
   try {
     if (globalThis.wp && wp.passwordStrength && typeof wp.passwordStrength.meter === 'function') {
-      pwdStrength = wp.passwordStrength.meter(pwd, blacklistedWords, confirmPwd);
+      pwdStrength = wp.passwordStrength.meter(pwd, words, confirmPwd);
+    } else {
+      pwdStrength = calculatePasswordStrength(pwd, words, confirmPwd);
     }
   } catch (_) {
-    // Fail-safe: if WordPress password meter throws, fall back to default score 0 (weak) to keep submission disabled
+    // Fail-safe: if password meter throws, fall back to default score 0 (weak) to keep submission disabled
   }
+
+  let statusClass = 'bad';
+  let statusText = t.bad;
 
   // check the password strength
   switch (pwdStrength) {
     case 2:
-      $strengthStatus.addClass('bad').html(t.bad);
+      statusClass = 'bad';
+      statusText = t.bad;
       break;
     case 3:
-      $strengthStatus.addClass('good').html(t.good);
+      statusClass = 'good';
+      statusText = t.good;
       break;
     case 4:
-      $strengthStatus.addClass('strong').html(t.strong);
+      statusClass = 'strong';
+      statusText = t.strong;
       break;
     case 5:
-      $strengthStatus.addClass('short').html(t.mismatch);
+      statusClass = 'short';
+      statusText = t.mismatch;
       break;
     default:
-      $strengthStatus.addClass('bad').html(t.bad);
+      statusClass = 'bad';
+      statusText = t.bad;
   }
+
+  if (strengthStatusEl) {
+    strengthStatusEl.classList.add(statusClass);
+    strengthStatusEl.innerHTML = statusText;
+  }
+
   // set the status of the submit button
   if ((4 === pwdStrength || 3 === pwdStrength) && '' !== (confirmPwd || '').trim()) {
-    $submitBtn.removeAttr('disabled');
+    for (const btn of submitBtns) {
+      if (btn) {
+        btn.disabled = false;
+        btn.removeAttribute('disabled');
+      }
+    }
   }
 
   return pwdStrength;
 }
 
+function handlePasswordKeyup(e) {
+  const target = e.target?.closest?.('input[name="password"], input[name="rePassword"]') ||
+    (e.target?.matches?.('input[name="password"], input[name="rePassword"]') ? e.target : null);
+  if (!target) return;
+
+  const pwdEl = document.querySelector('#password');
+  const confirmPwdEl = document.querySelector('#rePassword');
+  const strengthStatusEl = document.querySelector('#password-strength');
+  const submitBtns = target.form
+    ? target.form.querySelectorAll('input[type="submit"], button[type="submit"]')
+    : document.querySelectorAll('input[type="submit"], button[type="submit"]');
+  const userLogin = document.querySelector('#user_login')?.value || '';
+
+  meterPasswordStrength(
+    pwdEl,
+    confirmPwdEl,
+    strengthStatusEl,
+    submitBtns,
+    ['admin', 'happy', 'hello', '1234', userLogin]
+  );
+}
+
 export function initializePasswordStrength() {
-  // If core meter is not present, bail gracefully (handler would do nothing useful)
-  if (!globalThis.wp || !wp.passwordStrength) {
-    // Still attach handler so once script loads dynamically it works; but usually WP enqueues it early.
-  }
-
-  const selector = 'input[name=password], input[name=rePassword]';
-
-  // Delegate on body; remove previous namespaced handler to avoid duplicates
-  jQuery(document)
-    .off('keyup.racketmanager.pwdStrength', selector)
-    .on('keyup.racketmanager.pwdStrength', selector, function () {
-      meterPasswordStrength(
-        // password field
-        jQuery('#password'),
-        // confirm password field
-        jQuery('#rePassword'),
-        // strength status
-        jQuery('#password-strength'),
-        // Submit button
-        jQuery('input[type=submit]'),
-        // blacklisted words which should not be a part of the password
-        ['admin', 'happy', 'hello', '1234', jQuery('#user_login').val()]
-      );
-    });
+  document.removeEventListener('keyup', handlePasswordKeyup);
+  document.addEventListener('keyup', handlePasswordKeyup);
 }

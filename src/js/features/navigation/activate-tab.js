@@ -10,31 +10,35 @@
  */
 export function activateTab(tabId) {
   if (!tabId) return;
-  try {
-    // Bootstrap 5 + jQuery plugin interface
-    jQuery('.nav-tabs button[data-bs-target="#' + tabId + '"]').tab('show');
-    jQuery('.nav-pills button[data-bs-target="#' + tabId + '"]').tab('show');
-  } catch {
-    // Fallback: toggle classes manually if Bootstrap tab plugin not present
+  const btn = document.querySelector(`.nav-tabs button[data-bs-target="#${tabId}"], .nav-pills button[data-bs-target="#${tabId}"]`);
+  if (btn && globalThis.bootstrap?.Tab) {
     try {
-      const btn = document.querySelector('.nav-tabs button[data-bs-target="#' + tabId + '"], .nav-pills button[data-bs-target="#' + tabId + '"]');
-      const pane = document.querySelector('#' + tabId);
-      if (btn) {
-        // Deactivate active buttons
-        document.querySelectorAll('.nav-tabs .nav-link.active, .nav-pills .nav-link.active')
-          .forEach(el => el.classList.remove('active'));
-        btn.classList.add('active');
-      }
-      if (pane) {
-        // Hide all panes
-        document.querySelectorAll('.tab-content .tab-pane')
-          .forEach(el => { el.classList.remove('active', 'show'); el.classList.add('fade'); });
-        // Show target pane
-        pane.classList.remove('fade');
-        pane.classList.add('active', 'show');
-      }
-    } catch(e) { console.error(e); }
+      const tab = globalThis.bootstrap.Tab.getOrCreateInstance ? globalThis.bootstrap.Tab.getOrCreateInstance(btn) : new globalThis.bootstrap.Tab(btn);
+      tab.show();
+      return;
+    } catch (e) {
+      console.error(e);
+    }
   }
+
+  // Fallback: toggle classes manually if Bootstrap tab plugin not present
+  try {
+    const pane = document.querySelector('#' + tabId);
+    if (btn) {
+      // Deactivate active buttons
+      document.querySelectorAll('.nav-tabs .nav-link.active, .nav-pills .nav-link.active')
+        .forEach(el => el.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    if (pane) {
+      // Hide all panes
+      document.querySelectorAll('.tab-content .tab-pane')
+        .forEach(el => { el.classList.remove('active', 'show'); el.classList.add('fade'); });
+      // Show target pane
+      pane.classList.remove('fade');
+      pane.classList.add('active', 'show');
+    }
+  } catch (e) { console.error(e); }
 }
 
 /**
@@ -42,8 +46,8 @@ export function activateTab(tabId) {
  */
 export function initializeActivateTab() {
   try {
-    jQuery('[data-action="activate-tab"]').each(function () {
-      const tabId = this.dataset?.tabid || jQuery(this).data('tabid');
+    document.querySelectorAll('[data-action="activate-tab"]').forEach((elem) => {
+      const tabId = elem.dataset?.tabid || elem.getAttribute('data-tabid');
       if (tabId) {
         activateTab(tabId);
       }

@@ -2,15 +2,26 @@
  * Entry form acceptance checkbox handler
  */
 
-export function initializeAcceptanceCheckbox() {
-    jQuery("#acceptance").prop("checked", false);
-    jQuery("#entrySubmit").hide();
-
-    jQuery('#acceptance').on("change", function () {
-        if (this.checked) {
-            jQuery("#entrySubmit").show();
-        } else {
-            jQuery("#entrySubmit").hide();
+function handleAcceptanceChange(e) {
+    if (e.target?.matches?.('#acceptance')) {
+        const entrySubmit = document.querySelector('#entrySubmit');
+        if (entrySubmit) {
+            entrySubmit.style.display = e.target.checked ? '' : 'none';
         }
-    });
+    }
+}
+
+export function initializeAcceptanceCheckbox() {
+    const acceptance = document.querySelector('#acceptance');
+    const entrySubmit = document.querySelector('#entrySubmit');
+
+    if (acceptance) {
+        acceptance.checked = false;
+    }
+    if (entrySubmit) {
+        entrySubmit.style.display = 'none';
+    }
+
+    document.removeEventListener('change', handleAcceptanceChange);
+    document.addEventListener('change', handleAcceptanceChange);
 }

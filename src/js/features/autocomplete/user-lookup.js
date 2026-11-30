@@ -2,43 +2,47 @@
  * User lookup autocomplete functionality
  */
 
-import { safeAutocomplete } from './autocomplete-helpers.js';
+import { attachNativeAutocomplete } from './autocomplete-helpers.js';
 import { getPlayerDetails, setPlayerDetails } from '../../utils/player-utils.js';
 
 /**
  * Initialize user lookup autocomplete
  *
- * @param {jQuery|HTMLElement} [context=document] - Context to search within (for AJAX-loaded content)
+ * @param {HTMLElement|Document|object} [context=document] - Context to search within (for AJAX-loaded content)
  */
 export function initializeUserLookup(context = document) {
-    const $context = jQuery(context);
+    const root = (context && typeof context.querySelectorAll === 'function')
+        ? context
+        : (context?.[0] || (typeof document !== 'undefined' ? document : null));
 
-    // Find all user lookup inputs within the context
-    $context.find('.user-lookup').each(function() {
-        const fieldId = '#' + this.id;
+    if (!root || typeof root.querySelectorAll !== 'function') return;
 
-        safeAutocomplete(fieldId, {
+    const inputs = root.querySelectorAll('.user-lookup');
+    inputs.forEach((input) => {
+        attachNativeAutocomplete(input, {
             minLength: 2,
-            source: function (request, response) {
-                const club = jQuery("#clubId").val();
+            source: (term, signal) => {
+                const club = document.getElementById('clubId')?.value || null;
                 const notifyField = '#userFeedback';
-
-                const results = getPlayerDetails('name', request.term, club, notifyField);
-                response(results);
+                return getPlayerDetails('name', term, club, notifyField, null, signal);
             },
-            select: function (event, ui) {
-                if (ui.item.value === 'null') {
-                    ui.item.value = '';
+            onSelect: (item) => {
+                let val = item.value ?? item.label ?? '';
+                if (val === 'null') {
+                    val = '';
                 }
-
-                jQuery('#userName').val(ui.item.value);
-                jQuery('#userId').val(ui.item.playerId);
-                jQuery('#userContactno').val(ui.item.contactno);
-                jQuery('#userEmail').val(ui.item.user_email);
+                const nameEl = document.getElementById('userName');
+                if (nameEl) nameEl.value = val;
+                const idEl = document.getElementById('userId');
+                if (idEl) idEl.value = item.playerId ?? '';
+                const phoneEl = document.getElementById('userContactno');
+                if (phoneEl) phoneEl.value = item.contactno ?? '';
+                const emailEl = document.getElementById('userEmail');
+                if (emailEl) emailEl.value = item.user_email ?? '';
             },
-            change: function (event, ui) {
+            onClear: () => {
                 setPlayerDetails(
-                    ui,
+                    { item: null },
                     '#userName',
                     '#userId',
                     '#userContactno',

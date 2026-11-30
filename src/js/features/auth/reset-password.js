@@ -5,6 +5,7 @@
 
 import { getAjaxUrl } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
+import { hideModal } from '../modals/modal-utils.js';
 
 const LOGIN_ALERT = '#loginAlert';
 const LOGIN_ALERT_TEXT = '#loginAlertResponse';
@@ -16,7 +17,7 @@ const RESET_MODAL = '#resetPasswordModal';
  * Submit reset password using a form button inside the reset form
  * @param {HTMLElement|Event} btnOrEvent - button (with .form) or event
  */
-export function submitResetPassword(btnOrEvent) {
+export async function submitResetPassword(btnOrEvent) {
     const event = btnOrEvent?.preventDefault ? btnOrEvent : null;
     if (event) event.preventDefault();
 
@@ -30,31 +31,68 @@ export function submitResetPassword(btnOrEvent) {
     }
     if (!form?.id) return;
 
-    const formId = `#${form.id}`;
-    let $form = jQuery(formId).serialize();
-    $form += '&action=racketmanager_reset_password';
+    const loginAlert = document.querySelector(LOGIN_ALERT);
+    const loginAlertText = document.querySelector(LOGIN_ALERT_TEXT);
+    const resetAlert = document.querySelector(RESET_ALERT);
+    const resetAlertText = document.querySelector(RESET_ALERT_TEXT);
 
-    jQuery(LOGIN_ALERT).hide().removeClass('alert--success alert--warning alert--danger');
-    jQuery(RESET_ALERT).hide().removeClass('alert--success alert--warning alert--danger');
-    jQuery('.is-invalid').removeClass('is-invalid');
-
-    jQuery.ajax({
-        url: getAjaxUrl(),
-        type: 'POST',
-        data: $form,
-        success: function (response) {
-            const message = response?.data?.[0] ?? '';
-            jQuery(LOGIN_ALERT).show().addClass('alert--success');
-            jQuery(LOGIN_ALERT_TEXT).html(message);
-            try { jQuery(RESET_MODAL).modal('hide'); } catch (e) { console.error(e); }
-        },
-        error: function (response) {
-            handleAjaxError(response, RESET_ALERT_TEXT, RESET_ALERT);
-            jQuery(RESET_ALERT).show();
-        },
-        complete: function () {
-        }
+    if (loginAlert) {
+        loginAlert.style.display = 'none';
+        loginAlert.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+    }
+    if (resetAlert) {
+        resetAlert.style.display = 'none';
+        resetAlert.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+    }
+    document.querySelectorAll('.is-invalid').forEach((el) => {
+        el.classList.remove('is-invalid');
     });
+
+    const formData = new FormData(form);
+    const params = new URLSearchParams(formData);
+    params.set('action', 'racketmanager_reset_password');
+
+    try {
+        const res = await fetch(getAjaxUrl(), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+            },
+            body: params.toString()
+        });
+
+        const json = await res.json().catch(() => null);
+        if (!res.ok || (json && json.success === false)) {
+            const err = new Error(json?.data?.[0] || json?.data?.msg || json?.data || res.statusText || 'Password reset failed');
+            err.response = json || { statusText: res.statusText };
+            err.responseJSON = json;
+            err.statusText = res.statusText;
+            throw err;
+        }
+
+        const message = json?.data?.[0] ?? json?.data?.msg ?? '';
+        if (loginAlert) {
+            loginAlert.style.display = '';
+            loginAlert.classList.add('alert--success');
+        }
+        if (loginAlertText) {
+            loginAlertText.innerHTML = message;
+        }
+        hideModal(RESET_MODAL);
+    } catch (err) {
+        handleAjaxError(err.responseJSON || err.response || err, RESET_ALERT_TEXT, RESET_ALERT);
+        if (resetAlert) {
+            resetAlert.style.display = '';
+        }
+    }
+}
+
+function handleResetPasswordClick(e) {
+    const btn = e.target?.closest?.('[data-action="reset-password"]');
+    if (btn) {
+        e.preventDefault();
+        submitResetPassword(btn);
+    }
 }
 
 /**
@@ -62,10 +100,6 @@ export function submitResetPassword(btnOrEvent) {
  * Usage: add data-action="reset-password" to the button inside the reset form/modal
  */
 export function initializeResetPassword() {
-    jQuery(document)
-        .off('click.racketmanager.resetPassword', '[data-action="reset-password"]')
-        .on('click.racketmanager.resetPassword', '[data-action="reset-password"]', function (e) {
-            e.preventDefault();
-            return submitResetPassword(this);
-        });
+    document.removeEventListener('click', handleResetPasswordClick);
+    document.addEventListener('click', handleResetPasswordClick);
 }

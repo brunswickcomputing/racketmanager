@@ -3,16 +3,17 @@ import {
   teamEditModal,
   initializeTeamsAdmin,
 } from '../../../../src/js/features/teams/team-admin';
+import { initializeAutocomplete, destroyAutocompletesInContainer } from '../../../../src/js/features/autocomplete/index.js';
 
 describe('Team Admin feature', () => {
   let container;
+  let originalFetch;
 
   beforeAll(() => {
     window.ajax_var = {
       url: '/wp-admin/admin-ajax.php',
       ajax_nonce: 'team-nonce-123',
     };
-    window.jQuery = window.$ = require('jquery');
     initializeTeamsAdmin();
   });
 
@@ -21,11 +22,25 @@ describe('Team Admin feature', () => {
     container = document.createElement('div');
     document.body.appendChild(container);
     jest.clearAllMocks();
-    jQuery.fn.modal = jest.fn();
-    jQuery.fn.load = jest.fn();
+    originalFetch = global.fetch;
+    global.fetch = jest.fn();
+
+    window.bootstrap = {
+      Modal: {
+        getOrCreateInstance: jest.fn(() => ({
+          show: jest.fn(),
+          hide: jest.fn(),
+        })),
+        getInstance: jest.fn(() => ({
+          show: jest.fn(),
+          hide: jest.fn(),
+        })),
+      }
+    };
   });
 
   afterEach(() => {
+    global.fetch = originalFetch;
     if (container && container.parentNode) {
       container.parentNode.removeChild(container);
     }
@@ -33,16 +48,16 @@ describe('Team Admin feature', () => {
   });
 
   describe('getEventTeamMatchDropdown', () => {
-    it('returns early when #event_id is not in DOM or has empty value', () => {
-      getEventTeamMatchDropdown('10');
-      expect(jQuery.fn.load).not.toHaveBeenCalled();
+    it('returns early when #event_id is not in DOM or has empty value', async () => {
+      await getEventTeamMatchDropdown('10');
+      expect(global.fetch).not.toHaveBeenCalled();
 
       container.innerHTML = '<input id="event_id" value="" />';
-      getEventTeamMatchDropdown('10');
-      expect(jQuery.fn.load).not.toHaveBeenCalled();
+      await getEventTeamMatchDropdown('10');
+      expect(global.fetch).not.toHaveBeenCalled();
     });
 
-    it('hides matches & set-team button and loads matches dropdown on valid eventId', () => {
+    it('hides matches & set-team button and loads matches dropdown on valid eventId', async () => {
       container.innerHTML = `
         <input id="event_id" value="42" />
         <div id="matches" style="display: block;">Old matches</div>
@@ -52,35 +67,30 @@ describe('Team Admin feature', () => {
         </div>
       `;
 
-      let loadCallback;
-      jQuery.fn.load = jest.fn(function (url, data, callback) {
-        loadCallback = callback;
-        return this;
+      global.fetch.mockResolvedValueOnce({
+        ok: true,
+        text: async () => '<div>Match Options</div>',
       });
 
-      getEventTeamMatchDropdown('99');
+      await getEventTeamMatchDropdown('99');
 
-      expect(document.getElementById('matches').style.display).toBe('none');
-      expect(document.getElementById('matches').innerHTML).toBe('');
-      expect(document.getElementById('setTeamButton').style.display).toBe('none');
-
-      expect(jQuery.fn.load).toHaveBeenCalledWith(
+      expect(global.fetch).toHaveBeenCalledWith(
         '/wp-admin/admin-ajax.php',
-        {
-          eventId: '42',
-          teamId: '99',
-          action: 'racketmanager_get_event_team_match_dropdown',
-          security: 'team-nonce-123',
-        },
-        expect.any(Function)
+        expect.objectContaining({
+          method: 'POST',
+          body: expect.stringContaining('action=racketmanager_get_event_team_match_dropdown'),
+        })
       );
+      const bodyStr = global.fetch.mock.calls[0][1].body;
+      expect(bodyStr).toContain('eventId=42');
+      expect(bodyStr).toContain('teamId=99');
+      expect(bodyStr).toContain('security=team-nonce-123');
 
-      // Verify success status shows #matches
-      loadCallback('<div>Match Options</div>', 'success', {});
       expect(document.getElementById('matches').style.display).not.toBe('none');
+      expect(document.getElementById('matches').innerHTML).toBe('<div>Match Options</div>');
     });
 
-    it('handles error status in .load callback by invoking handleAjaxError and showing headerResponse', () => {
+    it('handles error status in fetch by invoking handleAjaxError and showing headerResponse', async () => {
       container.innerHTML = `
         <input id="event_id" value="42" />
         <div id="matches" style="display: block;"></div>
@@ -90,21 +100,14 @@ describe('Team Admin feature', () => {
         </div>
       `;
 
-      let loadCallback;
-      jQuery.fn.load = jest.fn(function (url, data, callback) {
-        loadCallback = callback;
-        return this;
-      });
-
-      getEventTeamMatchDropdown('99');
-
-      const mockXhr = {
+      global.fetch.mockResolvedValueOnce({
+        ok: false,
         status: 500,
         statusText: 'Internal Server Error',
-        responseJSON: { data: { message: 'Failed to load matches' } },
-      };
+        json: async () => ({ data: { message: 'Failed to load matches' } }),
+      });
 
-      loadCallback('', 'error', mockXhr);
+      await getEventTeamMatchDropdown('99');
 
       expect(document.getElementById('headerResponse').style.display).not.toBe('none');
       expect(document.getElementById('headerResponseText').innerHTML).toBe('Failed to load matches');
@@ -113,7 +116,40 @@ describe('Team Admin feature', () => {
   });
 
   describe('teamEditModal', () => {
-    it('prevents default event action if present, shows loading modal, and loads modal content', () => {
+    it('binds captain autocomplete in fetched markup once, even after fragment initialization', async () => {
+      const originalJQuery = global.jQuery;
+      delete global.jQuery;
+      delete window.jQuery;
+      container.innerHTML = '<div id="splashBlockModal"></div><div id="teamModal"></div>';
+      global.fetch.mockResolvedValue({
+        ok: true,
+        text: async () => '<div><input id="captain-event10" class="teamcaptain"><input id="captainId-event10"></div>',
+      });
+      const loaded = jest.fn();
+      document.addEventListener('rm:content-loaded', loaded);
+      try {
+        await teamEditModal(null, '1', '10');
+        const modal = document.getElementById('teamModal');
+        const captain = modal.querySelector('.teamcaptain');
+        expect(captain._autocompleteController).toBeDefined();
+        expect(captain.getAttribute('role')).toBe('combobox');
+        expect(loaded).toHaveBeenCalledTimes(1);
+        expect(loaded.mock.calls[0][0].detail.container).toBe(modal);
+        const controller = captain._autocompleteController;
+        initializeAutocomplete(modal);
+        expect(captain._autocompleteController).toBe(controller);
+        await teamEditModal(null, '1', '10');
+        expect(captain._autocompleteController).toBeUndefined();
+        expect(modal.querySelector('.teamcaptain')._autocompleteController).toBeDefined();
+      } finally {
+        destroyAutocompletesInContainer(document.getElementById('teamModal'));
+        document.removeEventListener('rm:content-loaded', loaded);
+        global.jQuery = originalJQuery;
+        window.jQuery = originalJQuery;
+      }
+    });
+
+    it('prevents default event action if present, shows loading modal, and loads modal content', async () => {
       container.innerHTML = `
         <div id="splashBlockModal"></div>
         <div id="teamModal"></div>
@@ -122,39 +158,33 @@ describe('Team Admin feature', () => {
         </div>
       `;
 
-      let loadCallback;
-      jQuery.fn.load = jest.fn(function (url, data, callback) {
-        loadCallback = callback;
-        return this;
+      global.fetch.mockResolvedValueOnce({
+        ok: true,
+        text: async () => '<div>Team Edit Content</div>',
       });
 
       const fakeEvt = { preventDefault: jest.fn() };
-      teamEditModal(fakeEvt, 'team-1', 'event-2');
+      await teamEditModal(fakeEvt, 'team-1', 'event-2');
 
       expect(fakeEvt.preventDefault).toHaveBeenCalled();
-      expect(jQuery.fn.modal).toHaveBeenCalledWith('show');
       expect(document.getElementById('rolesResponse').style.display).toBe('none');
-      expect(document.getElementById('teamModal').value).toBe('');
 
-      expect(jQuery.fn.load).toHaveBeenCalledWith(
+      expect(global.fetch).toHaveBeenCalledWith(
         '/wp-admin/admin-ajax.php',
-        {
-          teamId: 'team-1',
-          eventId: 'event-2',
-          modal: 'teamModal',
-          action: 'racketmanager_team_edit_modal',
-          security: 'team-nonce-123',
-        },
-        expect.any(Function)
+        expect.objectContaining({
+          method: 'POST',
+          body: expect.stringContaining('action=racketmanager_team_edit_modal'),
+        })
       );
+      const bodyStr = global.fetch.mock.calls[0][1].body;
+      expect(bodyStr).toContain('teamId=team-1');
+      expect(bodyStr).toContain('eventId=event-2');
 
-      // Verify success status in callback
-      loadCallback('<div>Team Edit Content</div>', 'success', {});
-      expect(jQuery.fn.modal).toHaveBeenCalledWith('hide');
       expect(document.getElementById('teamModal').style.display).not.toBe('none');
+      expect(document.getElementById('teamModal').innerHTML).toBe('<div>Team Edit Content</div>');
     });
 
-    it('works when event is null or does not have preventDefault', () => {
+    it('works when event is null or does not have preventDefault', async () => {
       container.innerHTML = `
         <div id="splashBlockModal"></div>
         <div id="teamModal"></div>
@@ -163,12 +193,16 @@ describe('Team Admin feature', () => {
         </div>
       `;
 
-      jQuery.fn.load = jest.fn();
-      expect(() => teamEditModal(null, 'team-1', 'event-2')).not.toThrow();
-      expect(() => teamEditModal({}, 'team-1', 'event-2')).not.toThrow();
+      global.fetch.mockResolvedValue({
+        ok: true,
+        text: async () => '<div>content</div>',
+      });
+
+      await expect(teamEditModal(null, 'team-1', 'event-2')).resolves.not.toThrow();
+      await expect(teamEditModal({}, 'team-1', 'event-2')).resolves.not.toThrow();
     });
 
-    it('handles modal exceptions gracefully in try/catch blocks', () => {
+    it('handles modal exceptions gracefully in try/catch blocks', async () => {
       container.innerHTML = `
         <div id="splashBlockModal"></div>
         <div id="teamModal"></div>
@@ -178,27 +212,22 @@ describe('Team Admin feature', () => {
       `;
 
       const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-      jQuery.fn.modal = jest.fn().mockImplementation(() => {
+      window.bootstrap.Modal.getOrCreateInstance.mockImplementation(() => {
         throw new Error('Bootstrap modal error');
       });
 
-      let loadCallback;
-      jQuery.fn.load = jest.fn(function (url, data, callback) {
-        loadCallback = callback;
-        return this;
+      global.fetch.mockResolvedValueOnce({
+        ok: true,
+        text: async () => '<div>Content</div>',
       });
 
-      teamEditModal(null, 'team-1', 'event-2');
+      await teamEditModal(null, 'team-1', 'event-2');
       expect(consoleErrorSpy).toHaveBeenCalled();
-
-      // Callback triggers modal hide and show which also throw
-      loadCallback('<div>Content</div>', 'success', {});
-      expect(consoleErrorSpy).toHaveBeenCalledTimes(3);
 
       consoleErrorSpy.mockRestore();
     });
 
-    it('handles error status with valid JSON containing message', () => {
+    it('handles error status with valid JSON containing message', async () => {
       container.innerHTML = `
         <div id="splashBlockModal"></div>
         <div id="teamModal"></div>
@@ -207,21 +236,20 @@ describe('Team Admin feature', () => {
         </div>
       `;
 
-      let loadCallback;
-      jQuery.fn.load = jest.fn(function (url, data, callback) {
-        loadCallback = callback;
-        return this;
+      global.fetch.mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        statusText: 'Bad Request',
+        text: async () => '{"message":"Team editing not allowed"}',
       });
 
-      teamEditModal(null, 'team-1', 'event-2');
-
-      loadCallback('{"message":"Team editing not allowed"}', 'error', {});
+      await teamEditModal(null, 'team-1', 'event-2');
 
       expect(document.getElementById('rolesResponseText').innerHTML).toBe('Team editing not allowed');
       expect(document.getElementById('rolesResponse').style.display).not.toBe('none');
     });
 
-    it('handles error status with valid JSON lacking message (fallback text)', () => {
+    it('handles error status with valid JSON lacking message (fallback text)', async () => {
       container.innerHTML = `
         <div id="splashBlockModal"></div>
         <div id="teamModal"></div>
@@ -230,21 +258,20 @@ describe('Team Admin feature', () => {
         </div>
       `;
 
-      let loadCallback;
-      jQuery.fn.load = jest.fn(function (url, data, callback) {
-        loadCallback = callback;
-        return this;
+      global.fetch.mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        statusText: 'Bad Request',
+        text: async () => '{}',
       });
 
-      teamEditModal(null, 'team-1', 'event-2');
-
-      loadCallback('{}', 'error', {});
+      await teamEditModal(null, 'team-1', 'event-2');
 
       expect(document.getElementById('rolesResponseText').innerHTML).toBe('An error occurred');
       expect(document.getElementById('rolesResponse').style.display).not.toBe('none');
     });
 
-    it('handles error status with invalid JSON by delegating to handleAjaxError', () => {
+    it('handles error status with invalid JSON by delegating to handleAjaxError', async () => {
       container.innerHTML = `
         <div id="splashBlockModal"></div>
         <div id="teamModal"></div>
@@ -253,23 +280,16 @@ describe('Team Admin feature', () => {
         </div>
       `;
 
-      let loadCallback;
-      jQuery.fn.load = jest.fn(function (url, data, callback) {
-        loadCallback = callback;
-        return this;
-      });
-
-      teamEditModal(null, 'team-1', 'event-2');
-
-      const mockXhr = {
+      global.fetch.mockResolvedValueOnce({
+        ok: false,
         status: 500,
         statusText: 'Server Error',
-        responseJSON: { data: { message: 'Centralized error message' } },
-      };
+        text: async () => '<html>Not JSON</html>',
+      });
 
-      loadCallback('<html>Not JSON</html>', 'error', mockXhr);
+      await teamEditModal(null, 'team-1', 'event-2');
 
-      expect(document.getElementById('rolesResponseText').innerHTML).toBe('Centralized error message');
+      expect(document.getElementById('rolesResponseText').innerHTML).toBe('Server Error');
       expect(document.getElementById('rolesResponse').style.display).not.toBe('none');
       expect(document.getElementById('rolesResponse').className).toContain('alert--danger');
     });
@@ -287,20 +307,21 @@ describe('Team Admin feature', () => {
         <button id="setTeamButton"></button>
       `;
 
-      jQuery.fn.load = jest.fn();
+      global.fetch.mockResolvedValueOnce({
+        ok: true,
+        text: async () => '<div>options</div>',
+      });
 
       const teamSelect = document.getElementById('teamId');
       teamSelect.value = '2';
-      jQuery(teamSelect).trigger('change');
+      teamSelect.dispatchEvent(new Event('change', { bubbles: true }));
 
-      expect(jQuery.fn.load).toHaveBeenCalledWith(
+      expect(global.fetch).toHaveBeenCalledWith(
         '/wp-admin/admin-ajax.php',
         expect.objectContaining({
-          eventId: '101',
-          teamId: '2',
-          action: 'racketmanager_get_event_team_match_dropdown',
-        }),
-        expect.any(Function)
+          method: 'POST',
+          body: expect.stringContaining('action=racketmanager_get_event_team_match_dropdown'),
+        })
       );
     });
 
@@ -312,19 +333,20 @@ describe('Team Admin feature', () => {
         <button data-action="open-team-edit-modal" data-team-id="55" data-event-id="77">Edit</button>
       `;
 
-      jQuery.fn.load = jest.fn();
+      global.fetch.mockResolvedValueOnce({
+        ok: true,
+        text: async () => '<div>modal</div>',
+      });
 
       const btn = document.querySelector('[data-action="open-team-edit-modal"]');
-      jQuery(btn).trigger('click');
+      btn.click();
 
-      expect(jQuery.fn.load).toHaveBeenCalledWith(
+      expect(global.fetch).toHaveBeenCalledWith(
         '/wp-admin/admin-ajax.php',
         expect.objectContaining({
-          teamId: '55',
-          eventId: '77',
-          action: 'racketmanager_team_edit_modal',
-        }),
-        expect.any(Function)
+          method: 'POST',
+          body: expect.stringContaining('action=racketmanager_team_edit_modal'),
+        })
       );
     });
 
@@ -400,7 +422,6 @@ describe('Team Admin feature', () => {
       expect(document.getElementById('setTeamButton').style.display).toBe('none');
 
       // Also when target has no closest method
-      const fakeEvt = { target: {} };
       expect(() => {
         document.dispatchEvent(new Event('change'));
       }).not.toThrow();

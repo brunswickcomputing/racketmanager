@@ -6,42 +6,68 @@
 import { logger, recordEvent } from '../../utils/logger.js';
 
 /**
- * Safely resolve a jQuery target from a selector-like input.
- * For id selectors, uses getElementById to avoid jQuery parsing the input as HTML.
+ * Safely resolve a target element from a selector string or element.
  *
- * @param {string} selector
- * @returns {JQuery}
+ * @param {string|HTMLElement|object} selector
+ * @returns {HTMLElement|null}
  */
-function getSafeJQueryTarget(selector) {
-    if (typeof selector === 'string' && selector.startsWith('#')) {
-        const id = selector.slice(1);
-        const element = document.getElementById(id);
-        return element ? jQuery(element) : jQuery();
+function resolveTarget(selector) {
+    if (!selector || typeof document === 'undefined') return null;
+    if (typeof selector !== 'string') {
+        return selector instanceof HTMLElement ? selector : (selector?.[0] instanceof HTMLElement ? selector[0] : null);
     }
-    return jQuery(selector);
+    if (selector.startsWith('#')) {
+        const id = selector.slice(1);
+        return document.getElementById(id);
+    }
+    return document.querySelector(selector);
 }
 
 /**
- * Safely extract a message from a jQuery AJAX error response.
+ * Safely extract data payload from response.
+ * Handles jqXHR ({ responseJSON: { data } } or { responseJSON }),
+ * fetch parsed JSON ({ success, data }), or direct payload ({ msg, err_flds, ... }).
+ *
+ * @param {object} response
+ * @returns {any}
+ */
+export function extractData(response) {
+    if (!response || typeof response !== 'object') return null;
+    if (response.responseJSON?.data !== undefined) return response.responseJSON.data;
+    if (response.responseJSON !== undefined) return response.responseJSON;
+    if (response.data !== undefined) return response.data;
+    return response;
+}
+
+/**
+ * Safely extract a message from an AJAX error response.
  * Prefers server-provided JSON payloads, falls back to statusText.
- * Mirrors legacy getMessageFromResponse behaviour for 500s but works for any status.
- * @param {jqXHR} response
+ * Handles jqXHR, fetch JSON, and native error shapes.
+ *
+ * @param {object} response
  * @returns {string}
  */
 export function extractMessage(response) {
-    if (response?.responseJSON?.data) {
-        const data = response.responseJSON.data;
-        // Try common fields first
-        if (typeof data.msg === 'string') return data.msg;
-        if (typeof data.message === 'string') return data.message;
-        // Fallback to stringify data
-        try {
-            return typeof data === 'string' ? data : JSON.stringify(data);
-        } catch (_) {
-            return response.statusText || 'Request failed';
+    const data = extractData(response);
+    if (data && typeof data === 'object') {
+        if (typeof data.msg === 'string' && data.msg !== '') return data.msg;
+        if (typeof data.message === 'string' && data.message !== '') return data.message;
+        if (data !== response) {
+            try {
+                return typeof data === 'string' ? data : JSON.stringify(data);
+            } catch (_) {
+                return response?.statusText || 'Request failed';
+            }
         }
+    } else if (typeof data === 'string' && data !== '') {
+        return data;
     }
-    return response?.statusText ? response.statusText : 'Request failed';
+
+    if (typeof response?.msg === 'string' && response.msg !== '') return response.msg;
+    if (typeof response?.message === 'string' && response.message !== '') return response.message;
+    if (response?.statusText) return response.statusText;
+
+    return 'Request failed';
 }
 
 /**
@@ -53,19 +79,30 @@ export function extractMessage(response) {
  */
 export function applyFieldValidation(data) {
     const extraMessages = [];
-    if (!Array.isArray(data?.err_flds) || !Array.isArray(data?.err_msgs)) {
+    if (!data || typeof data !== 'object' || typeof document === 'undefined') {
         return extraMessages;
     }
 
-    for (let i = 0; i < data.err_flds.length; i++) {
-        const formField = '#' + data.err_flds[i];
-        jQuery(formField).addClass('is-invalid');
-        const feedback = formField + 'Feedback';
-        const $feedback = jQuery(feedback);
-        if ($feedback.length) {
-            $feedback.html(data.err_msgs[i]);
-        } else if (data.err_msgs[i]) {
-            extraMessages.push(data.err_msgs[i]);
+    const payload = (Array.isArray(data.err_flds) && Array.isArray(data.err_msgs))
+        ? data
+        : (extractData(data) || data);
+
+    if (!Array.isArray(payload?.err_flds) || !Array.isArray(payload?.err_msgs)) {
+        return extraMessages;
+    }
+
+    for (let i = 0; i < payload.err_flds.length; i++) {
+        const fieldId = payload.err_flds[i];
+        const fieldEl = document.getElementById(fieldId);
+        if (fieldEl) {
+            fieldEl.classList.add('is-invalid');
+        }
+
+        const feedbackEl = document.getElementById(fieldId + 'Feedback');
+        if (feedbackEl) {
+            feedbackEl.innerHTML = payload.err_msgs[i] ?? '';
+        } else if (payload.err_msgs[i]) {
+            extraMessages.push(payload.err_msgs[i]);
         }
     }
 
@@ -78,13 +115,14 @@ export function applyFieldValidation(data) {
  * - Adds alert--danger to alertField
  * - Applies field-level validation feedback if provided by server
  *
- * @param {jqXHR} response
- * @param {string} alertTextField - selector for text container
- * @param {string} alertField - selector for alert container
+ * @param {object} response
+ * @param {string|HTMLElement} alertTextField - selector or element for text container
+ * @param {string|HTMLElement} alertField - selector or element for alert container
  */
 export function handleAjaxError(response, alertTextField, alertField) {
     let message = extractMessage(response);
-    const extraMessages = applyFieldValidation(response?.responseJSON?.data);
+    const data = extractData(response);
+    const extraMessages = applyFieldValidation(data);
 
     if (extraMessages.length > 0) {
         message += '<br>' + extraMessages.join('<br>');
@@ -95,15 +133,24 @@ export function handleAjaxError(response, alertTextField, alertField) {
         logger.error('AJAX error', {
             status: response?.status,
             statusText: response?.statusText,
-            url: response?.responseURL,
+            url: response?.responseURL || response?.url,
         });
         recordEvent('ajax_error', {
             status: response?.status,
         });
-    } catch (e) { console.error(e); }
+    } catch (e) {
+        console.error(e);
+    }
 
-    getSafeJQueryTarget(alertTextField).html(message);
-    getSafeJQueryTarget(alertField).addClass('alert--danger');
+    const textTarget = resolveTarget(alertTextField);
+    if (textTarget) {
+        textTarget.innerHTML = message;
+    }
+
+    const alertTarget = resolveTarget(alertField);
+    if (alertTarget) {
+        alertTarget.classList.add('alert--danger');
+    }
 }
 
 /**

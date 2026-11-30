@@ -6,6 +6,7 @@
 
 import { getAjaxUrl } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
+import { fetchWithTelemetry } from '../telemetry/index.js';
 import { matchHeader } from './match-header.js';
 
 const ALERT_FIELD = '#matchAlert';
@@ -17,8 +18,14 @@ const UPDATE_BUTTON = '#updateRubberResults';
 function setPlayerInputValues(teamName, rubberNo, team = []) {
   team.forEach((player, p) => {
     const id = p + 1;
-    jQuery(`#${teamName}player${id}_${rubberNo}`).val(player);
-    jQuery(`#players_${rubberNo}_${teamName}_${id}`).val(player);
+    const el1 = document.querySelector(`#${teamName}player${id}_${rubberNo}`);
+    if (el1) {
+      el1.value = player;
+    }
+    const el2 = document.querySelector(`#players_${rubberNo}_${teamName}_${id}`);
+    if (el2) {
+      el2.value = player;
+    }
   });
 }
 
@@ -43,7 +50,10 @@ function populateRubberPlayers(players, rubberNo) {
 function populateRubberSets(sets, rubberNo) {
   for (const [setName, team] of Object.entries(sets || {})) {
     for (const [playerNo, score] of Object.entries(team || {})) {
-      jQuery(`#set_${rubberNo}_${setName}_${playerNo}`).val(score);
+      const el = document.querySelector(`#set_${rubberNo}_${setName}_${playerNo}`);
+      if (el) {
+        el.value = score;
+      }
     }
   }
 }
@@ -60,8 +70,13 @@ function populateRubberResults(rubbers) {
       continue;
     }
     const winner = rubber.winner;
-    const winnerField = `#match-status-${rubberNo}-${winner}`;
-    jQuery(winnerField).addClass('winner').val('W');
+    const winnerField = document.querySelector(`#match-status-${rubberNo}-${winner}`);
+    if (winnerField) {
+      winnerField.classList.add('winner');
+      if ('value' in winnerField) {
+        winnerField.value = 'W';
+      }
+    }
 
     populateRubberPlayers(rubber.players, rubberNo);
     populateRubberSets(rubber.sets, rubberNo);
@@ -78,9 +93,14 @@ function applyFieldWarnings(warnings) {
     return;
   }
   for (const [w, warningMsg] of Object.entries(warnings)) {
-    const playerRef = `#${w}`;
-    jQuery(playerRef).addClass('is-invalid');
-    jQuery(`${playerRef}Feedback`).html(warningMsg);
+    const playerEl = document.querySelector(`#${w}`);
+    if (playerEl) {
+      playerEl.classList.add('is-invalid');
+    }
+    const feedbackEl = document.querySelector(`#${w}Feedback`);
+    if (feedbackEl) {
+      feedbackEl.innerHTML = warningMsg;
+    }
   }
 }
 
@@ -91,11 +111,13 @@ function applyFieldWarnings(warnings) {
  */
 function applyFieldErrors(errFields = [], errMsgs = []) {
   errFields.forEach((field, index) => {
-    const $field = jQuery(`#${field}`);
-    $field.addClass('is-invalid');
-    const $feedback = jQuery(`#${field}Feedback`);
-    if ($feedback.length && errMsgs[index]) {
-      $feedback.html(errMsgs[index]);
+    const fieldEl = document.querySelector(`#${field}`);
+    if (fieldEl) {
+      fieldEl.classList.add('is-invalid');
+    }
+    const feedbackEl = document.querySelector(`#${field}Feedback`);
+    if (feedbackEl && errMsgs[index]) {
+      feedbackEl.innerHTML = errMsgs[index];
     }
   });
 }
@@ -104,50 +126,82 @@ function applyFieldErrors(errFields = [], errMsgs = []) {
  * Update team (rubber) results
  * @param {HTMLElement} link - clicked button inside a form
  */
-export function updateTeamResult(link) {
-  if (!link?.form?.id) {
+export async function updateTeamResult(link) {
+  if (!link?.form) {
     return;
   }
 
   // Guard against double-trigger: ignore if already processing
-  const $btn = jQuery(link);
-  if ($btn.data('busy') === true) {
+  if (link.dataset.busy === 'true' || link.disabled) {
     return;
   }
-  $btn.data('busy', true).prop('disabled', true).addClass('disabled');
-
-  const formId = `#${link.form.id}`;
-  let $form = jQuery(formId).serialize();
-  $form += '&action=racketmanager_update_rubbers';
+  link.dataset.busy = 'true';
+  link.disabled = true;
+  link.classList.add('disabled');
 
   // Context
-  const matchId = jQuery('#current_match_id').val();
-  const match_edit = jQuery('#matchStatusButton').length !== 0;
+  const matchId = document.querySelector('#current_match_id')?.value;
+  const match_edit = !!document.querySelector('#matchStatusButton');
+
+  const alertEl = document.querySelector(ALERT_FIELD);
+  const alertTextEl = document.querySelector(ALERT_TEXT);
+  const splashEl = document.querySelector(SPLASH);
+  const rubbersEl = document.querySelector(RUBBERS_CONTAINER);
 
   // Prep UI
-  jQuery(ALERT_FIELD).hide().removeClass('alert--success alert--warning alert--danger');
-  jQuery('.is-invalid').removeClass('is-invalid');
-  jQuery(SPLASH).removeClass('d-none').css('opacity', 1).show();
-  jQuery(RUBBERS_CONTAINER).hide();
+  if (alertEl) {
+    alertEl.style.display = 'none';
+    alertEl.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+  }
+  document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+  if (splashEl) {
+    splashEl.classList.remove('d-none');
+    splashEl.style.opacity = '1';
+    splashEl.style.display = '';
+  }
+  if (rubbersEl) {
+    rubbersEl.style.display = 'none';
+  }
 
-  jQuery.ajax({
-    url: getAjaxUrl(),
-    type: 'POST',
-    data: $form,
-    success: function (response) {
-      const data = response?.data || {};
-      const message = data.msg || '';
-      const status = data.status || 'success';
-      const rubbers = data.rubbers || {};
-      const warnings = data.warnings || null;
+  const formData = new FormData(link.form);
+  const params = new URLSearchParams();
+  for (const [key, value] of formData.entries()) {
+    params.append(key, value);
+  }
+  params.set('action', 'racketmanager_update_rubbers');
+
+  try {
+    const res = await fetchWithTelemetry(getAjaxUrl(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: params.toString(),
+    });
+
+    const data = await res.json().catch(() => null);
+
+    if (!res.ok || (data && data.success === false)) {
+      handleAjaxError(data || { status: res.status, statusText: res.statusText }, ALERT_TEXT, ALERT_FIELD);
+    } else {
+      const payload = data?.data || {};
+      const message = payload.msg || '';
+      const status = payload.status || 'success';
+      const rubbers = payload.rubbers || {};
+      const warnings = payload.warnings || null;
 
       // Apply alert
-      jQuery(ALERT_FIELD).addClass(`alert--${status}`);
-      jQuery(ALERT_TEXT).html(message);
+      if (alertEl) {
+        alertEl.classList.add(`alert--${status}`);
+      }
+      if (alertTextEl) {
+        alertTextEl.innerHTML = message;
+      }
 
       populateRubberResults(rubbers);
       applyFieldWarnings(warnings);
-      applyFieldErrors(data.err_flds || [], data.err_msgs || []);
+      applyFieldErrors(payload.err_flds || [], payload.err_msgs || []);
 
       // Refresh header
       try {
@@ -155,22 +209,37 @@ export function updateTeamResult(link) {
       } catch (e) {
         console.error(e);
       }
-    },
-    error: function (response) {
-      handleAjaxError(response, ALERT_TEXT, ALERT_FIELD);
-    },
-    complete: function () {
-      jQuery(ALERT_FIELD).show();
-      jQuery(SPLASH).css('opacity', 0).hide();
-      jQuery(RUBBERS_CONTAINER).show();
-      // Re-enable the clicked button and clear busy flag
-      try {
-        $btn.prop('disabled', false).removeClass('disabled').data('busy', false);
-      } catch (e) {
-        console.error(e);
-      }
     }
-  });
+  } catch (err) {
+    handleAjaxError(err, ALERT_TEXT, ALERT_FIELD);
+  } finally {
+    if (alertEl) {
+      alertEl.style.display = '';
+    }
+    if (splashEl) {
+      splashEl.style.opacity = '0';
+      splashEl.style.display = 'none';
+    }
+    if (rubbersEl) {
+      rubbersEl.style.display = '';
+    }
+    // Re-enable the clicked button and clear busy flag
+    link.disabled = false;
+    link.classList.remove('disabled');
+    link.dataset.busy = 'false';
+  }
+}
+
+let updateTeamResultInitialized = false;
+
+function handleTeamResultClick(e) {
+  if (!e?.target || typeof e.target.closest !== 'function') return;
+  const link = e.target.closest('[data-action="update-team-result"]');
+  if (!link) return;
+  if (typeof e.preventDefault === 'function') {
+    e.preventDefault();
+  }
+  return updateTeamResult(link);
 }
 
 /**
@@ -178,12 +247,8 @@ export function updateTeamResult(link) {
  * Supports both the new data-action and the legacy #updateRubberResults id.
  */
 export function initializeTeamMatchResult() {
-  jQuery(document)
-    .off('click.racketmanager.updateTeamResult', '[data-action="update-team-result"]')
-    .on('click.racketmanager.updateTeamResult', '[data-action="update-team-result"]', function (e) {
-      if (e && typeof e.preventDefault === 'function') {
-        e.preventDefault();
-      }
-      return updateTeamResult(this);
-    });
+  if (!updateTeamResultInitialized && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('click', handleTeamResultClick);
+    updateTeamResultInitialized = true;
+  }
 }

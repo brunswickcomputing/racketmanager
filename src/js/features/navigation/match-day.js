@@ -5,19 +5,23 @@
 import { sanitizeUrlParam } from '../../utils/url-helpers.js';
 import { tabDataLink } from '../tabdata/index.js';
 
+function handleMatchDayChange(e) {
+    if (!e.target?.closest?.('#racketmanager_match_day_selection')) return;
+
+    let league = sanitizeUrlParam(document.querySelector('#league_id')?.value || '');
+    let season = document.querySelector('#season')?.value || '';
+    let matchday = document.querySelector('#match_day')?.value;
+
+    if (Number(matchday) === -1 || matchday === '-1') matchday = 0;
+
+    let leagueLink = '/league/' + league.toLowerCase() + '/' + season +
+        '/matches/day' + matchday + '/';
+    let leagueId = document.querySelector('#leagueId')?.value || '';
+
+    tabDataLink(e, 'league', leagueId, season, leagueLink, matchday, 'matches');
+}
+
 export function initializeMatchDay() {
-    jQuery('#racketmanager_match_day_selection').on('change', function (e) {
-        let league = sanitizeUrlParam(jQuery('#league_id').val());
-        let season = jQuery('#season').val();
-        let matchday = jQuery('#match_day').val();
-
-        if (matchday === -1) matchday = 0;
-
-        let leagueLink = '/league/' + league.toLowerCase() + '/' + season +
-            '/matches/day' + matchday + '/';
-        let leagueId = jQuery('#leagueId').val();
-
-        tabDataLink(e, 'league', leagueId, season, leagueLink, matchday, 'matches');
-        return false;
-    });
+    document.removeEventListener('change', handleMatchDayChange);
+    document.addEventListener('change', handleMatchDayChange);
 }

@@ -41,7 +41,7 @@ $event_team = $event_team ?: (object) [
                 <h4 class="modal-title"><?php esc_html_e( 'Edit team', 'racketmanager' ) ; ?></h4>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body ui-front">
+            <div class="modal-body">
                 <div class="container-fluid">
                     <div id="teamUpdateResponse-<?php echo esc_attr( $event->id ); ?>-<?php echo esc_attr( $team->id ); ?>" class="alert_rm alert--danger" style="display: none;">
                         <div class="alert__body">

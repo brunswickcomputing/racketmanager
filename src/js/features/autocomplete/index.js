@@ -3,7 +3,7 @@
  * Autocomplete feature module index
  */
 
-import { whenAutocompleteReady, logJQueryStatus } from './autocomplete-helpers.js';
+import { whenAutocompleteReady, destroyAutocompletesInContainer } from './autocomplete-helpers.js';
 import { initializeMatchSecretaryLookup } from './match-secretary-lookup.js';
 import { initializeCaptainLookup } from './captain-lookup.js';
 import { initializeUserLookup } from './user-lookup.js';
@@ -12,15 +12,9 @@ import { initializePartnerLookup } from './partner-lookup.js';
 /**
  * Initialize all autocomplete features
  *
- * @param {jQuery|HTMLElement} [context=document] - Context to search within (for AJAX-loaded content)
+ * @param {HTMLElement|Document|object} [context=document] - Context to search within (for AJAX-loaded content)
  */
 export function initializeAutocomplete(context = document) {
-    // Log status for debugging
-    if (window.location.search.includes('debug')) {
-        logJQueryStatus();
-    }
-
-    // Wait for jQuery UI Autocomplete to be ready
     whenAutocompleteReady(() => {
         initializeCaptainLookup(context);
         initializePartnerLookup(context);
@@ -34,5 +28,6 @@ export {
     initializeCaptainLookup,
     initializePartnerLookup,
     initializeUserLookup,
-    initializeMatchSecretaryLookup
+    initializeMatchSecretaryLookup,
+    destroyAutocompletesInContainer
 };

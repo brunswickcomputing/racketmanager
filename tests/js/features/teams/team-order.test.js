@@ -5,6 +5,8 @@
 import { showTeamOrderPlayers, validateTeamOrder, initializeTeamOrder } from '../../../../src/js/features/teams/team-order.js';
 
 describe('features/teams/team-order', () => {
+    let originalFetch;
+
     beforeEach(() => {
         document.body.innerHTML = '';
         jest.clearAllMocks();
@@ -12,24 +14,28 @@ describe('features/teams/team-order', () => {
             url: '/wp-admin/admin-ajax.php',
             ajax_nonce: 'test-nonce-team'
         };
-        window.jQuery = window.$ = require('jquery');
+        originalFetch = global.fetch;
+        global.fetch = jest.fn();
+    });
+
+    afterEach(() => {
+        global.fetch = originalFetch;
+        jest.restoreAllMocks();
     });
 
     describe('showTeamOrderPlayers', () => {
-        test('does nothing if clubId or eventId is missing', () => {
+        test('does nothing if clubId or eventId is missing', async () => {
             document.body.innerHTML = `
                 <select id="club_id"><option value="">Select Club</option></select>
                 <select id="event_id"><option value="5">Event 5</option></select>
                 <div id="team-order-rubbers"></div>
             `;
-            const spyLoad = jest.fn();
-            jQuery.fn.load = spyLoad;
 
-            showTeamOrderPlayers();
-            expect(spyLoad).not.toHaveBeenCalled();
+            await showTeamOrderPlayers();
+            expect(global.fetch).not.toHaveBeenCalled();
         });
 
-        test('loads team order rubbers when both club and event are selected', () => {
+        test('loads team order rubbers when both club and event are selected', async () => {
             document.body.innerHTML = `
                 <select id="club_id"><option value="12" selected>Club 12</option></select>
                 <select id="event_id"><option value="5" selected>Event 5</option></select>
@@ -38,40 +44,39 @@ describe('features/teams/team-order', () => {
                 <div id="teamOrderAlert"><div id="teamOrderAlertResponse"></div></div>
             `;
 
-            let capturedCallback;
-            jQuery.fn.load = jest.fn(function (url, data, callback) {
-                capturedCallback = callback;
-                return this;
+            global.fetch.mockResolvedValueOnce({
+                ok: false,
+                status: 500,
+                statusText: 'Internal Error',
+                json: async () => ({ status: 500, statusText: 'Internal Error' }),
             });
 
-            showTeamOrderPlayers();
+            await showTeamOrderPlayers();
 
-            expect(jQuery.fn.load).toHaveBeenCalledWith(
+            expect(global.fetch).toHaveBeenCalledWith(
                 '/wp-admin/admin-ajax.php',
                 expect.objectContaining({
-                    action: 'racketmanager_show_team_order_players',
-                    clubId: '12',
-                    eventId: '5',
-                    security: 'test-nonce-team'
-                }),
-                expect.any(Function)
+                    method: 'POST',
+                    body: expect.stringContaining('action=racketmanager_show_team_order_players')
+                })
             );
+            const bodyStr = global.fetch.mock.calls[0][1].body;
+            expect(bodyStr).toContain('clubId=12');
+            expect(bodyStr).toContain('eventId=5');
+            expect(bodyStr).toContain('security=test-nonce-team');
 
-            // Execute completion with error
-            capturedCallback('', 'error', { status: 500, statusText: 'Internal Error' });
             expect(document.getElementById('teamOrderAlert').style.display).not.toBe('none');
         });
     });
 
     describe('validateTeamOrder', () => {
-        test('returns early if link or form is invalid', () => {
-            const spyAjax = jest.spyOn(jQuery, 'ajax');
-            validateTeamOrder(null);
-            validateTeamOrder({});
-            expect(spyAjax).not.toHaveBeenCalled();
+        test('returns early if link or form is invalid', async () => {
+            await validateTeamOrder(null);
+            await validateTeamOrder({});
+            expect(global.fetch).not.toHaveBeenCalled();
         });
 
-        test('serializes form, calls AJAX and renders rubbers with success alert', () => {
+        test('serializes form, calls fetch and renders rubbers with success alert', async () => {
             document.body.innerHTML = `
                 <div id="team-order-details"></div>
                 <div id="team-order-rubbers"></div>
@@ -84,8 +89,9 @@ describe('features/teams/team-order', () => {
                 </form>
             `;
 
-            const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation((opts) => {
-                opts.success({
+            global.fetch.mockResolvedValueOnce({
+                ok: true,
+                json: async () => ({
                     data: {
                         valid: true,
                         msg: 'Team order is valid',
@@ -97,15 +103,15 @@ describe('features/teams/team-order', () => {
                             }
                         }
                     }
-                });
-                opts.complete();
+                })
             });
 
             const btn = document.getElementById('valBtn');
-            validateTeamOrder(btn, '1');
+            await validateTeamOrder(btn, '1');
 
-            expect(spyAjax).toHaveBeenCalledWith(expect.objectContaining({
-                data: expect.stringContaining('action=racketmanager_validate_team_order')
+            expect(global.fetch).toHaveBeenCalledWith('/wp-admin/admin-ajax.php', expect.objectContaining({
+                method: 'POST',
+                body: expect.stringContaining('action=racketmanager_validate_team_order')
             }));
 
             expect(document.getElementById('match-status-1').value).toBe('Valid Order');
@@ -113,37 +119,48 @@ describe('features/teams/team-order', () => {
             expect(document.getElementById('wtn_1').value).toBe('12.5');
             expect(document.getElementById('teamOrderAlertResponse').textContent).toBe('Team order is valid');
             expect(document.getElementById('teamOrderAlert').className).toContain('alert--success');
-
-            spyAjax.mockRestore();
         });
     });
 
     describe('initializeTeamOrder', () => {
-        test('attaches event listeners to club/event select and buttons', () => {
+        test('attaches event listeners to club/event select and buttons', async () => {
             document.body.innerHTML = `
                 <select id="club_id"><option value="1" selected>Club 1</option></select>
                 <select id="event_id"><option value="2" selected>Event 2</option></select>
                 <div id="team-order-details"></div>
                 <div id="team-order-rubbers"></div>
-                <button id="validateTeamButton" type="button" form="teamForm"></button>
-                <form id="teamForm"></form>
+                <form id="teamForm">
+                    <button id="validateTeamButton" type="button"></button>
+                </form>
             `;
 
-            const spyLoad = jest.fn();
-            jQuery.fn.load = spyLoad;
-            const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation(() => {});
+            global.fetch.mockResolvedValue({
+                ok: true,
+                text: async () => '<div>rubbers</div>',
+                json: async () => ({ data: { valid: true, msg: 'ok' } }),
+            });
 
             initializeTeamOrder();
 
-            // Trigger change
-            jQuery('#club_id').trigger('change');
-            expect(spyLoad).toHaveBeenCalled();
+            // Trigger change on select
+            const clubSelect = document.getElementById('club_id');
+            clubSelect.dispatchEvent(new Event('change', { bubbles: true }));
 
-            // Trigger click
+            expect(global.fetch).toHaveBeenCalledWith(
+                '/wp-admin/admin-ajax.php',
+                expect.objectContaining({
+                    body: expect.stringContaining('action=racketmanager_show_team_order_players'),
+                })
+            );
+
+            // Trigger click on validate button
             document.getElementById('validateTeamButton').click();
-            expect(spyAjax).toHaveBeenCalled();
-
-            spyAjax.mockRestore();
+            expect(global.fetch).toHaveBeenCalledWith(
+                '/wp-admin/admin-ajax.php',
+                expect.objectContaining({
+                    body: expect.stringContaining('action=racketmanager_validate_team_order'),
+                })
+            );
         });
     });
 });

@@ -6,15 +6,16 @@ import { SetCalculator } from './set-calculator.js';
 
 /**
  * Reset all inputs and UI classes for a given container
- * @param {jQuery|string} container - jQuery object or selector for the container
+ * @param {HTMLElement|Element|string} container - Element or selector for the container
  */
 export function resetScoresInContainer(container) {
-  const $container = jQuery(container);
-  if (!$container.length) return;
+  const containerEl = typeof container === 'string' ? document.querySelector(container) : container;
+  if (!containerEl) return;
 
   // Reset inputs
-  $container.find(':input').each(function () {
-    switch (this.type) {
+  const inputs = containerEl.querySelectorAll('input, select, textarea');
+  inputs.forEach((el) => {
+    switch (el.type) {
       case 'password':
       case 'text':
       case 'textarea':
@@ -23,19 +24,19 @@ export function resetScoresInContainer(container) {
       case 'number':
       case 'tel':
       case 'email':
-        jQuery(this).val('');
-        // Trigger blur to update calculator if needed
-        if (typeof SetCalculator === 'function' && this.id?.includes('_player')) {
-            SetCalculator(this);
+        el.value = '';
+        // Trigger blur/SetCalculator if needed
+        if (typeof SetCalculator === 'function' && el.id?.includes('_player')) {
+          SetCalculator(el);
         }
         break;
       case 'select-one':
       case 'select-multiple':
-        jQuery(this).val('0');
+        el.value = '0';
         break;
       case 'checkbox':
       case 'radio':
-        this.checked = false;
+        el.checked = false;
         break;
       default:
         break;
@@ -43,23 +44,29 @@ export function resetScoresInContainer(container) {
   });
 
   // Clear messages and status classes
-  $container.find('.match__message')
-    .removeClass('match-warning')
-    .addClass('d-none')
-    .html('');
-  $container.find('.match__status')
-    .removeClass('winner loser tie')
-    .html('');
-  $container.find('.winner').removeClass('winner');
-  $container.find('.loser').removeClass('loser');
-  $container.find('.tie').removeClass('tie');
-  
+  containerEl.querySelectorAll('.match__message').forEach((el) => {
+    el.classList.remove('match-warning');
+    el.classList.add('d-none');
+    el.innerHTML = '';
+  });
+  containerEl.querySelectorAll('.match__status').forEach((el) => {
+    el.classList.remove('winner', 'loser', 'tie');
+    el.innerHTML = '';
+  });
+  containerEl.querySelectorAll('.winner').forEach((el) => el.classList.remove('winner'));
+  containerEl.querySelectorAll('.loser').forEach((el) => el.classList.remove('loser'));
+  containerEl.querySelectorAll('.tie').forEach((el) => el.classList.remove('tie'));
+
   // Also clear any validation error classes
-  $container.find('.is-invalid').removeClass('is-invalid');
-  $container.find('.input-validation-error').removeClass('input-validation-error');
-  $container.find('.match-points.tie-break').hide();
-  $container.find('[name^="match_status"]').val('');
-  $container.find('.match-points__cell-input--won').removeClass('match-points__cell-input--won');
+  containerEl.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+  containerEl.querySelectorAll('.input-validation-error').forEach((el) => el.classList.remove('input-validation-error'));
+  containerEl.querySelectorAll('.match-points.tie-break').forEach((el) => {
+    el.style.display = 'none';
+  });
+  containerEl.querySelectorAll('[name^="match_status"]').forEach((el) => {
+    el.value = '';
+  });
+  containerEl.querySelectorAll('.match-points__cell-input--won').forEach((el) => el.classList.remove('match-points__cell-input--won'));
 }
 
 /**
@@ -68,31 +75,38 @@ export function resetScoresInContainer(container) {
  */
 export function resetMatchScoresByFormId(formId) {
   if (!formId) return;
-  resetScoresInContainer(`#${formId}`);
+  resetScoresInContainer('#' + formId);
+}
+
+let resetMatchScoresInitialized = false;
+
+function handleResetMatchScoresClick(e) {
+  if (!e?.target || typeof e.target.closest !== 'function') return;
+  const link = e.target.closest('[data-action="reset-match-scores"]');
+  if (!link) return;
+  if (typeof e.preventDefault === 'function') e.preventDefault();
+
+  const formId = link.dataset.formId;
+  if (formId) {
+    resetMatchScoresByFormId(formId);
+    return;
+  }
+
+  const rubberId = link.dataset.rubberId;
+  if (rubberId) {
+    const rubberContainer = document.querySelector(`#rubber-${rubberId}`);
+    if (rubberContainer) {
+      resetScoresInContainer(rubberContainer);
+    }
+  }
 }
 
 /**
  * Initialize delegated handler for reset links/buttons
  */
 export function initializeResetMatchScores() {
-  jQuery(document)
-    .off('click.racketmanager.resetScores', '[data-action="reset-match-scores"]')
-    .on('click.racketmanager.resetScores', '[data-action="reset-match-scores"]', function (e) {
-      if (e && typeof e.preventDefault === 'function') e.preventDefault();
-      
-      const formId = this.dataset.formId;
-      if (formId) {
-        resetMatchScoresByFormId(formId);
-        return;
-      }
-
-      const rubberId = this.dataset.rubberId;
-      if (rubberId) {
-        // Find the rubber container by ID
-        const $container = jQuery(`#rubber-${rubberId}`);
-        if ($container.length) {
-          resetScoresInContainer($container);
-        }
-      }
-    });
+  if (!resetMatchScoresInitialized && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('click', handleResetMatchScoresClick);
+    resetMatchScoresInitialized = true;
+  }
 }

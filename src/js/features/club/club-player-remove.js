@@ -11,64 +11,83 @@ import { handleAjaxError } from '../ajax/handle-ajax-error.js';
  * @param {string} formSelector - CSS selector for the gender-specific form
  * @param {string} gender - 'M' or 'F'
  */
-export function clubPlayerRemove(formSelector, gender) {
-  const $formEl = jQuery(formSelector);
-  if ($formEl.length === 0) return;
+export async function clubPlayerRemove(formSelector, gender) {
+  const formEl = document.querySelector(formSelector);
+  if (!formEl) return;
 
-  let $form = $formEl.serialize();
-  $form += '&action=racketmanager_club_players_remove';
+  const formData = new FormData(formEl);
+  formData.append('action', 'racketmanager_club_players_remove');
+  const body = new URLSearchParams(formData).toString();
 
-  const alertField = `#playerDel${gender}Response`;
-  const alertText = `#playerDel${gender}ResponseText`;
+  const alertField = document.querySelector(`#playerDel${gender}Response`);
+  const alertText = document.querySelector(`#playerDel${gender}ResponseText`);
 
   // Reset alerts and validation
-  jQuery(alertField).hide().removeClass('alert--success alert--warning alert--danger');
-  jQuery(alertText).html('');
-  jQuery('.is-invalid').removeClass('is-invalid');
+  if (alertField) {
+    alertField.style.display = 'none';
+    alertField.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+  }
+  if (alertText) alertText.innerHTML = '';
+  document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
 
-  jQuery.ajax({
-    url: getAjaxUrl(),
-    type: 'POST',
-    async: false,
-    data: $form,
-    success: function (response) {
-      const data = response?.data ? response.data : {};
-      const msg = typeof data === 'string' ? data : (data.msg || '');
-      const status = data.status || 'success';
-      jQuery(alertField).addClass(`alert--${status}`);
-      jQuery(alertText).html(msg);
+  try {
+    const res = await fetch(getAjaxUrl(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body,
+    });
 
-      // Remove each checked row from the table (parity with legacy)
-      try {
-        const checked = $formEl.find('input.checkbox:checked');
-        checked.each(function () {
-          const rosterId = this.value;
-          const rowSel = `#club_player-${rosterId}`;
-          jQuery(rowSel).remove();
-        });
-      } catch (e) { console.error(e); }
-    },
-    error: function (response) {
-      handleAjaxError(response, alertText, alertField);
-    },
-    complete: function () {
-      jQuery(alertField).show();
+    const response = await res.json().catch(() => null);
+    if (!res.ok || !response) {
+      handleAjaxError(response || { status: res.status, statusText: res.statusText }, alertText, alertField);
+      if (alertField) alertField.style.display = '';
+      return;
     }
-  });
+
+    const data = response?.data ? response.data : {};
+    const msg = typeof data === 'string' ? data : (data.msg || '');
+    const status = data.status || 'success';
+    if (alertField) {
+      alertField.classList.add(`alert--${status}`);
+    }
+    if (alertText) alertText.innerHTML = msg;
+
+    // Remove each checked row from the table (parity with legacy)
+    try {
+      const checked = formEl.querySelectorAll('input.checkbox:checked');
+      checked.forEach((input) => {
+        const rosterId = input.value;
+        const row = document.querySelector(`#club_player-${rosterId}`);
+        if (row) row.remove();
+      });
+    } catch (e) { console.error(e); }
+  } catch (err) {
+    handleAjaxError(err, alertText, alertField);
+  } finally {
+    if (alertField) alertField.style.display = '';
+  }
+}
+
+function handleClubPlayerRemoveClick(e) {
+  const trigger = e.target.closest('[data-action="club-player-remove"], #clubPlayerRemoveSubmit');
+  if (!trigger) return;
+
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  if (trigger.getAttribute?.('onclick')) return;
+
+  const formId = trigger.dataset?.formId;
+  const gender = trigger.dataset?.gender;
+  // If attributes not provided (legacy id case), attempt to infer from enclosing table heading
+  const formTarget = formId || trigger.form?.id;
+  const selector = formTarget ? `#${formTarget}` : undefined;
+  if (!selector || !gender) return;
+  return clubPlayerRemove(selector, gender);
 }
 
 export function initializeClubPlayerRemove() {
-  jQuery(document)
-    .off('click.racketmanager.clubPlayerRemove', '[data-action="club-player-remove"], #clubPlayerRemoveSubmit')
-    .on('click.racketmanager.clubPlayerRemove', '[data-action="club-player-remove"], #clubPlayerRemoveSubmit', function (e) {
-      if (e && typeof e.preventDefault === 'function') e.preventDefault();
-      if (this.getAttribute?.('onclick')) return;
-      const formId = this.dataset?.formId;
-      const gender = this.dataset?.gender;
-      // If attributes not provided (legacy id case), attempt to infer from enclosing table heading
-      const formTarget = formId || this.form?.id;
-      const selector = formTarget ? `#${formTarget}` : undefined;
-      if (!selector || !gender) return;
-      return clubPlayerRemove(selector, gender);
-    });
+  document.removeEventListener('click', handleClubPlayerRemoveClick);
+  document.addEventListener('click', handleClubPlayerRemoveClick);
 }

@@ -11,10 +11,6 @@ use Racketmanager\Presentation\View_Models\Tournament_Matches_View_Model;
 
 /** @var Tournament_Matches_View_Model $vm */
 ?>
-<script>
-    jQuery(document).ready(function() {
-    });
-</script>
 <div class="container">
     <div class="module module--card">
         <div class="module__banner">

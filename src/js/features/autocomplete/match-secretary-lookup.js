@@ -2,50 +2,47 @@
  * Match secretary autocomplete functionality
  */
 
-import { safeAutocomplete } from './autocomplete-helpers.js';
+import { attachNativeAutocomplete } from './autocomplete-helpers.js';
 import { getPlayerDetails, setPlayerDetails } from '../../utils/player-utils.js';
 
 /**
  * Initialize match secretary autocomplete
  *
- * @param {jQuery|HTMLElement} [context=document] - Context to search within (for AJAX-loaded content)
+ * @param {HTMLElement|Document|object} [context=document] - Context to search within (for AJAX-loaded content)
  */
 export function initializeMatchSecretaryLookup(context = document) {
-    const $context = jQuery(context);
+    const root = (context && typeof context.querySelectorAll === 'function')
+        ? context
+        : (context?.[0] || (typeof document !== 'undefined' ? document : null));
 
-    // Find match secretary input within the context
-    const selector = '#matchSecretaryName';
+    if (!root || typeof root.querySelectorAll !== 'function') return;
 
-    // Check if element exists in context
-    if ($context.find(selector).length === 0) {
-        return;
-    }
-
-    $context.find(selector).each(function() {
-        const fieldId = '#' + this.id;
-
-        safeAutocomplete(fieldId, {
+    const inputs = root.querySelectorAll('#matchSecretaryName');
+    inputs.forEach((input) => {
+        attachNativeAutocomplete(input, {
             minLength: 2,
-            source: function (request, response) {
-                const club = jQuery("#club_id").val();
+            source: (term, signal) => {
+                const club = document.getElementById('club_id')?.value || null;
                 const notifyField = '#secretaryFeedback';
-
-                const results = getPlayerDetails('name', request.term, club, notifyField);
-                response(results);
+                return getPlayerDetails('name', term, club, notifyField, null, signal);
             },
-            select: function (event, ui) {
-                if (ui.item.value === 'null') {
-                    ui.item.value = '';
+            onSelect: (item) => {
+                let val = item.value ?? item.label ?? '';
+                if (val === 'null') {
+                    val = '';
                 }
-
-                jQuery('#matchSecretary').val(ui.item.value);
-                jQuery('#matchSecretaryId').val(ui.item.playerId);
-                jQuery('#matchSecretaryContactNo').val(ui.item.contactno);
-                jQuery('#matchSecretaryEmail').val(ui.item.user_email);
+                const secEl = document.getElementById('matchSecretary');
+                if (secEl) secEl.value = val;
+                const idEl = document.getElementById('matchSecretaryId');
+                if (idEl) idEl.value = item.playerId ?? '';
+                const phoneEl = document.getElementById('matchSecretaryContactNo');
+                if (phoneEl) phoneEl.value = item.contactno ?? '';
+                const emailEl = document.getElementById('matchSecretaryEmail');
+                if (emailEl) emailEl.value = item.user_email ?? '';
             },
-            change: function (event, ui) {
+            onClear: () => {
                 setPlayerDetails(
-                    ui,
+                    { item: null },
                     '#matchSecretary',
                     '#matchSecretaryId',
                     '#matchSecretaryContactNo',

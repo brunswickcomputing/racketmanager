@@ -2,7 +2,12 @@
  * @jest-environment jsdom
  */
 
-import { initializePasswordStrength } from '../../../../src/js/features/forms/password-strength.js';
+import {
+  initializePasswordStrength,
+  meterPasswordStrength,
+  getUserInputDisallowedList,
+  calculatePasswordStrength
+} from '../../../../src/js/features/forms/password-strength.js';
 
 describe('features/forms/password-strength', () => {
   beforeEach(() => {
@@ -15,25 +20,26 @@ describe('features/forms/password-strength', () => {
         <input type="submit" id="submit" value="Submit" />
       </form>
     `;
-    window.jQuery = window.$ = require('jquery');
   });
 
   afterEach(() => {
     delete globalThis.wp;
     delete globalThis.pwsL10n;
+    delete globalThis.zxcvbn;
     jest.restoreAllMocks();
   });
 
   test('shows empty message when password is empty', () => {
     initializePasswordStrength();
-    const $pwd = jQuery('#password');
-    $pwd.val('');
-    $pwd.trigger('keyup');
+    const pwd = document.getElementById('password');
+    pwd.value = '';
+    pwd.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
 
-    const $strength = jQuery('#password-strength');
-    expect($strength.hasClass('empty')).toBe(true);
-    expect($strength.text()).toBe('Empty');
-    expect(jQuery('input[type=submit]').attr('disabled')).toBe('disabled');
+    const strength = document.getElementById('password-strength');
+    expect(strength.classList.contains('empty')).toBe(true);
+    expect(strength.textContent).toBe('Empty');
+    const submitBtn = document.querySelector('input[type=submit]');
+    expect(submitBtn.disabled).toBe(true);
   });
 
   test('falls back to score 0 and disables submit when wp.passwordStrength.meter throws an exception', () => {
@@ -47,16 +53,17 @@ describe('features/forms/password-strength', () => {
     };
 
     initializePasswordStrength();
-    const $pwd = jQuery('#password');
-    const $confirm = jQuery('#rePassword');
-    $pwd.val('ValidPassword123!');
-    $confirm.val('ValidPassword123!');
-    $pwd.trigger('keyup');
+    const pwd = document.getElementById('password');
+    const confirm = document.getElementById('rePassword');
+    pwd.value = 'ValidPassword123!';
+    confirm.value = 'ValidPassword123!';
+    pwd.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
 
-    const $strength = jQuery('#password-strength');
-    expect($strength.hasClass('bad')).toBe(true);
-    expect($strength.text()).toBe('Bad');
-    expect(jQuery('input[type=submit]').attr('disabled')).toBe('disabled');
+    const strength = document.getElementById('password-strength');
+    expect(strength.classList.contains('bad')).toBe(true);
+    expect(strength.textContent).toBe('Bad');
+    const submitBtn = document.querySelector('input[type=submit]');
+    expect(submitBtn.disabled).toBe(true);
   });
 
   test('catches and continues when userInputDisallowedList throws an exception', () => {
@@ -71,16 +78,17 @@ describe('features/forms/password-strength', () => {
     };
 
     initializePasswordStrength();
-    const $pwd = jQuery('#password');
-    const $confirm = jQuery('#rePassword');
-    $pwd.val('StrongPass123!');
-    $confirm.val('StrongPass123!');
-    $pwd.trigger('keyup');
+    const pwd = document.getElementById('password');
+    const confirm = document.getElementById('rePassword');
+    pwd.value = 'StrongPass123!';
+    confirm.value = 'StrongPass123!';
+    pwd.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
 
     expect(errorSpy).toHaveBeenCalled();
-    const $strength = jQuery('#password-strength');
-    expect($strength.hasClass('strong')).toBe(true);
-    expect(jQuery('input[type=submit]').attr('disabled')).toBeUndefined();
+    const strength = document.getElementById('password-strength');
+    expect(strength.classList.contains('strong')).toBe(true);
+    const submitBtn = document.querySelector('input[type=submit]');
+    expect(submitBtn.disabled).toBe(false);
   });
 
   test('enables submit button when password score is 3 and confirm password is set', () => {
@@ -91,15 +99,16 @@ describe('features/forms/password-strength', () => {
     };
 
     initializePasswordStrength();
-    const $pwd = jQuery('#password');
-    const $confirm = jQuery('#rePassword');
-    $pwd.val('GoodPassword123');
-    $confirm.val('GoodPassword123');
-    $pwd.trigger('keyup');
+    const pwd = document.getElementById('password');
+    const confirm = document.getElementById('rePassword');
+    pwd.value = 'GoodPassword123';
+    confirm.value = 'GoodPassword123';
+    pwd.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
 
-    const $strength = jQuery('#password-strength');
-    expect($strength.hasClass('good')).toBe(true);
-    expect(jQuery('input[type=submit]').attr('disabled')).toBeUndefined();
+    const strength = document.getElementById('password-strength');
+    expect(strength.classList.contains('good')).toBe(true);
+    const submitBtn = document.querySelector('input[type=submit]');
+    expect(submitBtn.disabled).toBe(false);
   });
 
   test('handles mismatch score 5 by adding short class and disabling submit button', () => {
@@ -110,15 +119,84 @@ describe('features/forms/password-strength', () => {
     };
 
     initializePasswordStrength();
-    const $pwd = jQuery('#password');
-    const $confirm = jQuery('#rePassword');
-    $pwd.val('GoodPassword123');
-    $confirm.val('Different123');
-    $pwd.trigger('keyup');
+    const pwd = document.getElementById('password');
+    const confirm = document.getElementById('rePassword');
+    pwd.value = 'GoodPassword123';
+    confirm.value = 'Different123';
+    pwd.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
 
-    const $strength = jQuery('#password-strength');
-    expect($strength.hasClass('short')).toBe(true);
-    expect($strength.text()).toBe('Mismatch');
-    expect(jQuery('input[type=submit]').attr('disabled')).toBe('disabled');
+    const strength = document.getElementById('password-strength');
+    expect(strength.classList.contains('short')).toBe(true);
+    expect(strength.textContent).toBe('Mismatch');
+    const submitBtn = document.querySelector('input[type=submit]');
+    expect(submitBtn.disabled).toBe(true);
+  });
+
+  describe('native calculatePasswordStrength and getUserInputDisallowedList', () => {
+    test('getUserInputDisallowedList extracts words with 4+ characters from fields, document.title, and URL', () => {
+      document.title = 'Tennis Tournament Page';
+      const list = getUserInputDisallowedList();
+      expect(list).toContain('testuser');
+      expect(list).toContain('Tennis');
+      expect(list).toContain('Tournament');
+      expect(list).toContain('Page');
+      expect(list.every((w) => w.length >= 4)).toBe(true);
+    });
+
+    test('calculatePasswordStrength returns 5 on password mismatch', () => {
+      expect(calculatePasswordStrength('pass1', [], 'pass2')).toBe(5);
+    });
+
+    test('calculatePasswordStrength returns -1 when zxcvbn is not loaded', () => {
+      expect(calculatePasswordStrength('password', [], 'password')).toBe(-1);
+    });
+
+    test('calculatePasswordStrength calls zxcvbn and returns its score', () => {
+      globalThis.zxcvbn = jest.fn(() => ({ score: 3 }));
+      const score = calculatePasswordStrength('GoodPass123!', ['word'], 'GoodPass123!');
+      expect(score).toBe(3);
+      expect(globalThis.zxcvbn).toHaveBeenCalledWith('GoodPass123!', ['word']);
+    });
+
+    test('calculates score natively and enables submit button using zxcvbn when wp is absent', () => {
+      globalThis.zxcvbn = jest.fn(() => ({ score: 4 }));
+      globalThis.pwsL10n = {
+        empty: 'Empty',
+        short: 'Short',
+        bad: 'Weak',
+        good: 'Medium',
+        strong: 'Very Strong',
+        mismatch: 'Mismatch'
+      };
+
+      initializePasswordStrength();
+      const pwd = document.getElementById('password');
+      const confirm = document.getElementById('rePassword');
+      pwd.value = 'SuperSecret123!';
+      confirm.value = 'SuperSecret123!';
+      pwd.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
+
+      const strength = document.getElementById('password-strength');
+      expect(strength.classList.contains('strong')).toBe(true);
+      expect(strength.textContent).toBe('Very Strong');
+      const submitBtn = document.querySelector('input[type=submit]');
+      expect(submitBtn.disabled).toBe(false);
+    });
+
+    test('handles weak score natively with zxcvbn and keeps submit button disabled', () => {
+      globalThis.zxcvbn = jest.fn(() => ({ score: 1 }));
+
+      initializePasswordStrength();
+      const pwd = document.getElementById('password');
+      const confirm = document.getElementById('rePassword');
+      pwd.value = '1234';
+      confirm.value = '1234';
+      pwd.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
+
+      const strength = document.getElementById('password-strength');
+      expect(strength.classList.contains('bad')).toBe(true);
+      const submitBtn = document.querySelector('input[type=submit]');
+      expect(submitBtn.disabled).toBe(true);
+    });
   });
 });

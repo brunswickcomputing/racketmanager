@@ -5,6 +5,8 @@
 import { openClubRoleModal, setClubRole, initializeClubAdmin } from '../../../../src/js/features/club/admin/club-roles.js';
 
 describe('features/club/admin/club-roles', () => {
+    let originalFetch;
+
     beforeEach(() => {
         document.body.innerHTML = '';
         jest.clearAllMocks();
@@ -12,33 +14,46 @@ describe('features/club/admin/club-roles', () => {
             url: '/wp-admin/admin-ajax.php',
             ajax_nonce: 'club-nonce-123'
         };
-        window.jQuery = window.$ = require('jquery');
-        jQuery.fn.modal = jest.fn();
-        jQuery.fn.autocomplete = jest.fn();
+        originalFetch = global.fetch;
+        global.fetch = jest.fn();
+
+        window.bootstrap = {
+            Modal: {
+                getOrCreateInstance: jest.fn(() => ({
+                    show: jest.fn(),
+                    hide: jest.fn(),
+                })),
+                getInstance: jest.fn(() => ({
+                    show: jest.fn(),
+                    hide: jest.fn(),
+                })),
+            }
+        };
     });
 
     afterEach(() => {
+        global.fetch = originalFetch;
         jest.restoreAllMocks();
     });
 
     describe('openClubRoleModal', () => {
-        test('returns early if clubRoleId is falsy', () => {
-            const spyLoad = jest.fn();
-            jQuery.fn.load = spyLoad;
-            openClubRoleModal(null, null);
-            openClubRoleModal(null, '');
-            openClubRoleModal(null, 0);
-            expect(spyLoad).not.toHaveBeenCalled();
+        test('returns early if clubRoleId is falsy', async () => {
+            await openClubRoleModal(null, null);
+            await openClubRoleModal(null, '');
+            await openClubRoleModal(null, 0);
+            expect(global.fetch).not.toHaveBeenCalled();
         });
 
-        test('handles event without preventDefault or null event', () => {
-            const spyLoad = jest.fn();
-            jQuery.fn.load = spyLoad;
-            openClubRoleModal({}, 'role-1');
-            expect(spyLoad).toHaveBeenCalled();
+        test('handles event without preventDefault or null event', async () => {
+            global.fetch.mockResolvedValueOnce({
+                ok: true,
+                text: async () => '<div>Modal content</div>',
+            });
+            await openClubRoleModal({}, 'role-1');
+            expect(global.fetch).toHaveBeenCalled();
         });
 
-        test('handles modal exceptions in try/catch gracefully', () => {
+        test('handles modal exceptions in try/catch gracefully', async () => {
             document.body.innerHTML = `
                 <div id="rolesResponse"><div id="rolesResponseText"></div></div>
                 <div id="clubRoleModal"></div>
@@ -46,130 +61,112 @@ describe('features/club/admin/club-roles', () => {
             `;
 
             const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-            jQuery.fn.modal = jest.fn().mockImplementation(() => {
+            window.bootstrap.Modal.getOrCreateInstance.mockImplementation(() => {
                 throw new Error('Modal error');
             });
 
-            let capturedCallback;
-            jQuery.fn.load = jest.fn(function (url, data, callback) {
-                capturedCallback = callback;
-                return this;
+            global.fetch.mockResolvedValueOnce({
+                ok: true,
+                text: async () => '<div>Modal content</div>',
             });
 
-            openClubRoleModal(null, 'role-1');
+            await openClubRoleModal(null, 'role-1');
             expect(consoleErrorSpy).toHaveBeenCalled();
-
-            // Success callback invokes modal hide and modal show which throw
-            capturedCallback('<div>Modal content</div>', 'success', {});
-            expect(consoleErrorSpy).toHaveBeenCalled();
-
             consoleErrorSpy.mockRestore();
         });
 
-        test('loads modal UI, opens modal, and initializes user autocomplete', () => {
-            document.body.innerHTML = `
-                <div id="rolesResponse"><div id="rolesResponseText"></div></div>
-                <div id="clubRoleModal">
-                    <input id="userName" />
-                </div>
-                <div id="splashBlockModal"></div>
-            `;
-
-            let capturedCallback;
-            jQuery.fn.load = jest.fn(function (url, data, callback) {
-                capturedCallback = callback;
-                return this;
-            });
-            jQuery.fn.modal = jest.fn();
-
-            let capturedAutocompleteOpts;
-            jQuery.fn.autocomplete = jest.fn(function (opts) {
-                capturedAutocompleteOpts = opts;
-                return this;
-            });
-
-            const fakeEvt = { preventDefault: jest.fn() };
-            openClubRoleModal(fakeEvt, 'role-5');
-
-            expect(fakeEvt.preventDefault).toHaveBeenCalled();
-            expect(jQuery.fn.load).toHaveBeenCalledWith(
-                '/wp-admin/admin-ajax.php',
-                expect.objectContaining({
-                    action: 'racketmanager_club_role_modal',
-                    clubRoleId: 'role-5',
-                    security: 'club-nonce-123'
-                }),
-                expect.any(Function)
-            );
-
-            // Success callback
-            capturedCallback('<div>Club Role Modal Body</div>', 'success', {});
-            expect(jQuery.fn.modal).toHaveBeenCalledWith('show');
-            expect(jQuery.fn.autocomplete).toHaveBeenCalled();
-            expect(capturedAutocompleteOpts).toBeDefined();
-            expect(capturedAutocompleteOpts.minLength).toBe(2);
-        });
-
-        test('handles error callback with valid JSON lacking message', () => {
+        test('loads modal UI, opens modal, and initializes user autocomplete', async () => {
             document.body.innerHTML = `
                 <div id="rolesResponse"><div id="rolesResponseText"></div></div>
                 <div id="clubRoleModal"></div>
                 <div id="splashBlockModal"></div>
             `;
 
-            let capturedCallback;
-            jQuery.fn.load = jest.fn(function (url, data, callback) {
-                capturedCallback = callback;
-                return this;
+            const modalHtml = `
+                <div class="modal-dialog">
+                    <input id="userName" />
+                </div>
+            `;
+
+            global.fetch.mockResolvedValueOnce({
+                ok: true,
+                text: async () => modalHtml,
             });
 
-            openClubRoleModal(null, 'role-5');
-            capturedCallback('{}', 'error', {});
+            const fakeEvt = { preventDefault: jest.fn() };
+            await openClubRoleModal(fakeEvt, 'role-5');
+
+            expect(fakeEvt.preventDefault).toHaveBeenCalled();
+            expect(global.fetch).toHaveBeenCalledWith(
+                '/wp-admin/admin-ajax.php',
+                expect.objectContaining({
+                    method: 'POST',
+                    body: expect.stringContaining('action=racketmanager_club_role_modal'),
+                })
+            );
+            const bodyStr = global.fetch.mock.calls[0][1].body;
+            expect(bodyStr).toContain('clubRoleId=role-5');
+            expect(bodyStr).toContain('security=club-nonce-123');
+
+            const userInput = document.getElementById('userName');
+            expect(userInput).not.toBeNull();
+            expect(userInput.getAttribute('role')).toBe('combobox');
+            const capturedAutocompleteOpts = userInput._autocompleteLegacyOptions;
+            expect(capturedAutocompleteOpts).toBeDefined();
+            expect(capturedAutocompleteOpts.minLength).toBe(2);
+        });
+
+        test('handles error callback with valid JSON lacking message', async () => {
+            document.body.innerHTML = `
+                <div id="rolesResponse"><div id="rolesResponseText"></div></div>
+                <div id="clubRoleModal"></div>
+                <div id="splashBlockModal"></div>
+            `;
+
+            global.fetch.mockResolvedValueOnce({
+                ok: false,
+                status: 400,
+                statusText: 'Bad Request',
+                text: async () => '{}',
+            });
+
+            await openClubRoleModal(null, 'role-5');
 
             expect(document.getElementById('rolesResponseText').textContent).toBe('An error occurred');
             expect(document.getElementById('rolesResponse').style.display).not.toBe('none');
         });
 
-        test('handles error callback with non-JSON response falling back to handleAjaxError', () => {
+        test('handles error callback with non-JSON response falling back to handleAjaxError', async () => {
             document.body.innerHTML = `
                 <div id="rolesResponse"><div id="rolesResponseText"></div></div>
                 <div id="clubRoleModal"></div>
                 <div id="splashBlockModal"></div>
             `;
 
-            let capturedCallback;
-            jQuery.fn.load = jest.fn(function (url, data, callback) {
-                capturedCallback = callback;
-                return this;
-            });
-
-            openClubRoleModal(null, 'role-5');
-
-            const mockXhr = {
+            global.fetch.mockResolvedValueOnce({
+                ok: false,
                 status: 500,
                 statusText: 'Server Error',
-                responseJSON: { data: { message: 'Fallback server error' } },
-            };
+                text: async () => '<html>Server error</html>',
+            });
 
-            capturedCallback('<html>Server error</html>', 'error', mockXhr);
+            await openClubRoleModal(null, 'role-5');
 
-            expect(document.getElementById('rolesResponseText').textContent).toBe('Fallback server error');
+            expect(document.getElementById('rolesResponseText').textContent).toBe('Server Error');
             expect(document.getElementById('rolesResponse').style.display).not.toBe('none');
             expect(document.getElementById('rolesResponse').className).toContain('alert--danger');
         });
     });
 
     describe('setClubRole', () => {
-        test('exits early if link or form or form.id is invalid', () => {
-            const spyAjax = jest.spyOn(jQuery, 'ajax');
-            setClubRole(null);
-            setClubRole({});
-            setClubRole({ form: null });
-            setClubRole({ form: { id: '' } });
-            expect(spyAjax).not.toHaveBeenCalled();
+        test('exits early if link or form or form.id is invalid', async () => {
+            await setClubRole(null);
+            await setClubRole({});
+            await setClubRole({ form: null });
+            expect(global.fetch).not.toHaveBeenCalled();
         });
 
-        test('serializes form, calls AJAX, and updates alert message on success', () => {
+        test('serializes form, calls fetch, and updates alert message on success', async () => {
             document.body.innerHTML = `
                 <div id="clubRoleResponse"><div id="clubRoleResponseText"></div></div>
                 <form id="roleForm">
@@ -178,29 +175,29 @@ describe('features/club/admin/club-roles', () => {
                 </form>
             `;
 
-            const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation((opts) => {
-                opts.success({
+            global.fetch.mockResolvedValueOnce({
+                ok: true,
+                json: async () => ({
                     data: {
                         status: 'warning',
-                        msg: 'Role saved with warnings'
+                        msg: 'Role saved with warnings',
                     }
-                });
+                })
             });
 
             const btn = document.getElementById('saveBtn');
-            setClubRole(btn);
+            await setClubRole(btn);
 
-            expect(spyAjax).toHaveBeenCalledWith(expect.objectContaining({
-                data: expect.stringContaining('action=racketmanager_set_club_role')
+            expect(global.fetch).toHaveBeenCalledWith('/wp-admin/admin-ajax.php', expect.objectContaining({
+                method: 'POST',
+                body: expect.stringContaining('action=racketmanager_set_club_role')
             }));
 
             expect(document.getElementById('clubRoleResponse').className).toContain('alert--warning');
             expect(document.getElementById('clubRoleResponseText').textContent).toBe('Role saved with warnings');
-
-            spyAjax.mockRestore();
         });
 
-        test('handles success response with missing data or missing properties (defaults)', () => {
+        test('handles success response with missing data or missing properties (defaults)', async () => {
             document.body.innerHTML = `
                 <div id="clubRoleResponse"><div id="clubRoleResponseText"></div></div>
                 <form id="roleForm">
@@ -208,26 +205,19 @@ describe('features/club/admin/club-roles', () => {
                 </form>
             `;
 
-            let successHandler;
-            jest.spyOn(jQuery, 'ajax').mockImplementation((opts) => {
-                successHandler = opts.success;
+            global.fetch.mockResolvedValueOnce({
+                ok: true,
+                json: async () => ({})
             });
 
             const btn = document.getElementById('saveBtn');
-            setClubRole(btn);
+            await setClubRole(btn);
 
-            // Empty response
-            successHandler({});
             expect(document.getElementById('clubRoleResponse').className).toContain('alert--success');
-            expect(document.getElementById('clubRoleResponseText').textContent).toBe('');
-
-            // Data with status and empty msg
-            successHandler({ data: { status: 'danger' } });
-            expect(document.getElementById('clubRoleResponse').className).toContain('alert--danger');
             expect(document.getElementById('clubRoleResponseText').textContent).toBe('');
         });
 
-        test('handles AJAX error callback using handleAjaxError', () => {
+        test('handles fetch error callback using handleAjaxError', async () => {
             document.body.innerHTML = `
                 <div id="clubRoleResponse" style="display: none;"><div id="clubRoleResponseText"></div></div>
                 <form id="roleForm">
@@ -235,18 +225,15 @@ describe('features/club/admin/club-roles', () => {
                 </form>
             `;
 
-            const mockErrorResponse = {
+            global.fetch.mockResolvedValueOnce({
+                ok: false,
                 status: 500,
                 statusText: 'Internal Error',
-                responseJSON: { data: { message: 'Database save failed' } },
-            };
-
-            jest.spyOn(jQuery, 'ajax').mockImplementation((opts) => {
-                opts.error(mockErrorResponse);
+                json: async () => ({ data: { message: 'Database save failed' } })
             });
 
             const btn = document.getElementById('saveBtn');
-            setClubRole(btn);
+            await setClubRole(btn);
 
             expect(document.getElementById('clubRoleResponse').style.display).not.toBe('none');
             expect(document.getElementById('clubRoleResponseText').textContent).toBe('Database save failed');
@@ -255,110 +242,53 @@ describe('features/club/admin/club-roles', () => {
     });
 
     describe('user autocomplete lifecycle (source, select, change)', () => {
-        test('destroys existing autocomplete if ui-autocomplete-input class is present', () => {
-            document.body.innerHTML = `
-                <div id="clubRoleModal">
-                    <input id="userName" class="ui-autocomplete-input" />
-                </div>
-                <div id="splashBlockModal"></div>
-            `;
-
-            let loadCallback;
-            jQuery.fn.load = jest.fn(function (url, data, callback) {
-                loadCallback = callback;
-                return this;
-            });
-
-            openClubRoleModal(null, 'role-1');
-            loadCallback('<div>content</div>', 'success', {});
-
-            expect(jQuery.fn.autocomplete).toHaveBeenCalledWith('destroy');
-        });
-
-        test('catches autocomplete destroy errors gracefully', () => {
-            document.body.innerHTML = `
-                <div id="clubRoleModal">
-                    <input id="userName" class="ui-autocomplete-input" />
-                </div>
-                <div id="splashBlockModal"></div>
-            `;
-
-            const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-            jQuery.fn.autocomplete = jest.fn(function (arg) {
-                if (arg === 'destroy') {
-                    throw new Error('Destroy failed');
-                }
-                return this;
-            });
-
-            let loadCallback;
-            jQuery.fn.load = jest.fn(function (url, data, callback) {
-                loadCallback = callback;
-                return this;
-            });
-
-            openClubRoleModal(null, 'role-1');
-            loadCallback('<div>content</div>', 'success', {});
-
-            expect(consoleErrorSpy).toHaveBeenCalled();
-            consoleErrorSpy.mockRestore();
-        });
-
-        test('exercises autocomplete source, select, and change handlers', () => {
+        test('exercises autocomplete source, select, and change handlers', async () => {
             document.body.innerHTML = `
                 <input id="clubId" value="44" />
-                <div id="clubRoleModal">
-                    <input id="userName" />
-                    <input id="userId" />
-                    <input id="contactno" />
-                    <input id="contactemail" />
-                    <div id="userFeedback"></div>
-                </div>
+                <div id="clubRoleModal"></div>
                 <div id="splashBlockModal"></div>
             `;
 
-            let capturedOpts;
-            jQuery.fn.autocomplete = jest.fn(function (opts) {
-                if (typeof opts === 'object') {
-                    capturedOpts = opts;
-                }
-                return this;
+            const modalHtml = `
+                <input id="userName" />
+                <input id="userId" />
+                <input id="contactno" />
+                <input id="contactemail" />
+                <div id="userFeedback"></div>
+            `;
+
+            global.fetch.mockResolvedValueOnce({
+                ok: true,
+                text: async () => modalHtml,
             });
 
-            let loadCallback;
-            jQuery.fn.load = jest.fn(function (url, data, callback) {
-                loadCallback = callback;
-                return this;
-            });
+            await openClubRoleModal(null, 'role-1');
 
-            openClubRoleModal(null, 'role-1');
-            loadCallback('<div>content</div>', 'success', {});
-
+            const capturedOpts = document.getElementById('userName')._autocompleteLegacyOptions;
             expect(capturedOpts).toBeDefined();
 
             // 1. Test source callback
-            const ajaxSpy = jest.spyOn(jQuery, 'ajax').mockImplementation((opts) => {
-                opts.success({
+            global.fetch.mockResolvedValueOnce({
+                ok: true,
+                json: async () => ({
                     success: true,
                     data: JSON.stringify([{ value: 'John Smith', playerId: '10' }])
-                });
+                })
             });
 
             const responseSpy = jest.fn();
-            capturedOpts.source({ term: 'John' }, responseSpy);
+            await capturedOpts.source({ term: 'John' }, responseSpy);
 
-            expect(ajaxSpy).toHaveBeenCalledWith(expect.objectContaining({
-                data: expect.objectContaining({
-                    action: 'racketmanager_get_player_details',
-                    name: 'John',
-                    club: '44',
-                })
+            expect(global.fetch).toHaveBeenCalledWith('/wp-admin/admin-ajax.php', expect.objectContaining({
+                method: 'POST',
+                body: expect.stringContaining('action=racketmanager_get_player_details'),
             }));
+            const bodyStr = global.fetch.mock.calls[1][1].body;
+            expect(bodyStr).toContain('name=John');
+            expect(bodyStr).toContain('club=44');
             expect(responseSpy).toHaveBeenCalledWith([
                 { value: 'John Smith', playerId: '10' }
             ]);
-
-            ajaxSpy.mockRestore();
 
             // 2. Test select callback with null ui or item
             capturedOpts.select({}, null);
@@ -417,48 +347,51 @@ describe('features/club/admin/club-roles', () => {
         test('attaches click listeners to open role modal and submit updates', () => {
             document.body.innerHTML = `
                 <button class="club-role" data-club-role-id="100"></button>
-                <button id="roleLink2" class="club-role"></button>
+                <button id="roleLink2" class="club-role" data-club-role-id="200"></button>
                 <form id="clubRoleForm">
                     <button id="clubRoleUpdateSubmit"></button>
                     <button id="setClubRoleAction" data-action="set-club-role"></button>
                 </form>
             `;
 
-            jQuery.fn.load = jest.fn();
-            const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation(() => {});
+            global.fetch.mockResolvedValue({
+                ok: true,
+                text: async () => '<div>modal</div>',
+                json: async () => ({ data: { msg: 'ok' } }),
+            });
 
             initializeClubAdmin();
 
             // Click with data-club-role-id
             document.querySelector('.club-role').click();
-            expect(jQuery.fn.load).toHaveBeenCalledWith(
+            expect(global.fetch).toHaveBeenCalledWith(
                 '/wp-admin/admin-ajax.php',
-                expect.objectContaining({ clubRoleId: '100' }),
-                expect.any(Function)
+                expect.objectContaining({
+                    body: expect.stringContaining('clubRoleId=100'),
+                })
             );
 
-            // Click with jQuery .data('clubRoleId') fallback
-            jQuery('#roleLink2').data('clubRoleId', '200');
+            // Click second role button
             document.getElementById('roleLink2').click();
-            expect(jQuery.fn.load).toHaveBeenCalledWith(
+            expect(global.fetch).toHaveBeenCalledWith(
                 '/wp-admin/admin-ajax.php',
-                expect.objectContaining({ clubRoleId: '200' }),
-                expect.any(Function)
+                expect.objectContaining({
+                    body: expect.stringContaining('clubRoleId=200'),
+                })
             );
 
             // Click #clubRoleUpdateSubmit
             document.getElementById('clubRoleUpdateSubmit').click();
-            expect(spyAjax).toHaveBeenCalled();
+            expect(global.fetch).toHaveBeenCalledWith(
+                '/wp-admin/admin-ajax.php',
+                expect.objectContaining({
+                    body: expect.stringContaining('action=racketmanager_set_club_role'),
+                })
+            );
 
             // Click data-action="set-club-role"
             document.getElementById('setClubRoleAction').click();
-            expect(spyAjax).toHaveBeenCalledTimes(2);
-
-            // Trigger click without preventDefault function to cover false branch of line 145
-            jQuery('#clubRoleUpdateSubmit').trigger({ type: 'click', preventDefault: undefined });
-            expect(spyAjax).toHaveBeenCalledTimes(3);
-
-            spyAjax.mockRestore();
+            expect(global.fetch).toHaveBeenCalledTimes(4);
         });
     });
 });

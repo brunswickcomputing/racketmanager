@@ -5,6 +5,7 @@
 
 import { getAjaxUrl } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
+import { fetchWithTelemetry } from '../telemetry/index.js';
 import { matchHeader } from './match-header.js';
 
 const ALERT_MATCH = '#matchAlert';
@@ -22,13 +23,27 @@ const UPDATE_STATUS_RESPONSE = '#updateStatusResponse';
 function renderMatchDateAlerts(data, alert1, alert1Text) {
   const message = data.msg;
 
-  jQuery(ALERT_DATE).show().addClass('alert--success');
+  const dateAlertEl = document.querySelector(ALERT_DATE);
+  if (dateAlertEl) {
+    dateAlertEl.classList.remove('alert--warning', 'alert--danger');
+    dateAlertEl.classList.add('alert--success');
+    dateAlertEl.style.display = '';
+  }
   const alertDateText = document.querySelector(ALERT_DATE_TEXT);
   if (alertDateText) {
     alertDateText.innerHTML = message;
   }
-  jQuery(alert1).show().addClass('alert--success');
-  jQuery(alert1Text).html(message);
+
+  const alert1El = document.querySelector(alert1);
+  if (alert1El) {
+    alert1El.classList.remove('alert--warning', 'alert--danger');
+    alert1El.classList.add('alert--success');
+    alert1El.style.display = '';
+  }
+  const alert1TextEl = document.querySelector(alert1Text);
+  if (alert1TextEl) {
+    alert1TextEl.innerHTML = message;
+  }
 }
 
 function updateTournamentDateUI(matchDate) {
@@ -38,12 +53,23 @@ function updateTournamentDateUI(matchDate) {
   }
 }
 
+const modalHiddenHandlers = new WeakMap();
+
 function updateLeagueMatchDateUI(data, link, matchId) {
   const modalEl = link?.closest('.modal') || (data.modal ? document.getElementById(data.modal) : null) || document.getElementById('matchModal');
   if (modalEl) {
-    jQuery(modalEl).off('hidden.bs.modal.setMatchDate').one('hidden.bs.modal.setMatchDate', function () {
+    const previousHandler = modalHiddenHandlers.get(modalEl);
+    if (previousHandler) {
+      modalEl.removeEventListener('hidden.bs.modal', previousHandler);
+    }
+
+    const onHidden = function () {
+      modalHiddenHandlers.delete(modalEl);
       matchHeader(matchId);
-    });
+    };
+
+    modalHiddenHandlers.set(modalEl, onHidden);
+    modalEl.addEventListener('hidden.bs.modal', onHidden, { once: true });
     return;
   }
   matchHeader(matchId);
@@ -75,49 +101,89 @@ function updateMatchDateUI(data, isTournament, link, matchId) {
  * @param {HTMLElement} link - Button inside the form
  * @param {boolean} isTournament - indicates tournament page variant
  */
-export function setMatchDate(link, isTournament = false) {
-  if (!link?.form?.id) {
+export async function setMatchDate(link, isTournament = false) {
+  if (!link?.form) {
     return;
   }
 
-  const formId = `#${link.form.id}`;
-  let $form = jQuery(formId).serialize();
-  $form += '&action=racketmanager_set_fixture_date';
-
-  // Reset alerts
   const alert1 = isTournament ? ALERT_MATCH : '#matchOptionsAlert';
   const alert1Text = isTournament ? ALERT_MATCH_TEXT : '#alertMatchOptionsResponse';
-  jQuery(alert1).hide().removeClass('alert--success alert--warning alert--danger');
-  jQuery(ALERT_DATE).hide().removeClass('alert--success alert--warning alert--danger');
-  jQuery('.is-invalid').removeClass('is-invalid');
-  jQuery(UPDATE_STATUS_RESPONSE).val('').hide();
 
-  jQuery.ajax({
-    url: getAjaxUrl(),
-    type: 'POST',
-    data: $form,
-    success: function (response) {
-      const data = response?.data || {};
-      const matchId = data.match_id;
+  const alert1El = document.querySelector(alert1);
+  if (alert1El) {
+    alert1El.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+    alert1El.style.display = 'none';
+  }
 
-      renderMatchDateAlerts(data, alert1, alert1Text);
-      updateMatchDateUI(data, isTournament, link, matchId);
-    },
-    error: function (response) {
-      handleAjaxError(response, ALERT_DATE_TEXT, ALERT_DATE);
-      jQuery(ALERT_DATE).show();
-    },
-  });
+  const alertDateEl = document.querySelector(ALERT_DATE);
+  if (alertDateEl) {
+    alertDateEl.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+    alertDateEl.style.display = 'none';
+  }
+
+  document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+
+  const updateStatusResponseEl = document.querySelector(UPDATE_STATUS_RESPONSE);
+  if (updateStatusResponseEl) {
+    if ('value' in updateStatusResponseEl) updateStatusResponseEl.value = '';
+    updateStatusResponseEl.style.display = 'none';
+  }
+
+  const formData = new FormData(link.form);
+  const params = new URLSearchParams();
+  for (const [key, value] of formData.entries()) {
+    params.append(key, value);
+  }
+  params.set('action', 'racketmanager_set_fixture_date');
+
+  try {
+    const res = await fetchWithTelemetry(getAjaxUrl(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: params.toString(),
+    });
+
+    const data = await res.json().catch(() => null);
+
+    if (!res.ok || (data && data.success === false)) {
+      handleAjaxError(data || { status: res.status, statusText: res.statusText }, ALERT_DATE_TEXT, ALERT_DATE);
+      if (alertDateEl) {
+        alertDateEl.style.display = '';
+      }
+    } else {
+      const payload = data?.data || {};
+      const matchId = payload.match_id;
+
+      renderMatchDateAlerts(payload, alert1, alert1Text);
+      updateMatchDateUI(payload, isTournament, link, matchId);
+    }
+  } catch (err) {
+    handleAjaxError(err, ALERT_DATE_TEXT, ALERT_DATE);
+    if (alertDateEl) {
+      alertDateEl.style.display = '';
+    }
+  }
+}
+
+let setMatchDateInitialized = false;
+
+function handleSetMatchDateClick(e) {
+  if (!e?.target || typeof e.target.closest !== 'function') return;
+  const link = e.target.closest('[data-action="set-match-date"]');
+  if (!link) return;
+  if (typeof e.preventDefault === 'function') {
+    e.preventDefault();
+  }
+  const isTournament = link.dataset?.isTournament === 'true';
+  return setMatchDate(link, isTournament);
 }
 
 export function initializeSetMatchDate() {
-  jQuery(document)
-    .off('click.racketmanager.setMatchDate', '[data-action="set-match-date"]')
-    .on('click.racketmanager.setMatchDate', '[data-action="set-match-date"]', function (e) {
-      if (e && typeof e.preventDefault === 'function') {
-        e.preventDefault();
-      }
-      const isTournament = this.dataset?.isTournament === 'true';
-      return setMatchDate(this, isTournament);
-    });
+  if (!setMatchDateInitialized && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('click', handleSetMatchDateClick);
+    setMatchDateInitialized = true;
+  }
 }

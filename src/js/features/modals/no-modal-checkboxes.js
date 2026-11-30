@@ -6,11 +6,16 @@
 /**
  * Initialize checkboxes that show/hide content without modals
  */
-export function initializeNoModalCheckboxes() {
-    jQuery(".noModal:checkbox").click(function (event) {
-        const target = event.target;
+function handleNoModalClick(event) {
+    const target = event.target;
+    if (target?.matches?.('.noModal[type="checkbox"], input.noModal[type="checkbox"]')) {
         handleConditionalVisibility(target);
-    });
+    }
+}
+
+export function initializeNoModalCheckboxes() {
+    document.removeEventListener('click', handleNoModalClick);
+    document.addEventListener('click', handleNoModalClick);
 }
 
 /**

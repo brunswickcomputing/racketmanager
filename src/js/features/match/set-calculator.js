@@ -1,5 +1,7 @@
-// set-calculator.js (moved into main src/js module bundle)
+// set-calculator.js (native DOM implementation)
 // Provides set score validation and auto-calculation helpers via delegated focusout listeners.
+
+import { getDataAttr } from '../../utils/dom-utils.js';
 
 const SET_CLASSES = {
 	inputError: 'input-validation-error',
@@ -37,32 +39,42 @@ function syncTiebreakVisibility(teamRef, teamScore, teamScoreAlt, maxWin, tiebre
 	if (teamRef !== '2') {
 		return false;
 	}
+	const tieBreakWrapperEl = document.querySelector(tieBreakWrapper);
+	const tieBreakEl = document.querySelector(tieBreak);
 	if ((teamScore === maxWin && teamScoreAlt === tiebreakSet) || (teamScoreAlt === maxWin && teamScore === tiebreakSet)) {
-		jQuery(tieBreakWrapper).show();
-		jQuery(tieBreak).focus();
+		if (tieBreakWrapperEl) {
+			tieBreakWrapperEl.style.display = '';
+		}
+		if (tieBreakEl) {
+			tieBreakEl.focus();
+		}
 		return false;
 	}
-	jQuery(tieBreakWrapper).hide();
+	if (tieBreakWrapperEl) {
+		tieBreakWrapperEl.style.display = 'none';
+	}
 	return true;
 }
 
 function markInputError(...selectors) {
 	selectors.forEach((sel) => {
-		if (sel) {
-			jQuery(sel).addClass(SET_CLASSES.inputError);
+		const el = typeof sel === 'string' ? document.querySelector(sel) : sel;
+		if (el) {
+			el.classList.add(SET_CLASSES.inputError);
 		}
 	});
 }
 
 function markInputWon(selector) {
-	if (selector) {
-		jQuery(selector).addClass(SET_CLASSES.won);
+	const el = typeof selector === 'string' ? document.querySelector(selector) : selector;
+	if (el) {
+		el.classList.add(SET_CLASSES.won);
 	}
 }
 
 function validateTieBreakScore(tieBreak, tieBreakScore) {
 	if ('' === tieBreakScore) {
-		jQuery(tieBreak).addClass(SET_CLASSES.inputError);
+		markInputError(tieBreak);
 	}
 }
 
@@ -136,20 +148,30 @@ function applySetValidation(teams, scores, tieBreakData, limits) {
 			limits
 		);
 	} else if (teamScore === teamScoreAlt && !Number.isNaN(teamScore)) {
-		jQuery(team).addClass(SET_CLASSES.inputError);
-		jQuery(teamAlt).addClass(SET_CLASSES.inputError);
+		const teamEl = document.querySelector(team);
+		const teamAltEl = document.querySelector(teamAlt);
+		if (teamEl) {
+			teamEl.classList.add(SET_CLASSES.inputError);
+		}
+		if (teamAltEl) {
+			teamAltEl.classList.add(SET_CLASSES.inputError);
+		}
 	}
 }
 
 function updateScoreValues(team, teamAlt, tieBreak, teamScore, teamScoreAlt, tieBreakScore) {
-	if (!Number.isNaN(teamScore)) {
-		jQuery(team).val(teamScore);
+	const teamEl = document.querySelector(team);
+	const teamAltEl = document.querySelector(teamAlt);
+	const tieBreakEl = document.querySelector(tieBreak);
+
+	if (teamEl && !Number.isNaN(teamScore)) {
+		teamEl.value = (teamScore !== null && teamScore !== undefined) ? teamScore : '';
 	}
-	if (!Number.isNaN(teamScoreAlt)) {
-		jQuery(teamAlt).val(teamScoreAlt);
+	if (teamAltEl && !Number.isNaN(teamScoreAlt)) {
+		teamAltEl.value = (teamScoreAlt !== null && teamScoreAlt !== undefined) ? teamScoreAlt : '';
 	}
-	if (!Number.isNaN(tieBreakScore)) {
-		jQuery(tieBreak).val(tieBreakScore);
+	if (tieBreakEl && !Number.isNaN(tieBreakScore)) {
+		tieBreakEl.value = (tieBreakScore !== null && tieBreakScore !== undefined) ? tieBreakScore : '';
 	}
 }
 
@@ -166,7 +188,7 @@ function SetCalculator(inputdata) {
 		setGroup
 	} = parseSetFieldInfo(inputdata.id);
 
-	let teamDataAlt = jQuery(teamAlt)[0];
+	let teamDataAlt = document.querySelector(teamAlt);
 	if (!teamDataAlt) {
 		return;
 	}
@@ -174,17 +196,18 @@ function SetCalculator(inputdata) {
 	let teamScore = parseScoreInput(inputdata.value);
 	let teamScoreAlt = parseScoreInput(teamDataAlt.value);
 
-	let tieBreakData = jQuery(tieBreak)[0];
+	let tieBreakData = document.querySelector(tieBreak);
 	let tieBreakScore;
 	if (tieBreakData && tieBreakData.value !== '') {
 		tieBreakScore = parseScoreInput(tieBreakData.value);
 	}
 
-	let maxWin = jQuery(setGroup).data('maxwin');
-	let minWin = jQuery(setGroup).data('minwin');
-	let maxLoss = jQuery(setGroup).data('maxloss');
-	let minLoss = jQuery(setGroup).data('minloss');
-	let tiebreakSet = jQuery(setGroup).data('tiebreakset');
+	const setGroupEl = document.querySelector(setGroup);
+	let maxWin = setGroupEl ? Number.parseInt(getDataAttr(setGroupEl, 'maxwin') || setGroupEl.dataset?.maxwin, 10) : NaN;
+	let minWin = setGroupEl ? Number.parseInt(getDataAttr(setGroupEl, 'minwin') || setGroupEl.dataset?.minwin, 10) : NaN;
+	let maxLoss = setGroupEl ? Number.parseInt(getDataAttr(setGroupEl, 'maxloss') || setGroupEl.dataset?.maxloss, 10) : NaN;
+	let minLoss = setGroupEl ? Number.parseInt(getDataAttr(setGroupEl, 'minloss') || setGroupEl.dataset?.minloss, 10) : NaN;
+	let tiebreakSet = setGroupEl ? Number.parseInt(getDataAttr(setGroupEl, 'tiebreakset') || setGroupEl.dataset?.tiebreakset, 10) : NaN;
 
 	if (teamScoreAlt === null) {
 		teamScoreAlt = CalculateAltScore(teamScore, maxWin, maxLoss, minWin);
@@ -194,9 +217,14 @@ function SetCalculator(inputdata) {
 		tieBreakScore = null;
 	}
 
-	jQuery(team).removeClass('input-validation-error match-points__cell-input--won is-invalid');
-	jQuery(teamAlt).removeClass('input-validation-error match-points__cell-input--won is-invalid');
-	jQuery(tieBreak).removeClass(SET_CLASSES.inputError);
+	const teamEl = document.querySelector(team);
+	if (teamEl) {
+		teamEl.classList.remove('input-validation-error', 'match-points__cell-input--won', 'is-invalid');
+	}
+	teamDataAlt.classList.remove('input-validation-error', 'match-points__cell-input--won', 'is-invalid');
+	if (tieBreakData) {
+		tieBreakData.classList.remove(SET_CLASSES.inputError);
+	}
 
 	applySetValidation(
 		{ team, teamAlt },
@@ -233,12 +261,15 @@ function SetCalculatorTieBreak(inputdata) {
 	}
 	let fieldRef = inputdata.id;
 	let tieBreak = '#' + fieldRef;
+	let tieBreakEl = document.querySelector(tieBreak);
+	if (!tieBreakEl) {
+		return;
+	}
 	let tieBreakScore = Number.parseInt(inputdata.value, 10);
 	if (Number.isNaN(tieBreakScore)) {
-		jQuery(tieBreak).addClass(SET_CLASSES.inputError);
+		tieBreakEl.classList.add(SET_CLASSES.inputError);
 	} else {
-		jQuery(tieBreak).removeClass(SET_CLASSES.inputError);
-		jQuery(tieBreak).removeClass('is-invalid');
+		tieBreakEl.classList.remove(SET_CLASSES.inputError, 'is-invalid');
 	}
 }
 

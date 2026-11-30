@@ -4,15 +4,18 @@
 
 import { printScoreCard } from './print-scorecard.js';
 
+function handlePrintClick(e) {
+    const btn = e.target?.closest?.('[data-print-match-card]');
+    if (btn) {
+        const matchId = btn.dataset?.printMatchCard || btn.getAttribute('data-print-match-card');
+        return printScoreCard(e, matchId);
+    }
+}
+
 /**
  * Initialize match card print buttons
  */
 export function initializeMatchCardPrint() {
-    // Delegated handlers with namespace to avoid duplicates
-    jQuery(document)
-        .off('click.racketmanager.print', '[data-print-match-card]')
-        .on('click.racketmanager.print', '[data-print-match-card]', function(e) {
-            const matchId = jQuery(this).data('print-match-card');
-            return printScoreCard(e, matchId);
-        });
+    document.removeEventListener('click', handlePrintClick);
+    document.addEventListener('click', handlePrintClick);
 }

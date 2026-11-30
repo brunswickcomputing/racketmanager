@@ -6,7 +6,7 @@ import { createPaymentRequest } from './stripe-api.js';
 
 let stripe = null;
 let elements = null;
-let initialized = false; // avoid double-binding on ajaxComplete
+let initialized = false; // avoid double-binding on re-initialization
 
 export function initializeTournamentCheckout() {
   // Only run on pages that contain the checkout button or payment form
@@ -54,10 +54,10 @@ export function initializeTournamentCheckout() {
 
 async function initialize(checkoutBtn) {
   try {
-    const tournamentEntry = jQuery('#tournamentEntryId').val();
-    const tournamentId = jQuery('#tournamentId').val() || jQuery('#tournament_id').val();
-    const playerId = jQuery('#playerId').val();
-    const invoiceId = jQuery('#invoiceId').val();
+    const tournamentEntry = document.getElementById('tournamentEntryId')?.value || '';
+    const tournamentId = document.getElementById('tournamentId')?.value || document.getElementById('tournament_id')?.value || '';
+    const playerId = document.getElementById('playerId')?.value || '';
+    const invoiceId = document.getElementById('invoiceId')?.value || '';
     const clientSecret = await createPaymentRequest(tournamentEntry, invoiceId, tournamentId, playerId);
     createPaymentBlock(clientSecret);
   } catch (err) {
@@ -69,10 +69,10 @@ async function initialize(checkoutBtn) {
 }
 
 function createPaymentBlock(clientSecret) {
-  const paymentForm = jQuery('#payment-form');
-  const playerName = jQuery('#playerName').val();
-  const playerEmail = jQuery('#playerEmail').val();
-  const playerContactNo = jQuery('#playerContactNo').val();
+  const paymentForm = document.getElementById('payment-form');
+  const playerName = document.getElementById('playerName')?.value || '';
+  const playerEmail = document.getElementById('playerEmail')?.value || '';
+  const playerContactNo = document.getElementById('playerContactNo')?.value || '';
   elements = stripe.elements({ clientSecret });
   const paymentElementOptions = {
     defaultValues: {
@@ -86,7 +86,7 @@ function createPaymentBlock(clientSecret) {
   };
   const paymentElement = elements.create('payment', paymentElementOptions);
   paymentElement.mount('#payment-element');
-  jQuery(paymentForm).show();
+  if (paymentForm) paymentForm.style.display = '';
 }
 
 async function handleSubmit(e) {
@@ -96,7 +96,7 @@ async function handleSubmit(e) {
     return;
   }
   setLoading(true);
-  const paymentCompleteUrl = jQuery('#paymentCompleteUrl').val();
+  const paymentCompleteUrl = document.getElementById('paymentCompleteUrl')?.value || '';
   const { error } = await stripe.confirmPayment({
     elements,
     confirmParams: {

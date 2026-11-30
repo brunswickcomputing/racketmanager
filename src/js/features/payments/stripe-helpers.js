@@ -23,10 +23,11 @@ export function showMessage(messageText) {
 
 // Show a spinner on payment submission
 export function setLoading(isLoading) {
-    let paymentBlock = jQuery('#payment-block');
+    const paymentBlock = document.querySelector('#payment-block');
+    if (!paymentBlock) return;
     if (isLoading) {
-        jQuery(paymentBlock).addClass("is-loading");
+        paymentBlock.classList.add("is-loading");
     } else {
-        jQuery(paymentBlock).removeClass("is-loading");
+        paymentBlock.classList.remove("is-loading");
     }
 }

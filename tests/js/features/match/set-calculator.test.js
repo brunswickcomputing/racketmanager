@@ -86,7 +86,7 @@ describe('Set Calculator feature', () => {
       player1.value = '6';
       player2.value = '2';
 
-      const addClassSpy = jest.spyOn(jQuery.fn, 'addClass');
+      const addClassSpy = jest.spyOn(player1.classList, 'add');
       player1.dispatchEvent(new Event('focusout', { bubbles: true }));
 
       // won class should have been added once during this single focusout

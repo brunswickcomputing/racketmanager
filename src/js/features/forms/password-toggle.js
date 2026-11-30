@@ -2,15 +2,34 @@
  * Password show/hide toggle
  */
 
-export function initializePasswordToggle() {
-    jQuery('.passwordShow').hover(
-        function () {
-            let input = jQuery(this).parent().find('.password');
-            input.attr('type', 'text');
-        },
-        function () {
-            let input = jQuery(this).parent().find('.password');
-            input.attr('type', 'password');
+function handleMouseOver(e) {
+    const toggle = e.target?.closest?.('.passwordShow');
+    if (toggle) {
+        const input = toggle.parentElement?.querySelector('.password');
+        if (input && input.getAttribute('type') !== 'text') {
+            input.setAttribute('type', 'text');
         }
-    );
+    }
+}
+
+function handleMouseOut(e) {
+    const toggle = e.target?.closest?.('.passwordShow');
+    if (toggle) {
+        const related = e.relatedTarget;
+        if (related && toggle.contains(related)) {
+            return;
+        }
+        const input = toggle.parentElement?.querySelector('.password');
+        if (input && input.getAttribute('type') !== 'password') {
+            input.setAttribute('type', 'password');
+        }
+    }
+}
+
+export function initializePasswordToggle() {
+    document.removeEventListener('mouseover', handleMouseOver);
+    document.addEventListener('mouseover', handleMouseOver);
+
+    document.removeEventListener('mouseout', handleMouseOut);
+    document.addEventListener('mouseout', handleMouseOut);
 }

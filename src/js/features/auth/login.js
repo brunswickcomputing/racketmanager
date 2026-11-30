@@ -6,11 +6,19 @@
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
 
+export const loginNavigator = {
+    redirect(url) {
+        if (typeof window !== 'undefined' && window.location) {
+            window.location.href = url;
+        }
+    }
+};
+
 /**
  * Submit login using current form fields
  * Expects inputs with IDs: #user_login, #user_pass, optional #redirect_to
  */
-export function submitLogin(eventOrButton) {
+export async function submitLogin(eventOrButton) {
     const event = eventOrButton?.preventDefault ? eventOrButton : null;
     if (event) event.preventDefault();
 
@@ -18,38 +26,75 @@ export function submitLogin(eventOrButton) {
     const alertTextField = '#loginAlertResponse';
     const alertField = '#loginAlert';
 
-    try { jQuery(notifyField).css('opacity', 0.25); } catch (e) { console.error(e); }
-    jQuery(alertField).hide();
-    jQuery(alertTextField).html('');
-    jQuery('.is-invalid').removeClass('is-invalid');
+    const notifyEl = document.querySelector(notifyField);
+    if (notifyEl) {
+        notifyEl.style.opacity = '0.25';
+    }
 
-    const userLogin = jQuery('#user_login').val();
-    const userPass = jQuery('#user_pass').val();
-    const redirectURL = jQuery('#redirect_to').val();
+    const alertEl = document.querySelector(alertField);
+    if (alertEl) {
+        alertEl.style.display = 'none';
+    }
 
-    jQuery.ajax({
-        url: getAjaxUrl(),
-        type: 'POST',
-        data: {
-            action: 'racketmanager_login',
-            security: getAjaxNonce(),
-            log: userLogin,
-            pwd: userPass,
-            redirect_to: redirectURL,
-        },
-        success: function (response) {
-            if (response?.data) {
-                document.location.href = response.data;
-            }
-        },
-        error: function (response) {
-            handleAjaxError(response, alertTextField, alertField);
-            jQuery(alertField).show();
-        },
-        complete: function () {
-            try { jQuery(notifyField).css('opacity', 1); } catch (e) { console.error(e); }
-        }
+    const alertTextEl = document.querySelector(alertTextField);
+    if (alertTextEl) {
+        alertTextEl.innerHTML = '';
+    }
+
+    document.querySelectorAll('.is-invalid').forEach((el) => {
+        el.classList.remove('is-invalid');
     });
+
+    const userLogin = document.querySelector('#user_login')?.value || '';
+    const userPass = document.querySelector('#user_pass')?.value || '';
+    const redirectURL = document.querySelector('#redirect_to')?.value || '';
+
+    const formData = new URLSearchParams();
+    formData.append('action', 'racketmanager_login');
+    formData.append('security', getAjaxNonce());
+    formData.append('log', userLogin);
+    formData.append('pwd', userPass);
+    formData.append('redirect_to', redirectURL);
+
+    try {
+        const res = await fetch(getAjaxUrl(), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+            },
+            body: formData.toString()
+        });
+
+        const json = await res.json().catch(() => null);
+        if (!res.ok || (json && json.success === false)) {
+            const err = new Error(json?.data?.msg || json?.data || res.statusText || 'Login failed');
+            err.response = json || { statusText: res.statusText };
+            err.responseJSON = json;
+            err.statusText = res.statusText;
+            throw err;
+        }
+
+        if (json?.data) {
+            loginNavigator.redirect(json.data);
+        }
+    } catch (err) {
+        handleAjaxError(err.responseJSON || err.response || err, alertTextField, alertField);
+        if (alertEl) {
+            alertEl.style.display = '';
+        }
+    } finally {
+        if (notifyEl) {
+            notifyEl.style.opacity = '1';
+        }
+    }
+}
+
+function handleLoginSubmitClick(e) {
+    const btn = e.target?.closest?.('[data-action="login-submit"]');
+    if (btn) {
+        e.preventDefault();
+        submitLogin(btn);
+    }
 }
 
 /**
@@ -57,10 +102,6 @@ export function submitLogin(eventOrButton) {
  * Usage: add data-action="login-submit" to the "submit" button
  */
 export function initializeLogin() {
-    jQuery(document)
-        .off('click.racketmanager.login', '[data-action="login-submit"]')
-        .on('click.racketmanager.login', '[data-action="login-submit"]', function (e) {
-            e.preventDefault();
-            return submitLogin(e);
-        });
+    document.removeEventListener('click', handleLoginSubmitClick);
+    document.addEventListener('click', handleLoginSubmitClick);
 }

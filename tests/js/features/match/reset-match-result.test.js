@@ -12,6 +12,7 @@ jest.mock('../../../../src/js/features/match/reset-match-scores');
 describe('resetMatchResult', () => {
   let mockLink;
   let mockForm;
+  const originalFetch = global.fetch;
 
   beforeEach(() => {
     document.body.innerHTML = `
@@ -28,54 +29,73 @@ describe('resetMatchResult', () => {
     mockLink = { form: mockForm };
 
     getAjaxUrl.mockReturnValue('/wp-admin/admin-ajax.php');
-    jQuery.ajax = jest.fn();
-    
+
     Object.defineProperty(window, 'history', {
       value: { replaceState: jest.fn() },
       writable: true
     });
   });
 
-  test('should call jQuery.ajax with reset action', () => {
-    resetMatchResult(mockLink);
-
-    expect(jQuery.ajax).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.stringContaining('action=racketmanager_reset_fixture_result'),
-    }));
-    expect(jQuery.ajax).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.stringContaining('match_id=456')
-    }));
+  afterEach(() => {
+    global.fetch = originalFetch;
+    jest.clearAllMocks();
   });
 
-  test('should handle success and update UI', () => {
-    resetMatchResult(mockLink, false);
-
-    const successCallback = jQuery.ajax.mock.calls[0][0].success;
-    successCallback({
-      data: {
-        msg: 'Reset successful',
-        link: 'https://example.com/reset-link',
-        match_id: 456,
-        modal: 'testModal'
-      }
+  test('should call fetch with reset action', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, data: {} })
     });
 
-    const alert = jQuery('#matchOptionsAlert');
-    expect(alert.css('display')).not.toBe('none');
-    expect(jQuery('#alertMatchOptionsResponse').html()).toBe('Reset successful');
+    await resetMatchResult(mockLink);
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      '/wp-admin/admin-ajax.php',
+      expect.objectContaining({
+        method: 'POST',
+        body: expect.stringContaining('action=racketmanager_reset_fixture_result'),
+      })
+    );
+    expect(global.fetch.mock.calls[0][1].body).toContain('match_id=456');
+  });
+
+  test('should handle success and update UI', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        success: true,
+        data: {
+          msg: 'Reset successful',
+          link: 'https://example.com/reset-link',
+          match_id: 456,
+          modal: 'testModal'
+        }
+      })
+    });
+
+    await resetMatchResult(mockLink, false);
+
+    const alert = document.getElementById('matchOptionsAlert');
+    expect(alert.style.display).not.toBe('none');
+    expect(document.getElementById('alertMatchOptionsResponse').innerHTML).toBe('Reset successful');
     
-    expect(window.history.replaceState).toHaveBeenCalledWith('', 'Test Title', 'https://example.com/reset-link');
+    expect(window.history.replaceState).toHaveBeenCalledWith('', document.title, 'https://example.com/reset-link');
     expect(matchHeader).toHaveBeenCalledWith(456);
     expect(resetMatchScoresByFormId).toHaveBeenCalledWith('match-view');
   });
 
-  test('should use tournament alerts when isTournament is true', () => {
-    resetMatchResult(mockLink, true);
+  test('should use tournament alerts when isTournament is true', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        success: true,
+        data: { msg: 'Tournament Reset', match_id: 456 }
+      })
+    });
 
-    const successCallback = jQuery.ajax.mock.calls[0][0].success;
-    successCallback({ data: { msg: 'Tournament Reset', match_id: 456 } });
+    await resetMatchResult(mockLink, true);
 
-    expect(jQuery('#matchAlert').css('display')).not.toBe('none');
-    expect(jQuery('#matchAlertResponse').html()).toBe('Tournament Reset');
+    expect(document.getElementById('matchAlert').style.display).not.toBe('none');
+    expect(document.getElementById('matchAlertResponse').innerHTML).toBe('Tournament Reset');
   });
 });

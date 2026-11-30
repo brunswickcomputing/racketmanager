@@ -4,21 +4,24 @@
  */
 
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
-import { showModal, hideModal } from './modal-utils.js';
+import { showModal, hideModalAsync, disposeModal } from './modal-utils.js';
 import { LOADING_MODAL } from '../../config/constants.js';
+import { destroyAutocompletesInContainer } from '../autocomplete/index.js';
+import { dispatchContentLoaded } from '../../utils/dom-utils.js';
+import { fetchWithTelemetry } from '../telemetry/index.js';
 
 const DEFAULT_MODAL_ID = '#POModal';
 const ERROR_ALERT_ID = '#POUpdateResponse';
 const ERROR_TEXT_ID = '#POUpdateResponseText';
 
 /**
- * Open the Purchase Order modal via AJAX
+ * Open the Purchase Order modal via native fetch
  *
  * @param {Event} e - click event
  * @param {number|string} invoiceId - invoice identifier
  * @param {Object} options - optional overrides
  */
-export function openPurchaseOrderModal(e, invoiceId, options = {}) {
+export async function openPurchaseOrderModal(e, invoiceId, options = {}) {
     if (e && typeof e.preventDefault === 'function') {
         e.preventDefault();
     }
@@ -29,46 +32,99 @@ export function openPurchaseOrderModal(e, invoiceId, options = {}) {
     const security = getAjaxNonce();
 
     // Hide any prior errors
-    jQuery(ERROR_ALERT_ID).hide().removeClass('alert--success alert--warning alert--danger');
-    jQuery(ERROR_TEXT_ID).empty();
+    const errorAlert = document.querySelector(ERROR_ALERT_ID);
+    if (errorAlert) {
+        errorAlert.style.display = 'none';
+        errorAlert.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+    }
+    const errorText = document.querySelector(ERROR_TEXT_ID);
+    if (errorText) {
+        errorText.textContent = '';
+    }
 
     // Show loading modal if present
     if (loadingSelector) {
-        try { showModal(loadingSelector); } catch (e) { console.error(e); }
+        try { showModal(loadingSelector); } catch (err) { console.error(err); }
     }
 
-    // Use jQuery.load similar to legacy for minimal behavior change
-    jQuery(modalSelector).val("");
-    jQuery(modalSelector).load(
-        url,
-        {
-            invoiceId: invoiceId,
-            modal: modalSelector.replace('#', ''),
-            action: 'racketmanager_purchase_order_modal',
-            security: security,
-        },
-        function (response, status) {
-            // Hide loading modal
-            if (loadingSelector) {
-                try { hideModal(loadingSelector); } catch (e) { console.error(e); }
-            }
+    const modalEl = document.querySelector(modalSelector);
+    if (modalEl) {
+        disposeModal(modalEl);
+        destroyAutocompletesInContainer(modalEl);
+        modalEl.innerHTML = '';
+    }
 
-            if (status === 'error') {
-                // Response is a plain string; try parse as JSON (to match legacy)
-                try {
-                    const data = JSON.parse(response);
-                    jQuery(ERROR_TEXT_ID).html(data.message || 'Error loading modal');
-                } catch {
-                    jQuery(ERROR_TEXT_ID).html('Error loading modal');
-                }
-                jQuery(ERROR_ALERT_ID).show();
-            } else {
-                jQuery(modalSelector).show();
-                // Bootstrap 5 modal show
-                try { showModal(modalSelector); } catch (_) { jQuery(modalSelector).modal('show'); }
+    const params = new URLSearchParams({
+        invoiceId: String(invoiceId),
+        modal: modalSelector.replace('#', ''),
+        action: 'racketmanager_purchase_order_modal',
+        security: security,
+    });
+
+    let res;
+    let responseText;
+    let fetchError = null;
+
+    try {
+        res = await fetchWithTelemetry(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: params.toString(),
+        });
+
+        responseText = await res.text();
+    } catch (err) {
+        fetchError = err;
+    }
+
+    // ALWAYS hide loading modal before showing content modal or reporting error
+    if (loadingSelector) {
+        try { await hideModalAsync(loadingSelector); } catch (err) { console.error(err); }
+    }
+
+    if (fetchError) {
+        let message = 'Error loading modal';
+        if (fetchError?.message) {
+            try {
+                const data = JSON.parse(fetchError.message);
+                message = data?.message || fetchError.message;
+            } catch (_) {
+                message = fetchError.message;
             }
         }
-    );
+        if (errorText) errorText.textContent = message;
+        if (errorAlert) errorAlert.style.display = '';
+        return;
+    }
+
+    if (!res.ok) {
+        let message = 'Error loading modal';
+        try {
+            const data = JSON.parse(responseText);
+            if (data?.message) message = data.message;
+        } catch (_) {}
+        if (errorText) errorText.textContent = message;
+        if (errorAlert) errorAlert.style.display = '';
+        return;
+    }
+
+    if (modalEl) {
+        modalEl.innerHTML = responseText;
+        modalEl.style.display = '';
+    }
+    showModal(modalSelector);
+    if (modalEl) dispatchContentLoaded(modalEl);
+}
+
+function handlePOModalClick(e) {
+    const trigger = e.target?.closest?.('#POModalLink, [data-action="open-po-modal"]');
+    if (trigger) {
+        const invoiceId = trigger.dataset.invoiceId;
+        openPurchaseOrderModal(e, invoiceId);
+    }
 }
 
 /**
@@ -76,13 +132,8 @@ export function openPurchaseOrderModal(e, invoiceId, options = {}) {
  * Looks for an element with id "POModalLink" (as used in templates/club/invoice.php)
  */
 export function initializePOModal() {
-    const trigger = document.getElementById('POModalLink');
-    if (trigger) {
-        trigger.addEventListener('click', function (e) {
-            const invoiceId = this.dataset.invoiceId;
-            openPurchaseOrderModal(e, invoiceId);
-        });
-    }
+    document.removeEventListener('click', handlePOModalClick);
+    document.addEventListener('click', handlePOModalClick);
 
     // Legacy shim: Some templates call Racketmanager.POModal(e, invoiceId)
     // Preserve compatibility by exposing the new function on the legacy namespace if available.

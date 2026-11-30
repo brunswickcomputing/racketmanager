@@ -9,6 +9,10 @@
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
 import { LOADING_MODAL } from '../../config/constants.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
+import { showModal, hideModalAsync, disposeModal } from '../modals/modal-utils.js';
+import { fetchWithTelemetry } from '../telemetry/index.js';
+import { destroyAutocompletesInContainer } from '../autocomplete/autocomplete-helpers.js';
+import { dispatchContentLoaded } from '../../utils/dom-utils.js';
 
 const MATCH_MODAL = '#matchModal';
 const HEADER_ALERT = '#headerResponse';
@@ -20,12 +24,12 @@ const HEADER_ALERT_TEXT = '#headerResponseResponse';
  * @param {number|string} matchId
  * @param {string} optionKey
  */
-export function openMatchOptions(event, matchId, optionKey) {
+export async function openMatchOptions(event, matchId, optionKey) {
   if (event && typeof event.preventDefault === 'function') event.preventDefault();
   if (!matchId || !optionKey) return;
 
   // Show loading modal
-  try { jQuery(LOADING_MODAL).modal('show'); } catch (e) { console.error(e); }
+  showModal(LOADING_MODAL);
 
   // Safeguard: ensure match and score modals are attached to body, not nested in #match-header
   document.querySelectorAll('#matchModal, #scoreModal').forEach((modal) => {
@@ -35,48 +39,98 @@ export function openMatchOptions(event, matchId, optionKey) {
   });
 
   // Reset header error area
-  jQuery(HEADER_ALERT).hide();
-  jQuery(HEADER_ALERT_TEXT).html('');
+  const headerAlert = document.querySelector(HEADER_ALERT);
+  const headerAlertText = document.querySelector(HEADER_ALERT_TEXT);
+  if (headerAlert) {
+    headerAlert.style.display = 'none';
+  }
+  if (headerAlertText) {
+    headerAlertText.innerHTML = '';
+  }
 
-  // Clear and load modal
-  jQuery(MATCH_MODAL).val('');
-  jQuery(MATCH_MODAL).load(
-    getAjaxUrl(),
-    {
-      match_id: matchId,
-      modal: 'matchModal',
-      option: optionKey,
-      action: 'racketmanager_match_option',
-      security: getAjaxNonce(),
-    },
-    function (response, status, xhr) {
-      try { jQuery(LOADING_MODAL).modal('hide'); } catch (e) { console.error(e); }
-      if (status === 'error') {
-        // Prefer parsing JSON; fallback to centralized handler
-        try {
-          const data = JSON.parse(response);
-          jQuery(HEADER_ALERT_TEXT).html(data.message || 'An error occurred');
-        } catch {
-          handleAjaxError(xhr, HEADER_ALERT_TEXT, HEADER_ALERT);
-        }
-        jQuery(HEADER_ALERT).show();
-      } else {
-        jQuery(MATCH_MODAL).show();
-        try { jQuery(MATCH_MODAL).modal('show'); } catch (e) { console.error(e); }
-      }
+  const modalEl = document.querySelector(MATCH_MODAL);
+  if (modalEl && 'value' in modalEl) {
+    modalEl.value = '';
+  }
+
+  const params = new URLSearchParams();
+  params.set('match_id', String(matchId));
+  params.set('modal', 'matchModal');
+  params.set('option', optionKey);
+  params.set('action', 'racketmanager_match_option');
+  params.set('security', getAjaxNonce());
+
+  let res;
+  let text = '';
+  let fetchError = null;
+
+  try {
+    res = await fetchWithTelemetry(getAjaxUrl(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: params.toString(),
+    });
+    text = await res.text();
+  } catch (err) {
+    fetchError = err;
+  }
+
+  // Ensure loading modal is fully dismissed before showing content or error
+  try {
+    await hideModalAsync(LOADING_MODAL);
+  } catch (_) {}
+
+  if (fetchError) {
+    handleAjaxError(fetchError, HEADER_ALERT_TEXT, HEADER_ALERT);
+    if (headerAlert) {
+      headerAlert.style.display = '';
     }
-  );
+    return;
+  }
+
+  if (!res.ok) {
+    try {
+      const data = JSON.parse(text);
+      if (headerAlertText) {
+        headerAlertText.innerHTML = data.message || data.msg || 'An error occurred';
+      }
+    } catch (_) {
+      handleAjaxError({ status: res.status, statusText: res.statusText, responseText: text }, HEADER_ALERT_TEXT, HEADER_ALERT);
+    }
+    if (headerAlert) {
+      headerAlert.style.display = '';
+    }
+  } else {
+    if (modalEl) {
+      destroyAutocompletesInContainer(modalEl);
+      disposeModal(modalEl);
+      modalEl.innerHTML = text;
+      dispatchContentLoaded(modalEl);
+      showModal(modalEl);
+    }
+  }
+}
+
+let matchOptionsInitialized = false;
+
+function handleMatchOptionClick(e) {
+  if (!e?.target || typeof e.target.closest !== 'function') return;
+  const link = e.target.closest('.matchOptionLink');
+  if (!link) return;
+  const matchId = link.dataset?.matchId || link.getAttribute('data-match-id');
+  const optionKey = link.dataset?.matchOption || link.getAttribute('data-match-option');
+  return openMatchOptions(e, matchId, optionKey);
 }
 
 /**
  * Initialize delegated handlers for match options links in header menus
  */
 export function initializeMatchOptions() {
-  jQuery(document)
-    .off('click.racketmanager.matchOptions', '.matchOptionLink')
-    .on('click.racketmanager.matchOptions', '.matchOptionLink', function (e) {
-      const matchId = this.dataset?.matchId || jQuery(this).data('matchId');
-      const optionKey = this.dataset?.matchOption || jQuery(this).data('matchOption');
-      return openMatchOptions(e, matchId, optionKey);
-    });
+  if (!matchOptionsInitialized && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('click', handleMatchOptionClick);
+    matchOptionsInitialized = true;
+  }
 }

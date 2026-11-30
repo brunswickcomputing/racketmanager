@@ -2,52 +2,89 @@
  * Favourites management
  */
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
+import { fetchWithTelemetry } from '../telemetry/index.js';
+
+/**
+ * Toggle favourite status for an element
+ * @param {HTMLElement} element
+ */
+export async function toggleFavourite(element) {
+    if (!element) return;
+
+    const favouriteId = element.dataset?.favourite || element.getAttribute('data-favourite') || '';
+    const favouriteType = element.dataset?.type || element.getAttribute('data-type') || '';
+    const rawStatus = element.dataset?.status || element.getAttribute('data-status') || '0';
+    const favouriteStatus = parseInt(rawStatus, 10);
+    const notifyField = `#fav-msg-${favouriteId}`;
+    const notifyEl = document.querySelector(notifyField);
+
+    const icon = element.querySelector('i');
+
+    // Toggle UI state
+    if (favouriteStatus === 1) {
+        element.setAttribute('data-status', '0');
+        if (element.dataset) element.dataset.status = '0';
+        element.setAttribute('data-bs-original-title', 'Add favourite');
+        element.classList.remove('is-favourite');
+        if (icon) icon.classList.remove('fav-icon-svg-selected');
+    } else {
+        element.setAttribute('data-status', '1');
+        if (element.dataset) element.dataset.status = '1';
+        element.setAttribute('data-bs-original-title', 'Remove favourite');
+        element.classList.add('is-favourite');
+        if (icon) icon.classList.add('fav-icon-svg-selected');
+    }
+
+    // Build AJAX data
+    const params = new URLSearchParams({
+        type: String(favouriteType),
+        id: String(favouriteId),
+        action: 'racketmanager_add_favourite',
+        security: getAjaxNonce(),
+    });
+
+    try {
+        const res = await fetchWithTelemetry(getAjaxUrl(), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: params.toString(),
+        });
+
+        const response = await res.json().catch(() => null);
+
+        if (!res.ok || (response && response.success === false)) {
+            const errorMsg = response?.data || res.statusText || 'Error updating favourite';
+            if (notifyEl) {
+                notifyEl.textContent = errorMsg;
+                notifyEl.style.display = '';
+                notifyEl.classList.add('message-error');
+            }
+        }
+    } catch (err) {
+        if (notifyEl) {
+            notifyEl.textContent = err?.message || 'Error updating favourite';
+            notifyEl.style.display = '';
+            notifyEl.classList.add('message-error');
+        }
+    }
+}
+
+let favouritesInitialized = false;
+
+function handleFavouriteClick(e) {
+    if (!e?.target || typeof e.target.closest !== 'function') return;
+    const btn = e.target.closest('[data-js="add-favourite"]');
+    if (!btn) return;
+    if (typeof e.preventDefault === 'function') e.preventDefault();
+    toggleFavourite(btn);
+}
 
 export function initializeFavourites() {
-    jQuery('[data-js=add-favourite]').click(function (e) {
-        e.preventDefault();
-
-        let favouriteId = jQuery(this).data('favourite');
-        let favouriteType = jQuery(this).data('type');
-        let favouriteStatus = jQuery(this).data('status');
-        let favourite_field = "#" + e.currentTarget.id;
-        let notifyField = "#fav-msg-" + favouriteId;
-
-        // Toggle UI state
-        if (favouriteStatus === 1) {
-            jQuery(favourite_field).attr("data-status", 0);
-            jQuery(favourite_field).attr("data-bs-original-title", "Add favourite");
-            jQuery(favourite_field).removeClass('is-favourite');
-            jQuery(favourite_field).find('i').removeClass('fav-icon-svg-selected');
-        } else {
-            jQuery(favourite_field).attr("data-status", 1);
-            jQuery(favourite_field).attr("data-bs-original-title", "Remove favourite");
-            jQuery(favourite_field).addClass('is-favourite');
-            jQuery(favourite_field).find('i').addClass('fav-icon-svg-selected');
-        }
-
-        // Build AJAX data
-        const ajaxData = {
-            type: favouriteType,
-            id: favouriteId,
-            action: "racketmanager_add_favourite",
-            security: getAjaxNonce(),
-       };
-
-        // Send AJAX request
-        jQuery.ajax({
-            url: getAjaxUrl(),
-            type: "POST",
-            data: ajaxData,
-            error: function (response) {
-                if (response.responseJSON) {
-                    jQuery(notifyField).text(response.responseJSON.data);
-                } else {
-                    jQuery(notifyField).text(response.statusText);
-                }
-                jQuery(notifyField).show();
-                jQuery(notifyField).addClass('message-error');
-            }
-        });
-    });
+    if (!favouritesInitialized) {
+        document.addEventListener('click', handleFavouriteClick);
+        favouritesInitialized = true;
+    }
 }

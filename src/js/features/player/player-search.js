@@ -5,6 +5,8 @@
 
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
+import { destroyAutocompletesInContainer } from '../autocomplete/index.js';
+import { dispatchContentLoaded } from '../../utils/dom-utils.js';
 
 const FORM_SELECTOR = '#playerSearch';
 const INPUT_SELECTOR = '#search_string';
@@ -15,70 +17,96 @@ const ERROR_FIELD = '#headerResponse';
 const ERROR_RESPONSE = '#headerResponseText';
 
 function getBaseUrl() {
-  try {
-    const url = new URL(globalThis.location.href);
-    return url.protocol + '//' + url.hostname + url.pathname;
-  } catch {
-    return globalThis.location?.pathname || '/';
-  }
+    try {
+        const url = new URL(globalThis.location.href);
+        return url.protocol + '//' + url.hostname + url.pathname;
+    } catch {
+        return globalThis.location?.pathname || '/';
+    }
 }
 
 function pushQueryToHistory(q) {
-  try {
-    const base = getBaseUrl();
-    const newUri = `${base}?q=${q}`;
-    const state = jQuery(PAGE_TAB_CONTAINER).html();
-    if (globalThis.history && typeof globalThis.history.pushState === 'function') {
-      globalThis.history.pushState(state, '', newUri.toString());
+    try {
+        const base = getBaseUrl();
+        const newUri = `${base}?q=${q}`;
+        const pageTab = document.querySelector(PAGE_TAB_CONTAINER);
+        const state = pageTab ? pageTab.innerHTML : '';
+        if (globalThis.history && typeof globalThis.history.pushState === 'function') {
+            globalThis.history.pushState(state, '', newUri.toString());
+        }
+    } catch (_) {
+        // Best-effort history update: ignore pushState failures (e.g. sandboxed iframes or quota limits) so search results remain visible
     }
-  } catch (_) {
-    // Best-effort history update: ignore pushState failures (e.g. sandboxed iframes or quota limits) so search results remain visible
-  }
 }
 
-export function executePlayerSearch(event) {
-  if (event && typeof event.preventDefault === 'function') {
-    event.preventDefault();
-  }
-
-  // Clear previous results and errors
-  jQuery(RESULTS_CONTAINER).empty();
-  jQuery(ERROR_FIELD).hide();
-
-  const searchVal = jQuery(INPUT_SELECTOR).val();
-  if (!searchVal) {
-    return; // nothing to search
-  }
-
-  const encoded = encodeURI(searchVal);
-  const baseUrl = getAjaxUrl();
-  const ajaxURL = `${baseUrl}?search_string=${encoded}&action=racketmanager_search_players&security=${getAjaxNonce()}`;
-
-  jQuery(CONTENT_CONTAINER).addClass('is-loading');
-
-  jQuery(RESULTS_CONTAINER).load(
-    ajaxURL,
-    function (response, status, xhr) {
-      jQuery(CONTENT_CONTAINER).removeClass('is-loading');
-      if (status === 'error') {
-        // Use centralized error handler
-        handleAjaxError(xhr, ERROR_RESPONSE, ERROR_FIELD);
-        jQuery(ERROR_FIELD).show();
-        return;
-      }
-      // Show results
-      jQuery(RESULTS_CONTAINER).show();
-      // Update URL
-      pushQueryToHistory(encoded);
+export async function executePlayerSearch(event) {
+    if (event && typeof event.preventDefault === 'function') {
+        event.preventDefault();
     }
-  );
+
+    const resultsContainer = document.querySelector(RESULTS_CONTAINER);
+    const errorField = document.querySelector(ERROR_FIELD);
+    const contentContainer = document.querySelector(CONTENT_CONTAINER);
+    const inputEl = document.querySelector(INPUT_SELECTOR);
+
+    // Clear previous results and errors
+    if (resultsContainer) resultsContainer.innerHTML = '';
+    if (errorField) errorField.style.display = 'none';
+
+    const searchVal = inputEl?.value;
+    if (!searchVal) {
+        return; // nothing to search
+    }
+
+    const encoded = encodeURI(searchVal);
+    const baseUrl = getAjaxUrl();
+    const ajaxURL = `${baseUrl}?search_string=${encoded}&action=racketmanager_search_players&security=${getAjaxNonce()}`;
+
+    if (contentContainer) contentContainer.classList.add('is-loading');
+
+    try {
+        const res = await fetch(ajaxURL, {
+            method: 'GET',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        });
+
+        if (contentContainer) contentContainer.classList.remove('is-loading');
+
+        if (!res.ok) {
+            handleAjaxError({ status: res.status, statusText: res.statusText }, ERROR_RESPONSE, ERROR_FIELD);
+            if (errorField) errorField.style.display = '';
+            return;
+        }
+
+        const html = await res.text();
+        if (resultsContainer) {
+            destroyAutocompletesInContainer(resultsContainer);
+            resultsContainer.innerHTML = html;
+            resultsContainer.style.display = '';
+            dispatchContentLoaded(resultsContainer);
+        }
+        pushQueryToHistory(encoded);
+    } catch (err) {
+        if (contentContainer) contentContainer.classList.remove('is-loading');
+        handleAjaxError(err, ERROR_RESPONSE, ERROR_FIELD);
+        if (errorField) errorField.style.display = '';
+    }
+}
+
+let playerSearchInitialized = false;
+
+function handlePlayerSearchSubmit(e) {
+    if (!e?.target || typeof e.target.closest !== 'function') return;
+    const form = e.target.closest(FORM_SELECTOR);
+    if (!form) return;
+    return executePlayerSearch(e);
 }
 
 export function initializePlayerSearch() {
-  // Delegated submit handler
-  jQuery(document)
-    .off('submit.racketmanager.playerSearch', FORM_SELECTOR)
-    .on('submit.racketmanager.playerSearch', FORM_SELECTOR, function (e) {
-      return executePlayerSearch(e);
-    });
+    if (!playerSearchInitialized) {
+        document.addEventListener('submit', handlePlayerSearchSubmit);
+        playerSearchInitialized = true;
+    }
 }

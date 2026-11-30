@@ -8,6 +8,10 @@
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
 import { setEventPrice } from '../pricing/pricing.js';
+import { showModal, hideModal, disposeModal } from './modal-utils.js';
+import { initializePartnerLookup } from '../autocomplete/partner-lookup.js';
+import { destroyAutocompletesInContainer } from '../autocomplete/index.js';
+import { dispatchContentLoaded } from '../../utils/dom-utils.js';
 
 const PARTNER_MODAL = '#partnerModal';
 const LIST_CONTAINER = '#liEventDetails';
@@ -16,11 +20,11 @@ const ALERT_TEXT = '#partnerResponseText';
 
 /**
  * Open the Partner selection modal for a given event ID.
- * Mirrors legacy behaviour but uses modular utilities.
+ * Mirrors legacy behaviour but uses native fetch and modular utilities.
  * @param {Event} event
  * @param {number|string} eventId
  */
-export function openPartnerModal(event, eventId) {
+export async function openPartnerModal(event, eventId) {
   if (event && typeof event.preventDefault === 'function') {
     event.preventDefault();
   }
@@ -28,53 +32,91 @@ export function openPartnerModal(event, eventId) {
   // Guard
   if (!eventId) return;
 
-  // UI state
-  jQuery(LIST_CONTAINER).addClass('is-loading');
+  const listContainer = document.querySelector(LIST_CONTAINER);
+  if (listContainer) {
+    listContainer.classList.add('is-loading');
+  }
 
   // Ensure the corresponding event checkbox is checked
-  const eventRef = `#event-${eventId}`;
-  try { jQuery(eventRef).prop('checked', true); } catch (e) { console.error(e); }
+  const eventCheckbox = document.querySelector(`#event-${eventId}`);
+  if (eventCheckbox) {
+    eventCheckbox.checked = true;
+  }
 
   // Read ancillary fields (playerId/gender/season/dateEnd) if present on page
-  const playerId = jQuery('#playerId').val();
-  const gender = jQuery('#playerGender').val();
-  const season = jQuery('#season').val();
-  const dateEnd = jQuery('#tournamentDateEnd').val();
-  const tournamentId = jQuery('#tournamentId').val() || jQuery('#tournament_id').val();
+  const playerId = document.getElementById('playerId')?.value || '';
+  const gender = document.getElementById('playerGender')?.value || '';
+  const season = document.getElementById('season')?.value || '';
+  const dateEnd = document.getElementById('tournamentDateEnd')?.value || '';
+  const tournamentId = document.getElementById('tournamentId')?.value || document.getElementById('tournament_id')?.value || '';
+  const partnerIdEl = document.querySelector(`#partnerId-${eventId}`);
+  const partnerId = partnerIdEl ? partnerIdEl.value : '';
 
   // Clear prior content/errors
-  jQuery(ALERT_ID).hide();
-  jQuery(PARTNER_MODAL).val('');
+  const alertEl = document.querySelector(ALERT_ID);
+  if (alertEl) {
+    alertEl.style.display = 'none';
+  }
 
-  // Load modal contents
-  jQuery(PARTNER_MODAL).load(
-    getAjaxUrl(),
-    {
-      eventId: eventId,
-      modal: 'partnerModal',
-      playerId: playerId,
-      gender: gender,
-      season: season,
-      partnerId: jQuery(`#partnerId-${eventId}`).val(),
-      dateEnd: dateEnd,
-      tournamentId: tournamentId,
-      action: 'racketmanager_team_partner',
-      security: getAjaxNonce(),
-    },
-    function (response, status, xhr) {
-      jQuery(LIST_CONTAINER).removeClass('is-loading');
-      if (status === 'error') {
-        // Render an error inside the modal area using legacy-like formatting
-        handleAjaxError(xhr, ALERT_TEXT, ALERT_ID);
-        jQuery(ALERT_ID).show();
-      } else {
-        // Attach event id to modal for convenience
-        jQuery(PARTNER_MODAL).attr('data-event', eventId);
-        jQuery(PARTNER_MODAL).show();
-        try { jQuery(PARTNER_MODAL).modal('show'); } catch (e) { console.error(e); }
+  const modalEl = document.querySelector(PARTNER_MODAL);
+  if (modalEl) {
+    destroyAutocompletesInContainer(modalEl);
+    disposeModal(modalEl);
+    modalEl.innerHTML = '';
+  }
+
+  const params = new URLSearchParams({
+    eventId: String(eventId),
+    modal: 'partnerModal',
+    playerId: String(playerId),
+    gender: String(gender),
+    season: String(season),
+    partnerId: String(partnerId),
+    dateEnd: String(dateEnd),
+    tournamentId: String(tournamentId),
+    action: 'racketmanager_team_partner',
+    security: getAjaxNonce(),
+  });
+
+  try {
+    const res = await fetch(getAjaxUrl(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: params.toString(),
+    });
+
+    if (!res.ok) {
+      let errPayload;
+      try {
+        errPayload = await res.json();
+      } catch (_) {
+        errPayload = { status: res.status, statusText: res.statusText };
       }
+      handleAjaxError(errPayload, ALERT_TEXT, ALERT_ID);
+      if (alertEl) alertEl.style.display = '';
+      return;
     }
-  );
+
+    const html = await res.text();
+    if (modalEl) {
+      modalEl.innerHTML = html;
+      modalEl.setAttribute('data-event', String(eventId));
+      modalEl.style.display = '';
+      initializePartnerLookup(modalEl);
+      showModal(PARTNER_MODAL);
+      dispatchContentLoaded(modalEl);
+    }
+  } catch (error) {
+    handleAjaxError(error, ALERT_TEXT, ALERT_ID);
+    if (alertEl) alertEl.style.display = '';
+  } finally {
+    if (listContainer) {
+      listContainer.classList.remove('is-loading');
+    }
+  }
 }
 
 /**
@@ -82,69 +124,116 @@ export function openPartnerModal(event, eventId) {
  * Expects to be called from a button inside the partner modal form.
  * @param {HTMLElement} link - the clicked button element inside the form
  */
-export function savePartner(link) {
-  if (!link?.form?.id) return;
+export async function savePartner(link) {
+  const form = link?.form;
+  if (!form || !form.id) return;
 
-  const formId = `#${link.form.id}`;
-  let $form = jQuery(formId).serialize();
-  $form += '&action=racketmanager_validate_partner';
+  const formData = new FormData(form);
+  const params = new URLSearchParams(formData);
+  params.set('action', 'racketmanager_validate_partner');
 
   // Reset alerts and validation
-  jQuery(ALERT_ID).hide();
-  jQuery(ALERT_ID).removeClass('alert--success alert--warning alert--danger');
-  jQuery('.is-invalid').removeClass('is-invalid');
-  jQuery(ALERT_TEXT).html('');
+  const alertEl = document.querySelector(ALERT_ID);
+  if (alertEl) {
+    alertEl.style.display = 'none';
+    alertEl.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+  }
+  document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+  const alertTextEl = document.querySelector(ALERT_TEXT);
+  if (alertTextEl) {
+    alertTextEl.innerHTML = '';
+  }
 
-  jQuery.ajax({
-    url: getAjaxUrl(),
-    type: 'POST',
-    data: $form,
-    success: function (response) {
-      const data = response?.data ? response.data : [];
-      const modal = `#${data[0]}`; // modal id
-      const partnerId = data[1];
-      const partnerName = data[2];
-      const eventId = data[3];
+  try {
+    const res = await fetch(getAjaxUrl(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: params.toString(),
+    });
 
-      // Update partner id/name fields on the page
-      const partnerIdLink = `#partnerId-${eventId}`;
-      jQuery(partnerIdLink).val(partnerId);
-      const partnerNameLink = `#partnerName-${eventId}`;
-      jQuery(partnerNameLink).html(partnerName);
+    let response;
+    try {
+      response = await res.json();
+    } catch (_) {
+      response = { status: res.status, statusText: res.statusText };
+    }
 
-      // Hide modal
-      try { jQuery(modal).modal('hide'); } catch (e) { console.error(e); }
+    if (!res.ok || response?.success === false) {
+      handleAjaxError(
+        {
+          status: res.status,
+          statusText: res.statusText,
+          responseJSON: response,
+          ...response,
+        },
+        ALERT_TEXT,
+        ALERT_ID
+      );
+      if (alertEl) {
+        alertEl.style.display = '';
+      }
+      return;
+    }
 
-      // Update pricing for the event using modular pricing
-      try { setEventPrice(eventId); } catch (e) { console.error(e); }
+    const data = response?.data ? response.data : [];
+    const modalId = data[0] ? `#${data[0]}` : PARTNER_MODAL;
+    const partnerId = data[1];
+    const partnerName = data[2];
+    const eventId = data[3];
 
-      // Ensure the corresponding event checkbox is checked
-      const eventRef = `#event-${eventId}`;
-      try { jQuery(eventRef).prop('checked', true); } catch (e) { console.error(e); }
-    },
-    error: function (response) {
-      handleAjaxError(response, ALERT_TEXT, ALERT_ID);
-    },
-  });
+    // Update partner id/name fields on the page
+    const partnerIdLink = `#partnerId-${eventId}`;
+    const partnerIdEl = document.querySelector(partnerIdLink);
+    if (partnerIdEl) {
+      partnerIdEl.value = partnerId ?? '';
+    }
+
+    const partnerNameLink = `#partnerName-${eventId}`;
+    const partnerNameEl = document.querySelector(partnerNameLink);
+    if (partnerNameEl) {
+      partnerNameEl.innerHTML = partnerName ?? '';
+    }
+
+    // Hide modal
+    hideModal(modalId);
+
+    // Update pricing for the event using modular pricing
+    try { setEventPrice(eventId); } catch (e) { console.error(e); }
+
+    // Ensure the corresponding event checkbox is checked
+    const eventRef = document.querySelector(`#event-${eventId}`);
+    if (eventRef) {
+      eventRef.checked = true;
+    }
+  } catch (error) {
+    handleAjaxError(error, ALERT_TEXT, ALERT_ID);
+    if (alertEl) {
+      alertEl.style.display = '';
+    }
+  }
+}
+
+function handlePartnerModalClicks(e) {
+  const openTrigger = e.target?.closest?.('[data-action="open-partner-modal"]');
+  if (openTrigger) {
+    const eventId = openTrigger.dataset.eventId;
+    return openPartnerModal(e, eventId);
+  }
+
+  const saveTrigger = e.target?.closest?.('[data-action="set-partner"]');
+  if (saveTrigger) {
+    e.preventDefault();
+    return savePartner(saveTrigger);
+  }
 }
 
 /**
  * Initialize delegated handlers for the Partner modal workflow
  */
 export function initializePartnerModal() {
-  // Delegated handler to open the modal via explicit trigger
-  jQuery(document)
-    .off('click.racketmanager.partnerModal', '[data-action="open-partner-modal"]')
-    .on('click.racketmanager.partnerModal', '[data-action="open-partner-modal"]', function (e) {
-      const eventId = this.dataset.eventId;
-      return openPartnerModal(e, eventId);
-    });
-
-  // Delegated handler to save partner from within modal footer
-  jQuery(document)
-    .off('click.racketmanager.partnerSave', '[data-action="set-partner"]')
-    .on('click.racketmanager.partnerSave', '[data-action="set-partner"]', function (e) {
-      e.preventDefault();
-      return savePartner(this);
-    });
+  document.removeEventListener('click', handlePartnerModalClicks);
+  document.addEventListener('click', handlePartnerModalClicks);
 }

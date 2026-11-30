@@ -30,7 +30,7 @@ $events_entered = $vars['events_entered'] ?? $vm->events_entered ?? 0;
                 <h4 class="modal-title"><?php esc_html_e( 'Withdraw', 'racketmanager' ) ; ?></h4>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body ui-front">
+            <div class="modal-body">
                 <div class="container-fluid">
                     <div id="withdrawResponse" class="alert_rm alert--danger" <?php echo $events_entered ? 'style="display: none;"' : null; ?>>
                         <div class="alert__body">

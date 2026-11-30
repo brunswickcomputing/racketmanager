@@ -16,10 +16,6 @@ $is_expanded = $order_of_play instanceof Order_Of_Play_View_Model && $order_of_p
 $times       = $order_of_play instanceof Order_Of_Play_View_Model ? $order_of_play->times : array();
 $courts      = $order_of_play instanceof Order_Of_Play_View_Model ? $order_of_play->courts : array();
 ?>
-<script>
-    jQuery(document).ready(function() {
-    });
-</script>
 <div class="container">
     <div class="module module--card">
         <div class="module__banner">

@@ -27,14 +27,19 @@ const TOTAL_VAL = '#priceCostTotal';
  */
 export function setEventPrice(eventId) {
   const feeField = `#eventFee-${eventId}`;
-  const eventFee = jQuery(feeField).val();
+  const feeEl = document.querySelector(feeField);
+  const eventFee = feeEl?.value;
   const price = Number(eventFee || 0);
   if (price > 0) {
     const fmt = currencyFormat(price);
-    const eventPriceId = `#event-price-${eventId}`;
-    const eventPriceFmtId = `#event-price-fmt-${eventId}`;
-    jQuery(eventPriceId).val(price);
-    jQuery(eventPriceFmtId).html(fmt);
+    const eventPriceEl = document.querySelector(`#event-price-${eventId}`);
+    const eventPriceFmtEl = document.querySelector(`#event-price-fmt-${eventId}`);
+    if (eventPriceEl) {
+      eventPriceEl.value = price;
+    }
+    if (eventPriceFmtEl) {
+      eventPriceFmtEl.innerHTML = fmt;
+    }
   }
   updateTotalPrice();
 }
@@ -44,10 +49,14 @@ export function setEventPrice(eventId) {
  * @param {number|string} eventId
  */
 export function clearEventPrice(eventId) {
-  const eventPriceId = `#event-price-${eventId}`;
-  const eventPriceFmtId = `#event-price-fmt-${eventId}`;
-  jQuery(eventPriceId).val('');
-  jQuery(eventPriceFmtId).html('');
+  const eventPriceEl = document.querySelector(`#event-price-${eventId}`);
+  const eventPriceFmtEl = document.querySelector(`#event-price-fmt-${eventId}`);
+  if (eventPriceEl) {
+    eventPriceEl.value = '';
+  }
+  if (eventPriceFmtEl) {
+    eventPriceFmtEl.innerHTML = '';
+  }
   updateTotalPrice();
 }
 
@@ -55,8 +64,9 @@ export function clearEventPrice(eventId) {
  * Recalculate the total price across competition fee and selected event prices
  */
 export function updateTotalPrice() {
-  const competitionFee = Number(jQuery(COMPETITION_FEE).val() || 0);
-  const eventPrices = jQuery(EVENT_PRICE_AMT_SELECTOR);
+  const compFeeEl = document.querySelector(COMPETITION_FEE);
+  const competitionFee = Number(compFeeEl?.value || 0);
+  const eventPrices = document.querySelectorAll(EVENT_PRICE_AMT_SELECTOR);
   let total = competitionFee;
   for (const element of eventPrices) {
     const v = Number(element.value || 0);
@@ -66,8 +76,14 @@ export function updateTotalPrice() {
   if (total > 0) {
     fmt = 'Total: ' + currencyFormat(total);
   }
-  jQuery(TOTAL_FMT).html(fmt);
-  jQuery(TOTAL_VAL).val(total);
+  const totalFmtEl = document.querySelector(TOTAL_FMT);
+  const totalValEl = document.querySelector(TOTAL_VAL);
+  if (totalFmtEl) {
+    totalFmtEl.innerHTML = fmt;
+  }
+  if (totalValEl) {
+    totalValEl.value = total;
+  }
 }
 
 /**

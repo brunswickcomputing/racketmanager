@@ -89,16 +89,46 @@ final class Asset_Manager_Test extends TestCase {
         $output = ob_get_clean();
 
         // Enqueued scripts
-        self::assertArrayHasKey( 'jquery', $GLOBALS['wp_stubs_enqueued_scripts'] );
-        self::assertArrayHasKey( 'jquery-ui-core', $GLOBALS['wp_stubs_enqueued_scripts'] );
-        self::assertArrayHasKey( 'jquery-ui-autocomplete', $GLOBALS['wp_stubs_enqueued_scripts'] );
-        self::assertArrayHasKey( 'jquery-ui-datepicker', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        self::assertArrayNotHasKey( 'jquery', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        self::assertArrayNotHasKey( 'jquery-ui-core', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        self::assertArrayNotHasKey( 'jquery-ui-autocomplete', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        self::assertArrayNotHasKey( 'jquery-ui-datepicker', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        self::assertArrayNotHasKey( 'jquery-ui-sortable', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        self::assertArrayNotHasKey( 'jquery-ui-tooltip', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        self::assertArrayNotHasKey( 'jquery-effects-core', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        self::assertArrayNotHasKey( 'jquery-effects-slide', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        self::assertArrayNotHasKey( 'password-strength-meter', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        self::assertArrayNotHasKey( 'user-profile', $GLOBALS['wp_stubs_enqueued_scripts'] );
         self::assertArrayHasKey( 'racketmanager-config', $GLOBALS['wp_stubs_enqueued_scripts'] );
-        self::assertArrayHasKey( 'password-strength-meter', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        self::assertArrayHasKey( 'zxcvbn-async', $GLOBALS['wp_stubs_enqueued_scripts'] );
+
+        // Guard: No enqueued frontend script handle may start with 'jquery' or depend on jquery
+        foreach ( array_keys( $GLOBALS['wp_stubs_enqueued_scripts'] ?? array() ) as $enqueued_handle ) {
+            self::assertStringStartsNotWith( 'jquery', (string) $enqueued_handle, "Frontend enqueued script '{$enqueued_handle}' must not start with 'jquery'." );
+            self::assertNotSame( 'password-strength-meter', $enqueued_handle, 'Frontend must not enqueue password-strength-meter.' );
+            self::assertNotSame( 'user-profile', $enqueued_handle, 'Frontend must not enqueue user-profile.' );
+        }
+
+        // Guard: No registered frontend script handle or its dependencies may contain or start with 'jquery'
+        foreach ( $GLOBALS['wp_stubs_registered_scripts'] ?? array() as $reg_handle => $reg_data ) {
+            self::assertStringStartsNotWith( 'jquery', (string) $reg_handle, "Frontend registered script '{$reg_handle}' must not start with 'jquery'." );
+            $deps = $reg_data['deps'] ?? array();
+            self::assertNotContains( 'jquery', $deps, "Dependencies of registered frontend script '{$reg_handle}' must not contain 'jquery'." );
+            foreach ( $deps as $dep ) {
+                self::assertStringStartsNotWith( 'jquery', (string) $dep, "Dependency '{$dep}' of frontend script '{$reg_handle}' must not start with 'jquery'." );
+            }
+        }
 
         // Script module
         self::assertArrayHasKey( 'racketmanager-module', $GLOBALS['wp_stubs_registered_script_modules'] );
         self::assertArrayHasKey( 'racketmanager-module', $GLOBALS['wp_stubs_enqueued_script_modules'] );
+        foreach ( $GLOBALS['wp_stubs_registered_script_modules'] ?? array() as $mod_id => $mod_data ) {
+            self::assertStringStartsNotWith( 'jquery', (string) $mod_id );
+            $deps = $mod_data['deps'] ?? array();
+            foreach ( $deps as $dep ) {
+                self::assertStringStartsNotWith( 'jquery', (string) $dep );
+            }
+        }
 
         // Config script registration version and args
         self::assertArrayHasKey( 'racketmanager-config', $GLOBALS['wp_stubs_registered_scripts'] );
@@ -107,13 +137,10 @@ final class Asset_Manager_Test extends TestCase {
         // Inline scripts config
         self::assertArrayHasKey( 'racketmanager-config', $GLOBALS['wp_stubs_inline_scripts'] );
         $inline_entries = $GLOBALS['wp_stubs_inline_scripts']['racketmanager-config'];
-        self::assertCount( 2, $inline_entries );
+        self::assertCount( 3, $inline_entries );
         self::assertStringContainsString( 'window.ajax_var', $inline_entries[0]['data'] );
         self::assertStringContainsString( '"currency":"EUR"', $inline_entries[1]['data'] );
-
-        // Localization
-        self::assertArrayHasKey( 'password-strength-meter', $GLOBALS['wp_stubs_localized_scripts'] );
-        self::assertArrayHasKey( 'pwsL10n', $GLOBALS['wp_stubs_localized_scripts']['password-strength-meter'] );
+        self::assertStringContainsString( 'window.pwsL10n', $inline_entries[2]['data'] );
 
         // Legacy inline script HTML output
         self::assertStringContainsString( 'RacketManagerAjaxL10n =', $output );
@@ -132,11 +159,23 @@ final class Asset_Manager_Test extends TestCase {
         self::assertArrayHasKey( 'racketmanager-print', $GLOBALS['wp_stubs_enqueued_styles'] );
         self::assertArrayHasKey( 'racketmanager-modal', $GLOBALS['wp_stubs_enqueued_styles'] );
         self::assertArrayHasKey( 'racketmanager', $GLOBALS['wp_stubs_enqueued_styles'] );
-        self::assertArrayHasKey( 'jquery-ui-structure', $GLOBALS['wp_stubs_enqueued_styles'] );
-        self::assertArrayHasKey( 'jquery-ui-theme', $GLOBALS['wp_stubs_enqueued_styles'] );
+        self::assertArrayNotHasKey( 'jquery-ui', $GLOBALS['wp_stubs_enqueued_styles'] ?? [] );
+        self::assertArrayNotHasKey( 'jquery-ui-structure', $GLOBALS['wp_stubs_enqueued_styles'] );
+        self::assertArrayNotHasKey( 'jquery-ui-theme', $GLOBALS['wp_stubs_enqueued_styles'] );
+        self::assertArrayNotHasKey( 'jquery-ui-autocomplete', $GLOBALS['wp_stubs_enqueued_styles'] ?? [] );
 
-        self::assertArrayHasKey( 'jquery-ui', $GLOBALS['wp_stubs_registered_styles'] );
-        self::assertArrayHasKey( 'jquery-ui-autocomplete', $GLOBALS['wp_stubs_registered_styles'] );
+        self::assertArrayNotHasKey( 'jquery-ui', $GLOBALS['wp_stubs_registered_styles'] ?? [] );
+        self::assertArrayNotHasKey( 'jquery-ui-structure', $GLOBALS['wp_stubs_registered_styles'] ?? [] );
+        self::assertArrayNotHasKey( 'jquery-ui-theme', $GLOBALS['wp_stubs_registered_styles'] ?? [] );
+        self::assertArrayNotHasKey( 'jquery-ui-autocomplete', $GLOBALS['wp_stubs_registered_styles'] ?? [] );
+
+        // Guard: No frontend enqueued or registered style handle may start with 'jquery'
+        foreach ( array_keys( $GLOBALS['wp_stubs_enqueued_styles'] ?? array() ) as $enqueued_style_handle ) {
+            self::assertStringStartsNotWith( 'jquery', (string) $enqueued_style_handle, "Frontend enqueued style '{$enqueued_style_handle}' must not start with 'jquery'." );
+        }
+        foreach ( array_keys( $GLOBALS['wp_stubs_registered_styles'] ?? array() ) as $reg_style_handle ) {
+            self::assertStringStartsNotWith( 'jquery', (string) $reg_style_handle, "Frontend registered style '{$reg_style_handle}' must not start with 'jquery'." );
+        }
 
         // Media and version checks on enqueued styles
         self::assertSame( 'print', $GLOBALS['wp_stubs_enqueued_styles']['racketmanager-print']['media'] );

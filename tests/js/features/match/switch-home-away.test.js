@@ -10,6 +10,7 @@ jest.mock('../../../../src/js/features/ajax/handle-ajax-error');
 describe('switchHomeAway', () => {
   let mockLink;
   let mockForm;
+  const originalFetch = global.fetch;
 
   beforeEach(() => {
     // Set up DOM
@@ -30,9 +31,6 @@ describe('switchHomeAway', () => {
 
     getAjaxUrl.mockReturnValue('/wp-admin/admin-ajax.php');
 
-    // Mock jQuery.ajax
-    jQuery.ajax = jest.fn();
-    
     // Mock history.replaceState
     Object.defineProperty(window, 'history', {
       value: {
@@ -42,27 +40,32 @@ describe('switchHomeAway', () => {
     });
   });
 
-  test('should call jQuery.ajax with correct parameters', () => {
-    switchHomeAway(mockLink);
-
-    expect(jQuery.ajax).toHaveBeenCalledWith(expect.objectContaining({
-      url: '/wp-admin/admin-ajax.php',
-      type: 'POST',
-      data: expect.stringContaining('match_id=123'),
-      success: expect.any(Function),
-      error: expect.any(Function)
-    }));
-    
-    expect(jQuery.ajax).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.stringContaining('action=racketmanager_switch_home_away')
-    }));
+  afterEach(() => {
+    global.fetch = originalFetch;
+    jest.clearAllMocks();
   });
 
-  test('should update URL and show success message on success', () => {
-    switchHomeAway(mockLink);
+  test('should call fetch with correct parameters', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, data: {} })
+    });
 
-    const successCallback = jQuery.ajax.mock.calls[0][0].success;
+    await switchHomeAway(mockLink);
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      '/wp-admin/admin-ajax.php',
+      expect.objectContaining({
+        method: 'POST',
+        body: expect.stringContaining('match_id=123')
+      })
+    );
+    expect(global.fetch.mock.calls[0][1].body).toContain('action=racketmanager_switch_home_away');
+  });
+
+  test('should update URL and show success message on success', async () => {
     const response = {
+      success: true,
       data: {
         msg: 'Teams switched successfully',
         link: 'https://example.com/new-url',
@@ -70,33 +73,42 @@ describe('switchHomeAway', () => {
       }
     };
 
-    successCallback(response);
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => response
+    });
+
+    await switchHomeAway(mockLink);
 
     // Verify alert
-    const alert = jQuery('#matchOptionsAlert');
-    const alertText = jQuery('#alertMatchOptionsResponse');
-    expect(alert.css('display')).not.toBe('none');
-    expect(alert.hasClass('alert--success')).toBe(true);
-    expect(alertText.html()).toBe('Teams switched successfully');
+    const alert = document.getElementById('matchOptionsAlert');
+    const alertText = document.getElementById('alertMatchOptionsResponse');
+    expect(alert.style.display).not.toBe('none');
+    expect(alert.classList.contains('alert--success')).toBe(true);
+    expect(alertText.innerHTML).toBe('Teams switched successfully');
 
     // Verify history update
-    expect(window.history.replaceState).toHaveBeenCalledWith('', 'Test Title', 'https://example.com/new-url');
+    expect(window.history.replaceState).toHaveBeenCalledWith('', document.title, 'https://example.com/new-url');
 
     // Verify matchHeader call
     expect(matchHeader).toHaveBeenCalledWith(123);
   });
 
-  test('should handle error path', () => {
-    switchHomeAway(mockLink);
+  test('should handle error path', async () => {
+    const response = { status: 500, statusText: 'Internal Server Error' };
 
-    const errorCallback = jQuery.ajax.mock.calls[0][0].error;
-    const response = { status: 500, responseJSON: { message: 'Error switching' } };
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 500,
+      statusText: 'Internal Server Error',
+      json: async () => response
+    });
 
-    errorCallback(response);
+    await switchHomeAway(mockLink);
 
     expect(handleAjaxError).toHaveBeenCalledWith(response, '#alertSwitchFixtureResponse', '#switchFixtureAlert');
-    
-    const alert = jQuery('#switchFixtureAlert');
-    expect(alert.css('display')).not.toBe('none');
+
+    const alert = document.getElementById('switchFixtureAlert');
+    expect(alert.style.display).not.toBe('none');
   });
 });

@@ -6,25 +6,26 @@ import { updateMatchResults, initializeUpdateMatchResults } from '../../../../sr
 
 describe('features/match/update-match-results', () => {
     const originalAjaxVar = window.ajax_var;
+    const originalFetch = global.fetch;
 
     beforeEach(() => {
         document.body.innerHTML = '';
         jest.clearAllMocks();
         window.ajax_var = { url: '/wp-admin/admin-ajax.php', ajax_nonce: 'nonce-123' };
-        window.jQuery = window.$ = require('jquery');
     });
 
     afterEach(() => {
         window.ajax_var = originalAjaxVar;
+        global.fetch = originalFetch;
         jest.restoreAllMocks();
     });
 
-    test('exits early if link or form is invalid or button is busy', () => {
-        const spyAjax = jest.spyOn(jQuery, 'ajax');
-        updateMatchResults(null);
-        updateMatchResults({});
-        updateMatchResults({ form: {} });
-        expect(spyAjax).not.toHaveBeenCalled();
+    test('exits early if link or form is invalid or button is busy', async () => {
+        global.fetch = jest.fn();
+        await updateMatchResults(null);
+        await updateMatchResults({});
+        await updateMatchResults({ form: null });
+        expect(global.fetch).not.toHaveBeenCalled();
 
         const btn = document.createElement('button');
         const form = document.createElement('form');
@@ -32,13 +33,12 @@ describe('features/match/update-match-results', () => {
         form.appendChild(btn);
         document.body.appendChild(form);
 
-        jQuery(btn).data('busy', true);
-        updateMatchResults(btn);
-        expect(spyAjax).not.toHaveBeenCalled();
+        btn.dataset.busy = 'true';
+        await updateMatchResults(btn);
+        expect(global.fetch).not.toHaveBeenCalled();
     });
 
-    test('renders success UI with object payload (home, away, winner, sets map) and sends nonce', () => {
-        const spyAjax = jest.spyOn(jQuery, 'ajax');
+    test('renders success UI with object payload (home, away, winner, sets map) and sends nonce', async () => {
         document.body.innerHTML = `
             <div id="matchAlert" style="display: none;">
                 <div id="matchAlertResponse"></div>
@@ -57,48 +57,48 @@ describe('features/match/update-match-results', () => {
             </form>
         `;
 
-        const btn = document.getElementById('btnSubmit');
-        updateMatchResults(btn);
-
-        expect(spyAjax).toHaveBeenCalledWith(expect.objectContaining({
-            url: '/wp-admin/admin-ajax.php',
-            type: 'POST',
-            data: expect.stringContaining('action=racketmanager_update_match')
-        }));
-        expect(spyAjax.mock.calls[0][0].data).toContain('security=nonce-123');
-
-        const ajaxOptions = spyAjax.mock.calls[0][0];
-
-        // Trigger success with object format
-        ajaxOptions.success({
-            data: {
-                msg: 'Match successfully saved',
-                home_points: 8,
-                away_points: 2,
-                winner: 'home',
-                sets: {
-                    '1': { home: 6, away: 4 }
+        global.fetch = jest.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({
+                success: true,
+                data: {
+                    msg: 'Match successfully saved',
+                    home_points: 8,
+                    away_points: 2,
+                    winner: 'home',
+                    sets: {
+                        '1': { home: 6, away: 4 }
+                    }
                 }
-            }
+            })
         });
 
-        expect(jQuery('#matchAlert').hasClass('alert--success')).toBe(true);
-        expect(jQuery('#matchAlertResponse').html()).toBe('Match successfully saved');
-        expect(jQuery('#home_points').val()).toBe('8');
-        expect(jQuery('#away_points').val()).toBe('2');
-        expect(jQuery('#match-status-home').hasClass('winner')).toBe(true);
-        expect(jQuery('#set_1_home').val()).toBe('6');
-        expect(jQuery('#set_1_away').val()).toBe('4');
+        const btn = document.getElementById('btnSubmit');
+        await updateMatchResults(btn);
 
-        // Trigger complete callback
-        ajaxOptions.complete();
-        expect(jQuery(btn).data('busy')).toBe(false);
-        expect(jQuery(btn).prop('disabled')).toBe(false);
-        expect(jQuery('.match__body').css('display')).not.toBe('none');
+        expect(global.fetch).toHaveBeenCalledWith(
+            '/wp-admin/admin-ajax.php',
+            expect.objectContaining({
+                method: 'POST',
+                body: expect.stringContaining('action=racketmanager_update_match')
+            })
+        );
+        expect(global.fetch.mock.calls[0][1].body).toContain('security=nonce-123');
+
+        expect(document.getElementById('matchAlert').classList.contains('alert--success')).toBe(true);
+        expect(document.getElementById('matchAlertResponse').innerHTML).toBe('Match successfully saved');
+        expect(document.getElementById('home_points').value).toBe('8');
+        expect(document.getElementById('away_points').value).toBe('2');
+        expect(document.getElementById('match-status-home').classList.contains('winner')).toBe(true);
+        expect(document.getElementById('set_1_home').value).toBe('6');
+        expect(document.getElementById('set_1_away').value).toBe('4');
+
+        expect(btn.dataset.busy).toBe('false');
+        expect(btn.disabled).toBe(false);
+        expect(document.querySelector('.match__body').style.display).not.toBe('none');
     });
 
-    test('renders success UI with array payload', () => {
-        const spyAjax = jest.spyOn(jQuery, 'ajax');
+    test('renders success UI with array payload', async () => {
         document.body.innerHTML = `
             <div id="matchAlert">
                 <div id="matchAlertResponse"></div>
@@ -113,52 +113,57 @@ describe('features/match/update-match-results', () => {
             </form>
         `;
 
-        const btn = document.getElementById('btnSubmit');
-        updateMatchResults(btn);
-
-        const ajaxOptions = spyAjax.mock.calls[0][0];
-
-        // Trigger success with array format: [message, homePoints, awayPoints, winner, sets]
-        ajaxOptions.success({
-            data: [
-                'Array format success',
-                10,
-                5,
-                'away',
-                [[2, { p1: 7 }]]
-            ]
+        global.fetch = jest.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({
+                success: true,
+                data: [
+                    'Array format success',
+                    10,
+                    5,
+                    'away',
+                    [[2, { p1: 7 }]]
+                ]
+            })
         });
 
-        expect(jQuery('#matchAlertResponse').html()).toBe('Array format success');
-        expect(jQuery('#home_points').val()).toBe('10');
-        expect(jQuery('#away_points').val()).toBe('5');
-        expect(jQuery('#match-status-away').hasClass('winner')).toBe(true);
-        expect(jQuery('#set_2_p1').val()).toBe('7');
+        const btn = document.getElementById('btnSubmit');
+        await updateMatchResults(btn);
+
+        expect(document.getElementById('matchAlertResponse').innerHTML).toBe('Array format success');
+        expect(document.getElementById('home_points').value).toBe('10');
+        expect(document.getElementById('away_points').value).toBe('5');
+        expect(document.getElementById('match-status-away').classList.contains('winner')).toBe(true);
+        expect(document.getElementById('set_2_p1').value).toBe('7');
     });
 
-    test('handles error response from server and silences console output', () => {
+    test('handles error response from server and silences console output', async () => {
         const spyError = jest.spyOn(console, 'error').mockImplementation(() => {});
-        const spyAjax = jest.spyOn(jQuery, 'ajax');
         document.body.innerHTML = `
             <div id="matchAlert"><div id="matchAlertResponse"></div></div>
             <form id="matchForm">
                 <button id="btnSubmit" type="button"></button>
             </form>
         `;
-        const btn = document.getElementById('btnSubmit');
-        updateMatchResults(btn);
 
-        const ajaxOptions = spyAjax.mock.calls[0][0];
-        ajaxOptions.error({
-            responseJSON: { data: { message: 'Invalid set score detected' } }
+        global.fetch = jest.fn().mockResolvedValue({
+            ok: false,
+            status: 400,
+            statusText: 'Bad Request',
+            json: async () => ({
+                success: false,
+                data: { message: 'Invalid set score detected' }
+            })
         });
 
-        expect(jQuery('#matchAlertResponse').text()).toContain('Invalid set score detected');
+        const btn = document.getElementById('btnSubmit');
+        await updateMatchResults(btn);
+
+        expect(document.getElementById('matchAlertResponse').textContent).toContain('Invalid set score detected');
         spyError.mockRestore();
     });
 
-    test('initializeUpdateMatchResults handles data-action and fallback id click', () => {
-        const spyAjax = jest.spyOn(jQuery, 'ajax');
+    test('initializeUpdateMatchResults handles data-action and fallback id click', async () => {
         document.body.innerHTML = `
             <form id="formA">
                 <input name="security" value="nonce-123" />
@@ -170,14 +175,21 @@ describe('features/match/update-match-results', () => {
             </form>
         `;
 
+        global.fetch = jest.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({ success: true, data: {} })
+        });
+
         initializeUpdateMatchResults();
 
         document.getElementById('btnA').click();
-        expect(spyAjax).toHaveBeenCalledTimes(1);
-        expect(spyAjax.mock.calls[0][0].data).toContain('security=nonce-123');
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(global.fetch).toHaveBeenCalledTimes(1);
+        expect(global.fetch.mock.calls[0][1].body).toContain('security=nonce-123');
 
         document.getElementById('updateMatchResults').click();
-        expect(spyAjax).toHaveBeenCalledTimes(2);
-        expect(spyAjax.mock.calls[1][0].data).toContain('security=nonce-123');
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(global.fetch).toHaveBeenCalledTimes(2);
+        expect(global.fetch.mock.calls[1][1].body).toContain('security=nonce-123');
     });
 });

@@ -6,6 +6,8 @@
 import { getAjaxUrl } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
 import { setRubberStatusMessages, setRubberStatusClasses, setTeamMessage } from './rubber-status-ui.js';
+import { hideModal } from '../modals/modal-utils.js';
+import { fetchWithTelemetry } from '../telemetry/index.js';
 
 /**
  * Update status messages, classes, and values across rubbers
@@ -19,8 +21,11 @@ function updateRubbersStatusUI(numRubbers, statusMessages, statusClasses, scoreS
         const rubberNumber = x;
         setRubberStatusMessages(rubberNumber, statusMessages);
         setRubberStatusClasses(rubberNumber, statusClasses);
-        const matchStatusRef = `#match_status_${rubberNumber}`;
-        jQuery(matchStatusRef).attr('value', scoreStatus);
+        const matchStatusRef = document.querySelector(`#match_status_${rubberNumber}`);
+        if (matchStatusRef) {
+            matchStatusRef.value = scoreStatus;
+            matchStatusRef.setAttribute('value', scoreStatus);
+        }
     }
 }
 
@@ -36,9 +41,12 @@ function updateSinglesStatusUI(statusMessages, statusClasses) {
     }
     for (const [teamRef, teamClass] of statusClasses) {
         const statusRef = `#match-status-${teamRef}`;
-        jQuery(statusRef).removeClass('winner loser tie');
-        if (teamClass) {
-            jQuery(statusRef).addClass(teamClass);
+        const statusEl = document.querySelector(statusRef);
+        if (statusEl) {
+            statusEl.classList.remove('winner', 'loser', 'tie');
+            if (teamClass) {
+                teamClass.split(/\s+/).filter(Boolean).forEach((c) => statusEl.classList.add(c));
+            }
         }
     }
 }
@@ -49,7 +57,7 @@ function hideStatusModal(modalId) {
     }
     const modal = `#${modalId}`;
     try {
-        jQuery(modal).modal('hide');
+        hideModal(modal);
     } catch (e) {
         console.error(e);
     }
@@ -60,36 +68,57 @@ function hideStatusModal(modalId) {
  * Accepts the same "link" element passed from inline onclick, where link.form is the form.
  * @param {HTMLElement} link
  */
-export function setMatchStatus(link) {
-    if (!link?.form?.id) {
+export async function setMatchStatus(link) {
+    if (!link?.form) {
         return;
     }
 
-    const formId = `#${link.form.id}`;
-    let $form = jQuery(formId).serialize();
-    const splashBlock = '#splashBlockMatch';
+    const splashBlock = document.querySelector('#splashBlockMatch');
+    if (splashBlock) {
+        splashBlock.classList.add('is-loading');
+    }
 
-    jQuery(splashBlock).addClass('is-loading');
+    const notifyField = document.querySelector('#matchStatusResponse');
+    const alertTextField = document.querySelector('#matchStatusResponseText');
 
-    $form += '&action=racketmanager_set_fixture_status';
+    if (notifyField) {
+        notifyField.style.display = 'none';
+    }
+    if (alertTextField) {
+        alertTextField.innerHTML = '';
+    }
+    document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
 
-    const notifyField = '#matchStatusResponse';
-    const alertTextField = '#matchStatusResponseText';
+    const formData = new FormData(link.form);
+    const params = new URLSearchParams();
+    for (const [key, value] of formData.entries()) {
+        params.append(key, value);
+    }
+    params.set('action', 'racketmanager_set_fixture_status');
 
-    jQuery(notifyField).hide();
-    jQuery(alertTextField).html('');
-    jQuery('.is-invalid').removeClass('is-invalid');
+    try {
+        const res = await fetchWithTelemetry(getAjaxUrl(), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: params.toString(),
+        });
 
-    jQuery.ajax({
-        url: getAjaxUrl(),
-        type: 'POST',
-        data: $form,
-        success: function (response) {
-            const data = response?.data || {};
-            const scoreStatus = data.match_status;
-            const statusMessages = Object.entries(data.status_message || {});
-            const statusClasses = Object.entries(data.status_class || {});
-            const numRubbers = data.num_rubbers;
+        const data = await res.json().catch(() => null);
+
+        if (!res.ok || (data && data.success === false)) {
+            handleAjaxError(data || { status: res.status, statusText: res.statusText }, alertTextField || '#matchStatusResponseText', notifyField || '#matchStatusResponse');
+            if (notifyField) {
+                notifyField.style.display = '';
+            }
+        } else {
+            const payload = data?.data || {};
+            const scoreStatus = payload.match_status;
+            const statusMessages = Object.entries(payload.status_message || {});
+            const statusClasses = Object.entries(payload.status_class || {});
+            const numRubbers = payload.num_rubbers;
 
             if (numRubbers) {
                 updateRubbersStatusUI(numRubbers, statusMessages, statusClasses, scoreStatus);
@@ -98,19 +127,37 @@ export function setMatchStatus(link) {
             }
 
             // Update base match status field
-            jQuery('#match_status').attr('value', scoreStatus);
+            const matchStatusEl = document.querySelector('#match_status');
+            if (matchStatusEl) {
+                matchStatusEl.value = scoreStatus;
+                matchStatusEl.setAttribute('value', scoreStatus);
+            }
 
             // Hide modal provided in response
-            hideStatusModal(data.modal);
-        },
-        error: function (response) {
-            handleAjaxError(response, alertTextField, notifyField);
-            jQuery(notifyField).show();
-        },
-        complete: function () {
-            jQuery(splashBlock).removeClass('is-loading');
+            hideStatusModal(payload.modal);
         }
-    });
+    } catch (err) {
+        handleAjaxError(err, alertTextField || '#matchStatusResponseText', notifyField || '#matchStatusResponse');
+        if (notifyField) {
+            notifyField.style.display = '';
+        }
+    } finally {
+        if (splashBlock) {
+            splashBlock.classList.remove('is-loading');
+        }
+    }
+}
+
+let setMatchStatusInitialized = false;
+
+function handleSetMatchStatusClick(e) {
+    if (!e?.target || typeof e.target.closest !== 'function') return;
+    const link = e.target.closest('[data-action="set-match-status"]');
+    if (!link) return;
+    if (typeof e.preventDefault === 'function') {
+        e.preventDefault();
+    }
+    return setMatchStatus(link);
 }
 
 /**
@@ -118,13 +165,9 @@ export function setMatchStatus(link) {
  * Expose initializer on a neutral global namespace for templates to call directly.
  */
 export function initializeSetMatchStatus() {
-    // Delegated handler (future-friendly if templates adopt data-action)
-    jQuery(document)
-        .off('click.racketmanager.setMatchStatus', '[data-action="set-match-status"]')
-        .on('click.racketmanager.setMatchStatus', '[data-action="set-match-status"]', function (e) {
-            e.preventDefault();
-            // Expect this button to be inside a form
-            return setMatchStatus(this);
-        });
+    if (!setMatchStatusInitialized && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+        document.addEventListener('click', handleSetMatchStatusClick);
+        setMatchStatusInitialized = true;
+    }
 }
 

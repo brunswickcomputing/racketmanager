@@ -5,83 +5,133 @@
 import { getAjaxUrl, getAjaxNonce } from '../config/ajax-config.js';
 
 /**
+ * Set notification message on a target element.
+ *
+ * @param {string|HTMLElement|null} notifyField
+ * @param {string} message
+ * @param {boolean} [isError=true]
+ */
+function setNotification(notifyField, message, isError = true) {
+    if (!notifyField || typeof document === 'undefined') return;
+    const el = typeof notifyField === 'string' ? document.querySelector(notifyField) : notifyField;
+    if (!el) return;
+
+    el.textContent = message;
+    if (isError) {
+        el.classList.add('error');
+    } else {
+        el.classList.remove('error');
+    }
+    el.style.display = 'block';
+}
+
+/**
  * Get player details via AJAX
  *
  * @param {string} type - Lookup type ('name' or 'btm')
  * @param {string} name - Search term
- * @param {number|null} club - Club ID
- * @param {string|null} notifyField - Notification field selector
- * @param {string|null} partnerGender - Partner gender filter
- * @returns {Array} Player results
+ * @param {number|string|null} [club=null] - Club ID
+ * @param {string|HTMLElement|null} [notifyField=null] - Notification field selector
+ * @param {string|null} [partnerGender=null] - Partner gender filter
+ * @param {AbortSignal|null} [signal=null] - Optional AbortSignal
+ * @returns {Promise<Array>} Player results
  */
-export function getPlayerDetails(type, name, club = null, notifyField = null, partnerGender = null) {
-    let results = [];
+export async function getPlayerDetails(type, name, club = null, notifyField = null, partnerGender = null, signal = null) {
+    if (typeof window === 'undefined' || typeof fetch !== 'function') {
+        return [];
+    }
 
-    // Build AJAX data
-    const ajaxData = {
-        action: 'racketmanager_get_player_details',
-        security: getAjaxNonce(),
-        type: type,
-        name: name,
-        club: club,
-        partnerGender: partnerGender
-    };
+    const params = new URLSearchParams();
+    params.append('action', 'racketmanager_get_player_details');
+    params.append('security', getAjaxNonce());
+    params.append('type', type);
+    params.append('name', name);
+    if (club !== null && club !== undefined && club !== '') {
+        params.append('club', String(club));
+    }
+    if (partnerGender !== null && partnerGender !== undefined && partnerGender !== '') {
+        params.append('partnerGender', String(partnerGender));
+    }
 
-    jQuery.ajax({
-        type: 'POST',
-        url: getAjaxUrl(),
-        data: ajaxData,
-        async: false,
-        dataType: 'json',
-        success: function(response) {
-            if (response.success) {
-                try {
-                    results = JSON.parse(response.data);
-                } catch (e) {
-                    console.error('Error parsing player data:', e);
-                    results = [];
-                }
-            } else if (notifyField) {
-                jQuery(notifyField).text(response.data || 'Error fetching player details');
-                jQuery(notifyField).addClass('error');
-                jQuery(notifyField).show();
-            }
-        },
-        error: function(xhr, status, error) {
-            console.error('Player lookup error:', error);
-            if (notifyField) {
-                jQuery(notifyField).text('Error connecting to server');
-                jQuery(notifyField).addClass('error');
-                jQuery(notifyField).show();
+    try {
+        const fetchOptions = {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+            },
+            body: params.toString(),
+        };
+        if (signal) {
+            fetchOptions.signal = signal;
+        }
+
+        const res = await fetch(getAjaxUrl(), fetchOptions);
+        if (!res.ok) {
+            console.error('Player lookup error:', res.statusText);
+            setNotification(notifyField, 'Error connecting to server', true);
+            return [];
+        }
+
+        const response = await res.json();
+        if (response?.success) {
+            try {
+                const results = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
+                return Array.isArray(results) ? results : (results ? [results] : []);
+            } catch (e) {
+                console.error('Error parsing player data:', e);
+                return [];
             }
         }
-    });
 
-    return results;
+        setNotification(notifyField, response?.data || 'Error fetching player details', true);
+        return [];
+    } catch (err) {
+        if (err?.name === 'AbortError') {
+            return [];
+        }
+        console.error('Player lookup error:', err?.message || err);
+        setNotification(notifyField, 'Error connecting to server', true);
+        return [];
+    }
+}
+
+/**
+ * Safely assign value to an input element specified by selector or element.
+ *
+ * @param {string|HTMLElement|null} selector
+ * @param {string|number|null} val
+ */
+function setVal(selector, val) {
+    if (!selector || typeof document === 'undefined') return;
+    const el = typeof selector === 'string' ? document.querySelector(selector) : selector;
+    if (el) {
+        el.value = val !== undefined && val !== null ? String(val) : '';
+    }
 }
 
 /**
  * Set player details in form fields
  *
- * @param {Object} ui - jQuery UI autocomplete item
- * @param {string} player - Player name field selector
- * @param {string} playerId - Player ID field selector
- * @param {string} contactno - Contact number field selector
- * @param {string} contactemail - Contact email field selector
- * @param {string} btm - LTA tennis number field selector
+ * @param {Object|null} ui - Autocomplete item container ({ item })
+ * @param {string|HTMLElement} player - Player name field selector
+ * @param {string|HTMLElement} playerId - Player ID field selector
+ * @param {string|HTMLElement} [contactno] - Contact number field selector
+ * @param {string|HTMLElement} [contactemail] - Contact email field selector
+ * @param {string|HTMLElement} [btm] - LTA tennis number field selector
  */
-export function setPlayerDetails(ui, player, playerId, contactno, contactemail, btm) {
-    if (ui.item === null) {
-        jQuery(player).val('');
-        jQuery(playerId).val('');
-        jQuery(contactno).val('');
-        jQuery(contactemail).val('');
-        jQuery(btm).val('');
+export function setPlayerDetails(ui, player, playerId, contactno = null, contactemail = null, btm = null) {
+    const item = ui?.item;
+    if (!item) {
+        setVal(player, '');
+        setVal(playerId, '');
+        if (contactno) setVal(contactno, '');
+        if (contactemail) setVal(contactemail, '');
+        if (btm) setVal(btm, '');
     } else {
-        jQuery(player).val(ui.item.value);
-        jQuery(playerId).val(ui.item.playerId);
-        jQuery(contactno).val(ui.item.contactno);
-        jQuery(contactemail).val(ui.item.user_email);
-        jQuery(btm).val(ui.item.btm);
+        setVal(player, item.value ?? item.name ?? '');
+        setVal(playerId, item.playerId ?? item.id ?? '');
+        if (contactno) setVal(contactno, item.contactno ?? '');
+        if (contactemail) setVal(contactemail, item.user_email ?? item.email ?? '');
+        if (btm) setVal(btm, item.btm ?? '');
     }
 }

@@ -5,8 +5,11 @@
 import { openWithdrawalModal, confirmTournamentWithdraw, initializeTournamentWithdrawal } from '../../../../src/js/features/withdrawals/tournament-withdrawal.js';
 import * as pricingModule from '../../../../src/js/features/pricing/pricing.js';
 import * as modalCheckboxes from '../../../../src/js/features/modals/has-modal-checkboxes.js';
+import * as modalUtils from '../../../../src/js/features/modals/modal-utils.js';
 
 describe('features/withdrawals/tournament-withdrawal', () => {
+    let originalFetch;
+
     beforeEach(() => {
         document.body.innerHTML = '';
         jest.clearAllMocks();
@@ -14,11 +17,17 @@ describe('features/withdrawals/tournament-withdrawal', () => {
             url: '/wp-admin/admin-ajax.php',
             ajax_nonce: 'nonce-withdraw-123'
         };
-        window.jQuery = window.$ = require('jquery');
+        originalFetch = global.fetch;
+        global.fetch = jest.fn();
+    });
+
+    afterEach(() => {
+        global.fetch = originalFetch;
+        jest.restoreAllMocks();
     });
 
     describe('openWithdrawalModal', () => {
-        test('loads withdrawal modal UI and opens modal', () => {
+        test('loads withdrawal modal UI and opens modal', async () => {
             document.body.innerHTML = `
                 <div id="liEventDetails"></div>
                 <input id="eventsEntered" value="1,2" />
@@ -29,42 +38,49 @@ describe('features/withdrawals/tournament-withdrawal', () => {
                 <div id="entryAlert"><div id="entryAlertResponse"></div></div>
             `;
 
-            let capturedCallback;
-            jQuery.fn.load = jest.fn(function (url, data, callback) {
-                capturedCallback = callback;
-                return this;
+            const spyShowModal = jest.spyOn(modalUtils, 'showModal').mockImplementation(() => {});
+
+            global.fetch.mockResolvedValueOnce({
+                ok: true,
+                text: async () => '<div>Withdrawal confirmation</div>'
             });
-            jQuery.fn.modal = jest.fn();
 
             const fakeEvt = { preventDefault: jest.fn() };
-            openWithdrawalModal(fakeEvt);
+            await openWithdrawalModal(fakeEvt);
 
             expect(fakeEvt.preventDefault).toHaveBeenCalled();
-            expect(jQuery.fn.load).toHaveBeenCalledWith(
-                '/wp-admin/admin-ajax.php',
-                expect.objectContaining({
-                    action: 'racketmanager_tournament_withdrawal',
-                    tournamentId: '44',
-                    playerId: '101',
-                    eventsEntered: '1,2',
-                    security: 'nonce-withdraw-123'
-                }),
-                expect.any(Function)
-            );
+            expect(global.fetch).toHaveBeenCalledWith('/wp-admin/admin-ajax.php', expect.objectContaining({
+                method: 'POST',
+                body: expect.stringContaining('action=racketmanager_tournament_withdrawal'),
+            }));
+            const bodyStr = global.fetch.mock.calls[0][1].body;
+            expect(bodyStr).toContain('tournamentId=44');
+            expect(bodyStr).toContain('playerId=101');
+            expect(bodyStr).toContain('eventsEntered=1%2C2');
 
-            capturedCallback('<div>Withdrawal confirmation</div>', 'success', {});
-            expect(jQuery.fn.modal).toHaveBeenCalledWith('show');
+            expect(document.getElementById('partnerModal').innerHTML).toBe('<div>Withdrawal confirmation</div>');
+            expect(spyShowModal).toHaveBeenCalledWith(document.getElementById('partnerModal'));
 
             // Error branch
-            capturedCallback('', 'error', { status: 400, statusText: 'Bad Request' });
+            global.fetch.mockResolvedValueOnce({
+                ok: false,
+                status: 400,
+                statusText: 'Bad Request',
+                text: async () => ''
+            });
+
+            await openWithdrawalModal(fakeEvt);
             expect(document.getElementById('entryAlert').style.display).not.toBe('none');
+
+            spyShowModal.mockRestore();
         });
     });
 
     describe('confirmTournamentWithdraw', () => {
-        test('submits withdrawal, unchecks events, updates total price, and shows alert', () => {
+        test('submits withdrawal, unchecks events, updates total price, and shows alert', async () => {
             const spyPrice = jest.spyOn(pricingModule, 'updateTotalPrice').mockImplementation(() => {});
             const spyCheckToggle = jest.spyOn(modalCheckboxes, 'checkToggle').mockImplementation(() => {});
+            const spyHideModal = jest.spyOn(modalUtils, 'hideModal').mockImplementation(() => {});
 
             document.body.innerHTML = `
                 <input id="tournamentId" value="44" />
@@ -75,54 +91,59 @@ describe('features/withdrawals/tournament-withdrawal', () => {
                 <div id="partnerModal"></div>
             `;
 
-            jQuery.fn.modal = jest.fn();
-            const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation((opts) => {
-                opts.success({ data: 'Successfully withdrawn' });
+            global.fetch.mockResolvedValueOnce({
+                ok: true,
+                json: async () => ({
+                    success: true,
+                    data: 'Successfully withdrawn'
+                })
             });
 
-            confirmTournamentWithdraw();
+            await confirmTournamentWithdraw();
 
-            expect(spyAjax).toHaveBeenCalledWith(expect.objectContaining({
-                data: expect.objectContaining({
-                    action: 'racketmanager_confirm_tournament_withdrawal',
-                    tournamentId: '44',
-                    playerId: '101',
-                    security: 'nonce-withdraw-123'
-                })
+            expect(global.fetch).toHaveBeenCalledWith('/wp-admin/admin-ajax.php', expect.objectContaining({
+                method: 'POST',
+                body: expect.stringContaining('action=racketmanager_confirm_tournament_withdrawal'),
             }));
+            const bodyStr = global.fetch.mock.calls[0][1].body;
+            expect(bodyStr).toContain('tournamentId=44');
+            expect(bodyStr).toContain('playerId=101');
 
             expect(document.querySelector('.form-check--event').checked).toBe(false);
             expect(spyCheckToggle).toHaveBeenCalled();
             expect(spyPrice).toHaveBeenCalled();
             expect(document.getElementById('entryAlert').className).toContain('alert--success');
             expect(document.getElementById('entryAlertResponse').textContent).toBe('Successfully withdrawn');
-            expect(jQuery.fn.modal).toHaveBeenCalledWith('hide');
+            expect(spyHideModal).toHaveBeenCalledWith(document.getElementById('partnerModal'));
 
             spyPrice.mockRestore();
             spyCheckToggle.mockRestore();
-            spyAjax.mockRestore();
+            spyHideModal.mockRestore();
         });
     });
 
     describe('initializeTournamentWithdrawal', () => {
-        test('delegates clicks to open and confirm withdrawal modal', () => {
+        test('delegates clicks to open and confirm withdrawal modal', async () => {
             document.body.innerHTML = `
                 <button id="tournamentWithdraw"></button>
                 <button data-action="confirm-tournament-withdrawal"></button>
             `;
 
-            jQuery.fn.load = jest.fn();
-            const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation(() => {});
+            global.fetch.mockResolvedValue({
+                ok: true,
+                text: async () => '<div>Modal</div>',
+                json: async () => ({ success: true })
+            });
 
             initializeTournamentWithdrawal();
 
             document.getElementById('tournamentWithdraw').click();
-            expect(jQuery.fn.load).toHaveBeenCalled();
+            expect(global.fetch).toHaveBeenCalled();
+
+            global.fetch.mockClear();
 
             document.querySelector('[data-action="confirm-tournament-withdrawal"]').click();
-            expect(spyAjax).toHaveBeenCalled();
-
-            spyAjax.mockRestore();
+            expect(global.fetch).toHaveBeenCalled();
         });
     });
 });

@@ -5,21 +5,28 @@
 import { updateTeam, initializeTeamUpdate } from '../../../../src/js/features/teams/team-update.js';
 
 describe('features/teams/team-update', () => {
+    let originalFetch;
+
     beforeEach(() => {
         document.body.innerHTML = '';
         jest.clearAllMocks();
         window.ajax_var = { url: '/wp-admin/admin-ajax.php', ajax_nonce: 'nonce-1' };
-        window.jQuery = window.$ = require('jquery');
+        originalFetch = global.fetch;
+        global.fetch = jest.fn();
     });
 
-    test('exits early if link or form is invalid', () => {
-        const spyAjax = jest.spyOn(jQuery, 'ajax');
-        updateTeam(null);
-        updateTeam({});
-        expect(spyAjax).not.toHaveBeenCalled();
+    afterEach(() => {
+        global.fetch = originalFetch;
+        jest.restoreAllMocks();
     });
 
-    test('serializes form, calls AJAX, and updates captain details on success', () => {
+    test('exits early if link or form is invalid', async () => {
+        await updateTeam(null);
+        await updateTeam({});
+        expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    test('serializes form, calls AJAX, and updates captain details on success', async () => {
         document.body.innerHTML = `
             <div id="teamUpdateSubmit-1-2"></div>
             <div id="teamUpdateResponse-1-2" style="display: none;"></div>
@@ -32,24 +39,30 @@ describe('features/teams/team-update', () => {
             <span id="captain-contact-email-1-2"></span>
 
             <form id="teamForm">
-                <input id="event_id" value="1" />
-                <input id="team_id" value="2" />
+                <input id="event_id" name="event_id" value="1" />
+                <input id="team_id" name="team_id" value="2" />
                 <button id="updateBtn" type="button"></button>
             </form>
         `;
 
-        const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation((opts) => {
-            opts.success({ data: 'Team updated successfully' });
-            opts.complete();
+        global.fetch.mockResolvedValueOnce({
+            ok: true,
+            json: async () => ({
+                success: true,
+                data: 'Team updated successfully'
+            })
         });
 
         const btn = document.getElementById('updateBtn');
-        updateTeam(btn);
+        await updateTeam(btn);
 
-        expect(spyAjax).toHaveBeenCalledWith(expect.objectContaining({
-            url: '/wp-admin/admin-ajax.php',
-            data: expect.stringContaining('action=racketmanager_update_team')
+        expect(global.fetch).toHaveBeenCalledWith('/wp-admin/admin-ajax.php', expect.objectContaining({
+            method: 'POST',
+            body: expect.stringContaining('action=racketmanager_update_team')
         }));
+        const bodyStr = global.fetch.mock.calls[0][1].body;
+        expect(bodyStr).toContain('event_id=1');
+        expect(bodyStr).toContain('team_id=2');
 
         expect(document.getElementById('captain-name-1-2').textContent).toBe('Jane Doe');
         expect(document.getElementById('captain-contact-no-1-2').textContent).toBe('07999888777');
@@ -57,11 +70,9 @@ describe('features/teams/team-update', () => {
         expect(document.getElementById('teamUpdateResponse-1-2').className).toContain('alert--success');
         expect(document.getElementById('teamUpdateResponseText-1-2').textContent).toBe('Team updated successfully');
         expect(document.getElementById('teamUpdateResponse-1-2').style.display).not.toBe('none');
-
-        spyAjax.mockRestore();
     });
 
-    test('handles AJAX error callback', () => {
+    test('handles AJAX error callback', async () => {
         document.body.innerHTML = `
             <div id="teamUpdateSubmit-1-2"></div>
             <div id="teamUpdateResponse-1-2" style="display: none;"></div>
@@ -73,21 +84,23 @@ describe('features/teams/team-update', () => {
             </form>
         `;
 
-        const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation((opts) => {
-            opts.error({ responseJSON: { data: { message: 'Failed to update' } } });
-            opts.complete();
+        global.fetch.mockResolvedValueOnce({
+            ok: false,
+            status: 400,
+            json: async () => ({
+                success: false,
+                data: { message: 'Failed to update' }
+            })
         });
 
         const btn = document.getElementById('updateBtn');
-        updateTeam(btn);
+        await updateTeam(btn);
 
         expect(document.getElementById('teamUpdateResponseText-1-2').textContent).toContain('Failed to update');
         expect(document.getElementById('teamUpdateResponse-1-2').style.display).not.toBe('none');
-
-        spyAjax.mockRestore();
     });
 
-    test('initializeTeamUpdate delegates click on [data-action="update-team"]', () => {
+    test('initializeTeamUpdate delegates click on [data-action="update-team"]', async () => {
         document.body.innerHTML = `
             <form id="myForm">
                 <input id="event_id" value="1" />
@@ -96,12 +109,14 @@ describe('features/teams/team-update', () => {
             </form>
         `;
 
-        const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation(() => {});
+        global.fetch.mockResolvedValueOnce({
+            ok: true,
+            json: async () => ({ success: true })
+        });
 
         initializeTeamUpdate();
         document.getElementById('clickBtn').click();
 
-        expect(spyAjax).toHaveBeenCalled();
-        spyAjax.mockRestore();
+        expect(global.fetch).toHaveBeenCalled();
     });
 });

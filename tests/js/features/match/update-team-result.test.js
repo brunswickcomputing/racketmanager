@@ -7,25 +7,26 @@ import * as matchHeaderModule from '../../../../src/js/features/match/match-head
 
 describe('features/match/update-team-result', () => {
     const originalAjaxVar = window.ajax_var;
+    const originalFetch = global.fetch;
 
     beforeEach(() => {
         document.body.innerHTML = '';
         jest.clearAllMocks();
         window.ajax_var = { url: '/wp-admin/admin-ajax.php', ajax_nonce: 'nonce-123' };
-        window.jQuery = window.$ = require('jquery');
     });
 
     afterEach(() => {
         window.ajax_var = originalAjaxVar;
+        global.fetch = originalFetch;
         jest.restoreAllMocks();
     });
 
-    test('exits early if link or link.form is missing or link is busy', () => {
-        const spyAjax = jest.spyOn(jQuery, 'ajax');
-        updateTeamResult(null);
-        updateTeamResult({});
-        updateTeamResult({ form: {} });
-        expect(spyAjax).not.toHaveBeenCalled();
+    test('exits early if link or link.form is missing or link is busy', async () => {
+        global.fetch = jest.fn();
+        await updateTeamResult(null);
+        await updateTeamResult({});
+        await updateTeamResult({ form: null });
+        expect(global.fetch).not.toHaveBeenCalled();
 
         // Busy guard
         const link = document.createElement('button');
@@ -34,14 +35,13 @@ describe('features/match/update-team-result', () => {
         form.appendChild(link);
         document.body.appendChild(form);
 
-        jQuery(link).data('busy', true);
-        updateTeamResult(link);
-        expect(spyAjax).not.toHaveBeenCalled();
+        link.dataset.busy = 'true';
+        await updateTeamResult(link);
+        expect(global.fetch).not.toHaveBeenCalled();
     });
 
-    test('serializes form, passes security nonce, calls AJAX and renders rubbers, players, sets, warnings and errors', () => {
+    test('serializes form, passes security nonce, calls AJAX and renders rubbers, players, sets, warnings and errors', async () => {
         const spyHeader = jest.spyOn(matchHeaderModule, 'matchHeader').mockImplementation(() => {});
-        const spyAjax = jest.spyOn(jQuery, 'ajax');
 
         document.body.innerHTML = `
             <div id="matchAlert">
@@ -79,20 +79,8 @@ describe('features/match/update-team-result', () => {
             </form>
         `;
 
-        const btn = document.getElementById('submitBtn');
-        updateTeamResult(btn);
-
-        expect(spyAjax).toHaveBeenCalledWith(expect.objectContaining({
-            url: '/wp-admin/admin-ajax.php',
-            type: 'POST',
-            data: expect.stringContaining('action=racketmanager_update_rubbers')
-        }));
-        expect(spyAjax.mock.calls[0][0].data).toContain('security=nonce-123');
-
-        const ajaxOptions = spyAjax.mock.calls[0][0];
-
-        // Trigger success callback with both home and away winner paths
         const mockResponse = {
+            success: true,
             data: {
                 msg: 'Rubbers updated successfully',
                 status: 'success',
@@ -124,46 +112,58 @@ describe('features/match/update-team-result', () => {
             }
         };
 
-        ajaxOptions.success(mockResponse);
+        global.fetch = jest.fn().mockResolvedValue({
+            ok: true,
+            json: async () => mockResponse
+        });
 
-        expect(jQuery('#matchAlert').hasClass('alert--success')).toBe(true);
-        expect(jQuery('#matchAlertResponse').html()).toBe('Rubbers updated successfully');
-        expect(jQuery('#match-status-1-home').hasClass('winner')).toBe(true);
-        expect(jQuery('#match-status-1-home').val()).toBe('W');
-        expect(jQuery('#homeplayer1_1').val()).toBe('John Doe');
-        expect(jQuery('#players_1_home_1').val()).toBe('John Doe');
-        expect(jQuery('#set_1_home_1').val()).toBe('6');
+        const btn = document.getElementById('submitBtn');
+        await updateTeamResult(btn);
 
-        expect(jQuery('#match-status-2-away').hasClass('winner')).toBe(true);
-        expect(jQuery('#match-status-2-away').val()).toBe('W');
-        expect(jQuery('#awayplayer1_2').val()).toBe('Jane Smith');
-        expect(jQuery('#players_2_away_1').val()).toBe('Jane Smith');
-        expect(jQuery('#set_2_away_1').val()).toBe('6');
+        expect(global.fetch).toHaveBeenCalledWith(
+            '/wp-admin/admin-ajax.php',
+            expect.objectContaining({
+                method: 'POST',
+                body: expect.stringContaining('action=racketmanager_update_rubbers')
+            })
+        );
+        expect(global.fetch.mock.calls[0][1].body).toContain('security=nonce-123');
+
+        expect(document.getElementById('matchAlert').classList.contains('alert--success')).toBe(true);
+        expect(document.getElementById('matchAlertResponse').innerHTML).toBe('Rubbers updated successfully');
+        expect(document.getElementById('match-status-1-home').classList.contains('winner')).toBe(true);
+        expect(document.getElementById('match-status-1-home').value).toBe('W');
+        expect(document.getElementById('homeplayer1_1').value).toBe('John Doe');
+        expect(document.getElementById('players_1_home_1').value).toBe('John Doe');
+        expect(document.getElementById('set_1_home_1').value).toBe('6');
+
+        expect(document.getElementById('match-status-2-away').classList.contains('winner')).toBe(true);
+        expect(document.getElementById('match-status-2-away').value).toBe('W');
+        expect(document.getElementById('awayplayer1_2').value).toBe('Jane Smith');
+        expect(document.getElementById('players_2_away_1').value).toBe('Jane Smith');
+        expect(document.getElementById('set_2_away_1').value).toBe('6');
 
         // Warnings
-        expect(jQuery('#warnPlayer1').hasClass('is-invalid')).toBe(true);
-        expect(jQuery('#warnPlayer1Feedback').html()).toBe('Check player eligibility');
+        expect(document.getElementById('warnPlayer1').classList.contains('is-invalid')).toBe(true);
+        expect(document.getElementById('warnPlayer1Feedback').innerHTML).toBe('Check player eligibility');
 
         // Field errors
-        expect(jQuery('#errField1').hasClass('is-invalid')).toBe(true);
-        expect(jQuery('#errField1Feedback').html()).toBe('Invalid score');
+        expect(document.getElementById('errField1').classList.contains('is-invalid')).toBe(true);
+        expect(document.getElementById('errField1Feedback').innerHTML).toBe('Invalid score');
 
         // Match header called
         expect(spyHeader).toHaveBeenCalledWith('456', true);
 
-        // Complete callback
-        ajaxOptions.complete();
-        expect(jQuery('#matchAlert').css('display')).not.toBe('none');
-        expect(jQuery('#showMatchRubbers').css('display')).not.toBe('none');
-        expect(jQuery(btn).data('busy')).toBe(false);
-        expect(jQuery(btn).prop('disabled')).toBe(false);
+        expect(document.getElementById('matchAlert').style.display).not.toBe('none');
+        expect(document.getElementById('showMatchRubbers').style.display).not.toBe('none');
+        expect(btn.dataset.busy).toBe('false');
+        expect(btn.disabled).toBe(false);
 
         spyHeader.mockRestore();
     });
 
-    test('handles AJAX error callback and silences console output', () => {
+    test('handles AJAX error callback and silences console output', async () => {
         const spyError = jest.spyOn(console, 'error').mockImplementation(() => {});
-        const spyAjax = jest.spyOn(jQuery, 'ajax');
         document.body.innerHTML = `
             <div id="matchAlert"><div id="matchAlertResponse"></div></div>
             <form id="rubberForm">
@@ -171,21 +171,26 @@ describe('features/match/update-team-result', () => {
                 <button id="submitBtn" type="button"></button>
             </form>
         `;
-        const btn = document.getElementById('submitBtn');
-        updateTeamResult(btn);
 
-        const ajaxOptions = spyAjax.mock.calls[0][0];
-        ajaxOptions.error({
-            responseJSON: { data: { message: 'Server failed to update rubber' } }
+        global.fetch = jest.fn().mockResolvedValue({
+            ok: false,
+            status: 400,
+            statusText: 'Bad Request',
+            json: async () => ({
+                success: false,
+                data: { message: 'Server failed to update rubber' }
+            })
         });
 
-        expect(jQuery('#matchAlertResponse').text()).toContain('Server failed to update rubber');
+        const btn = document.getElementById('submitBtn');
+        await updateTeamResult(btn);
+
+        expect(document.getElementById('matchAlertResponse').textContent).toContain('Server failed to update rubber');
         spyError.mockRestore();
     });
 
-    test('handles empty response data gracefully', () => {
+    test('handles empty response data gracefully', async () => {
         const spyHeader = jest.spyOn(matchHeaderModule, 'matchHeader').mockImplementation(() => {});
-        const spyAjax = jest.spyOn(jQuery, 'ajax');
 
         document.body.innerHTML = `
             <div id="matchAlert"><div id="matchAlertResponse"></div></div>
@@ -196,22 +201,23 @@ describe('features/match/update-team-result', () => {
             </form>
         `;
 
+        global.fetch = jest.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({})
+        });
+
         const btn = document.getElementById('submitBtn');
-        updateTeamResult(btn);
+        await updateTeamResult(btn);
 
-        const ajaxOptions = spyAjax.mock.calls[0][0];
-        ajaxOptions.success({});
-
-        expect(jQuery('#matchAlert').hasClass('alert--success')).toBe(true);
-        expect(jQuery('#matchAlertResponse').html()).toBe('');
+        expect(document.getElementById('matchAlert').classList.contains('alert--success')).toBe(true);
+        expect(document.getElementById('matchAlertResponse').innerHTML).toBe('');
         expect(spyHeader).toHaveBeenCalled();
 
         spyHeader.mockRestore();
     });
 
-    test('preserves rubber field indexes when a response contains a null rubber', () => {
+    test('preserves rubber field indexes when a response contains a null rubber', async () => {
         const spyHeader = jest.spyOn(matchHeaderModule, 'matchHeader').mockImplementation(() => {});
-        const spyAjax = jest.spyOn(jQuery, 'ajax');
 
         document.body.innerHTML = `
             <div id="matchAlert"><div id="matchAlertResponse"></div></div>
@@ -228,53 +234,66 @@ describe('features/match/update-team-result', () => {
             </form>
         `;
 
-        updateTeamResult(document.getElementById('submitBtn'));
-
-        const ajaxOptions = spyAjax.mock.calls[0][0];
-        ajaxOptions.success({
-            data: {
-                rubbers: {
-                    '1': null,
-                    '2': {
-                        winner: 'away',
-                        players: { away: ['X'] },
-                        sets: { '1': { away: 6 } }
+        global.fetch = jest.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({
+                data: {
+                    rubbers: {
+                        '1': null,
+                        '2': {
+                            winner: 'away',
+                            players: { away: ['X'] },
+                            sets: { '1': { away: 6 } }
+                        }
                     }
                 }
-            }
+            })
         });
 
-        expect(jQuery('#match-status-2-away').hasClass('winner')).toBe(true);
-        expect(jQuery('#match-status-2-away').val()).toBe('W');
-        expect(jQuery('#awayplayer1_2').val()).toBe('X');
-        expect(jQuery('#players_2_away_1').val()).toBe('X');
-        expect(jQuery('#set_2_1_away').val()).toBe('6');
+        await updateTeamResult(document.getElementById('submitBtn'));
 
-        expect(jQuery('#match-status-1-away').hasClass('winner')).toBe(false);
-        expect(jQuery('#match-status-1-away').val()).toBe('');
-        expect(jQuery('#awayplayer1_1').val()).toBe('');
-        expect(jQuery('#players_1_away_1').val()).toBe('');
-        expect(jQuery('#set_1_1_away').val()).toBe('');
+        expect(document.getElementById('match-status-2-away').classList.contains('winner')).toBe(true);
+        expect(document.getElementById('match-status-2-away').value).toBe('W');
+        expect(document.getElementById('awayplayer1_2').value).toBe('X');
+        expect(document.getElementById('players_2_away_1').value).toBe('X');
+        expect(document.getElementById('set_2_1_away').value).toBe('6');
+
+        expect(document.getElementById('match-status-1-away').classList.contains('winner')).toBe(false);
+        expect(document.getElementById('match-status-1-away').value).toBe('');
+        expect(document.getElementById('awayplayer1_1').value).toBe('');
+        expect(document.getElementById('players_1_away_1').value).toBe('');
+        expect(document.getElementById('set_1_1_away').value).toBe('');
 
         spyHeader.mockRestore();
     });
 
-    test('initializeTeamMatchResult binds click on [data-action="update-team-result"]', () => {
+    test('initializeTeamMatchResult binds click on [data-action="update-team-result"]', async () => {
         document.body.innerHTML = `
             <form id="actionForm">
                 <input name="security" value="nonce-123" />
                 <button id="actionBtn" data-action="update-team-result"></button>
             </form>
         `;
-        const spyAjax = jest.spyOn(jQuery, 'ajax');
+
+        global.fetch = jest.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({ success: true, data: {} })
+        });
+
         initializeTeamMatchResult();
 
         const btn = document.getElementById('actionBtn');
         btn.click();
 
-        expect(spyAjax).toHaveBeenCalledWith(expect.objectContaining({
-            data: expect.stringContaining('action=racketmanager_update_rubbers')
-        }));
-        expect(spyAjax.mock.calls[0][0].data).toContain('security=nonce-123');
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(global.fetch).toHaveBeenCalledWith(
+            expect.any(String),
+            expect.objectContaining({
+                method: 'POST',
+                body: expect.stringContaining('action=racketmanager_update_rubbers')
+            })
+        );
+        expect(global.fetch.mock.calls[0][1].body).toContain('security=nonce-123');
     });
 });

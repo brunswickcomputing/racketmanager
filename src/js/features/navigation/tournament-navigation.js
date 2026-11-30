@@ -3,16 +3,20 @@
  */
 
 import { sanitizeUrlParam } from '../../utils/url-helpers.js';
+import { navigationHelper } from './navigation-helper.js';
+
+function handleTournamentChange(e) {
+    if (!e.target?.matches?.('#racketmanager_tournament #tournament_id')) return;
+
+    const tournament = sanitizeUrlParam(document.querySelector('#tournament_id')?.value || '');
+
+    const base = `${globalThis.location.protocol}//${globalThis.location.host}`;
+    const fullPath = `/tournament/${tournament.toLowerCase()}/`;
+    const finalUrl = new URL(fullPath, base).href;
+    navigationHelper.redirect(finalUrl);
+}
 
 export function initializeTournamentNavigation() {
-    jQuery('#racketmanager_tournament #tournament_id').on('change', function () {
-        const tournament = sanitizeUrlParam(jQuery('#tournament_id').val());
-
-        const base = `${globalThis.location.protocol}//${globalThis.location.host}`;
-        const fullPath = `/tournament/${tournament.toLowerCase()}/`;
-        const finalUrl = new URL(fullPath, base).href;
-        globalThis.location = finalUrl;
-
-        return false;
-    });
+    document.removeEventListener('change', handleTournamentChange);
+    document.addEventListener('change', handleTournamentChange);
 }

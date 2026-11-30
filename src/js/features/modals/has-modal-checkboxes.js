@@ -5,36 +5,44 @@
 import { openPartnerModal } from './partner-modal.js';
 import { setEventPrice, clearEventPrice } from '../pricing/pricing.js';
 
-export function initializeHasModalCheckboxes() {
-    jQuery(".hasModal:checkbox").click(function (event) {
-        jQuery('#liEventDetails').addClass('is-loading');
-        let target = event.target;
+function handleHasModalClick(event) {
+    const target = event.target;
+    if (target?.matches?.('.hasModal[type="checkbox"], input.hasModal[type="checkbox"]')) {
+        const liEventDetails = document.getElementById('liEventDetails');
+        if (liEventDetails) liEventDetails.classList.add('is-loading');
         checkToggle(target, event);
-    });
+    }
 }
 
-function checkToggle($target, event) {
-    let liEventDetails = jQuery('#liEventDetails');
-    liEventDetails.addClass('is-loading');
+export function initializeHasModalCheckboxes() {
+    document.removeEventListener('click', handleHasModalClick);
+    document.addEventListener('click', handleHasModalClick);
+}
 
-    let isCheckbox = $target.getAttribute('type') === 'checkbox';
-    let hasAriaControls = $target.getAttribute('aria-controls');
-    let inputIsChecked = $target.checked;
-    let eventId = $target.id.substring(6);
+function checkToggle(target, event) {
+    const liEventDetails = document.getElementById('liEventDetails');
+    if (liEventDetails) liEventDetails.classList.add('is-loading');
+
+    const isCheckbox = target.getAttribute('type') === 'checkbox';
+    const hasAriaControls = target.getAttribute('aria-controls');
+    const inputIsChecked = target.checked;
+    const eventId = target.id.substring(6);
 
     if (isCheckbox && hasAriaControls) {
-        let $target2 = jQuery('#' + hasAriaControls)[0];
-        if ($target2.classList.contains('is-doubles')) {
-            $target2.classList.toggle('form-checkboxes__conditional--hidden', !inputIsChecked);
+        const target2 = document.getElementById(hasAriaControls);
+        if (target2 && target2.classList.contains('is-doubles')) {
+            target2.classList.toggle('form-checkboxes__conditional--hidden', !inputIsChecked);
             if (inputIsChecked) {
                 // Open Partner modal using modular function (no globals)
                 openPartnerModal(event, eventId);
             } else {
-                jQuery("#partnerId-" + eventId).val('');
-                jQuery("#partnerName-" + eventId).html('');
+                const partnerIdEl = document.getElementById(`partnerId-${eventId}`);
+                if (partnerIdEl) partnerIdEl.value = '';
+                const partnerNameEl = document.getElementById(`partnerName-${eventId}`);
+                if (partnerNameEl) partnerNameEl.innerHTML = '';
                 // Update pricing using modular pricing
                 clearEventPrice(eventId);
-                liEventDetails.removeClass('is-loading');
+                if (liEventDetails) liEventDetails.classList.remove('is-loading');
             }
         } else {
             // Singles – update pricing using modular helpers
@@ -43,10 +51,10 @@ function checkToggle($target, event) {
             } else {
                 clearEventPrice(eventId);
             }
-            liEventDetails.removeClass('is-loading');
+            if (liEventDetails) liEventDetails.classList.remove('is-loading');
         }
     } else {
-        liEventDetails.removeClass('is-loading');
+        if (liEventDetails) liEventDetails.classList.remove('is-loading');
     }
 }
 

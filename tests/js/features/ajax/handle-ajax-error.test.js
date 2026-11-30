@@ -128,10 +128,10 @@ describe('features/ajax/handle-ajax-error', () => {
       const extra = applyFieldValidation(data);
 
       expect(extra).toEqual([]);
-      expect(jQuery('#username').hasClass('is-invalid')).toBe(true);
-      expect(jQuery('#usernameFeedback').html()).toBe('Username is required');
-      expect(jQuery('#email').hasClass('is-invalid')).toBe(true);
-      expect(jQuery('#emailFeedback').html()).toBe('Invalid email address');
+      expect(document.getElementById('username').classList.contains('is-invalid')).toBe(true);
+      expect(document.getElementById('usernameFeedback').innerHTML).toBe('Username is required');
+      expect(document.getElementById('email').classList.contains('is-invalid')).toBe(true);
+      expect(document.getElementById('emailFeedback').innerHTML).toBe('Invalid email address');
     });
 
     test('appends message to extraMessages when feedback element is missing', () => {
@@ -142,7 +142,7 @@ describe('features/ajax/handle-ajax-error', () => {
 
       const extra = applyFieldValidation(data);
 
-      expect(jQuery('#phone').hasClass('is-invalid')).toBe(true);
+      expect(document.getElementById('phone').classList.contains('is-invalid')).toBe(true);
       expect(extra).toEqual(['Phone number is invalid']);
     });
 
@@ -154,7 +154,7 @@ describe('features/ajax/handle-ajax-error', () => {
 
       const extra = applyFieldValidation(data);
 
-      expect(jQuery('#phone').hasClass('is-invalid')).toBe(true);
+      expect(document.getElementById('phone').classList.contains('is-invalid')).toBe(true);
       expect(extra).toEqual([]);
     });
 
@@ -166,9 +166,9 @@ describe('features/ajax/handle-ajax-error', () => {
 
       const extra = applyFieldValidation(data);
 
-      expect(jQuery('#username').hasClass('is-invalid')).toBe(true);
-      expect(jQuery('#usernameFeedback').html()).toBe('Username error');
-      expect(jQuery('#phone').hasClass('is-invalid')).toBe(true);
+      expect(document.getElementById('username').classList.contains('is-invalid')).toBe(true);
+      expect(document.getElementById('usernameFeedback').innerHTML).toBe('Username error');
+      expect(document.getElementById('phone').classList.contains('is-invalid')).toBe(true);
       expect(extra).toEqual([]); // phone has undefined message, so not added to extra
     });
   });
@@ -187,8 +187,8 @@ describe('features/ajax/handle-ajax-error', () => {
 
       handleAjaxError(response, '#testAlertResponse', '#testAlert');
 
-      expect(jQuery('#testAlert').hasClass('alert--danger')).toBe(true);
-      expect(jQuery('#testAlertResponse').html()).toBe('Database connection failed');
+      expect(document.getElementById('testAlert').classList.contains('alert--danger')).toBe(true);
+      expect(document.getElementById('testAlertResponse').innerHTML).toBe('Database connection failed');
       expect(logger.error).toHaveBeenCalledWith('AJAX error', expect.objectContaining({
         status: 500,
         statusText: 'Server Error',
@@ -212,13 +212,13 @@ describe('features/ajax/handle-ajax-error', () => {
       handleAjaxError(response, '#testAlertResponse', '#testAlert');
 
       // username has #usernameFeedback
-      expect(jQuery('#username').hasClass('is-invalid')).toBe(true);
-      expect(jQuery('#usernameFeedback').html()).toBe('Username taken');
+      expect(document.getElementById('username').classList.contains('is-invalid')).toBe(true);
+      expect(document.getElementById('usernameFeedback').innerHTML).toBe('Username taken');
 
       // phone and secondaryPhone have no feedback element
-      expect(jQuery('#phone').hasClass('is-invalid')).toBe(true);
-      expect(jQuery('#testAlert').hasClass('alert--danger')).toBe(true);
-      expect(jQuery('#testAlertResponse').html()).toBe(
+      expect(document.getElementById('phone').classList.contains('is-invalid')).toBe(true);
+      expect(document.getElementById('testAlert').classList.contains('alert--danger')).toBe(true);
+      expect(document.getElementById('testAlertResponse').innerHTML).toBe(
         'Form submission failed<br>Invalid phone<br>Invalid secondary phone'
       );
     });
@@ -234,8 +234,28 @@ describe('features/ajax/handle-ajax-error', () => {
 
       handleAjaxError(response, '#testAlertResponse', '#testAlert');
 
-      expect(jQuery('#testAlert').hasClass('alert--danger')).toBe(true);
-      expect(jQuery('#testAlertResponse').html()).toBe('You are not allowed to perform this action');
+      expect(document.getElementById('testAlert').classList.contains('alert--danger')).toBe(true);
+      expect(document.getElementById('testAlertResponse').innerHTML).toBe('You are not allowed to perform this action');
+    });
+
+    test('handles fetch parsed JSON response with msg and field validation', () => {
+      const fetchResponse = {
+        success: false,
+        data: {
+          msg: 'Validation error on submission',
+          err_flds: ['username', 'email'],
+          err_msgs: ['Username already taken', 'Email invalid format'],
+        },
+      };
+
+      handleAjaxError(fetchResponse, '#testAlertResponse', '#testAlert');
+
+      expect(document.getElementById('testAlert').classList.contains('alert--danger')).toBe(true);
+      expect(document.getElementById('testAlertResponse').innerHTML).toBe('Validation error on submission');
+      expect(document.getElementById('username').classList.contains('is-invalid')).toBe(true);
+      expect(document.getElementById('usernameFeedback').innerHTML).toBe('Username already taken');
+      expect(document.getElementById('email').classList.contains('is-invalid')).toBe(true);
+      expect(document.getElementById('emailFeedback').innerHTML).toBe('Email invalid format');
     });
 
     test('handles logger or recordEvent failure gracefully without throwing', () => {
@@ -246,7 +266,7 @@ describe('features/ajax/handle-ajax-error', () => {
 
       const response = { status: 500, statusText: 'Error' };
       expect(() => handleAjaxError(response, '#testAlertResponse', '#testAlert')).not.toThrow();
-      expect(jQuery('#testAlert').hasClass('alert--danger')).toBe(true);
+      expect(document.getElementById('testAlert').classList.contains('alert--danger')).toBe(true);
       consoleErrorSpy.mockRestore();
     });
   });

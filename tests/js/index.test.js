@@ -140,9 +140,6 @@ jest.mock('../../src/js/features/widgets/widget-carousel.js', () => ({
 jest.mock('../../src/js/features/match/set-calculator.js', () => ({
     initializeSetCalculator: jest.fn()
 }));
-jest.mock('../../src/js/features/autocomplete/autocomplete-helpers.js', () => ({
-    isJQueryUIAvailable: jest.fn()
-}));
 
 import { initializeTooltips } from '../../src/js/features/ui/tooltips.js';
 import { initializeAcceptanceCheckbox } from '../../src/js/features/forms/acceptance-checkbox.js';
@@ -190,46 +187,38 @@ import { initializeClubPlayerRequest } from '../../src/js/features/club/club-pla
 import { initializeClubPlayerRemove } from '../../src/js/features/club/club-player-remove.js';
 import { initializeWidgetCarousel } from '../../src/js/features/widgets/widget-carousel.js';
 import { initializeSetCalculator } from '../../src/js/features/match/set-calculator.js';
-import { isJQueryUIAvailable } from '../../src/js/features/autocomplete/autocomplete-helpers.js';
-
 describe('RacketManager Main Entry Point (index.js)', () => {
     let warnSpy;
+    let originalJQuery;
 
     beforeEach(() => {
         jest.clearAllMocks();
-        // Remove existing ajaxComplete event handlers on document so tests don't accumulate listeners
-        jQuery(document).off('ajaxComplete');
         warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        originalJQuery = global.jQuery;
+        delete global.jQuery;
+        delete window.jQuery;
     });
 
     afterEach(() => {
         warnSpy.mockRestore();
-        jQuery(document).off('ajaxComplete');
+        global.jQuery = originalJQuery;
+        window.jQuery = originalJQuery;
+        if (document._rmReadyListener) document.removeEventListener('DOMContentLoaded', document._rmReadyListener);
+        if (document._rmContentLoadedListener) document.removeEventListener('rm:content-loaded', document._rmContentLoadedListener);
+        delete document._rmReadyListener;
+        delete document._rmContentLoadedListener;
     });
 
     function loadAndExecuteIndex() {
-        let readyCallback;
-        const origReady = jQuery.fn.ready;
-        jQuery.fn.ready = function (fn) {
-            readyCallback = fn;
-            return this;
-        };
-
-        try {
-            jest.isolateModules(() => {
-                require('../../src/js/index.js');
-            });
-        } finally {
-            jQuery.fn.ready = origReady;
-        }
-
-        if (typeof readyCallback === 'function') {
-            readyCallback(jQuery);
-        }
+        jest.isolateModules(() => {
+            const index = require('../../src/js/index.js');
+            if (initializeTooltips.mock.calls.length === 0) {
+                index.init();
+            }
+        });
     }
 
-    test('initializes all submodules on document ready when jQuery UI is available', () => {
-        isJQueryUIAvailable.mockReturnValue(true);
+    test('initializes all submodules on document ready without jQuery', () => {
 
         loadAndExecuteIndex();
 
@@ -310,28 +299,25 @@ describe('RacketManager Main Entry Point (index.js)', () => {
         expect(initializeWidgetCarousel).toHaveBeenCalledTimes(1);
     });
 
-    test('logs a console warning when jQuery UI is not available', () => {
-        isJQueryUIAvailable.mockReturnValue(false);
-
-        loadAndExecuteIndex();
-
-        expect(warnSpy).toHaveBeenCalledWith('jQuery UI not loaded - some features may not work');
-    });
-
-    test('re-initializes dynamic modules on jQuery ajaxComplete event', () => {
-        isJQueryUIAvailable.mockReturnValue(true);
-
+    test('re-initializes injected markup on native rm:content-loaded event without jQuery', () => {
         loadAndExecuteIndex();
 
         // Clear mock calls from the document ready phase
         jest.clearAllMocks();
 
-        // Trigger ajaxComplete on document
-        jQuery(document).trigger('ajaxComplete');
+        const container = document.createElement('div');
+        container.innerHTML = '<input class="teamcaptain" id="captain-event10">';
+        document.body.appendChild(container);
+        container.dispatchEvent(new CustomEvent('rm:content-loaded', {
+            bubbles: true,
+            detail: { container },
+        }));
 
-        // Check functions registered in ajaxComplete callback
+        // Check native fragment lifecycle initializers
         expect(initializeAjaxError).toHaveBeenCalledTimes(1);
         expect(initializeAutocomplete).toHaveBeenCalledTimes(1);
+        expect(initializeAutocomplete).toHaveBeenCalledWith(container);
+        expect(initializeTooltips).toHaveBeenCalledWith(container);
         expect(initializeFavourites).toHaveBeenCalledTimes(1);
         expect(initializeNavigation).toHaveBeenCalledTimes(1);
         expect(initializePopstateHandler).toHaveBeenCalledTimes(1);
@@ -350,8 +336,7 @@ describe('RacketManager Main Entry Point (index.js)', () => {
         expect(initializeWidgetCarousel).toHaveBeenCalledTimes(1);
         expect(initializeSetCalculator).toHaveBeenCalledTimes(1);
 
-        // Check that one-time ready initializers are NOT called on ajaxComplete
-        expect(initializeTooltips).not.toHaveBeenCalled();
+        // Check that one-time ready initializers are NOT called on fragment load
         expect(initializeAcceptanceCheckbox).not.toHaveBeenCalled();
         expect(initializePasswordToggle).not.toHaveBeenCalled();
         expect(initializeCheckboxConditionals).not.toHaveBeenCalled();
@@ -377,5 +362,6 @@ describe('RacketManager Main Entry Point (index.js)', () => {
         expect(initializeResetMatchScores).not.toHaveBeenCalled();
         expect(initializeSwitchHomeAway).not.toHaveBeenCalled();
         expect(initializeTeamMatchResult).not.toHaveBeenCalled();
+        container.remove();
     });
 });

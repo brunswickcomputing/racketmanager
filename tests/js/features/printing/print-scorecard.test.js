@@ -4,7 +4,29 @@
 
 import { printScoreCard } from '../../../../src/js/features/printing/print-scorecard.js';
 
+class MockResponse {
+    constructor(body = '', init = {}) {
+        this.status = init.status || 200;
+        this.statusText = init.statusText || (this.status >= 200 && this.status < 300 ? 'OK' : 'Error');
+        this.ok = this.status >= 200 && this.status < 300;
+        this._body = typeof body === 'object' && body !== null ? JSON.stringify(body) : String(body);
+        this.bodyUsed = false;
+    }
+    async text() {
+        if (this.bodyUsed) throw new TypeError('Body is unusable: Body has already been read');
+        this.bodyUsed = true;
+        return this._body;
+    }
+    async json() {
+        if (this.bodyUsed) throw new TypeError('Body is unusable: Body has already been read');
+        this.bodyUsed = true;
+        return JSON.parse(this._body);
+    }
+}
+
 describe('features/printing/print-scorecard', () => {
+    let originalFetch;
+
     beforeEach(() => {
         document.body.innerHTML = '';
         jest.clearAllMocks();
@@ -12,15 +34,17 @@ describe('features/printing/print-scorecard', () => {
             url: '/wp-admin/admin-ajax.php',
             ajax_nonce: 'nonce-print-test'
         };
-        window.jQuery = window.$ = require('jquery');
+        originalFetch = global.fetch;
+        global.fetch = jest.fn();
     });
 
     afterEach(() => {
+        global.fetch = originalFetch;
         jest.restoreAllMocks();
         delete window.Racketmanager;
     });
 
-    test('opens popup window and writes content on success', () => {
+    test('opens popup window and writes content on success', async () => {
         document.body.innerHTML = `
             <div id="feedback-50"></div>
         `;
@@ -32,101 +56,124 @@ describe('features/printing/print-scorecard', () => {
             }
         };
         const spyOpen = jest.spyOn(globalThis, 'open').mockReturnValue(mockWindow);
-        const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation((opts) => {
-            opts.success({ data: '<div>Scorecard Content</div>' });
-        });
+        global.fetch.mockResolvedValueOnce(new MockResponse('<div>Scorecard Content</div>', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html; charset=UTF-8' }
+        }));
 
         const fakeEvt = { preventDefault: jest.fn() };
-        printScoreCard(fakeEvt, 50);
+        await printScoreCard(fakeEvt, 50);
 
         expect(fakeEvt.preventDefault).toHaveBeenCalled();
-        expect(spyAjax).toHaveBeenCalledWith(expect.objectContaining({
-            url: '/wp-admin/admin-ajax.php',
-            data: expect.objectContaining({
-                matchId: 50,
-                action: 'racketmanager_match_card',
-                security: 'nonce-print-test'
-            })
+        expect(global.fetch).toHaveBeenCalledWith('/wp-admin/admin-ajax.php', expect.objectContaining({
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+            },
+            body: expect.any(String),
         }));
+
+        const bodyStr = global.fetch.mock.calls[0][1].body;
+        expect(bodyStr).toContain('action=racketmanager_match_card');
+        expect(bodyStr).toContain('matchId=50');
+        expect(bodyStr).toContain('security=nonce-print-test');
 
         expect(spyOpen).toHaveBeenCalledWith('about:blank', 'match_card', 'popup, width=800,height=775');
         expect(mockWindow.document.body.innerHTML).toContain('Scorecard Content');
 
         spyOpen.mockRestore();
-        spyAjax.mockRestore();
     });
 
-    test('displays popup blocker error when window.open returns null', () => {
+    test('displays popup blocker error when window.open returns null', async () => {
         document.body.innerHTML = `
             <div id="feedback-50"></div>
         `;
 
         const spyOpen = jest.spyOn(globalThis, 'open').mockReturnValue(null);
-        const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation((opts) => {
-            opts.success({ data: '<div>Scorecard Content</div>' });
+        global.fetch.mockResolvedValueOnce({
+            ok: true,
+            json: async () => ({ data: '<div>Scorecard Content</div>' })
         });
 
-        printScoreCard(null, 50);
+        await printScoreCard(null, 50);
 
         expect(document.getElementById('feedback-50').textContent).toContain('turn off pop blocker');
         expect(document.getElementById('feedback-50').className).toContain('message-error');
 
         spyOpen.mockRestore();
-        spyAjax.mockRestore();
     });
 
-    test('displays error message on AJAX failure', () => {
+    test('displays error message from PHP error response with data.msg', async () => {
         document.body.innerHTML = `
             <div id="feedback-50"></div>
         `;
 
-        const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation((opts) => {
-            opts.error({ responseJSON: { data: 'Scorecard not generated' } });
+        global.fetch.mockResolvedValueOnce(new MockResponse(JSON.stringify({
+            success: false,
+            data: { msg: 'Match id not supplied' }
+        }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' }
+        }));
+
+        await printScoreCard(null, 50);
+
+        expect(document.getElementById('feedback-50').textContent).toBe('Match id not supplied');
+        expect(document.getElementById('feedback-50').className).toContain('message-error');
+    });
+
+    test('displays error message on AJAX failure', async () => {
+        document.body.innerHTML = `
+            <div id="feedback-50"></div>
+        `;
+
+        global.fetch.mockResolvedValueOnce({
+            ok: false,
+            statusText: 'Bad Request',
+            json: async () => ({ data: 'Scorecard not generated' })
         });
 
-        printScoreCard(null, 50);
+        await printScoreCard(null, 50);
 
         expect(document.getElementById('feedback-50').textContent).toBe('Scorecard not generated');
         expect(document.getElementById('feedback-50').className).toContain('message-error');
-
-        spyAjax.mockRestore();
     });
 
-    test('falls back to statusText on AJAX failure when responseJSON is absent', () => {
+    test('falls back to statusText on AJAX failure when responseJSON is absent', async () => {
         document.body.innerHTML = `
             <div id="feedback-50"></div>
         `;
 
-        const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation((opts) => {
-            opts.error({ statusText: 'Not Found' });
+        global.fetch.mockResolvedValueOnce({
+            ok: false,
+            statusText: 'Not Found',
+            json: async () => null
         });
 
-        printScoreCard(null, 50);
+        await printScoreCard(null, 50);
 
         expect(document.getElementById('feedback-50').textContent).toBe('Not Found');
         expect(document.getElementById('feedback-50').className).toContain('message-error');
-
-        spyAjax.mockRestore();
     });
 
-    test('falls back to default error message on AJAX failure when both responseJSON and statusText are absent', () => {
+    test('falls back to default error message on AJAX failure when both responseJSON and statusText are absent', async () => {
         document.body.innerHTML = `
             <div id="feedback-50"></div>
         `;
 
-        const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation((opts) => {
-            opts.error({});
+        global.fetch.mockResolvedValueOnce({
+            ok: false,
+            statusText: '',
+            json: async () => null
         });
 
-        printScoreCard(null, 50);
+        await printScoreCard(null, 50);
 
         expect(document.getElementById('feedback-50').textContent).toBe('Request failed');
         expect(document.getElementById('feedback-50').className).toContain('message-error');
-
-        spyAjax.mockRestore();
     });
 
-    test('defensively ignores restricted stylesheet property access when building head', () => {
+    test('defensively ignores restricted stylesheet property access when building head', async () => {
         document.body.innerHTML = `
             <div id="feedback-50"></div>
         `;
@@ -138,8 +185,9 @@ describe('features/printing/print-scorecard', () => {
             }
         };
         const spyOpen = jest.spyOn(globalThis, 'open').mockReturnValue(mockWindow);
-        const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation((opts) => {
-            opts.success({ data: '<div>Scorecard Content</div>' });
+        global.fetch.mockResolvedValueOnce({
+            ok: true,
+            json: async () => ({ data: '<div>Scorecard Content</div>' })
         });
 
         const originalStyleSheets = Object.getOwnPropertyDescriptor(document, 'styleSheets');
@@ -157,7 +205,7 @@ describe('features/printing/print-scorecard', () => {
         });
 
         try {
-            expect(() => printScoreCard(null, 50)).not.toThrow();
+            await expect(printScoreCard(null, 50)).resolves.not.toThrow();
             expect(mockWindow.document.head.innerHTML).toContain('https://example.com/style.css');
             expect(mockWindow.document.body.innerHTML).toContain('Scorecard Content');
         } finally {
@@ -167,11 +215,10 @@ describe('features/printing/print-scorecard', () => {
                 delete document.styleSheets;
             }
             spyOpen.mockRestore();
-            spyAjax.mockRestore();
         }
     });
 
-    test('falls back to documentElement.innerHTML when setting head innerHTML throws', () => {
+    test('falls back to documentElement.innerHTML when setting head innerHTML throws', async () => {
         document.body.innerHTML = `
             <div id="feedback-50"></div>
         `;
@@ -188,19 +235,19 @@ describe('features/printing/print-scorecard', () => {
             }
         };
         const spyOpen = jest.spyOn(globalThis, 'open').mockReturnValue(mockWindow);
-        const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation((opts) => {
-            opts.success({ data: '<div>Fallback Content</div>' });
+        global.fetch.mockResolvedValueOnce({
+            ok: true,
+            json: async () => ({ data: '<div>Fallback Content</div>' })
         });
 
-        printScoreCard(null, 50);
+        await printScoreCard(null, 50);
 
         expect(mockWindow.document.documentElement.innerHTML).toContain('Fallback Content');
 
         spyOpen.mockRestore();
-        spyAjax.mockRestore();
     });
 
-    test('falls back to body.innerHTML when documentElement is missing and head innerHTML throws', () => {
+    test('falls back to body.innerHTML when documentElement is missing and head innerHTML throws', async () => {
         document.body.innerHTML = `
             <div id="feedback-50"></div>
         `;
@@ -216,15 +263,15 @@ describe('features/printing/print-scorecard', () => {
             }
         };
         const spyOpen = jest.spyOn(globalThis, 'open').mockReturnValue(mockWindow);
-        const spyAjax = jest.spyOn(jQuery, 'ajax').mockImplementation((opts) => {
-            opts.success({ data: '<div>Fallback Body Content</div>' });
+        global.fetch.mockResolvedValueOnce({
+            ok: true,
+            json: async () => ({ data: '<div>Fallback Body Content</div>' })
         });
 
-        printScoreCard(null, 50);
+        await printScoreCard(null, 50);
 
         expect(mockWindow.document.body.innerHTML).toContain('Fallback Body Content');
 
         spyOpen.mockRestore();
-        spyAjax.mockRestore();
     });
 });

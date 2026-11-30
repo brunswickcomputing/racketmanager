@@ -5,6 +5,8 @@
 
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
 import { attachMatchViewEventListeners } from '../navigation';
+import { destroyAutocompletesInContainer } from '../autocomplete/index.js';
+import { dispatchContentLoaded } from '../../utils/dom-utils.js';
 
 /**
  * Initialize tab data handlers
@@ -133,45 +135,54 @@ export function tabData(e, type, targetId, season, name, competitionType) {
     }
 
     // Build AJAX data
-    const ajaxData = {
-        action: 'racketmanager_get_tab_data',
-        security: getAjaxNonce(),
-        target: type,
-        targetId: targetId,
-        season: season,
-        name: name,
-        competitionType: competitionType,
-        tab: tabTarget
-    };
+    const formData = new URLSearchParams();
+    formData.append('action', 'racketmanager_get_tab_data');
+    formData.append('security', getAjaxNonce());
+    formData.append('target', type);
+    formData.append('targetId', targetId);
+    formData.append('season', season || '');
+    formData.append('name', name || '');
+    formData.append('competitionType', competitionType || '');
+    formData.append('tab', tabTarget);
 
     // Make AJAX request
-    jQuery.ajax({
-        url: getAjaxUrl(),
-        type: 'POST',
-        data: ajaxData,
-        success: function(response) {
-            if (target) {
-                targetContent.innerHTML = response;
-
-                // Re-initialize event listeners for new content
-                reinitializeEventListeners();
-
-                // Update URL without reload
-                if (history.pushState) {
-                    history.pushState({ html: response }, '', newUrl);
-                }
-            }
+    return fetch(getAjaxUrl(), {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
         },
-        error: function(xhr, status, error) {
-            console.error('Tab data load error:', error);
-            if (tabContent) {
-                showErrorState(tabContent, 'Failed to load content');
+        body: formData.toString()
+    })
+    .then(async (res) => {
+        if (!res.ok) {
+            throw new Error(`HTTP error! status: ${res.status}`);
+        }
+        return res.text();
+    })
+    .then((response) => {
+        if (target && targetContent) {
+            destroyAutocompletesInContainer(targetContent);
+            targetContent.innerHTML = response;
+
+            // Re-initialize event listeners for new content
+            reinitializeEventListeners();
+            dispatchContentLoaded(targetContent);
+
+            // Update URL without reload
+            if (history.pushState) {
+                history.pushState({ html: response }, '', newUrl);
             }
-        },
-        complete: function() {
-            if (tabContent) {
-                hideLoadingState(tabContent);
-            }
+        }
+    })
+    .catch((error) => {
+        console.error('Tab data load error:', error);
+        if (tabContent) {
+            showErrorState(tabContent, 'Failed to load content');
+        }
+    })
+    .finally(() => {
+        if (tabContent) {
+            hideLoadingState(tabContent);
         }
     });
 }
@@ -237,50 +248,60 @@ export function tabDataLink(e, type, typeId, season, link, linkId, linkType) {
     // Clear target tab content
     const targetTabPane = document.querySelector(tabDataRef);
     if (targetTabPane) {
+        destroyAutocompletesInContainer(targetTabPane);
         targetTabPane.innerHTML = '';
     }
 
     // Build AJAX data
-    const ajaxData = {
-        action: 'racketmanager_get_tab_data',
-        security: getAjaxNonce(),
-        target: type,
-        targetId: typeId,
-        season: season || '',
-        tab: linkType,
-        link_id: linkId
-    };
+    const formData = new URLSearchParams();
+    formData.append('action', 'racketmanager_get_tab_data');
+    formData.append('security', getAjaxNonce());
+    formData.append('target', type);
+    formData.append('targetId', typeId);
+    formData.append('season', season || '');
+    formData.append('tab', linkType);
+    formData.append('link_id', linkId);
 
     // Make AJAX request
-    jQuery.ajax({
-        url: getAjaxUrl(),
-        type: 'POST',
-        data: ajaxData,
-        success: function(response) {
-            if (targetTabPane) {
-                targetTabPane.innerHTML = response;
-
-                // Re-initialize event listeners for new content
-                reinitializeEventListeners();
-
-                // Update URL without reload
-                if (history.pushState) {
-                    const url = new URL(window.location.href);
-                    const newURL = url.protocol + '//' + url.hostname + link;
-                    history.pushState(document.querySelector('#pageContentTab').innerHTML, '', newURL);
-                }
-            }
+    return fetch(getAjaxUrl(), {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
         },
-        error: function(xhr, status, error) {
-            console.error('Tab data link load error:', error);
-            if (targetTabPane) {
-                showErrorState(targetTabPane, 'Failed to load content');
+        body: formData.toString()
+    })
+    .then(async (res) => {
+        if (!res.ok) {
+            throw new Error(`HTTP error! status: ${res.status}`);
+        }
+        return res.text();
+    })
+    .then((response) => {
+        if (targetTabPane) {
+            targetTabPane.innerHTML = response;
+
+            // Re-initialize event listeners for new content
+            reinitializeEventListeners();
+            dispatchContentLoaded(targetTabPane);
+
+            // Update URL without reload
+            if (history.pushState) {
+                const url = new URL(window.location.href);
+                const newURL = url.protocol + '//' + url.hostname + link;
+                const pageContentTab = document.querySelector('#pageContentTab');
+                history.pushState(pageContentTab ? pageContentTab.innerHTML : response, '', newURL);
             }
-        },
-        complete: function() {
-            if (tabContent) {
-                hideLoadingState(tabContent);
-            }
+        }
+    })
+    .catch((error) => {
+        console.error('Tab data link load error:', error);
+        if (targetTabPane) {
+            showErrorState(targetTabPane, 'Failed to load content');
+        }
+    })
+    .finally(() => {
+        if (tabContent) {
+            hideLoadingState(tabContent);
         }
     });
 }

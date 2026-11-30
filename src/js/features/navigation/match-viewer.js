@@ -3,6 +3,8 @@
  * Handles viewing match details and rubbers
  */
 
+import { navigationHelper } from './navigation-helper.js';
+
 /**
  * Initialise match viewer
  */
@@ -70,9 +72,13 @@ function handleMatchViewClick(e) {
  * @param {Event} e - Event object
  */
 export function viewMatch(e) {
-    const link = jQuery(e.currentTarget).find('a.score-row__anchor').attr('href');
+    const currentTarget = e.currentTarget;
+    const anchor = currentTarget?.querySelector ? currentTarget.querySelector('a.score-row__anchor') : null;
+    const link = anchor ? (anchor.getAttribute('href') || anchor.href) : null;
     if (link) {
-        e.preventDefault();
-        window.location = link;
+        if (typeof e.preventDefault === 'function') {
+            e.preventDefault();
+        }
+        navigationHelper.redirect(link);
     }
 }

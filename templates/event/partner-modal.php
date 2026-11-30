@@ -45,7 +45,7 @@ if ( ! $event ) {
                 <h4 class="modal-title"><?php echo esc_html__( 'Doubles partner', 'racketmanager' ) . ': ' . esc_html( $event->name ?? '' ); ?></h4>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body ui-front">
+            <div class="modal-body">
                 <div class="container-fluid">
                     <div id="partnerResponse" class="alert_rm alert--danger" style="display: none;">
                         <div class="alert__body">

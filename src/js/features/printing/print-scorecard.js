@@ -30,10 +30,12 @@ function buildHead() {
  * @param {string} message - Error message to display
  */
 function showNotifyError(notifyField, message) {
-    jQuery(notifyField)
-        .text(message)
-        .show()
-        .addClass('message-error');
+    const el = typeof notifyField === 'string' ? document.querySelector(notifyField) : notifyField;
+    if (el) {
+        el.textContent = message;
+        el.style.display = '';
+        el.classList.add('message-error');
+    }
 }
 
 /**
@@ -98,8 +100,13 @@ function handlePrintSuccess(response, head, foot, notifyField) {
  * @param {string} notifyField - Selector for feedback field
  */
 function handlePrintError(response, notifyField) {
-    const message = response?.responseJSON?.data
+    const dataObj = response?.responseJSON?.data ?? response?.data;
+    const dataMsg = typeof dataObj === 'object' && dataObj !== null ? (dataObj.msg || dataObj.message) : dataObj;
+    const message = dataMsg
+        || response?.responseJSON?.msg
+        || response?.msg
         || response?.statusText
+        || (typeof response?.message === 'string' && response.message !== 'Failed to fetch' ? response.message : null)
         || 'Request failed';
 
     showNotifyError(notifyField, message);
@@ -110,32 +117,71 @@ function handlePrintError(response, notifyField) {
  *
  * @param {Event} e - Click event
  * @param {number|string} matchId - Match ID to print
+ * @returns {Promise<void>}
  */
-export function printScoreCard(e, matchId) {
+export async function printScoreCard(e, matchId) {
     if (e && typeof e.preventDefault === 'function') {
         e.preventDefault();
     }
 
     const notifyField = '#feedback-' + matchId;
-    jQuery(notifyField).hide().removeClass('message-success message-error');
+    const notifyEl = typeof notifyField === 'string' ? document.querySelector(notifyField) : notifyField;
+    if (notifyEl) {
+        notifyEl.style.display = 'none';
+        notifyEl.classList.remove('message-success', 'message-error');
+    }
 
     const head = buildHead();
     const foot = '</body></html>';
 
-    // Fetch printable HTML via WP AJAX
-    jQuery.ajax({
-        url: getAjaxUrl(),
-        type: 'POST',
-        data: {
-            matchId: matchId,
-            action: 'racketmanager_match_card',
-            security: getAjaxNonce(),
-        },
-        success: function (response) {
-            handlePrintSuccess(response, head, foot, notifyField);
-        },
-        error: function (response) {
-            handlePrintError(response, notifyField);
-        },
-    });
+    const params = new URLSearchParams();
+    params.append('action', 'racketmanager_match_card');
+    params.append('matchId', String(matchId));
+    params.append('security', getAjaxNonce());
+
+    try {
+        const response = await fetch(getAjaxUrl(), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+            },
+            body: params.toString(),
+        });
+
+        let text = '';
+        let parsed = null;
+        if (typeof response.text === 'function') {
+            text = await response.text();
+            try {
+                parsed = JSON.parse(text);
+            } catch (_) {
+                // Raw HTML or non-JSON text response
+            }
+        } else if (typeof response.json === 'function') {
+            try {
+                parsed = await response.json();
+                text = typeof parsed === 'string' ? parsed : (parsed?.data || JSON.stringify(parsed));
+            } catch (_) {
+                text = '';
+            }
+        }
+
+        if (!response.ok) {
+            handlePrintError({
+                statusText: response.statusText,
+                responseJSON: parsed && typeof parsed === 'object' ? parsed : null,
+            }, notifyField);
+            return;
+        }
+
+        if (parsed && typeof parsed === 'object' && parsed.success === false) {
+            handlePrintError({ responseJSON: parsed }, notifyField);
+            return;
+        }
+
+        const content = (parsed && typeof parsed === 'object' && parsed.data !== undefined) ? parsed.data : text;
+        handlePrintSuccess({ data: content }, head, foot, notifyField);
+    } catch (err) {
+        handlePrintError(err, notifyField);
+    }
 }

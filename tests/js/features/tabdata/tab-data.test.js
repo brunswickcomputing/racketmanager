@@ -6,8 +6,7 @@ import { initializeTabData, tabData, tabDataLink, attachTabDataToGlobal } from '
 
 describe('features/tabdata/tab-data', () => {
     const originalAjaxVar = window.ajax_var;
-    const originalJQuery = window.jQuery;
-    const originalDollar = window.$;
+    let originalFetch;
 
     beforeEach(() => {
         document.body.innerHTML = '';
@@ -17,17 +16,17 @@ describe('features/tabdata/tab-data', () => {
             url: '/wp-admin/admin-ajax.php',
             ajax_nonce: 'test-nonce-123'
         };
-        // Mock jQuery.ajax
-        window.jQuery = window.$ = {
-            ajax: jest.fn()
-        };
+        originalFetch = global.fetch;
+        global.fetch = jest.fn().mockResolvedValue({
+            ok: true,
+            text: async () => '<div>Default Content</div>'
+        });
     });
 
     afterEach(() => {
         delete window.Racketmanager;
         window.ajax_var = originalAjaxVar;
-        window.jQuery = originalJQuery;
-        window.$ = originalDollar;
+        global.fetch = originalFetch;
         jest.restoreAllMocks();
     });
 
@@ -41,7 +40,7 @@ describe('features/tabdata/tab-data', () => {
     });
 
     describe('initializeTabData', () => {
-        test('attaches click listeners to .tabData and .tabDataLink elements and passes security nonce', () => {
+        test('attaches click listeners to .tabData and .tabDataLink elements and passes security nonce', async () => {
             document.body.innerHTML = `
                 <button class="tabData" data-type="league" data-type-id="10" data-season="2024" data-name="summer" data-competition-type="mens" data-bs-target="#overview"></button>
                 <a class="tabDataLink" data-type="league" data-type-id="10" data-season="2024" data-link="/league/summer/2024/fixtures" data-link-id="fixtures-1" data-link-type="fixtures"></a>
@@ -58,36 +57,36 @@ describe('features/tabdata/tab-data', () => {
 
             // Trigger tabData click
             tabBtn.click();
-            expect(window.jQuery.ajax).toHaveBeenCalledTimes(1);
-            expect(window.jQuery.ajax).toHaveBeenCalledWith(expect.objectContaining({
-                type: 'POST',
-                data: expect.objectContaining({
-                    action: 'racketmanager_get_tab_data',
-                    security: 'test-nonce-123',
-                    target: 'league',
-                    targetId: '10',
-                    season: '2024',
-                    name: 'summer',
-                    competitionType: 'mens',
-                    tab: 'overview'
-                })
+            expect(global.fetch).toHaveBeenCalledTimes(1);
+            expect(global.fetch).toHaveBeenCalledWith('/wp-admin/admin-ajax.php', expect.objectContaining({
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+                },
+                body: expect.any(String)
             }));
+
+            const body1 = global.fetch.mock.calls[0][1].body;
+            expect(body1).toContain('action=racketmanager_get_tab_data');
+            expect(body1).toContain('security=test-nonce-123');
+            expect(body1).toContain('target=league');
+            expect(body1).toContain('targetId=10');
+            expect(body1).toContain('season=2024');
+            expect(body1).toContain('name=summer');
+            expect(body1).toContain('competitionType=mens');
+            expect(body1).toContain('tab=overview');
 
             // Trigger tabDataLink click
             linkBtn.click();
-            expect(window.jQuery.ajax).toHaveBeenCalledTimes(2);
-            expect(window.jQuery.ajax).toHaveBeenLastCalledWith(expect.objectContaining({
-                type: 'POST',
-                data: expect.objectContaining({
-                    action: 'racketmanager_get_tab_data',
-                    security: 'test-nonce-123',
-                    target: 'league',
-                    targetId: '10',
-                    season: '2024',
-                    tab: 'fixtures',
-                    link_id: 'fixtures-1'
-                })
-            }));
+            expect(global.fetch).toHaveBeenCalledTimes(2);
+            const body2 = global.fetch.mock.calls[1][1].body;
+            expect(body2).toContain('action=racketmanager_get_tab_data');
+            expect(body2).toContain('security=test-nonce-123');
+            expect(body2).toContain('target=league');
+            expect(body2).toContain('targetId=10');
+            expect(body2).toContain('season=2024');
+            expect(body2).toContain('tab=fixtures');
+            expect(body2).toContain('link_id=fixtures-1');
         });
     });
 
@@ -104,7 +103,7 @@ describe('features/tabdata/tab-data', () => {
 
             expect(event.preventDefault).toHaveBeenCalled();
             expect(spyError).toHaveBeenCalledWith('No tab target found');
-            expect(window.jQuery.ajax).not.toHaveBeenCalled();
+            expect(global.fetch).not.toHaveBeenCalled();
             spyError.mockRestore();
         });
 
@@ -124,11 +123,11 @@ describe('features/tabdata/tab-data', () => {
             tabData(event, 'league', 1, '2024', 'summer', 'mens');
 
             expect(spyLog).toHaveBeenCalledWith(expect.stringContaining('Tab already loaded'));
-            expect(window.jQuery.ajax).not.toHaveBeenCalled();
+            expect(global.fetch).not.toHaveBeenCalled();
             spyLog.mockRestore();
         });
 
-        test('builds URLs correctly across different types (tournament, event, competition, fallback)', () => {
+        test('builds URLs correctly across different types (tournament, event, competition, fallback)', async () => {
             const pushStateSpy = jest.spyOn(window.history, 'pushState');
             const cases = [
                 { type: 'tournament', comp: 'singles', expected: 'http://localhost/tournament/open/results/' },
@@ -137,7 +136,7 @@ describe('features/tabdata/tab-data', () => {
                 { type: 'other', comp: 'none', expected: 'http://localhost/other/open/results/' }
             ];
 
-            cases.forEach(({ type, comp, expected }) => {
+            for (const { type, comp, expected } of cases) {
                 window.history.pushState({}, '', 'http://localhost/current-page/');
                 document.body.innerHTML = `
                     <button id="btn-${type}" data-bs-target="#results"></button>
@@ -148,31 +147,31 @@ describe('features/tabdata/tab-data', () => {
                 const btn = document.querySelector(`#btn-${type}`);
                 const event = { preventDefault: jest.fn(), currentTarget: btn };
 
-                tabData(event, type, 5, '2024', 'open', comp);
+                global.fetch.mockResolvedValueOnce({
+                    ok: true,
+                    text: async () => '<div>Content for ' + type + '</div>'
+                });
 
-                expect(window.jQuery.ajax).toHaveBeenLastCalledWith(expect.objectContaining({
-                    data: expect.objectContaining({
-                        action: 'racketmanager_get_tab_data',
-                        security: 'test-nonce-123',
-                        target: type,
-                        tab: 'results'
-                    })
-                }));
+                await tabData(event, type, 5, '2024', 'open', comp);
 
-                const ajaxOptions = window.jQuery.ajax.mock.calls[window.jQuery.ajax.mock.calls.length - 1][0];
-                ajaxOptions.success('<div>Content for ' + type + '</div>');
+                const lastCall = global.fetch.mock.calls[global.fetch.mock.calls.length - 1];
+                expect(lastCall[0]).toBe('/wp-admin/admin-ajax.php');
+                expect(lastCall[1].body).toContain('action=racketmanager_get_tab_data');
+                expect(lastCall[1].body).toContain('security=test-nonce-123');
+                expect(lastCall[1].body).toContain('target=' + type);
+                expect(lastCall[1].body).toContain('tab=results');
 
                 expect(pushStateSpy).toHaveBeenCalledWith(
                     { html: '<div>Content for ' + type + '</div>' },
                     '',
                     expected
                 );
-            });
+            }
 
             pushStateSpy.mockRestore();
         });
 
-        test('handles successful AJAX response and updates DOM and history', () => {
+        test('handles successful AJAX response and updates DOM and history', async () => {
             window.history.pushState({}, '', 'http://localhost/current-page/');
             document.body.innerHTML = `
                 <button id="btn" data-bs-target="#matches"></button>
@@ -184,30 +183,25 @@ describe('features/tabdata/tab-data', () => {
             const btn = document.querySelector('#btn');
             const event = { preventDefault: jest.fn(), currentTarget: btn };
 
-            tabData(event, 'league', 10, '2024', 'summer', 'mens');
+            global.fetch.mockResolvedValueOnce({
+                ok: true,
+                text: async () => '<div>Loaded Matches Content</div>'
+            });
 
-            // Find the ajax options passed
-            const ajaxOptions = window.jQuery.ajax.mock.calls[0][0];
-            expect(document.querySelector('#leagueTabContent').classList.contains('is-loading')).toBe(true);
-            expect(ajaxOptions.data.security).toBe('test-nonce-123');
+            await tabData(event, 'league', 10, '2024', 'summer', 'mens');
 
-            // Execute success
-            ajaxOptions.success('<div>Loaded Matches Content</div>');
             expect(document.querySelector('#matches').innerHTML).toBe('<div>Loaded Matches Content</div>');
             expect(pushStateSpy).toHaveBeenCalledWith(
                 { html: '<div>Loaded Matches Content</div>' },
                 '',
                 'http://localhost/mens/summer/2024/matches/'
             );
-
-            // Complete hook
-            ajaxOptions.complete();
             expect(document.querySelector('#leagueTabContent').classList.contains('is-loading')).toBe(false);
 
             pushStateSpy.mockRestore();
         });
 
-        test('handles AJAX error response and displays error message in tabContent', () => {
+        test('handles AJAX error response and displays error message in tabContent', async () => {
             const spyError = jest.spyOn(console, 'error').mockImplementation(() => {});
             window.history.pushState({}, '', 'http://localhost/current-page/');
             document.body.innerHTML = `
@@ -219,21 +213,20 @@ describe('features/tabdata/tab-data', () => {
             const btn = document.querySelector('#btn');
             const event = { preventDefault: jest.fn(), currentTarget: btn };
 
-            tabData(event, 'league', 10, '2024', 'summer', 'mens');
-            const ajaxOptions = window.jQuery.ajax.mock.calls[0][0];
+            global.fetch.mockRejectedValueOnce(new Error('Network error'));
 
-            ajaxOptions.error({}, 'error', 'Network error');
-            expect(spyError).toHaveBeenCalledWith('Tab data load error:', 'Network error');
+            await tabData(event, 'league', 10, '2024', 'summer', 'mens');
+
+            expect(spyError).toHaveBeenCalledWith('Tab data load error:', expect.any(Error));
             expect(document.querySelector('#leagueTabContent .alert-danger').textContent).toBe('Failed to load content');
-
-            ajaxOptions.complete();
             expect(document.querySelector('#leagueTabContent').classList.contains('is-loading')).toBe(false);
+
             spyError.mockRestore();
         });
     });
 
     describe('tabDataLink', () => {
-        test('switches active tab, clears content, sends AJAX and pushes history on success', () => {
+        test('switches active tab, clears content, sends AJAX and pushes history on success', async () => {
             window.history.pushState({}, '', 'http://localhost/league/summer/2024/overview');
             const pushStateSpy = jest.spyOn(window.history, 'pushState');
             document.body.innerHTML = `
@@ -251,7 +244,12 @@ describe('features/tabdata/tab-data', () => {
             const linkElem = document.createElement('a');
             const event = { preventDefault: jest.fn(), currentTarget: linkElem };
 
-            tabDataLink(event, 'league', 12, '2024', '/league/summer/2024/fixtures/', 'fix-99', 'fixtures');
+            global.fetch.mockResolvedValueOnce({
+                ok: true,
+                text: async () => '<div>Fixtures list</div>'
+            });
+
+            await tabDataLink(event, 'league', 12, '2024', '/league/summer/2024/fixtures/', 'fix-99', 'fixtures');
 
             // Button should now be active
             expect(document.querySelector('#overview-tab').classList.contains('active')).toBe(false);
@@ -261,21 +259,16 @@ describe('features/tabdata/tab-data', () => {
             expect(document.querySelector('#overview').classList.contains('active')).toBe(false);
             expect(document.querySelector('#fixtures').classList.contains('active')).toBe(true);
 
-            // Check AJAX call
-            expect(window.jQuery.ajax).toHaveBeenCalledWith(expect.objectContaining({
-                data: expect.objectContaining({
-                    action: 'racketmanager_get_tab_data',
-                    security: 'test-nonce-123',
-                    target: 'league',
-                    targetId: 12,
-                    season: '2024',
-                    tab: 'fixtures',
-                    link_id: 'fix-99'
-                })
-            }));
-
-            const ajaxOptions = window.jQuery.ajax.mock.calls[0][0];
-            ajaxOptions.success('<div>Fixtures list</div>');
+            // Check fetch call
+            const lastCall = global.fetch.mock.calls[0];
+            expect(lastCall[0]).toBe('/wp-admin/admin-ajax.php');
+            expect(lastCall[1].body).toContain('action=racketmanager_get_tab_data');
+            expect(lastCall[1].body).toContain('security=test-nonce-123');
+            expect(lastCall[1].body).toContain('target=league');
+            expect(lastCall[1].body).toContain('targetId=12');
+            expect(lastCall[1].body).toContain('season=2024');
+            expect(lastCall[1].body).toContain('tab=fixtures');
+            expect(lastCall[1].body).toContain('link_id=fix-99');
 
             expect(document.querySelector('#fixtures').innerHTML).toBe('<div>Fixtures list</div>');
             expect(pushStateSpy).toHaveBeenCalledWith(
@@ -284,13 +277,12 @@ describe('features/tabdata/tab-data', () => {
                 'http://localhost/league/summer/2024/fixtures/'
             );
 
-            ajaxOptions.complete();
             expect(document.querySelector('#leagueTabContent').classList.contains('is-loading')).toBe(false);
 
             pushStateSpy.mockRestore();
         });
 
-        test('handles tabDataLink error callback', () => {
+        test('handles tabDataLink error callback', async () => {
             const spyError = jest.spyOn(console, 'error').mockImplementation(() => {});
             document.body.innerHTML = `
                 <ul id="myTab"><li><button id="fixtures-tab">Fixtures</button></li></ul>
@@ -303,15 +295,14 @@ describe('features/tabdata/tab-data', () => {
             const linkElem = document.createElement('a');
             const event = { preventDefault: jest.fn(), currentTarget: linkElem };
 
-            tabDataLink(event, 'league', 12, '2024', '/fixtures/', 'fix-99', 'fixtures');
-            const ajaxOptions = window.jQuery.ajax.mock.calls[0][0];
+            global.fetch.mockRejectedValueOnce(new Error('Could not fetch tab link'));
 
-            ajaxOptions.error({}, 'error', 'Could not fetch tab link');
-            expect(spyError).toHaveBeenCalledWith('Tab data link load error:', 'Could not fetch tab link');
+            await tabDataLink(event, 'league', 12, '2024', '/fixtures/', 'fix-99', 'fixtures');
+
+            expect(spyError).toHaveBeenCalledWith('Tab data link load error:', expect.any(Error));
             expect(document.querySelector('#fixtures .alert-danger').textContent).toBe('Failed to load content');
-
-            ajaxOptions.complete();
             expect(document.querySelector('#leagueTabContent').classList.contains('is-loading')).toBe(false);
+
             spyError.mockRestore();
         });
     });

@@ -10,50 +10,68 @@ const FORM_ID = '#playerRequestFrm';
 const ALERT_FIELD = '#playerAddResponse';
 const ALERT_TEXT = '#playerAddResponseText';
 
-export function clubPlayerRequest() {
-  // link is the clicked button (optional); use static form id
+export async function clubPlayerRequest() {
   const formEl = document.querySelector(FORM_ID);
   if (!formEl) return;
 
-  const formId = `#${formEl.id}`;
-  let $form = jQuery(formId).serialize();
-  $form += '&action=racketmanager_club_player_request';
+  const formData = new FormData(formEl);
+  formData.append('action', 'racketmanager_club_player_request');
+  const body = new URLSearchParams(formData).toString();
+
+  const alertField = document.querySelector(ALERT_FIELD);
+  const alertText = document.querySelector(ALERT_TEXT);
 
   // Prep UI
-  jQuery(ALERT_FIELD).removeClass('alert--success alert--warning alert--danger').hide();
-  jQuery(ALERT_TEXT).html('');
-  jQuery('.is-invalid').removeClass('is-invalid');
-  jQuery('.invalid-feedback').html('');
+  if (alertField) {
+    alertField.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+    alertField.style.display = 'none';
+  }
+  if (alertText) alertText.innerHTML = '';
+  document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+  document.querySelectorAll('.invalid-feedback').forEach((el) => { el.innerHTML = ''; });
 
-  jQuery.ajax({
-    url: getAjaxUrl(),
-    type: 'POST',
-    async: false,
-    data: $form,
-    success: function (response) {
-      const data = response?.data ? response.data : {};
-      // Server returns HTML via show_alert in many cases; support string as well
-      const msg = typeof data === 'string' ? data : (data.msg || '');
-      const status = data.status || 'success';
-      jQuery(ALERT_FIELD).addClass(`alert--${status}`);
-      jQuery(ALERT_TEXT).html(msg);
-    },
-    error: function (response) {
-      handleAjaxError(response, ALERT_TEXT, ALERT_FIELD);
-    },
-    complete: function () {
-      jQuery(ALERT_FIELD).show();
+  try {
+    const res = await fetch(getAjaxUrl(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body,
+    });
+
+    const response = await res.json().catch(() => null);
+    if (!res.ok || !response) {
+      handleAjaxError(response || { status: res.status, statusText: res.statusText }, ALERT_TEXT, ALERT_FIELD);
+      if (alertField) alertField.style.display = '';
+      return;
     }
-  });
+
+    const data = response?.data ? response.data : {};
+    const msg = typeof data === 'string' ? data : (data.msg || '');
+    const status = data.status || 'success';
+    if (alertField) {
+      alertField.classList.add(`alert--${status}`);
+    }
+    if (alertText) alertText.innerHTML = msg;
+  } catch (err) {
+    handleAjaxError(err, ALERT_TEXT, ALERT_FIELD);
+  } finally {
+    if (alertField) alertField.style.display = '';
+  }
+}
+
+function handleClubPlayerRequestClick(e) {
+  const trigger = e.target.closest('[data-action="club-player-request"], #clubPlayerUpdateSubmit');
+  if (!trigger) return;
+
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  // Ignore if legacy inline onclick exists (should be removed, but guard)
+  if (trigger.getAttribute?.('onclick')) return;
+  return clubPlayerRequest();
 }
 
 export function initializeClubPlayerRequest() {
-  jQuery(document)
-    .off('click.racketmanager.clubPlayerRequest', '[data-action="club-player-request"], #clubPlayerUpdateSubmit')
-    .on('click.racketmanager.clubPlayerRequest', '[data-action="club-player-request"], #clubPlayerUpdateSubmit', function (e) {
-      if (e && typeof e.preventDefault === 'function') e.preventDefault();
-      // Ignore if legacy inline onclick exists (should be removed, but guard)
-      if (this.getAttribute?.('onclick')) return;
-      return clubPlayerRequest();
-    });
+  document.removeEventListener('click', handleClubPlayerRequestClick);
+  document.addEventListener('click', handleClubPlayerRequestClick);
 }

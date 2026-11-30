@@ -56,3 +56,28 @@ export function getDataAttr(el, key) {
     }
     return null;
 }
+
+/**
+ * Dispatch a native content-loaded event for dynamically injected DOM fragments.
+ * This notifies modules (such as autocomplete, tooltips, and tab listeners) to bind to newly injected markup.
+ *
+ * @param {HTMLElement|Element|Document} [container=document] - The container that was injected or updated
+ */
+export function dispatchContentLoaded(container = document) {
+    if (typeof document === 'undefined') return;
+    const target = container || document;
+    try {
+        const event = new CustomEvent('rm:content-loaded', {
+            bubbles: true,
+            cancelable: false,
+            detail: { container: target },
+        });
+        target.dispatchEvent(event);
+    } catch (_) {
+        try {
+            const event = document.createEvent('CustomEvent');
+            event.initCustomEvent('rm:content-loaded', true, false, { container: target });
+            target.dispatchEvent(event);
+        } catch (_) {}
+    }
+}

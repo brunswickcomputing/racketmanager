@@ -33,7 +33,7 @@ $role_label   = is_object( $role_details ) ? $role_details->desc : (string) ( $c
                 <h4 class="modal-title"><?php esc_html_e( 'Edit club role', 'racketmanager' ) ; ?></h4>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body ui-front">
+            <div class="modal-body">
                 <div class="container">
                     <fieldset>
                         <legend><?php echo esc_html( $role_label ); ?></legend>

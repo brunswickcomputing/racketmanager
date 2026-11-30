@@ -2,82 +2,133 @@
  * Partner lookup autocomplete functionality
  */
 
-import { safeAutocomplete } from './autocomplete-helpers.js';
+import { attachNativeAutocomplete } from './autocomplete-helpers.js';
 import { getPlayerDetails, setPlayerDetails } from '../../utils/player-utils.js';
 
 /**
  * Initialize partner lookup autocomplete
  *
- * @param {jQuery|HTMLElement} [context=document] - Context to search within (for AJAX-loaded content)
+ * @param {HTMLElement|Document|object} [context=document] - Context to search within (for AJAX-loaded content)
  */
 export function initializePartnerLookup(context = document) {
-    const $context = jQuery(context);
+    const root = (context && typeof context.querySelectorAll === 'function')
+        ? context
+        : (context?.[0] || (typeof document !== 'undefined' ? document : null));
+
+    if (!root || typeof root.querySelectorAll !== 'function') return;
 
     // Partner name autocomplete
-    $context.find('.partner-name').each(function() {
-        const fieldId = '#' + this.id;
-
-        safeAutocomplete(fieldId, {
+    root.querySelectorAll('.partner-name').forEach((input) => {
+        attachNativeAutocomplete(input, {
             minLength: 2,
-            source: function (request, response) {
-                const partnerGender = jQuery("#partnerGender").val();
+            source: (term, signal) => {
+                const partnerGender = document.getElementById('partnerGender')?.value || null;
                 const notifyField = '#partnerFeedback';
-                const results = getPlayerDetails('name', request.term, null, notifyField, partnerGender);
-                response(results);
+                return getPlayerDetails('name', term, null, notifyField, partnerGender, signal);
             },
-            select: function (event, ui) {
-                if (ui.item.value === 'null') {
-                    ui.item.value = '';
+            onSelect: (item) => {
+                let val = item.value ?? item.label ?? '';
+                if (val === 'null') {
+                    val = '';
                 }
-
-                jQuery('#partnerName').val(ui.item.value);
-                jQuery('#partnerId').val(ui.item.playerId);
-                jQuery('#partnerContactno').val(ui.item.contactno);
-                jQuery('#partnerContactemail').val(ui.item.user_email);
-                jQuery('#partnerBTM').val(ui.item.btm);
+                const nameEl = document.getElementById('partner') || document.getElementById('partnerName');
+                if (nameEl) {
+                    nameEl.value = val;
+                    nameEl.dataset.selectedLabel = val;
+                }
+                const legacyNameEl = document.getElementById('partnerName');
+                if (legacyNameEl && legacyNameEl !== nameEl) {
+                    legacyNameEl.value = val;
+                }
+                const idEl = document.getElementById('partnerId');
+                if (idEl) idEl.value = item.playerId ?? '';
+                const phoneEl = document.getElementById('partnerContactno');
+                if (phoneEl) phoneEl.value = item.contactno ?? '';
+                const emailEl = document.getElementById('partnerContactemail');
+                if (emailEl) emailEl.value = item.user_email ?? '';
+                const btmEl = document.getElementById('partnerBTM');
+                if (btmEl) {
+                    btmEl.value = item.btm ?? '';
+                    btmEl.dataset.selectedLabel = item.btm ?? '';
+                }
             },
-            change: function (event, ui) {
+            onClear: () => {
+                const partnerEl = document.getElementById('partner');
+                const partnerNameEl = document.getElementById('partnerName');
+                const btmEl = document.getElementById('partnerBTM');
+                if (partnerEl) delete partnerEl.dataset.selectedLabel;
+                if (partnerNameEl) delete partnerNameEl.dataset.selectedLabel;
+                if (btmEl) delete btmEl.dataset.selectedLabel;
+
+                const nameField = partnerEl ? '#partner' : '#partnerName';
                 setPlayerDetails(
-                    ui,
-                    '#partnerName',
+                    { item: null },
+                    nameField,
                     '#partnerId',
                     '#partnerContactno',
                     '#partnerContactemail',
                     '#partnerBTM'
                 );
+                if (partnerNameEl && partnerEl) {
+                    partnerNameEl.value = '';
+                }
             }
         });
     });
 
     // Partner BTM number autocomplete
-    $context.find('.partner-btm').each(function() {
-        const fieldId = '#' + this.id;
-
-        safeAutocomplete(fieldId, {
+    root.querySelectorAll('.partner-btm').forEach((input) => {
+        attachNativeAutocomplete(input, {
             minLength: 2,
-            source: function (request, response) {
+            source: (term, signal) => {
                 const notifyField = '#partnerFeedback';
-                const results = getPlayerDetails('btm', request.term, null, notifyField);
-                response(results);
+                return getPlayerDetails('btm', term, null, notifyField, null, signal);
             },
-            select: function (event, ui) {
-                if (ui.item.value === 'null') {
-                    ui.item.value = '';
+            onSelect: (item) => {
+                let val = item.value ?? item.label ?? '';
+                if (val === 'null') {
+                    val = '';
                 }
-
-                jQuery('#partnerBTM').val(ui.item.value);
-                jQuery('#partnerName').val(ui.item.name);
-                jQuery('#partnerId').val(ui.item.playerId);
-                jQuery('#partnerContactno').val(ui.item.contactno);
-                jQuery('#partnerContactemail').val(ui.item.user_email);
+                const btmEl = document.getElementById('partnerBTM');
+                if (btmEl) {
+                    btmEl.value = val;
+                    btmEl.dataset.selectedLabel = val;
+                }
+                const nameEl = document.getElementById('partner') || document.getElementById('partnerName');
+                if (nameEl) {
+                    nameEl.value = item.name ?? item.value ?? '';
+                    nameEl.dataset.selectedLabel = item.name ?? item.value ?? '';
+                }
+                const legacyNameEl = document.getElementById('partnerName');
+                if (legacyNameEl && legacyNameEl !== nameEl) {
+                    legacyNameEl.value = item.name ?? item.value ?? '';
+                }
+                const idEl = document.getElementById('partnerId');
+                if (idEl) idEl.value = item.playerId ?? '';
+                const phoneEl = document.getElementById('partnerContactno');
+                if (phoneEl) phoneEl.value = item.contactno ?? '';
+                const emailEl = document.getElementById('partnerContactemail');
+                if (emailEl) emailEl.value = item.user_email ?? '';
             },
-            change: function (event, ui) {
-                if (ui.item === null) {
-                    jQuery('#partnerBTM').val('');
-                    jQuery('#partnerName').val('');
-                    jQuery('#partnerId').val('');
-                    jQuery('#partnerContactno').val('');
-                    jQuery('#partnerContactemail').val('');
+            onClear: () => {
+                const partnerEl = document.getElementById('partner');
+                const partnerNameEl = document.getElementById('partnerName');
+                const btmEl = document.getElementById('partnerBTM');
+                if (partnerEl) delete partnerEl.dataset.selectedLabel;
+                if (partnerNameEl) delete partnerNameEl.dataset.selectedLabel;
+                if (btmEl) delete btmEl.dataset.selectedLabel;
+
+                const nameField = partnerEl ? '#partner' : '#partnerName';
+                setPlayerDetails(
+                    { item: null },
+                    nameField,
+                    '#partnerId',
+                    '#partnerContactno',
+                    '#partnerContactemail',
+                    '#partnerBTM'
+                );
+                if (partnerNameEl && partnerEl) {
+                    partnerNameEl.value = '';
                 }
             }
         });

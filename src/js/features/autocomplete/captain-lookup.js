@@ -3,57 +3,50 @@
  */
 
 import { getPlayerDetails, setPlayerDetails } from '../../utils/player-utils.js';
-import { safeAutocomplete } from './autocomplete-helpers.js';
+import { attachNativeAutocomplete } from './autocomplete-helpers.js';
 
 /**
  * Initialize captain lookup autocomplete
  *
- * @param {jQuery|HTMLElement} [context=document] - Context to search within (for AJAX-loaded content)
+ * @param {HTMLElement|Document|object} [context=document] - Context to search within (for AJAX-loaded content)
  */
 export function initializeCaptainLookup(context = document) {
-    const $context = jQuery(context);
+    const root = (context && typeof context.querySelectorAll === 'function')
+        ? context
+        : (context?.[0] || (typeof document !== 'undefined' ? document : null));
 
-    // Find all captain inputs within the context
-    $context.find('.teamcaptain').each(function() {
-        const fieldId = '#' + this.id;
+    if (!root || typeof root.querySelectorAll !== 'function') return;
 
-        safeAutocomplete(fieldId, {
+    const inputs = root.querySelectorAll('.teamcaptain');
+    inputs.forEach((input) => {
+        const captainInput = input.id;
+        const ref = captainInput.startsWith('captain') ? captainInput.slice(7) : captainInput;
+        const notifyField = `#updateTeamResponse${ref}`;
+
+        attachNativeAutocomplete(input, {
             minLength: 2,
-            source: function (request, response) {
-                const club = jQuery("#clubId").val();
-                const fieldRef = this.element[0].id;
-                const ref = fieldRef.substr(7);
-                const notifyField = '#updateTeamResponse' + ref;
-
-                const results = getPlayerDetails('name', request.term, club, notifyField);
-                response(results);
+            source: (term, signal) => {
+                const club = document.getElementById('clubId')?.value || null;
+                return getPlayerDetails('name', term, club, notifyField, null, signal);
             },
-            select: function (event, ui) {
-                if (ui.item.value === 'null') {
-                    ui.item.value = '';
+            onSelect: (item) => {
+                let val = item.value ?? item.label ?? '';
+                if (val === 'null') {
+                    val = '';
                 }
-
-                const captainInput = this.id;
-                const ref = captainInput.substr(7);
-                const player = "#" + captainInput;
-                const playerId = "#captainId" + ref;
-                const contactno = "#contactno" + ref;
-                const contactemail = "#contactemail" + ref;
-
-                jQuery(player).val(ui.item.value);
-                jQuery(playerId).val(ui.item.playerId);
-                jQuery(contactno).val(ui.item.contactno);
-                jQuery(contactemail).val(ui.item.user_email);
+                input.value = val;
+                const playerIdEl = document.getElementById(`captainId${ref}`);
+                if (playerIdEl) playerIdEl.value = item.playerId ?? '';
+                const contactnoEl = document.getElementById(`contactno${ref}`);
+                if (contactnoEl) contactnoEl.value = item.contactno ?? '';
+                const contactemailEl = document.getElementById(`contactemail${ref}`);
+                if (contactemailEl) contactemailEl.value = item.user_email ?? '';
             },
-            change: function (event, ui) {
-                const captainInput = this.id;
-                const ref = captainInput.substr(7);
-                const player = "#" + captainInput;
-                const playerId = "#captainId" + ref;
-                const contactno = "#contactno" + ref;
-                const contactemail = "#contactemail" + ref;
-
-                setPlayerDetails(ui, player, playerId, contactno, contactemail);
+            onClear: () => {
+                const playerId = `#captainId${ref}`;
+                const contactno = `#contactno${ref}`;
+                const contactemail = `#contactemail${ref}`;
+                setPlayerDetails({ item: null }, `#${captainInput}`, playerId, contactno, contactemail);
             }
         });
     });

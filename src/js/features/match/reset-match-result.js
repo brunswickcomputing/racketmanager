@@ -5,6 +5,8 @@
 
 import { getAjaxUrl } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
+import { hideModal } from '../modals/modal-utils.js';
+import { fetchWithTelemetry } from '../telemetry/index.js';
 import { matchHeader } from './match-header.js';
 import { resetMatchScoresByFormId } from './reset-match-scores.js';
 
@@ -20,69 +22,119 @@ const ALERT_RESET_TEXT = '#alertMatchResetResponse';
  * @param {HTMLElement} link - Button inside the form
  * @param {boolean} isTournament - indicates tournament page variant
  */
-export function resetMatchResult(link, isTournament = false) {
-  if (!link?.form?.id) return;
+export async function resetMatchResult(link, isTournament = false) {
+  if (!link?.form) return;
 
-  const formId = `#${link.form.id}`;
-  let $form = jQuery(formId).serialize();
-  $form += '&action=racketmanager_reset_fixture_result';
-
-  // Primary alert container varies by page
   const alert1 = isTournament ? ALERT_MATCH : ALERT_OPTIONS;
   const alert1Text = isTournament ? ALERT_MATCH_TEXT : ALERT_OPTIONS_TEXT;
-  // Secondary alert container in modal
   const alert2 = ALERT_RESET;
   const alert2Text = ALERT_RESET_TEXT;
 
-  jQuery(alert1).hide().removeClass('alert--success alert--warning alert--danger');
-  jQuery(alert2).hide().removeClass('alert--success alert--warning alert--danger');
-  jQuery('.is-invalid').removeClass('is-invalid');
+  const alert1El = document.querySelector(alert1);
+  const alert1TextEl = document.querySelector(alert1Text);
+  const alert2El = document.querySelector(alert2);
 
-  jQuery.ajax({
-    url: getAjaxUrl(),
-    type: 'POST',
-    data: $form,
-    success: function (response) {
-      const data = response?.data || {};
-      const message = data.msg;
-      const modalId = `#${data.modal}`;
-      const matchId = data.match_id;
+  if (alert1El) {
+    alert1El.style.display = 'none';
+    alert1El.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+  }
+  if (alert2El) {
+    alert2El.style.display = 'none';
+    alert2El.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+  }
 
-      jQuery(alert1).show().addClass('alert--success');
-      jQuery(alert1Text).html(message);
-      try { jQuery(modalId).modal('hide'); } catch (e) { console.error(e); }
+  document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+
+  const formData = new FormData(link.form);
+  const params = new URLSearchParams();
+  for (const [key, value] of formData.entries()) {
+    params.append(key, value);
+  }
+  params.set('action', 'racketmanager_reset_fixture_result');
+
+  try {
+    const res = await fetchWithTelemetry(getAjaxUrl(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: params.toString(),
+    });
+
+    const data = await res.json().catch(() => null);
+
+    if (!res.ok || (data && data.success === false)) {
+      handleAjaxError(data || { status: res.status, statusText: res.statusText }, alert2Text, alert2);
+      if (alert2El) {
+        alert2El.style.display = '';
+      }
+    } else {
+      const payload = data?.data || {};
+      const message = payload.msg;
+      const modalId = payload.modal ? `#${payload.modal}` : null;
+      const matchId = payload.match_id;
+
+      if (alert1El) {
+        alert1El.classList.add('alert--success');
+        alert1El.style.display = '';
+      }
+      if (alert1TextEl) {
+        alert1TextEl.innerHTML = message || '';
+      }
+
+      if (modalId) {
+        try {
+          hideModal(modalId);
+        } catch (e) {
+          console.error(e);
+        }
+      }
 
       // Refresh header
       matchHeader(matchId);
 
       // Also reset any visible match score input forms, if present
       const candidates = [`form-match-${matchId}`, 'match-view', 'match'];
-      candidates.forEach(id => {
-        if (jQuery(`#${id}`).length) {
+      candidates.forEach((id) => {
+        if (document.getElementById(id)) {
           resetMatchScoresByFormId(id);
         }
       });
 
       // Optional URL update
-      if (data.link && history.replaceState) {
+      if (payload.link && history.replaceState) {
         try {
-          history.replaceState('', document.title, data.link);
-        } catch (e) { console.error(e); }
+          history.replaceState('', document.title, payload.link);
+        } catch (e) {
+          console.error(e);
+        }
       }
-    },
-    error: function (response) {
-      handleAjaxError(response, alert2Text, alert2);
-      jQuery(alert2).show();
-    },
-  });
+    }
+  } catch (err) {
+    handleAjaxError(err, alert2Text, alert2);
+    if (alert2El) {
+      alert2El.style.display = '';
+    }
+  }
+}
+
+let resetMatchResultInitialized = false;
+
+function handleResetMatchResultClick(e) {
+  if (!e?.target || typeof e.target.closest !== 'function') return;
+  const link = e.target.closest('[data-action="reset-match-result"]');
+  if (!link) return;
+  if (typeof e.preventDefault === 'function') {
+    e.preventDefault();
+  }
+  const isTournament = link.dataset?.isTournament === 'true';
+  return resetMatchResult(link, isTournament);
 }
 
 export function initializeResetMatchResult() {
-  jQuery(document)
-    .off('click.racketmanager.resetMatchResult', '[data-action="reset-match-result"]')
-    .on('click.racketmanager.resetMatchResult', '[data-action="reset-match-result"]', function (e) {
-      if (e && typeof e.preventDefault === 'function') e.preventDefault();
-      const isTournament = this.dataset.isTournament === 'true' || jQuery(this).data('isTournament') === true;
-      return resetMatchResult(this, isTournament);
-    });
+  if (!resetMatchResultInitialized && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('click', handleResetMatchResultClick);
+    resetMatchResultInitialized = true;
+  }
 }

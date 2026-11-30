@@ -49,15 +49,11 @@ import { initializeClubPlayerRequest } from './features/club/club-player-request
 import { initializeClubPlayerRemove } from './features/club/club-player-remove.js';
 import { initializeWidgetCarousel } from './features/widgets/widget-carousel.js';
 import { initializeSetCalculator } from './features/match/set-calculator.js';
-import { isJQueryUIAvailable } from './features/autocomplete/autocomplete-helpers.js';
 
-// Initialize on document ready
-jQuery(function () {
-    // Check jQuery UI availability
-    if (!isJQueryUIAvailable()) {
-        console.warn('jQuery UI not loaded - some features may not work');
-    }
-
+/**
+ * Initialize all submodules on document ready
+ */
+export function init() {
     // Global AJAX error handler
     initializeAjaxError();
 
@@ -71,7 +67,7 @@ jQuery(function () {
     initializeAcceptanceCheckbox();
     initializePasswordToggle();
     initializeCheckboxConditionals();
-    // Password strength meter (uses WP core password-strength-meter)
+    // Password strength meter
     initializePasswordStrength();
 
     // Navigation
@@ -168,14 +164,24 @@ jQuery(function () {
 
     // Widgets
     initializeWidgetCarousel();
-});
+}
 
-// Re-initialize after AJAX
-jQuery(document).ajaxComplete(function () {
+/**
+ * Re-initialize dynamic modules after asynchronous content injection.
+ * Accepts an optional container context (e.g. modal element, tab pane).
+ *
+ * @param {HTMLElement|Element|Document} [container=document]
+ */
+export function onContentLoaded(container = document) {
+    const context = (container && typeof container.querySelectorAll === 'function') ? container : document;
+
     // Ensure global error handler remains available
     initializeAjaxError();
 
-    initializeAutocomplete();
+    // Scoped autocomplete initialization for injected markup
+    initializeAutocomplete(context);
+    initializeTooltips(context);
+
     initializeFavourites();
     initializeNavigation();
     initializePopstateHandler();
@@ -197,11 +203,30 @@ jQuery(document).ajaxComplete(function () {
     // Club Players delegated handlers
     initializeClubPlayerRequest();
     initializeClubPlayerRemove();
-    // No need to re-initialize set-match-status; delegated handler on document covers dynamic content
-
     // Widgets (in case a widget is injected via AJAX)
     initializeWidgetCarousel();
-
     // Ensure SetCalculator globals are available after dynamic injections
     initializeSetCalculator();
-});
+}
+
+function handleContentLoaded(event) {
+    const container = event?.detail?.container || (event?.target instanceof Element ? event.target : document);
+    onContentLoaded(container);
+}
+
+// Lifecycle registration
+if (typeof document !== 'undefined') {
+    if (document._rmReadyListener) document.removeEventListener('DOMContentLoaded', document._rmReadyListener);
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+        document._rmReadyListener = init;
+    } else {
+        document._rmReadyListener = null;
+        init();
+    }
+
+    // Native event for dynamic content lifecycle
+    if (document._rmContentLoadedListener) document.removeEventListener('rm:content-loaded', document._rmContentLoadedListener);
+    document.addEventListener('rm:content-loaded', handleContentLoaded);
+    document._rmContentLoadedListener = handleContentLoaded;
+}

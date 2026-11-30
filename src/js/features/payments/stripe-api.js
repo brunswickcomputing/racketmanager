@@ -4,32 +4,6 @@
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
 
 /**
- * Build payment request payload for AJAX POST.
- *
- * @param {string|number} tournamentEntry
- * @param {string|number} invoiceId
- * @param {string|number} tournamentId
- * @param {string|number} playerId
- * @returns {object}
- */
-function buildPaymentData(tournamentEntry, invoiceId, tournamentId, playerId) {
-  const data = {
-    tournament_entry: tournamentEntry,
-    invoiceId: invoiceId,
-    action: 'racketmanager_tournament_payment_create',
-    security: getAjaxNonce(),
-  };
-  if (tournamentId) {
-    data.tournamentId = tournamentId;
-    data.tournament_id = tournamentId;
-  }
-  if (playerId) {
-    data.playerId = playerId;
-  }
-  return data;
-}
-
-/**
  * Build URLSearchParams form data for fetch POST.
  *
  * @param {string|number} tournamentEntry
@@ -69,7 +43,7 @@ function invokeCallbackSafely(callback, output) {
 }
 
 /**
- * Legacy callback-based payment request via jQuery AJAX.
+ * Legacy callback-based payment request via native fetch.
  *
  * @param {string|number} tournamentEntry
  * @param {string|number} invoiceId
@@ -78,73 +52,23 @@ function invokeCallbackSafely(callback, output) {
  * @param {(output:string)=>void} callback
  */
 function createPaymentRequestLegacy(tournamentEntry, invoiceId, tournamentId, playerId, callback) {
-  if (typeof jQuery === 'undefined' || !jQuery.ajax || !getAjaxUrl()) {
+  const ajaxUrl = getAjaxUrl();
+  if (!ajaxUrl) {
     invokeCallbackSafely(callback, 'Ajax configuration is missing.');
-    return;
+    return Promise.resolve();
   }
 
-  let output;
-  const data = buildPaymentData(tournamentEntry, invoiceId, tournamentId, playerId);
-
-  jQuery.ajax({
-    url: getAjaxUrl(),
-    type: 'POST',
-    data: data,
-    success: function (response) {
-      output = response?.data;
-    },
-    error: function (xhr) {
-      if (xhr?.responseJSON) {
-        output = xhr.responseJSON.data;
-      } else {
-        output = xhr?.statusText || 'Network error creating payment.';
-      }
-    },
-    complete: function () {
-      invokeCallbackSafely(callback, output);
-    },
-  });
-}
-
-/**
- * Fallback to jQuery AJAX for payment request when modern fetch fails.
- *
- * @param {string|number} tournamentEntry
- * @param {string|number} invoiceId
- * @param {string|number} tournamentId
- * @param {string|number} playerId
- * @param {Error} fallbackError
- * @returns {Promise<string>}
- */
-function fallbackJQueryPayment(tournamentEntry, invoiceId, tournamentId, playerId, fallbackError) {
-  if (typeof jQuery === 'undefined' || !jQuery?.ajax) {
-    throw fallbackError;
-  }
-
-  return new Promise((resolve, reject) => {
-    const postData = buildPaymentData(tournamentEntry, invoiceId, tournamentId, playerId);
-
-    jQuery.ajax({
-      url: getAjaxUrl(),
-      type: 'POST',
-      data: postData,
-      success: function (response) {
-        if (response?.success) {
-          resolve(response.data);
-        } else {
-          reject(new Error(response?.data || 'Unable to create payment.'));
-        }
-      },
-      error: function (xhr) {
-        const msg = xhr?.responseJSON?.data || xhr?.statusText || 'Network error creating payment.';
-        reject(new Error(msg));
-      },
+  return createPaymentRequestPromise(tournamentEntry, invoiceId, tournamentId, playerId)
+    .then((clientSecret) => {
+      invokeCallbackSafely(callback, clientSecret);
+    })
+    .catch((err) => {
+      invokeCallbackSafely(callback, err.message || 'Network error creating payment.');
     });
-  });
 }
 
 /**
- * Modern Promise-based payment request via fetch with jQuery fallback.
+ * Modern Promise-based payment request via fetch.
  *
  * @param {string|number} tournamentEntry
  * @param {string|number} invoiceId
@@ -160,28 +84,26 @@ async function createPaymentRequestPromise(tournamentEntry, invoiceId, tournamen
 
   const formData = buildPaymentFormData(tournamentEntry, invoiceId, tournamentId, playerId);
 
-  let fetchError;
+  const res = await fetch(ajaxUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+    body: formData.toString(),
+    credentials: 'same-origin',
+  });
+
+  let json = null;
   try {
-    const res = await fetch(ajaxUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-      body: formData.toString(),
-      credentials: 'same-origin',
-    });
-
-    const json = await res.json();
-
-    if (json?.success) {
-      return json.data;
-    }
-
-    const message = typeof json?.data === 'string' ? json.data : (json?.data?.message || 'Unable to create payment.');
-    fetchError = new Error(message);
-  } catch (err) {
-    fetchError = err;
+    json = await res.json();
+  } catch (_) {
+    throw new Error(res.statusText || 'Network error creating payment.');
   }
 
-  return fallbackJQueryPayment(tournamentEntry, invoiceId, tournamentId, playerId, fetchError);
+  if (json?.success) {
+    return json.data;
+  }
+
+  const message = typeof json?.data === 'string' ? json.data : (json?.data?.message || res.statusText || 'Unable to create payment.');
+  throw new Error(message);
 }
 
 /**
@@ -203,8 +125,7 @@ async function createPaymentRequestPromise(tournamentEntry, invoiceId, tournamen
  */
 export async function createPaymentRequest(tournamentEntry, invoiceId, tournamentId, playerId, callback) {
   if (typeof callback === 'function') {
-    createPaymentRequestLegacy(tournamentEntry, invoiceId, tournamentId, playerId, callback);
-    return;
+    return createPaymentRequestLegacy(tournamentEntry, invoiceId, tournamentId, playerId, callback);
   }
 
   return createPaymentRequestPromise(tournamentEntry, invoiceId, tournamentId, playerId);

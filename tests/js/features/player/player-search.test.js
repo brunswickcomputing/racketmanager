@@ -6,140 +6,144 @@ import { executePlayerSearch, initializePlayerSearch } from '../../../../src/js/
 import * as ajaxErrorModule from '../../../../src/js/features/ajax/handle-ajax-error.js';
 
 describe('features/player/player-search', () => {
-  beforeEach(() => {
-    document.body.innerHTML = `
-      <form id="playerSearch">
-        <input type="text" id="search_string" value="" />
-      </form>
-      <div id="playerSearchContent"></div>
-      <div id="searchResultsContainer" style="display: none;"></div>
-      <div id="pageContentTab"><div>Initial Tab HTML</div></div>
-      <div id="headerResponse" style="display: none;">
-        <span id="headerResponseText"></span>
-      </div>
-    `;
-    window.jQuery = window.$ = require('jquery');
-    window.ajax_var = {
-      url: '/wp-admin/admin-ajax.php',
-      ajax_nonce: 'search-nonce-123'
-    };
-  });
+    let originalFetch;
 
-  afterEach(() => {
-    delete window.ajax_var;
-    jest.restoreAllMocks();
-  });
-
-  test('does nothing when search string is empty', () => {
-    const loadSpy = jest.spyOn(jQuery.fn, 'load').mockImplementation(() => {});
-
-    const event = { preventDefault: jest.fn() };
-    executePlayerSearch(event);
-
-    expect(event.preventDefault).toHaveBeenCalled();
-    expect(loadSpy).not.toHaveBeenCalled();
-  });
-
-  test('executes AJAX load, shows results, and pushes state to history on success', () => {
-    let loadCallback;
-    const loadSpy = jest.spyOn(jQuery.fn, 'load').mockImplementation(function (url, cb) {
-      loadCallback = cb;
+    beforeEach(() => {
+        document.body.innerHTML = `
+            <form id="playerSearch">
+                <input type="text" id="search_string" value="" />
+            </form>
+            <div id="playerSearchContent"></div>
+            <div id="searchResultsContainer" style="display: none;"></div>
+            <div id="pageContentTab"><div>Initial Tab HTML</div></div>
+            <div id="headerResponse" style="display: none;">
+                <span id="headerResponseText"></span>
+            </div>
+        `;
+        window.ajax_var = {
+            url: '/wp-admin/admin-ajax.php',
+            ajax_nonce: 'search-nonce-123'
+        };
+        originalFetch = global.fetch;
+        global.fetch = jest.fn();
     });
 
-    const pushStateSpy = jest.spyOn(globalThis.history, 'pushState').mockImplementation(() => {});
-
-    jQuery('#search_string').val('Federer');
-    executePlayerSearch();
-
-    expect(loadSpy).toHaveBeenCalledWith(
-      expect.stringContaining('search_string=Federer'),
-      expect.any(Function)
-    );
-    expect(jQuery('#playerSearchContent').hasClass('is-loading')).toBe(true);
-
-    // Trigger load success callback
-    loadCallback('<div>Results</div>', 'success', {});
-
-    expect(jQuery('#playerSearchContent').hasClass('is-loading')).toBe(false);
-    expect(jQuery('#searchResultsContainer').css('display')).not.toBe('none');
-    expect(pushStateSpy).toHaveBeenCalledWith(
-      expect.stringContaining('Initial Tab HTML'),
-      '',
-      expect.stringContaining('q=Federer')
-    );
-  });
-
-  test('suppresses error when history.pushState throws an exception on success', () => {
-    let loadCallback;
-    jest.spyOn(jQuery.fn, 'load').mockImplementation(function (url, cb) {
-      loadCallback = cb;
+    afterEach(() => {
+        global.fetch = originalFetch;
+        delete window.ajax_var;
+        jest.restoreAllMocks();
     });
 
-    jest.spyOn(globalThis.history, 'pushState').mockImplementation(() => {
-      throw new DOMException('QuotaExceededError', 'QuotaExceededError');
+    test('does nothing when search string is empty', async () => {
+        const event = { preventDefault: jest.fn() };
+        await executePlayerSearch(event);
+
+        expect(event.preventDefault).toHaveBeenCalled();
+        expect(global.fetch).not.toHaveBeenCalled();
     });
 
-    jQuery('#search_string').val('Nadal');
+    test('executes fetch, shows results, and pushes state to history on success', async () => {
+        global.fetch.mockResolvedValueOnce({
+            ok: true,
+            text: async () => '<div>Results</div>'
+        });
 
-    expect(() => {
-      executePlayerSearch();
-      loadCallback('<div>Results</div>', 'success', {});
-    }).not.toThrow();
+        const pushStateSpy = jest.spyOn(globalThis.history, 'pushState').mockImplementation(() => {});
 
-    expect(jQuery('#searchResultsContainer').css('display')).not.toBe('none');
-    expect(jQuery('#playerSearchContent').hasClass('is-loading')).toBe(false);
-  });
+        document.getElementById('search_string').value = 'Federer';
+        await executePlayerSearch();
 
-  test('falls back to location.pathname when URL parsing throws in pushQueryToHistory', () => {
-    let loadCallback;
-    jest.spyOn(jQuery.fn, 'load').mockImplementation(function (url, cb) {
-      loadCallback = cb;
+        expect(global.fetch).toHaveBeenCalledWith(
+            expect.stringContaining('search_string=Federer'),
+            expect.objectContaining({
+                method: 'GET',
+            })
+        );
+
+        expect(document.getElementById('playerSearchContent').classList.contains('is-loading')).toBe(false);
+        expect(document.getElementById('searchResultsContainer').style.display).not.toBe('none');
+        expect(document.getElementById('searchResultsContainer').innerHTML).toBe('<div>Results</div>');
+        expect(pushStateSpy).toHaveBeenCalledWith(
+            expect.stringContaining('Initial Tab HTML'),
+            '',
+            expect.stringContaining('q=Federer')
+        );
     });
 
-    jest.spyOn(globalThis, 'URL').mockImplementation(() => {
-      throw new TypeError('Invalid URL');
+    test('suppresses error when history.pushState throws an exception on success', async () => {
+        global.fetch.mockResolvedValueOnce({
+            ok: true,
+            text: async () => '<div>Results</div>'
+        });
+
+        jest.spyOn(globalThis.history, 'pushState').mockImplementation(() => {
+            throw new DOMException('QuotaExceededError', 'QuotaExceededError');
+        });
+
+        document.getElementById('search_string').value = 'Nadal';
+
+        await expect(executePlayerSearch()).resolves.not.toThrow();
+
+        expect(document.getElementById('searchResultsContainer').style.display).not.toBe('none');
+        expect(document.getElementById('playerSearchContent').classList.contains('is-loading')).toBe(false);
     });
 
-    const pushStateSpy = jest.spyOn(globalThis.history, 'pushState').mockImplementation(() => {});
+    test('falls back to location.pathname when URL parsing throws in pushQueryToHistory', async () => {
+        global.fetch.mockResolvedValueOnce({
+            ok: true,
+            text: async () => '<div>Results</div>'
+        });
 
-    jQuery('#search_string').val('Alcaraz');
-    executePlayerSearch();
-    loadCallback('<div>Results</div>', 'success', {});
+        jest.spyOn(globalThis, 'URL').mockImplementation(() => {
+            throw new TypeError('Invalid URL');
+        });
 
-    expect(pushStateSpy).toHaveBeenCalledWith(
-      expect.any(String),
-      '',
-      expect.stringContaining(`${globalThis.location.pathname}?q=Alcaraz`)
-    );
-  });
+        const pushStateSpy = jest.spyOn(globalThis.history, 'pushState').mockImplementation(() => {});
 
-  test('handles AJAX error by calling handleAjaxError and showing error container', () => {
-    let loadCallback;
-    jest.spyOn(jQuery.fn, 'load').mockImplementation(function (url, cb) {
-      loadCallback = cb;
+        document.getElementById('search_string').value = 'Alcaraz';
+        await executePlayerSearch();
+
+        expect(pushStateSpy).toHaveBeenCalledWith(
+            expect.any(String),
+            '',
+            expect.stringContaining(`${globalThis.location.pathname}?q=Alcaraz`)
+        );
     });
 
-    const handleAjaxErrorSpy = jest.spyOn(ajaxErrorModule, 'handleAjaxError').mockImplementation(() => {});
+    test('handles AJAX error by calling handleAjaxError and showing error container', async () => {
+        global.fetch.mockResolvedValueOnce({
+            ok: false,
+            status: 500,
+            statusText: 'Server Error'
+        });
 
-    jQuery('#search_string').val('Djokovic');
-    executePlayerSearch();
+        const handleAjaxErrorSpy = jest.spyOn(ajaxErrorModule, 'handleAjaxError').mockImplementation(() => {});
 
-    const mockXhr = { status: 500, responseText: 'Server Error' };
-    loadCallback('', 'error', mockXhr);
+        document.getElementById('search_string').value = 'Djokovic';
+        await executePlayerSearch();
 
-    expect(jQuery('#playerSearchContent').hasClass('is-loading')).toBe(false);
-    expect(handleAjaxErrorSpy).toHaveBeenCalledWith(mockXhr, '#headerResponseText', '#headerResponse');
-    expect(jQuery('#headerResponse').css('display')).not.toBe('none');
-  });
+        expect(document.getElementById('playerSearchContent').classList.contains('is-loading')).toBe(false);
+        expect(handleAjaxErrorSpy).toHaveBeenCalledWith(
+            expect.objectContaining({ status: 500, statusText: 'Server Error' }),
+            '#headerResponseText',
+            '#headerResponse'
+        );
+        expect(document.getElementById('headerResponse').style.display).not.toBe('none');
+    });
 
-  test('initializePlayerSearch binds form submit to executePlayerSearch', () => {
-    const loadSpy = jest.spyOn(jQuery.fn, 'load').mockImplementation(() => {});
+    test('initializePlayerSearch binds form submit to executePlayerSearch', async () => {
+        global.fetch.mockResolvedValueOnce({
+            ok: true,
+            text: async () => '<div>Results</div>'
+        });
 
-    initializePlayerSearch();
+        initializePlayerSearch();
 
-    jQuery('#search_string').val('Murray');
-    jQuery('#playerSearch').trigger('submit');
+        document.getElementById('search_string').value = 'Murray';
+        const form = document.getElementById('playerSearch');
+        const submitEvent = new Event('submit', { bubbles: true, cancelable: true });
+        form.dispatchEvent(submitEvent);
 
-    expect(loadSpy).toHaveBeenCalled();
-  });
+        expect(global.fetch).toHaveBeenCalled();
+    });
 });

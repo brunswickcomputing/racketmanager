@@ -70,16 +70,6 @@ class Asset_Manager {
         $module_src        = $this->get_asset_url( 'dist/js/racketmanager.js' );
         $version           = $this->get_version();
 
-        // Enqueue jQuery UI dependencies FIRST.
-        wp_enqueue_script( 'jquery' );
-        wp_enqueue_script( 'jquery-ui-core' );
-        wp_enqueue_script( 'jquery-ui-autocomplete' );
-        wp_enqueue_script( 'jquery-ui-datepicker' );
-        wp_enqueue_script( 'jquery-ui-sortable' );
-        wp_enqueue_script( 'jquery-ui-tooltip' );
-        wp_enqueue_script( 'jquery-effects-core' );
-        wp_enqueue_script( 'jquery-effects-slide' );
-
         // Register a regular script JUST for the inline config.
         wp_register_script(
             'racketmanager-config',
@@ -112,19 +102,18 @@ class Asset_Manager {
         );
         wp_add_inline_script( 'racketmanager-config', 'window.locale_var = ' . wp_json_encode( $config ) . ';' );
 
-        wp_enqueue_script( 'password-strength-meter' );
-        wp_localize_script(
-            'password-strength-meter',
-            'pwsL10n',
-            array(
-                'empty'    => __( 'But... it\'s empty!', 'racketmanager' ),
-                'short'    => __( 'Too short!', 'racketmanager' ),
-                'bad'      => __( 'Not even close!', 'racketmanager' ),
-                'good'     => __( 'You are getting closer...', 'racketmanager' ),
-                'strong'   => __( 'Now, that\'s a password!', 'racketmanager' ),
-                'mismatch' => __( 'They are completely different, come on!', 'racketmanager' ),
-            )
+        // Enqueue zxcvbn-async for native password strength calculation without jQuery.
+        wp_enqueue_script( 'zxcvbn-async' );
+
+        $pws_l10n = array(
+            'empty'    => __( 'But... it\'s empty!', 'racketmanager' ),
+            'short'    => __( 'Too short!', 'racketmanager' ),
+            'bad'      => __( 'Not even close!', 'racketmanager' ),
+            'good'     => __( 'You are getting closer...', 'racketmanager' ),
+            'strong'   => __( 'Now, that\'s a password!', 'racketmanager' ),
+            'mismatch' => __( 'They are completely different, come on!', 'racketmanager' ),
         );
+        wp_add_inline_script( 'racketmanager-config', 'window.pwsL10n = ' . wp_json_encode( $pws_l10n ) . ';' );
         ?>
     <script type="text/javascript">
     //<![CDATA[
@@ -151,21 +140,11 @@ class Asset_Manager {
      * Enqueue and register frontend styles.
      */
     public function load_frontend_styles(): void {
-        $version  = $this->get_version();
-        $base_url = rtrim( $this->get_base_url(), '/' ) . '/';
+        $version = $this->get_version();
 
         wp_enqueue_style( 'racketmanager-print', $this->get_asset_url( 'dist/css/print.css' ), false, $version, 'print' );
         wp_enqueue_style( 'racketmanager-modal', $this->get_asset_url( 'dist/css/modal.css' ), false, $version, 'screen' );
         wp_enqueue_style( 'racketmanager', $this->get_asset_url( 'dist/css/style.css' ), false, $version, 'screen' );
-
-        $jquery_ui_version = '1.13.2';
-        wp_register_style( 'jquery-ui', $base_url . 'css/jquery/jquery-ui.min.css', false, $jquery_ui_version );
-        wp_register_style( 'jquery-ui-structure', $base_url . 'css/jquery/jquery-ui.structure.min.css', array( 'jquery-ui' ), $jquery_ui_version );
-        wp_register_style( 'jquery-ui-theme', $base_url . 'css/jquery/jquery-ui.theme.min.css', array( 'jquery-ui', 'jquery-ui-structure' ), $jquery_ui_version );
-        wp_register_style( 'jquery-ui-autocomplete', $base_url . 'css/jquery/jquery-ui.autocomplete.min.css', array( 'jquery-ui', 'jquery-ui-autocomplete' ), $jquery_ui_version );
-
-        wp_enqueue_style( 'jquery-ui-structure' );
-        wp_enqueue_style( 'jquery-ui-theme' );
     }
 
     /**

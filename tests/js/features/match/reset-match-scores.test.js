@@ -55,17 +55,17 @@ describe('features/match/reset-match-scores', () => {
         expect(document.getElementById('chk_1').checked).toBe(false);
         expect(document.getElementById('rad_1').checked).toBe(false);
 
-        const $msg = jQuery('.match__message');
-        expect($msg.hasClass('match-warning')).toBe(false);
-        expect($msg.hasClass('d-none')).toBe(true);
-        expect($msg.html()).toBe('');
+        const msg = document.querySelector('.match__message');
+        expect(msg.classList.contains('match-warning')).toBe(false);
+        expect(msg.classList.contains('d-none')).toBe(true);
+        expect(msg.innerHTML).toBe('');
 
-        const $status = jQuery('.match__status');
-        expect($status.hasClass('winner')).toBe(false);
-        expect($status.html()).toBe('');
+        const status = document.querySelector('.match__status');
+        expect(status.classList.contains('winner')).toBe(false);
+        expect(status.innerHTML).toBe('');
 
-        expect(jQuery('[name="match_status_field"]').val()).toBe('');
-        expect(jQuery('.is-invalid').length).toBe(0);
+        expect(document.querySelector('[name="match_status_field"]').value).toBe('');
+        expect(document.querySelectorAll('.is-invalid').length).toBe(0);
 
         spyCalc.mockRestore();
     });

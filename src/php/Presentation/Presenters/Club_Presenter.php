@@ -198,8 +198,9 @@ readonly class Club_Presenter {
     public function format_rating_display( array $rating ): string {
         $parts = [];
         foreach ( array_keys( Match_Type_Lookup::all() ) as $match_type ) {
-            $value   = $rating[ $match_type ] ?? '-';
-            $parts[] = '[' . $match_type . ':' . $value . ']';
+            if ( ! empty( $rating[ $match_type ] ) ) {
+                $parts[] = '[' . $match_type . ':' . $rating[ $match_type ] . ']';
+            }
         }
 
         return implode( ' - ', $parts );

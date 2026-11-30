@@ -11,7 +11,6 @@ use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use function __;
-use function is_array;
 
 /**
  * Handles the [club-players] query: the club's active roster, or a single club player.
@@ -48,12 +47,8 @@ readonly class Get_Club_Players_Handler {
         $player      = null;
         $club_player = null;
 
-        $display_opt = $this->option_gateway->get_option( 'racketmanager_display', [] );
-        if ( ! is_array( $display_opt ) ) {
-            $display_opt = [];
-        }
-        $use_wtn = ! empty( $display_opt['wtn'] );
-
+        $display_options = (array) ( $this->option_gateway->get_option( 'racketmanager', [] )['display'] ?? [] );
+        $use_wtn         = ! empty( $display_options['wtn'] );
         try {
             $club = $this->club_service->get_club_by_shortcode( $query->club_name );
 
@@ -79,7 +74,7 @@ readonly class Get_Club_Players_Handler {
             club_player: $club_player,
             raw_players: $raw_players,
             user_can_update: $this->club_service->can_user_update_players( (int) $club->get_id() ),
-            display_opt: $display_opt,
+            display_opt: $display_options,
             use_wtn: $use_wtn,
             referrer: $query->referrer,
             template: $query->template

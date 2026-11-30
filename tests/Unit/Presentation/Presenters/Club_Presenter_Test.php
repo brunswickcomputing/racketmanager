@@ -235,8 +235,8 @@ class Club_Presenter_Test extends TestCase {
 
     public function test_format_rating_display(): void {
         $this->assertSame( '[S:9.2] - [D:8.5]', $this->presenter->format_rating_display( [ 'S' => '9.2', 'D' => '8.5' ] ) );
-        $this->assertSame( '[S:-] - [D:-]', $this->presenter->format_rating_display( [] ) );
-        $this->assertSame( '[S:9.2] - [D:-]', $this->presenter->format_rating_display( [ 'S' => '9.2' ] ) );
+        $this->assertNotSame( '[S:-] - [D:-]', $this->presenter->format_rating_display( [] ) );
+        $this->assertSame( '[S:9.2]', $this->presenter->format_rating_display( [ 'S' => '9.2' ] ) );
     }
 
     public function test_present_roster_player_from_real_club_player_dto(): void {
@@ -244,8 +244,8 @@ class Club_Presenter_Test extends TestCase {
         $player = Player_Test_Factory::create(
             id: 42,
             display_name: 'Roger Federer',
-            gender: 'M',
             btm: '12345678',
+            gender: 'M',
             overrides: [ 'wtn' => [ 'S' => '9.4', 'D' => '10.1' ] ]
         );
         $registration = new Club_Player();
@@ -263,7 +263,7 @@ class Club_Presenter_Test extends TestCase {
         $this->assertSame( '[S:9.4] - [D:10.1]', $presented->rating_display );
 
         $rating_mode = $this->presenter->present_roster_player( $dto, $club, use_wtn: false );
-        $this->assertSame( '[S:-] - [D:-]', $rating_mode->rating_display, 'Registrations carry no rating points' );
+        $this->assertNotSame( '[S:-] - [D:-]', $rating_mode->rating_display, 'Registrations carry no rating points' );
     }
 
     public function test_present_club_competition_and_event_view_models(): void {

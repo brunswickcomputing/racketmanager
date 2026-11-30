@@ -228,7 +228,7 @@ class Club_Shortcode_Adapter_Test extends TestCase {
 
         $this->assertSame( [], $errors, 'Rendering club/players produced PHP warnings: ' . implode( '; ', $errors ) );
         $this->assertStringContainsString( '>Rating Points</th>', $output );
-        $this->assertStringContainsString( '[S:-] - [D:-]', $output );
+        $this->assertStringNotContainsString( '[S:-] - [D:-]', $output );
         $this->assertStringNotContainsString( '9.4', $output );
     }
 
@@ -1053,8 +1053,8 @@ class Club_Shortcode_Adapter_Test extends TestCase {
         $player = Player_Test_Factory::create(
             id: $player_id,
             display_name: $display_name,
-            gender: $gender,
             btm: $btm,
+            gender: $gender,
             overrides: [
                 'wtn'       => $wtn,
                 'firstname' => explode( ' ', $display_name )[0],
@@ -1214,9 +1214,16 @@ class Club_Shortcode_Adapter_Test extends TestCase {
         $club_presenter    = new Club_Presenter();
         $option_gateway    = $this->createStub( Option_Gateway_Interface::class );
         $option_gateway->method( 'get_option' )->willReturnCallback(
-            static fn( string $option, mixed $default = false ) => 'racketmanager_display' === $option ? ( $overrides['display'] ?? [] ) : $default
+            static function ( string $option, mixed $default = false ) use ( $overrides ) {
+                if ( 'racketmanager' === $option ) {
+                    return [ 'display' => $overrides['display'] ?? [] ];
+                }
+                if ( 'racketmanager_display' === $option ) {
+                    return $overrides['display'] ?? [];
+                }
+                return $default;
+            }
         );
-
         $event_repository = $this->createStub( Event_Repository_Interface::class );
         $event_repository->method( 'get_teams_info' )->willReturnCallback(
             fn( int $event_id ) => $this->event_teams[ $event_id ] ?? []

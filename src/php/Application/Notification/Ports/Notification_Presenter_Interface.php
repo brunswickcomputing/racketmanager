@@ -25,10 +25,11 @@ interface Notification_Presenter_Interface {
      * Present result notification payload.
      *
      * @param Fixture              $fixture      Match fixture.
-     * @param array<string, mixed> $message_args Notification message arguments.
+     * @param array<string, mixed> $message_message_args Notification message arguments.
+     *
      * @return array<string, mixed>
      */
-    public function present_result_notification( Fixture $fixture, array $message_args ): array;
+    public function present_result_notification( Fixture $fixture, array $message_message_args ): array;
 
     /**
      * Present result outstanding notification payload.

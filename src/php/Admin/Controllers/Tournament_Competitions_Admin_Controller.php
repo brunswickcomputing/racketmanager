@@ -19,8 +19,26 @@ use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Common\Age_Group_Lookup;
 use Racketmanager\Services\Competition_Service;
 
+/**
+ * Coordinates the tournament competitions administration screen.
+ *
+ * Enforces the required administrative capability, routes add and delete submissions
+ * through the index action dispatcher, and returns redirect response data with
+ * legacy-compatible admin messages. For standard page requests, loads tournament
+ * competition summaries, age group options, flash validation state, and other
+ * display data needed to build the competitions page view model.
+ */
 final readonly class Tournament_Competitions_Admin_Controller {
 
+    /**
+     * Initialises the service with required competition handling, action guarding, and index action dispatching dependencies.
+     *
+     * @param Competition_Service               $competition_service Service used to manage competition-related operations.
+     * @param Action_Guard_Interface            $action_guard Guard used to validate or restrict actions.
+     * @param Index_Action_Dispatcher_Interface $index_action_dispatcher Dispatcher used to handle index actions.
+     *
+     * @return void
+     */
     public function __construct(
         private Competition_Service $competition_service,
         private Action_Guard_Interface $action_guard,
@@ -29,11 +47,13 @@ final readonly class Tournament_Competitions_Admin_Controller {
     }
 
     /**
-     * @param array<string, mixed> $query Typically $_GET
-     * @param array<string, mixed> $post  Typically $_POST
-     * @param array<string, mixed> $flash_data Flash data from previous redirect
+     * Builds the tournament competitions page response, handling add and delete actions when submitted.
      *
-     * @return array{view_model?: Competitions_Page_View_Model, redirect?: string, message?: string, message_type?: bool|string, flash_data?: array<string, mixed>}
+     * @param array $query Request query parameters used for filtering, routing, and redirect generation.
+     * @param array $post Submitted form data used to dispatch competition actions.
+     * @param array $flash_data Optional flash data used to restore validation errors and submitted field values.
+     *
+     * @return array Response data containing either redirect details after an action or a competitions page view model.
      */
     public function competitions_page( array $query, array $post, array $flash_data = array() ): array {
         $this->action_guard->assert_capability( 'edit_leagues' );
@@ -64,7 +84,7 @@ final readonly class Tournament_Competitions_Admin_Controller {
         $errors             = is_array( $flash_data['errors'] ?? null ) ? new Error_Bag( $flash_data['errors'] ) : new Error_Bag();
         $competition_name   = isset( $flash_data['competition_name'] ) ? strval( $flash_data['competition_name'] ) : null;
         $selected_age_group = isset( $flash_data['age_group'] ) ? strval( $flash_data['age_group'] ) : null;
-        $action_url         = Admin_Redirect_Url_Builder::tournament_competitions_screen( array() );
+        $action_url         = Admin_Redirect_Url_Builder::tournament_competitions_screen();
 
         $vm = new Competitions_Page_View_Model(
             page_title: $page_title,

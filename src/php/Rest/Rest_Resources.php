@@ -48,7 +48,11 @@ use WP_REST_Response;
 use WP_REST_Server;
 
 /**
- * Class to implement the Rest_Resources object
+ * Registers and serves RacketManager REST API resources.
+ *
+ * Coordinates REST route handling with application services, repositories, query services, and payment update handling. The controller resolves dependencies from the plugin container when available, while allowing explicit dependency injection for testing or alternative runtime configuration.
+ *
+ * @extends WP_REST_Controller
  */
 class Rest_Resources extends WP_REST_Controller {
     /**
@@ -82,23 +86,24 @@ class Rest_Resources extends WP_REST_Controller {
     private ?Update_Payment_Handler $update_payment_handler;
 
     /**
-     * Constructor
+     * Initialise the REST controller with plugin dependencies, services, repositories, and namespace configuration.
      *
-     * @param RacketManager                     $plugin_instance
-     * @param Rest_Controller_Adapter           $adapter
-     * @param Competition_Service|null          $competition_service
-     * @param Club_Service|null                 $club_service
-     * @param Season_Service|null               $season_service
-     * @param League_Query_Service|null         $league_query_service
-     * @param Event_Query_Service|null          $event_query_service
-     * @param League_Repository_Interface|null  $league_repository
-     * @param Event_Repository_Interface|null   $event_repository
-     * @param Fixture_Repository_Interface|null $fixture_repository
-     * @param Update_Payment_Handler|null       $update_payment_handler
+     * @param mixed                             $plugin_instance Plugin instance providing access to the application container.
+     * @param Rest_Controller_Adapter           $adapter Adapter used to prepare REST response data.
+     * @param Competition_Service|null          $competition_service Optional competition service instance.
+     * @param Club_Service|null                 $club_service Optional club service instance.
+     * @param Season_Service|null               $season_service Optional season service instance.
+     * @param League_Query_Service|null         $league_query_service Optional league query service instance.
+     * @param Event_Query_Service|null          $event_query_service Optional event query service instance.
+     * @param League_Repository_Interface|null  $league_repository Optional league repository instance.
+     * @param Event_Repository_Interface|null   $event_repository Optional event repository instance.
+     * @param Fixture_Repository_Interface|null $fixture_repository Optional fixture repository instance.
+     * @param Update_Payment_Handler|null       $update_payment_handler Optional payment update handler instance.
+     *
      * @return void
      */
     public function __construct(
-        $plugin_instance,
+        mixed $plugin_instance,
         Rest_Controller_Adapter $adapter,
         ?Competition_Service $competition_service = null,
         ?Club_Service $club_service = null,
@@ -123,7 +128,6 @@ class Rest_Resources extends WP_REST_Controller {
             $this->event_repository       = $event_repository ?? ( ( method_exists( $c, 'has' ) && $c->has( 'event_repository' ) ) ? $c->get( 'event_repository' ) : null );
             $this->fixture_repository     = $fixture_repository ?? ( ( method_exists( $c, 'has' ) && $c->has( 'fixture_repository' ) ) ? $c->get( 'fixture_repository' ) : null );
             $this->competition_repository = ( method_exists( $c, 'has' ) && $c->has( 'competition_repository' ) ) ? $c->get( 'competition_repository' ) : null;
-            $this->update_payment_handler = $update_payment_handler;
         } else {
             $this->competition_service    = $competition_service;
             $this->club_service           = $club_service;
@@ -134,8 +138,8 @@ class Rest_Resources extends WP_REST_Controller {
             $this->event_repository       = $event_repository;
             $this->fixture_repository     = $fixture_repository;
             $this->competition_repository = null;
-            $this->update_payment_handler = $update_payment_handler;
         }
+        $this->update_payment_handler = $update_payment_handler;
 
         $this->version   = '1';
         $this->namespace = 'racketmanager/v' . $this->version;
@@ -175,6 +179,12 @@ class Rest_Resources extends WP_REST_Controller {
         return null;
     }
 
+    /**
+     * Get the configured league query service.
+     *
+     * @return League_Query_Service
+     * @throws LogicException When the league query service has not been configured.
+     */
     private function league_query(): League_Query_Service {
         if ( ! $this->league_query_service instanceof League_Query_Service ) {
             throw new LogicException( 'League_Query_Service is required by Rest_Resources but was not configured.' );
@@ -182,6 +192,12 @@ class Rest_Resources extends WP_REST_Controller {
         return $this->league_query_service;
     }
 
+    /**
+     * Get the configured event query service.
+     *
+     * @return Event_Query_Service
+     * @throws LogicException If the event query service has not been configured.
+     */
     private function event_query(): Event_Query_Service {
         if ( ! $this->event_query_service instanceof Event_Query_Service ) {
             throw new LogicException( 'Event_Query_Service is required by Rest_Resources but was not configured.' );
@@ -464,6 +480,7 @@ class Rest_Resources extends WP_REST_Controller {
      *
      * @param WP_REST_Request $request Full data about the request.
      * @return WP_Error|WP_REST_Response
+     * @throws LogicException If the matches query service has not been configured.
      */
     public function get_matches( WP_REST_Request $request ): WP_Error|WP_REST_Response {
         $this->adapter->clear_title_caches();
@@ -510,7 +527,7 @@ class Rest_Resources extends WP_REST_Controller {
                     if ( empty( $validator->error ) ) {
                         $match_args['competition_id'] = $competition->id;
                         if ( null === $this->fixture_repository ) {
-                            throw new \LogicException( 'The fixture repository is not registered.' );
+                            throw new LogicException( 'The fixture repository is not registered.' );
                         }
                         $matches = $this->fixture_repository->find_all( $match_args );
                     }
@@ -670,13 +687,13 @@ class Rest_Resources extends WP_REST_Controller {
         };
     }
     /**
-     * Sanitize a request argument based on details registered to the route.
+     * Sanitise a request argument based on details registered to the route.
      *
      * @param  mixed $value   Value of the 'filter' argument.
      * @return string
      */
     public function data_arg_sanitize_callback( mixed $value ): string {
-        // It is as simple as returning the sanitized value.
+        // It is as simple as returning the sanitised value.
         return sanitize_text_field( $value );
     }
 
@@ -746,7 +763,7 @@ class Rest_Resources extends WP_REST_Controller {
             return array();
         }
         foreach ( $clubs as $i => $club ) {
-            $clubs[ $i ] = is_object( $club ) ? Seo_Slug::encode( (string) ( $club->shortcode ?? '' ) ) : Seo_Slug::encode( (string) $club );
+            $clubs[ $i ] = is_object( $club ) ? Seo_Slug::encode( $club->shortcode ?? '' ) : Seo_Slug::encode( (string) $club );
         }
         return $clubs;
     }
@@ -761,7 +778,7 @@ class Rest_Resources extends WP_REST_Controller {
             return array();
         }
         foreach ( $competitions as $i => $competition ) {
-            $competitions[ $i ] = is_object( $competition ) ? Seo_Slug::encode( (string) ( $competition->name ?? '' ) ) : Seo_Slug::encode( (string) $competition );
+            $competitions[ $i ] = is_object( $competition ) ? Seo_Slug::encode( $competition->name ?? '' ) : Seo_Slug::encode( (string) $competition );
         }
         return $competitions;
     }
@@ -769,17 +786,18 @@ class Rest_Resources extends WP_REST_Controller {
      * Get events function
      *
      * @return array
+     * @throws LogicException If the event repository has not been configured.
      */
     private function get_events(): array {
         if ( null === $this->event_repository ) {
-            throw new \LogicException( 'The event repository is not registered.' );
+            throw new LogicException( 'The event repository is not registered.' );
         }
         $events = $this->event_repository->find_all();
         if ( ! is_array( $events ) ) {
             return array();
         }
         foreach ( $events as $i => $event ) {
-            $events[ $i ] = is_object( $event ) ? Seo_Slug::encode( (string) ( $event->name ?? '' ) ) : Seo_Slug::encode( (string) $event );
+            $events[ $i ] = is_object( $event ) ? Seo_Slug::encode( $event->name ?? '' ) : Seo_Slug::encode( (string) $event );
         }
         return $events;
     }
@@ -787,17 +805,18 @@ class Rest_Resources extends WP_REST_Controller {
      * Get leagues function
      *
      * @return array
+     * @throws LogicException If the league repository has not been configured.
      */
     private function get_leagues(): array {
         if ( null === $this->league_repository ) {
-            throw new \LogicException( 'The league repository is not registered.' );
+            throw new LogicException( 'The league repository is not registered.' );
         }
         $leagues = $this->league_repository->find_all();
         if ( ! is_array( $leagues ) ) {
             return array();
         }
         foreach ( $leagues as $i => $league ) {
-            $leagues[ $i ] = is_object( $league ) ? Seo_Slug::encode( (string) ( $league->title ?? '' ) ) : Seo_Slug::encode( (string) $league );
+            $leagues[ $i ] = is_object( $league ) ? Seo_Slug::encode( $league->title ?? '' ) : Seo_Slug::encode( (string) $league );
         }
         return $leagues;
     }
@@ -817,12 +836,14 @@ class Rest_Resources extends WP_REST_Controller {
         }
         return $seasons;
     }
+
     /**
-     * Process stripe callback
+     * Handle an incoming Stripe webhook event.
      *
-     * @param WP_REST_Request|null $request
-     * @return WP_Error|WP_REST_Response
-     * @noinspection PhpPossiblePolymorphicInvocationInspection
+     * @param WP_REST_Request|null $request REST request containing the Stripe webhook payload and signature.
+     *
+     * @return WP_Error|WP_REST_Response REST response indicating the webhook processing result.
+     * @throws UnexpectedValueException If the payload is not an array.
      */
     public function stripe_event( ?WP_REST_Request $request = null ): WP_Error|WP_REST_Response {
         $data           = null;
@@ -844,7 +865,7 @@ class Rest_Resources extends WP_REST_Controller {
         }
         if ( $stripe_details->api_endpoint_key ) {
             // Only verify the event if there is an endpoint secret defined
-            // Otherwise use the basic decoded event
+            // Otherwise use the basic decoded event.
             $sig_header = $command->signature_header ?? ( $_SERVER['HTTP_STRIPE_SIGNATURE'] ?? '' );
             try {
                 $event = Webhook::constructEvent(
@@ -853,20 +874,20 @@ class Rest_Resources extends WP_REST_Controller {
                     $stripe_details->api_endpoint_key
                 );
             } catch ( SignatureVerificationException ) {
-                // Invalid signature
+                // Invalid signature.
                 echo '⚠️  Webhook error while validating signature.';
                 $status = 400;
                 return new WP_REST_Response( $data, $status );
             }
         }
-        // Handle the event
+        // Handle the event.
         switch ( $event->type ) {
             case 'payment_intent.succeeded':
             case 'payment_intent.processing':
             case 'payment_intent.payment_failed':
                 $payment_handler = $this->get_update_payment_handler();
                 if ( null === $payment_handler ) {
-                    error_log( 'Unable to resolve payment handler for Stripe event: ' . $event->type );
+                    error_log( 'Unable to resolve payment handler for Stripe event: ' . $event->type ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
                     return new WP_REST_Response( null, 500 );
                 }
                 $payment_intent = $event->data->object; // Contains a \Stripe\PaymentIntent.
@@ -883,9 +904,9 @@ class Rest_Resources extends WP_REST_Controller {
             case 'charge.updated':
                 break;
             default:
-                // Unexpected event type
-                error_log( 'Received unknown event type' );
-                error_log( $event->type );
+                // Unexpected event type.
+                error_log( 'Received unknown event type' );  // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log( $event->type );                             // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
                 $status = 400;
         }
         return new WP_REST_Response( $data, $status );

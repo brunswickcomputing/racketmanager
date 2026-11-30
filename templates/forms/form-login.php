@@ -11,7 +11,7 @@ use Racketmanager\Application\Auth\Auth_Error_Lookup;
 
 /** @var array $vars */
 $users_can_register = (bool) ( $users_can_register ?? $vm->users_can_register ?? ( is_array( $vars ?? null ) ? ( $vars['users_can_register'] ?? false ) : false ) );
-$tab = $tab ?? $vm->tab ?? 'login';
+$tab                = $tab ?? $vm->tab ?? 'login'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 ?>
 <div class="row justify-content-center" data-action="activate-tab" data-tabid="<?php echo esc_attr( $tab ); ?>">
     <div id="tabs-login" class="col-12">

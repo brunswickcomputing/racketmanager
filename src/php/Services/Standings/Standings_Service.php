@@ -3,10 +3,11 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Standings;
 
+use Closure;
+use LogicException;
 use Racketmanager\Application\League\Ports\Standings_Service_Interface;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Team;
-use Racketmanager\Domain\Competition\Stage;
 use Racketmanager\Domain\Enums\Fixture_Status;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
@@ -18,23 +19,47 @@ use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\League_Service;
 
 /**
- * Service for calculating and managing competition standings (league tables).
+ * Provides league standings calculation, ranking updates, and team ranking orchestration.
+ *
+ * Coordinates league, team, fixture, rubber, and query services to build standings for
+ * a league stage or a supplied set of league teams. The service resolves league team
+ * references, retrieves confirmed non-cancelled matches, attaches rubber data where
+ * required, calculates match counts and points, applies standings metrics, and delegates
+ * final ranking behaviour to the league service when available.
+ *
+ * Standings may be calculated for all matches, home matches, or away matches, and may be
+ * limited to a specific match day. Group ranking updates use the league season context
+ * and league group configuration.
+ *
+ * @implements Standings_Service_Interface
  */
 class Standings_Service implements Standings_Service_Interface {
     private League_Repository_Interface $league_repository;
     private League_Team_Repository_Interface $league_team_repository;
-    private ?League_Service $league_service = null;
+    private ?League_Service $league_service;
     private Fixture_Repository_Interface $fixture_repository;
     private Rubber_Repository_Interface $rubber_repository;
-    private League_Query_Service|\Closure|null $league_query_service = null;
+    private League_Query_Service|Closure|null $league_query_service;
 
+    /**
+     * Initialises the service with repositories and optional league query dependencies.
+     *
+     * @param League_Repository_Interface       $league_repository Repository used to access league data.
+     * @param League_Team_Repository_Interface  $league_team_repository Repository used to access league team data.
+     * @param League_Service|null               $league_service League service instance, or null when unavailable.
+     * @param Fixture_Repository_Interface      $fixture_repository Repository used to access fixture data.
+     * @param Rubber_Repository_Interface       $rubber_repository Repository used to access rubber data.
+     * @param League_Query_Service|Closure|null $league_query_service Optional league query service, callback, or null.
+     *
+     * @return void
+     */
     public function __construct(
         League_Repository_Interface $league_repository,
         League_Team_Repository_Interface $league_team_repository,
         ?League_Service $league_service,
         Fixture_Repository_Interface $fixture_repository,
         Rubber_Repository_Interface $rubber_repository,
-        League_Query_Service|\Closure|null $league_query_service = null
+        League_Query_Service|Closure|null $league_query_service = null
     ) {
         $this->league_repository      = $league_repository;
         $this->league_team_repository = $league_team_repository;
@@ -45,8 +70,11 @@ class Standings_Service implements Standings_Service_Interface {
     }
 
     /**
-     * Resolve a league team reference the way the legacy get_league_team() helper did:
-     * an entity is returned as is, a raw row is hydrated, an id is looked up.
+     * Resolve a league team from an instance, object data, or identifier.
+     *
+     * @param object|int|string|null $league_team League team instance, raw object data, identifier, or null.
+     *
+     * @return League_Team|null Resolved league team, or null when no valid team is provided or found.
      */
     private function resolve_league_team( object|int|string|null $league_team ): ?League_Team {
         if ( $league_team instanceof League_Team ) {
@@ -61,47 +89,39 @@ class Standings_Service implements Standings_Service_Interface {
         return $this->league_team_repository->find_by_id( $league_team );
     }
 
+    /**
+     * Get the league service instance.
+     *
+     * @return League_Service|null League service instance, or null if unavailable.
+     */
     private function get_league_service(): ?League_Service {
         return $this->league_service;
     }
 
     /**
-     * Calculate standings for a given stage and season.
+     * Updates league rankings using the provided standings when a league service is available.
      *
-     * @param Stage $stage
-     * @param int   $season
-     * @return array Standings data.
-     */
-    public function calculate_standings( Stage $stage, int $season ): array {
-        $league = $stage->get_league();
-        if ( ! $league ) {
-            return [];
-        }
-        $teams = $this->league_query()->get_league_teams( $league, array( 'season' => (string) $season ) );
-        return $this->get_standings( $league, $teams, 0 );
-    }
-
-    /**
-     * Update the stored rankings for a set of teams.
+     * @param array $standings Standings data used to update the rankings.
      *
-     * @param array $standings
      * @return void
      */
     public function update_rankings( array $standings ): void {
         $league_service = $this->get_league_service();
-        if ( $league_service ) {
-            $league_service->update_ranking( $standings );
-        }
+        $league_service?->update_ranking( $standings );
     }
 
     /**
-     * Get standings table for teams in a league.
+     * Builds and ranks standings for the given league teams.
      *
-     * @param League $league
-     * @param array  $teams
-     * @param int    $match_day
-     * @param string $mode
-     * @return array
+     * Calculates match counts, points, point differences, and custom standings metrics for each resolved team
+     * using confirmed, non-cancelled matches filtered by match day and mode.
+     *
+     * @param League $league League used to configure standings and retrieve matches.
+     * @param array  $teams Teams to include in the standings.
+     * @param int    $match_day Match day used to limit the standings calculation, or 0 to include all match days.
+     * @param string $mode Match selection mode. Accepts 'all', 'home', or 'away'.
+     *
+     * @return array Ranked standings data when a league service is available, otherwise the processed teams.
      */
     public function get_standings( League $league, array $teams, int $match_day, string $mode = 'all' ): array {
         // hide status as it's meaningless.
@@ -208,10 +228,11 @@ class Standings_Service implements Standings_Service_Interface {
     }
 
     /**
-     * Rank teams in groups for a league.
+     * Updates team rankings for each group in the specified league and season when automatic team ranking is enabled.
      *
-     * @param League       $league
-     * @param false|string $season
+     * @param League       $league League whose teams should be ranked.
+     * @param false|string $season Season identifier to use for ranking, or false to use the league's current season.
+     *
      * @return void
      */
     public function set_teams_rank( League $league, false|string $season = false ): void {
@@ -241,13 +262,14 @@ class Standings_Service implements Standings_Service_Interface {
     }
 
     /**
-     * Update standings manually.
+     * Saves manually entered standings data for each team in the league's current season.
      *
-     * @param League $league
-     * @param array  $teams
-     * @param array  $points
-     * @param array  $matches
-     * @param array  $custom
+     * @param League $league League whose standings should be updated.
+     * @param array  $teams Team identifiers used to determine which standings records to update.
+     * @param array  $points Point values keyed by point type and team identifier.
+     * @param array  $matches Match statistics keyed by statistic type and team identifier.
+     * @param array  $custom Custom standings data provided with the manual update.
+     *
      * @return void
      */
     public function save_standings_manually( League $league, array $teams, array $points, array $matches, array $custom ): void {
@@ -281,10 +303,11 @@ class Standings_Service implements Standings_Service_Interface {
     }
 
     /**
-     * Update standings for all teams in a league season.
+     * Updates standings, ranks, and statuses for all teams in the given league and season.
      *
-     * @param League $league
-     * @param string $season
+     * @param League $league League whose team standings should be updated.
+     * @param string $season Season identifier used to retrieve league teams.
+     *
      * @return void
      */
     public function update_standings( League $league, string $season ): void {
@@ -304,10 +327,11 @@ class Standings_Service implements Standings_Service_Interface {
     }
 
     /**
-     * Save standings for a single league team.
+     * Recalculates and saves standings statistics for a league team when league standings are not managed manually.
      *
-     * @param League $league
-     * @param object $league_team
+     * @param League $league League whose point rule and standings configuration are used.
+     * @param object $league_team League team data to resolve, recalculate, and persist.
+     *
      * @return void
      */
     public function save_standings( League $league, object $league_team ): void {
@@ -351,12 +375,13 @@ class Standings_Service implements Standings_Service_Interface {
     }
 
     /**
-     * Calculate points for given team depending on point rule.
+     * Calculates the points for a team in the specified league.
      *
-     * @param League      $league
-     * @param object      $team
-     * @param false|array $matches
-     * @return array
+     * @param League      $league League used to determine point rules and match data.
+     * @param object      $team Team object containing the team ID and season.
+     * @param false|array $matches Optional match data to calculate points from, or false to query matches.
+     *
+     * @return array Calculated plus and minus points for the team.
      */
     public function calculate_points( League $league, object $team, false|array $matches = false ): array {
         $team_id    = $team->id;
@@ -422,11 +447,12 @@ class Standings_Service implements Standings_Service_Interface {
     }
 
     /**
-     * Determine if two teams are tied based on criteria.
+     * Determines whether two teams are tied across points, set differential, game differential, and sets won.
      *
-     * @param object $team1
-     * @param object $team2
-     * @return bool
+     * @param object $team1 First team standings object to compare.
+     * @param object $team2 Second team standings object to compare.
+     *
+     * @return bool True when all compared tie-break values are equal, false otherwise.
      */
     public function is_tie( object $team1, object $team2 ): bool {
         $res = array(
@@ -473,13 +499,14 @@ class Standings_Service implements Standings_Service_Interface {
     }
 
     /**
-     * Get custom standings data for a team.
+     * Builds standings statistics for a team in the given league.
      *
-     * @param League      $league
-     * @param int         $team_id
-     * @param array       $data
-     * @param array|false $matches
-     * @return array
+     * @param League      $league League whose scoring rules, season, and match settings are used.
+     * @param int         $team_id Team identifier to calculate standings data for.
+     * @param array       $data Existing standings data to initialize and update.
+     * @param array|false $matches Optional matches to process, or false to query matches for the team.
+     *
+     * @return array Updated standings data including match, rubber, set, game, walkover, and availability totals.
      */
     public function get_standings_data( League $league, int $team_id, array $data = array(), array|false $matches = array() ): array {
         $data['straight_set']   = array(
@@ -548,7 +575,7 @@ class Standings_Service implements Standings_Service_Interface {
                                     }
                                 }
                             }
-                            for ( $j = 1; $j <= (int) $league->num_sets; $j++ ) {
+                            for ( $j = 1; $j <= $league->num_sets; $j++ ) {
                                 $set_type = Set_Type_Rules::type( $league->scoring ?? '', null, $league->num_sets ?? 3, $j );
                                 if ( isset( $rubber->sets[ $j ]['player1'] ) && null !== $rubber->sets[ $j ]['player1'] ) {
                                     $set        = $rubber->sets[ $j ];
@@ -593,7 +620,7 @@ class Standings_Service implements Standings_Service_Interface {
                                 }
                             }
                         } elseif ( ! empty( $rubber->is_shared ) ) {
-                            $data['sets_shared'] += (int) $league->num_sets;
+                            $data['sets_shared'] += $league->num_sets;
                             ++$data['rubbers_shared'];
                             ++$rubbers_shared;
                         }
@@ -656,7 +683,7 @@ class Standings_Service implements Standings_Service_Interface {
                     }
                 } else {
                     $set_winner = null;
-                    for ( $j = 1; $j <= (int) $league->num_sets; $j++ ) {
+                    for ( $j = 1; $j <= $league->num_sets; $j++ ) {
                         $set = $match->sets[ $j ] ?? [];
                         if ( ( ( $set[ $player_ref ] ?? 0 ) > ( $set[ $player_ref_alt ] ?? 0 ) && empty( $set_winner ) ) || $team_ref === $set_winner ) {
                             $data['sets_won'] += 1;
@@ -741,12 +768,19 @@ class Standings_Service implements Standings_Service_Interface {
         $league_team->set_match_counts( $done, $won, $draw, $lost );
     }
 
+    /**
+     * Retrieves the configured league query service, resolving it lazily when provided as a closure.
+     *
+     * @return League_Query_Service League query service instance.
+     *
+     * @throws LogicException When the league query service is not configured correctly.
+     */
     private function league_query(): League_Query_Service {
-        if ( $this->league_query_service instanceof \Closure ) {
+        if ( $this->league_query_service instanceof Closure ) {
             $this->league_query_service = ( $this->league_query_service )();
         }
         if ( ! $this->league_query_service instanceof League_Query_Service ) {
-            throw new \LogicException( 'League_Query_Service is required by Standings_Service but was not configured.' );
+            throw new LogicException( 'League_Query_Service is required by Standings_Service but was not configured.' );
         }
         return $this->league_query_service;
     }

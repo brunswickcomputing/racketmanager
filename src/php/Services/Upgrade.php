@@ -1,11 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * Upgrade API: Upgrade class
- *
- * @package RacketManager
- * @subpackage Services
- */
 
 namespace Racketmanager\Services;
 
@@ -14,7 +8,14 @@ use Racketmanager\RacketManager;
 use wpdb;
 
 /**
- * Class to implement the Upgrade
+ * Handles database and content migrations for RacketManager.
+ *
+ * Coordinates versioned upgrade steps for plugin installations, applying schema
+ * changes, migrating stored data, creating required pages, and updating plugin
+ * options to the current database version after all pending migrations complete.
+ *
+ * @package RacketManager
+ * @subpackage Services
  */
 class Upgrade {
     /**
@@ -30,18 +31,20 @@ class Upgrade {
     private RacketManager $racketmanager;
 
     /**
-     * Initialise the upgrade class
+     * Initialise the upgrade handler with plugin and database dependencies.
      *
-     * @param RacketManager $plugin_instance plugin instance providing options and the container.
-     * @param wpdb          $database        database connection the upgrade steps run against.
+     * @param RacketManager $plugin_instance RacketManager plugin instance.
+     * @param wpdb          $database WordPress database instance.
+     *
+     * @return void
      */
     public function __construct( RacketManager $plugin_instance, wpdb $database ) {
-        $this->wpdb             = $database;
-        $this->racketmanager    = $plugin_instance;
-        $this->options          = $this->racketmanager->options;
-        $this->installed        = $this->options['dbversion'] ?? null;
-        $c                      = $this->racketmanager->container;
-        $this->club_service     = $c->get( 'club_service' );
+        $this->wpdb          = $database;
+        $this->racketmanager = $plugin_instance;
+        $this->options       = $this->racketmanager->options;
+        $this->installed     = $this->options['dbversion'] ?? null;
+        $c                   = $this->racketmanager->container;
+        $this->club_service  = $c->get( 'club_service' );
     }
 
     /**
@@ -72,6 +75,7 @@ class Upgrade {
         $this->v10_0_17();
         $this->v10_0_18();
         $this->v10_0_19();
+
         /*
         * Update version and dbversion
         */
@@ -87,7 +91,7 @@ class Upgrade {
      *
      * @return void
      */
-    private function v9_7_0 ():void {
+    private function v9_7_0(): void {
         $version = '9.7.0';
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
@@ -101,13 +105,15 @@ class Upgrade {
                 }
             }
             $this->wpdb->query( "CREATE TABLE {$this->wpdb->prefix}racketmanager_club_roles ( `id` int( 11 ) NOT NULL AUTO_INCREMENT, `club_id` int( 11 ) NOT NULL, `role_id` int( 11 ) NOT NULL, `user_id` int( 11 ) NOT NULL, PRIMARY KEY ( `id` )) $charset_collate;" );
-            $clubs                = $this->wpdb->get_results( "SELECT `id`, `matchsecretary` FROM {$this->wpdb->prefix}racketmanager_clubs");
+            $clubs = $this->wpdb->get_results( "SELECT `id`, `matchsecretary` FROM {$this->wpdb->prefix}racketmanager_clubs" );
             foreach ( $clubs as $club ) {
-                $club_role      = $this->club_service->set_club_role( $club->id, 1, $club->matchsecretary );
+                $club_role = $this->club_service->set_club_role( $club->id, 1, $club->matchsecretary );
                 if ( $club_role ) {
-                    $msg = sprintf(esc_html__( 'Club %s match secretary role set to %s', 'racketmanager' ), $club->id, $club_role->user_id );
+                    // Translators: %1$s is the club ID, %2$s is the user ID.
+                    $msg = sprintf( esc_html__( 'Club %1$s match secretary role set to %2$s', 'racketmanager' ), $club->id, $club_role->user_id );
                 } else {
-                    $msg = sprintf(esc_html__( 'Club %s match secretary role not set', 'racketmanager' ), $club->id );
+                    // Translators: %s is the club ID.
+                    $msg = sprintf( esc_html__( 'Club %s match secretary role not set', 'racketmanager' ), $club->id );
                 }
                 echo '<p>' . esc_html( $msg ) . '</p>';
             }
@@ -121,54 +127,53 @@ class Upgrade {
      *
      * @return void
      */
-    private function v10_0_0 ():void {
+    private function v10_0_0(): void {
         $version = '10.0.0';
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
-            // Define the parent page details
+            // Define the parent page details.
             $parent_page_slug    = 'clubs/club';
-            $parent_page_title   = 'Club';
             $parent_page_content = '[club]';
 
-            // Check if the parent page already exists to prevent duplicates
+            // Check if the parent page already exists to prevent duplicates.
             $parent_page = get_page_by_path( $parent_page_slug );
 
             if ( empty( $parent_page ) ) {
-                // Create the parent page
+                // Create the parent page.
                 $parent_args = array(
-                    'title'    => __( $parent_page_title, 'racketmanager' ),
-                    'content'  => $parent_page_content,
-                    'status'   => 'publish',
-                    'type'     => 'page',
-                    'name'     => $parent_page_slug,
+                    'title'   => __( 'Club', 'racketmanager' ),
+                    'content' => $parent_page_content,
+                    'status'  => 'publish',
+                    'type'    => 'page',
+                    'name'    => $parent_page_slug,
                 );
 
-                // Insert the parent page into the database and get its ID
+                // Insert the parent page into the database and get its ID.
                 $parent_page_id = Page_Installer::add_page( $parent_page_slug, $parent_args );
             } else {
-                // Get the existing parent page ID
+                // Get the existing parent page ID.
                 $parent_page_id = $parent_page->ID;
             }
 
-            // Define and create a child page if the parent page exists
-            if ( $parent_page_id )  {
+            // Define and create a child page if the parent page exists.
+            if ( $parent_page_id ) {
                 $child_page_slug = 'roles';
 
-                // Check if the child page already exists
-                $child_page = get_page_by_path($parent_page_slug . '/' . $child_page_slug );
+                // Check if the child page already exists.
+                $child_page = get_page_by_path( $parent_page_slug . '/' . $child_page_slug );
 
                 if ( empty( $child_page ) ) {
-                    // Create the child page and set its parent
+                    // Create the child page and set its parent.
                     $child_args = array(
-                        'title'    => __('Roles', 'racketmanager' ),
-                        'content'  => '[club-roles]',
-                        'status'   => 'publish',
-                        'type'     => 'page',
-                        'name'     => $child_page_slug,
-                        'parent'   => $parent_page_id, // Set the parent ID here
+                        'title'   => __( 'Roles', 'racketmanager' ),
+                        'content' => '[club-roles]',
+                        'status'  => 'publish',
+                        'type'    => 'page',
+                        'name'    => $child_page_slug,
+                        'parent'  => $parent_page_id, // Set the parent ID here.
                     );
 
-                    // Insert the child page
+                    // Insert the child page.
                     Page_Installer::add_page( $child_page_slug, $child_args );
                 }
             }
@@ -183,7 +188,7 @@ class Upgrade {
      *
      * @return void
      */
-    private function v10_0_1 ():void {
+    private function v10_0_1(): void {
         $version = '10.0.1';
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
@@ -197,7 +202,7 @@ class Upgrade {
      *
      * @return void
      */
-    private function v10_0_2 ():void {
+    private function v10_0_2(): void {
         $version = '10.0.2';
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
@@ -213,7 +218,7 @@ class Upgrade {
      *
      * @return void
      */
-    private function v10_0_3 ():void {
+    private function v10_0_3(): void {
         $version = '10.0.3';
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
@@ -230,7 +235,7 @@ class Upgrade {
      *
      * @return void
      */
-    private function v10_0_4 ():void {
+    private function v10_0_4(): void {
         $version = '10.0.4';
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
@@ -245,7 +250,7 @@ class Upgrade {
      *
      * @return void
      */
-    private function v10_0_5 ():void {
+    private function v10_0_5(): void {
         $version = '10.0.5';
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
@@ -253,21 +258,21 @@ class Upgrade {
             $this->wpdb->query( "ALTER TABLE {$this->wpdb->prefix}racketmanager_table ADD `match_day` VARCHAR( 25 ) NULL AFTER `captain`" );
             $this->wpdb->query( "ALTER TABLE {$this->wpdb->prefix}racketmanager_table ADD `match_time` TIME NULL AFTER `match_day`" );
             // Migrate captain/match_day/match_time from team_events to table rows if missing
-            // captain
+            // captain.
             $this->wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
                 "UPDATE {$this->wpdb->prefix}racketmanager_table tbl
              JOIN {$this->wpdb->prefix}racketmanager_leagues l ON l.id = tbl.league_id
              JOIN {$this->wpdb->prefix}racketmanager_team_events tc ON tc.team_id = tbl.team_id AND tc.event_id = l.event_id
              SET tbl.captain = IF((tbl.captain IS NULL OR tbl.captain = 0), tc.captain, tbl.captain)"
             );
-            // match_day
+            // match_day.
             $this->wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
                 "UPDATE {$this->wpdb->prefix}racketmanager_table tbl
              JOIN {$this->wpdb->prefix}racketmanager_leagues l ON l.id = tbl.league_id
              JOIN {$this->wpdb->prefix}racketmanager_team_events tc ON tc.team_id = tbl.team_id AND tc.event_id = l.event_id
              SET tbl.match_day = IF((tbl.match_day IS NULL OR tbl.match_day = ''), tc.match_day, tbl.match_day)"
             );
-            // match_time
+            // match_time.
             $this->wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
                 "UPDATE {$this->wpdb->prefix}racketmanager_table tbl
              JOIN {$this->wpdb->prefix}racketmanager_leagues l ON l.id = tbl.league_id
@@ -283,7 +288,7 @@ class Upgrade {
      *
      * @return void
      */
-    private function v10_0_6 ():void {
+    private function v10_0_6(): void {
         $version = '10.0.6';
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
@@ -297,7 +302,7 @@ class Upgrade {
      *
      * @return void
      */
-    private function v10_0_7 ():void {
+    private function v10_0_7(): void {
         $version = '10.0.7';
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
@@ -310,16 +315,16 @@ class Upgrade {
                 return;
             }
             foreach ( $rows as $row ) {
-                $raw = $row->seasons;
+                $raw     = $row->seasons;
                 $decoded = null;
-                if ( is_string( $raw ) && $raw !== '' ) {
-                    // Try JSON first
+                if ( is_string( $raw ) && '' !== $raw ) {
+                    // Try JSON first.
                     $json = json_decode( $raw, true );
                     if ( json_last_error() === JSON_ERROR_NONE && is_array( $json ) ) {
-                        // Already JSON; skip
+                        // Already JSON; skip.
                         continue;
                     }
-                    // Fallback: maybe serialized array
+                    // Fallback: maybe serialized array.
                     if ( is_serialized( $raw ) ) {
                         $decoded = maybe_unserialize( $raw );
                     }
@@ -340,7 +345,7 @@ class Upgrade {
                         $updated += (int) $result;
                     }
                 }
-                echo '<p>' . sprintf( 'Updated %d competition row(s) to JSON seasons.', $updated ) . '</p>';
+                echo '<p>' . esc_html( sprintf( 'Updated %d competition row(s) to JSON seasons.', $updated ) ) . '</p>';
             }
         }
     }
@@ -355,32 +360,34 @@ class Upgrade {
             $this->show_upgrade_step( $version );
             $table = $this->wpdb->prefix . 'racketmanager_events';
             $this->wpdb->query( "ALTER TABLE `$table` CHANGE `seasons` `seasons` JSON NULL DEFAULT NULL" );
-            // Fetch id and seasons for migration
+            // Fetch id and seasons for migration.
             $rows = $this->wpdb->get_results( "SELECT id, seasons FROM `$table`" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching
             foreach ( $rows as $row ) {
                 $raw = $row->seasons;
-                if ( is_null( $raw ) || $raw === '' ) {
-                    $json = '[]';
+                if ( is_null( $raw ) || '' === $raw ) {
+                    $json         = '[]';
                     $needs_update = true;
                 } else {
-                    // If already valid JSON array/object, keep as-is
+                    // If already valid JSON array/object, keep as-is.
                     $decoded = json_decode( $raw, true );
                     if ( json_last_error() === JSON_ERROR_NONE && ( is_array( $decoded ) || is_object( $decoded ) ) ) {
-                        // normalize to array json
+                        // normalise to array json.
                         if ( is_object( $decoded ) ) {
                             $decoded = (array) $decoded;
                         }
                         $json = wp_json_encode( $decoded );
-                        // Only update if normalised differs
+                        // Only update if normalised differs.
                         $needs_update = ( $json !== $raw );
                     } else {
-                        // Try unserialize; if array, encode to JSON
+                        // Try unserialize; if it is an array, encode to JSON.
                         $maybe = @maybe_unserialize( $raw );
                         if ( is_array( $maybe ) || is_object( $maybe ) ) {
-                            if ( is_object( $maybe ) ) { $maybe = (array) $maybe; }
+                            if ( is_object( $maybe ) ) {
+                                $maybe = (array) $maybe;
+                            }
                             $json = wp_json_encode( $maybe );
                         } else {
-                            // Fallback: treat as string but wrap to a valid JSON array
+                            // Fallback: treat as string but wrap to a valid JSON array.
                             $json = '[]';
                         }
                         $needs_update = true;
@@ -408,35 +415,35 @@ class Upgrade {
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
             $table = $this->wpdb->prefix . 'racketmanager_competitions';
-            // Fetch id and settings for all rows
+            // Fetch id and settings for all rows.
             $rows = $this->wpdb->get_results( "SELECT id, settings FROM $table" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
             foreach ( $rows as $row ) {
-                $id       = (int) $row->id;
-                $settings = $row->settings;
+                $id           = (int) $row->id;
+                $settings     = $row->settings;
                 $needs_update = false;
-                $json = '';
-                if ( is_string( $settings ) && $settings !== '' ) {
-                    // Check if already valid JSON
+                $json         = '';
+                if ( is_string( $settings ) && '' !== $settings ) {
+                    // Check if already valid JSON.
                     $decoded = json_decode( $settings, true );
                     if ( json_last_error() === JSON_ERROR_NONE && is_array( $decoded ) ) {
-                        $json = $settings; // already JSON
+                        $json = $settings; // already JSON.
                     } else {
-                        // Try to unserialize legacy PHP
+                        // Try to unserialize legacy PHP.
                         $maybe = @maybe_unserialize( $settings );
                         if ( is_array( $maybe ) ) {
-                            $json = wp_json_encode( $maybe );
+                            $json         = wp_json_encode( $maybe );
                             $needs_update = true;
                         }
                     }
                 } elseif ( is_array( $settings ) ) {
-                    $json = wp_json_encode( $settings );
+                    $json         = wp_json_encode( $settings );
                     $needs_update = true;
                 } else {
-                    // Empty or unknown; normalise to an empty object
-                    $json = '{}';
+                    // Empty or unknown; normalise to an empty object.
+                    $json         = '{}';
                     $needs_update = true;
                 }
-                if ( $needs_update && $json !== '' ) {
+                if ( $needs_update && '' !== $json ) {
                     $this->wpdb->update(
                         $table,
                         array( 'settings' => $json ),
@@ -455,7 +462,7 @@ class Upgrade {
      *
      * @return void
      */
-    private function v10_0_10 ():void {
+    private function v10_0_10(): void {
         $version = '10.0.10';
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
@@ -497,7 +504,7 @@ class Upgrade {
      *
      * @return void
      */
-    private function v10_0_12 ():void {
+    private function v10_0_12(): void {
         $version = '10.0.12';
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
@@ -513,7 +520,7 @@ class Upgrade {
      *
      * @return void
      */
-    private function v10_0_13 ():void {
+    private function v10_0_13(): void {
         $version = '10.0.13';
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
@@ -527,7 +534,7 @@ class Upgrade {
      *
      * @return void
      */
-    private function v10_0_14 ():void {
+    private function v10_0_14(): void {
         $version = '10.0.14';
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
@@ -541,7 +548,7 @@ class Upgrade {
      *
      * @return void
      */
-    private function v10_0_15 ():void {
+    private function v10_0_15(): void {
         $version = '10.0.15';
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
@@ -555,7 +562,7 @@ class Upgrade {
      *
      * @return void
      */
-    private function v10_0_16 ():void {
+    private function v10_0_16(): void {
         $version = '10.0.16';
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
@@ -569,7 +576,7 @@ class Upgrade {
      *
      * @return void
      */
-    private function v10_0_17 ():void {
+    private function v10_0_17(): void {
         $version = '10.0.17';
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
@@ -588,9 +595,9 @@ class Upgrade {
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
             $mappings = [
-                'templates/template_notitle.php'                      => 'templates/page_template/template_notitle.php',
-                'templates/template_member_account.php'               => 'templates/page_template/template-member-account.php',
-                'templates/page_template/template_no_title.php'       => 'templates/page_template/template_notitle.php',
+                'templates/template_notitle.php'        => 'templates/page_template/template_notitle.php',
+                'templates/template_member_account.php' => 'templates/page_template/template-member-account.php',
+                'templates/page_template/template_no_title.php' => 'templates/page_template/template_notitle.php',
                 'templates/page_template/template_member_account.php' => 'templates/page_template/template-member-account.php',
             ];
             foreach ( $mappings as $old_slug => $new_slug ) {
@@ -624,13 +631,14 @@ class Upgrade {
     }
 
     /**
-     * Show upgrade step
+     * Displays a message indicating that the specified upgrade version is starting.
      *
-     * @param string $version
+     * @param string $version Version number being upgraded.
      *
      * @return void
      */
     private function show_upgrade_step( string $version ): void {
-        echo '<p>' . sprintf(esc_html__( 'starting %s upgrade', 'racketmanager' ), $version ) . '</p>';
+        // Translators: %s is the version number being upgraded.
+        echo '<p>' . sprintf( esc_html__( 'starting %s upgrade', 'racketmanager' ), esc_attr( $version ) ) . '</p>';
     }
 }

@@ -10,8 +10,9 @@ namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Options_Page_View_Model;
 use Racketmanager\Application\Common\Competition_Type_Lookup;
+use stdClass;
 
-/** @var Options_Page_View_Model|\stdClass $vm */
+/** @var Options_Page_View_Model|stdClass $vm */
 $options = $options ?? ( $vm->options ?? array() );
 
 ?>
@@ -34,7 +35,7 @@ $options = $options ?? ( $vm->options ?? array() );
         $competition_types = Competition_Type_Lookup::all();
         $i                 = 0;
         foreach ( $competition_types as $competition_type ) {
-            $i ++;
+            ++$i;
             ?>
             <div id="competitions-<?php echo esc_html( $competition_type ); ?>" class="tab-pane fade <?php echo ( 1 === $i ) ? ' active show' : null; ?>" role="tabpanel" aria-labelledby="competitions-<?php echo esc_html( $competition_type ); ?>-tab">
                 <div class="form-control">

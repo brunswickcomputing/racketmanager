@@ -1,15 +1,9 @@
 <?php
 declare( strict_types=1 );
-/**
- * Team_Service class
- *
- * @author Paul Moffat
- * @package RacketManager
- * @subpackage Services
- */
 
 namespace Racketmanager\Services;
 
+use Exception;
 use Racketmanager\Application\Club\Club_Message_Lookup;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Competition\Competition_Message_Lookup;
@@ -36,7 +30,14 @@ use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use WP_Error;
 
 /**
- * Class to implement the Team Management Service
+ * Service responsible for team-related application operations.
+ *
+ * Coordinates team repository access with club, event, player, and fixture services
+ * to retrieve, validate, amend, delete, and update team data. Provides domain-level
+ * handling for team lookup, club membership, player team lists, event fixture settings,
+ * captain contact details, and fixture-aware team deletion.
+ *
+ * @package Racketmanager\Services
  */
 class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Interface {
     private Team_Repository_Interface $team_repository;
@@ -47,8 +48,16 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
     private Fixture_Repository_Interface $fixture_repository;
 
     /**
-     * Constructor
+     * Initialise the service with required repositories and services.
      *
+     * @param Team_Repository_Interface    $team_repository Team repository.
+     * @param Club_Repository              $club_repository Club repository.
+     * @param Event_Repository             $event_repository Event repository.
+     * @param Player_Service               $player_service Player service.
+     * @param Fixture_Repository_Interface $fixture_repository Fixture repository.
+     * @param Event_Query_Service          $event_query_service Event query service.
+     *
+     * @return void
      */
     public function __construct(
         Team_Repository_Interface $team_repository,
@@ -58,18 +67,18 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
         Fixture_Repository_Interface $fixture_repository,
         Event_Query_Service $event_query_service
     ) {
-        $this->team_repository    = $team_repository;
-        $this->club_repository    = $club_repository;
-        $this->event_repository   = $event_repository;
-        $this->player_service     = $player_service;
-        $this->fixture_repository = $fixture_repository;
+        $this->team_repository     = $team_repository;
+        $this->club_repository     = $club_repository;
+        $this->event_repository    = $event_repository;
+        $this->player_service      = $player_service;
+        $this->fixture_repository  = $fixture_repository;
         $this->event_query_service = $event_query_service;
     }
 
     /**
-     * Get Team ID for a given title/name
+     * Get a team id by title.
      *
-     * @param string $title
+     * @param string $title Team name.
      *
      * @return int|null
      */
@@ -80,14 +89,15 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
     /**
      * Get teams for a club
      *
-     * @param int|null $club_id
-     * @param string|null $type
+     * @param int|null    $club_id Club id.
+     * @param string|null $type Type of team.
      *
      * @return array
+     * @throws Club_Not_Found_Exception If no club is found for the given identifier.
      */
     public function get_teams_for_club( ?int $club_id, ?string $type = null ): array {
         if ( ! $this->club_repository->find_by_id( $club_id ) ) {
-            throw new Club_Not_Found_Exception( Club_Message_Lookup::club_not_found( $club_id ) );
+            throw new Club_Not_Found_Exception( esc_html( Club_Message_Lookup::club_not_found( $club_id ) ) );
         }
 
         return $this->team_repository->find_by_club( $club_id, $type );
@@ -96,14 +106,15 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
     /**
      * Get player teams
      *
-     * @param string|null $type
+     * @param string|null $type Team type.
      *
      * @return array
+     * @throws Invalid_Argument_Exception If team type is not found.
      */
     public function get_player_teams( ?string $type ): array {
         $team_types = Event_Type_Lookup::all();
         if ( empty( $team_types[ $type ] ) ) {
-            throw new Invalid_Argument_Exception( __( 'Team type not found', 'racketmanager' ) );
+            throw new Invalid_Argument_Exception( esc_html__( 'Team type not found', 'racketmanager' ) );
         }
         return $this->team_repository->find_for_players( $type );
     }
@@ -111,9 +122,12 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
     /**
      * Get team details
      *
-     * @param int|string|null $team_id
+     * @param int|string|null $team_id Team id.
      *
      * @return Team_Details_DTO
+     * @throws Team_Not_Found_Exception If team is not found.
+     * @throws Club_Not_Found_Exception If club is not found.
+     * @throws Invalid_Argument_Exception If team id is invalid.
      */
     public function get_team_details( int|string|null $team_id ): Team_Details_DTO {
         if ( ! $team_id ) {
@@ -140,36 +154,50 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
     /**
      * Get the latest team fixture settings for an event
      *
-     * @param int|null $team_id
-     * @param int|null $event_id
+     * @param int|null $team_id Team id.
+     * @param int|null $event_id Event id.
      *
      * @return Team_Fixture_Settings_DTO
+     * @throws Team_Not_Found_Exception If team is not found.
+     * @throws Event_Not_Found_Exception If event is not found.
      */
     public function get_latest_team_details_for_event( ?int $team_id, ?int $event_id = null ): Team_Fixture_Settings_DTO {
         $team = $this->team_repository->find_by_id( $team_id );
         if ( ! $team ) {
-            throw new Team_Not_Found_Exception( esc_html( Team_Message_Lookup::team_not_found( $team->$team_id ) ) );
+            throw new Team_Not_Found_Exception( esc_html( Team_Message_Lookup::team_not_found( $team_id ) ) );
         }
         $event = $this->event_repository->find_by_id( $event_id );
         if ( ! $event ) {
-            throw new Event_Not_Found_Exception( esc_html( Tournament_Message_Lookup::event_not_found( $team->$event_id ) ) );
+            throw new Event_Not_Found_Exception( esc_html( Tournament_Message_Lookup::event_not_found( $event_id ) ) );
         }
         $team_info = $this->team_repository->find_team_settings_for_event( $team_id, $event_id );
         if ( ! $team_info ) {
-            throw new Team_Not_Found_Exception( esc_html( Team_Message_Lookup::team_not_found( $team->$team_id ) ) );
+            throw new Team_Not_Found_Exception( esc_html( Team_Message_Lookup::team_not_found( $team_id ) ) );
         }
 
         return $team_info;
     }
 
+    /**
+     * Amend a team for a club.
+     *
+     * @param string|null $team_id Team identifier.
+     * @param int|null    $club_id Club identifier.
+     * @param string|null $type Team type.
+     *
+     * @return bool|WP_Error
+     * @throws Club_Not_Found_Exception If club is not found.
+     * @throws Team_Not_Found_Exception If team is not found.
+     * @throws Invalid_Argument_Exception If team id is invalid.
+     */
     public function amend_team_for_club( ?string $team_id, ?int $club_id, ?string $type ): bool|WP_Error {
         try {
             $club = $this->club_repository->find_by_id( $club_id );
             $team = $this->get_team_by_id( $team_id );
         } catch ( Club_Not_Found_Exception $e ) {
-            throw new Club_Not_Found_Exception( $e->getMessage() );
+            throw new Club_Not_Found_Exception( esc_html( $e->getMessage() ) );
         } catch ( Team_Not_Found_Exception $e ) {
-            throw new Team_Not_Found_Exception( $e->getMessage() );
+            throw new Team_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
         $type_name = match ( substr( $type, 0, 1 ) ) {
             'B' => __( 'Boys', 'racketmanager' ),
@@ -198,11 +226,12 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
     }
 
     /**
-     * Get a team by id
+     * Retrieves a team by its identifier.
      *
-     * @param string|int|null $team_id
+     * @param null|string|int $team_id Team identifier.
      *
-     * @return Team
+     * @return Team The matching team.
+     * @throws Team_Not_Found_Exception If no team is found for the given identifier.
      */
     public function get_team_by_id( null|string|int $team_id ): Team {
         $team = $this->team_repository->find_by_id( $team_id );
@@ -214,10 +243,11 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
     }
 
     /**
-     * Delete a team, cascading to its fixtures in a transaction.
+     * Deletes a team and its associated fixtures.
      *
-     * @param int|string|null $team_id
-     * @return bool
+     * @param int|string|null $team_id Team identifier.
+     *
+     * @return bool True if the team was deleted, false if no identifier was provided or deletion failed.
      */
     public function delete_team( int|string|null $team_id ): bool {
         if ( ! $team_id ) {
@@ -227,16 +257,18 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
     }
 
     /**
-     * Update team settings and captain contact details for an event.
+     * Updates a team's event settings and captain contact details.
      *
-     * @param int $team_id
-     * @param int $event_id
-     * @param int $captain
-     * @param string $contactno
-     * @param string $contactemail
-     * @param int|null $matchday
-     * @param string|null $matchtime
-     * @return false|string|null
+     * @param int         $team_id Team identifier.
+     * @param int         $event_id Event identifier.
+     * @param int         $captain Captain player identifier.
+     * @param string      $contactno Captain contact number.
+     * @param string      $contactemail Captain contact email address.
+     * @param int|null    $matchday Match day identifier.
+     * @param string|null $matchtime Match time.
+     *
+     * @return false|string|null Update status message, or null/false if no message is available.
+     * @throws Event_Not_Found_Exception | Exception If no event is found for the given identifier.
      */
     public function update_team_event(
         int $team_id,
@@ -272,7 +304,7 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
 
         if ( $current && ( (string) $current->contactno !== $contactno || (string) $current->contactemail !== $contactemail ) ) {
             try {
-                $player = $this->player_service->get_player( $captain );
+                $this->player_service->get_player( $captain );
                 $contact_updates = $this->player_service->update_contact_details( $captain, $contactno, $contactemail );
                 if ( ! $contact_updates ) {
                     $msg = __( 'Error updating team contact', 'racketmanager' );
@@ -294,10 +326,11 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
     }
 
     /**
-     * Get club teams for a given league type.
+     * Retrieves teams for all affiliated clubs in the specified league type.
      *
-     * @param string $league_type
-     * @return array<int,object>
+     * @param string $league_type League type used to filter club teams.
+     *
+     * @return array List of teams associated with affiliated clubs for the given league type.
      */
     public function get_club_teams( string $league_type ): array {
         $teams = array();
@@ -327,18 +360,26 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
         return $teams;
     }
 
+    /**
+     * Derives team details from a team reference string.
+     *
+     * @param string $team_ref Team reference used to determine the team title and reference.
+     *
+     * @return null|Team_Details_DTO Derived team details, or null if the reference cannot be resolved.
+     */
     public function derive_team_details( string $team_ref ): null|Team_Details_DTO {
-        $team  = explode( '_', $team_ref );
+        $team = explode( '_', $team_ref );
         if ( empty( $team ) ) {
             return null;
         }
         if ( count( $team ) === 2 ) {
+            // Translators: %s: Team rank number.
             $team_name = sprintf( __( 'Team rank %s', 'racketmanager' ), $team[0] );
         } else {
             $final = $team[1] ?? null;
             if ( empty( $final ) ) {
                 // Handle case like 1_semi-final_1 where 1 means Winner, 2 means Loser
-                // Or cases where it's not a round key but just something else
+                // Or cases where it's not a round key but just something else.
                 return null;
             }
 
@@ -361,5 +402,4 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
         );
         return new Team_Details_DTO( $new_team, null, null );
     }
-
 }

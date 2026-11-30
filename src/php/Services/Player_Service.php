@@ -102,6 +102,14 @@ class Player_Service implements Player_Service_Interface {
         $this->player_details_validator = $player_details_validator;
     }
 
+    /**
+     * Get the player details validator instance.
+     *
+     * Lazily creates the player details validator when it has not already been
+     * initialised, reusing the existing instance for subsequent calls.
+     *
+     * @return Player_Details_Validator Player details validator instance.
+     */
     private function get_player_details_validator(): Player_Details_Validator {
         if ( null === $this->player_details_validator ) {
             $this->player_details_validator = new Player_Details_Validator( $this->player_repository );
@@ -110,6 +118,19 @@ class Player_Service implements Player_Service_Interface {
         return $this->player_details_validator;
     }
 
+    /**
+     * Add a new player from the supplied request data.
+     *
+     * Validates the request and creates a player when no existing player id is
+     * present. Returns a validation error when the request cannot be converted into
+     * a valid player.
+     *
+     * @param array|null $request Player request data, or null when no request data is supplied.
+     *
+     * @return Player|WP_Error Created player on success, or a WordPress error on validation failure.
+     *
+     * @throws Player_Exists_Exception When the validated player already exists.
+     */
     public function add_new_player( ?array $request = null ): Player|WP_Error {
         $player = $this->validate_player( $request );
         if ( is_wp_error( $player ) ) {
@@ -118,14 +139,19 @@ class Player_Service implements Player_Service_Interface {
         if ( empty( $player->id ) ) {
             return $this->add_player( $player );
         }
-        throw new Player_Exists_Exception( __( 'Player already exists', 'racketmanager' ) );
+        throw new Player_Exists_Exception( esc_html__( 'Player already exists', 'racketmanager' ) );
     }
 
     /**
-     * Validate player details
+     * Validate player details from the supplied request data.
      *
-     * @param array|null $request
-     * @return stdClass|WP_Error
+     * Delegates validation to the player details validator and returns either the
+     * validated player data object or a WordPress error describing validation
+     * failures.
+     *
+     * @param array|null $request Player request data to validate. Null when no request data is supplied.
+     *
+     * @return stdClass|WP_Error Validated player details, or an error if validation fails.
      */
     public function validate_player( ?array $request = null ): stdClass|WP_Error {
         return $this->get_player_details_validator()->validate_player( $request );
@@ -134,9 +160,16 @@ class Player_Service implements Player_Service_Interface {
     /**
      * Add a new player.
      *
-     * @param object $player
+     * Validates that the player's email address and LTA Tennis number are unique,
+     * prepares the account fields required for registration, converts the input
+     * object into a Player instance, and persists it through the player repository.
      *
-     * @return Player
+     * @param object $player Player data containing firstname, surname, email, and BTM details.
+     *
+     * @return Player The newly added player.
+     *
+     * @throws Duplicate_Email_Exception If a player already exists with the supplied email address.
+     * @throws Duplicate_Btm_Exception If a player already exists with the supplied LTA Tennis number.
      */
     public function add_player( object $player ): Player {
         if ( $this->player_repository->find_by_email( $player->email ) ) {

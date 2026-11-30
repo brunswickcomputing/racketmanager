@@ -26,9 +26,11 @@ class Team_Fixture_Settings_DTO {
     public $match_time;
 
     /**
-     * Team_Fixture_Settings_DTO constructor.
+     * Initialises the instance using captain and match details from the provided data object.
      *
-     * @param stdClass $data
+     * @param stdClass $data Object containing captain and match information.
+     *
+     * @return void
      */
     public function __construct( stdClass $data ) {
         $this->captain_id         = $data->captain_id;
@@ -39,5 +41,4 @@ class Team_Fixture_Settings_DTO {
         $this->match_day_num      = Match_Day::number( (string) ( $data->match_day ?? '' ) );
         $this->match_time         = $data->match_time;
     }
-
 }

@@ -7,8 +7,9 @@ namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Options_Page_View_Model;
 use Racketmanager\Application\Common\Event_Grade_Lookup;
+use stdClass;
 
-/** @var Options_Page_View_Model|\stdClass $vm */
+/** @var Options_Page_View_Model|stdClass $vm */
 $options = $options ?? ( $vm->options ?? array() );
 $grades  = Event_Grade_Lookup::all();
 ?>
@@ -17,8 +18,8 @@ $grades  = Event_Grade_Lookup::all();
         <legend><?php esc_html_e( 'Rounds', 'racketmanager' ); ?></legend>
         <div class="col-md-4">
             <div class="form-floating">
-                <input type="number" class="form-control" name='numRounds' id='numRounds' value='<?php echo $options['championship']['numRounds'] ?? ''; ?>' />
-                <label for='numRounds'><?php _e( 'Default number of rounds', 'racketmanager' ) ?></label>
+                <input type="number" class="form-control" name='numRounds' id='numRounds' value='<?php echo esc_attr( $options['championship']['numRounds'] ?? '' ); ?>' />
+                <label for='numRounds'><?php esc_html_e( 'Default number of rounds', 'racketmanager' ); ?></label>
             </div>
         </div>
     </fieldset>
@@ -26,8 +27,8 @@ $grades  = Event_Grade_Lookup::all();
         <legend><?php echo esc_html__( 'Tournament Timescales', 'racketmanager' ) . ' (' . esc_html__( 'days before the start of the competition', 'racketmanager' ) . ')'; ?></legend>
         <div class="col-md-4 mb-3">
             <div class="form-floating">
-                <input type="number" class="form-control" name='openLeadtime' id='openLeadtime' value='<?php echo $options['championship']['open_lead_time'] ?? ''; ?>' />
-                <label for='openLeadtime'><?php _e( 'Online entries accept date', 'racketmanager' ) ?></label>
+                <input type="number" class="form-control" name='openLeadtime' id='openLeadtime' value='<?php echo esc_attr( $options['championship']['open_lead_time'] ?? '' ); ?>' />
+                <label for='openLeadtime'><?php esc_html_e( 'Online entries accept date', 'racketmanager' ); ?></label>
             </div>
         </div>
         <fieldset class="row gx-3 mb-3">
@@ -37,7 +38,7 @@ $grades  = Event_Grade_Lookup::all();
                 ?>
                 <div class="col-3 col-md-1 mb-3 mb-md-0">
                     <div class="form-floating">
-                        <input type="number" class="form-control" name='<?php echo esc_attr( $grade ); ?>[dateClose]' id='dateClose-<?php echo esc_attr( $grade ); ?>' value="<?php echo isset( $options['championship']['date_closing'][ $grade ] ) ? $options['championship']['date_closing'][ esc_attr( $grade ) ] : ''; ?>" />
+                        <input type="number" class="form-control" name='<?php echo esc_attr( $grade ); ?>[dateClose]' id='dateClose-<?php echo esc_attr( $grade ); ?>' value="<?php echo isset( $options['championship']['date_closing'][ $grade ] ) ? esc_attr( $options['championship']['date_closing'][ esc_attr( $grade ) ] ) : ''; ?>" />
                         <label for='dateClose-<?php echo esc_attr( $grade ); ?>'><?php echo esc_html__( 'Grade', 'racketmanager' ) . ' championship.php' . esc_html( $grade ); ?></label>
                     </div>
                 </div>
@@ -52,7 +53,7 @@ $grades  = Event_Grade_Lookup::all();
                 ?>
                 <div class="col-3 col-md-1 mb-3 mb-md-0">
                     <div class="form-floating">
-                        <input type="number" class="form-control" name='<?php echo esc_attr( $grade ); ?>[dateWithdraw]' id='dateWithdraw-<?php echo esc_attr( $grade ); ?>' value="<?php echo isset( $options['championship']['date_withdrawal'][ $grade ] ) ? $options['championship']['date_withdrawal'][ esc_attr( $grade ) ] : ''; ?>" />
+                        <input type="number" class="form-control" name='<?php echo esc_attr( $grade ); ?>[dateWithdraw]' id='dateWithdraw-<?php echo esc_attr( $grade ); ?>' value="<?php echo isset( $options['championship']['date_withdrawal'][ $grade ] ) ? esc_attr( $options['championship']['date_withdrawal'][ esc_attr( $grade ) ] ) : ''; ?>" />
                         <label for='dateWithdraw-<?php echo esc_attr( $grade ); ?>'><?php echo esc_html__( 'Grade', 'racketmanager' ) . ' championship.php' . esc_html( $grade ); ?></label>
                     </div>
                 </div>

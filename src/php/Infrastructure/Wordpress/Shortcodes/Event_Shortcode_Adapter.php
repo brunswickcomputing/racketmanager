@@ -56,31 +56,71 @@ use function method_exists;
 use function str_replace;
 
 /**
- * Driving adapter for Event shortcodes.
+ * Adapts event-related shortcode requests to query handlers, presenters, and view rendering.
+ *
+ * Converts shortcode attributes and active query variables into event query objects for event
+ * details, standings, draws, matches, clubs, teams, players, partners, team matches, team order
+ * players, and dropdown content. Delegates data retrieval to the corresponding handler, converts
+ * successful results into shortcode view models, and renders the resulting output.
+ *
+ * Returns an empty string when the required handler is not available. Renders an error view model
+ * when a handler returns an error result.
  */
 readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
+    /**
+     * Initialises the shortcode controller with required presenters and optional handlers, renderers, and query services.
+     *
+     * @param Competition_Shortcode_Presenter     $competition_shortcode_presenter Presenter for competition shortcode output.
+     * @param Tournament_Presenter                $tournament_presenter Presenter for tournament data.
+     * @param Player_Presenter                    $player_presenter Presenter for player data.
+     * @param Team_Details_Presenter              $team_details_presenter Presenter for team details.
+     * @param RacketManager|null                  $racketmanager Optional RacketManager instance.
+     * @param Shortcode_View_Presenter|null       $view_presenter Optional presenter for shortcode views.
+     * @param Get_Event_Handler|null              $event_handler Optional handler for retrieving event data.
+     * @param Get_Event_Standings_Handler|null    $standings_handler Optional handler for retrieving event standings.
+     * @param Get_Event_Draw_Handler|null         $draw_handler Optional handler for retrieving event draw data.
+     * @param Get_Event_Matches_Handler|null      $matches_handler Optional handler for retrieving event matches.
+     * @param Get_Event_Clubs_Handler|null        $clubs_handler Optional handler for retrieving event clubs.
+     * @param Get_Event_Teams_Handler|null        $teams_handler Optional handler for retrieving event teams.
+     * @param Get_Event_Players_Handler|null      $players_handler Optional handler for retrieving event players.
+     * @param Get_Event_Partner_Handler|null      $partner_handler Optional handler for retrieving event partner data.
+     * @param Get_Event_Team_Matches_Handler|null $team_matches_handler Optional handler for retrieving team matches.
+     * @param Get_Team_Order_Players_Handler|null $team_order_players_handler Optional handler for retrieving team order players.
+     * @param Get_Event_Dropdown_Handler|null     $dropdown_handler Optional handler for retrieving event dropdown data.
+     * @param Shortcode_Template_Renderer|null    $template_renderer Optional renderer for shortcode templates.
+     * @param Query_Vars_Interface|null           $query_vars Optional query variable provider.
+     *
+     * @return void
+     */
     public function __construct(
         private Competition_Shortcode_Presenter $competition_shortcode_presenter,
-        private Tournament_Presenter            $tournament_presenter,
-        private Player_Presenter                $player_presenter,
-        private Team_Details_Presenter          $team_details_presenter,
-        private ?RacketManager                  $racketmanager = null,
-        private ?Shortcode_View_Presenter       $view_presenter = null,
-        private ?Get_Event_Handler              $event_handler = null,
-        private ?Get_Event_Standings_Handler    $standings_handler = null,
-        private ?Get_Event_Draw_Handler         $draw_handler = null,
-        private ?Get_Event_Matches_Handler      $matches_handler = null,
-        private ?Get_Event_Clubs_Handler        $clubs_handler = null,
-        private ?Get_Event_Teams_Handler        $teams_handler = null,
-        private ?Get_Event_Players_Handler      $players_handler = null,
-        private ?Get_Event_Partner_Handler      $partner_handler = null,
+        private Tournament_Presenter $tournament_presenter,
+        private Player_Presenter $player_presenter,
+        private Team_Details_Presenter $team_details_presenter,
+        private ?RacketManager $racketmanager = null,
+        private ?Shortcode_View_Presenter $view_presenter = null,
+        private ?Get_Event_Handler $event_handler = null,
+        private ?Get_Event_Standings_Handler $standings_handler = null,
+        private ?Get_Event_Draw_Handler $draw_handler = null,
+        private ?Get_Event_Matches_Handler $matches_handler = null,
+        private ?Get_Event_Clubs_Handler $clubs_handler = null,
+        private ?Get_Event_Teams_Handler $teams_handler = null,
+        private ?Get_Event_Players_Handler $players_handler = null,
+        private ?Get_Event_Partner_Handler $partner_handler = null,
         private ?Get_Event_Team_Matches_Handler $team_matches_handler = null,
         private ?Get_Team_Order_Players_Handler $team_order_players_handler = null,
-        private ?Get_Event_Dropdown_Handler     $dropdown_handler = null,
-        private ?Shortcode_Template_Renderer    $template_renderer = null,
-        private ?Query_Vars_Interface           $query_vars = null
+        private ?Get_Event_Dropdown_Handler $dropdown_handler = null,
+        private ?Shortcode_Template_Renderer $template_renderer = null,
+        private ?Query_Vars_Interface $query_vars = null
     ) {}
 
+    /**
+     * Renders the event shortcode output using provided attributes and current query variables.
+     *
+     * @param array|string $atts Shortcode attributes or attribute string used to build the event query.
+     *
+     * @return string Rendered event output, rendered error output, or an empty string when no result is available.
+     */
     public function show_event( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
         $query      = Get_Event_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
@@ -97,6 +137,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->render_vm( $this->present_event( $result ) );
     }
 
+    /**
+     * Renders the standings for an event based on shortcode attributes and current query variables.
+     *
+     * @param array|string $atts Shortcode attributes or attribute string used to build the event standings query.
+     *
+     * @return string Rendered event standings output, rendered error output, or an empty string when no result is available.
+     */
     public function show_event_standings( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
         $query      = Get_Event_Standings_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
@@ -113,6 +160,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->render_vm( $this->present_standings( $result ) );
     }
 
+    /**
+     * Renders the draw view for an event using shortcode attributes and current query variables.
+     *
+     * @param array|string $atts Shortcode attributes or attribute string used to build the event draw query.
+     *
+     * @return string Rendered event draw output, rendered error output, or an empty string when no draw handler result is available.
+     */
     public function show_event_draw( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
         $query      = Get_Event_Draw_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
@@ -129,6 +183,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->render_vm( $this->present_draw( $result ) );
     }
 
+    /**
+     * Renders event matches based on shortcode attributes and current query variables.
+     *
+     * @param array|string $atts Shortcode attributes used to build the event matches query.
+     *
+     * @return string Rendered event matches output, rendered error output, or an empty string when no result is available.
+     */
     public function show_event_matches( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
         $query      = Get_Event_Matches_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
@@ -145,6 +206,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->render_vm( $this->present_matches( $result ) );
     }
 
+    /**
+     * Renders event clubs using shortcode attributes and current query variables.
+     *
+     * @param array|string $atts Shortcode attributes used to build the event clubs query.
+     *
+     * @return string Rendered event clubs output, rendered error output, or an empty string when no result is available.
+     */
     public function show_event_clubs( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
         $query      = Get_Event_Clubs_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
@@ -161,6 +229,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->render_vm( $this->present_clubs( $result ) );
     }
 
+    /**
+     * Renders event teams based on shortcode attributes and current query variables.
+     *
+     * @param array|string $atts Shortcode attributes used to build the event teams query.
+     *
+     * @return string Rendered event teams output, rendered error output, or an empty string when no result is available.
+     */
     public function show_event_teams( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
         $query      = Get_Event_Teams_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
@@ -177,6 +252,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->render_vm( $this->present_teams( $result ) );
     }
 
+    /**
+     * Renders event players based on shortcode attributes and current query variables.
+     *
+     * @param array|string $atts Shortcode attributes used to build the event players query.
+     *
+     * @return string Rendered event players output, rendered error output, or an empty string when no result is available.
+     */
     public function show_event_players( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
         $query      = Get_Event_Players_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
@@ -193,6 +275,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->render_vm( $this->present_players( $result ) );
     }
 
+    /**
+     * Renders event partner information based on shortcode attributes and current query variables.
+     *
+     * @param array|string $atts Shortcode attributes used to build the event partner query.
+     *
+     * @return string Rendered event partner output, rendered modal error output, or an empty string when no result is available.
+     */
     public function show_event_partner( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
         $query      = Get_Event_Partner_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
@@ -209,6 +298,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->render_vm( $this->present_partner( $result ) );
     }
 
+    /**
+     * Renders matches for an event team using shortcode attributes and current query variables.
+     *
+     * @param array|string $atts Shortcode attributes used to build the event team matches query.
+     *
+     * @return string Rendered event team matches output, rendered error output, or an empty string when no result is available.
+     */
     public function show_event_team_matches( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
         $query      = Get_Event_Team_Matches_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
@@ -225,6 +321,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->render_vm( $this->present_team_matches( $result ) );
     }
 
+    /**
+     * Renders team order players based on shortcode attributes and current query variables.
+     *
+     * @param array|string $atts Shortcode attributes used to build the team order players query.
+     *
+     * @return string Rendered team order players output, rendered error output, or an empty string when no result is available.
+     */
     public function show_team_order_players( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
         $query      = Get_Team_Order_Players_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
@@ -241,6 +344,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->render_vm( $this->present_team_order_players( $result ) );
     }
 
+    /**
+     * Renders an event dropdown based on shortcode attributes and current query variables.
+     *
+     * @param array|string $atts Shortcode attributes used to build the event dropdown query.
+     *
+     * @return string Rendered event dropdown output, rendered error output, or an empty string when no result is available.
+     */
     public function show_dropdown( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
         $query      = Get_Event_Dropdown_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
@@ -257,6 +367,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->render_vm( $this->present_dropdown( $result ) );
     }
 
+    /**
+     * Builds a shortcode view model for an event page result.
+     *
+     * @param Event_Page_Result $result Event page result containing template data, event details, season context, menu state, and display options.
+     *
+     * @return Shortcode_View_Model View model configured with the event page template and presentation variables.
+     */
     public function present_event( Event_Page_Result $result ): Shortcode_View_Model {
         $comp_presenter = $this->competition_shortcode_presenter;
 
@@ -288,6 +405,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
     }
 
+    /**
+     * Creates a view model for displaying event standings.
+     *
+     * @param Event_Standings_Result $result Event standings result containing the template, event, and related leagues.
+     *
+     * @return Shortcode_View_Model View model prepared with event standings data and league links.
+     */
     public function present_standings( Event_Standings_Result $result ): Shortcode_View_Model {
         $comp_presenter = $this->competition_shortcode_presenter;
 
@@ -303,6 +427,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
     }
 
+    /**
+     * Creates a shortcode view model for an event draw result.
+     *
+     * @param Event_Draw_Result $result Event draw result containing the template and optional event data to present.
+     *
+     * @return Shortcode_View_Model View model prepared for rendering the event draw template.
+     */
     public function present_draw( Event_Draw_Result $result ): Shortcode_View_Model {
         $comp_presenter = $this->competition_shortcode_presenter;
 
@@ -317,6 +448,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
     }
 
+    /**
+     * Prepares event match data for rendering and returns a shortcode view model.
+     *
+     * @param Event_Matches_Result $result Event matches result containing the event data and template name.
+     *
+     * @return Shortcode_View_Model View model containing the presented event data for the configured template.
+     */
     public function present_matches( Event_Matches_Result $result ): Shortcode_View_Model {
         $tourn_presenter = $this->tournament_presenter;
 
@@ -346,6 +484,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
     }
 
+    /**
+     * Builds a shortcode view model for event club details or event club listings.
+     *
+     * @param Event_Clubs_Result $result Event clubs result containing the event, selected club, clubs collection, and template name.
+     *
+     * @return Shortcode_View_Model View model populated with presented club match groups, result groups, and related club, team, or player links.
+     */
     public function present_clubs( Event_Clubs_Result $result ): Shortcode_View_Model {
         $comp_presenter  = $this->competition_shortcode_presenter;
         $tourn_presenter = $this->tournament_presenter;
@@ -408,7 +553,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             $vars['team_links']   = $club_details['team_links'];
             $vars['player_links'] = $club_details['player_links'];
         } elseif ( $event ) {
-            $vars['club_links']   = $comp_presenter->present_event_club_links( $event, $result->clubs );
+            $vars['club_links'] = $comp_presenter->present_event_club_links( $event, $result->clubs );
         }
 
         return Shortcode_View_Model::for_template(
@@ -418,6 +563,14 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
     }
 
+    /**
+     * Builds the shortcode view model for event teams, including team match presentation,
+     * team rows for team lists, and event team navigation links.
+     *
+     * @param Event_Teams_Result $result Event teams result containing the event, teams, selected team, template, and season context.
+     *
+     * @return Shortcode_View_Model View model prepared for rendering the event teams template.
+     */
     public function present_teams( Event_Teams_Result $result ): Shortcode_View_Model {
         $comp_presenter    = $this->competition_shortcode_presenter;
         $tourn_presenter   = $this->tournament_presenter;
@@ -473,6 +626,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
     }
 
+    /**
+     * Builds a shortcode view model for displaying event players or a selected player.
+     *
+     * @param Event_Players_Result $result Event players result containing the template, event, players, and optional selected player.
+     *
+     * @return Shortcode_View_Model View model prepared with event player data for rendering.
+     */
     public function present_players( Event_Players_Result $result ): Shortcode_View_Model {
         $comp_presenter   = $this->competition_shortcode_presenter;
         $player_presenter = $this->player_presenter;
@@ -504,6 +664,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
     }
 
+    /**
+     * Creates a shortcode view model for rendering an event partner result.
+     *
+     * @param Event_Partner_Result $result Event partner result containing template data and partner details.
+     *
+     * @return Shortcode_View_Model View model configured with the event partner template, context, and template type.
+     */
     public function present_partner( Event_Partner_Result $result ): Shortcode_View_Model {
         return Shortcode_View_Model::for_template(
             $result->template,
@@ -523,6 +690,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
     }
 
+    /**
+     * Creates a shortcode view model for rendering team matches using the result template and match data.
+     *
+     * @param Event_Team_Matches_Result $result Team matches result containing the template and matches to render.
+     *
+     * @return Shortcode_View_Model View model configured for the team matches template.
+     */
     public function present_team_matches( Event_Team_Matches_Result $result ): Shortcode_View_Model {
         return Shortcode_View_Model::for_template(
             $result->template,
@@ -533,6 +707,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
     }
 
+    /**
+     * Creates a shortcode view model for rendering ordered team players.
+     *
+     * @param Team_Order_Players_Result $result Result containing the template and variables for the ordered team players view.
+     *
+     * @return Shortcode_View_Model View model configured with the ordered team players template, variables, and event context.
+     */
     public function present_team_order_players( Team_Order_Players_Result $result ): Shortcode_View_Model {
         return Shortcode_View_Model::for_template(
             $result->template,
@@ -541,6 +722,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
     }
 
+    /**
+     * Creates a shortcode view model for rendering an event dropdown.
+     *
+     * @param Event_Dropdown_Result $result Event dropdown result containing the template and leagues to render.
+     *
+     * @return Shortcode_View_Model View model configured for the event dropdown template.
+     */
     public function present_dropdown( Event_Dropdown_Result $result ): Shortcode_View_Model {
         return Shortcode_View_Model::for_template(
             $result->template,
@@ -551,6 +739,13 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
     }
 
+    /**
+     * Renders a shortcode view model using the configured view presenter.
+     *
+     * @param Shortcode_View_Model $vm View model to render.
+     *
+     * @return string Rendered shortcode output, or an empty string when no view presenter is available.
+     */
     private function render_vm( Shortcode_View_Model $vm ): string {
         if ( $this->view_presenter ) {
             return $this->view_presenter->render( $vm );
@@ -559,10 +754,23 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return '';
     }
 
+    /**
+     * Retrieves all available query variables.
+     *
+     * @return array Query variables, or an empty array when none are available.
+     */
     private function extract_query_vars(): array {
         return $this->query_vars?->all() ?? [];
     }
 
+    /**
+     * Normalizes shortcode attributes and resolves missing event identifiers from query variables.
+     *
+     * @param array|string $atts Shortcode attributes to normalize.
+     * @param array        $query_vars Query variables used to resolve event ID or event name when not provided in the attributes.
+     *
+     * @return array Normalized shortcode attributes with a resolved event ID or event name when available.
+     */
     private function normalize_atts( array|string $atts, array $query_vars ): array {
         $atts_array = is_array( $atts ) ? $atts : [];
 
@@ -581,6 +789,14 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $atts_array;
     }
 
+    /**
+     * Resolves a positive event ID from shortcode attributes, query variables, or the global event object.
+     *
+     * @param array $atts Shortcode attributes that may contain an event ID.
+     * @param array $query_vars Query variables that may contain an event ID.
+     *
+     * @return int|null Resolved positive event ID, or null when no valid event ID is available.
+     */
     private function resolve_event_id( array $atts, array $query_vars = [] ): ?int {
         if ( isset( $atts['id'] ) && is_numeric( $atts['id'] ) && (int) $atts['id'] > 0 ) {
             return (int) $atts['id'];
@@ -598,6 +814,14 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return null;
     }
 
+    /**
+     * Resolves the event name from shortcode attributes, query variables, or the global event object.
+     *
+     * @param array $atts Shortcode attributes that may contain an event name.
+     * @param array $query_vars Query variables that may contain an event slug.
+     *
+     * @return string|null Resolved event name, or null when no event name is available.
+     */
     private function resolve_event_name( array $atts, array $query_vars = [] ): ?string {
         if ( ! empty( $atts['event_name'] ) ) {
             return (string) $atts['event_name'];

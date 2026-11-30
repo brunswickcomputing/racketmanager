@@ -1,19 +1,10 @@
 <?php
 declare( strict_types=1 );
-/**
- * Finances Invoice Admin Controller
- *
- * Handles editing and viewing individual finance invoices.
- *
- * @package RacketManager
- * @subpackage Admin/Controllers
- */
 
 namespace Racketmanager\Admin\Controllers;
 
 use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Admin\View_Models\Error_Bag;
-use Racketmanager\Admin\View_Models\Finances_Invoice_Page_View_Model;
 use Racketmanager\Application\Finance\Finance_Message_Lookup;
 use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
@@ -22,8 +13,27 @@ use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Finance_Service;
 use function Racketmanager\show_invoice;
 
+/**
+ * Controller for the admin invoice detail page.
+ *
+ * Coordinates invoice lookup, action handling, permission checks, form-state recovery,
+ * presentation, and redirect responses for finance invoice administration.
+ *
+ * @package RacketManager
+ * @subpackage Admin/Controllers
+ */
 final readonly class Finances_Invoice_Admin_Controller {
 
+    /**
+     * Initialises the service with required finance, dispatching, guard, and presentation dependencies.
+     *
+     * @param Finance_Service                   $finance_service Finance service used for invoice-related operations.
+     * @param Finance_Invoice_Action_Dispatcher $finance_invoice_dispatcher Dispatcher for finance invoice actions.
+     * @param Action_Guard_Interface            $action_guard Guard used to validate or authorize actions.
+     * @param Invoice_Presenter                 $invoice_presenter Presenter used to format invoice data.
+     *
+     * @return void
+     */
     public function __construct(
         private Finance_Service $finance_service,
         private Finance_Invoice_Action_Dispatcher $finance_invoice_dispatcher,
@@ -33,12 +43,14 @@ final readonly class Finances_Invoice_Admin_Controller {
     }
 
     /**
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
-     * @param array<string, mixed> $flash_data
+     * Handles the admin invoice page request, processing invoice saves or preparing invoice data for display.
      *
-     * @return array{view_model?: Finances_Invoice_Page_View_Model, redirect?: string, message?: string, message_type?: bool|string, flash_data?: array<string, mixed>}
-     * @throws Invoice_Not_Found_Exception
+     * @param array $query Query parameters used to identify the invoice, charge, club, and target tab.
+     * @param array $post Posted form data used to dispatch invoice save actions.
+     * @param array $flash_data Optional flash data containing validation errors or previously submitted form data.
+     *
+     * @return array Response data containing either redirect and flash message details after saving, or a view model for rendering the invoice page.
+     * @throws Invoice_Not_Found_Exception When the invoice cannot be found.
      */
     public function invoice_page( array $query, array $post, array $flash_data = array() ): array {
         if ( isset( $post['saveInvoice'] ) ) {
@@ -69,12 +81,12 @@ final readonly class Finances_Invoice_Admin_Controller {
         $invoice_id = isset( $query['invoice'] ) ? intval( $query['invoice'] ) : null;
 
         if ( $charge_id && $club_id ) {
-            $found = $this->finance_service->get_invoice_by_charge_and_club( $charge_id, $club_id );
+            $found   = $this->finance_service->get_invoice_by_charge_and_club( $charge_id, $club_id );
             $invoice = $this->finance_service->get_full_invoice_details( $found->get_id() );
         } elseif ( $invoice_id ) {
             $invoice = $this->finance_service->get_full_invoice_details( $invoice_id );
         } else {
-            throw new Invoice_Not_Found_Exception( Finance_Message_Lookup::invoice_not_found( $invoice_id ) );
+            throw new Invoice_Not_Found_Exception( esc_html( Finance_Message_Lookup::invoice_not_found( $invoice_id ) ) );
         }
 
         $form_data = $flash_data['form_data'] ?? array();

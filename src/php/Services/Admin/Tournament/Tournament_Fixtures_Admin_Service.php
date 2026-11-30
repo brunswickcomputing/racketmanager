@@ -12,7 +12,6 @@ namespace Racketmanager\Services\Admin\Tournament;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Domain\DTO\Admin\Tournament\Tournament_Fixtures_Data_DTO;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Fixture_Service;
 use Racketmanager\Services\League_Service;
@@ -22,36 +21,39 @@ use Racketmanager\Services\Tournament_Service;
 /**
  * Service to prepare data for the Tournament Fixtures admin page.
  */
-class Tournament_Fixtures_Admin_Service {
+readonly class Tournament_Fixtures_Admin_Service {
 
     /**
-     * @param Tournament_Service $tournament_service
-     * @param Fixture_Service    $fixture_service
-     * @param League_Service     $league_service
-     * @param Team_Service       $team_service
-     * @param League_Query_Service $league_query_service
+     * Initialises the service with dependencies required to manage tournaments, fixtures, leagues, teams, and league queries.
+     *
+     * @param Tournament_Service   $tournament_service Service used for tournament operations.
+     * @param Fixture_Service      $fixture_service Service used for fixture operations.
+     * @param League_Service       $league_service Service used for league operations.
+     * @param Team_Service         $team_service Service used for team operations.
+     * @param League_Query_Service $league_query_service Service used for league query operations.
+     *
+     * @return void
      */
     public function __construct(
-        private readonly Tournament_Service $tournament_service,
-        private readonly Fixture_Service $fixture_service,
-        private readonly League_Service $league_service,
-        private readonly Team_Service $team_service,
-        private readonly League_Query_Service $league_query_service,
+        private Tournament_Service $tournament_service,
+        private Fixture_Service $fixture_service,
+        private League_Service $league_service,
+        private Team_Service $team_service,
+        private League_Query_Service $league_query_service,
     ) {
     }
 
     /**
-     * Prepares data for the tournament fixtures page.
+     * Prepares fixture data for a tournament and league view.
      *
-     * @param int|null             $tournament_id
-     * @param int|null             $league_id
-     * @param string|null          $final_key
-     * @param int|null             $fixture_id
-     * @param string               $view
+     * @param int|null    $tournament_id Tournament identifier used to load tournament and season details.
+     * @param int|null    $league_id League identifier used to load fixture context.
+     * @param string|null $final_key Finals stage key, or null when preparing non-finals fixture data.
+     * @param int|null    $fixture_id Fixture identifier used when preparing a single fixture view.
+     * @param string      $view Requested fixture view type.
      *
-     * @return Tournament_Fixtures_Data_DTO
-     * @throws Tournament_Not_Found_Exception
-     * @throws Invalid_Status_Exception
+     * @return Tournament_Fixtures_Data_DTO Prepared fixture data transfer object for rendering or editing fixtures.
+     * @throws Invalid_Status_Exception When the requested tournament or league is not found.
      */
     public function prepare_fixtures_data( ?int $tournament_id, ?int $league_id, ?string $final_key, ?int $fixture_id, string $view ): Tournament_Fixtures_Data_DTO {
         $tournament = $this->tournament_service->get_tournament( $tournament_id );
@@ -59,16 +61,16 @@ class Tournament_Fixtures_Admin_Service {
 
         $league = $this->league_service->get_league( $league_id );
         if ( ! $league ) {
-            throw new Invalid_Status_Exception( __( 'League not found', 'racketmanager' ) );
+            throw new Invalid_Status_Exception( esc_html__( 'League not found', 'racketmanager' ) );
         }
 
         $is_finals = ! empty( $final_key );
         $data      = array(
             'form_title'   => __( 'Fixtures', 'racketmanager' ),
             'submit_title' => __( 'Fixtures', 'racketmanager' ),
-            'fixtures'      => array(),
+            'fixtures'     => array(),
             'teams'        => array(),
-            'max_fixtures'  => 0,
+            'max_fixtures' => 0,
             'home_title'   => '',
             'away_title'   => '',
             'match_day'    => null,
@@ -104,23 +106,23 @@ class Tournament_Fixtures_Admin_Service {
 
 
     /**
-     * Prepares data for a single fixture view.
+     * Prepares view data for editing a single championship fixture.
      *
-     * @param object      $league
-     * @param string|null $final_key
-     * @param int|null    $fixture_id
+     * @param object      $league League object containing championship data.
+     * @param string|null $final_key Key identifying the championship final.
+     * @param int|null    $fixture_id Fixture identifier to retrieve and prepare.
      *
-     * @return array<string, mixed>
-     * @throws Invalid_Status_Exception
+     * @return array Fixture view data including titles, fixture details, match day, team names, and available teams.
+     * @throws Invalid_Status_Exception When the requested fixture is not found.
      */
     private function prepare_fixture_view_data( object $league, ?string $final_key, ?int $fixture_id ): array {
         if ( ! $fixture_id ) {
-            throw new Invalid_Status_Exception( __( 'Fixture not found', 'racketmanager' ) );
+            throw new Invalid_Status_Exception( esc_html__( 'Fixture not found', 'racketmanager' ) );
         }
 
         $fixture = $this->fixture_service->get_fixture( $fixture_id );
         if ( ! $fixture ) {
-            throw new Invalid_Status_Exception( __( 'Fixture not found', 'racketmanager' ) );
+            throw new Invalid_Status_Exception( esc_html__( 'Fixture not found', 'racketmanager' ) );
         }
 
         $final       = $league->championship->get_finals( $final_key );
@@ -131,9 +133,9 @@ class Tournament_Fixtures_Admin_Service {
         return array(
             'form_title'   => $title,
             'submit_title' => $title,
-            'fixtures'      => array( $fixture ),
+            'fixtures'     => array( $fixture ),
             'match_day'    => $fixture->match_day,
-            'max_fixtures'  => 1,
+            'max_fixtures' => 1,
             'home_title'   => $this->resolve_team_title( $fixture->home_team, $final_teams ),
             'away_title'   => $this->resolve_team_title( $fixture->away_team, $final_teams ),
             'teams'        => $final_teams ?? array(),
@@ -141,12 +143,12 @@ class Tournament_Fixtures_Admin_Service {
     }
 
     /**
-     * Prepares data for the finals fixtures view.
+     * Prepares view data for editing fixtures in a finals round.
      *
-     * @param object      $league
-     * @param string|null $final_key
+     * @param object      $league League object containing championship, season, and fixture data.
+     * @param string|null $final_key Finals round key used to retrieve round configuration and teams.
      *
-     * @return array<string, mixed>
+     * @return array View data including titles, fixtures, teams, fixture limit, and default match fields.
      */
     private function prepare_finals_view_data( object $league, ?string $final_key ): array {
         $final        = $league->championship->get_finals( $final_key );
@@ -178,12 +180,12 @@ class Tournament_Fixtures_Admin_Service {
     }
 
     /**
-     * Resolves team title.
+     * Resolves the title for a team identifier from the team service or provided team list.
      *
-     * @param mixed $team_id
-     * @param array $final_teams
+     * @param mixed $team_id Team identifier or key used to locate the team.
+     * @param array $final_teams Available teams keyed by team identifier.
      *
-     * @return string
+     * @return string Team title, or an empty string when no matching team is found.
      */
     private function resolve_team_title( mixed $team_id, array $final_teams ): string {
         if ( is_numeric( $team_id ) ) {

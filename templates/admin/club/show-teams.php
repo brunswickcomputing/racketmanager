@@ -11,9 +11,8 @@ use Racketmanager\Admin\View_Models\Club_Teams_Page_View_Model;
 use Racketmanager\Application\Common\Event_Type_Lookup;
 
 /** @var Club_Teams_Page_View_Model $vm */
-$club    = $vm->club;
-$teams   = $vm->teams;
-$club_id = $vm->club_id;
+$club  = $vm->club;
+$teams = $vm->teams;
 ?>
 <div class="container">
     <div class="row justify-content-end">
@@ -56,20 +55,33 @@ $club_id = $vm->club_id;
                     <tbody>
                         <?php
                         foreach ( $teams as $team ) {
-                        ?>
+                            ?>
                         <tr>
                             <td class="col-1 check-column">
                                 <label for="team-<?php echo esc_html( $team->id ); ?>" class="visually-hidden"><?php esc_html_e( 'Check', 'racketmanager' ); ?></label><input type="checkbox" value="<?php echo esc_html( $team->id ); ?>" name="team[<?php echo esc_html( $team->id ); ?>]" id="team-<?php echo esc_html( $team->id ); ?>" />
                             </td>
                             <td class="col-1 column-num"><?php echo esc_html( $team->id ); ?></td>
                             <td class="col-3 team-name">
-                                <a href="<?php echo esc_url( manage_url( 'clubs', 'team', [ 'edit' => (string) $team->id, 'club_id' => (string) $team->club_id ] ) ); ?>">
+                                <a href="
+                                <?php
+                                echo esc_url(
+                                    manage_url(
+                                        'clubs',
+                                        'team',
+                                        [
+                                            'edit'    => (string) $team->id,
+                                            'club_id' => (string) $team->club_id,
+                                        ]
+                                    )
+                                );
+                                ?>
+                                            ">
                                     <?php echo esc_html( $team->title ); ?>
                                 </a>
                             </td>
                             <td class="col-3"><?php echo esc_html( $team->stadium ); ?></td>
                         </tr>
-                        <?php
+                            <?php
                         }
                         ?>
                     </tbody>

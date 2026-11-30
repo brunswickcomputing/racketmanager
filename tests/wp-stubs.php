@@ -248,7 +248,7 @@ namespace Racketmanager {
 
     if ( ! function_exists( 'Racketmanager\withdrawn_team_email' ) ) {
         function withdrawn_team_email( array $args = [] ): string {
-            return "Withdrawn team notification";
+            return 'Withdrawn team notification';
         }
     }
 
@@ -283,7 +283,8 @@ namespace Racketmanager {
     }
 
     if ( ! class_exists( 'Racketmanager\RacketManager' ) ) {
-        eval('
+        eval(
+            '
             class RacketManager {
                 public static $container;
                 public $shortcodes;
@@ -357,7 +358,8 @@ namespace Racketmanager {
                     $this->date_format = "Y-m-d";
                 }
             }
-        ');
+        '
+        );
     }
 }
 
@@ -466,10 +468,10 @@ namespace {
             if ( isset( $GLOBALS['wp_stubs_options'] ) && array_key_exists( $option, $GLOBALS['wp_stubs_options'] ) ) {
                 return $GLOBALS['wp_stubs_options'][ $option ];
             }
-            if ($option === 'racketmanager_options') {
-                return is_array($default) ? $default : array();
+            if ( $option === 'racketmanager_options' ) {
+                return is_array( $default ) ? $default : array();
             }
-            if ($option === 'racketmanager_settings') {
+            if ( $option === 'racketmanager_settings' ) {
                 return [
                     'date_format' => 'Y-m-d',
                     'league' => [
@@ -529,7 +531,8 @@ namespace {
     }
 
     if ( ! class_exists( 'wpdb' ) ) {
-        eval('
+        eval(
+            '
         #[\AllowDynamicProperties]
         class wpdb {
             public $prefix = "wp_";
@@ -667,11 +670,12 @@ namespace {
             public function show_errors() {}
             public function hide_errors() {}
         }
-        ');
+        '
+        );
     }
 
     if ( ! isset( $GLOBALS['wpdb'] ) ) {
-        $GLOBALS['wpdb'] = new wpdb( 'user', 'password', 'dbname', 'localhost');
+        $GLOBALS['wpdb'] = new wpdb( 'user', 'password', 'dbname', 'localhost' );
     }
 
     if ( ! defined( 'ABSPATH' ) ) {
@@ -681,7 +685,7 @@ namespace {
     if ( ! function_exists( 'add_action' ) ) {
         function add_action( $tag, $function_to_add, $priority = 10, $accepted_args = 1 ) {
             if ( isset( $GLOBALS['wp_action_hooks'] ) ) {
-                $GLOBALS['wp_action_hooks'][$tag][] = $function_to_add;
+                $GLOBALS['wp_action_hooks'][ $tag ][] = $function_to_add;
             }
             if ( ! isset( $GLOBALS['wp_stubs_added_actions'] ) ) {
                 $GLOBALS['wp_stubs_added_actions'] = array();
@@ -1069,7 +1073,7 @@ namespace {
 
     if ( ! function_exists( 'stripslashes' ) ) {
         function stripslashes( $value ) {
-            return is_string( $value ) ? str_replace( "\\", "", $value ) : $value;
+            return is_string( $value ) ? str_replace( '\\', '', $value ) : $value;
         }
     }
 
@@ -1223,7 +1227,7 @@ namespace {
 
     if ( ! function_exists( 'wp_get_theme' ) ) {
         function wp_get_theme() {
-            return new class {
+            return new class() {
                 public function get_page_templates(): array {
                     return $GLOBALS['wp_stubs_theme_page_templates'] ?? [];
                 }
@@ -1402,10 +1406,12 @@ namespace {
         function delete_user_meta( int $user_id, string $meta_key, $meta_value = '' ): bool {
             if ( isset( $GLOBALS['wp_stubs_user_meta'][ $user_id ][ $meta_key ] ) ) {
                 if ( $meta_value !== '' ) {
-                    $GLOBALS['wp_stubs_user_meta'][ $user_id ][ $meta_key ] = array_values( array_filter(
-                        $GLOBALS['wp_stubs_user_meta'][ $user_id ][ $meta_key ],
-                        fn( $val ) => (string) $val !== (string) $meta_value
-                    ) );
+                    $GLOBALS['wp_stubs_user_meta'][ $user_id ][ $meta_key ] = array_values(
+                        array_filter(
+                            $GLOBALS['wp_stubs_user_meta'][ $user_id ][ $meta_key ],
+                            fn( $val ) => (string) $val !== (string) $meta_value
+                        )
+                    );
                 } else {
                     unset( $GLOBALS['wp_stubs_user_meta'][ $user_id ][ $meta_key ] );
                 }
@@ -1546,13 +1552,13 @@ namespace {
     }
 
     if ( ! isset( $GLOBALS['wp'] ) ) {
-        $GLOBALS['wp'] = new class {
+        $GLOBALS['wp'] = new class() {
             public function set_query_var( $key, $value ) {}
         };
     }
 
     if ( ! isset( $GLOBALS['racketmanager'] ) ) {
-        $GLOBALS['racketmanager'] = new class {
+        $GLOBALS['racketmanager'] = new class() {
             public $container;
             public string $date_format = 'Y-m-d';
             public string $site_url = 'https://example.test';
@@ -1560,19 +1566,23 @@ namespace {
             public $shortcodes;
 
             public function __construct() {
-                $this->shortcodes = new class {
+                $this->shortcodes = new class() {
                     public function load_template( string $slug, array $args = [], string $sub_directory = '' ): string {
                         return 'Template: ' . $slug;
                     }
                 };
-                $this->container = new class {
+                $this->container = new class() {
                     public function has( string $id ): bool {
-                        return in_array( $id, [
-                            'competition_service',
-                            'club_service',
-                            'player_service',
-                            'registration_service',
-                        ], true );
+                        return in_array(
+                            $id,
+                            [
+                                'competition_service',
+                                'club_service',
+                                'player_service',
+                                'registration_service',
+                            ],
+                            true
+                        );
                     }
                     public function get( string $id ): object {
                         $reflection = null;
@@ -1793,7 +1803,8 @@ namespace {
     }
 
     if ( ! class_exists( 'WP_Error' ) ) {
-        eval('
+        eval(
+            '
         class WP_Error {
             public array $errors = array();
             public array $error_data = array();
@@ -1850,7 +1861,8 @@ namespace {
                 return $this->error_data[ $code ] ?? null;
             }
         }
-        ');
+        '
+        );
     }
 
     if ( ! function_exists( 'is_wp_error' ) ) {
@@ -1912,7 +1924,8 @@ namespace {
     }
 
     if ( ! class_exists( 'WP_REST_Request' ) ) {
-        eval('
+        eval(
+            '
         class WP_REST_Request implements ArrayAccess {
             private $method;
             private $route;
@@ -1982,11 +1995,13 @@ namespace {
                 return [];
             }
         }
-        ');
+        '
+        );
     }
 
     if ( ! class_exists( 'WP_REST_Response' ) ) {
-        eval('
+        eval(
+            '
         class WP_REST_Response {
             private $data;
             private $status;
@@ -2018,7 +2033,8 @@ namespace {
                 return $this->get_status() >= 400;
             }
         }
-        ');
+        '
+        );
     }
 
     if ( ! function_exists( 'register_rest_route' ) ) {
@@ -2029,17 +2045,20 @@ namespace {
     }
 
     if ( ! class_exists( 'WP_REST_Controller' ) ) {
-        eval('
+        eval(
+            '
         class WP_REST_Controller {
             public function prepare_response_for_collection( $response ) {
                 return $response;
             }
         }
-        ');
+        '
+        );
     }
 
     if ( ! class_exists( 'WP_REST_Server' ) ) {
-        eval('
+        eval(
+            '
         class WP_REST_Server {
             const READABLE = "GET";
             const CREATABLE = "POST";
@@ -2051,11 +2070,13 @@ namespace {
             public function send_headers( $headers ) {}
             public function serve_request( $path = null ) {}
         }
-        ');
+        '
+        );
     }
 
     if ( ! class_exists( 'WP_Widget' ) ) {
-        eval('
+        eval(
+            '
         class WP_Widget {
             public $id_base;
             public $name;
@@ -2085,11 +2106,13 @@ namespace {
                 return "widget-" . $this->id_base . "[" . $field_name . "]";
             }
         }
-        ');
+        '
+        );
     }
 
     if ( ! class_exists( 'WP_User' ) ) {
-        eval('
+        eval(
+            '
         class WP_User {
             public int $ID = 0;
             public string $user_login = "";
@@ -2118,7 +2141,8 @@ namespace {
                 $this->roles = array( $role );
             }
         }
-        ');
+        '
+        );
     }
 
     if ( ! function_exists( 'register_widget' ) ) {
@@ -2206,13 +2230,13 @@ namespace Racketmanager {
 
     if ( ! function_exists( 'Racketmanager\match_header' ) ) {
         function match_header( int $match_id, array $args = array() ): string {
-            return "match header content";
+            return 'match header content';
         }
     }
 
     if ( ! function_exists( 'Racketmanager\match_detail' ) ) {
         function match_detail( int $match_id, array $args = array() ): string {
-            return "match detail content";
+            return 'match detail content';
         }
     }
 }
@@ -2254,7 +2278,8 @@ namespace {
         function wp_enqueue_script( $handle, $src = '', $deps = array(), $ver = false, $args = array() ) {}
     }
     if ( ! function_exists( 'plugins_url' ) ) {
-        function plugins_url( $path = '', $plugin = '' ) { return 'https://test.local/plugins/' . $path; }
+        function plugins_url( $path = '', $plugin = '' ) {
+            return 'https://test.local/plugins/' . $path; }
     }
     if ( ! function_exists( 'site_url' ) ) {
         function site_url( $path = '', $scheme = null ) {

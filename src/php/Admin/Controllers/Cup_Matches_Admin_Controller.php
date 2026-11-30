@@ -1,13 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * Cup Matches Admin Controller
- *
- * Handles view=matches on cup screens (listing / bulk editing cup round matches).
- *
- * @package RacketManager
- * @subpackage Admin/Controllers
- */
 
 namespace Racketmanager\Admin\Controllers;
 
@@ -27,8 +19,26 @@ use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Competition_Service;
 
+/**
+ * Handles the WordPress admin cup matches screen.
+ *
+ * Coordinates permission checks, draw action processing, redirect responses,
+ * competition and league lookup, finals match loading, and construction of the
+ * fixtures page view model for cup competitions.
+ */
 final readonly class Cup_Matches_Admin_Controller {
 
+    /**
+     * Initialises the service with required competition, league, draw action, and guard dependencies.
+     *
+     * @param Competition_Service         $competition_service Service for competition-related operations.
+     * @param League_Repository_Interface $league_repository Repository for league persistence operations.
+     * @param League_Query_Service        $league_query_service Service for querying league data.
+     * @param Draw_Action_Dispatcher      $draw_action_dispatcher Dispatcher for draw-related actions.
+     * @param Action_Guard_Interface      $action_guard Guard for validating whether actions are allowed.
+     *
+     * @return void
+     */
     public function __construct(
         private Competition_Service $competition_service,
         private League_Repository_Interface $league_repository,
@@ -39,14 +49,14 @@ final readonly class Cup_Matches_Admin_Controller {
     }
 
     /**
-     * @param array<string, mixed> $query Typically $_GET
-     * @param array<string, mixed> $post  Typically $_POST
+     * Handles the matches administration page request, including draw actions submitted by POST and preparation of the fixtures view model.
      *
-     * @return array{view_model?:Tournament_Fixtures_Page_View_Model, redirect?:string, message?:string, message_type?:bool|string}
+     * @param array $query Query parameters used to identify the competition, league, season, final round, and navigation state.
+     * @param array $post Posted form data used when processing draw or match-related actions.
      *
-     * @throws Invalid_Status_Exception
-     * @throws Competition_Not_Found_Exception
-     * @throws League_Not_Found_Exception
+     * @return array Response data containing either redirect and message details after a handled action, or a view model for rendering the matches page.
+     * @throws Competition_Not_Found_Exception When the competition cannot be found.
+     * @throws League_Not_Found_Exception When the league cannot be found.
      */
     public function matches_page( array $query, array $post ): array {
         $this->action_guard->assert_capability( 'edit_matches' );
@@ -96,21 +106,22 @@ final readonly class Cup_Matches_Admin_Controller {
         $final_key      = isset( $query['final'] ) ? sanitize_text_field( wp_unslash( strval( $query['final'] ) ) ) : null;
 
         if ( ! $competition_id ) {
-            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) );
+            throw new Competition_Not_Found_Exception( esc_html__( 'Competition not found', 'racketmanager' ) );
         }
 
-        $competition = $this->competition_service->get_competition( $competition_id );
-        if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) );
+        try {
+            $competition = $this->competition_service->get_competition( $competition_id );
+        } catch ( Competition_Not_Found_Exception $e ) {
+            throw new Competition_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
 
         if ( ! $league_id ) {
-            throw new League_Not_Found_Exception( __( 'League not found', 'racketmanager' ) );
+            throw new League_Not_Found_Exception( esc_html__( 'League not found', 'racketmanager' ) );
         }
 
-        $league = $this->league_repository->find_by_id( (int) $league_id );
+        $league = $this->league_repository->find_by_id( $league_id );
         if ( ! $league instanceof League ) {
-            throw new League_Not_Found_Exception( __( 'League not found', 'racketmanager' ) );
+            throw new League_Not_Found_Exception( esc_html__( 'League not found', 'racketmanager' ) );
         }
 
         $is_finals       = false;

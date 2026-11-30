@@ -183,10 +183,11 @@ interface Tournament_Service_Interface {
      * Set tournament information.
      *
      * @param int|null                           $tournament_id                       Tournament ID.
-     * @param Tournament_Information_Request_DTO $tournament_information_request_DTO Tournament information request DTO.
+     * @param Tournament_Information_Request_DTO $tournament_information_request Tournament information request DTO.
+     *
      * @return bool|WP_Error
      */
-    public function set_tournament_information( ?int $tournament_id, Tournament_Information_Request_DTO $tournament_information_request_DTO ): bool|WP_Error; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+    public function set_tournament_information( ?int $tournament_id, Tournament_Information_Request_DTO $tournament_information_request ): bool|WP_Error; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 
     /**
      * Notify finalists for tournament.

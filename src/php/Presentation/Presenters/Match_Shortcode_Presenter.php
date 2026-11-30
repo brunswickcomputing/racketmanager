@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Presentation\Presenters;
 
+use BackedEnum;
 use Racketmanager\Application\Matches\DTOs\Match_Detail_Result;
 use Racketmanager\Application\Matches\DTOs\Match_Header_Result;
 use Racketmanager\Application\Matches\DTOs\Match_Score_Result;
@@ -10,6 +11,7 @@ use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\Services\Player_Service;
+use Throwable;
 use function __;
 use function is_array;
 use function is_object;
@@ -20,13 +22,29 @@ use function str_starts_with;
 /**
  * Turns [score], [match-header] and [match-detail] query results into rendered HTML.
  */
-class Match_Shortcode_Presenter {
+readonly class Match_Shortcode_Presenter {
+    /**
+     * Initialises the shortcode handler with required presenters and services.
+     *
+     * @param Shortcode_View_Presenter $view_presenter Presenter used to render shortcode views.
+     * @param Fixture_Presenter        $fixture_presenter Presenter used to prepare fixture data.
+     * @param Player_Service           $player_service Service used to retrieve and manage player data.
+     *
+     * @return void
+     */
     public function __construct(
-        private readonly Shortcode_View_Presenter $view_presenter,
-        private readonly Fixture_Presenter $fixture_presenter,
-        private readonly Player_Service $player_service
+        private Shortcode_View_Presenter $view_presenter,
+        private Fixture_Presenter $fixture_presenter,
+        private Player_Service $player_service
     ) {}
 
+    /**
+     * Renders the match score output, including error, unplayed match, or completed match views.
+     *
+     * @param Match_Score_Result $result Result object containing match details, score data, display options, and any error state.
+     *
+     * @return string Rendered score markup or error output.
+     */
     public function render_score( Match_Score_Result $result ): string {
         if ( null !== $result->error_message || null === $result->details ) {
             return $this->view_presenter->render_error( (string) $result->error_message );
@@ -64,6 +82,13 @@ class Match_Shortcode_Presenter {
         );
     }
 
+    /**
+     * Renders the match header view or an error message when header data is unavailable.
+     *
+     * @param Match_Header_Result $result Result containing match header details, template selection, edit mode, and any error message.
+     *
+     * @return string Rendered match header markup or rendered error output.
+     */
     public function render_header( Match_Header_Result $result ): string {
         if ( null !== $result->error_message || null === $result->details ) {
             return $this->view_presenter->render_error( (string) $result->error_message );
@@ -88,14 +113,21 @@ class Match_Shortcode_Presenter {
         );
     }
 
+    /**
+     * Renders the match detail view or an error view when match details are unavailable.
+     *
+     * @param Match_Detail_Result $result Result object containing match details, rendering context, template selection, and any error message.
+     *
+     * @return string Rendered match detail markup, or rendered error markup when the result contains an error or missing details.
+     */
     public function render_detail( Match_Detail_Result $result ): string {
         if ( null !== $result->error_message || null === $result->details ) {
             return $this->view_presenter->render_error( (string) $result->error_message );
         }
 
-        $fixture = $result->details->fixture;
-        $date_format = $this->fixture_presenter->get_date_format();
-        $match_date = $fixture && method_exists( $fixture, 'get_date' ) ? (string) $fixture->get_date() : ( $fixture->date ?? '' );
+        $fixture              = $result->details->fixture;
+        $date_format          = $this->fixture_presenter->get_date_format();
+        $match_date           = $fixture && method_exists( $fixture, 'get_date' ) ? (string) $fixture->get_date() : ( $fixture->date ?? '' );
         $match_date_formatted = ( '' !== $match_date && ! str_starts_with( $match_date, '0000-00-00' ) )
             ? (string) mysql2date( $date_format, $match_date )
             : '';
@@ -103,8 +135,8 @@ class Match_Shortcode_Presenter {
         $approval_captain_names = [];
         if ( $fixture ) {
             foreach ( [ 'home', 'away' ] as $opponent ) {
-                $captain_id = null;
-                $captain_method = 'get_' . $opponent . '_captain';
+                $captain_id      = null;
+                $captain_method  = 'get_' . $opponent . '_captain';
                 $approver_method = 'get_' . $opponent . '_approver';
                 if ( method_exists( $fixture, $captain_method ) && ! empty( $fixture->$captain_method() ) ) {
                     $captain_id = (int) $fixture->$captain_method();
@@ -115,11 +147,10 @@ class Match_Shortcode_Presenter {
                 }
 
                 if ( $captain_id ) {
-                    $captain_name = '';
                     try {
                         $captain_player = $this->player_service->get_player( $captain_id );
-                        $captain_name   = $captain_player ? $captain_player->get_name() : '';
-                    } catch ( \Throwable ) {
+                        $captain_name   = $captain_player->get_name();
+                    } catch ( Throwable ) {
                         $captain_name = '';
                     }
                     $approval_captain_names[ $opponent ] = $captain_name;
@@ -133,14 +164,14 @@ class Match_Shortcode_Presenter {
 
         $rubber_player_urls = [];
         if ( ! empty( $rubbers ) && is_array( $rubbers ) ) {
-            $competition_type = $result->details->competition?->type instanceof \BackedEnum
+            $competition_type = $result->details->competition?->type instanceof BackedEnum
                 ? $result->details->competition->type->value
                 : (string) ( $result->details->competition?->type ?? '' );
-            $event_name = $result->details->event?->name ?? '';
-            $season     = $fixture ? ( method_exists( $fixture, 'get_season' ) ? (string) $fixture->get_season() : (string) ( $fixture->season ?? '' ) ) : '';
+            $event_name       = $result->details->event?->name ?? '';
+            $season           = $fixture ? ( method_exists( $fixture, 'get_season' ) ? (string) $fixture->get_season() : $fixture->season ?? '' ) : '';
 
             foreach ( $rubbers as $rubber ) {
-                if ( empty( $rubber->players ) || ! is_array( $rubber->players ) ) {
+                if ( empty( $rubber->players ) ) {
                     continue;
                 }
                 $rubber_id = method_exists( $rubber, 'get_id' ) ? $rubber->get_id() : ( $rubber->id ?? null );
@@ -173,7 +204,7 @@ class Match_Shortcode_Presenter {
             ? Final_Round_Lookup::name( $fixture->get_final(), '__' )
             : ( ! empty( $fixture?->final ) ? Final_Round_Lookup::name( $fixture->final, '__' ) : '' );
 
-        $vars = [
+        $vars     = [
             'dto'                    => $result->details,
             'match'                  => $result->details->fixture,
             'is_update_allowed'      => $result->details->is_update_allowed,

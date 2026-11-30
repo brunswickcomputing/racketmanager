@@ -35,10 +35,16 @@ if ( isset( $errors ) && $errors instanceof Error_Bag ) {
     }
 }
 $is_invalid = false;
-$player_action_url = '';
 if ( $club_id || isset( $club->id ) ) {
-    $cid = (string) ( $club_id ?? $club->id );
-    $player_action_url = $player_id ? manage_url( 'clubs', 'player', array( 'club_id' => $cid, 'player_id' => (string) $player_id ) ) : manage_url( 'clubs', 'players', array( 'club_id' => $cid ) );
+    $cid               = (string) ( $club_id ?? $club->id );
+    $player_action_url = $player_id ? manage_url(
+        'clubs',
+        'player',
+        array(
+            'club_id'   => $cid,
+            'player_id' => (string) $player_id,
+        )
+    ) : manage_url( 'clubs', 'players', array( 'club_id' => $cid ) );
 } elseif ( $player_id ) {
     $player_action_url = manage_url( 'players', 'player', array( 'player_id' => (string) $player_id ) );
 } else {

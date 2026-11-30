@@ -11,8 +11,9 @@ use Racketmanager\Admin\View_Models\Cup_Draw_Page_View_Model;
 use Racketmanager\Admin\View_Models\League_Standings_Page_View_Model;
 use Racketmanager\Admin\View_Models\Tournament_Draw_Page_View_Model;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
+use stdClass;
 
-/** @var Tournament_Draw_Page_View_Model|Cup_Draw_Page_View_Model|League_Standings_Page_View_Model|\stdClass $vm */
+/** @var Tournament_Draw_Page_View_Model|Cup_Draw_Page_View_Model|League_Standings_Page_View_Model|stdClass $vm */
 // Read page and view generically from $vm, $vars, or parent locals.
 $page = $vm->page ?? ( $page ?? ( $vars['page'] ?? null ) ); //phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 $view = $vm->view ?? ( $view ?? ( $vars['view'] ?? null ) );
@@ -50,13 +51,41 @@ if ( $draw_vm ) {
         if ( $league->event->competition->is_tournament && ! empty( $tournament ) ) {
             ?>
             <li class="nav-item">
-                <a class="nav-link" href="<?php echo esc_url( manage_url( 'tournaments', 'setup-event', [ 'tournament' => (string) $tournament->id, 'league' => (string) $league->id, 'season' => (string) $tournament->season ] ) ); ?>" type="button" role="tab"><?php esc_html_e( 'Setup', 'racketmanager' ); ?></a>
+                <a class="nav-link" href="
+                <?php
+                echo esc_url(
+                    manage_url(
+                        'tournaments',
+                        'setup-event',
+                        [
+                            'tournament' => (string) $tournament->id,
+                            'league'     => (string) $league->id,
+                            'season'     => (string) $tournament->season,
+                        ]
+                    )
+                );
+                ?>
+                                            " type="button" role="tab"><?php esc_html_e( 'Setup', 'racketmanager' ); ?></a>
             </li>
             <?php
         } elseif ( $league->event->competition->is_cup ) {
             ?>
             <li class="nav-item">
-                <a class="nav-link" href="<?php echo esc_url( manage_url( 'cups', 'setup-event', [ 'competition_id' => (string) $league->event->competition->id, 'league' => (string) $league->id, 'season' => (string) $season ] ) ); ?>" type="button" role="tab"><?php esc_html_e( 'Setup', 'racketmanager' ); ?></a>
+                <a class="nav-link" href="
+                <?php
+                echo esc_url(
+                    manage_url(
+                        'cups',
+                        'setup-event',
+                        [
+                            'competition_id' => (string) $league->event->competition->id,
+                            'league'         => (string) $league->id,
+                            'season'         => $season,
+                        ]
+                    )
+                );
+                ?>
+                                            " type="button" role="tab"><?php esc_html_e( 'Setup', 'racketmanager' ); ?></a>
             </li>
             <?php
         }

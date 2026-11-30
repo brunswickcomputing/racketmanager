@@ -5,21 +5,11 @@ namespace Racketmanager\Application\League\Ports;
 
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Team;
-use Racketmanager\Domain\Competition\Stage;
 
 /**
  * Port interface for Standings operations.
  */
 interface Standings_Service_Interface {
-    /**
-     * Calculate standings for stage and season.
-     *
-     * @param Stage $stage  Stage entity.
-     * @param int   $season Season year.
-     * @return array
-     */
-    public function calculate_standings( Stage $stage, int $season ): array;
-
     /**
      * Update rankings from standings array.
      *

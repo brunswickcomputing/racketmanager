@@ -188,7 +188,7 @@ class Competition_Service implements Competition_Service_Interface {
         }
 
         if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) );
+            throw new Competition_Not_Found_Exception( esc_html( Competition_Message_Lookup::competition_not_found( $competition_id ) ) );
         }
 
         return $competition;
@@ -197,7 +197,7 @@ class Competition_Service implements Competition_Service_Interface {
     public function get_by_id( null|string|int $competition_id ): Competition {
         $competition = $this->competition_repository->find_by_id( $competition_id );
         if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) );
+            throw new Competition_Not_Found_Exception( esc_html( Competition_Message_Lookup::competition_not_found( $competition_id ) ) );
         }
         return $competition;
     }

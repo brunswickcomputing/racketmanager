@@ -14,6 +14,7 @@ if ( function_exists( '_deprecated_file' ) ) {
     _deprecated_file( __FILE__, '10.0.0', null, 'Orphan template retained for custom theme backward compatibility; scheduled for removal in 11.0.0.' );
 }
 
+use BackedEnum;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Domain\Shared\Seo_Slug;
 
@@ -28,22 +29,22 @@ $season      = $season ?? ( $vars['season'] ?? ( $vm->season ?? '' ) );
 $home_team   = $home_team ?? ( $vars['home_team'] ?? ( $vm->home_team ?? null ) );
 $away_team   = $away_team ?? ( $vars['away_team'] ?? ( $vm->away_team ?? null ) );
 $matches     = $matches ?? ( $vars['matches'] ?? ( $vm->matches ?? [] ) );
-$action      = $action ?? ( $vars['action'] ?? ( $vm->action ?? '' ) );
+$action      = $action ?? ( $vars['action'] ?? ( $vm->action ?? '' ) ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited: Overriding WordPress globals is prohibited
 $round       = $round ?? ( $vars['round'] ?? ( $vm->round ?? null ) );
 $match_day   = $match_day ?? ( $vars['match_day'] ?? ( $vm->match_day ?? null ) );
 $date_format = $vars['date_format'] ?? ( $vm->date_format ?? get_option( 'date_format', 'd/m/Y' ) );
 
 $competition_type = '';
 if ( isset( $league->event->competition->type ) ) {
-    $competition_type = $league->event->competition->type instanceof \BackedEnum
+    $competition_type = $league->event->competition->type instanceof BackedEnum
         ? $league->event->competition->type->value
         : (string) $league->event->competition->type;
 }
 $event_name     = $league->event->name ?? ( $league->name ?? ( $league->title ?? '' ) );
 $event_slug     = Seo_Slug::encode( (string) $event_name );
-$season_str     = (string) ( $season ?? '' );
-$home_team_name = is_object( $home_team ?? null ) ? ( $home_team->name ?? $home_team->title ?? '' ) : (string) ( $home_team ?? '' );
-$away_team_name = is_object( $away_team ?? null ) ? ( $away_team->name ?? $away_team->title ?? '' ) : (string) ( $away_team ?? '' );
+$season_str     = $season ?? '';
+$home_team_name = is_object( $home_team ?? null ) ? ( $home_team->name ?? $home_team->title ?? '' ) : $home_team ?? '';
+$away_team_name = is_object( $away_team ?? null ) ? ( $away_team->name ?? $away_team->title ?? '' ) : $away_team ?? '';
 ?>
     <div id="match-header" class="team-match-header module module--dark module--card row">
         <div class="module__content">

@@ -314,7 +314,7 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
     /**
      * Prepare variables for the result-notification template.
      */
-    public function present_result_notification( Fixture $fixture, array $args ): array {
+    public function present_result_notification( Fixture $fixture, array $message_args ): array {
         $match_adapter = $this->present_fixture( $fixture );
         $action_url    = $this->site_url;
 
@@ -325,7 +325,7 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
         }
         $action_url .= 'result/';
 
-        return array_merge( $args, array(
+        return array_merge( $message_args, array(
             'match'        => $match_adapter,
             'organisation' => $this->site_name,
             'site_url'     => $this->site_url,
@@ -378,10 +378,10 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
     /**
      * Prepare variables for the date-change-notification template.
      */
-    public function present_date_change_notification( Fixture $fixture, array $args ): array {
+    public function present_date_change_notification( Fixture $fixture, array $message_args ): array {
         $match_adapter    = $this->present_fixture( $fixture );
-        $competition_type = $this->normalize_competition_type( $args['competition_type'] ?? '' );
-        $tournament_id    = $args['tournament'] ?? false;
+        $competition_type = $this->normalize_competition_type( $message_args['competition_type'] ?? '' );
+        $tournament_id    = $message_args['tournament'] ?? false;
         $tournament_link  = '';
         $competition_link = '';
         $draw_link        = '';
@@ -411,13 +411,13 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
 
         // Producers pass raw MySQL datetimes in new_date/original_date; always format them here.
         $formatter     = $this->date_formatter();
-        $raw_new_date  = ! empty( $args['new_date'] ) ? (string) $args['new_date'] : $fixture->get_date();
-        $raw_orig_date = ! empty( $args['original_date'] ) ? (string) $args['original_date'] : $fixture->get_date_original();
+        $raw_new_date  = ! empty( $message_args['new_date'] ) ? (string) $message_args['new_date'] : $fixture->get_date();
+        $raw_orig_date = ! empty( $message_args['original_date'] ) ? (string) $message_args['original_date'] : $fixture->get_date_original();
         $match_date    = $formatter->date_change( $raw_new_date );
         $original_date = $formatter->date_change( $raw_orig_date );
-        $comp_name     = ( $args['competition'] ?? '' ) ?: $league_name;
+        $comp_name     = ( $message_args['competition'] ?? '' ) ?: $league_name;
 
-        return array_merge( $args, array(
+        return array_merge( $message_args, array(
             'match'            => $match_adapter,
             'competition_name' => $comp_name,
             'match_date'       => $match_date,
@@ -430,8 +430,8 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
             'draw_link'        => $draw_link,
             'action_url'       => $match_link,
             'rules_link'       => $rules_link,
-            'email_from'       => $args['emailfrom'] ?? ( $args['email_from'] ?? '' ),
-            'from_email'       => $args['emailfrom'] ?? ( $args['email_from'] ?? '' ),
+            'email_from'       => $message_args['emailfrom'] ?? ( $message_args['email_from'] ?? '' ),
+            'from_email'       => $message_args['emailfrom'] ?? ( $message_args['email_from'] ?? '' ),
         ) );
     }
 
@@ -443,19 +443,19 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
      * Team ids are compared as integers (Fixture stores them as strings, League_Team ids are ints) and
      * team titles fall back to the team repository when the fixture has no team details loaded.
      */
-    public function present_send_fixtures_match( object|array $match, int|string $current_team_id ): Send_Fixtures_Match_Row_View_Model {
+    public function present_send_fixtures_match( object|array $fixture, int|string $team_id ): Send_Fixtures_Match_Row_View_Model {
         $formatter  = $this->date_formatter();
-        $match_day  = $this->read_match_field( $match, 'match_day' );
-        $date_val   = $this->read_match_field( $match, 'date' );
-        $start_time = $this->read_match_field( $match, 'start_time' );
-        $home_team  = $this->read_match_field( $match, 'home_team' );
-        $away_team  = $this->read_match_field( $match, 'away_team' );
-        $id         = $this->read_match_field( $match, 'id' );
-        $teams      = $this->read_match_field( $match, 'teams' );
+        $match_day  = $this->read_match_field( $fixture, 'match_day' );
+        $date_val   = $this->read_match_field( $fixture, 'date' );
+        $start_time = $this->read_match_field( $fixture, 'start_time' );
+        $home_team  = $this->read_match_field( $fixture, 'home_team' );
+        $away_team  = $this->read_match_field( $fixture, 'away_team' );
+        $id         = $this->read_match_field( $fixture, 'id' );
+        $teams      = $this->read_match_field( $fixture, 'teams' );
 
         $home_team_title = $this->resolve_send_fixtures_team_title( $teams, 'home', $home_team );
         $away_team_title = $this->resolve_send_fixtures_team_title( $teams, 'away', $away_team );
-        $current_team_id = (int) $current_team_id;
+        $team_id         = (int) $team_id;
 
         return new Send_Fixtures_Match_Row_View_Model(
             round_display: null !== $match_day ? (string) $match_day : '',
@@ -464,8 +464,8 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
             time_display: $formatter->start_time( null !== $start_time ? (string) $start_time : null ),
             home_team_title: $home_team_title,
             away_team_title: $away_team_title,
-            is_home: is_numeric( $home_team ) && (int) $home_team === $current_team_id,
-            is_away: is_numeric( $away_team ) && (int) $away_team === $current_team_id,
+            is_home: is_numeric( $home_team ) && (int) $home_team === $team_id,
+            is_away: is_numeric( $away_team ) && (int) $away_team === $team_id,
             id: is_numeric( $id ) ? (int) $id : null,
             match_day: is_numeric( $match_day ) ? (int) $match_day : null,
             date: null !== $date_val ? (string) $date_val : null,
@@ -581,10 +581,10 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
     /**
      * Prepare variables for the team-withdrawn-notification template.
      */
-    public function present_team_withdrawn_notification( Fixture $fixture, array $args ): array {
+    public function present_team_withdrawn_notification( Fixture $fixture, array $message_args ): array {
         $match_adapter = $this->present_fixture( $fixture );
 
-        return array_merge( $args, array(
+        return array_merge( $message_args, array(
             'match'        => $match_adapter,
             'organisation' => $this->site_name,
             'site_url'     => $this->site_url,

@@ -6,7 +6,6 @@ namespace Racketmanager\Services\Validator;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\DTO\Result\Results_Checker_Data;
-use Racketmanager\Domain\Result\Results_Checker;
 use Racketmanager\Domain\Result\Results_Checker_Factory;
 use Racketmanager\Domain\DTO\Player\Validation_Context_DTO;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
@@ -30,6 +29,17 @@ class Player_Validation_Service {
     private Player_Repository_Interface $player_repository;
     private Player_Details_Validator $player_details_validator;
 
+    /**
+     * Initialise the service with required registration, repository, and validation dependencies.
+     *
+     * @param Registration_Service                 $registration_service Registration service used to manage registrations.
+     * @param Results_Checker_Repository_Interface $results_checker_repository Repository used to access results checker data.
+     * @param Fixture_Repository_Interface         $fixture_repository Repository used to access fixture data.
+     * @param Player_Repository_Interface          $player_repository Repository used to access player data.
+     * @param Player_Details_Validator             $player_details_validator Validator used to validate player details.
+     *
+     * @return void
+     */
     public function __construct(
         Registration_Service $registration_service,
         Results_Checker_Repository_Interface $results_checker_repository,
@@ -47,10 +57,10 @@ class Player_Validation_Service {
     /**
      * Map dummy players based on match type and status.
      *
-     * @param string $match_type e.g., 'MD', 'WD', 'XD'
-     * @param string $status e.g. 'share', 'walkover_player1'
-     * @param array $players Current player assignments
-     * @param array $dummy_players Preloaded dummy players by team and gender
+     * @param string $match_type e.g., 'MD', 'WD', 'XD'.
+     * @param string $status e.g. 'share', 'walkover_player1'.
+     * @param array  $players Current player assignments.
+     * @param array  $dummy_players Preloaded dummy players by team and gender.
      *
      * @return array Updated player assignments
      */
@@ -64,7 +74,13 @@ class Player_Validation_Service {
     }
 
     /**
-     * Apply share dummy players.
+     * Apply shared dummy player roster IDs to the home and away player slots for the given match type.
+     *
+     * @param string $match_type Match type used to determine the required player genders.
+     * @param array  $players Current player assignments keyed by team and player slot.
+     * @param array  $dummy_players Available dummy players keyed by team, share type, and gender.
+     *
+     * @return array Updated player assignments with shared dummy roster IDs applied where available.
      */
     private function apply_share_dummy_players( string $match_type, array $players, array $dummy_players ): array {
         $genders = $this->get_genders_for_match_type( $match_type );
@@ -78,7 +94,11 @@ class Player_Validation_Service {
     }
 
     /**
-     * Get genders for this match type.
+     * Get the expected player genders for a match type.
+     *
+     * @param string $match_type The match type code.
+     *
+     * @return array The expected genders for the match type.
      */
     private function get_genders_for_match_type( string $match_type ): array {
         return match ( $match_type ) {
@@ -90,13 +110,20 @@ class Player_Validation_Service {
     }
 
     /**
-     * Apply walkover dummy players for a given winning team.
+     * Apply walkover and no-player dummy roster IDs to match player slots.
+     *
+     * @param string $winner Winning side identifier, either home or away.
+     * @param string $match_type Match type used to determine required player genders.
+     * @param array  $players Current player assignments grouped by side and slot.
+     * @param array  $dummy_players Dummy player records grouped by side, dummy type, and gender.
+     *
+     * @return array Updated player assignments with applicable dummy roster IDs.
      */
     private function apply_walkover_dummy_players( string $winner, string $match_type, array $players, array $dummy_players ): array {
         $loser   = 'home' === $winner ? 'away' : 'home';
         $genders = $this->get_genders_for_match_type( $match_type );
 
-        // Winner gets walkover dummies if empty
+        // Winner gets walkover dummies if empty.
         if ( empty( $players[ $winner ]['1'] ) ) {
             $players[ $winner ]['1'] = $dummy_players[ $winner ]['walkover'][ $genders[0] ]->roster_id ?? 0;
         }
@@ -104,7 +131,7 @@ class Player_Validation_Service {
             $players[ $winner ]['2'] = $dummy_players[ $winner ]['walkover'][ $genders[1] ]->roster_id ?? $players[ $winner ]['1'];
         }
 
-        // Loser gets noplayer dummies
+        // Loser gets noplayer dummies.
         $players[ $loser ]['1'] = $dummy_players[ $loser ]['noplayer'][ $genders[0] ]->roster_id ?? 0;
         $players[ $loser ]['2'] = $dummy_players[ $loser ]['noplayer'][ $genders[1] ]->roster_id ?? $players[ $loser ]['1'];
 
@@ -112,12 +139,12 @@ class Player_Validation_Service {
     }
 
     /**
-     * Run all player and result checks for a fixture.
+     * Run validation checks for all rubbers in a fixture and record any checker results.
      *
-     * @param Fixture $fixture
-     * @param League $league
-     * @param array $rubbers Array of Rubber objects or rubber update result arrays
-     * @param array $options Configuration options (passed to avoid global dependency)
+     * @param Fixture $fixture Fixture being checked.
+     * @param League  $league League context for fixture rules and event settings.
+     * @param array   $rubbers Collection of rubbers to validate.
+     * @param array   $options Optional check configuration and runtime settings.
      *
      * @return void
      */
@@ -149,7 +176,11 @@ class Player_Validation_Service {
     }
 
     /**
-     * Ensure players are fully loaded for a rubber.
+     * Ensure the rubber's players are loaded and return them.
+     *
+     * @param object|array $rubber Rubber object or array passed by reference.
+     *
+     * @return array Loaded rubber players.
      */
     private function ensure_rubber_players_loaded( object|array &$rubber ): array {
         if ( is_array( $rubber ) ) {
@@ -166,7 +197,11 @@ class Player_Validation_Service {
     }
 
     /**
-     * Reload players for a rubber passed as an array.
+     * Reload player entries in a rubber array as player objects.
+     *
+     * @param array $rubber Rubber data containing home and away player entries passed by reference.
+     *
+     * @return void
      */
     private function reload_rubber_array_players( array &$rubber ): void {
         foreach ( [ 'home', 'away' ] as $opponent ) {
@@ -180,7 +215,11 @@ class Player_Validation_Service {
     }
 
     /**
-     * Ensure a player is a fully loaded object.
+     * Ensure the given player value is a player registration object when an identifier is provided.
+     *
+     * @param mixed $player Player data, registration ID, or object containing an ID.
+     *
+     * @return mixed Resolved player registration object when possible, or the original player value.
      */
     private function ensure_player_object( mixed $player ): mixed {
         if ( is_numeric( $player ) ) {
@@ -195,19 +234,20 @@ class Player_Validation_Service {
     }
 
     /**
-     * Run individual player checks for a rubber.
+     * Run validation checks for the home and away players in a rubber.
      *
-     * Migrated from Rubber::check_players()
+     * @param Fixture      $fixture Fixture containing season and match context.
+     * @param League       $league League containing event and competition context.
+     * @param object|array $rubber Rubber data to validate for each opponent.
+     * @param array        $options Optional settings used while running player checks.
      *
-     * @param Fixture $fixture
-     * @param League $league
-     * @param object|array $rubber
-     * @param array $options Configuration options
-     *
-     * @return array
+     * @return array Player WTN values keyed by opponent side.
      */
     private function run_rubber_player_checks( Fixture $fixture, League $league, object|array $rubber, array $options = [] ): array {
-        $player_wtns = [ 'home' => 0.0, 'away' => 0.0 ];
+        $player_wtns = [
+            'home' => 0.0,
+            'away' => 0.0,
+        ];
         $opponents   = [ 'home', 'away' ];
 
         $competition_season = $league->event->competition->get_season_by_name( $fixture->get_season() );
@@ -221,7 +261,17 @@ class Player_Validation_Service {
     }
 
     /**
-     * Run checks for all players of an opponent.
+     * Run validation checks for all opponent players in a rubber and return their combined WTN value.
+     *
+     * @param Fixture      $fixture Fixture containing the teams and match details.
+     * @param League       $league League associated with the fixture.
+     * @param object|array $rubber Rubber data containing player entries and an identifier.
+     * @param string       $opponent Opponent side to validate, either home or away.
+     * @param array|null   $competition_season Competition season data, or null when unavailable.
+     * @param array|null   $event_season Event season data, or null when unavailable.
+     * @param array        $options Additional validation options.
+     *
+     * @return float Combined WTN total for all validated opponent players.
      */
     private function run_opponent_player_checks( Fixture $fixture, League $league, object|array $rubber, string $opponent, ?array $competition_season, ?array $event_season, array $options ): float {
         $team_id   = 'home' === $opponent ? (int) $fixture->get_home_team() : (int) $fixture->get_away_team();
@@ -241,7 +291,12 @@ class Player_Validation_Service {
     }
 
     /**
-     * Run all checks for a single player.
+     * Runs validation checks for a single player and returns the player's WTN value for the event type.
+     *
+     * @param object                 $player Player data object to validate.
+     * @param Validation_Context_DTO $context Validation context containing league and event information.
+     *
+     * @return float Player WTN value for the applicable event type, 0.0 for system records, or 40.9 when no WTN value is available.
      */
     private function run_single_player_checks( object $player, Validation_Context_DTO $context ): float {
         if ( $this->check_system_record( $player, $context ) ) {
@@ -260,7 +315,12 @@ class Player_Validation_Service {
     }
 
     /**
-     * Check if a player is a system record (e.g. unregistered player dummy).
+     * Checks whether the player is a system record and records an unregistered player validation result when applicable.
+     *
+     * @param object                 $player Player data object being checked.
+     * @param Validation_Context_DTO $context Validation context containing fixture, team, rubber, and player option data.
+     *
+     * @return bool True when the player is a system record, false otherwise.
      */
     private function check_system_record( object $player, Validation_Context_DTO $context ): bool {
         if ( empty( $player->system_record ) ) {
@@ -283,10 +343,18 @@ class Player_Validation_Service {
     }
 
     /**
-     * Add a player result check entry.
+     * Creates and saves a results checker entry for a player-related fixture validation error.
+     *
+     * @param Fixture $fixture Fixture associated with the result check.
+     * @param int     $team_id Team identifier associated with the player.
+     * @param int     $player_id Player identifier associated with the validation error.
+     * @param string  $error Description of the validation error.
+     * @param int     $rubber_id Rubber identifier associated with the result check.
+     *
+     * @return void
      */
     private function add_player_result_check( Fixture $fixture, int $team_id, int $player_id, string $error, int $rubber_id ): void {
-        $data = new Results_Checker_Data(
+        $data  = new Results_Checker_Data(
             league_id: (int) $fixture->get_league_id(),
             match_id: (int) $fixture->get_id(),
             team_id: $team_id,
@@ -300,7 +368,12 @@ class Player_Validation_Service {
     }
 
     /**
-     * Check if a player is locked.
+     * Checks whether a player is locked and records a validation error when applicable.
+     *
+     * @param object                 $player Player data object to check for locked status.
+     * @param Validation_Context_DTO $context Validation context containing fixture, team, and rubber information.
+     *
+     * @return void
      */
     private function check_locked_player( object $player, Validation_Context_DTO $context ): void {
         if ( ! empty( $player->locked ) ) {
@@ -310,7 +383,12 @@ class Player_Validation_Service {
     }
 
     /**
-     * Check roster lead time.
+     * Checks whether lead time validation should run for the player and validates the configured roster lead time interval when applicable.
+     *
+     * @param object                 $player Player data object to validate.
+     * @param Validation_Context_DTO $context Validation context containing league details and validation options.
+     *
+     * @return void
      */
     private function check_lead_time( object $player, Validation_Context_DTO $context ): void {
         $check_options = $context->options['checks'] ?? [];
@@ -321,7 +399,13 @@ class Player_Validation_Service {
     }
 
     /**
-     * Determine if a lead time check should be performed.
+     * Determines whether lead time validation should be performed for a player in the given league.
+     *
+     * @param League $league League containing event competition rules used to determine whether lead time checks are enabled.
+     * @param object $player Player data object expected to contain an approval date for lead time validation.
+     * @param array  $check_options Validation options indicating whether lead time checks and roster lead time are configured.
+     *
+     * @return bool True when lead time checking is enabled and required data is available, false otherwise.
      */
     private function should_check_lead_time( League $league, object $player, array $check_options ): bool {
         return ! empty( $league->event->competition->rules['leadTimecheck'] )
@@ -330,7 +414,13 @@ class Player_Validation_Service {
     }
 
     /**
-     * Validate the lead time interval between roster approval and match date.
+     * Validates that a player was approved by the club at least the required number of hours before the fixture.
+     *
+     * @param object                 $player Player data object containing the approval date and player ID.
+     * @param int                    $required_hours Minimum number of hours required between club approval and fixture date.
+     * @param Validation_Context_DTO $context Validation context containing fixture, team, and rubber information.
+     *
+     * @return void
      */
     private function validate_lead_time_interval( object $player, int $required_hours, Validation_Context_DTO $context ): void {
         try {
@@ -340,9 +430,11 @@ class Player_Validation_Service {
             $interval    = ( $date_diff->days * 24 ) + $date_diff->h;
 
             if ( $interval < $required_hours ) {
+                // Translators: %d represents the number of hours before the fixture.
                 $error = sprintf( __( 'registered with club only %d hours before fixture', 'racketmanager' ), $interval );
                 $this->add_player_result_check( $context->fixture, $context->team_id, (int) $player->id, $error, $context->rubber_id );
             } elseif ( $date_diff->invert ) {
+                // Translators: %d represents the number of hours after the fixture.
                 $error = sprintf( __( 'registered with club %d hours after fixture', 'racketmanager' ), $interval );
                 $this->add_player_result_check( $context->fixture, $context->team_id, (int) $player->id, $error, $context->rubber_id );
             }
@@ -352,7 +444,12 @@ class Player_Validation_Service {
     }
 
     /**
-     * Check age limit.
+     * Checks whether a player satisfies the configured age limit for the event and records a validation result when the age is missing or invalid.
+     *
+     * @param object                 $player Player data object containing age, gender, and identifier information.
+     * @param Validation_Context_DTO $context Validation context containing fixture, team, league, event, season, rubber, and check option information.
+     *
+     * @return void
      */
     private function check_age_limit( object $player, Validation_Context_DTO $context ): void {
         $check_options = $context->options['checks'] ?? [];
@@ -378,10 +475,11 @@ class Player_Validation_Service {
     }
 
     /**
-     * Build the localised message for a failed age check.
+     * Formats an age validation failure message for the supplied age check result.
      *
-     * @param Age_Check_Result $result Domain age check result.
-     * @return string|null Message, or null when the check passed or the player age is missing.
+     * @param Age_Check_Result $result Age check result containing the failure reason, player age, and effective age limit.
+     *
+     * @return string|null Formatted age validation message, or null when the result reason does not require a message.
      */
     private function format_age_check_message( Age_Check_Result $result ): ?string {
         if ( Age_Validator::REASON_LESS_THAN_LIMIT === $result->reason ) {
@@ -406,7 +504,12 @@ class Player_Validation_Service {
     }
 
     /**
-     * Determine if an age limit check should be performed.
+     * Determines whether age limit validation should be performed for the given league.
+     *
+     * @param League $league League whose event and competition rules are evaluated.
+     * @param array  $check_options Validation options indicating which checks are enabled.
+     *
+     * @return bool True when age limit validation is enabled and applicable, false otherwise.
      */
     private function should_check_age_limit( League $league, array $check_options ): bool {
         return ! empty( $league->event->competition->rules['ageLimitCheck'] )
@@ -416,7 +519,13 @@ class Player_Validation_Service {
     }
 
     /**
-     * Calculate player's age based on season end date if available, otherwise use current age.
+     * Calculates the player's effective age using the season end year and year of birth when available.
+     *
+     * @param object     $player Player data object containing year of birth or age information.
+     * @param array|null $competition_season Competition season data, including an optional date_end value.
+     * @param array|null $event_season Event season data, including optional match_dates used when no competition season end date is available.
+     *
+     * @return int Effective player age, or 0 when no age information is available.
      */
     private function calculate_effective_player_age( object $player, ?array $competition_season, ?array $event_season ): int {
         $date_end = $competition_season['date_end'] ?? ( ! empty( $event_season['match_dates'] ) ? end( $event_season['match_dates'] ) : null );
@@ -429,7 +538,12 @@ class Player_Validation_Service {
     }
 
     /**
-     * Check BTM number.
+     * Checks whether a player has a required LTA tennis number and records a validation error when missing.
+     *
+     * @param object                 $player Player data object containing registration details.
+     * @param Validation_Context_DTO $context Validation context containing roster options, fixture, team, and rubber information.
+     *
+     * @return void
      */
     private function check_btm_number( object $player, Validation_Context_DTO $context ): void {
         $register_options = $context->options['rosters'] ?? [];
@@ -440,7 +554,12 @@ class Player_Validation_Service {
     }
 
     /**
-     * Check if a player played in another match on the same day.
+     * Checks whether a player has already played in another match on the same match day and records a validation error when found.
+     *
+     * @param object                 $player Player data object containing registration and player identifiers.
+     * @param Validation_Context_DTO $context Validation context containing fixture, league, team, and rubber information.
+     *
+     * @return void
      */
     private function check_match_day_play( object $player, Validation_Context_DTO $context ): void {
         if ( ! $context->fixture->get_match_day() ) {
@@ -461,7 +580,15 @@ class Player_Validation_Service {
     }
 
     /**
-     * Check WTN order for a rubber compared to previous rubbers.
+     * Checks whether player WTN values preserve the required order compared with the previous rubber.
+     *
+     * @param Fixture      $fixture Fixture being validated.
+     * @param object|array $rubber Rubber data object or array containing the rubber number.
+     * @param array        $rubber_players Players assigned to the current rubber.
+     * @param array        $wtns Current rubber WTN values keyed by opponent.
+     * @param array        $prev_wtns Previous rubber WTN values keyed by opponent.
+     *
+     * @return void
      */
     private function check_wtn_order( Fixture $fixture, object|array $rubber, array $rubber_players, array $wtns, array $prev_wtns ): void {
         if ( empty( $prev_wtns ) ) {
@@ -478,11 +605,22 @@ class Player_Validation_Service {
     }
 
     /**
-     * Add WTN order violations for a specific team.
+     * Adds player result check violations when a rubber's WTN is out of order compared with the previous rubber.
+     *
+     * @param Fixture      $fixture Fixture containing the teams and match details.
+     * @param string       $opponent Opponent side being checked, either home or away.
+     * @param object|array $rubber Rubber data used to determine the rubber identifier.
+     * @param array        $rubber_players Players grouped by opponent side for the rubber.
+     * @param int          $rubber_number Rubber number where the ordering violation was detected.
+     * @param float        $wtn WTN value for the current rubber.
+     * @param float        $prev_wtn WTN value from the previous rubber.
+     *
+     * @return void
      */
     private function add_wtn_order_violations( Fixture $fixture, string $opponent, object|array $rubber, array $rubber_players, int $rubber_number, float $wtn, float $prev_wtn ): void {
         $team_id = 'home' === $opponent ? $fixture->get_home_team() : $fixture->get_away_team();
         $message = sprintf(
+            // Translators: %1$d represents the rubber number, %2$.1f represents the WTN value for the current rubber, and %3$.1f represents the WTN value from the previous rubber.
             __( 'Players out of order. Rubber %1$d has wtn %2$.1f - previous rubber has wtn %3$.1f', 'racketmanager' ),
             $rubber_number,
             $wtn,
@@ -499,11 +637,11 @@ class Player_Validation_Service {
     }
 
     /**
-     * Run result timeout check.
+     * Checks whether a fixture result was entered within the configured result timeout period.
      *
-     * @param Fixture $fixture
-     * @param League $league
-     * @param array $options Configuration options
+     * @param Fixture $fixture Fixture whose result entry date should be validated.
+     * @param League  $league League containing competition rules used to determine result timeout requirements.
+     * @param array   $options Optional settings used when calculating the applicable result timeout.
      *
      * @return void
      */
@@ -520,18 +658,28 @@ class Player_Validation_Service {
     }
 
     /**
-     * Get the result timeout value from options.
+     * Retrieves the configured result timeout for the league competition type.
+     *
+     * @param League $league League instance containing the event competition type.
+     * @param array  $options Options grouped by competition type, optionally containing a result timeout.
+     *
+     * @return int|null Result timeout as an integer, or null when no timeout is configured.
      */
     private function get_result_timeout( League $league, array $options ): ?int {
         $type_key            = $league->event->competition->get_type();
         $competition_options = $options[ $type_key ] ?? [];
         $timeout             = $competition_options['resultTimeout'] ?? null;
 
-        return $timeout !== null ? (int) $timeout : null;
+        return null !== $timeout ? (int) $timeout : null;
     }
 
     /**
-     * Validate if a result was entered within the allowed time.
+     * Validates whether a fixture result was entered after the configured timeout period and records a check failure when exceeded.
+     *
+     * @param Fixture $fixture Fixture whose result entry date and match date are validated.
+     * @param int     $result_timeout_hours Maximum allowed number of hours after the match date for entering the result.
+     *
+     * @return void
      */
     private function validate_result_timeout( Fixture $fixture, int $result_timeout_hours ): void {
         try {
@@ -542,7 +690,8 @@ class Player_Validation_Service {
             if ( $diff->invert ) {
                 $minutes = ( $diff->days * 24 * 60 ) + ( $diff->h * 60 ) + $diff->i;
                 if ( $minutes > ( $result_timeout_hours * 60 ) ) {
-                    $hours  = $minutes / 60;
+                    $hours = $minutes / 60;
+                    // Translators: %d represents the number of hours after the match.
                     $reason = sprintf( __( 'Result entered %d hours after match', 'racketmanager' ), $hours );
                     $this->add_match_result_check( $fixture, (int) $fixture->get_home_team(), $reason );
                 }
@@ -553,10 +702,16 @@ class Player_Validation_Service {
     }
 
     /**
-     * Add a match result check entry.
+     * Adds a match result check for the specified fixture and team.
+     *
+     * @param Fixture $fixture Fixture associated with the match result check.
+     * @param int     $team_id Team identifier associated with the check.
+     * @param string  $error Description of the result check issue.
+     *
+     * @return void
      */
     private function add_match_result_check( Fixture $fixture, int $team_id, string $error ): void {
-        $data = new Results_Checker_Data(
+        $data  = new Results_Checker_Data(
             league_id: (int) $fixture->get_league_id(),
             match_id: (int) $fixture->get_id(),
             team_id: $team_id,
@@ -568,30 +723,33 @@ class Player_Validation_Service {
     }
 
     /**
-     * Validate player details and return a WP_Error or stdClass player object.
+     * Validates player details from the provided request data.
      *
-     * @param array|null $request
-     * @return stdClass|WP_Error
+     * @param array|null $request Optional request data containing player details to validate.
+     *
+     * @return stdClass|WP_Error Validated player data on success, or a WP_Error instance when validation fails.
      */
     public function validate_player( ?array $request = null ): stdClass|WP_Error {
         return $this->player_details_validator->validate_player( $request );
     }
 
     /**
-     * Validate player details from request/input data and return a legacy tuple.
+     * Validates player details using the configured player details validator.
      *
-     * @param array|null $input Optional input array; null defaults to $_POST.
-     * @return array
+     * @param array|null $input Optional player details input data to validate.
+     *
+     * @return array Validation result returned by the player details validator.
      */
     public function validate_player_details( ?array $input = null ): array {
         return $this->player_details_validator->validate_player_details( $input );
     }
 
     /**
-     * Build and validate the player object from input data.
+     * Builds player details and the associated validator from the provided input.
      *
-     * @param array|null $input
-     * @return array{0: stdClass, 1: Validator}
+     * @param array|null $input Optional input data used to build the player details and validator.
+     *
+     * @return array Built player details and validator data.
      */
     public function build_player_and_validator( ?array $input = null ): array {
         return $this->player_details_validator->build_player_and_validator( $input );

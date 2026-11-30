@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Presentation\Presenters;
 
+use LogicException;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Exceptions\Template_Not_Found_Exception;
@@ -38,15 +39,20 @@ use function is_object;
 use function is_string;
 use function mysql2date;
 
+/**
+ * Presents fixture data and prepares fixture-related view models and option lists.
+ */
 readonly class Fixture_Presenter {
 
     /**
-     * Constructor.
+     * Initialise the fixture block with required services.
      *
-     * @param Fixture_Link_Service          $link_service             Link service.
-     * @param Option_Gateway_Interface      $option_gateway           Option gateway.
-     * @param View_Renderer_Interface       $view_renderer            View renderer.
-     * @param Team_Match_Row_Presenter|null $team_match_row_presenter Optional team match row presenter.
+     * @param Fixture_Link_Service          $link_service Fixture link service.
+     * @param Option_Gateway_Interface      $option_gateway Option gateway.
+     * @param View_Renderer_Interface       $view_renderer View renderer.
+     * @param Team_Match_Row_Presenter|null $team_match_row_presenter Team match row presenter.
+     *
+     * @return void
      */
     public function __construct(
         private Fixture_Link_Service $link_service,
@@ -56,16 +62,35 @@ readonly class Fixture_Presenter {
     ) {
     }
 
+    /**
+     * Get the configured date format.
+     *
+     * @return string Date format string, or the default format when unavailable.
+     */
     public function get_date_format(): string {
         $format = $this->option_gateway->get_option( 'date_format', 'Y-m-d' );
-        return is_string( $format ) && $format !== '' ? $format : 'Y-m-d';
+        return is_string( $format ) && '' !== $format ? $format : 'Y-m-d';
     }
 
+    /**
+     * Get the configured time format.
+     *
+     * @return string Time format, or the default format when the configured value is empty or invalid.
+     */
     public function get_time_format(): string {
         $format = $this->option_gateway->get_option( 'time_format', 'H:i' );
-        return is_string( $format ) && $format !== '' ? $format : 'H:i';
+        return is_string( $format ) && '' !== $format ? $format : 'H:i';
     }
 
+    /**
+     * Map a fixture status update request to a fixture status read model.
+     *
+     * @param Fixture                       $fixture Fixture being updated.
+     * @param Fixture_Status_Update_Request $request Status update request data.
+     * @param int                           $num_rubbers Number of rubbers associated with the fixture.
+     *
+     * @return Fixture_Status_Read_Model Fixture status read model.
+     */
     public function map_to_status_read_model(
         Fixture $fixture,
         Fixture_Status_Update_Request $request,
@@ -167,6 +192,15 @@ readonly class Fixture_Presenter {
         return $status_dtls;
     }
 
+    /**
+     * Map fixture details to status option view data.
+     *
+     * @param Fixture_Details_DTO $dto Fixture details data transfer object.
+     * @param string|null         $status Selected status, or null to resolve from the fixture.
+     * @param string|null         $modal Modal identifier or state.
+     *
+     * @return array Status option view data.
+     */
     public function map_to_status_options( Fixture_Details_DTO $dto, ?string $status, ?string $modal ): array {
         $match = $dto->fixture;
         if ( empty( $status ) ) {
@@ -184,6 +218,13 @@ readonly class Fixture_Presenter {
         ];
     }
 
+    /**
+     * Resolve the status key for a match outcome.
+     *
+     * @param Fixture $match Match fixture.
+     *
+     * @return string|null Match status key, or null when no special status applies.
+     */
     private function resolve_match_status( Fixture $match ): ?string {
         return match ( true ) {
             $match->is_walkover() => 'home' === $match->get_walkover() ? 'walkover_player1' : 'walkover_player2',
@@ -193,18 +234,25 @@ readonly class Fixture_Presenter {
         };
     }
 
+    /**
+     * Build status selection options for a fixture.
+     *
+     * @param Fixture_Details_DTO $dto Fixture details data.
+     *
+     * @return array Status option definitions.
+     */
     private function build_status_options( Fixture_Details_DTO $dto ): array {
         $select                    = [];
         [ $home_name, $away_name ] = $this->get_team_names( $dto );
 
         $this->add_walkover_options( $select, $home_name, $away_name );
 
-        // Retired options
+        // Retired options.
         if ( $dto->competition->is_player_entry ) {
             $this->add_retired_options( $select, $home_name, $away_name );
         }
 
-        // Standard options
+        // Standard options.
         $select[] = $this->create_option( 'cancelled', __( 'Cancelled', 'racketmanager' ) );
         $select[] = $this->create_option( 'share', __( 'Not played', 'racketmanager' ) );
 
@@ -212,12 +260,19 @@ readonly class Fixture_Presenter {
             $select[] = $this->create_option( 'abandoned', __( 'Abandoned', 'racketmanager' ) );
         }
 
-        // Reset option
+        // Reset option.
         $select[] = $this->create_option( 'none', __( 'Reset', 'racketmanager' ) );
 
         return $select;
     }
 
+    /**
+     * Get the home and away team names for a fixture.
+     *
+     * @param Fixture_Details_DTO $dto Fixture details data.
+     *
+     * @return array Home and away team names.
+     */
     private function get_team_names( Fixture_Details_DTO $dto ): array {
         $home_name = $dto->home_team ? $dto->home_team->team->get_name() : ( $dto->prev_home_fixture_title ?? '' );
         $away_name = $dto->away_team ? $dto->away_team->team->get_name() : ( $dto->prev_away_fixture_title ?? '' );
@@ -225,11 +280,30 @@ readonly class Fixture_Presenter {
         return [ $home_name, $away_name ];
     }
 
+    /**
+     * Add walkover options for a match that was not played.
+     *
+     * @param array  $select Select option list to append to.
+     * @param string $home_name Home player or team name.
+     * @param string $away_name Away player or team name.
+     *
+     * @return void
+     */
     private function add_walkover_options( array &$select, string $home_name, string $away_name ): void {
+        // Translators: %s is the home player or team name.
         $select[] = $this->create_option( 'walkover_player2', sprintf( __( 'Match not played - %s did not show', 'racketmanager' ), $home_name ) );
+        // Translators: %s is the away player or team name.
         $select[] = $this->create_option( 'walkover_player1', sprintf( __( 'Match not played - %s did not show', 'racketmanager' ), $away_name ) );
     }
 
+    /**
+     * Create an option object.
+     *
+     * @param string $value Option value.
+     * @param string $desc Option description.
+     *
+     * @return stdClass Option object.
+     */
     private function create_option( string $value, string $desc ): stdClass {
         $option         = new stdClass();
         $option->value  = $value;
@@ -239,11 +313,32 @@ readonly class Fixture_Presenter {
         return $option;
     }
 
+    /**
+     * Add retired player options to the selection list.
+     *
+     * @param array  $select Selection options to update.
+     * @param string $home_name Home player name.
+     * @param string $away_name Away player name.
+     *
+     * @return void
+     */
     private function add_retired_options( array &$select, string $home_name, string $away_name ): void {
+        // Translators: %s is the home team or player name.
         $select[] = $this->create_option( 'retired_player1', sprintf( __( 'Retired - %s', 'racketmanager' ), $home_name ) );
+        // Translators: %s is the away team or player name.
         $select[] = $this->create_option( 'retired_player2', sprintf( __( 'Retired - %s', 'racketmanager' ), $away_name ) );
     }
 
+    /**
+     * Map fixture and rubber data to status option view data.
+     *
+     * @param Fixture_Details_DTO $dto Fixture details data transfer object.
+     * @param object              $rubber Rubber data.
+     * @param string|null         $status Current rubber status.
+     * @param string|null         $modal Modal identifier or context.
+     *
+     * @return array Status option view data.
+     */
     public function map_to_rubber_status_options(
         Fixture_Details_DTO $dto,
         object $rubber,
@@ -256,15 +351,17 @@ readonly class Fixture_Presenter {
         $this->add_walkover_options( $select, $home_name, $away_name );
         $this->add_retired_options( $select, $home_name, $away_name );
 
-        // Standard options
+        // Standard options.
         $select[] = $this->create_option( 'abandoned', __( 'Abandoned', 'racketmanager' ) );
         $select[] = $this->create_option( 'share', __( 'Not played', 'racketmanager' ) );
 
-        // Reset option
+        // Reset option.
         $select[] = $this->create_option( 'none', __( 'Reset', 'racketmanager' ) );
 
-        // Invalid player options
+        // Invalid player options.
+        // Translators: $s is the home team or player name.
         $select[] = $this->create_option( 'invalid_player1', sprintf( __( 'Invalid player - %s', 'racketmanager' ), $home_name ) );
+        // Translators: $s is the away team or player name.
         $select[] = $this->create_option( 'invalid_player2', sprintf( __( 'Invalid player - %s', 'racketmanager' ), $away_name ) );
         $select[] = $this->create_option( 'invalid_players', __( 'Invalid player on both teams', 'racketmanager' ) );
 
@@ -279,6 +376,14 @@ readonly class Fixture_Presenter {
         ];
     }
 
+    /**
+     * Map a message and type to an alert array.
+     *
+     * @param string $message Alert message.
+     * @param string $type Alert type or class.
+     *
+     * @return array Alert data.
+     */
     public function map_to_alert( string $message, string $type ): array {
         return [
             'msg'   => $message,
@@ -287,10 +392,13 @@ readonly class Fixture_Presenter {
     }
 
     /**
-     * Format tooltip title for last-5 matches display.
+     * Build the tooltip text for one of the last five matches.
      *
-     * @param mixed $match Fixture entity, match DTO, or match object/array.
-     * @return string
+     * @param mixed       $match Match data as an object or array.
+     * @param string|null $home_team_title Optional home team title override.
+     * @param string|null $away_team_title Optional away team title override.
+     *
+     * @return string Tooltip text, or an empty string when no match data is provided.
      */
     public function present_last_5_tooltip( mixed $match, ?string $home_team_title = null, ?string $away_team_title = null ): string {
         if ( empty( $match ) ) {
@@ -361,14 +469,34 @@ readonly class Fixture_Presenter {
         return $score . ' - ' . $home_title . ' - ' . $away_title . ' [' . $formatted_date . ']';
     }
 
+    /**
+     * Present a team match row view model.
+     *
+     * @param mixed $match Match data to present.
+     * @param array $options Presentation options.
+     *
+     * @return Team_Match_Row_View_Model Presented team match row view model.
+     * @throws LogicException When a Team_Match_Row_Presenter is not available.
+     */
     public function present_team_match_row( mixed $match, array $options = [] ): Team_Match_Row_View_Model {
         $options['date_format'] = $options['date_format'] ?? $this->get_date_format();
         if ( null === $this->team_match_row_presenter ) {
-            throw new \LogicException( 'Fixture_Presenter requires a Team_Match_Row_Presenter to present team match rows.' );
+            throw new LogicException( 'Fixture_Presenter requires a Team_Match_Row_Presenter to present team match rows.' );
         }
         return $this->team_match_row_presenter->present( $match, $options );
     }
 
+    /**
+     * Map fixture details and request data to fixture option view variables.
+     *
+     * @param Fixture_Details_DTO    $dto Fixture details data.
+     * @param Fixture_Option_Request $request Fixture option request data.
+     * @param string                 $title View title.
+     * @param string                 $button Button label.
+     * @param string                 $action Form action.
+     *
+     * @return array Fixture option view variables.
+     */
     public function map_to_fixture_option_vars(
         Fixture_Details_DTO $dto,
         Fixture_Option_Request $request,
@@ -382,7 +510,7 @@ readonly class Fixture_Presenter {
         if ( $match ) {
             $raw_date      = $match->get_date();
             $start_time    = $match->get_start_time();
-            $is_valid_date = ! empty( $raw_date ) && ! str_starts_with( (string) $raw_date, '0000-00-00' );
+            $is_valid_date = ! empty( $raw_date ) && ! str_starts_with( $raw_date, '0000-00-00' );
 
             if ( empty( $start_time ) ) {
                 $date_input_type = 'date';
@@ -413,6 +541,15 @@ readonly class Fixture_Presenter {
         );
     }
 
+    /**
+     * Map fixture details to match card view variables.
+     *
+     * @param Fixture_Details_DTO $dto Fixture details data transfer object.
+     * @param Fixture|null        $match Optional fixture override.
+     * @param string              $sponsor_html Sponsor markup to include in the card.
+     *
+     * @return array Match card view variables.
+     */
     public function map_to_match_card_vars(
         Fixture_Details_DTO $dto,
         ?Fixture $match = null,
@@ -422,8 +559,8 @@ readonly class Fixture_Presenter {
         $date_display = '';
         if ( $fixture ) {
             $raw_date = $fixture->get_date();
-            if ( ! empty( $raw_date ) && ! str_starts_with( (string) $raw_date, '0000-00-00' ) ) {
-                $date_display = substr( (string) $raw_date, 0, 10 );
+            if ( ! empty( $raw_date ) && ! str_starts_with( $raw_date, '0000-00-00' ) ) {
+                $date_display = substr( $raw_date, 0, 10 );
             }
         }
 
@@ -435,6 +572,15 @@ readonly class Fixture_Presenter {
         );
     }
 
+    /**
+     * Map a fixture update response and result update request to a fixture result read model.
+     *
+     * @param Fixture                       $fixture Fixture containing the updated result data.
+     * @param Fixture_Update_Response       $response Response returned from the fixture update operation.
+     * @param Fixture_Result_Update_Request $request Request containing the submitted result details.
+     *
+     * @return Fixture_Result_Read_Model Fixture result read model.
+     */
     public function map_to_result_read_model(
         Fixture $fixture,
         Fixture_Update_Response $response,
@@ -451,6 +597,13 @@ readonly class Fixture_Presenter {
         );
     }
 
+    /**
+     * Get the result update confirmation message.
+     *
+     * @param Fixture_Update_Response $response Fixture update response.
+     *
+     * @return string Update confirmation message.
+     */
     public function get_update_message( Fixture_Update_Response $response ): string {
         if ( $response->has_outcome( Fixture_Update_Status::PROGRESSED ) ) {
             return __( 'Result saved and draw updated', 'racketmanager' );
@@ -463,6 +616,13 @@ readonly class Fixture_Presenter {
         return __( 'Result saved', 'racketmanager' );
     }
 
+    /**
+     * Get the reset status message for a fixture.
+     *
+     * @param Fixture_Reset_Status $status Fixture reset status.
+     *
+     * @return string Localized reset status message.
+     */
     public function get_reset_message( Fixture_Reset_Status $status ): string {
         return match ( $status ) {
             Fixture_Reset_Status::SUCCESS_DIVISION_RESET => __( 'Fixture result reset', 'racketmanager' ),
@@ -471,6 +631,14 @@ readonly class Fixture_Presenter {
         };
     }
 
+    /**
+     * Map a fixture date update request to a read model.
+     *
+     * @param Fixture_Date_Update_Request $request Fixture date update request.
+     * @param string                      $formatted_date Formatted schedule date.
+     *
+     * @return Fixture_Date_Update_Read_Model Fixture date update read model.
+     */
     public function map_to_date_update_read_model(
         Fixture_Date_Update_Request $request,
         string $formatted_date
@@ -479,7 +647,13 @@ readonly class Fixture_Presenter {
     }
 
     /**
-     * Map to the switch teams read model.
+     * Map fixture switch teams data to a read model.
+     *
+     * @param Fixture                      $fixture Fixture being updated.
+     * @param Fixture_Switch_Teams_Request $request Switch teams request data.
+     * @param Fixture_Details_DTO          $details Fixture details used to build the fixture link.
+     *
+     * @return Fixture_Switch_Teams_Read_Model Switch teams read model.
      */
     public function map_to_switch_teams_read_model( Fixture $fixture, Fixture_Switch_Teams_Request $request, Fixture_Details_DTO $details ): Fixture_Switch_Teams_Read_Model {
         return new Fixture_Switch_Teams_Read_Model( msg: __( 'Home and away teams switched', 'racketmanager' ), match_id: $fixture->get_id(), link: $this->link_service->get_fixture_link( $fixture, $details->league, $details->home_team, $details->away_team ), modal: $request->modal );
@@ -525,6 +699,15 @@ readonly class Fixture_Presenter {
         }
     }
 
+    /**
+     * Map fixture details data to a fixture header read model.
+     *
+     * @param Application_Fixture_Details_DTO|Fixture_Details_DTO $dto Fixture details data transfer object.
+     * @param bool                                                $edit_mode Whether the fixture is being viewed in edit mode.
+     * @param bool                                                $is_shortcode Whether the header is being rendered in a shortcode context.
+     *
+     * @return Fixture_Header_Read_Model Fixture header read model.
+     */
     public function map_to_header_read_model( Application_Fixture_Details_DTO|Fixture_Details_DTO $dto, bool $edit_mode = false, bool $is_shortcode = false ): Fixture_Header_Read_Model {
         $fixture = $dto->fixture;
 
@@ -599,7 +782,7 @@ readonly class Fixture_Presenter {
         } elseif ( is_object( $competition ) && method_exists( $competition, 'get_type' ) ) {
             $comp_type = $competition->get_type();
         } elseif ( is_object( $competition ) && isset( $competition->type ) ) {
-            $comp_type = is_string( $competition->type ) ? $competition->type : ( method_exists( $competition->type, 'value' ) ? $competition->type->value : (string) $competition->type );
+            $comp_type = ( method_exists( $competition->type, 'value' ) ? $competition->type->value : (string) $competition->type );
         }
 
         $date_format = (string) $this->option_gateway->get_option( 'date_format', 'Y-m-d' );
@@ -627,15 +810,11 @@ readonly class Fixture_Presenter {
             away_team_name: $away_name,
             away_team_url: '/' . $comp_type . '/' . Seo_Slug::encode( $league->title ?? '' ) . '/' . $fixture->get_season() . '/team/' . Seo_Slug::encode( $away_name ) . '/',
             away_team_withdrawn: $away_team_dto->is_withdrawn ?? false,
-            show_home_away_labels: empty( $fixture->get_host() ),
             is_pending: $fixture->is_pending(),
             score_class: $fixture->is_pending() ? 'is-not-played' : '',
             home_points: sprintf( '%g', $fixture->get_home_points() ),
             away_points: sprintf( '%g', $fixture->get_away_points() ),
             match_time: $match_time,
-            start_time_display: '00:00' === $start_time ? '' : (string) $start_time,
-            pencil_icon_url: RACKETMANAGER_URL . 'assets/icons/bootstrap-icons.svg#pencil-fill',
-            plus_icon_url: RACKETMANAGER_URL . 'assets/icons/bootstrap-icons.svg#plus-lg',
             status_message: $status_message,
             status_description: $status_description,
             show_menu: $is_shortcode ? ( is_user_logged_in() && $show_menu ) : $show_menu,
@@ -651,10 +830,23 @@ readonly class Fixture_Presenter {
             edit_mode: $edit_mode,
             user_can_update: (bool) ( $is_update_allowed->user_can_update ?? false ),
             match_approval_mode: (bool) ( $is_update_allowed->match_approval_mode ?? false ),
-            is_shortcode: $is_shortcode
+            is_shortcode: $is_shortcode,
+            show_home_away_labels: empty( $fixture->get_host() ),
+            start_time_display: '00:00' === $start_time ? '' : (string) $start_time,
+            pencil_icon_url: RACKETMANAGER_URL . 'assets/icons/bootstrap-icons.svg#pencil-fill',
+            plus_icon_url: RACKETMANAGER_URL . 'assets/icons/bootstrap-icons.svg#plus-lg'
         );
     }
 
+    /**
+     * Map fixture details data to a fixture detail read model.
+     *
+     * @param Application_Fixture_Details_DTO $dto Fixture details data transfer object.
+     * @param bool                            $is_standalone Whether the read model is for standalone display.
+     * @param bool                            $is_editing Whether the fixture is currently being edited.
+     *
+     * @return Fixture_Detail_Read_Model Fixture detail read model.
+     */
     public function map_to_detail_read_model( Application_Fixture_Details_DTO $dto, bool $is_standalone = false, bool $is_editing = false ): Fixture_Detail_Read_Model {
         $fixture       = $dto->fixture;
         $home_team_dto = $dto->home_team ?? null;
@@ -755,6 +947,13 @@ readonly class Fixture_Presenter {
         );
     }
 
+    /**
+     * Get scoring rules for each rubber and set in the fixture.
+     *
+     * @param Application_Fixture_Details_DTO $dto Fixture details data.
+     *
+     * @return array Scoring information keyed by rubber number and set number.
+     */
     private function get_match_scoring_info( Application_Fixture_Details_DTO $dto ): array {
         $scoring_info = [];
         $num_sets     = $dto->event ? $dto->event->get_num_sets() : 3;
@@ -778,6 +977,14 @@ readonly class Fixture_Presenter {
         return $scoring_info;
     }
 
+    /**
+     * Map rubber details into a normalised array for fixture display.
+     *
+     * @param object                          $rubber Rubber data containing players, scores, winner, and status flags.
+     * @param Application_Fixture_Details_DTO $dto Fixture details used to resolve teams, competition, event, and season context.
+     *
+     * @return array Normalized rubber data including opponents, players, scores, winner status, and display metadata.
+     */
     private function map_rubber( object $rubber, Application_Fixture_Details_DTO $dto ): array {
         $home_team_dto = $dto->home_team ?? null;
         $away_team_dto = $dto->away_team ?? null;
@@ -805,7 +1012,7 @@ readonly class Fixture_Presenter {
             foreach ( $opponent_players as $player_key => $player_detail ) {
                 $is_obj = is_object( $player_detail );
                 $p_id   = $is_obj ? ( $player_detail->id ?? 0 ) : ( $player_detail['id'] ?? 0 );
-                // Use registration_id for dropdown selection consistency
+                // Use registration_id for dropdown selection consistency.
                 $reg_id = $is_obj ? ( $player_detail->registration_id ?? null ) : ( $player_detail['registration_id'] ?? null );
                 if ( ! empty( $reg_id ) ) {
                     $p_id = (int) $reg_id;
@@ -856,7 +1063,7 @@ readonly class Fixture_Presenter {
             if ( ! empty( $players ) ) {
                 $gender_short = $players[0]['gender'];
             } else {
-                // Determine gender from rubber type if no players present
+                // Determine gender from rubber type if no players present.
                 $type_char = substr( $rubber_type, 0, 1 );
                 if ( in_array( $type_char, [ 'W', 'G' ], true ) ) {
                     $gender_short = 'f';
@@ -920,7 +1127,7 @@ readonly class Fixture_Presenter {
         }
 
         $sets = [];
-        if ( isset( $rubber->sets ) && ! empty( $rubber->sets ) ) {
+        if ( ! empty( $rubber->sets ) ) {
             $s_count = 1;
             foreach ( $rubber->sets as $set_score ) {
                 $p1 = null;

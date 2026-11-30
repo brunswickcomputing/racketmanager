@@ -1,13 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * League Constitution Admin Controller
- *
- * Handles display and actions for league constitution screen.
- *
- * @package RacketManager
- * @subpackage Admin/Controllers
- */
 
 namespace Racketmanager\Admin\Controllers;
 
@@ -23,8 +15,27 @@ use Racketmanager\Application\Common\Standing_Status_Lookup;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Season_Service;
 
+/**
+ * Handles the league constitution administration page workflow.
+ *
+ * Coordinates permission checks, event lookup, constitution action dispatch,
+ * redirect payload construction, and view model preparation for the league
+ * constitution screen.
+ */
 final readonly class League_Constitution_Admin_Controller {
 
+    /**
+     * Initialises the service with required repositories, query services, guards, and dispatchers.
+     *
+     * @param Event_Repository_Interface            $event_repository Event repository used for event persistence operations.
+     * @param Season_Service                        $season_service Service used to manage season-related operations.
+     * @param Event_Query_Service                   $event_query_service Service used to query event data.
+     * @param League_Query_Service                  $league_query_service Service used to query league data.
+     * @param Action_Guard_Interface                $action_guard Guard used to validate whether actions are permitted.
+     * @param League_Constitution_Action_Dispatcher $league_constitution_dispatcher Dispatcher used for league constitution actions.
+     *
+     * @return void
+     */
     public function __construct(
         private Event_Repository_Interface $event_repository,
         private Season_Service $season_service,
@@ -36,24 +47,25 @@ final readonly class League_Constitution_Admin_Controller {
     }
 
     /**
-     * @param array<string, mixed> $query Typically $_GET
-     * @param array<string, mixed> $post  Typically $_POST
+     * Builds the league constitution page response for the requested event, handling constitution mutations when submitted.
      *
-     * @return array{view_model?: League_Constitution_Page_View_Model, redirect?: string, message?: string, message_type?: bool|string, flash_data?: array<string, mixed>}
+     * @param array $query Query parameters used to identify the event, selected season, and redirect context.
+     * @param array $post Posted form data used to trigger constitution actions such as saving, deleting, promotion, relegation, adding teams, or generating matches.
      *
-     * @throws Event_Not_Found_Exception
+     * @return array Response data containing either redirect and flash message details after a mutation, or a view model for rendering the constitution page.
+     * @throws Event_Not_Found_Exception When the requested event is not found.
      */
     public function constitution_page( array $query, array $post ): array {
         $this->action_guard->assert_capability( 'edit_leagues' );
 
         $event_id = isset( $query['event_id'] ) ? intval( $query['event_id'] ) : ( isset( $post['event_id'] ) ? intval( $post['event_id'] ) : null );
         if ( ! $event_id ) {
-            throw new Event_Not_Found_Exception( __( 'Event not found', 'racketmanager' ) );
+            throw new Event_Not_Found_Exception( esc_html__( 'Event not found', 'racketmanager' ) );
         }
 
         $event = $this->event_repository->find_by_id( $event_id );
         if ( ! $event ) {
-            throw new Event_Not_Found_Exception( __( 'Event not found', 'racketmanager' ) );
+            throw new Event_Not_Found_Exception( esc_html__( 'Event not found', 'racketmanager' ) );
         }
 
         $is_constitution_mutation = ( isset( $post['doActionConstitution'] ) && isset( $post['action'] ) && 'delete' === $post['action'] )
@@ -102,7 +114,13 @@ final readonly class League_Constitution_Admin_Controller {
 
         if ( $has_content ) {
             $num_teams = $event instanceof Event
-                ? $this->event_query_service->get_teams( $event, array( 'count' => true, 'season' => $season ) )
+                ? $this->event_query_service->get_teams(
+                    $event,
+                    array(
+                        'count'  => true,
+                        'season' => $season,
+                    )
+                )
                 : 0;
 
             foreach ( $leagues as $l ) {

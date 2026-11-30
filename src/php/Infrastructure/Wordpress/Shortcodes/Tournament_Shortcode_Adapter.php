@@ -59,35 +59,69 @@ use function wp_get_referer;
 /**
  * Driving adapter for Tournament shortcodes.
  */
-class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
-    private readonly ?Shortcode_View_Presenter $view_presenter;
-    private readonly ?Order_Of_Play_Presenter $order_of_play_presenter;
+readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
+    private ?Shortcode_View_Presenter $view_presenter;
+    private ?Order_Of_Play_Presenter $order_of_play_presenter;
+    private ?Shortcode_Template_Renderer $template_renderer;
 
+    /**
+     * Initialises the shortcode controller with presenters, handlers, services, and optional rendering dependencies.
+     *
+     * @param Tournament_Presenter                   $tournament_presenter Presenter used to format tournament data.
+     * @param Player_Presenter                       $player_presenter Presenter used to format player data.
+     * @param RacketManager|null                     $racketmanager Optional racket manager dependency.
+     * @param Shortcode_View_Presenter|null          $view_presenter Optional view presenter instance.
+     * @param Get_Tournament_Handler|null            $tournament_handler Optional handler for retrieving tournament data.
+     * @param Get_Tournament_Overview_Handler|null   $overview_handler Optional handler for retrieving tournament overview data.
+     * @param Get_Tournament_Events_Handler|null     $events_handler Optional handler for retrieving tournament events.
+     * @param Get_Tournament_Draws_Handler|null      $draws_handler Optional handler for retrieving tournament draws.
+     * @param Get_Tournament_Players_Handler|null    $players_handler Optional handler for retrieving tournament players.
+     * @param Get_Tournament_Winners_Handler|null    $winners_handler Optional handler for retrieving tournament winners.
+     * @param Get_Tournament_Matches_Handler|null    $matches_handler Optional handler for retrieving tournament matches.
+     * @param Get_Tournament_Match_Handler|null      $match_handler Optional handler for retrieving a single tournament match.
+     * @param Get_Order_Of_Play_Handler|null         $order_of_play_handler Optional handler for retrieving order of play data.
+     * @param Get_Latest_Tournament_Handler|null     $latest_tournament_handler Optional handler for retrieving the latest tournament.
+     * @param Get_Tournament_Withdrawal_Handler|null $withdrawal_handler Optional handler for retrieving tournament withdrawal data.
+     * @param Shortcode_Template_Renderer|null       $template_renderer Optional template renderer used to create a view presenter when one is not provided.
+     * @param Competition_Service|null               $competition_service Optional competition service dependency.
+     * @param Order_Of_Play_Presenter|null           $order_of_play_presenter Optional presenter for order of play data.
+     * @param Query_Vars_Interface|null              $query_vars Optional query variables provider.
+     *
+     * @return void
+     */
     public function __construct(
-        private readonly Tournament_Presenter $tournament_presenter,
-        private readonly Player_Presenter $player_presenter,
-        private readonly ?RacketManager $racketmanager = null,
+        private Tournament_Presenter $tournament_presenter,
+        private Player_Presenter $player_presenter,
+        private ?RacketManager $racketmanager = null,
         ?Shortcode_View_Presenter $view_presenter = null,
-        private readonly ?Get_Tournament_Handler $tournament_handler = null,
-        private readonly ?Get_Tournament_Overview_Handler $overview_handler = null,
-        private readonly ?Get_Tournament_Events_Handler $events_handler = null,
-        private readonly ?Get_Tournament_Draws_Handler $draws_handler = null,
-        private readonly ?Get_Tournament_Players_Handler $players_handler = null,
-        private readonly ?Get_Tournament_Winners_Handler $winners_handler = null,
-        private readonly ?Get_Tournament_Matches_Handler $matches_handler = null,
-        private readonly ?Get_Tournament_Match_Handler $match_handler = null,
-        private readonly ?Get_Order_Of_Play_Handler $order_of_play_handler = null,
-        private readonly ?Get_Latest_Tournament_Handler $latest_tournament_handler = null,
-        private readonly ?Get_Tournament_Withdrawal_Handler $withdrawal_handler = null,
-        private readonly ?Shortcode_Template_Renderer $template_renderer = null,
-        private readonly ?Competition_Service $competition_service = null,
+        private ?Get_Tournament_Handler $tournament_handler = null,
+        private ?Get_Tournament_Overview_Handler $overview_handler = null,
+        private ?Get_Tournament_Events_Handler $events_handler = null,
+        private ?Get_Tournament_Draws_Handler $draws_handler = null,
+        private ?Get_Tournament_Players_Handler $players_handler = null,
+        private ?Get_Tournament_Winners_Handler $winners_handler = null,
+        private ?Get_Tournament_Matches_Handler $matches_handler = null,
+        private ?Get_Tournament_Match_Handler $match_handler = null,
+        private ?Get_Order_Of_Play_Handler $order_of_play_handler = null,
+        private ?Get_Latest_Tournament_Handler $latest_tournament_handler = null,
+        private ?Get_Tournament_Withdrawal_Handler $withdrawal_handler = null,
+        ?Shortcode_Template_Renderer $template_renderer = null,
+        private ?Competition_Service $competition_service = null,
         ?Order_Of_Play_Presenter $order_of_play_presenter = null,
-        private readonly ?Query_Vars_Interface $query_vars = null
+        private ?Query_Vars_Interface $query_vars = null
     ) {
+        $this->template_renderer       = $template_renderer;
         $this->view_presenter          = $view_presenter ?? ( $template_renderer ? new Shortcode_View_Presenter( $template_renderer ) : null );
         $this->order_of_play_presenter = $order_of_play_presenter;
     }
 
+    /**
+     * Renders tournament output based on the provided attributes, query variables, and request parameters.
+     *
+     * @param array|string $atts Tournament attributes used to build the query.
+     *
+     * @return string Rendered tournament markup, or an empty string when no result or presenter is available.
+     */
     public function show_tournament( array|string $atts = [] ): string {
         $query = Get_Tournament_Query::from_atts(
             $this->normalize_atts( $atts ),
@@ -95,7 +129,7 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             $this->extract_get_params()
         );
 
-        $result = $this->tournament_handler ? $this->tournament_handler->handle( $query ) : null;
+        $result = $this->tournament_handler?->handle( $query );
         if ( ! $result ) {
             return '';
         }
@@ -103,6 +137,13 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->view_presenter ? $this->view_presenter->render( $this->present_tournament( $result ) ) : '';
     }
 
+    /**
+     * Creates the shortcode view model for a tournament result.
+     *
+     * @param Tournament_Result $result Tournament result containing error, redirect, template, and tournament display data.
+     *
+     * @return Shortcode_View_Model View model for an error message, redirect script, or tournament template.
+     */
     public function present_tournament( Tournament_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
             return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) );
@@ -113,7 +154,7 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         }
 
         $tournament_details  = $result->tournament_details;
-        $tournament          = $result->tournament ?? ( $tournament_details ? $tournament_details->tournament : null );
+        $tournament          = $result->tournament ?? ( $tournament_details?->tournament );
         $tournament_seo_name = $tournament ? Seo_Slug::encode( (string) $tournament->name ) : '';
         $post_id             = $result->post_id;
         $filename            = ( '' !== $result->template ) ? 'tournament-' . $result->template : 'tournament';
@@ -138,6 +179,13 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
     }
 
+    /**
+     * Renders the tournament overview using the supplied attributes, query variables, and request parameters.
+     *
+     * @param array|string $atts Tournament overview attributes used to create the query.
+     *
+     * @return string Rendered tournament overview markup, or an empty string when no result or presenter is available.
+     */
     public function show_tournament_overview( array|string $atts = [] ): string {
         $query = Get_Tournament_Overview_Query::from_atts(
             $this->normalize_atts( $atts ),
@@ -145,7 +193,7 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             $this->extract_get_params()
         );
 
-        $result = $this->overview_handler ? $this->overview_handler->handle( $query ) : null;
+        $result = $this->overview_handler?->handle( $query );
         if ( ! $result ) {
             return '';
         }
@@ -153,6 +201,13 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->view_presenter ? $this->view_presenter->render( $this->present_overview( $result ) ) : '';
     }
 
+    /**
+     * Builds the shortcode view model for a tournament overview result.
+     *
+     * @param Tournament_Overview_Result $result Tournament overview result containing the tournament, template, or error state.
+     *
+     * @return Shortcode_View_Model View model for the overview template, or an error view model when the result contains an error.
+     */
     public function present_overview( Tournament_Overview_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
             return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) );
@@ -172,6 +227,13 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
     }
 
+    /**
+     * Renders tournament events output using the provided attributes, query variables, and request parameters.
+     *
+     * @param array|string $atts Tournament event attributes used to build the query.
+     *
+     * @return string Rendered tournament events markup, or an empty string when no result or presenter is available.
+     */
     public function show_tournament_events( array|string $atts = [] ): string {
         $query = Get_Tournament_Events_Query::from_atts(
             $this->normalize_atts( $atts ),
@@ -179,7 +241,7 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             $this->extract_get_params()
         );
 
-        $result = $this->events_handler ? $this->events_handler->handle( $query ) : null;
+        $result = $this->events_handler?->handle( $query );
         if ( ! $result ) {
             return '';
         }
@@ -187,6 +249,13 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->view_presenter ? $this->view_presenter->render( $this->present_events( $result ) ) : '';
     }
 
+    /**
+     * Builds a shortcode view model for tournament events or a single tournament event.
+     *
+     * @param Tournament_Events_Result $result Tournament events result containing the tournament, event data, or error state.
+     *
+     * @return Shortcode_View_Model View model for the event template, events template, or an error response.
+     */
     public function present_events( Tournament_Events_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
             return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) );
@@ -238,6 +307,13 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
     }
 
+    /**
+     * Renders tournament draws output using the provided attributes, query variables, and request parameters.
+     *
+     * @param array|string $atts Draw attributes used to build the query.
+     *
+     * @return string Rendered draws markup, or an empty string when no result or presenter is available.
+     */
     public function show_draws( array|string $atts = [] ): string {
         $query = Get_Tournament_Draws_Query::from_atts(
             $this->normalize_atts( $atts ),
@@ -245,7 +321,7 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             $this->extract_get_params()
         );
 
-        $result = $this->draws_handler ? $this->draws_handler->handle( $query ) : null;
+        $result = $this->draws_handler?->handle( $query );
         if ( ! $result ) {
             return '';
         }
@@ -253,6 +329,13 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->view_presenter ? $this->view_presenter->render( $this->present_draws( $result ) ) : '';
     }
 
+    /**
+     * Builds the shortcode view model for tournament draws or a selected draw.
+     *
+     * @param Tournament_Draws_Result $result Tournament draws result containing the tournament, draw data, and any error state.
+     *
+     * @return Shortcode_View_Model View model for an error message, a single draw template, or the draws list template.
+     */
     public function present_draws( Tournament_Draws_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
             return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) );
@@ -309,11 +392,12 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     }
 
     /**
-     * Resolve a tournament event by object, ID, or slug, verifying allowlist membership.
+     * Resolves and validates a tournament event from an event object, ID, or slug.
      *
-     * @param object            $tournament       Tournament object.
-     * @param int|string|object $event_identifier Event ID, slug, or Event/DTO object.
-     * @return object|null Resolved and allowed event, or null if invalid/not allowed.
+     * @param object            $tournament Tournament used to validate whether the resolved event is allowed.
+     * @param int|string|object $event_identifier Event object, ID, or slug to resolve.
+     *
+     * @return object|null Resolved event object when found and allowed, or null when it cannot be resolved or is not permitted.
      */
     public function resolve_tournament_event( object $tournament, int|string|object $event_identifier ): ?object {
         if ( $event_identifier instanceof Event ) {
@@ -347,8 +431,12 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     }
 
     /**
-     * @param array<int|string, mixed> $items
-     * @return array<int|string, mixed>
+     * Filters event items to include only those allowed for the tournament.
+     *
+     * @param object $tournament Tournament object used to determine allowed events.
+     * @param array  $items Event items to filter.
+     *
+     * @return array Filtered event items keyed by their original array keys.
      */
     private function filter_allowed_events( object $tournament, array $items ): array {
         $competition = method_exists( $tournament, 'get_competition_object' ) ? $tournament->get_competition_object() : null;
@@ -356,16 +444,21 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             ? $this->competition_service->get_competition_events( $competition )
             : [];
 
-        $filtered = [];
-        foreach ( $items as $key => $item ) {
-            if ( $tournament->is_event_allowed( $item, false, $candidates ) ) {
-                $filtered[ $key ] = $item;
+        return array_filter(
+            $items,
+            function ( $item ) use ( $candidates, $tournament ) {
+                return $tournament->is_event_allowed( $item, false, $candidates );
             }
-        }
-
-        return $filtered;
+        );
     }
 
+    /**
+     * Renders tournament players output using the provided attributes, query variables, and request parameters.
+     *
+     * @param array|string $atts Tournament player attributes used to build the query.
+     *
+     * @return string Rendered tournament players markup, or an empty string when no result or presenter is available.
+     */
     public function show_tournament_players( array|string $atts = [] ): string {
         $query = Get_Tournament_Players_Query::from_atts(
             $this->normalize_atts( $atts ),
@@ -373,7 +466,7 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             $this->extract_get_params()
         );
 
-        $result = $this->players_handler ? $this->players_handler->handle( $query ) : null;
+        $result = $this->players_handler?->handle( $query );
         if ( ! $result ) {
             return '';
         }
@@ -381,6 +474,13 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->view_presenter ? $this->view_presenter->render( $this->present_players( $result ) ) : '';
     }
 
+    /**
+     * Builds the shortcode view model for tournament players or a single tournament player.
+     *
+     * @param Tournament_Players_Result $result Tournament players result containing the tournament, player data, or error state.
+     *
+     * @return Shortcode_View_Model View model for the players template, player template, or error output.
+     */
     public function present_players( Tournament_Players_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
             return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) );
@@ -390,7 +490,7 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
 
         if ( $result->player ) {
             $tournament_player = $result->player;
-            if ( ! empty( $tournament_player->matches ) && is_array( $tournament_player->matches ) ) {
+            if ( ! empty( $tournament_player->matches ) ) {
                 $match_cards = $this->tournament_presenter->present_match_cards(
                     $tournament_player->matches,
                     $tournament,
@@ -435,6 +535,13 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
     }
 
+    /**
+     * Renders tournament winners output using the provided attributes, query variables, and request parameters.
+     *
+     * @param array|string $atts Tournament winners attributes used to build the query.
+     *
+     * @return string Rendered tournament winners markup, or an empty string when no result or presenter is available.
+     */
     public function show_tournament_winners( array|string $atts = [] ): string {
         $query = Get_Tournament_Winners_Query::from_atts(
             $this->normalize_atts( $atts ),
@@ -442,7 +549,7 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             $this->extract_get_params()
         );
 
-        $result = $this->winners_handler ? $this->winners_handler->handle( $query ) : null;
+        $result = $this->winners_handler?->handle( $query );
         if ( ! $result ) {
             return '';
         }
@@ -450,6 +557,13 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->view_presenter ? $this->view_presenter->render( $this->present_winners( $result ) ) : '';
     }
 
+    /**
+     * Builds the shortcode view model for displaying tournament winners.
+     *
+     * @param Tournament_Winners_Result $result Tournament winners result containing the tournament, winners, template, or error state.
+     *
+     * @return Shortcode_View_Model View model for the winners template, or an error view model when the result contains an error.
+     */
     public function present_winners( Tournament_Winners_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
             return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) );
@@ -469,6 +583,13 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
     }
 
+    /**
+     * Renders tournament matches based on the supplied attributes, query variables, and request parameters.
+     *
+     * @param array|string $atts Tournament match attributes used to build the query.
+     *
+     * @return string Rendered tournament matches markup, or an empty string when no result or presenter is available.
+     */
     public function show_tournament_matches( array|string $atts = [] ): string {
         $query = Get_Tournament_Matches_Query::from_atts(
             $this->normalize_atts( $atts ),
@@ -484,6 +605,13 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->view_presenter ? $this->view_presenter->render( $this->present_matches( $result ) ) : '';
     }
 
+    /**
+     * Builds a shortcode view model for displaying tournament matches or an error state.
+     *
+     * @param Tournament_Matches_Result $result Tournament matches result containing tournament data, fixture dates, fixtures, template selection, or error details.
+     *
+     * @return Shortcode_View_Model View model for the matches template, or an error view model when the result contains an error.
+     */
     public function present_matches( Tournament_Matches_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
             return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) );
@@ -517,6 +645,13 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
     }
 
+    /**
+     * Renders tournament match output using the provided attributes, query context, request parameters, and referrer.
+     *
+     * @param array|string $atts Match attributes used to build the tournament match query.
+     *
+     * @return string Rendered tournament match markup, or an empty string when no result or presenter is available.
+     */
     public function show_tournament_match( array|string $atts = [] ): string {
         $query = Get_Tournament_Match_Query::from_atts(
             $this->normalize_atts( $atts ),
@@ -525,7 +660,7 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             $this->extract_referrer()
         );
 
-        $result = $this->match_handler ? $this->match_handler->handle( $query ) : null;
+        $result = $this->match_handler?->handle( $query );
         if ( ! $result ) {
             return '';
         }
@@ -533,6 +668,13 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->view_presenter ? $this->view_presenter->render( $this->present_match( $result ) ) : '';
     }
 
+    /**
+     * Creates the shortcode view model for a tournament match result.
+     *
+     * @param Tournament_Match_Result $result Tournament match result containing fixture data, permissions, referrer, or error details.
+     *
+     * @return Shortcode_View_Model View model for an error message or the tournament match template.
+     */
     public function present_match( Tournament_Match_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
             return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Fixture not found', 'racketmanager' ) );
@@ -552,6 +694,13 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
     }
 
+    /**
+     * Renders order of play output based on the provided attributes, query variables, and request parameters.
+     *
+     * @param array|string $atts Order of play attributes used to build the query.
+     *
+     * @return string Rendered order of play markup, or an empty string when no result or presenter is available.
+     */
     public function show_order_of_play( array|string $atts = [] ): string {
         $query = Get_Order_Of_Play_Query::from_atts(
             $this->normalize_atts( $atts ),
@@ -559,7 +708,7 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             $this->extract_get_params()
         );
 
-        $result = $this->order_of_play_handler ? $this->order_of_play_handler->handle( $query ) : null;
+        $result = $this->order_of_play_handler?->handle( $query );
         if ( ! $result ) {
             return '';
         }
@@ -567,6 +716,13 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->view_presenter ? $this->view_presenter->render( $this->present_order_of_play( $result ) ) : '';
     }
 
+    /**
+     * Builds a shortcode view model for the order of play result.
+     *
+     * @param Order_Of_Play_Result $result Result containing finals order data, template selection, or error information.
+     *
+     * @return Shortcode_View_Model View model for the order of play template, or an error view model when the result or presenter is invalid.
+     */
     public function present_order_of_play( Order_Of_Play_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
             return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Competition not found', 'racketmanager' ) );
@@ -603,7 +759,7 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             $this->extract_get_params()
         );
 
-        $result = $this->latest_tournament_handler ? $this->latest_tournament_handler->handle( $query ) : null;
+        $result = $this->latest_tournament_handler?->handle( $query );
         if ( ! $result ) {
             return '';
         }
@@ -640,7 +796,7 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             $this->normalize_atts( $atts )
         );
 
-        $result = $this->withdrawal_handler ? $this->withdrawal_handler->handle( $query ) : null;
+        $result = $this->withdrawal_handler?->handle( $query );
         if ( ! $result ) {
             return '';
         }
@@ -674,11 +830,11 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     }
 
     /**
-     * Retrieves the tournament withdrawal modal view model.
+     * Renders the tournament withdrawal modal using the provided attributes.
      *
-     * @param array|string $atts
+     * @param array|string $atts Tournament withdrawal attributes used to render the modal.
      *
-     * @return string
+     * @return string Rendered tournament withdrawal modal markup.
      */
     public function show_tournament_withdrawal( array|string $atts = [] ): string {
         return $this->show_tournament_withdrawal_modal( $atts );
@@ -687,19 +843,19 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     /**
      * Retrieves all available query variables.
      *
-     * @return array<string, mixed>
+     * @return array Query variables, or an empty array when none are available.
      */
     private function extract_query_vars(): array {
         return $this->query_vars?->all() ?? [];
     }
 
     /**
-     * Retrieves the current GET query parameters.
+     * Retrieves query parameters from the current GET request.
      *
-     * @return array<string, mixed>
+     * @return array GET request parameters, or an empty array when none are available.
      */
     private function extract_get_params(): array {
-        return $_GET ?? [];
+        return $_GET ?? []; // phpcs:ignore WordPress.Security.NonceVerification.Recommended.
     }
 
     /**
@@ -714,18 +870,22 @@ class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     }
 
     /**
-     * @param array|string $atts
+     * Normalises shortcode attributes to an array.
      *
-     * @return array
+     * @param array|string $atts Attributes to normalise.
+     *
+     * @return array Attribute array, or an empty array when the provided value is not an array.
      */
     private function normalize_atts( array|string $atts ): array {
         return is_array( $atts ) ? $atts : [];
     }
 
     /**
-     * @param string $id
+     * Resolves a service from the application container by its identifier.
      *
-     * @return mixed
+     * @param string $id Service identifier to retrieve from the container.
+     *
+     * @return mixed Resolved service, or null when the container is unavailable.
      */
     private function resolve_service( string $id ): mixed {
         return $this->racketmanager?->container->get( $id );

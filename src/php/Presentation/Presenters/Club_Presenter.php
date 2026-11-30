@@ -12,7 +12,18 @@ use Racketmanager\Application\Common\Match_Type_Lookup;
 use Racketmanager\Presentation\View_Models\Club_View_Model;
 
 /**
- * Presenter for Club domain objects and templates.
+ * Converts club domain objects and related data transfer objects into immutable view models.
+ *
+ * Provides presentation helpers for club profile pages, roster rows, competition cards,
+ * event summaries, navigation links, headings, map URLs, display names, initials, and
+ * player rating output. The presenter accepts flexible object shapes by reading supported
+ * public properties or accessor methods, allowing it to work with multiple club, event,
+ * competition, season, contact, and registration representations.
+ *
+ * The generated links use SEO-safe slugs derived from club shortcodes, competition names,
+ * event names, and player display names. Missing optional source data is normalised to
+ * empty strings, null values, empty arrays, or safe placeholders according to the target
+ * view model requirements.
  */
 readonly class Club_Presenter {
     private const string CLUB_BASE_PATH       = '/clubs/';
@@ -23,7 +34,16 @@ readonly class Club_Presenter {
     private const string CLUB_PATH            = '/club/';
 
     /**
-     * Present full immutable Club view model.
+     * Build a view model containing presentation data for a club.
+     *
+     * @param object      $club Club data source.
+     * @param bool        $standalone Whether the club view is rendered as a standalone view.
+     * @param string|null $google_maps_key Google Maps API key used when generating map data.
+     * @param bool        $user_can_update_club Whether the current user can update the club.
+     * @param int|null    $header_level Optional heading level to use for the rendered title.
+     * @param string      $template Template identifier for the club view.
+     *
+     * @return Club_View_Model Club presentation view model.
      */
     public function present(
         object $club,
@@ -66,7 +86,11 @@ readonly class Club_Presenter {
     }
 
     /**
-     * Extract initials from the club shortcode or name.
+     * Get the initials from a club shortcode.
+     *
+     * @param object|string $club_or_shortcode Club object or shortcode to resolve.
+     *
+     * @return string Initials derived from the resolved shortcode.
      */
     public function get_initials( object|string $club_or_shortcode ): string {
         $shortcode = $this->resolve_shortcode( $club_or_shortcode );
@@ -83,7 +107,12 @@ readonly class Club_Presenter {
     }
 
     /**
-     * Generate a canonical club link or subpage link.
+     * Get the club link, optionally including a subpage path.
+     *
+     * @param object      $club Club object used to resolve the link slug.
+     * @param string|null $subpage Optional subpage path to append to the club link.
+     *
+     * @return string Club link path.
      */
     public function get_link( object $club, ?string $subpage = null ): string {
         $slug = Seo_Slug::encode( $this->resolve_shortcode( $club ) );
@@ -96,7 +125,11 @@ readonly class Club_Presenter {
     }
 
     /**
-     * Get a display name for the club.
+     * Gets the display name for a club object.
+     *
+     * @param object $club Club object to read the display name from.
+     *
+     * @return string Display name, or an empty string when no name is available.
      */
     public function get_display_name( object $club ): string {
         $name = $this->read( $club, 'name' );
@@ -108,7 +141,12 @@ readonly class Club_Presenter {
     }
 
     /**
-     * Get heading tag based on standalone mode and optional custom level.
+     * Gets the heading tag name based on the provided header level or standalone context.
+     *
+     * @param bool     $standalone Whether the heading is used in a standalone context.
+     * @param int|null $header_level Optional heading level to use when provided.
+     *
+     * @return string Heading tag name.
      */
     public function get_heading_tag( bool $standalone = false, ?int $header_level = null ): string {
         if ( ! empty( $header_level ) ) {
@@ -119,7 +157,12 @@ readonly class Club_Presenter {
     }
 
     /**
-     * Generate Google Maps embed URL for club address.
+     * Gets a Google Maps embed URL for a club address.
+     *
+     * @param object      $club Club object to read the address from.
+     * @param string|null $google_maps_key Google Maps API key used to build the embed URL.
+     *
+     * @return string|null Google Maps embed URL, or null when the address or API key is unavailable.
      */
     public function get_map_url( object $club, ?string $google_maps_key = null ): ?string {
         $address = (string) ( $this->read( $club, 'address', 'get_address' ) ?? '' );
@@ -131,7 +174,11 @@ readonly class Club_Presenter {
     }
 
     /**
-     * Get subpage navigation links for club.
+     * Gets links for the club subpages.
+     *
+     * @param object $club Club object to build subpage links for.
+     *
+     * @return array Subpage links keyed by subpage identifier.
      */
     public function get_subpage_links( object $club ): array {
         return array(
@@ -142,7 +189,11 @@ readonly class Club_Presenter {
     }
 
     /**
-     * Format player rating / WTN dictionary into a formatted string "[S:X] - [D:Y]".
+     * Formats rating values for all match types into a display string.
+     *
+     * @param array $rating Rating values keyed by match type.
+     *
+     * @return string Formatted rating display string.
      */
     public function format_rating_display( array $rating ): string {
         $parts = [];
@@ -155,10 +206,13 @@ readonly class Club_Presenter {
     }
 
     /**
-     * Present a registered club player as an immutable roster row.
+     * Presents a club player as a roster player view model.
      *
-     * Registrations only carry WTN data. There is no source for rating points, so that mode
-     * renders placeholders until one is introduced.
+     * @param Club_Player_DTO $club_player Player data transfer object containing roster player details.
+     * @param object          $club Club object used to build the player URL.
+     * @param bool            $use_wtn Whether to use the player's WTN values for the rating display.
+     *
+     * @return Club_Roster_Player_View_Model Roster player view model populated with display and link data.
      */
     public function present_roster_player( Club_Player_DTO $club_player, object $club, bool $use_wtn = false ): Club_Roster_Player_View_Model {
         $display_name = (string) $club_player->display_name;
@@ -176,9 +230,13 @@ readonly class Club_Presenter {
     }
 
     /**
-     * Present one event of a club's competition page.
+     * Creates a view model for a club event.
      *
-     * @param array<int, mixed> $team_rows Team rows for the club within the event.
+     * @param object $event Event object to present.
+     * @param object $club Club object used to resolve the event link.
+     * @param array  $team_rows Optional team row data to include in the view model.
+     *
+     * @return Club_Event_View_Model View model containing the event ID, name, URL, and team rows.
      */
     public function present_club_event( object $event, object $club, array $team_rows = [] ): Club_Event_View_Model {
         return new Club_Event_View_Model(
@@ -190,9 +248,13 @@ readonly class Club_Presenter {
     }
 
     /**
-     * Present a competition card of a club's competition page.
+     * Builds a view model for a club competition.
      *
-     * @param array<int, Club_Event_View_Model> $events
+     * @param object $competition Competition object used to resolve the name and URL.
+     * @param object $club Club object used to generate the competition link.
+     * @param array  $events Events associated with the club competition.
+     *
+     * @return Club_Competition_View_Model View model containing the competition name, URL, and events.
      */
     public function present_club_competition( object $competition, object $club, array $events ): Club_Competition_View_Model {
         return new Club_Competition_View_Model(
@@ -203,7 +265,13 @@ readonly class Club_Presenter {
     }
 
     /**
-     * Generate the canonical link for a club within a competition and season.
+     * Gets the club link for a competition and season.
+     *
+     * @param object|string $competition Competition object or name used to build the competition slug and resolve the season name.
+     * @param object|string $club Club object or shortcode used to build the club slug.
+     * @param string|null   $season_name Optional season name to use in the link. When null, the season name is resolved from the competition.
+     *
+     * @return string Club competition link, or an empty string when the competition or club slug cannot be resolved.
      */
     public function get_club_competition_link( object|string $competition, object|string $club, ?string $season_name = null ): string {
         $comp_slug = Seo_Slug::encode( $this->resolve_name( $competition ) );
@@ -218,7 +286,12 @@ readonly class Club_Presenter {
     }
 
     /**
-     * Generate the canonical link for the club event subpage.
+     * Gets the permalink path for a club event.
+     *
+     * @param object|string $event Event object or identifier used to resolve the event name.
+     * @param object|string $club Club object or identifier used to resolve the club shortcode.
+     *
+     * @return string Club event link path, or an empty string when the club or event slug cannot be resolved.
      */
     public function get_club_event_link( object|string $event, object|string $club ): string {
         $club_slug  = Seo_Slug::encode( $this->resolve_shortcode( $club ) );
@@ -232,24 +305,30 @@ readonly class Club_Presenter {
     }
 
     /**
-     * Read a value from a loosely typed source: public property first, then getter.
+     * Reads a value from an object property or an optional getter method.
+     *
+     * @param object|null $source Source object to read from, or null.
+     * @param string      $property Property name to read from the source object.
+     * @param string|null $getter Optional getter method to call when the property is not set.
+     *
+     * @return mixed Property value, getter return value, or null when no value is available.
      */
     private function read( ?object $source, string $property, ?string $getter = null ): mixed {
-        if ( null === $source ) {
-            return null;
-        }
-        if ( isset( $source->$property ) ) {
-            return $source->$property;
-        }
-        if ( null !== $getter && method_exists( $source, $getter ) ) {
-            return $source->$getter();
-        }
-
-        return null;
+        return match ( true ) {
+            isset( $source->$property ) => $source->$property,
+            null !== $source && null !== $getter && method_exists( $source, $getter ) => $source->$getter(),
+            default => null,
+        };
     }
 
     /**
-     * Read a value as a nullable string.
+     * Reads a value from an object and returns it as a string when available.
+     *
+     * @param object|null $source Source object to read from, or null when no source is available.
+     * @param string      $property Property name to read from the source object.
+     * @param string|null $getter Optional getter method name to use when reading the value.
+     *
+     * @return string|null String value, or null when no value is available.
      */
     private function read_string( ?object $source, string $property, ?string $getter = null ): ?string {
         $value = $this->read( $source, $property, $getter );
@@ -258,7 +337,12 @@ readonly class Club_Presenter {
     }
 
     /**
-     * Read a value as an array, defaulting to an empty array.
+     * Reads an array value from an object property.
+     *
+     * @param object|null $source Source object to read from, or null.
+     * @param string      $property Property name to read.
+     *
+     * @return array Array value when the property contains an array, otherwise an empty array.
      */
     private function read_array( ?object $source, string $property ): array {
         $value = $this->read( $source, $property );
@@ -267,9 +351,11 @@ readonly class Club_Presenter {
     }
 
     /**
-     * Resolve to match secretary contact details from a loosely typed player object.
+     * Resolves match secretary contact details from an object source.
      *
-     * @return array{name: ?string, id: int|string|null, email: ?string, contact_no: ?string}
+     * @param mixed $secretary Secretary value to read contact details from.
+     *
+     * @return array Contact details containing name, id, email, and contact number.
      */
     private function resolve_match_secretary_contact( mixed $secretary ): array {
         $source = is_object( $secretary ) ? $secretary : null;
@@ -283,7 +369,11 @@ readonly class Club_Presenter {
     }
 
     /**
-     * Resolve a club shortcode from an object or a raw string.
+     * Resolves the shortcode for a club value.
+     *
+     * @param object|string $club Club object to read the shortcode from, or an existing shortcode string.
+     *
+     * @return string Resolved shortcode, or an empty string when no shortcode is available.
      */
     private function resolve_shortcode( object|string $club ): string {
         if ( ! is_object( $club ) ) {
@@ -294,7 +384,11 @@ readonly class Club_Presenter {
     }
 
     /**
-     * Resolve a name from an object or a raw string.
+     * Resolves a name from a string or object.
+     *
+     * @param object|string $subject String name or object to read the name from.
+     *
+     * @return string Resolved name, or an empty string when no name is available.
      */
     private function resolve_name( object|string $subject ): string {
         if ( ! is_object( $subject ) ) {
@@ -305,7 +399,11 @@ readonly class Club_Presenter {
     }
 
     /**
-     * Resolve the current season name of a competition, or an empty string.
+     * Resolves the current season name from a competition object.
+     *
+     * @param object|string $competition Competition object containing current season data, or another value.
+     *
+     * @return string Current season name, or an empty string when unavailable.
      */
     private function resolve_season_name( object|string $competition ): string {
         if ( ! is_object( $competition ) ) {

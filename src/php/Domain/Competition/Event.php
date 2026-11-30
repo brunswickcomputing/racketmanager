@@ -614,7 +614,7 @@ class Event {
             return $value;
         }
         $serialized = trim( $value );
-        if ( ! preg_match( '/^a:\d+:\{.*\}$/sD', $serialized ) ) {
+        if ( ! preg_match( '/^a:\d+:\{.*}$/sD', $serialized ) ) {
             return $value;
         }
         $unserialized = Serialized_Column::unserialize_safe( $serialized, false );

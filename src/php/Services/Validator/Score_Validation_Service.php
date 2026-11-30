@@ -10,33 +10,38 @@ use Racketmanager\Domain\Scoring\Scoring_Context;
  * Extracted validation logic for match scores, previously in Validator_Fixture.
  */
 class Score_Validation_Service {
-    private bool $error = false;
-    private array $err_flds = [];
-    private array $err_msgs = [];
-    private array $sets = [];
-    private array $stats = [];
-    private array $points = [];
+    private bool $error        = false;
+    private array $err_flds    = [];
+    private array $err_msgs    = [];
+    private array $sets        = [];
+    private array $stats       = [];
+    private array $points      = [];
     private float $home_points = 0;
     private float $away_points = 0;
 
     private Set_Score_Validator $set_validator;
     private Fixture_Result_Validator $match_validator;
 
+    /**
+     * Initialises the validators required for set scores and fixture results.
+     *
+     * @return void
+     */
     public function __construct() {
         $this->set_validator   = new Set_Score_Validator();
         $this->match_validator = new Fixture_Result_Validator();
     }
 
     /**
-     * Validate match score
+     * Validates set scores within the provided scoring context and finalises match validation results.
      *
-     * @param Scoring_Context $context Scoring context DTO.
-     * @param array|null $sets sets.
-     * @param string|null $match_status match status.
-     * @param string $set_prefix_start
-     * @param int|null $rubber_number
+     * @param Scoring_Context $context Scoring configuration and match structure details used to validate the sets.
+     * @param array|null      $sets Set score data to validate, or null when no set data is available.
+     * @param string|null     $match_status Current match status used to determine set handling and result awards.
+     * @param string          $set_prefix_start Prefix used to build field identifiers for set validation errors.
+     * @param int|null        $rubber_number Optional rubber number used when determining set type rules.
      *
-     * @return self
+     * @return self The current validator instance with updated validation state, errors, scores, stats, and points.
      */
     public function validate( Scoring_Context $context, ?array $sets, ?string $match_status, string $set_prefix_start, ?int $rubber_number = null ): self {
         $this->reset_validation_state();
@@ -50,8 +55,6 @@ class Score_Validation_Service {
         $away_score   = 0;
         $scoring      = $context->scoring_type;
         $sets_updated = array();
-        $s            = 1;
-        $s_idx        = 0;
         $stats        = $this->initialize_stats_array();
         $points       = $this->initialize_points_array();
 
@@ -81,7 +84,7 @@ class Score_Validation_Service {
                 $sets_updated[ $s ] = $set;
             }
             if ( $home_score > 0 && $away_score > 0 ) {
-                ++ $points['split']['sets'];
+                ++$points['split']['sets'];
             }
 
             $match_info = (object) [
@@ -96,19 +99,40 @@ class Score_Validation_Service {
         return $this;
     }
 
+    /**
+     * Resets the validation error state and clears any recorded error fields and messages.
+     *
+     * @return void
+     */
     private function reset_validation_state(): void {
         $this->error    = false;
         $this->err_flds = [];
         $this->err_msgs = [];
     }
 
+    /**
+     * Initialises the default statistics structure for sets and games.
+     *
+     * @return array
+     */
     private function initialize_stats_array(): array {
         return [
-            'sets'  => [ 'home' => 0, 'away' => 0 ],
-            'games' => [ 'home' => 0, 'away' => 0 ],
+            'sets'  => [
+                'home' => 0,
+                'away' => 0,
+            ],
+            'games' => [
+                'home' => 0,
+                'away' => 0,
+            ],
         ];
     }
 
+    /**
+     * Initialises the points array with default set totals for each allocation category.
+     *
+     * @return array Default points structure for home, away, shared, and split set totals.
+     */
     private function initialize_points_array(): array {
         return [
             'home'   => [ 'sets' => 0 ],
@@ -118,13 +142,21 @@ class Score_Validation_Service {
         ];
     }
 
+    /**
+     * Finds the index of the last set containing a score when the match ended by retirement or abandonment.
+     *
+     * @param array       $sets Set score data indexed by set number.
+     * @param string|null $match_status Match status used to determine whether a retired or abandoned set should be found.
+     *
+     * @return int|null The index of the last set containing a player score, or null when the match status is not applicable or no scored set is found.
+     */
     private function find_retired_set_index( array $sets, ?string $match_status ): ?int {
-        if ( ! in_array( $match_status, [ 'retired_player1', 'retired_player2', 'abandoned' ] ) ) {
+        if ( ! in_array( $match_status, [ 'retired_player1', 'retired_player2', 'abandoned' ], true ) ) {
             return null;
         }
 
         $num_sets = count( $sets );
-        for ( $s1 = $num_sets; $s1 >= 1; $s1 -- ) {
+        for ( $s1 = $num_sets; $s1 >= 1; $s1-- ) {
             if ( ( isset( $sets[ $s1 ]['player1'] ) && '' !== $sets[ $s1 ]['player1'] ) || ( isset( $sets[ $s1 ]['player2'] ) && '' !== $sets[ $s1 ]['player2'] ) ) {
                 return $s1;
             }
@@ -133,6 +165,19 @@ class Score_Validation_Service {
         return null;
     }
 
+    /**
+     * Determines the status for a set and updates its set type when the set should be ignored.
+     *
+     * @param int         $s Set number being evaluated.
+     * @param string|null $match_status Current match status, if available.
+     * @param int|null    $set_retired Set number in which the match was retired or abandoned, if applicable.
+     * @param object      $set_info Set information object to update when the set type should be marked as null.
+     * @param int         $num_sets_to_win Number of sets required to win the match.
+     * @param float       $home_score Current home player or team match score.
+     * @param float       $away_score Current away player or team match score.
+     *
+     * @return string|null Status to apply to the set, or null when no set-specific status applies.
+     */
     private function determine_set_status_and_info( int $s, ?string $match_status, ?int $set_retired, object $set_info, int $num_sets_to_win, float $home_score, float $away_score ): ?string {
         if ( ( $s > $num_sets_to_win ) && ( $home_score === (float) $num_sets_to_win || $away_score === (float) $num_sets_to_win ) ) {
             $set_info->set_type = 'null';
@@ -156,7 +201,14 @@ class Score_Validation_Service {
     }
 
     /**
-     * Legacy method for direct set validation.
+     * Validates a single set and records any validation errors returned by the set validator.
+     *
+     * @param array       $set Set data to validate.
+     * @param string      $set_prefix Prefix used to identify fields belonging to the set.
+     * @param object      $set_info Set configuration or metadata used during validation.
+     * @param string|null $match_status Current match status, or null when no status is available.
+     *
+     * @return array Validation result returned by the set validator.
      */
     public function validate_set( array $set, string $set_prefix, object $set_info, ?string $match_status ): array {
         $result = $this->set_validator->validate_set( $set, $set_prefix, $set_info, $match_status );
@@ -169,18 +221,44 @@ class Score_Validation_Service {
         return $result;
     }
 
+    /**
+     * Indicates whether an error state is currently set.
+     *
+     * @return bool True if an error is present, false otherwise.
+     */
     public function get_error(): bool {
         return $this->error;
     }
 
+    /**
+     * Gets the fields associated with errors.
+     *
+     * @return array The error fields.
+     */
     public function get_err_flds(): array {
         return $this->err_flds;
     }
 
+    /**
+     * Gets the error messages.
+     *
+     * @return array The error messages.
+     */
     public function get_err_msgs(): array {
         return $this->err_msgs;
     }
 
+    /**
+     * Finalises validation results by storing the computed scores, updated sets, stats, and points.
+     *
+     * @param float $home_score The validated home score.
+     * @param float $away_score The validated away score.
+     * @param array $sets_updated The updated set results.
+     * @param array $stats The validated statistics.
+     * @param array $points The validated points data.
+     *
+     * @return void
+     */
     private function finalize_validation_results( float $home_score, float $away_score, array $sets_updated, array $stats, array $points ): void {
         $this->home_points = $home_score;
         $this->away_points = $away_score;
@@ -189,22 +267,47 @@ class Score_Validation_Service {
         $this->points      = $points;
     }
 
+    /**
+     * Gets the sets.
+     *
+     * @return array The sets.
+     */
     public function get_sets(): array {
         return $this->sets;
     }
 
+    /**
+     * Gets the statistics.
+     *
+     * @return array The statistics.
+     */
     public function get_stats(): array {
         return $this->stats;
     }
 
+    /**
+     * Gets the points.
+     *
+     * @return array The points.
+     */
     public function get_points(): array {
         return $this->points;
     }
 
+    /**
+     * Gets the home points.
+     *
+     * @return float The home points.
+     */
     public function get_home_points(): float {
         return $this->home_points;
     }
 
+    /**
+     * Gets the points scored by the away team.
+     *
+     * @return float The away team points.
+     */
     public function get_away_points(): float {
         return $this->away_points;
     }

@@ -34,7 +34,19 @@ use function trim;
  */
 class Draw_Presenter {
     /**
-     * Present a draw fixture row into a view model.
+     * Present fixture details as a draw fixture view model.
+     *
+     * Accepts an existing view model, a Fixture instance, or an object containing fixture
+     * context and opponent details. Invalid fixture details, unsupported fixture legs, or
+     * non-renderable fixture data return a view model marked to skip rendering.
+     *
+     * @param mixed       $fixture_details Fixture data, fixture wrapper, or existing draw fixture view model.
+     * @param object|null $tournament Tournament context used for links and player presentation.
+     * @param object|null $league League context used for fixture and team links.
+     * @param object|null $competition Competition context used to determine entry and tournament behavior.
+     * @param object|null $event Event context used when formatting team display names.
+     *
+     * @return Draw_Fixture_View_Model Presented fixture view model.
      */
     public static function present_fixture(
         mixed $fixture_details,
@@ -59,7 +71,7 @@ class Draw_Presenter {
             $competition   = $fixture_details->competition ?? $competition;
             $home_team_dto = $fixture_details->home_team ?? null;
             $away_team_dto = $fixture_details->away_team ?? null;
-            $detail_link   = (string) ( $fixture_details->link ?? '' );
+            $detail_link   = $fixture_details->link ?? '';
         } else {
             return new Draw_Fixture_View_Model( skip_render: true );
         }
@@ -142,16 +154,15 @@ class Draw_Presenter {
     }
 
     /**
-     * Present all finals in a league.
+     * Presents a collection of finals by normalising each final to an object and replacing its fixtures with presented fixtures.
      *
-     * Each presented final exposes its rows as Draw_Fixture_View_Model instances under `fixtures`.
+     * @param array       $finals Finals to present, each containing fixtures or matches.
+     * @param object|null $tournament Optional tournament context used while presenting fixtures.
+     * @param object|null $league Optional league context used while presenting fixtures.
+     * @param object|null $competition Optional competition context used while presenting fixtures.
+     * @param object|null $event Optional event context used while presenting fixtures.
      *
-     * @param array $finals
-     * @param object|null $tournament
-     * @param object|null $league
-     * @param object|null $competition
-     * @param object|null $event
-     * @return array
+     * @return array Presented finals keyed by their original array indexes.
      */
     public static function present_finals(
         array $finals,
@@ -175,6 +186,13 @@ class Draw_Presenter {
         return $presented;
     }
 
+    /**
+     * Resolves the team object from a team details DTO or compatible object.
+     *
+     * @param mixed $team_dto Team details DTO or object containing a team property.
+     *
+     * @return object|null Resolved team object, or null when no valid team object is available.
+     */
     private static function resolve_team( mixed $team_dto ): ?object {
         if ( $team_dto instanceof Team_Details_DTO ) {
             return $team_dto->team;
@@ -186,6 +204,13 @@ class Draw_Presenter {
         return null;
     }
 
+    /**
+     * Retrieves the team identifier from a team object.
+     *
+     * @param object|null $team Team object, or null when no team is available.
+     *
+     * @return int|string|null Team identifier, or null if unavailable.
+     */
     private static function team_id( ?object $team ): int|string|null {
         if ( null === $team ) {
             return null;
@@ -194,10 +219,29 @@ class Draw_Presenter {
         return method_exists( $team, 'get_id' ) ? $team->get_id() : ( $team->id ?? null );
     }
 
+    /**
+     * Retrieves the name from a subject object.
+     *
+     * @param object $subject Subject object from which to retrieve the name.
+     *
+     * @return string Subject name, or an empty string if unavailable.
+     */
     private static function name_of( object $subject ): string {
         return (string) ( method_exists( $subject, 'get_name' ) ? $subject->get_name() : ( $subject->name ?? '' ) );
     }
 
+    /**
+     * Builds the match detail URL for a fixture.
+     *
+     * @param object      $fixture Fixture object containing match and team identifiers.
+     * @param object|null $tournament Tournament object used to build the tournament URL, or null to use the detail link.
+     * @param object|null $league League object used for the match URL segment, or null if unavailable.
+     * @param object|null $home_team Home team object used for the match URL segment, or null if unavailable.
+     * @param object|null $away_team Away team object used for the match URL segment, or null if unavailable.
+     * @param string      $detail_link Fallback detail link returned when tournament data is unavailable.
+     *
+     * @return string Match URL, fallback detail link, or an empty string when fixture team identifiers are invalid.
+     */
     private static function build_match_link( object $fixture, ?object $tournament, ?object $league, ?object $home_team, ?object $away_team, string $detail_link ): string {
         $home_id = $fixture->home_team ?? null;
         $away_id = $fixture->away_team ?? null;
@@ -214,6 +258,13 @@ class Draw_Presenter {
             . '/' . ( $fixture->id ?? '' ) . '/';
     }
 
+    /**
+     * Determines whether the competition uses team entries.
+     *
+     * @param object|null $competition Competition object, or null when no competition is available.
+     *
+     * @return bool True if the competition is configured for team entries, false otherwise.
+     */
     private static function is_team_entry( ?object $competition ): bool {
         if ( null === $competition ) {
             return false;
@@ -225,6 +276,13 @@ class Draw_Presenter {
         return ! empty( $competition->is_team_entry );
     }
 
+    /**
+     * Determines whether the competition is a tournament.
+     *
+     * @param object|null $competition Competition object, or null when no competition is available.
+     *
+     * @return bool True if the competition is a tournament, otherwise false.
+     */
     private static function is_tournament( ?object $competition ): bool {
         if ( null === $competition ) {
             return false;
@@ -236,6 +294,14 @@ class Draw_Presenter {
         return ! empty( $competition->is_tournament );
     }
 
+    /**
+     * Formats a team title for display based on the event type prefix.
+     *
+     * @param string      $team_title Team title to format.
+     * @param object|null $event Event object that may contain a type value.
+     *
+     * @return string Display-ready team title.
+     */
     private static function team_display_name( string $team_title, ?object $event ): string {
         $event_type = $event->type ?? '';
         if ( $event_type instanceof BackedEnum ) {
@@ -250,6 +316,17 @@ class Draw_Presenter {
         };
     }
 
+    /**
+     * Builds a SEO-friendly URL for a team within a competition and league context.
+     *
+     * @param int|string|null $team_id Team identifier used to determine whether a URL can be built.
+     * @param string          $team_title Team title to include in the generated URL path.
+     * @param bool            $is_tournament Whether the current context is a tournament.
+     * @param object|null     $competition Competition object providing the competition type and name, or null if unavailable.
+     * @param object|null     $league League object providing the league title, or null if unavailable.
+     *
+     * @return string|null Generated team URL, or null when the required data is unavailable or the context is not eligible.
+     */
     private static function build_team_url( int|string|null $team_id, string $team_title, bool $is_tournament, ?object $competition, ?object $league ): ?string {
         if ( ! is_numeric( $team_id ) || -1 === (int) $team_id || $is_tournament || null === $competition || null === $league ) {
             return null;
@@ -264,7 +341,12 @@ class Draw_Presenter {
     }
 
     /**
-     * @return Draw_Player_View_Model[]
+     * Builds presentation view models for the players assigned to a team.
+     *
+     * @param object|null $team Team object containing a players collection.
+     * @param object|null $tournament Tournament object used to build player URLs, or null to omit URLs.
+     *
+     * @return array List of Draw_Player_View_Model instances representing the team's players.
      */
     private static function present_players( ?object $team, ?object $tournament ): array {
         $raw_players = $team->players ?? [];
@@ -288,7 +370,15 @@ class Draw_Presenter {
     }
 
     /**
-     * @return array{0: ?string, 1: ?string, 2: string, 3: ?string}
+     * Determines the display status metadata for a fixture side.
+     *
+     * @param object $fixture Fixture object containing match status and hosting details.
+     * @param string $side Side identifier being evaluated.
+     * @param bool   $is_winner Whether the side is the winner.
+     * @param bool   $is_loser Whether the side is the loser.
+     * @param bool   $is_tie Whether the fixture ended in a tie.
+     *
+     * @return array Status display values containing CSS class, label, result state, and short result code.
      */
     private static function status_display( object $fixture, string $side, bool $is_winner, bool $is_loser, bool $is_tie ): array {
         if ( $is_winner ) {
@@ -315,10 +405,14 @@ class Draw_Presenter {
     }
 
     /**
-     * Build the score cells for one side, mirroring the legacy draw precedence:
-     * team-entry points, two-legged tie points, per-rubber sets, then fixture sets.
+     * Builds score view models for the requested fixture side.
      *
-     * @return Draw_Set_Score_View_Model[]
+     * @param object      $fixture Fixture data containing points, legs, rubbers, or custom set scores.
+     * @param string      $side Fixture side to present, typically "home" or "away".
+     * @param string|null $winner_side Winning side identifier, or null when no winner is available.
+     * @param bool        $is_team_entry Whether the fixture represents a team entry.
+     *
+     * @return array Score view models for the requested side, or an empty array when scores are unavailable.
      */
     private static function present_scores( object $fixture, string $side, ?string $winner_side, bool $is_team_entry ): array {
         $winner_class = ( null !== $winner_side && $winner_side === $side ) ? 'winner' : null;
@@ -364,6 +458,13 @@ class Draw_Presenter {
         return $scores;
     }
 
+    /**
+     * Retrieves the sets data from a rubber object.
+     *
+     * @param mixed $rubber Rubber object containing custom set data.
+     *
+     * @return array Sets data, or an empty array if unavailable.
+     */
     private static function sets_of( mixed $rubber ): array {
         if ( ! is_object( $rubber ) ) {
             return [];
@@ -375,10 +476,13 @@ class Draw_Presenter {
     }
 
     /**
-     * Present one set for one side.
+     * Builds a set score view model for the requested side.
      *
-     * Fixture sets show the tiebreak value on the set winner only; rubber sets show an empty tiebreak marker
-     * whenever a tiebreak is recorded (legacy behaviour).
+     * @param mixed  $set Set score data, either a Set_Score instance or an array containing player scores.
+     * @param string $side Side to present, typically "home" for the home player or any other value for the away player.
+     * @param bool   $is_rubber Whether the score is being presented in a rubber context, which changes tiebreak handling.
+     *
+     * @return Draw_Set_Score_View_Model|null Set score view model, or null when the set data is missing or unsupported.
      */
     private static function present_set( mixed $set, string $side, bool $is_rubber ): ?Draw_Set_Score_View_Model {
         if ( $set instanceof Set_Score ) {

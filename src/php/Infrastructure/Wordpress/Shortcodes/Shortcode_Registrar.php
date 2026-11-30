@@ -13,7 +13,7 @@ namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 use Racketmanager\Services\Container\Simple_Container;
 
 /**
- * Registers all WordPress shortcodes and shortcode-related hooks handled by containerized
+ * Registers all WordPress shortcodes and shortcode-related hooks handled by containerised
  * shortcode adapters and controllers.
  */
 class Shortcode_Registrar {
@@ -145,5 +145,4 @@ class Shortcode_Registrar {
             add_action( 'init', [ $login, 'load_translations' ] );
         }
     }
-
 }

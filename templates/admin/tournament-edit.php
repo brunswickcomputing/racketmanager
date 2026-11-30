@@ -26,7 +26,7 @@ if ( $vm ) {
     $validator    = $vm->validator;
     $form_values  = $vm->form_values;
 } else {
-    $form_values  = $form_values ?? ( $vars['form_values'] ?? array() );
+    $form_values = $form_values ?? ( $vars['form_values'] ?? array() );
 }
 
 /** @var string  $form_title */
@@ -40,7 +40,20 @@ if ( $vm ) {
 <div class='container'>
     <div class='row justify-content-end'>
         <div class='col-auto racketmanager_breadcrumb'>
-            <a href="<?php echo esc_url( manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a> &raquo; <?php echo empty( $edit ) ? '' : '<a href="' . esc_url( manage_url( 'tournaments', 'tournament', [ 'tournament' => (string) $tournament->get_id(), 'season' => (string) $tournament->get_season() ] ) ) . '">' . esc_html( $tournament->get_name() ) . '</a> &raquo; '; ?><?php echo esc_html( $form_title ); ?>
+            <a href="<?php echo esc_url( manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a> &raquo; 
+            <?php
+            echo empty( $edit ) ? '' : '<a href="' . esc_url(
+                manage_url(
+                    'tournaments',
+                    'tournament',
+                    [
+                        'tournament' => (string) $tournament->get_id(),
+                        'season'     => (string) $tournament->get_season(),
+                    ]
+                )
+            ) . '">' . esc_html( $tournament->get_name() ) . '</a> &raquo; ';
+            ?>
+            <?php echo esc_html( $form_title ); ?>
         </div>
     </div>
     <h1><?php echo esc_html( $form_title ); ?></h1>
@@ -69,7 +82,7 @@ if ( $vm ) {
                     if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'tournamentName', $validator->err_flds, true ) ) ) {
                         $is_invalid = true;
                         $msg_id     = array_search( 'tournamentName', $validator->err_flds, true );
-                        $msg        = $validator->err_msgs[$msg_id] ?? null;
+                        $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                     }
                     $tournament_name = $form_values['tournamentName'] ?? $tournament->get_name() ?? null;
                     ?>
@@ -93,7 +106,7 @@ if ( $vm ) {
                         if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'competition', $validator->err_flds, true ) ) ) {
                             $is_invalid = true;
                             $msg_id     = array_search( 'competition', $validator->err_flds, true );
-                            $msg        = $validator->err_msgs[$msg_id] ?? null;
+                            $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                         }
                         $competition_id = $form_values['competition_id'] ?? $tournament->get_competition_id() ?? null;
                         ?>
@@ -126,7 +139,7 @@ if ( $vm ) {
                         if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'season', $validator->err_flds, true ) ) ) {
                             $is_invalid = true;
                             $msg_id     = array_search( 'season', $validator->err_flds, true );
-                            $msg        = $validator->err_msgs[$msg_id] ?? null;
+                            $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                         }
                         $tournament_season = $form_values['season'] ?? $tournament->get_season() ?? null;
                         ?>
@@ -160,7 +173,7 @@ if ( $vm ) {
                         if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'venue', $validator->err_flds, true ) ) ) {
                             $is_invalid = true;
                             $msg_id     = array_search( 'venue', $validator->err_flds, true );
-                            $msg        = $validator->err_msgs[$msg_id] ?? null;
+                            $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                         }
                         $tournament_venue = $form_values['venue'] ?? $tournament->get_venue() ?? null;
                         ?>
@@ -192,7 +205,7 @@ if ( $vm ) {
                         if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'competition_code', $validator->err_flds, true ) ) ) {
                             $is_invalid = true;
                             $msg_id     = array_search( 'competition_code', $validator->err_flds, true );
-                            $msg        = $validator->err_msgs[$msg_id] ?? null;
+                            $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                         }
                         $competition_code = $form_values['competition_code'] ?? $tournament->get_competition_code() ?? null;
                         ?>
@@ -216,7 +229,7 @@ if ( $vm ) {
                         if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'grade', $validator->err_flds, true ) ) ) {
                             $is_invalid = true;
                             $msg_id     = array_search( 'grade', $validator->err_flds, true );
-                            $msg        = $validator->err_msgs[$msg_id] ?? null;
+                            $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                         }
                         $tournament_grade = $form_values['grade'] ?? $tournament->get_grade() ?? null;
                         ?>
@@ -254,7 +267,7 @@ if ( $vm ) {
                         if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'feeCompetition', $validator->err_flds, true ) ) ) {
                             $is_invalid = true;
                             $msg_id     = array_search( 'feeCompetition', $validator->err_flds, true );
-                            $msg        = $validator->err_msgs[$msg_id] ?? null;
+                            $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                         }
                         $fee_competition = $form_values['feeCompetition'] ?? $fees->competition ?? null;
                         ?>
@@ -277,7 +290,7 @@ if ( $vm ) {
                         if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'feeEvent', $validator->err_flds, true ) ) ) {
                             $is_invalid = true;
                             $msg_id     = array_search( 'feeEvent', $validator->err_flds, true );
-                            $msg        = $validator->err_msgs[$msg_id] ?? null;
+                            $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                         }
                         $fee_event = $form_values['feeEvent'] ?? $fees->event ?? null;
                         ?>
@@ -300,13 +313,13 @@ if ( $vm ) {
                 <div class="col-md-4 mb-3 mb-md-0">
                     <div class="form-floating">
                         <?php
-                        $is_invalid = false;
-                        $msg        = null;
+                        $is_invalid             = false;
+                        $msg                    = null;
                         $tournament_num_entries = $form_values['num_entries'] ?? $tournament->get_num_entries() ?? null;
                         if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'num_entries', $validator->err_flds, true ) ) ) {
                             $is_invalid = true;
                             $msg_id     = array_search( 'num_entries', $validator->err_flds, true );
-                            $msg        = $validator->err_msgs[$msg_id] ?? null;
+                            $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                         }
                         ?>
                         <input type="number" class="form-control <?php echo $is_invalid ? esc_html( RACKETMANAGER_IS_INVALID ) : null; ?>" name="num_entries" id="num_entries" value="<?php echo esc_html( $tournament_num_entries ); ?>" />
@@ -356,7 +369,7 @@ if ( $vm ) {
                         if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'date_end', $validator->err_flds, true ) ) ) {
                             $is_invalid = true;
                             $msg_id     = array_search( 'date_end', $validator->err_flds, true );
-                            $msg        = $validator->err_msgs[$msg_id] ?? null;
+                            $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                         }
                         $date_end = $form_values['dateEnd'] ?? $tournament->get_end_date() ?? null;
                         ?>
@@ -381,7 +394,7 @@ if ( $vm ) {
                         if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'date_open', $validator->err_flds, true ) ) ) {
                             $is_invalid = true;
                             $msg_id     = array_search( 'date_open', $validator->err_flds, true );
-                            $msg        = $validator->err_msgs[$msg_id] ?? null;
+                            $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                         }
                         $date_open = $form_values['dateOpen'] ?? $tournament->get_open_date() ?? null;
                         ?>
@@ -404,7 +417,7 @@ if ( $vm ) {
                         if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'date_closing', $validator->err_flds, true ) ) ) {
                             $is_invalid = true;
                             $msg_id     = array_search( 'date_closing', $validator->err_flds, true );
-                            $msg        = $validator->err_msgs[$msg_id] ?? null;
+                            $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                         }
                         $date_closing = $form_values['dateClose'] ?? $tournament->get_closing_date() ?? null;
                         ?>
@@ -427,7 +440,7 @@ if ( $vm ) {
                         if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'date_withdrawal', $validator->err_flds, true ) ) ) {
                             $is_invalid = true;
                             $msg_id     = array_search( 'date_withdrawal', $validator->err_flds, true );
-                            $msg        = $validator->err_msgs[$msg_id] ?? null;
+                            $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                         }
                         $date_withdrawal = $form_values['dateWithdraw'] ?? $tournament->get_withdrawal_date() ?? null;
                         ?>

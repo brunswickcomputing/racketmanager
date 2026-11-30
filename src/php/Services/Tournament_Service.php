@@ -1,15 +1,9 @@
 <?php
 declare( strict_types=1 );
-/**
- * Tournament_Service class
- *
- * @author Paul Moffat
- * @package RacketManager
- * @subpackage Services
- */
 
 namespace Racketmanager\Services;
 
+use DateMalformedStringException;
 use LogicException;
 use Racketmanager\Application\Competition\Competition_Message_Lookup;
 use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
@@ -60,7 +54,16 @@ use stdClass;
 use WP_Error;
 
 /**
- * Class to implement the Tournament Management Service
+ * Coordinates tournament operations across repositories and domain services.
+ *
+ * Provides access to tournaments, tournament details, player-specific tournament lists,
+ * entry-event validation, and related competition, club, league, fixture, finance, and
+ * notification workflows.
+ *
+ * The service resolves tournament data from persistence, enriches tournament records
+ * with competition and venue information, validates event availability for entries,
+ * and raises domain-specific exceptions when required tournament, competition, club,
+ * or league dependencies cannot be found.
  */
 class Tournament_Service implements Tournament_Service_Interface {
     private RacketManager $racketmanager;
@@ -81,8 +84,26 @@ class Tournament_Service implements Tournament_Service_Interface {
     private Option_Service $option_service;
 
     /**
-     * Constructor
+     * Initialise the tournament service with required repositories and services.
      *
+     * @param RacketManager                         $plugin_instance Plugin instance.
+     * @param Tournament_Repository_Interface       $tournament_repository Tournament repository.
+     * @param Charge_Repository_Interface           $charge_repository Charge repository.
+     * @param Event_Repository_Interface            $event_repository Event repository.
+     * @param Fixture_Service                       $fixture_service Fixture service.
+     * @param League_Team_Repository_Interface      $league_team_repository League team repository.
+     * @param Tournament_Entry_Repository_Interface $tournament_entry_repository Tournament entry repository.
+     * @param Competition_Service                   $competition_service Competition service.
+     * @param Player_Service                        $player_service Player service.
+     * @param Player_Stats_Service                  $player_stats_service Player stats service.
+     * @param Club_Service                          $club_service Club service.
+     * @param Finance_Service                       $finance_service Finance service.
+     * @param League_Service                        $league_service League service.
+     * @param Mailer_Interface                      $mailer Mailer Interface.
+     * @param Option_Service                        $option_service Option service.
+     * @param League_Repository_Interface|null      $league_repository League repository.
+     *
+     * @return void
      */
     public function __construct(
         RacketManager $plugin_instance,
@@ -120,6 +141,13 @@ class Tournament_Service implements Tournament_Service_Interface {
         $this->league_repository           = $league_repository;
     }
 
+    /**
+     * Get the league repository used to load league draws.
+     *
+     * @return League_Repository_Interface
+     *
+     * @throws LogicException When the league repository has not been configured.
+     */
     private function league_repository(): League_Repository_Interface {
         if ( null === $this->league_repository ) {
             throw new LogicException( 'Tournament_Service requires a League_Repository_Interface to load league draws.' );
@@ -127,14 +155,36 @@ class Tournament_Service implements Tournament_Service_Interface {
         return $this->league_repository;
     }
 
+    /**
+     * Retrieves tournaments matching the given criteria.
+     *
+     * @param array $criteria Criteria used to filter tournaments.
+     *
+     * @return array List of tournaments matching the criteria.
+     */
     public function get_tournaments( array $criteria = array() ): array {
         return $this->tournament_repository->find_by( $criteria );
     }
 
+    /**
+     * Retrieves tournaments associated with the given player.
+     *
+     * @param int|null $player_id Player identifier used to find related tournaments.
+     *
+     * @return array List of tournaments associated with the player.
+     */
     public function get_tournaments_for_player( ?int $player_id ): array {
         return $this->tournament_repository->find_by_player( $player_id );
     }
 
+    /**
+     * Retrieves tournaments matching the given criteria with their related competition and club details.
+     *
+     * @param array $criteria Criteria used to filter tournaments.
+     *
+     * @return Tournament_Details_DTO[] List of detailed tournament data.
+     * @throws Competition_Not_Found_Exception If a related competition or club cannot be found.
+     */
     public function get_tournaments_with_details( array $criteria = array() ): array {
         $tournaments = $this->tournament_repository->find_by( $criteria );
         foreach ( $tournaments as $i => $tournament ) {
@@ -142,8 +192,8 @@ class Tournament_Service implements Tournament_Service_Interface {
                 $competition = $this->competition_service->get_by_id( $tournament->get_competition_id() );
                 $venue       = $tournament->get_venue();
                 $club        = $this->club_service->get_club( $venue );
-            } catch ( Competition_Not_Found_Exception|Club_Not_Found_Exception $e ) {
-                throw new Competition_Not_Found_Exception( $e->getMessage() );
+            } catch ( Competition_Not_Found_Exception | Club_Not_Found_Exception $e ) {
+                throw new Competition_Not_Found_Exception( esc_html( $e->getMessage() ) );
             }
             $tournaments[ $i ] = new Tournament_Details_DTO( $tournament, $competition, $club );
         }
@@ -151,11 +201,19 @@ class Tournament_Service implements Tournament_Service_Interface {
         return $tournaments;
     }
 
+    /**
+     * Retrieves tournament details for the tournament matching the given name.
+     *
+     * @param string|null $name Tournament name to search for.
+     *
+     * @return Tournament_Details_DTO|null Detailed tournament data, or null if details are unavailable.
+     * @throws Tournament_Not_Found_Exception If no tournament matching the given name is found.
+     */
     public function get_tournament_with_details_by_name( ?string $name ): ?Tournament_Details_DTO {
         try {
             $tournament = $this->get_tournament_by_name( $name );
         } catch ( Tournament_Not_Found_Exception $e ) {
-            throw new Tournament_Not_Found_Exception( $e->getMessage() );
+            throw new Tournament_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
 
         return $this->get_tournament_details( $tournament );
@@ -190,10 +248,26 @@ class Tournament_Service implements Tournament_Service_Interface {
         return $unavailable;
     }
 
+    /**
+     * Retrieves the tournament matching the given name.
+     *
+     * @param string|null $name Tournament name to search for.
+     *
+     * @return Tournament|null Matching tournament, or null if no tournament is found.
+     */
     public function get_tournament_by_name( ?string $name ): ?Tournament {
         return $this->get_tournament( $name, 'name' );
     }
 
+    /**
+     * Retrieves a tournament matching the given identifier and search field.
+     *
+     * @param int|string|null $tournament_id Tournament identifier or value to search for.
+     * @param string          $search_term Field or search type used to locate the tournament.
+     *
+     * @return Tournament|null Matching tournament instance.
+     * @throws Tournament_Not_Found_Exception If no tournament matching the given identifier is found.
+     */
     public function get_tournament( null|string|int $tournament_id, string $search_term = 'id' ): ?Tournament {
         $tournament = $this->tournament_repository->find_by_id( $tournament_id, $search_term );
         if ( ! $tournament ) {
@@ -203,22 +277,45 @@ class Tournament_Service implements Tournament_Service_Interface {
         return $tournament;
     }
 
+    /**
+     * Builds detailed tournament data by loading the related competition and club information.
+     *
+     * @param Tournament $tournament Tournament entity for which details should be created.
+     *
+     * @return Tournament_Details_DTO Detailed tournament data containing tournament, competition, and club information.
+     * @throws Competition_Not_Found_Exception If the related competition or club cannot be found.
+     */
     private function get_tournament_details( Tournament $tournament ): Tournament_Details_DTO {
         try {
             $competition = $this->competition_service->get_by_id( $tournament->get_competition_id() );
             $venue       = $tournament->get_venue();
             $club        = $this->club_service->get_club( $venue );
-        } catch ( Competition_Not_Found_Exception|Club_Not_Found_Exception $e ) {
-            throw new Competition_Not_Found_Exception( $e->getMessage() );
+        } catch ( Competition_Not_Found_Exception | Club_Not_Found_Exception $e ) {
+            throw new Competition_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
 
         return new Tournament_Details_DTO( $tournament, $competition, $club );
     }
 
+    /**
+     * Retrieves the active tournament, optionally filtered by age group.
+     *
+     * @param string|null $age_group Age group used to filter the active tournament, or null to search without an age group filter.
+     *
+     * @return Tournament|null Active tournament if found, or null if no active tournament is available.
+     */
     public function get_active_tournament( ?string $age_group = null ): ?Tournament {
         return $this->tournament_repository->find_active( $age_group );
     }
 
+    /**
+     * Retrieves detailed tournament data for the tournament matching the given ID.
+     *
+     * @param int|string|null $tournament_id Tournament ID to search for.
+     *
+     * @return Tournament_Details_DTO|null Detailed tournament data, or null if details are unavailable.
+     * @throws Tournament_Not_Found_Exception If no tournament matching the given ID is found.
+     */
     public function get_tournament_with_details( int|string|null $tournament_id ): ?Tournament_Details_DTO {
         $tournament = $this->tournament_repository->find_by_id( $tournament_id );
         if ( ! $tournament ) {
@@ -228,6 +325,14 @@ class Tournament_Service implements Tournament_Service_Interface {
         return $this->get_tournament_details( $tournament );
     }
 
+    /**
+     * Retrieves overview data for the tournament with the given ID.
+     *
+     * @param int $tournament_id Tournament ID to retrieve overview data for.
+     *
+     * @return stdClass|null Tournament overview data.
+     * @throws Tournament_Not_Found_Exception If no tournament matching the given ID is found.
+     */
     public function get_tournament_overview( int $tournament_id ): ?stdClass {
         $tournament = $this->tournament_repository->find_tournament_overview( $tournament_id );
         if ( ! $tournament ) {
@@ -237,6 +342,15 @@ class Tournament_Service implements Tournament_Service_Interface {
         return $tournament;
     }
 
+    /**
+     * Retrieves events with details for the specified tournament.
+     *
+     * Calculates and assigns the draw size for each event based on the number of teams.
+     *
+     * @param int|null $tournament_id Tournament ID used to retrieve related events.
+     *
+     * @return array Events with detailed data and calculated draw sizes.
+     */
     public function get_events_with_details_for_tournament( ?int $tournament_id ): array {
         $events = $this->tournament_repository->find_events_by_tournament_with_details( $tournament_id );
         foreach ( $events as $i => $event ) {
@@ -247,6 +361,14 @@ class Tournament_Service implements Tournament_Service_Interface {
         return $events;
     }
 
+    /**
+     * Retrieves a tournament and its associated fees by tournament ID.
+     *
+     * @param int|null $tournament_id Tournament ID to retrieve.
+     *
+     * @return array Array containing the tournament data and associated fees.
+     * @throws Tournament_Not_Found_Exception If no tournament matching the given ID is found.
+     */
     public function get_tournament_and_fees( ?int $tournament_id ): array {
         $tournament = $this->tournament_repository->find_by_id( $tournament_id );
         if ( ! $tournament ) {
@@ -254,9 +376,20 @@ class Tournament_Service implements Tournament_Service_Interface {
         }
         $fees = $this->get_fees( $tournament_id );
 
-        return array( 'tournament' => $tournament, 'fees' => $fees );
+        return array(
+            'tournament' => $tournament,
+            'fees'       => $fees,
+        );
     }
 
+    /**
+     * Retrieves aggregated competition and event fees for the specified tournament.
+     *
+     * @param int|null $tournament_id Tournament ID used to locate the related competition and season fees.
+     *
+     * @return stdClass Fee data containing aggregated competition fee, event fee, fee ID, and fee status.
+     * @throws Tournament_Not_Found_Exception If no tournament matching the given ID is found.
+     */
     public function get_fees( ?int $tournament_id ): stdClass {
         $tournament = $this->tournament_repository->find_by_id( $tournament_id );
         if ( ! $tournament ) {
@@ -276,8 +409,8 @@ class Tournament_Service implements Tournament_Service_Interface {
             foreach ( $charges as $charge ) {
                 $competition_fee += $charge->fee_competition;
                 $event_fee       += $charge->fee_event;
-                $fee_id          = $charge->id;
-                $fee_status      = $charge->status;
+                $fee_id           = $charge->id;
+                $fee_status       = $charge->status;
             }
         }
         $fees              = new stdClass();
@@ -290,12 +423,12 @@ class Tournament_Service implements Tournament_Service_Interface {
     }
 
     /**
-     * Add tournament
-     * - Call save tournament method which handles save logic
+     * Creates a new tournament and persists it using the provided request data.
      *
-     * @param Tournament_Request_DTO $tournament_request
+     * @param Tournament_Request_DTO $tournament_request Data used to create the tournament.
      *
-     * @return Tournament|int|WP_Error
+     * @return Tournament|int|WP_Error Created tournament instance, created tournament identifier, or an error on failure.
+     * @throws DateMalformedStringException Invalid date format.
      */
     public function add_tournament( Tournament_Request_DTO $tournament_request ): Tournament|int|WP_Error {
         $tournament = new Tournament();
@@ -306,17 +439,14 @@ class Tournament_Service implements Tournament_Service_Interface {
     }
 
     /**
-     * Save tournament
-     * - Validate tournament request
-     * - Set tournament attributes
-     * - Set competition dates
-     * - Save tournament record to the database
-     * - Save charge record to the database
+     * Validate and persist tournament updates with related fee, date, email, and rating scheduling changes.
      *
-     * @param Tournament $tournament
-     * @param Tournament_Request_DTO $tournament_request
+     * @param Tournament             $tournament Tournament to be updated.
+     * @param Tournament_Request_DTO $tournament_request Tournament request data.
      *
-     * @return Tournament|WP_Error
+     * @return Tournament|WP_Error Updated tournament on success, or an error when validation or database persistence fails.
+     *
+     * @throws Tournament_Not_Updated_Exception | DateMalformedStringException Invalid date format.
      */
     private function save_tournament( Tournament $tournament, Tournament_Request_DTO $tournament_request ): Tournament|WP_Error {
         $validator = $this->validate_tournament( $tournament_request );
@@ -343,6 +473,13 @@ class Tournament_Service implements Tournament_Service_Interface {
         throw new Tournament_Not_Updated_Exception( esc_html( Tournament_Message_Lookup::no_updates() ) );
     }
 
+    /**
+     * Validates tournament request data before processing.
+     *
+     * @param Tournament_Request_DTO $tournament Tournament request data to validate.
+     *
+     * @return bool|WP_Error True when validation succeeds, or a WP_Error containing validation errors.
+     */
     private function validate_tournament( Tournament_Request_DTO $tournament ): bool|WP_Error {
         $validator = new Validator_Tournament( competition_service: $this->competition_service );
         $validator = $validator->name( $tournament->name );
@@ -365,11 +502,11 @@ class Tournament_Service implements Tournament_Service_Interface {
 
 
     /**
-     * Set tournament fees
+     * Creates or updates the tournament charge fees for the requested competition and season.
      *
-     * @param Tournament_Request_DTO $tournament_request
+     * @param Tournament_Request_DTO $tournament_request Tournament request data containing competition, season, fee, and start date information.
      *
-     * @return Charge
+     * @return Charge Charge entity populated with the tournament fees and start date.
      */
     private function set_tournament_fees( Tournament_Request_DTO $tournament_request ): Charge {
         $competition_id = $tournament_request->competition_id;
@@ -377,11 +514,13 @@ class Tournament_Service implements Tournament_Service_Interface {
         $key            = $competition_id . '_' . $season;
         $charge         = $this->charge_repository->find_by_id( $key );
         if ( ! $charge ) {
-            $charge = Charge_Factory::from_array( array(
-                'competition_id' => $competition_id,
-                'season'         => (string) $season,
-                'status'         => 'draft',
-            ) );
+            $charge = Charge_Factory::from_array(
+                array(
+                    'competition_id' => $competition_id,
+                    'season'         => (string) $season,
+                    'status'         => 'draft',
+                )
+            );
         }
         $charge->set_fee_competition( $tournament_request->fees->competition );
         $charge->set_fee_event( $tournament_request->fees->event );
@@ -391,15 +530,13 @@ class Tournament_Service implements Tournament_Service_Interface {
     }
 
     /**
-     * Save tournament and fees
-     * - Save tournament record to the database
-     * - Save charge record to the database
+     * Saves the tournament and its associated charge data.
      *
-     * @param Tournament $tournament
-     * @param Charge $charge
+     * @param Tournament $tournament Tournament entity to save.
+     * @param Charge     $charge Charge entity associated with the tournament.
      *
-     * @return bool
-     * @throws Database_Operation_Exception when either record fails to save (the repository rolls back the transaction).
+     * @return bool True if either the tournament or charge was created or updated, false otherwise.
+     * @throws Database_Operation_Exception If the tournament or charge could not be saved.
      */
     private function save_tournament_and_fees( Tournament $tournament, Charge $charge ): bool {
         $result = $this->tournament_repository->save_with_charge( $tournament, $charge, $this->charge_repository );
@@ -413,6 +550,13 @@ class Tournament_Service implements Tournament_Service_Interface {
         return 0 !== $result['tournament'] || 0 !== $result['charge'];
     }
 
+    /**
+     * Sets the season dates and related competition metadata for a tournament competition.
+     *
+     * @param Tournament_Request_DTO $tournament_request Tournament request data containing season, date, and competition details.
+     *
+     * @return void
+     */
     private function set_competition_dates( Tournament_Request_DTO $tournament_request ): void {
         $season                   = new stdClass();
         $season->name             = $tournament_request->season;
@@ -428,12 +572,12 @@ class Tournament_Service implements Tournament_Service_Interface {
     }
 
     /**
-     * Schedule tournament emails
-     * On tournament open date - message to notify entry open
-     * 7 days before the tournament closing date - message to remind tournament entry closing soon
-     * 5 days before the tournament final date - message tournament finalists
+     * Schedules tournament notification emails for entry opening, entry reminders, and finalists.
      *
-     * @param Tournament $tournament
+     * Clears any existing scheduled events for the tournament before scheduling new single events based on
+     * the tournament open date, closing date, and end date.
+     *
+     * @param Tournament $tournament Tournament for which notification emails should be scheduled.
      *
      * @return void
      */
@@ -472,10 +616,9 @@ class Tournament_Service implements Tournament_Service_Interface {
     }
 
     /**
-     * Schedule tournament ratings calculation
-     * Scheduled to run 1 day after the tournament closing date
+     * Schedules a single event to calculate ratings for the specified tournament.
      *
-     * @param Tournament $tournament
+     * @param Tournament $tournament Tournament for which ratings calculation should be scheduled.
      *
      * @return void
      */
@@ -493,13 +636,12 @@ class Tournament_Service implements Tournament_Service_Interface {
     }
 
     /**
-     * Update tournament
-     * - Find tournament by id
-     * - Call save tournament method which handles save logic
+     * Updates an existing tournament using the provided request data.
      *
-     * @param Tournament_Request_DTO $tournament_request
+     * @param Tournament_Request_DTO $tournament_request Tournament update data, including the tournament identifier.
      *
-     * @return Tournament|int|WP_Error
+     * @return Tournament|int|WP_Error Updated tournament entity, saved tournament identifier, or an error on failure.
+     * @throws Tournament_Not_Found_Exception | DateMalformedStringException If the tournament matching the provided identifier cannot be found.
      */
     public function update_tournament( Tournament_Request_DTO $tournament_request ): Tournament|int|WP_Error {
         $tournament = $this->tournament_repository->find_by_id( $tournament_request->id );
@@ -511,16 +653,12 @@ class Tournament_Service implements Tournament_Service_Interface {
     }
 
     /**
-     * Delete tournament
+     * Removes the tournament matching the given ID and clears related season data, fees, scheduled events, and charges.
      *
-     * Remove season for competition
-     * Remove tournament emails scheduled events
-     * Remove tournament charge
-     * Delete tournament
+     * @param int|null $tournament_id Tournament ID to remove.
      *
-     * @param int|null $tournament_id
-     *
-     * @return bool
+     * @return bool True if the tournament was deleted successfully, false otherwise.
+     * @throws Tournament_Not_Found_Exception If no tournament matching the given ID is found.
      */
     public function remove_tournament( ?int $tournament_id ): bool {
         $tournament = $this->tournament_repository->find_by_id( $tournament_id );
@@ -546,10 +684,11 @@ class Tournament_Service implements Tournament_Service_Interface {
     }
 
     /**
-     * Bulk remove tournaments.
+     * Removes multiple tournaments by their identifiers and returns the combined result messages.
      *
-     * @param array $tournament_ids
-     * @return array{message:string, message_type:bool}
+     * @param array $tournament_ids Tournament identifiers to remove.
+     *
+     * @return array Result data containing the combined message text and whether any removal error occurred.
      */
     public function bulk_remove_tournaments( array $tournament_ids ): array {
         $messages      = array();
@@ -574,10 +713,10 @@ class Tournament_Service implements Tournament_Service_Interface {
     }
 
     /**
-     * Remove tournament fees
+     * Removes the tournament fee associated with the given competition and season, if it exists.
      *
-     * @param int|null $competition_id
-     * @param string|null $season
+     * @param int|null    $competition_id Competition identifier used to locate the tournament fee.
+     * @param string|null $season Season value used to locate the tournament fee.
      *
      * @return void
      */
@@ -589,10 +728,29 @@ class Tournament_Service implements Tournament_Service_Interface {
         }
     }
 
+    /**
+     * Retrieves the event entry details for a specific player in a given season.
+     *
+     * @param int $event_id Event identifier.
+     * @param int $player_id Player identifier.
+     * @param int $season Season to search within.
+     *
+     * @return stdClass|null Player event entry details, or null if no matching entry is found.
+     */
     public function get_player_entry_for_event( int $event_id, int $player_id, int $season ): ?stdClass {
         return $this->tournament_repository->find_event_details_for_player( $player_id, $event_id, $season );
     }
 
+    /**
+     * Retrieves tournament event entry details for a player in the specified tournament.
+     *
+     * @param int|null $player_id Player identifier.
+     * @param int|null $tournament_id Tournament identifier.
+     *
+     * @return array Event entry details for the player within the tournament.
+     * @throws Player_Not_Found_Exception If the player identifier is empty or invalid.
+     * @throws Tournament_Not_Found_Exception If the tournament identifier is empty or invalid.
+     */
     public function get_tournament_event_entry_details_for_player( ?int $player_id, ?int $tournament_id ): array {
         if ( empty( $player_id ) ) {
             throw new Player_Not_Found_Exception( esc_html( Tournament_Message_Lookup::player_not_found( $player_id ) ) );
@@ -604,29 +762,39 @@ class Tournament_Service implements Tournament_Service_Interface {
         return $this->tournament_repository->find_event_entry_details_for_player_in_tournament( $player_id, $tournament_id );
     }
 
-    public function set_tournament_information( ?int $tournament_id, Tournament_Information_Request_DTO $tournament_information_request_DTO ): bool|WP_Error {
+    /**
+     * Updates the information for the specified tournament.
+     *
+     * @param int|null                           $tournament_id Tournament identifier.
+     * @param Tournament_Information_Request_DTO $tournament_information_request Tournament information data to apply.
+     *
+     * @return bool|WP_Error True on successful save, false on save failure, or WP_Error if the tournament is not found.
+     */
+    public function set_tournament_information( ?int $tournament_id, Tournament_Information_Request_DTO $tournament_information_request ): bool|WP_Error {
         try {
             $tournament = $this->get_tournament( $tournament_id );
         } catch ( Tournament_Not_Found_Exception $e ) {
             return new WP_Error( 'tournament_not_found', $e->getMessage() );
         }
-        $tournament->set_information( $tournament_information_request_DTO );
+        $tournament->set_information( $tournament_information_request );
 
         return $this->tournament_repository->save( $tournament );
     }
 
     /**
-     * Notify finalists of final day details
+     * Sends finals day notification emails to all finalists for the specified tournament.
      *
-     * @param int|null $tournament_id
+     * @param int|null $tournament_id Tournament ID used to locate the tournament and its finalists.
      *
-     * @return bool notification status
+     * @return bool True if at least one finalist notification was sent, false if no messages were sent.
+     * @throws Tournament_Not_Found_Exception If the tournament cannot be found.
+     * @throws Invalid_Argument_Exception If the tournament secretary email address is not configured.
      */
     public function notify_finalists_for_tournament( ?int $tournament_id ): bool {
         try {
             $tournament = $this->get_tournament( $tournament_id );
         } catch ( Tournament_Not_Found_Exception $e ) {
-            throw new Tournament_Not_Found_Exception( $e->getMessage() );
+            throw new Tournament_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
         $players               = $this->tournament_repository->find_finalists_for_tournament( $tournament->get_id() );
         $times                 = array();
@@ -676,6 +844,15 @@ class Tournament_Service implements Tournament_Service_Interface {
         return $message_sent;
     }
 
+    /**
+     * Retrieves detailed event data for a tournament event.
+     *
+     * @param Tournament      $tournament Tournament containing the event.
+     * @param int|string|null $event_id Event identifier to look up.
+     *
+     * @return Tournament_Event_DTO|null Detailed event data, or null if details are unavailable.
+     * @throws Event_Not_Found_Exception If the event cannot be found for the tournament.
+     */
     public function get_event_details_for_tournament( Tournament $tournament, null|int|string $event_id ): ?Tournament_Event_DTO {
         $event = $this->tournament_repository->find_event_for_tournament( $tournament->get_id(), $event_id );
         if ( ! $event ) {
@@ -688,6 +865,14 @@ class Tournament_Service implements Tournament_Service_Interface {
         return new Tournament_Event_DTO( $event->get_id(), $event->get_name(), $entries, $num_seeds );
     }
 
+    /**
+     * Retrieves event entries for a tournament event, including team and player details.
+     *
+     * @param int $tournament_id Tournament identifier.
+     * @param int $event_id Event identifier.
+     *
+     * @return Tournament_Event_Entry_DTO[] List of event entry data transfer objects.
+     */
     private function get_event_entries_for_tournament( int $tournament_id, int $event_id ): array {
         $event_entries = $this->tournament_repository->find_teams_for_tournament_event( $tournament_id, $event_id );
 
@@ -697,15 +882,25 @@ class Tournament_Service implements Tournament_Service_Interface {
                 if ( ! empty( $entry->player_data ) ) {
                     foreach ( explode( ',', $entry->player_data ) as $team_player ) {
                         list( $id, $name ) = explode( ':', $team_player, 2 );
-                        $players[] = new Tournament_Player_DTO( (int) $id, $name );
+                        $players[]         = new Tournament_Player_DTO( (int) $id, $name );
                     }
                 }
 
                 return new Tournament_Event_Entry_DTO( (int) $entry->team_id, $entry->team_name, (int) $entry->rank, (float) $entry->rating, $players );
-            }, $event_entries
+            },
+            $event_entries
         );
     }
 
+    /**
+     * Retrieves draw details for the given tournament event.
+     *
+     * @param Tournament      $tournament Tournament used to locate the event and its fixtures.
+     * @param int|string|null $event_id Event identifier used to find the tournament event.
+     *
+     * @return Event|null Event populated with leagues, active finals, and fixture details.
+     * @throws Event_Not_Found_Exception If no matching event is found for the tournament.
+     */
     public function get_draw_details_for_tournament( Tournament $tournament, null|int|string $event_id ): ?Event {
         $event = $this->tournament_repository->find_event_for_tournament( $tournament->get_id(), $event_id );
         if ( ! $event ) {
@@ -724,13 +919,14 @@ class Tournament_Service implements Tournament_Service_Interface {
             if ( ! $league ) {
                 continue;
             }
-            // Assuming $league is already a populated object/entity
+            // Assuming $league is already a populated object/entity.
             $championship_finals = array_reverse( $league->championship->get_finals() );
             $active_finals       = [];
 
             foreach ( $championship_finals as $final ) {
                 // 2. Filter fixtures from the pre-fetched list instead of querying inside the loop
-                $fixtures = array_filter( $event_fixtures,
+                $fixtures = array_filter(
+                    $event_fixtures,
                     fn( $fixture ) => $fixture->league_id === $league->id && $fixture->final === $final['key']
                 );
 
@@ -739,7 +935,7 @@ class Tournament_Service implements Tournament_Service_Interface {
                         fn( $fixture ) => $this->fixture_service->get_tournament_fixture_with_details( $fixture ),
                         $fixtures
                     );
-                    $active_finals[]  = (object) $final;
+                    $active_finals[]   = (object) $final;
                 }
             }
 
@@ -759,11 +955,20 @@ class Tournament_Service implements Tournament_Service_Interface {
         return $event;
     }
 
+    /**
+     * Retrieves players registered for the specified tournament, optionally filtered by entry status.
+     *
+     * @param int|null    $tournament_id Tournament ID to retrieve players for.
+     * @param string|null $status Optional entry status used to filter players.
+     *
+     * @return array|null Players grouped by initial, or null if no players are available.
+     * @throws Tournament_Not_Found_Exception If no tournament matching the given ID is found.
+     */
     public function get_players_for_tournament( ?int $tournament_id, ?string $status = null ): ?array {
         try {
             $tournament = $this->get_tournament( $tournament_id );
         } catch ( Tournament_Not_Found_Exception $e ) {
-            throw new Tournament_Not_Found_Exception( $e->getMessage() );
+            throw new Tournament_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
         $players = $this->tournament_entry_repository->find_by_tournament( $tournament->get_id(), $status );
 
@@ -771,15 +976,18 @@ class Tournament_Service implements Tournament_Service_Interface {
     }
 
     /**
-     * @param int|null $tournament_id
-     * @return array{confirmed: array, unpaid: array, pending: array, withdrawn: array}
-     * @throws Tournament_Not_Found_Exception
+     * Retrieves tournament players grouped by registration category and player initial.
+     *
+     * @param int|null $tournament_id Tournament ID used to locate the tournament.
+     *
+     * @return array Categorized player entries grouped by initial, with confirmed, unpaid, pending, and withdrawn keys.
+     * @throws Tournament_Not_Found_Exception If no tournament matching the given ID is found.
      */
     public function get_categorized_players_for_tournament( ?int $tournament_id ): array {
         try {
             $tournament = $this->get_tournament( $tournament_id );
         } catch ( Tournament_Not_Found_Exception $e ) {
-            throw new Tournament_Not_Found_Exception( $e->getMessage() );
+            throw new Tournament_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
 
         $all_entries = $this->tournament_entry_repository->find_by_tournament( $tournament->get_id() );
@@ -812,6 +1020,16 @@ class Tournament_Service implements Tournament_Service_Interface {
         );
     }
 
+    /**
+     * Retrieves a player's tournament-specific details, including club, teams, matches, and statistics.
+     *
+     * @param Tournament      $tournament Tournament used to resolve the player's entry and related details.
+     * @param int|string|null $player_input Player identifier or name used to locate the player.
+     *
+     * @return Player|null Player details enriched with tournament-specific data, or null if unavailable.
+     * @throws Player_Not_Found_Exception If no player matching the given input is found.
+     * @throws Tournament_Entry_Not_Found_Exception If the player is not entered in the given tournament.
+     */
     public function get_player_details_for_tournament( Tournament $tournament, null|int|string $player_input ): ?Player {
         try {
             if ( is_numeric( $player_input ) ) {
@@ -820,7 +1038,7 @@ class Tournament_Service implements Tournament_Service_Interface {
                 $player = $this->player_service->get_player_by_name( $player_input );
             }
         } catch ( Player_Not_Found_Exception $e ) {
-            throw new Player_Not_Found_Exception( $e->getMessage() );
+            throw new Player_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
         $player_id        = $player->get_id();
         $tournament_id    = $tournament->get_id();
@@ -837,9 +1055,16 @@ class Tournament_Service implements Tournament_Service_Interface {
         $player->set_statistics( $this->get_statistics_for_a_player_by_tournament( $player, $fixtures ) );
 
         return $player;
-
     }
 
+    /**
+     * Calculates tournament match statistics for a player from the provided match data.
+     *
+     * @param Player $player Player whose statistics should be calculated.
+     * @param array  $matches Match DTOs containing fixture, league, and team data.
+     *
+     * @return array Calculated player statistics grouped by match type.
+     */
     public function get_statistics_for_a_player_by_tournament( Player $player, array $matches ): array {
         $statistics   = array();
         $opponents    = array( 'home', 'away' );
@@ -849,7 +1074,10 @@ class Tournament_Service implements Tournament_Service_Interface {
             $league    = $dto->league;
             $home_team = $dto->home_team;
             $away_team = $dto->away_team;
-            $teams_dto = array( 'home' => $home_team, 'away' => $away_team );
+            $teams_dto = array(
+                'home' => $home_team,
+                'away' => $away_team,
+            );
 
             if ( ! empty( $fixture->winner_id ) ) {
                 $match_type         = strtolower( substr( $league->type, 1, 1 ) );
@@ -885,12 +1113,12 @@ class Tournament_Service implements Tournament_Service_Interface {
                 if ( ! isset( $statistics[ $match_type ]['played'][ $player_team_status ] ) ) {
                     $statistics[ $match_type ]['played'][ $player_team_status ] = 0;
                 }
-                ++ $statistics[ $match_type ]['played'][ $player_team_status ];
+                ++$statistics[ $match_type ]['played'][ $player_team_status ];
                 if ( $fixture->is_walkover && 'winner' === $player_team_status ) {
                     if ( ! isset( $statistics[ $match_type ]['walkover'] ) ) {
                         $statistics[ $match_type ]['walkover'] = 0;
                     }
-                    ++ $statistics[ $match_type ]['walkover'];
+                    ++$statistics[ $match_type ]['walkover'];
                 }
                 $sets = ! empty( $fixture->custom['sets'] ) ? $fixture->custom['sets'] : array();
                 foreach ( $sets as $set ) {
@@ -909,7 +1137,7 @@ class Tournament_Service implements Tournament_Service_Interface {
                         if ( ! isset( $statistics[ $match_type ]['sets'][ $stat_ref ] ) ) {
                             $statistics[ $match_type ]['sets'][ $stat_ref ] = 0;
                         }
-                        ++ $statistics[ $match_type ]['sets'][ $stat_ref ];
+                        ++$statistics[ $match_type ]['sets'][ $stat_ref ];
                         foreach ( $opponents_pt as $opponent_ref ) {
                             if ( $player_ref === $opponent_ref ) {
                                 if ( ! isset( $statistics[ $match_type ]['games']['winner'] ) ) {
@@ -931,6 +1159,13 @@ class Tournament_Service implements Tournament_Service_Interface {
         return $this->player_stats_service->get_stats( $player, $statistics );
     }
 
+    /**
+     * Retrieves and groups tournament winner match results by match type.
+     *
+     * @param Tournament $tournament Tournament for which winner results should be retrieved.
+     *
+     * @return array Winner match results grouped by uppercase match type.
+     */
     public function get_winners_for_tournament( Tournament $tournament ): array {
         $matches = $this->tournament_repository->find_winners_for_tournament( $tournament->get_id() );
         $results = array();
@@ -949,6 +1184,13 @@ class Tournament_Service implements Tournament_Service_Interface {
         return $results;
     }
 
+    /**
+     * Retrieves the fixture dates for the given tournament.
+     *
+     * @param Tournament $tournament Tournament to retrieve fixture dates for.
+     *
+     * @return array<string, string> Fixture dates keyed by date in YYYY-MM-DD format.
+     */
     public function get_fixture_dates_for_tournament( Tournament $tournament ): array {
         $matches     = $this->tournament_repository->find_match_dates_for_tournament( $tournament->get_id() );
         $match_dates = array();
@@ -959,9 +1201,17 @@ class Tournament_Service implements Tournament_Service_Interface {
         }
 
         return $match_dates;
-
     }
 
+    /**
+     * Retrieves tournament fixtures for the given tournament on the specified match date, grouped and sorted by match time.
+     *
+     * @param Tournament  $tournament Tournament for which fixtures should be retrieved.
+     * @param string|null $match_date Match date used to filter tournament fixtures.
+     *
+     * @return array Tournament fixture detail DTOs grouped by match time.
+     * @throws Invalid_Argument_Exception If the match date is empty.
+     */
     public function get_fixtures_by_date_for_tournament( Tournament $tournament, ?string $match_date ): array {
         if ( empty( $match_date ) ) {
             throw new Invalid_Argument_Exception( esc_html( Tournament_Message_Lookup::date_missing() ) );
@@ -982,14 +1232,23 @@ class Tournament_Service implements Tournament_Service_Interface {
         ksort( $tournament_matches );
 
         return $tournament_matches;
-
     }
 
+    /**
+     * Sends an important message to tournament teams or active players by email.
+     *
+     * @param int|null    $tournament_id Tournament ID used to locate the tournament.
+     * @param string|null $message Message content to send.
+     * @param bool        $active Whether to contact only active players instead of all tournament entries.
+     *
+     * @return bool True if at least one recipient was found and the message was sent, false otherwise.
+     * @throws Tournament_Not_Found_Exception If no tournament matching the given ID is found.
+     */
     public function contact_teams( ?int $tournament_id, ?string $message, bool $active = false ): bool {
         try {
             $tournament = $this->get_tournament( $tournament_id );
         } catch ( Tournament_Not_Found_Exception $e ) {
-            throw new Tournament_Not_Found_Exception( $e->getMessage() );
+            throw new Tournament_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
         if ( $active ) {
             $players = $this->tournament_repository->find_active_players_for_tournament( $tournament->get_id() );
@@ -1018,7 +1277,16 @@ class Tournament_Service implements Tournament_Service_Interface {
     }
 
     /**
-     * @throws Tournament_Not_Found_Exception
+     * Generates a preview of the contact email for teams in a tournament season.
+     *
+     * @param int|null $tournament_id Tournament identifier used to load the tournament.
+     * @param string   $season Season label to include in the preview.
+     * @param string   $email_title Email title text.
+     * @param string   $email_intro Introductory email content.
+     * @param array    $email_body Email body content.
+     * @param string   $email_close Closing email text.
+     *
+     * @return string Rendered contact email preview.
      */
     public function get_contact_preview( ?int $tournament_id, string $season, string $email_title, string $email_intro, array $email_body, string $email_close ): string {
         $tournament = $this->get_tournament( $tournament_id );
@@ -1043,11 +1311,19 @@ class Tournament_Service implements Tournament_Service_Interface {
         );
     }
 
+    /**
+     * Calculates and saves team ratings for all league teams in the specified tournament.
+     *
+     * @param int|null $tournament_id Tournament ID used to locate tournament events.
+     *
+     * @return bool True if one or more league team ratings were updated, false otherwise.
+     * @throws Tournament_Not_Found_Exception If no tournament matching the given ID is found.
+     */
     public function calculate_player_team_rating_for_tournament( ?int $tournament_id ): bool {
         try {
             $events = $this->get_events_for_tournament( $tournament_id );
         } catch ( Tournament_Not_Found_Exception $e ) {
-            throw new Tournament_Not_Found_Exception( $e->getMessage() );
+            throw new Tournament_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
         $updates = false;
         foreach ( $events as $event ) {
@@ -1057,7 +1333,7 @@ class Tournament_Service implements Tournament_Service_Interface {
                 $team_rating = 0;
                 $players     = $this->player_service->get_players_for_team( $league_team->get_team_id() );
                 foreach ( $players as $player ) {
-                    $rating      = empty( $player->wtn[ $type ] ) ? 40.9 : floatval( $player->wtn[ $type ] );
+                    $rating       = empty( $player->wtn[ $type ] ) ? 40.9 : floatval( $player->wtn[ $type ] );
                     $team_rating += $rating;
                 }
                 $league_team->set_rating( $team_rating );
@@ -1072,27 +1348,36 @@ class Tournament_Service implements Tournament_Service_Interface {
     }
 
     /**
-     * Get all events for a tournament
+     * Retrieves events associated with the tournament matching the given ID.
      *
-     * @param int|null $tournament_id
+     * @param int|null $tournament_id Tournament ID to search for.
      *
-     * @return Event[]
+     * @return array Events associated with the tournament competition.
+     * @throws Tournament_Not_Found_Exception If no tournament matching the given ID is found.
      */
     public function get_events_for_tournament( ?int $tournament_id ): array {
         try {
             $tournament = $this->get_tournament( $tournament_id );
         } catch ( Tournament_Not_Found_Exception $e ) {
-            throw new Tournament_Not_Found_Exception( $e->getMessage() );
+            throw new Tournament_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
 
         return $this->event_repository->find_by_competition_id( $tournament->get_competition_id() );
     }
 
+    /**
+     * Retrieves leagues for the given tournament, grouped by event name.
+     *
+     * @param int|null $tournament_id Tournament ID to retrieve leagues for.
+     *
+     * @return array Leagues grouped by event name.
+     * @throws Tournament_Not_Found_Exception If no tournament matching the given ID is found.
+     */
     public function get_leagues_by_event_for_tournament( ?int $tournament_id ): array {
         try {
             $tournament = $this->get_tournament( $tournament_id );
         } catch ( Tournament_Not_Found_Exception $e ) {
-            throw new Tournament_Not_Found_Exception( $e->getMessage() );
+            throw new Tournament_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
         $leagues = $this->tournament_repository->find_leagues_by_event_for_tournament( $tournament->get_id() );
         $events  = array();
@@ -1104,11 +1389,20 @@ class Tournament_Service implements Tournament_Service_Interface {
         return $events;
     }
 
+    /**
+     * Sets the finals scheduling configuration for the specified tournament.
+     *
+     * @param int|null                             $tournament_id Tournament ID to configure.
+     * @param Tournament_Finals_Config_Request_DTO $config Finals configuration data to apply.
+     *
+     * @return bool|WP_Error True on successful save, or WP_Error if validation or persistence fails.
+     * @throws Tournament_Not_Found_Exception If no tournament matching the given ID is found.
+     */
     public function set_finals_config_for_tournament( ?int $tournament_id, Tournament_Finals_Config_Request_DTO $config ): bool|WP_Error {
         try {
             $tournament = $this->get_tournament( $tournament_id );
         } catch ( Tournament_Not_Found_Exception $e ) {
-            throw new Tournament_Not_Found_Exception( $e->getMessage() );
+            throw new Tournament_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
         $validator = new Validator_Plan();
         $validator = $validator->start_time( $config->start_time );
@@ -1124,11 +1418,19 @@ class Tournament_Service implements Tournament_Service_Interface {
         return $this->tournament_repository->save( $tournament );
     }
 
+    /**
+     * Resets the plan for the specified tournament.
+     *
+     * @param int|null $tournament_id Tournament ID to reset the plan for.
+     *
+     * @return bool True if tournament or fixture updates were saved, false otherwise.
+     * @throws Tournament_Not_Found_Exception If no tournament matching the given ID is found.
+     */
     public function reset_plan_for_tournament( ?int $tournament_id ): bool {
         try {
             $tournament = $this->get_tournament( $tournament_id );
         } catch ( Tournament_Not_Found_Exception $e ) {
-            throw new Tournament_Not_Found_Exception( $e->getMessage() );
+            throw new Tournament_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
         $updates = $this->fixture_service->reset_finals_fixtures_for_tournament( $tournament->get_id(), $tournament->get_end_date() );
         $tournament->set_order_of_play();
@@ -1140,11 +1442,19 @@ class Tournament_Service implements Tournament_Service_Interface {
         return false;
     }
 
+    /**
+     * Retrieves finals match details for the specified tournament.
+     *
+     * @param int|null $tournament_id Tournament ID used to locate the tournament.
+     *
+     * @return array List of finals fixtures with detailed tournament fixture data.
+     * @throws Tournament_Not_Found_Exception If no tournament matching the given ID is found.
+     */
     public function get_finals_matches_for_tournament( ?int $tournament_id ): array {
         try {
             $tournament = $this->get_tournament( $tournament_id );
         } catch ( Tournament_Not_Found_Exception $e ) {
-            throw new Tournament_Not_Found_Exception( $e->getMessage() );
+            throw new Tournament_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
 
         $fixtures = $this->fixture_service->get_finals_fixtures_for_tournament( $tournament->get_id() );
@@ -1155,11 +1465,20 @@ class Tournament_Service implements Tournament_Service_Interface {
         );
     }
 
+    /**
+     * Saves the finals schedule and order of play for a tournament.
+     *
+     * @param int|null                      $tournament_id Tournament identifier.
+     * @param Tournament_Finals_Request_DTO $request Finals scheduling data containing court schedules, slots, fixture IDs, and start times.
+     *
+     * @return bool|WP_Error True when tournament or fixture data is updated, false when no updates are made, or WP_Error on failure.
+     * @throws Tournament_Not_Found_Exception If no tournament matching the given identifier is found.
+     */
     public function save_finals_plan_for_tournament( ?int $tournament_id, Tournament_Finals_Request_DTO $request ): bool|WP_Error {
         try {
             $tournament = $this->get_tournament( $tournament_id );
         } catch ( Tournament_Not_Found_Exception $e ) {
-            throw new Tournament_Not_Found_Exception( $e->getMessage() );
+            throw new Tournament_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
         $updates       = false;
         $order_of_play = array();
@@ -1170,9 +1489,9 @@ class Tournament_Service implements Tournament_Service_Interface {
             $order_of_play[ $idx ]['start_time'] = $start_time;
             foreach ( $court_schedule->slots as $slot_num => $slot ) {
                 $order_of_play[ $idx ]['fixtures'][ $slot_num ] = $slot->fixture_id;
-                $time                                          = strtotime( $start_time ) + $slot->start_time;
-                $new_date                                      = gmdate( 'Y-m-d H:i:s', $time );
-                $fixture_update                                = $this->fixture_service->update_fixture_finals_data( $slot->fixture_id, $new_date, $court_name );
+                $time           = strtotime( $start_time ) + $slot->start_time;
+                $new_date       = gmdate( 'Y-m-d H:i:s', $time );
+                $fixture_update = $this->fixture_service->update_fixture_finals_data( $slot->fixture_id, $new_date, $court_name );
                 if ( $fixture_update ) {
                     $updates = true;
                 }
@@ -1187,26 +1506,36 @@ class Tournament_Service implements Tournament_Service_Interface {
         return false;
     }
 
+    /**
+     * Sets championship round dates for the tournament identified by the given ID.
+     *
+     * @param int|null                        $tournament_id Tournament ID used to locate the tournament.
+     * @param Championship_Rounds_Request_DTO $request Round date data to apply to the tournament season.
+     *
+     * @return bool|WP_Error True on success, or a WP_Error if the round dates could not be set.
+     * @throws Tournament_Not_Found_Exception If the tournament cannot be found.
+     * @throws Competition_Not_Found_Exception If the related competition cannot be found.
+     */
     public function set_round_dates_for_tournament( ?int $tournament_id, Championship_Rounds_Request_DTO $request ): bool|WP_Error {
         try {
             $tournament = $this->get_tournament( $tournament_id );
-        } catch ( Tournament_Not_Found_Exception|Competition_Not_Found_Exception $e ) {
-            throw new Tournament_Not_Found_Exception( $e->getMessage() );
+        } catch ( Tournament_Not_Found_Exception | Competition_Not_Found_Exception $e ) {
+            throw new Tournament_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
         try {
-            return $this->competition_service->set_championship_round_dates_for_competition_season( $tournament->get_competition_id(), (string)$tournament->get_season(), $request );
+            return $this->competition_service->set_championship_round_dates_for_competition_season( $tournament->get_competition_id(), (string) $tournament->get_season(), $request );
         } catch ( Competition_Not_Found_Exception $e ) {
-            throw new Competition_Not_Found_Exception( $e->getMessage() );
+            throw new Competition_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
     }
 
     /**
-     * Calculate default match dates for the tournament rounds.
+     * Calculates the default match dates for a tournament using the competition round length setting.
      *
-     * @param Tournament  $tournament
-     * @param Competition $competition
+     * @param Tournament  $tournament Tournament for which default match dates are calculated.
+     * @param Competition $competition Competition providing the round length setting.
      *
-     * @return array<int, string>
+     * @return array Default match dates calculated for the tournament.
      */
     public function calculate_default_match_dates( Tournament $tournament, Competition $competition ): array {
         $round_length = $competition->settings['round_length'] ?? 7;
@@ -1214,13 +1543,15 @@ class Tournament_Service implements Tournament_Service_Interface {
     }
 
     /**
-     * @param Tournament $tournament
-     * @param object $league
-     * @param array $query
-     * @param array $post
-     * @param string|null $tab_override
+     * Builds draw data for the given tournament and league using request query and post values.
      *
-     * @return Tournament_Draw_Data_DTO
+     * @param Tournament  $tournament Tournament to build draw data for.
+     * @param object      $league League associated with the draw data.
+     * @param array       $query Query parameters used to determine the active tab and season.
+     * @param array       $post Posted values used to determine the selected season.
+     * @param string|null $tab_override Optional tab value to use instead of the query parameter.
+     *
+     * @return Tournament_Draw_Data_DTO Draw data containing tournament, league, tab, season, teams, matches, and finals.
      */
     public function get_draw_data( Tournament $tournament, object $league, array $query, array $post, ?string $tab_override = null ): Tournament_Draw_Data_DTO {
         $tab     = $tab_override ?? ( $query['tab'] ?? 'draw' );

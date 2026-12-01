@@ -8,6 +8,7 @@ use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Fixture\Fixture;
+use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Player\Player_Factory;
 use Racketmanager\Domain\Scoring\Set_Score;
 use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
@@ -16,6 +17,7 @@ use Racketmanager\Repositories\Interfaces\Player_Statistics_Repository_Interface
 use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Competition_Service;
+use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
 use Racketmanager\Services\Player_Query_Service;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use RuntimeException;
@@ -1176,5 +1178,18 @@ final class Player_Query_Service_Test extends TestCase {
 		$this->assertSame( array( $match ), $result );
 		$this->assertArrayHasKey( '1-1-open-true', $player->statistics );
 		$this->assertSame( 1, $player->statistics['1-1-open-true']['Rubber 1']['played']['draw'] );
+	}
+
+	public function test_player_matches_are_enriched_with_relations_by_the_service_not_the_repository(): void {
+		$fixture    = Fixture_Factory::from_array( array( 'id' => 3, 'league_id' => 7, 'home_team' => '11', 'away_team' => '22' ) );
+		$repository = $this->createMock( Fixture_Repository_Interface::class );
+		$repository->expects( $this->once() )->method( 'find_player_matches' )->willReturn( array( $fixture ) );
+		$loader = $this->createMock( Fixture_Relation_Loader::class );
+		$loader->expects( $this->once() )->method( 'load' )->with( $this->identicalTo( $fixture ) )->willReturn( $fixture );
+
+		$service = new Player_Query_Service( null, null, $repository, null, null, null, null, $loader );
+		$method  = new \ReflectionMethod( $service, 'fetch_all_matches' );
+
+		$this->assertSame( array( $fixture ), $method->invoke( $service, $this->make_player(), '2026', null, null ) );
 	}
 }

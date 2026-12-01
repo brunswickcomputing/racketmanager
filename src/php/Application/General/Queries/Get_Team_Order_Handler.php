@@ -8,7 +8,6 @@ use Racketmanager\Application\General\DTOs\Team_Order_Result;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
 use Racketmanager\Application\Common\Age_Group_Lookup;
 use Racketmanager\Application\Common\Event_Type_Lookup;
-use function __;
 
 /**
  * Handles retrieval of data required to build the team order view.

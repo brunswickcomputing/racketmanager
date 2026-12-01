@@ -27,22 +27,6 @@ readonly class Submit_Tournament_Partner_Command {
     ) {
     }
 
-    /**
-     * @param array<string, mixed> $post
-     * @return self
-     */
-    public static function from_post( array $post ): self {
-        $dto = new Tournament_Partner_Request_DTO( $post );
-
-        return new self(
-            player_id: $dto->player_id,
-            partner_id: $dto->partner_id,
-            tournament_id: $dto->tournament_id,
-            event_id: $dto->event_id,
-            modal: $dto->modal,
-            partner_name: $dto->partner_name
-        );
-    }
 
     /**
      * Convert to Tournament_Partner_Request_DTO for downstream service consumption.

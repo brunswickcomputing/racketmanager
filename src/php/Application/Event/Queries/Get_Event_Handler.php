@@ -9,7 +9,6 @@ use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
 use Racketmanager\Application\Event\DTOs\Event_Page_Result;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Domain\Shared\Seo_Slug;
-use function __;
 
 /**
  * Handles requests for event page data.

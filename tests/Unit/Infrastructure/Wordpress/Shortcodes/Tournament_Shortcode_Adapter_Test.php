@@ -73,11 +73,13 @@ class Tournament_Shortcode_Adapter_Test extends TestCase {
             $overrides['withdrawal_handler'] ?? $this->createStub( Get_Tournament_Withdrawal_Handler::class ),
             $overrides['template_renderer'] ?? $this->createStub( Shortcode_Template_Renderer::class ),
             $overrides['competition_service'] ?? null,
-            $overrides['order_of_play_presenter'] ?? new Order_Of_Play_Presenter(
-                $this->createStub( \Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface::class ),
-                $this->createStub( Competition_Service::class ),
-                $this->createStub( \Racketmanager\Services\Team_Service::class )
-            )
+            array_key_exists( 'order_of_play_presenter', $overrides )
+                ? $overrides['order_of_play_presenter']
+                : new Order_Of_Play_Presenter(
+                    $this->createStub( \Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface::class ),
+                    $this->createStub( Competition_Service::class ),
+                    $this->createStub( \Racketmanager\Services\Team_Service::class )
+                )
         );
     }
 
@@ -258,6 +260,14 @@ class Tournament_Shortcode_Adapter_Test extends TestCase {
             'show_order_of_play',
             [ 'id' => 123 ]
         );
+    }
+
+    public function test_present_order_of_play_returns_error_when_presenter_is_absent(): void {
+        $adapter = $this->create_adapter( [ 'order_of_play_presenter' => null ] );
+
+        $view_model = $adapter->present_order_of_play( new Order_Of_Play_Result() );
+
+        $this->assertTrue( $view_model->is_error() );
     }
 
     public function test_show_latest_tournament_delegates_to_handler_and_presenter(): void {

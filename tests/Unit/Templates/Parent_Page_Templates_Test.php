@@ -5,9 +5,12 @@ namespace Racketmanager\Tests\Unit\Templates;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Handler;
+use Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Request_Parser;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Query;
 use Racketmanager\Application\Event\Queries\Get_Event_Handler;
 use Racketmanager\Application\Event\Queries\Get_Event_Query;
+use Racketmanager\Infrastructure\Wordpress\Request\Event\Event_Request_Parser;
+use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Parser;
 use Racketmanager\Application\Tournament\Queries\Get_Tournament_Handler;
 use Racketmanager\Application\Tournament\Queries\Get_Tournament_Query;
 use Racketmanager\Domain\Club\Club;
@@ -260,7 +263,7 @@ class Parent_Page_Templates_Test extends TestCase {
         );
 
         // Rewrite rules set query_vars['pagename'] = 'competition'
-        $query = Get_Competition_Query::from_atts(
+        $query = Competition_Request_Parser::competition(
             atts: [],
             query_vars: [ 'competition' => 'summer-league', 'pagename' => 'competition' ],
             get: []
@@ -550,7 +553,7 @@ class Parent_Page_Templates_Test extends TestCase {
 
     public function test_query_tab_precedence_and_sanitization(): void {
         // Competition query: GET tab overrides atts and query_vars, and strips tags
-        $comp_query = Get_Competition_Query::from_atts(
+        $comp_query = Competition_Request_Parser::competition(
             atts: [ 'tab' => 'events' ],
             query_vars: [ 'tab' => 'clubs' ],
             get: [ 'tab' => '<script>alert("xss")</script>players' ]
@@ -558,7 +561,7 @@ class Parent_Page_Templates_Test extends TestCase {
         $this->assertSame( 'alert("xss")players', $comp_query->tab );
 
         // Event query: GET tab overrides atts and query_vars
-        $event_query = Get_Event_Query::from_atts(
+        $event_query = Event_Request_Parser::event(
             atts: [ 'tab' => 'clubs' ],
             query_vars: [ 'tab' => 'teams' ],
             get: [ 'tab' => '<b>matches</b>' ]
@@ -566,7 +569,7 @@ class Parent_Page_Templates_Test extends TestCase {
         $this->assertSame( 'matches', $event_query->tab );
 
         // Tournament query: GET tab overrides atts and query_vars
-        $tourn_query = Get_Tournament_Query::from_atts(
+        $tourn_query = Tournament_Request_Parser::tournament(
             atts: [ 'tab' => 'events' ],
             query_vars: [ 'tab' => 'draws' ],
             get: [ 'tab' => '<i>players</i>' ]

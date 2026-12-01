@@ -34,7 +34,6 @@ class Fixture_Repository_Slug_Criteria_Test extends TestCase {
 		$this->repository = new Fixture_Repository(
 			$this->wpdb,
 			null,
-			null,
 			$this->league_repository
 		);
 	}
@@ -243,7 +242,6 @@ class Fixture_Repository_Slug_Criteria_Test extends TestCase {
 		$repository = new Fixture_Repository(
 			$this->wpdb,
 			null,
-			null,
 			$this->league_repository,
 			$team_repository
 		);
@@ -288,7 +286,6 @@ class Fixture_Repository_Slug_Criteria_Test extends TestCase {
 
 		$repository = new Fixture_Repository(
 			$this->wpdb,
-			null,
 			null,
 			$this->league_repository,
 			$team_repository
@@ -353,7 +350,6 @@ class Fixture_Repository_Slug_Criteria_Test extends TestCase {
 
 		$repository = new Fixture_Repository(
 			$this->wpdb,
-			null,
 			null,
 			$this->league_repository,
 			null

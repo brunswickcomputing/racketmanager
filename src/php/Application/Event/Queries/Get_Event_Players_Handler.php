@@ -13,10 +13,6 @@ use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Player\Player_Index_Util;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
-use function __;
-use function asort;
-use function is_numeric;
-use function is_object;
 
 /**
  * Handles retrieval of players for a competition event.

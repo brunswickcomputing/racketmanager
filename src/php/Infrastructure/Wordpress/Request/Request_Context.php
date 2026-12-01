@@ -73,4 +73,22 @@ final class Request_Context {
         }
         return $tab;
     }
+
+    /**
+     * Get POST parameters array from superglobal.
+     *
+     * @return array
+     */
+    public static function post(): array {
+        return $_POST ?? []; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+    }
+
+    /**
+     * Get REQUEST parameters array from superglobal.
+     *
+     * @return array
+     */
+    public static function request(): array {
+        return $_REQUEST ?? []; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+    }
 }

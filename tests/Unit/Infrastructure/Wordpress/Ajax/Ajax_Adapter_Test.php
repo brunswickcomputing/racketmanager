@@ -522,13 +522,17 @@ class Ajax_Adapter_Test extends TestCase {
         $reg_service = $this->createMock( Registration_Service::class );
 
         $container = new Simple_Container();
-        $container->set( 'registration_service', fn() => $reg_service );
+        $container->set( Registration_Service::class, fn() => $reg_service );
         $rm->container = $container;
 
         $club = $this->createStub( Club::class );
         $club->method( 'get_id' )->willReturn( 100 );
 
-        $shortcodes = new class( $rm ) extends Shortcodes {
+        $shortcodes = new class( $rm, $reg_service ) extends Shortcodes {
+            public function __construct( $plugin, Registration_Service $registration_service ) {
+                parent::__construct( $plugin, registration_service: $registration_service );
+            }
+
             public function call_get_club_players( object $event, object $club ): array {
                 return $this->get_club_players( $event, $club );
             }

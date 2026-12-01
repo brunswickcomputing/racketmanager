@@ -73,7 +73,7 @@ class Competition_Service implements Competition_Service_Interface {
         $this->league_repository      = $league_repository;
         $this->season_repository       = $season_repository;
         $this->team_repository        = $team_repository;
-        $this->fixture_repository     = $fixture_repository ?? ( isset( $this->racketmanager->container ) && $this->racketmanager->container->has( 'fixture_repository' ) ? $this->racketmanager->container->get( 'fixture_repository' ) : null );
+        $this->fixture_repository     = $fixture_repository;
         $this->league_service_factory = $league_service_factory === null ? null : Closure::fromCallable( $league_service_factory );
         $this->option_service         = $option_service;
     }
@@ -779,6 +779,7 @@ class Competition_Service implements Competition_Service_Interface {
         $competition = $this->get_by_id( $competition_id );
         $this->is_season_valid_for_competition( $competition, $season );
         $teams = $this->get_teams_by_query( $competition, array( 'season' => $season ) );
+        $cup_league_cache = array();
         foreach ( $teams as $team ) {
             $team_points = 0;
             // set league ratings.
@@ -845,6 +846,23 @@ class Competition_Service implements Competition_Service_Interface {
                     )
                 );
                 foreach ( $matches as $match ) {
+                    $has_championship = ( isset( $match->league ) && is_object( $match->league ) && isset( $match->league->championship ) && null !== $match->league->championship );
+                    if ( ! $has_championship ) {
+                        $league_id = method_exists( $match, 'get_league_id' ) ? $match->get_league_id() : ( $match->league_id ?? $match->league?->id ?? null );
+                        if ( $league_id ) {
+                            $league_id = (int) $league_id;
+                            if ( ! array_key_exists( $league_id, $cup_league_cache ) ) {
+                                $cup_league_cache[ $league_id ] = $this->league_repository->find_by_id( $league_id );
+                            }
+                            if ( $cup_league_cache[ $league_id ] ) {
+                                if ( method_exists( $match, 'set_league' ) ) {
+                                    $match->set_league( $cup_league_cache[ $league_id ] );
+                                } else {
+                                    $match->league = $cup_league_cache[ $league_id ];
+                                }
+                            }
+                        }
+                    }
                     $points       = self::calculate_championship_rating( $match, $team->team_id );
                     $team_points += $points;
                 }

@@ -119,15 +119,15 @@ class Rest_Resources extends WP_REST_Controller {
         $this->adapter       = $adapter;
         $c                   = $this->racketmanager->container ?? null;
         if ( $c ) {
-            $this->competition_service    = $competition_service ?? ( method_exists( $c, 'get' ) ? $c->get( 'competition_service' ) : null );
-            $this->club_service           = $club_service ?? ( method_exists( $c, 'get' ) ? $c->get( 'club_service' ) : null );
-            $this->season_service         = $season_service ?? ( method_exists( $c, 'get' ) ? $c->get( 'season_service' ) : null );
-            $this->league_query_service   = $league_query_service ?? ( ( method_exists( $c, 'has' ) && $c->has( 'league_query_service' ) ) ? $c->get( 'league_query_service' ) : null );
-            $this->event_query_service    = $event_query_service ?? ( ( method_exists( $c, 'has' ) && $c->has( 'event_query_service' ) ) ? $c->get( 'event_query_service' ) : null );
-            $this->league_repository      = $league_repository ?? ( ( method_exists( $c, 'has' ) && $c->has( 'league_repository' ) ) ? $c->get( 'league_repository' ) : null );
-            $this->event_repository       = $event_repository ?? ( ( method_exists( $c, 'has' ) && $c->has( 'event_repository' ) ) ? $c->get( 'event_repository' ) : null );
-            $this->fixture_repository     = $fixture_repository ?? ( ( method_exists( $c, 'has' ) && $c->has( 'fixture_repository' ) ) ? $c->get( 'fixture_repository' ) : null );
-            $this->competition_repository = ( method_exists( $c, 'has' ) && $c->has( 'competition_repository' ) ) ? $c->get( 'competition_repository' ) : null;
+            $this->competition_service    = $competition_service ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( Competition_Service::class ) ? $c->get( Competition_Service::class ) : null );
+            $this->club_service           = $club_service ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( Club_Service::class ) ? $c->get( Club_Service::class ) : null );
+            $this->season_service         = $season_service ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( Season_Service::class ) ? $c->get( Season_Service::class ) : null );
+            $this->league_query_service   = $league_query_service ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( League_Query_Service::class ) ? $c->get( League_Query_Service::class ) : null );
+            $this->event_query_service    = $event_query_service ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( Event_Query_Service::class ) ? $c->get( Event_Query_Service::class ) : null );
+            $this->league_repository      = $league_repository ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( League_Repository_Interface::class ) ? $c->get( League_Repository_Interface::class ) : null );
+            $this->event_repository       = $event_repository ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( Event_Repository_Interface::class ) ? $c->get( Event_Repository_Interface::class ) : null );
+            $this->fixture_repository     = $fixture_repository ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( Fixture_Repository_Interface::class ) ? $c->get( Fixture_Repository_Interface::class ) : null );
+            $this->competition_repository = method_exists( $c, 'has_definition' ) && $c->has_definition( Competition_Repository_Interface::class ) ? $c->get( Competition_Repository_Interface::class ) : null;
         } else {
             $this->competition_service    = $competition_service;
             $this->club_service           = $club_service;

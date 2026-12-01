@@ -12,6 +12,7 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Fixture\Rubber_Factory;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition_Request;
+use Racketmanager\Domain\Ports\Fixture_Lookup_Interface;
 use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
@@ -48,6 +49,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
      * @param Team_Repository_Interface|Closure|null    $team_repository Team repository instance, resolver closure, or null.
      * @param Club_Repository_Interface|Closure|null    $club_repository Club repository instance, resolver closure, or null.
      * @param Player_Repository_Interface|Closure|null  $player_repository Player repository instance, resolver closure, or null.
+     * @param Fixture_Lookup_Interface|Closure|null     $fixture_lookup Fixture lookup that attaches league/team relations, resolver closure, or null.
      *
      * @return void
      */
@@ -58,7 +60,8 @@ class Event_Query_Service implements Event_Query_Service_Interface {
         League_Repository_Interface|Closure|null $league_repository = null,
         Team_Repository_Interface|Closure|null $team_repository = null,
         Club_Repository_Interface|Closure|null $club_repository = null,
-        Player_Repository_Interface|Closure|null $player_repository = null
+        Player_Repository_Interface|Closure|null $player_repository = null,
+        private Fixture_Lookup_Interface|Closure|null $fixture_lookup = null
     ) {
         $this->event_repository   = $event_repository;
         $this->fixture_repository = $fixture_repository;
@@ -67,6 +70,21 @@ class Event_Query_Service implements Event_Query_Service_Interface {
         $this->team_repository    = $team_repository;
         $this->club_repository    = $club_repository;
         $this->player_repository  = $player_repository;
+    }
+
+    /**
+     * Retrieves the fixture lookup used to read fixtures with their relations attached.
+     *
+     * @return Fixture_Lookup_Interface Fixture lookup.
+     */
+    private function get_fixture_lookup(): Fixture_Lookup_Interface {
+        if ( $this->fixture_lookup instanceof Closure ) {
+            $this->fixture_lookup = ( $this->fixture_lookup )();
+        }
+        if ( ! $this->fixture_lookup instanceof Fixture_Lookup_Interface ) {
+            throw new LogicException( 'Fixture_Lookup_Interface is required by Event_Query_Service for team relations.' );
+        }
+        return $this->fixture_lookup;
     }
 
     /**
@@ -353,8 +371,8 @@ class Event_Query_Service implements Event_Query_Service_Interface {
             return (int) $result;
         }
 
-        $fixture_repo = $this->get_fixture_repository();
-        $rubber_repo  = $player ? $this->get_rubber_repository() : null;
+        $fixture_lookup = $this->get_fixture_lookup();
+        $rubber_repo    = $player ? $this->get_rubber_repository() : null;
 
         $matches          = is_array( $result ) ? $result : [];
         $class            = '';
@@ -362,7 +380,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
 
         foreach ( $matches as $match ) {
             $match_id = is_object( $match ) ? (int) ( $match->id ?? 0 ) : (int) $match;
-            $fixture  = $fixture_repo->find_by_id_with_relations( $match_id );
+            $fixture  = $fixture_lookup->find_by_id_with_relations( $match_id );
             if ( ! $fixture ) {
                 continue;
             }
@@ -435,7 +453,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
             $event_team->roster = maybe_unserialize( $event_team->roster );
             $event_team->club   = $club_repo->find_by_id( (int) $event_team->club_id );
             if ( str_contains( (string) $event_team->name, '_' ) ) {
-                $team_name = Team_Naming::generate_name( (string) $event_team->name, $this->get_fixture_repository(), '__' );
+                $team_name = Team_Naming::generate_name( (string) $event_team->name, $this->get_fixture_lookup(), '__' );
                 if ( ! empty( $team_name ) ) {
                     $event_team->title = $team_name;
                 }
@@ -941,7 +959,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
                 if ( is_array( $raw_matches ) ) {
                     foreach ( $raw_matches as $row ) {
                         $match_id = is_object( $row ) ? $row->id ?? 0 : (int) $row;
-                        $fixture  = $this->get_fixture_repository()->find_by_id_with_relations( $match_id );
+                        $fixture  = $this->get_fixture_lookup()->find_by_id_with_relations( $match_id );
                         if ( $fixture ) {
                             $matches[] = $fixture;
                         }

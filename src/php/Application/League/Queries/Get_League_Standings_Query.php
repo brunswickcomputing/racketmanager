@@ -27,19 +27,4 @@ final readonly class Get_League_Standings_Query {
         $this->widget    = $widget;
     }
 
-    public static function from_atts( array|string $atts, bool $widget = false, ?int $default_league_id = null ): self {
-        $atts_array = is_array( $atts ) ? $atts : [];
-        $league_id  = isset( $atts_array['league_id'] ) ? (int) $atts_array['league_id'] : ( isset( $atts_array['id'] ) ? (int) $atts_array['id'] : $default_league_id );
-        $season     = $atts_array['season'] ?? null;
-        $group      = $atts_array['group'] ?? null;
-        $template   = $atts_array['template'] ?? '';
-
-        return new self(
-            league_id: $league_id,
-            season: $season ? (string) $season : null,
-            group: $group ? (string) $group : null,
-            template: (string) $template,
-            widget: $widget
-        );
-    }
 }

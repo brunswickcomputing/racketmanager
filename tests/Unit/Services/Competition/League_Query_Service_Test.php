@@ -30,6 +30,7 @@ require_once __DIR__ . '/../../../../tests/wp-stubs.php';
 class League_Query_Service_Test extends TestCase {
 	private $league_repository;
 	private $fixture_repository;
+	private $fixture_lookup;
 	private $rubber_repository;
 	private $team_repository;
 	private $league_team_repository;
@@ -41,6 +42,7 @@ class League_Query_Service_Test extends TestCase {
 		parent::setUp();
 		$this->league_repository      = $this->createMock( League_Repository_Interface::class );
 		$this->fixture_repository     = $this->createMock( Fixture_Repository_Interface::class );
+		$this->fixture_lookup         = $this->createMock( \Racketmanager\Domain\Ports\Fixture_Lookup_Interface::class );
 		$this->rubber_repository      = $this->createMock( Rubber_Repository_Interface::class );
 		$this->team_repository        = $this->createMock( Team_Repository_Interface::class );
 		$this->league_team_repository = $this->createMock( League_Team_Repository_Interface::class );
@@ -54,7 +56,8 @@ class League_Query_Service_Test extends TestCase {
 			fn() => $this->team_repository,
 			fn() => $this->league_team_repository,
 			fn() => $this->club_repository,
-			fn() => $this->player_repository
+			fn() => $this->player_repository,
+			fn() => $this->fixture_lookup
 		);
 	}
 
@@ -410,7 +413,7 @@ class League_Query_Service_Test extends TestCase {
                 'away' => (object) array( 'title' => 'Beta Team' ),
             )
         );
-		$this->fixture_repository->expects( $this->once() )
+		$this->fixture_lookup->expects( $this->once() )
 			->method( 'find_by_id_with_relations' )
 			->with( 145 )
 			->willReturn( $fixture );
@@ -1317,5 +1320,30 @@ class League_Query_Service_Test extends TestCase {
 		$this->assertStringContainsString( 'alternate', $teams[0]->class );
 		$this->assertStringNotContainsString( 'alternate', $teams[1]->class );
 		$this->assertStringContainsString( 'alternate', $teams[2]->class );
+	}
+
+	public function test_get_team_dtls_throws_logic_exception_when_fixture_lookup_not_configured_for_placeholder(): void {
+		$league = League_Test_Factory::from_object( (object) array( 'id' => 42, 'title' => 'Division 1' ) );
+		$league->set_current_season( array( 'name' => '2026' ) );
+		$league_repo = $this->createMock( League_Repository_Interface::class );
+		$league_repo->method( 'get_team_details' )->willReturn( (object) array(
+			'id'    => 10,
+			'title' => '1_semi_145',
+		) );
+
+		$service = new League_Query_Service(
+			$league_repo,
+			fn() => $this->createStub( Fixture_Repository_Interface::class ),
+			fn() => $this->createStub( Rubber_Repository_Interface::class ),
+			fn() => $this->createStub( Team_Repository_Interface::class ),
+			fn() => $this->createStub( League_Team_Repository_Interface::class ),
+			fn() => $this->createStub( Club_Repository_Interface::class ),
+			fn() => $this->createStub( Player_Repository_Interface::class )
+		);
+
+		$this->expectException( \LogicException::class );
+		$this->expectExceptionMessage( 'Fixture_Lookup_Interface is required by League_Query_Service for team relations.' );
+
+		$service->get_team_dtls( $league, 10 );
 	}
 }

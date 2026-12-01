@@ -15,9 +15,9 @@ use Racketmanager\Exceptions\Fixture_Not_Found_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
 use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Repositories\Repository_Provider;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Team_Service;
 use Throwable;
@@ -37,7 +37,7 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
     private Fixture_Link_Service $link_service;
 
     public function __construct(
-        Repository_Provider $repository_provider,
+        Repository_Provider_Interface $repository_provider,
         Competition_Service $competition_service,
         Team_Service $team_service,
         Fixture_Permission_Service $permission_service,

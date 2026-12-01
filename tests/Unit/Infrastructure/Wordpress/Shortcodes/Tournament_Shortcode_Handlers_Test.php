@@ -47,6 +47,7 @@ use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Entry_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Parser;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Order_Of_Play_Presenter;
@@ -208,13 +209,13 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
     }
 
     public function test_tournament_query_from_atts_and_globals(): void {
-        $query = Get_Tournament_Query::from_atts(
+        $query = Tournament_Request_Parser::tournament(
             [ 'tournament' => 'Summer Open', 'template' => 'view' ]
         );
         $this->assertSame( 'summer open', $query->tournament );
         $this->assertSame( 'view', $query->template );
 
-        $query2 = Get_Tournament_Query::from_atts(
+        $query2 = Tournament_Request_Parser::tournament(
             [],
             [ 'tournament' => 'winter-cup' ]
         );
@@ -413,21 +414,21 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
     // -------------------------------------------------------------------------
 
     public function test_players_query_decodes_seo_slug_from_query_vars_and_get(): void {
-        $query1 = Get_Tournament_Players_Query::from_atts(
+        $query1 = Tournament_Request_Parser::tournament_players(
             [ 'id' => '12' ],
             [ 'player' => 'john-smith' ]
         );
         $this->assertSame( 12, $query1->tournament_id );
         $this->assertSame( 'john smith', $query1->player_id );
 
-        $query2 = Get_Tournament_Players_Query::from_atts(
+        $query2 = Tournament_Request_Parser::tournament_players(
             [ 'id' => '12' ],
             [],
             [ 'player' => 'alice-cooper' ]
         );
         $this->assertSame( 'alice cooper', $query2->player_id );
 
-        $query3 = Get_Tournament_Players_Query::from_atts(
+        $query3 = Tournament_Request_Parser::tournament_players(
             [ 'id' => '12', 'players' => '345' ]
         );
         $this->assertSame( 345, $query3->player_id );

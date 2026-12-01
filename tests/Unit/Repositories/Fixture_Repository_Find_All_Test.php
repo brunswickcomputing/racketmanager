@@ -340,7 +340,7 @@ class Fixture_Repository_Find_All_Test extends TestCase {
             ->with( 77, 88 )
             ->willReturn( array( $mock_rubber ) );
 
-        $repo = new Fixture_Repository( $this->wpdb, null, $rubber_repo );
+        $repo = new Fixture_Repository( $this->wpdb, $rubber_repo );
         $results = $repo->find_all( array( 'player' => 88 ) );
 
         $this->assertCount( 1, $results );

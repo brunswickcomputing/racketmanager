@@ -36,29 +36,6 @@ readonly class Submit_League_Entry_Command {
     }
 
     /**
-     * Build command from POST / request array.
-     *
-     * @param array<string, mixed> $post
-     * @return self
-     */
-    public static function from_post( array $post ): self {
-        $dto = new League_Entry_Request_DTO( $post );
-
-        return new self(
-            competition_id: $dto->competition_id,
-            season: $dto->season,
-            club_id: $dto->club_id,
-            comments: $dto->comments,
-            acceptance: $dto->acceptance,
-            num_courts_available: $dto->num_courts_available,
-            events_entered: $dto->events_entered,
-            missed_event_ids: $dto->missed_event_ids,
-            missed_team_ids: $dto->missed_team_ids,
-            empty_event_ids: $dto->empty_event_ids
-        );
-    }
-
-    /**
      * Convert to League_Entry_Request_DTO for downstream service consumption.
      *
      * @return League_Entry_Request_DTO

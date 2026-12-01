@@ -10,7 +10,6 @@ use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Repositories\Event_Repository;
 use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
 use Racketmanager\Repositories\Tournament_Repository;
-use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
@@ -144,10 +143,10 @@ final class Event_Repository_Hydration_Test extends TestCase {
 	}
 
 	public function test_tournament_repository_find_event_for_tournament_attaches_competition(): void {
-		$competition         = $this->make_competition();
-		$competition_service = $this->createMock( Competition_Service::class );
-		$competition_service->expects( $this->once() )
-			->method( 'get_by_id' )
+		$competition            = $this->make_competition();
+		$competition_repository = $this->createMock( Competition_Repository_Interface::class );
+		$competition_repository->expects( $this->once() )
+			->method( 'find_by_id' )
 			->with( 9 )
 			->willReturn( $competition );
 
@@ -160,7 +159,7 @@ final class Event_Repository_Hydration_Test extends TestCase {
 
 		$repository = new Tournament_Repository(
 			db: $wpdb,
-			competition_service: static fn() => $competition_service
+			competition_repository: $competition_repository
 		);
 		$event = $repository->find_event_for_tournament( 12, 9106 );
 

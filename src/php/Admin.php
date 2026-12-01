@@ -15,6 +15,7 @@ use LogicException;
 use Racketmanager\Admin\Admin_Match_Report;
 use Racketmanager\Admin\Admin_Page_Router;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
 use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
 use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
@@ -121,6 +122,7 @@ class Admin {
      * @param Admin_Ajax_Controller|null        $ajax_admin         Admin ajax controller instance.
      * @param League_Repository_Interface|null  $league_repository  League repository instance.
      * @param Fixture_Repository_Interface|null $fixture_repository Fixture repository instance.
+     * @param Ajax_Registry|null                $ajax_registry      Ajax registry instance.
      */
     public function __construct(
         ?Simple_Container $container = null,
@@ -130,6 +132,7 @@ class Admin {
         ?Admin_Ajax_Controller $ajax_admin = null,
         ?League_Repository_Interface $league_repository = null,
         ?Fixture_Repository_Interface $fixture_repository = null,
+        ?Ajax_Registry $ajax_registry = null,
     ) {
         self::$instance = $this;
 
@@ -142,8 +145,9 @@ class Admin {
         $this->fixture_repository = $fixture_repository ?? ( $this->container?->has( Fixture_Repository_Interface::class ) ? $this->container->get( Fixture_Repository_Interface::class ) : null );
         $this->match_report       = new Admin_Match_Report( $this->league_repository, $this->fixture_repository );
 
-        if ( $this->ajax_admin && $this->container?->has( 'ajax_registry' ) ) {
-            $this->ajax_admin->register_hooks( $this->container->get( 'ajax_registry' ) );
+        $registry = $ajax_registry ?? ( $this->container?->has_definition( Ajax_Registry::class ) ? $this->container->get( Ajax_Registry::class ) : null );
+        if ( $this->ajax_admin && $registry ) {
+            $this->ajax_admin->register_hooks( $registry );
         }
 
         // Load WordPress admin meta box/template helpers (add_meta_box, do_meta_boxes, submit_meta_box(), etc.)
@@ -194,14 +198,11 @@ class Admin {
             return $league_repository;
         }
 
-        $repository = null;
         if ( $this->container?->has( League_Repository_Interface::class ) ) {
-            $repository = $this->container->get( League_Repository_Interface::class );
-        } elseif ( $this->container?->has( 'league_repository' ) ) {
-            $repository = $this->container->get( 'league_repository' );
+            return $this->container->get( League_Repository_Interface::class );
         }
 
-        return $repository;
+        return null;
     }
 
     /**
@@ -220,8 +221,8 @@ class Admin {
         }
 
         $container ??= Plugin_Bootstrap::container();
-        if ( null !== $container && $container->has( 'admin' ) ) {
-            $instance = $container->get( 'admin' );
+        if ( null !== $container && $container->has_definition( self::class ) ) {
+            $instance = $container->get( self::class );
             if ( $instance instanceof self ) {
                 self::$instance = $instance;
                 return $instance;
@@ -229,8 +230,8 @@ class Admin {
         }
 
         $rm = $racketmanager;
-        if ( null !== $rm && isset( $rm->container ) && $rm->container->has( 'admin' ) ) {
-            $instance = $rm->container->get( 'admin' );
+        if ( null !== $rm && isset( $rm->container ) && $rm->container->has_definition( self::class ) ) {
+            $instance = $rm->container->get( self::class );
             if ( $instance instanceof self ) {
                 self::$instance = $instance;
                 return $instance;
@@ -659,8 +660,8 @@ class Admin {
             return;
         }
 
-        if ( isset( $this->container ) && $this->container->has( 'asset_manager' ) ) {
-            $this->container->get( 'asset_manager' )->load_admin_scripts( $hook );
+        if ( isset( $this->container ) && $this->container->has_definition( Asset_Manager::class ) ) {
+            $this->container->get( Asset_Manager::class )->load_admin_scripts( $hook );
         }
     }
 
@@ -673,8 +674,8 @@ class Admin {
             return;
         }
 
-        if ( isset( $this->container ) && $this->container->has( 'asset_manager' ) ) {
-            $this->container->get( 'asset_manager' )->load_admin_styles();
+        if ( isset( $this->container ) && $this->container->has_definition( Asset_Manager::class ) ) {
+            $this->container->get( Asset_Manager::class )->load_admin_styles();
         }
     }
 

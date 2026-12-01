@@ -8,11 +8,20 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
 use Racketmanager\Infrastructure\Wordpress\Component\Component_Coordinator;
 use Racketmanager\Infrastructure\Wordpress\Export\Export_Delivery_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Club_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Competition_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Email_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Event_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\General_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\League_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Login_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Matches_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Message_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter;
 use Racketmanager\RacketManager;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use ReflectionClass;
-use stdClass;
 
 require_once dirname( __DIR__, 4 ) . '/wp-stubs.php';
 
@@ -60,26 +69,37 @@ final class Component_Coordinator_Test extends TestCase {
         $frontend_ajax->expects( self::once() )->method( 'register_hooks' )->with( $this->ajax_registry );
         $tournament_ajax->expects( self::once() )->method( 'register_hooks' )->with( $this->ajax_registry );
 
-        $this->container->set( 'account_ajax_controller', fn() => $account_ajax );
-        $this->container->set( 'club_ajax_controller', fn() => $club_ajax );
-        $this->container->set( 'finance_ajax_controller', fn() => $finance_ajax );
-        $this->container->set( 'frontend_ajax_controller', fn() => $frontend_ajax );
-        $this->container->set( 'fixture_ajax_controller', fn() => $fixture_ajax );
-        $this->container->set( 'tournament_ajax_controller', fn() => $tournament_ajax );
+        $this->container->set( \Racketmanager\Infrastructure\Wordpress\Ajax\Account_Ajax_Controller::class, fn() => $account_ajax );
+        $this->container->set( \Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Controller::class, fn() => $club_ajax );
+        $this->container->set( \Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Controller::class, fn() => $finance_ajax );
+        $this->container->set( \Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Controller::class, fn() => $frontend_ajax );
+        $this->container->set( \Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Controller::class, fn() => $fixture_ajax );
+        $this->container->set( \Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Controller::class, fn() => $tournament_ajax );
 
-        $this->container->set( 'general_shortcode_adapter', fn() => new stdClass() );
-        $this->container->set( 'club_shortcode_adapter', fn() => new stdClass() );
-        $this->container->set( 'competition_shortcode_adapter', fn() => new stdClass() );
-        $this->container->set( 'email_shortcode_adapter', fn() => new stdClass() );
-        $this->container->set( 'event_shortcode_adapter', fn() => new stdClass() );
-        $this->container->set( 'league_shortcode_adapter', fn() => new stdClass() );
-        $this->container->set( 'login_shortcode_adapter', fn() => new stdClass() );
-        $this->container->set( 'matches_shortcode_adapter', fn() => new stdClass() );
-        $this->container->set( 'message_shortcode_adapter', fn() => new stdClass() );
-        $this->container->set( 'tournament_shortcode_adapter', fn() => new stdClass() );
+        $general_adapter     = $this->createStub( General_Shortcode_Adapter::class );
+        $club_adapter        = $this->createStub( Club_Shortcode_Adapter::class );
+        $competition_adapter = $this->createStub( Competition_Shortcode_Adapter::class );
+        $email_adapter       = $this->createStub( Email_Shortcode_Adapter::class );
+        $event_adapter       = $this->createStub( Event_Shortcode_Adapter::class );
+        $league_adapter      = $this->createStub( League_Shortcode_Adapter::class );
+        $login_adapter       = $this->createStub( Login_Shortcode_Adapter::class );
+        $matches_adapter     = $this->createStub( Matches_Shortcode_Adapter::class );
+        $message_adapter     = $this->createStub( Message_Shortcode_Adapter::class );
+        $tournament_adapter  = $this->createStub( Tournament_Shortcode_Adapter::class );
+        $this->container->set( General_Shortcode_Adapter::class, fn() => $general_adapter );
+        $this->container->set( Club_Shortcode_Adapter::class, fn() => $club_adapter );
+        $this->container->set( Competition_Shortcode_Adapter::class, fn() => $competition_adapter );
+        $this->container->set( Email_Shortcode_Adapter::class, fn() => $email_adapter );
+        $this->container->set( Event_Shortcode_Adapter::class, fn() => $event_adapter );
+        $this->container->set( League_Shortcode_Adapter::class, fn() => $league_adapter );
+        $this->container->set( Login_Shortcode_Adapter::class, fn() => $login_adapter );
+        $this->container->set( Matches_Shortcode_Adapter::class, fn() => $matches_adapter );
+        $this->container->set( Message_Shortcode_Adapter::class, fn() => $message_adapter );
+        $this->container->set( Tournament_Shortcode_Adapter::class, fn() => $tournament_adapter );
         $login = $this->createMock( \Racketmanager\Infrastructure\Wordpress\Auth\Login_Action_Adapter::class );
         $this->container->set( \Racketmanager\Infrastructure\Wordpress\Auth\Login_Action_Adapter::class, fn() => $login );
 
+        $this->container->set( \Racketmanager\Infrastructure\Wordpress\Rewrites\Rewrite_Rules::class, fn() => $this->createMock( \Racketmanager\Infrastructure\Wordpress\Rewrites\Rewrite_Rules::class ) );
         $this->coordinator->init_components( $this->app );
 
         self::assertArrayHasKey( 'wp_ajax_racketmanager_match_card', $GLOBALS['wp_action_hooks'] );
@@ -111,16 +131,16 @@ final class Component_Coordinator_Test extends TestCase {
         self::assertFalse( property_exists( $this->app, 'ajax_tournament' ) );
 
         self::assertInstanceOf( \Racketmanager\Public\Shortcodes::class, $this->app->shortcodes );
-        self::assertInstanceOf( stdClass::class, $this->app->shortcodes_general );
-        self::assertInstanceOf( stdClass::class, $this->app->shortcodes_club );
-        self::assertInstanceOf( stdClass::class, $this->app->shortcodes_competition );
-        self::assertInstanceOf( stdClass::class, $this->app->shortcodes_email );
-        self::assertInstanceOf( stdClass::class, $this->app->shortcodes_event );
-        self::assertInstanceOf( stdClass::class, $this->app->shortcodes_league );
-        self::assertInstanceOf( stdClass::class, $this->app->shortcodes_login );
-        self::assertInstanceOf( stdClass::class, $this->app->shortcodes_match );
-        self::assertInstanceOf( stdClass::class, $this->app->shortcodes_message );
-        self::assertInstanceOf( stdClass::class, $this->app->shortcodes_tournament );
+        self::assertSame( $general_adapter, $this->app->shortcodes_general );
+        self::assertSame( $club_adapter, $this->app->shortcodes_club );
+        self::assertSame( $competition_adapter, $this->app->shortcodes_competition );
+        self::assertSame( $email_adapter, $this->app->shortcodes_email );
+        self::assertSame( $event_adapter, $this->app->shortcodes_event );
+        self::assertSame( $league_adapter, $this->app->shortcodes_league );
+        self::assertSame( $login_adapter, $this->app->shortcodes_login );
+        self::assertSame( $matches_adapter, $this->app->shortcodes_match );
+        self::assertSame( $message_adapter, $this->app->shortcodes_message );
+        self::assertSame( $tournament_adapter, $this->app->shortcodes_tournament );
 
         self::assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Rewrites\Rewrite_Rules::class, $this->app->rewrites );
         self::assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Auth\Login_Action_Adapter::class, $this->app->login );
@@ -131,7 +151,7 @@ final class Component_Coordinator_Test extends TestCase {
 
         $export_adapter = $this->createMock( Export_Delivery_Adapter::class );
         $export_adapter->expects( self::once() )->method( 'handle_export' );
-        $this->container->set( 'export_delivery_adapter', fn() => $export_adapter );
+        $this->container->set( Export_Delivery_Adapter::class, fn() => $export_adapter );
 
         $this->coordinator->handle_exports( $this->app );
     }
@@ -141,7 +161,7 @@ final class Component_Coordinator_Test extends TestCase {
 
         $export_adapter = $this->createMock( Export_Delivery_Adapter::class );
         $export_adapter->expects( self::never() )->method( 'handle_export' );
-        $this->container->set( 'export_delivery_adapter', fn() => $export_adapter );
+        $this->container->set( Export_Delivery_Adapter::class, fn() => $export_adapter );
 
         $this->coordinator->handle_exports( $this->app );
     }

@@ -54,14 +54,16 @@ use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Repositories\League_Repository;
 use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Registration_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Result_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Results_Report_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
 use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Repositories\Repository_Provider;
 use Racketmanager\Repositories\Result_Repository;
 use Racketmanager\Repositories\Results_Checker_Repository;
 use Racketmanager\Repositories\Results_Report_Repository;
@@ -75,6 +77,7 @@ use Racketmanager\Services\Fixture\Fixture_Link_Service;
 use Racketmanager\Services\Fixture\Fixture_Maintenance_Service;
 use Racketmanager\Services\Fixture\Fixture_Permission_Service;
 use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
+use Racketmanager\Services\Fixture\Fixture_Relation_Lookup;
 use Racketmanager\Services\Fixture\Fixture_Result_Manager;
 use Racketmanager\Services\Fixture\Lazy_Fixture_Team_Resolver;
 use Racketmanager\Services\Fixture\Pending_Result_Orchestration_Service;
@@ -141,11 +144,18 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         $container->alias( 'fixture_relation_loader', Fixture_Relation_Loader::class );
 
         $container->set(
+            Fixture_Relation_Lookup::class,
+            fn( Simple_Container $c ): Fixture_Relation_Lookup => new Fixture_Relation_Lookup(
+                $c->get( Fixture_Repository_Interface::class ),
+                $c->get( Fixture_Relation_Loader::class )
+            )
+        );
+
+        $container->set(
             Fixture_Repository_Interface::class,
             fn( Simple_Container $c ): Fixture_Repository_Interface => new Fixture_Repository(
-                relation_loader: $c->get( Fixture_Relation_Loader::class ),
                 rubber_repository: $c->get( Rubber_Repository_Interface::class ),
-                league_repository: $c->get( League_Repository_Interface::class ),
+                league_repository: $c->get( League_Repository::class ),
                 team_repository: $c->get( Team_Repository_Interface::class )
             )
         );
@@ -155,7 +165,9 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         $container->set(
             Rubber_Repository_Interface::class,
             fn( Simple_Container $c ): Rubber_Repository_Interface => new Rubber_Repository(
-                $c->get( Registration_Service_Interface::class )
+                $c->get( Registration_Repository_Interface::class ),
+                $c->get( Player_Repository_Interface::class ),
+                $c->get( Club_Repository_Interface::class )
             )
         );
         $container->alias( Rubber_Repository::class, Rubber_Repository_Interface::class );
@@ -196,7 +208,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         $container->set(
             Fixture_Permission_Service_Interface::class,
             fn( Simple_Container $c ): Fixture_Permission_Service_Interface => new Fixture_Permission_Service(
-                $c->get( Repository_Provider::class ),
+                $c->get( Repository_Provider_Interface::class ),
                 $c->get( Registration_Service_Interface::class ),
                 $app?->get_options() ?? []
             )
@@ -207,7 +219,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         $container->set(
             Fixture_Detail_Service_Interface::class,
             fn( Simple_Container $c ): Fixture_Detail_Service_Interface => new Fixture_Detail_Service(
-                $c->get( Repository_Provider::class ),
+                $c->get( Repository_Provider_Interface::class ),
                 $c->get( Competition_Service_Interface::class ),
                 $c->get( Team_Service_Interface::class ),
                 $c->get( Fixture_Permission_Service_Interface::class ),
@@ -246,7 +258,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         $container->set(
             Fixture_Service_Interface::class,
             fn( Simple_Container $c ): Fixture_Service_Interface => new Fixture_Service(
-                $c->get( Repository_Provider::class ),
+                $c->get( Repository_Provider_Interface::class ),
                 $c->get( Internal_Fixture_Service_Provider::class ),
                 $c->get( Fixture_Permission_Service_Interface::class ),
                 $c->get( Fixture_Detail_Service_Interface::class )
@@ -270,7 +282,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         $container->set(
             Fixture_Lifecycle_Service::class,
             fn( Simple_Container $c ): Fixture_Lifecycle_Service => new Fixture_Lifecycle_Service(
-                $c->get( Repository_Provider::class ),
+                $c->get( Repository_Provider_Interface::class ),
                 $c->get( Fixture_Maintenance_Service_Interface::class ),
                 $c->get( Notification_Service::class )
             )
@@ -294,9 +306,6 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
             )
         );
         $container->alias( 'fixture_details_assembler', Fixture_Details_Assembler::class );
-        // Deprecated 10.1.0: former keys kept for backward compatibility; removed in v11.0.
-        $container->alias( 'application_fixture_detail_service', Fixture_Details_Assembler::class );
-        $container->alias( 'domain_fixture_detail_service', Fixture_Details_Assembler::class );
     }
 
     /**
@@ -310,7 +319,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         $container->set(
             Result_Reporting_Service_Interface::class,
             fn( Simple_Container $c ): Result_Reporting_Service_Interface => new Result_Reporting_Service(
-                $c->get( Repository_Provider::class ),
+                $c->get( Repository_Provider_Interface::class ),
                 $c->get( Option_Gateway_Interface::class )
             )
         );
@@ -344,10 +353,10 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
             function ( Simple_Container $c ): Fixture_Result_Manager_Interface {
                 $service_provider = $c->get( Internal_Fixture_Service_Provider::class );
 
-                $result_manager      = new Fixture_Result_Manager( $service_provider, $c->get( Repository_Provider::class ), $c->get( Standings_Service_Interface::class ) );
+                $result_manager      = new Fixture_Result_Manager( $service_provider, $c->get( Repository_Provider_Interface::class ), $c->get( Standings_Service_Interface::class ) );
                 $maintenance_service = new Fixture_Maintenance_Service(
                     $service_provider,
-                    $c->get( Repository_Provider::class ),
+                    $c->get( Repository_Provider_Interface::class ),
                     $result_manager,
                     $c->has( Domain_Event_Dispatcher_Interface::class ) ? $c->get( Domain_Event_Dispatcher_Interface::class ) : null
                 );
@@ -490,21 +499,22 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
      * @return void
      */
     private function register_controllers_and_adaptors( Simple_Container $container ): void {
-        $app = $this->app;
-
-        $container->set( Fixture_Shortcode_Controller::class, fn(): Fixture_Shortcode_Controller => new Fixture_Shortcode_Controller( $app ) );
+        $container->set(
+            Fixture_Shortcode_Controller::class,
+            fn( Simple_Container $c ): Fixture_Shortcode_Controller => new Fixture_Shortcode_Controller(
+                $c->get( Fixture_Shortcode_Adapter::class )
+            )
+        );
         $container->alias( 'fixture_shortcode_controller', Fixture_Shortcode_Controller::class );
 
         $container->alias( 'fixture_shortcode_adapter', Fixture_Shortcode_Adapter::class );
         $container->alias( 'matches_shortcode_adapter', Matches_Shortcode_Adapter::class );
 
-        // AJAX Adapter & Controller.
+        // AJAX Controller. Adapter is registered in Presentation_Service_Provider.
         $container->alias( 'fixture_ajax_adapter', Fixture_Ajax_Adapter::class );
-
         $container->set(
             Fixture_Ajax_Controller::class,
             fn( Simple_Container $c ): Fixture_Ajax_Controller => new Fixture_Ajax_Controller(
-                $app,
                 $c->get( Fixture_Ajax_Adapter::class )
             )
         );

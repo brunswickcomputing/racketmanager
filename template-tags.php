@@ -11,6 +11,7 @@ use Racketmanager\Application\League\DTOs\League_View_State;
 use Racketmanager\Application\Ports\Manage_Url_Resolver_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Infrastructure\Wordpress\Request\Request_Context;
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Presentation\Formatters\Currency_Formatter;
 use Racketmanager\Presentation\Formatters\Date_Time_Formatter;
 use Racketmanager\Presentation\Presenters\League_Standings_Presenter;
@@ -90,12 +91,7 @@ function club( int $club_id, array $args = array() ): void {
     $args            = array_merge( $defaults, $args );
     $args['club_id'] = $club_id;
 
-    $shortcode = '[club';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'club', $args );
 }
     /**
      * Display player list
@@ -107,12 +103,7 @@ function club( int $club_id, array $args = array() ): void {
      */
 function show_team_edit_modal( int $team_id, array $args = array() ): string {
     $args['id'] = $team_id;
-    $shortcode  = '[team-edit';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'team-edit', $args );
 }
     /**
      * Display player list
@@ -131,12 +122,7 @@ function league_players( int|string $league_id, array $args = array() ): void {
     $args              = array_merge( $defaults, $args );
     $args['league_id'] = intval( $league_id );
 
-    $shortcode = '[league-players';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'league-players', $args );
 }
     /**
      * Display standings table
@@ -156,12 +142,7 @@ function league_standings( int $league_id, array $args = array() ): void {
     $args              = array_merge( $defaults, $args );
     $args['league_id'] = $league_id;
 
-    $shortcode = '[standings';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'standings', $args );
 }
 
     /**
@@ -182,12 +163,7 @@ function league_crosstable( int $league_id, array $args = array() ): void {
     $args              = array_merge( $defaults, $args );
     $args['league_id'] = $league_id;
 
-    $shortcode = '[crosstable';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'crosstable', $args );
 }
 
     /**
@@ -217,13 +193,7 @@ function league_matches( int $league_id, array $args = array() ): void {
     $args              = array_merge( $defaults, $args );
     $args['league_id'] = $league_id;
 
-    $shortcode = '[matches';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'matches', $args );
 }
     /**
      * Display tournament match
@@ -238,12 +208,7 @@ function tournament_match( int $match_id, array $args = array() ): void {
     $args             = array_merge( $defaults, $args );
     $args['match_id'] = $match_id;
 
-    $shortcode = '[tournament-match';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'tournament-match', $args );
 }
     /**
      * Display match detail
@@ -258,12 +223,7 @@ function match_detail( int $match_id, ?int $player_id = null ): string {
     if ( $player_id ) {
         $args['player'] = $player_id;
     }
-    $shortcode = '[match-detail';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'match-detail', $args );
 }
 
     /**
@@ -283,12 +243,7 @@ function league_teams( int $league_id, array $args = array() ): void {
     $args              = array_merge( $defaults, $args );
     $args['league_id'] = $league_id;
 
-    $shortcode = '[teams';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'teams', $args );
 }
     /**
      * Display championship manually
@@ -306,12 +261,7 @@ function championship( int $league_id, array $args = array() ): void {
     $args              = array_merge( $defaults, $args );
     $args['league_id'] = $league_id;
 
-    $shortcode = '[championship';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'championship', $args );
 }
 
     /**
@@ -327,12 +277,7 @@ function archive( int $league_id, array $args = array() ): void {
     $args              = array_merge( $defaults, $args );
     $args['league_id'] = $league_id;
 
-    $shortcode = '[leaguearchive';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'leaguearchive', $args );
 }
     /**
      * Display season dropdown
@@ -344,12 +289,7 @@ function archive( int $league_id, array $args = array() ): void {
      */
 function season_dropdown( int $league_id, array $args = array() ): string {
     $args['id'] = $league_id;
-    $shortcode  = '[season-dropdown';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'season-dropdown', $args );
 }
     /**
      * Display match dropdown
@@ -361,12 +301,7 @@ function season_dropdown( int $league_id, array $args = array() ): string {
      */
 function match_dropdown( int $league_id, array $args = array() ): string {
     $args['id'] = $league_id;
-    $shortcode  = '[match-dropdown';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'match-dropdown', $args );
 }
     /**
      * Display last 5 match details
@@ -378,12 +313,7 @@ function match_dropdown( int $league_id, array $args = array() ): string {
      */
 function last_5_matches( int $league_id, array $args = array() ): string {
     $args['id'] = $league_id;
-    $shortcode  = '[last-5';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'last-5', $args );
 }
     /**
      * Display results table
@@ -397,12 +327,7 @@ function latest_results( int $club_id, array $args = array() ): void {
     $args['club'] = $club_id;
     $args['days'] = 3;
 
-    $shortcode = '[latest_results';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'latest_results', $args );
 }
     /**
      * Display match email
@@ -415,12 +340,7 @@ function latest_results( int $club_id, array $args = array() ): void {
 function match_notification( int $match_id, array $args = array() ): string {
     $args['match'] = $match_id;
 
-    $shortcode = '[match-notification';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'match-notification', $args );
 }
 
     /**
@@ -434,12 +354,7 @@ function match_notification( int $match_id, array $args = array() ): string {
 function result_notification( int $match_id, array $args = array() ): string {
     $args['match'] = $match_id;
 
-    $shortcode = '[result-notification';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'result-notification', $args );
 }
 /**
  * Match date change notification function
@@ -452,12 +367,7 @@ function result_notification( int $match_id, array $args = array() ): string {
 function match_date_change_notification( int $match_id, array $args = array() ): string {
     $args['match'] = $match_id;
 
-    $shortcode = '[match_date_change_notification';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'match_date_change_notification', $args );
 }
     /**
      * Display result email for captain
@@ -470,12 +380,7 @@ function match_date_change_notification( int $match_id, array $args = array() ):
 function captain_result_notification( int $match_id, array $args = array() ): string {
     $args['match'] = $match_id;
 
-    $shortcode = '[result-notification-captain';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'result-notification-captain', $args );
 }
 
     /**
@@ -489,12 +394,7 @@ function captain_result_notification( int $match_id, array $args = array() ): st
 function result_outstanding_notification( int $match_id, array $args = array() ): string {
     $args['match'] = $match_id;
 
-    $shortcode = '[result-outstanding-notification';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'result-outstanding-notification', $args );
 }
     /**
      * Show score
@@ -506,12 +406,7 @@ function result_outstanding_notification( int $match_id, array $args = array() )
      */
 function show_score( int $match_id, array $args = array() ): string {
     $args['id'] = $match_id;
-    $shortcode  = '[score';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'score', $args );
 }
     /**
      * Show match header
@@ -523,12 +418,7 @@ function show_score( int $match_id, array $args = array() ): string {
      */
 function match_header( int $match_id, array $args = array() ): string {
     $args['id'] = $match_id;
-    $shortcode  = '[match-header';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'match-header', $args );
 }
     /**
      * Display club player request email
@@ -538,12 +428,7 @@ function match_header( int $match_id, array $args = array() ): string {
      * @category template-tags
      */
 function club_players_notification( array $args = array() ): string {
-    $shortcode = '[club-player-notification';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'club-player-notification', $args );
 }
 
     /**
@@ -558,12 +443,7 @@ function constitution_notification( int $event_id, array $args = array() ): stri
     $args['id']        = $event_id;
     $args['standings'] = 'constitution';
 
-    $shortcode = '[event-constitution';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'event-constitution', $args );
 }
 /**
  * Display tournament overview function
@@ -573,12 +453,7 @@ function constitution_notification( int $event_id, array $args = array() ): stri
  */
 function tournament_overview( int $tournament_id, array $args = array() ): void {
     $args['id'] = $tournament_id;
-    $shortcode  = '[tournament-overview';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'tournament-overview', $args );
 }
 /**
  * Display tournament events function
@@ -588,12 +463,7 @@ function tournament_overview( int $tournament_id, array $args = array() ): void 
  */
 function tournament_events( int $tournament_id, array $args = array() ): void {
     $args['id'] = $tournament_id;
-    $shortcode  = '[tournament-events';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'tournament-events', $args );
 }
 /**
  * Display tournament draws function
@@ -603,12 +473,7 @@ function tournament_events( int $tournament_id, array $args = array() ): void {
  */
 function tournament_draws( int $tournament_id, array $args = array() ): void {
     $args['id'] = $tournament_id;
-    $shortcode  = '[tournament-draws';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'tournament-draws', $args );
 }
 /**
  * Display tournament players function
@@ -618,12 +483,7 @@ function tournament_draws( int $tournament_id, array $args = array() ): void {
  */
 function tournament_players( int $tournament_id, array $args = array() ): void {
     $args['id'] = $tournament_id;
-    $shortcode  = '[tournament-players';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'tournament-players', $args );
 }
 /**
  * Display tournament matches function
@@ -633,15 +493,12 @@ function tournament_players( int $tournament_id, array $args = array() ): void {
  */
 function tournament_matches( int $tournament_id, array $args = array() ): void {
     $args['id'] = $tournament_id;
-    $shortcode  = '[tournament-matches';
-    foreach ( $args as $key => $value ) {
-        if ( 'matches' === $key ) {
-            $key = 'match_date';
-        }
-        $shortcode .= ' ' . $key . "='" . $value . "'";
+    if ( array_key_exists( 'matches', $args ) ) {
+        $args['match_date'] = $args['matches'];
+        unset( $args['matches'] );
     }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+
+    echo Template_Tag_Dispatcher::render( 'tournament-matches', $args );
 }
 /**
  * Display tournament order of play function
@@ -651,12 +508,7 @@ function tournament_matches( int $tournament_id, array $args = array() ): void {
  */
 function tournament_order_of_play( int $tournament_id, array $args = array() ): void {
     $args['id'] = $tournament_id;
-    $shortcode  = '[orderofplay';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'orderofplay', $args );
 }
 /**
  * Display tournament winners function
@@ -666,12 +518,7 @@ function tournament_order_of_play( int $tournament_id, array $args = array() ): 
  */
 function tournament_winners( int $tournament_id, array $args = array() ): void {
     $args['id'] = $tournament_id;
-    $shortcode  = '[tournament-winners';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'tournament-winners', $args );
 }
     /**
      * Display tournament withdrawal modal function
@@ -681,12 +528,7 @@ function tournament_winners( int $tournament_id, array $args = array() ): void {
      */
 function tournament_withdrawal_modal( int $tournament_id, array $args = array() ): string {
     $args['id'] = $tournament_id;
-    $shortcode  = '[tournament-withdrawal';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'tournament-withdrawal', $args );
 }
     /**
      * Display event partner modal function
@@ -696,12 +538,7 @@ function tournament_withdrawal_modal( int $tournament_id, array $args = array() 
      */
 function event_partner_modal( int $event_id, array $args = array() ): string {
     $args['id'] = $event_id;
-    $shortcode  = '[event-partner';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'event-partner', $args );
 }
 
     /**
@@ -712,12 +549,7 @@ function event_partner_modal( int $event_id, array $args = array() ): string {
      */
 function competition_overview( int $competition_id, array $args = array() ): void {
     $args['id'] = $competition_id;
-    $shortcode  = '[competition-overview';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'competition-overview', $args );
 }
 /**
  * Display competition events function
@@ -727,12 +559,7 @@ function competition_overview( int $competition_id, array $args = array() ): voi
  */
 function competition_events( int $competition_id, array $args = array() ): void {
     $args['id'] = $competition_id;
-    $shortcode  = '[competition-events';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'competition-events', $args );
 }
 /**
  * Display competition clubs function
@@ -742,12 +569,7 @@ function competition_events( int $competition_id, array $args = array() ): void 
  */
 function competition_clubs( int $competition_id, array $args = array() ): void {
     $args['id'] = $competition_id;
-    $shortcode  = '[competition-clubs';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'competition-clubs', $args );
 }
 /**
  * Display competition teams function
@@ -757,12 +579,7 @@ function competition_clubs( int $competition_id, array $args = array() ): void {
  */
 function competition_teams( int $competition_id, array $args = array() ): void {
     $args['id'] = $competition_id;
-    $shortcode  = '[competition-teams';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'competition-teams', $args );
 }
 /**
  * Display competition players function
@@ -772,12 +589,7 @@ function competition_teams( int $competition_id, array $args = array() ): void {
  */
 function competition_players( int $competition_id, array $args = array() ): void {
     $args['id'] = $competition_id;
-    $shortcode  = '[competition-players';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'competition-players', $args );
 }
 /**
  * Display competition order of play function
@@ -787,12 +599,7 @@ function competition_players( int $competition_id, array $args = array() ): void
  */
 function competition_order_of_play( int $competition_id, array $args = array() ): void {
     $args['competition_id'] = $competition_id;
-    $shortcode              = '[orderofplay';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'orderofplay', $args );
 }
 
 /**
@@ -803,12 +610,7 @@ function competition_order_of_play( int $competition_id, array $args = array() )
  */
 function event_standings( int $event_id, array $args = array() ): void {
     $args['id'] = $event_id;
-    $shortcode  = '[event-standings';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'event-standings', $args );
 }
 /**
  * Display event draw function
@@ -818,12 +620,7 @@ function event_standings( int $event_id, array $args = array() ): void {
  */
 function event_draw( int $event_id, array $args = array() ): void {
     $args['id'] = $event_id;
-    $shortcode  = '[event-draw';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'event-draw', $args );
 }
 /**
  * Display event matches function
@@ -833,12 +630,7 @@ function event_draw( int $event_id, array $args = array() ): void {
  */
 function event_matches( int $event_id, array $args = array() ): void {
     $args['id'] = $event_id;
-    $shortcode  = '[event-matches';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'event-matches', $args );
 }
 /**
  * Display event clubs function
@@ -848,12 +640,7 @@ function event_matches( int $event_id, array $args = array() ): void {
  */
 function event_clubs( int $event_id, array $args = array() ): void {
     $args['id'] = $event_id;
-    $shortcode  = '[event-clubs';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'event-clubs', $args );
 }
 /**
  * Display event teams function
@@ -863,12 +650,7 @@ function event_clubs( int $event_id, array $args = array() ): void {
  */
 function event_teams( int $event_id, array $args = array() ): void {
     $args['id'] = $event_id;
-    $shortcode  = '[event-teams';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'event-teams', $args );
 }
 /**
  * Display event players function
@@ -878,12 +660,7 @@ function event_teams( int $event_id, array $args = array() ): void {
  */
 function event_players( int $event_id, array $args = array() ): void {
     $args['id'] = $event_id;
-    $shortcode  = '[event-players';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'event-players', $args );
 }
     /**
      * Display event team matches function
@@ -893,12 +670,7 @@ function event_players( int $event_id, array $args = array() ): void {
      */
 function event_team_match_dropdown( int $event_id, array $args = array() ): string {
     $args['id'] = $event_id;
-    $shortcode  = '[event-team-matches';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'event-team-matches', $args );
 }
     /**
      * Display event dropdown function
@@ -908,12 +680,7 @@ function event_team_match_dropdown( int $event_id, array $args = array() ): stri
      */
 function event_dropdown( int $competition_id, array $args = array() ): string {
     $args['id'] = $competition_id;
-    $shortcode  = '[event-dropdown';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'event-dropdown', $args );
 }
     /**
      * Display league dropdown function
@@ -923,12 +690,7 @@ function event_dropdown( int $competition_id, array $args = array() ): string {
      */
 function league_dropdown( int $event_id, array $args = array() ): string {
     $args['id'] = $event_id;
-    $shortcode  = '[league-dropdown';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'league-dropdown', $args );
 }
     /**
      * Display team order players function
@@ -938,12 +700,7 @@ function league_dropdown( int $event_id, array $args = array() ): string {
      */
 function team_order_players( int $event_id, array $args = array() ): string {
     $args['id'] = $event_id;
-    $shortcode  = '[team-order-players';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'team-order-players', $args );
 }
 
 /**
@@ -954,12 +711,7 @@ function team_order_players( int $event_id, array $args = array() ): string {
  */
 function competition_matches( int $competition_id, array $args = array() ): void {
     $args['id'] = $competition_id;
-    $shortcode  = '[competition-matches';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'competition-matches', $args );
 }
 /**
  * Display competition winners function
@@ -969,12 +721,7 @@ function competition_matches( int $competition_id, array $args = array() ): void
  */
 function competition_winners( int $competition_id, array $args = array() ): void {
     $args['id'] = $competition_id;
-    $shortcode  = '[competition-winners';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    echo do_shortcode( $shortcode );
+    echo Template_Tag_Dispatcher::render( 'competition-winners', $args );
 }
 /**
  * Display player search function
@@ -984,12 +731,7 @@ function competition_winners( int $competition_id, array $args = array() ): void
  */
 function player_search( string $search_string, array $args = array() ): string {
     $args['search'] = $search_string;
-    $shortcode      = '[search-players';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'search-players', $args );
 }
 /**
  * Display withdrawn team email
@@ -997,12 +739,7 @@ function player_search( string $search_string, array $args = array() ): string {
  * @param array $args array of arguments.
  */
 function withdrawn_team_email( array $args = array() ): string {
-    $shortcode = '[withdrawn-team';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'withdrawn-team', $args );
 }
 
 /**
@@ -1014,13 +751,9 @@ function withdrawn_team_email( array $args = array() ): string {
  * @return string Rendered withdrawn team match notification.
  */
 function match_team_withdrawn_notification( int $match_id, array $args = array() ): string {
-    $shortcode  = '[withdrawn-team-match';
     $args['id'] = $match_id;
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+
+    return Template_Tag_Dispatcher::render( 'withdrawn-team-match', $args );
 }
     /**
      * Display message
@@ -1030,12 +763,7 @@ function match_team_withdrawn_notification( int $match_id, array $args = array()
      */
 function show_message( int $message_id, array $args = array() ): string {
     $args['id'] = $message_id;
-    $shortcode  = '[show-message';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'show-message', $args );
 }
     /**
      * Display alert
@@ -1048,12 +776,7 @@ function show_alert( string $message, string $type, ?string $template = null ): 
     $args['msg']      = $message;
     $args['type']     = $type;
     $args['template'] = $template;
-    $shortcode        = '[show-alert';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'show-alert', $args );
 }
     /**
      * Display invoice
@@ -1063,12 +786,7 @@ function show_alert( string $message, string $type, ?string $template = null ): 
      */
 function show_invoice( int $invoice_id, array $args = array() ): string {
     $args['id'] = $invoice_id;
-    $shortcode  = '[invoice';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'invoice', $args );
 }
     /**
      * Get tab
@@ -1106,12 +824,7 @@ function is_lta_number_required(): bool {
      */
 function show_purchase_order_modal( int $invoice_id, array $args = array() ): string {
     $args['id'] = $invoice_id;
-    $shortcode  = '[purchase-order';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'purchase-order', $args );
 }
     /**
      * Display club role modal
@@ -1123,12 +836,7 @@ function show_purchase_order_modal( int $invoice_id, array $args = array() ): st
      */
 function show_club_role_modal( int $club_role_id, array $args = array() ): string {
     $args['id'] = $club_role_id;
-    $shortcode  = '[club-role-modal';
-    foreach ( $args as $key => $value ) {
-        $shortcode .= ' ' . $key . "='" . $value . "'";
-    }
-    $shortcode .= ']';
-    return do_shortcode( $shortcode );
+    return Template_Tag_Dispatcher::render( 'club-role-modal', $args );
 }
 
 if ( ! function_exists( 'Racketmanager\manage_url' ) ) {

@@ -9,7 +9,7 @@ use Racketmanager\Domain\Fixture\Fixture_Update_Authorizer_Interface;
 use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Repository_Provider;
+use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
 use Racketmanager\Services\Registration_Service;
 
@@ -25,7 +25,7 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
     private Club_Repository_Interface $club_repository;
     private array $options = [];
 
-    public function __construct( Repository_Provider $repository_provider, Registration_Service $registration_service, array $options = [] ) {
+    public function __construct( Repository_Provider_Interface $repository_provider, Registration_Service $registration_service, array $options = [] ) {
         $this->fixture_repository   = $repository_provider->get_fixture_repository();
         $this->registration_service = $registration_service;
         $this->league_repository    = $repository_provider->get_league_repository();

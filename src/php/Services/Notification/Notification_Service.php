@@ -22,7 +22,7 @@ use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Repositories\Repository_Provider;
+use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Settings_Service;
@@ -117,7 +117,7 @@ class Notification_Service {
      * @param League_Query_Service|Closure|null $league_query_service League query service.
      */
     public function __construct(
-        private readonly Repository_Provider $repository_provider,
+        private readonly Repository_Provider_Interface $repository_provider,
         Settings_Service $settings_service,
         Notification_Presenter_Interface $presenter,
         View_Renderer_Interface $view_renderer,

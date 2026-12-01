@@ -14,27 +14,18 @@ use Racketmanager\Application\League\DTOs\League_Season_Dropdown_Result;
 use Racketmanager\Application\League\DTOs\League_Standings_Result;
 use Racketmanager\Application\League\DTOs\League_Teams_Result;
 use Racketmanager\Application\League\Queries\Get_League_Archive_Handler;
-use Racketmanager\Application\League\Queries\Get_League_Archive_Query;
 use Racketmanager\Application\League\Queries\Get_League_Championship_Handler;
-use Racketmanager\Application\League\Queries\Get_League_Championship_Query;
 use Racketmanager\Application\League\Queries\Get_League_Crosstable_Handler;
-use Racketmanager\Application\League\Queries\Get_League_Crosstable_Query;
 use Racketmanager\Application\League\Queries\Get_League_Last_5_Handler;
-use Racketmanager\Application\League\Queries\Get_League_Last_5_Query;
 use Racketmanager\Application\League\Queries\Get_League_Match_Dropdown_Handler;
-use Racketmanager\Application\League\Queries\Get_League_Match_Dropdown_Query;
 use Racketmanager\Application\League\Queries\Get_League_Matches_Handler;
-use Racketmanager\Application\League\Queries\Get_League_Matches_Query;
 use Racketmanager\Application\League\Queries\Get_League_Players_Handler;
-use Racketmanager\Application\League\Queries\Get_League_Players_Query;
 use Racketmanager\Application\League\Queries\Get_League_Season_Dropdown_Handler;
-use Racketmanager\Application\League\Queries\Get_League_Season_Dropdown_Query;
 use Racketmanager\Application\League\Queries\Get_League_Standings_Handler;
-use Racketmanager\Application\League\Queries\Get_League_Standings_Query;
 use Racketmanager\Application\League\Queries\Get_League_Teams_Handler;
-use Racketmanager\Application\League\Queries\Get_League_Teams_Query;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Domain\Team\Team;
+use Racketmanager\Infrastructure\Wordpress\Request\League\League_Request_Parser;
 use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter;
 use Racketmanager\Presentation\Presenters\Fixture_Presenter;
 use Racketmanager\Presentation\Presenters\League_Archive_Presenter;
@@ -95,6 +86,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      * @param Fixture_Link_Service|null               $fixture_link_service Optional fixture link service.
      * @param Fixture_Permission_Service|null         $fixture_permission_service Optional fixture permission service.
      * @param Query_Vars_Interface|null               $query_vars Optional query variables provider.
+     * @param Fixture_Shortcode_Adapter|null          $fixture_shortcode_adapter Optional fixture shortcode adapter used to render the match shortcode.
      *
      * @return void
      */
@@ -122,7 +114,8 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         private ?Team_Service $team_service = null,
         private ?Fixture_Link_Service $fixture_link_service = null,
         private ?Fixture_Permission_Service $fixture_permission_service = null,
-        private ?Query_Vars_Interface $query_vars = null
+        private ?Query_Vars_Interface $query_vars = null,
+        private ?Fixture_Shortcode_Adapter $fixture_shortcode_adapter = null
     ) {
         $this->view_presenter = $view_presenter ?? ( $template_renderer ? new Shortcode_View_Presenter( $template_renderer ) : null );
     }
@@ -137,7 +130,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     public function show_championship( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
         $league_id  = $this->resolve_league_id( $atts, $query_vars );
-        $query      = Get_League_Championship_Query::from_atts( $atts, $league_id );
+        $query      = League_Request_Parser::league_championship( $atts, $league_id );
         $result     = $this->championship_handler->handle( $query );
 
         return $this->view_presenter ? $this->view_presenter->render( $this->present_championship( $result ) ) : '';
@@ -171,10 +164,13 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
                     continue;
                 }
 
+                if ( ! $this->competition_service || ! $this->team_service ) {
+                    continue;
+                }
                 $match             = Fixture_Presentation_Adapter::from_fixture(
                     $fixture,
-                    $this->competition_service ?? $this->resolve_service( 'competition_service' ),
-                    $this->team_service ?? $this->resolve_service( 'team_service' ),
+                    $this->competition_service,
+                    $this->team_service,
                     $this->fixture_link_service,
                     $this->fixture_permission_service
                 );
@@ -239,7 +235,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     public function show_archive( array|string $atts = [] ): string {
         $query_vars  = $this->extract_query_vars();
         $league_name = $this->resolve_league_name( $atts, $query_vars );
-        $query       = Get_League_Archive_Query::from_atts( $atts, $query_vars, $league_name, is_array( $_GET ) ? $_GET : [] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $query       = League_Request_Parser::league_archive( $atts, $query_vars, $league_name, is_array( $_GET ) ? $_GET : [] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         if ( '-1' === $query->match_day ) {
             $this->query_vars?->set( 'match_day', '-1' );
         }
@@ -334,7 +330,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     public function show_standings( array|string $atts = [], bool $widget = false ): string {
         $query_vars = $this->extract_query_vars();
         $league_id  = $this->resolve_league_id( $atts, $query_vars );
-        $query      = Get_League_Standings_Query::from_atts( $atts, $widget, $league_id );
+        $query      = League_Request_Parser::league_standings( $atts, $widget, $league_id );
         $result     = $this->get_league_standings_handler->handle( $query );
         if ( ! $result ) {
             return '';
@@ -381,7 +377,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     public function show_crosstable( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
         $league_id  = $this->resolve_league_id( $atts, $query_vars );
-        $query      = Get_League_Crosstable_Query::from_atts( $atts, $league_id );
+        $query      = League_Request_Parser::league_crosstable( $atts, $league_id );
         $result     = $this->crosstable_handler->handle( $query );
 
         return $this->view_presenter ? $this->view_presenter->render( $this->present_crosstable( $result ) ) : '';
@@ -435,7 +431,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     public function show_matches( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
         $league_id  = $this->resolve_league_id( $atts, $query_vars );
-        $query      = Get_League_Matches_Query::from_atts( $atts, $league_id );
+        $query      = League_Request_Parser::league_matches( $atts, $league_id );
         $result     = $this->matches_handler->handle( $query );
 
         return $this->view_presenter ? $this->view_presenter->render( $this->present_matches( $result ) ) : '';
@@ -519,7 +515,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     public function show_teams( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
         $league_id  = $this->resolve_league_id( $atts, $query_vars );
-        $query      = Get_League_Teams_Query::from_atts( $atts, $query_vars, $league_id );
+        $query      = League_Request_Parser::league_teams( $atts, $query_vars, $league_id );
         $result     = $this->teams_handler->handle( $query );
 
         return $this->view_presenter ? $this->view_presenter->render( $this->present_teams( $result ) ) : '';
@@ -623,7 +619,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     public function show_league_players( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
         $league_id  = $this->resolve_league_id( $atts, $query_vars );
-        $query      = Get_League_Players_Query::from_atts( $atts, $query_vars, $league_id );
+        $query      = League_Request_Parser::league_players( $atts, $query_vars, $league_id );
         $result     = $this->players_handler->handle( $query );
 
         return $this->view_presenter ? $this->view_presenter->render( $this->present_players( $result ) ) : '';
@@ -688,7 +684,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     public function show_season_dropdown( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
         $league_id  = $this->resolve_league_id( $atts, $query_vars );
-        $query      = Get_League_Season_Dropdown_Query::from_atts( $atts, $league_id );
+        $query      = League_Request_Parser::league_season_dropdown( $atts, $league_id );
         $result     = $this->season_dropdown_handler->handle( $query );
 
         return $this->view_presenter ? $this->view_presenter->render( $this->present_season_dropdown( $result ) ) : '';
@@ -743,7 +739,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     public function show_match_dropdown( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
         $league_id  = $this->resolve_league_id( $atts, $query_vars );
-        $query      = Get_League_Match_Dropdown_Query::from_atts( $atts, $league_id );
+        $query      = League_Request_Parser::league_match_dropdown( $atts, $league_id );
         $result     = $this->match_dropdown_handler->handle( $query );
 
         return $this->view_presenter ? $this->view_presenter->render( $this->present_match_dropdown( $result ) ) : '';
@@ -798,7 +794,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     public function show_last_5( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
         $league_id  = $this->resolve_league_id( $atts, $query_vars );
-        $query      = Get_League_Last_5_Query::from_atts( $atts, $league_id );
+        $query      = League_Request_Parser::league_last_5( $atts, $league_id );
         $result     = $this->last_5_handler->handle( $query );
 
         return $this->view_presenter ? $this->view_presenter->render( $this->present_last_5( $result ) ) : '';
@@ -859,20 +855,16 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     /**
      * Renders the match shortcode output.
      *
-     * Delegates shortcode handling to the fixture shortcode adapter when it is
-     * available in the dependency container. Returns a translated alert message when
-     * no suitable adapter is available.
+     * Delegates shortcode handling to the injected fixture shortcode adapter. Returns a
+     * translated alert message when no fixture shortcode adapter is available.
      *
      * @param array|string $atts Shortcode attributes supplied as an array or string.
      *
      * @return string Rendered match output or fallback alert message.
      */
     public function show_match( array|string $atts = [] ): string {
-        if ( $this->racketmanager && $this->racketmanager->container->has( 'fixture_shortcode_adapter' ) ) {
-            $adapter = $this->racketmanager->container->get( 'fixture_shortcode_adapter' );
-            if ( method_exists( $adapter, 'handle' ) ) {
-                return $adapter->handle( $atts );
-            }
+        if ( $this->fixture_shortcode_adapter ) {
+            return $this->fixture_shortcode_adapter->handle( $atts );
         }
 
         return $this->render_alert( __( 'Match not found', 'racketmanager' ) );
@@ -968,19 +960,11 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      *
      * @return bool True if the template exists, false otherwise.
      */
+    /**
+     * @return bool
+     */
     private function template_exists( string $template, false|string $template_type = false ): bool {
         return null !== $this->template_renderer && $this->template_renderer->template_exists( $template, $template_type );
-    }
-
-    /**
-     * Resolves a service from the RacketManager dependency container.
-     *
-     * @param string $id Service identifier to retrieve from the container.
-     *
-     * @return mixed Resolved service instance, or null when the RacketManager instance is unavailable.
-     */
-    private function resolve_service( string $id ): mixed {
-        return $this->racketmanager?->container->get( $id );
     }
 
     /**

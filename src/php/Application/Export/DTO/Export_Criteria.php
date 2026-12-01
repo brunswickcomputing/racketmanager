@@ -19,11 +19,11 @@ class Export_Criteria {
     public function __construct( array $args = array() ) {
         $this->league_id      = isset( $args['league_id'] ) ? (int) $args['league_id'] : null;
         $this->competition_id = isset( $args['competition_id'] ) ? (int) $args['competition_id'] : null;
-        $this->season         = isset( $args['season'] ) ? sanitize_text_field( $args['season'] ) : null;
+        $this->season         = isset( $args['season'] ) && is_scalar( $args['season'] ) ? trim( (string) $args['season'] ) : null;
         $this->club_id        = isset( $args['club_id'] ) ? (int) $args['club_id'] : null;
         $this->team_id        = isset( $args['team_id'] ) ? (int) $args['team_id'] : null;
-        $this->date_from      = isset( $args['date_from'] ) ? sanitize_text_field( $args['date_from'] ) : null;
-        $this->date_to        = isset( $args['date_to'] ) ? sanitize_text_field( $args['date_to'] ) : null;
-        $this->format         = isset( $args['format'] ) ? sanitize_text_field( $args['format'] ) : null;
+        $this->date_from      = isset( $args['date_from'] ) && is_scalar( $args['date_from'] ) ? trim( (string) $args['date_from'] ) : null;
+        $this->date_to        = isset( $args['date_to'] ) && is_scalar( $args['date_to'] ) ? trim( (string) $args['date_to'] ) : null;
+        $this->format         = isset( $args['format'] ) && is_scalar( $args['format'] ) ? trim( (string) $args['format'] ) : null;
     }
 }

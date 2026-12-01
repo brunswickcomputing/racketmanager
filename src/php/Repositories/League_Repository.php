@@ -13,11 +13,9 @@ namespace Racketmanager\Repositories;
 use Closure;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Factory;
-use Racketmanager\Domain\Tournament\Championship_Settings;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Repositories\Support\Query_Builder;
-use Racketmanager\Services\Championship_Factory;
 
 /**
  * Class to implement the League repository
@@ -45,13 +43,6 @@ class League_Repository implements League_Repository_Interface {
     private mixed $event_repository;
 
     /**
-     * Lazy resolver returning the League_Query_Service (needed by Championship_Factory); kept lazy to avoid a container cycle.
-     *
-     * @var Closure|null
-     */
-    private ?Closure $league_query_service_resolver;
-
-    /**
      * League cache invalidator collaborator.
      *
      * @var League_Cache_Invalidator
@@ -63,13 +54,11 @@ class League_Repository implements League_Repository_Interface {
      *
      * @param object|null                             $db                            WordPress database object.
      * @param Event_Repository_Interface|Closure|null $event_repository              Event repository instance or resolver.
-     * @param Closure|null                            $league_query_service_resolver League query service resolver closure.
      * @param League_Cache_Invalidator|null           $cache_invalidator             League cache invalidator collaborator.
      */
     public function __construct(
         ?object $db = null,
         Event_Repository_Interface|Closure|null $event_repository = null,
-        ?Closure $league_query_service_resolver = null,
         ?League_Cache_Invalidator $cache_invalidator = null
     ) {
         $this->wpdb = $db ?? ( $GLOBALS['wpdb'] ?? null );
@@ -77,9 +66,8 @@ class League_Repository implements League_Repository_Interface {
             $prefix           = isset( $this->wpdb->prefix ) ? (string) $this->wpdb->prefix : 'wp_';
             $this->table_name = $prefix . 'racketmanager_leagues';
         }
-        $this->event_repository              = $event_repository;
-        $this->league_query_service_resolver = $league_query_service_resolver;
-        $this->cache_invalidator             = $cache_invalidator ?? new League_Cache_Invalidator( $this->wpdb, $this->table_name );
+        $this->event_repository  = $event_repository;
+        $this->cache_invalidator = $cache_invalidator ?? new League_Cache_Invalidator( $this->wpdb, $this->table_name );
     }
 
     /**
@@ -250,12 +238,6 @@ class League_Repository implements League_Repository_Interface {
             );
             $league->set_num_teams_total( $num_teams_total );
 
-            if ( 'championship' === ( $league->mode ?? '' ) ) {
-                $settings_data = isset( $league->settings ) ? (array) $league->settings : array();
-                $settings      = Championship_Settings::from_array( $settings_data );
-                $factory       = new Championship_Factory( $this, $this->league_query_service_resolver );
-                $league->set_championship( $factory->create( $league, $settings ) );
-            }
         }
         return $league;
     }

@@ -85,7 +85,7 @@ final class Public_Api {
             return null;
         }
         $container = self::get_container();
-        if ( ! $container?->has( 'user_repository' ) ) {
+        if ( ! $container?->has_definition( User_Repository_Interface::class ) ) {
             return null;
         }
         /**
@@ -93,7 +93,7 @@ final class Public_Api {
          *
          * @var User_Repository_Interface $repo
          */
-        $repo = $container->get( 'user_repository' );
+        $repo = $container->get( User_Repository_Interface::class );
         return $repo->find( $user_id );
     }
 
@@ -128,7 +128,7 @@ final class Public_Api {
             return 0;
         }
         $container = self::get_container();
-        if ( ! $container?->has( 'message_repository' ) ) {
+        if ( ! $container?->has_definition( Message_Repository_Interface::class ) ) {
             return 0;
         }
         /**
@@ -136,7 +136,7 @@ final class Public_Api {
          *
          * @var Message_Repository_Interface $repo
          */
-        $repo  = $container->get( 'message_repository' );
+        $repo  = $container->get( Message_Repository_Interface::class );
         $count = $repo->find_by_user(
             $user_id,
             [
@@ -159,7 +159,7 @@ final class Public_Api {
             return empty( $args['count'] ) ? [] : 0;
         }
         $container = self::get_container();
-        if ( ! $container?->has( 'message_repository' ) ) {
+        if ( ! $container?->has_definition( Message_Repository_Interface::class ) ) {
             return empty( $args['count'] ) ? [] : 0;
         }
         /**
@@ -167,7 +167,7 @@ final class Public_Api {
          *
          * @var Message_Repository_Interface $repo
          */
-        $repo = $container->get( 'message_repository' );
+        $repo = $container->get( Message_Repository_Interface::class );
         return $repo->find_by_user( $user_id, $args );
     }
 }

@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Shortcodes;
 
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Request_Parser;
 use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Entry_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Entry_Query;
@@ -323,7 +324,7 @@ class Competition_Entry_Flow_Test extends TestCase {
         $this->assertStringContainsString( 'tournament-payment-complete</div>', $adapter->show_competition_entry_payment_complete() );
         $this->assertSame(
             'foo',
-            Get_Competition_Payment_Query::from_atts(
+            Competition_Request_Parser::competition_payment(
                 [ 'template' => 'foo' ],
                 $GLOBALS['query_vars'],
                 1
@@ -331,7 +332,7 @@ class Competition_Entry_Flow_Test extends TestCase {
         );
         $this->assertSame(
             '',
-            Get_Competition_Payment_Query::from_atts(
+            Competition_Request_Parser::competition_payment(
                 [ 'template' => 'foo' ],
                 $GLOBALS['query_vars'],
                 1,
@@ -341,7 +342,7 @@ class Competition_Entry_Flow_Test extends TestCase {
         );
         $this->assertSame(
             '',
-            Get_Competition_Payment_Query::from_atts(
+            Competition_Request_Parser::competition_payment(
                 [ 'template' => 123 ],
                 $GLOBALS['query_vars'],
                 1
@@ -401,7 +402,7 @@ class Competition_Entry_Flow_Test extends TestCase {
     }
 
     public function test_entry_query_parsing_and_fallbacks(): void {
-        $query = Get_Competition_Entry_Query::from_atts(
+        $query = Competition_Request_Parser::competition_entry(
             [ 'template' => 'custom' ],
             [
                 'competition_name' => 'summer-league',
@@ -426,7 +427,7 @@ class Competition_Entry_Flow_Test extends TestCase {
         $this->assertSame( 'captain', $query->entry_level );
         $this->assertSame( 'custom', $query->template );
 
-        $tournament_query = Get_Competition_Entry_Query::from_atts(
+        $tournament_query = Competition_Request_Parser::competition_entry(
             [],
             [
                 'competition_name' => 'autumn-open',

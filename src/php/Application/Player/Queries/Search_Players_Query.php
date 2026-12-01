@@ -12,18 +12,4 @@ readonly class Search_Players_Query {
     ) {
     }
 
-    /**
-     * @param array<string, mixed> $request
-     * @return self
-     */
-    public static function from_request( array $request ): self {
-        $search = isset( $request['search_string'] ) ? sanitize_text_field( wp_unslash( (string) $request['search_string'] ) ) : null;
-        if ( ! $search && isset( $request['name'] ) ) {
-            $search = sanitize_text_field( wp_unslash( (string) $request['name'] ) );
-        }
-
-        return new self(
-            search_string: $search ?: null
-        );
-    }
 }

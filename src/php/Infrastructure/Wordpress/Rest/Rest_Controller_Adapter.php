@@ -398,16 +398,6 @@ class Rest_Controller_Adapter {
         return $name;
     }
 
-    /**
-     * Resolve and memoize the league title for a match (legacy alias).
-     *
-     * @param object $match
-     * @return string
-     * @deprecated Use resolve_league_name() instead.
-     */
-    protected function resolve_league_title( object $match ): string {
-        return $this->resolve_league_name( $match );
-    }
 
     /**
      * Resolve and memoize the team title for a match side.

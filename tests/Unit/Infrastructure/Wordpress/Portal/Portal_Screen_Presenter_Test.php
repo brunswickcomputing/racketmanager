@@ -218,6 +218,28 @@ final class Portal_Screen_Presenter_Test extends TestCase {
         $presenter->render_layout( 'Clubs Title', '<div>Content</div>', 'clubs' );
     }
 
+    public function test_render_layout_does_not_output_before_renderer(): void {
+        $renderer = $this->createMock( View_Renderer_Interface::class );
+        $renderer->expects( $this->once() )->method( 'render' )->willReturnCallback(
+            static function (): void {
+                echo '<!DOCTYPE html><html></html>';
+            }
+        );
+
+        $level = ob_get_level();
+        ob_start();
+        try {
+            $this->create_presenter( $renderer )->render_layout( 'Clubs', '<div>Content</div>', 'clubs' );
+            $output = ob_get_contents();
+        } finally {
+            while ( ob_get_level() > $level ) {
+                ob_end_clean();
+            }
+        }
+
+        $this->assertSame( '<!DOCTYPE html><html></html>', $output );
+    }
+
     #[RunInSeparateProcess]
     #[PreserveGlobalState( false )]
     public function test_renders_layout_shell_with_site_name_from_get_bloginfo(): void {

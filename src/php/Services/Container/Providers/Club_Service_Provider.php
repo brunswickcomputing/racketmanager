@@ -37,6 +37,7 @@ use Racketmanager\Repositories\Interfaces\Club_Role_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Services\Fixture\Fixture_Relation_Lookup;
 use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Registration_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
@@ -90,7 +91,7 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
             fn( Simple_Container $c ): Team_Repository_Interface => new Team_Repository(
                 null,
                 $c->get( Player_Repository_Interface::class ),
-                fn() => $c->get( Fixture_Repository_Interface::class )
+                fn() => $c->get( Fixture_Relation_Lookup::class )
             )
         );
         $container->alias( Team_Repository::class, Team_Repository_Interface::class );

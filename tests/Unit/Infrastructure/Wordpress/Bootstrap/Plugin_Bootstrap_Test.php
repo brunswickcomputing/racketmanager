@@ -340,14 +340,14 @@ final class Plugin_Bootstrap_Test extends TestCase {
         $container = new Simple_Container();
         $player    = $this->createMock( Player_Service::class );
         $player->expects( self::once() )->method( 'calculate_player_ratings' )->with( 42 );
-        $container->set( 'player_service', $player );
+        $container->set( Player_Service::class, $player );
         $app->container = $container;
 
         $app->calculate_player_ratings( 42 );
 
         $orchestrator = $this->createMock( \Racketmanager\Application\Fixture\Ports\Pending_Result_Orchestrator_Interface::class );
         $orchestrator->expects( self::once() )->method( 'chase_pending_results' )->with( 'league' );
-        $container->set( 'pending_result_orchestration_service', $orchestrator );
+        $container->set( \Racketmanager\Application\Fixture\Ports\Pending_Result_Orchestrator_Interface::class, $orchestrator );
 
         $app->chase_pending_results( 'league' );
     }
@@ -366,7 +366,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
         preg_match( '/function __construct\(\) \{(.*?)\n    \}/s', $source, $constructor );
 
         self::assertNotEmpty( $constructor[1] ?? '' );
-        self::assertStringContainsString( "\$this->container->get( 'plugin_bootstrap' )", $constructor[1] );
+        self::assertStringContainsString( '$this->container->get( Plugin_Bootstrap::class )', $constructor[1] );
         self::assertStringContainsString( '$this->plugin_bootstrap->boot( $this )', $constructor[1] );
         self::assertStringNotContainsString( 'add_action(', $constructor[1] );
         self::assertStringNotContainsString( 'add_filter(', $constructor[1] );

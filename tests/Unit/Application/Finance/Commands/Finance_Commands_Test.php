@@ -15,6 +15,7 @@ use Racketmanager\Exceptions\Charge_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Argument_Exception;
 use Racketmanager\Exceptions\Invoice_Not_Created_Exception;
 use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
+use Racketmanager\Infrastructure\Wordpress\Request\Finance\Finance_Request_Parser;
 use Racketmanager\Services\Finance_Service;
 
 require_once dirname( __DIR__, 4 ) . '/wp-stubs.php';
@@ -29,13 +30,13 @@ final class Finance_Commands_Test extends TestCase {
 			'modal'         => 'po-dialog',
 		];
 
-		$command = Set_Purchase_Order_Command::from_post( $post );
+		$command = Finance_Request_Parser::set_purchase_order( $post );
 
 		$this->assertSame( 105, $command->invoice_id );
 		$this->assertSame( 'PO-2026-ABC', $command->purchase_order );
 		$this->assertSame( 'po-dialog', $command->modal );
 
-		$empty_command = Set_Purchase_Order_Command::from_post( [] );
+		$empty_command = Finance_Request_Parser::set_purchase_order( [] );
 		$this->assertNull( $empty_command->invoice_id );
 		$this->assertNull( $empty_command->purchase_order );
 		$this->assertNull( $empty_command->modal );
@@ -76,7 +77,7 @@ final class Finance_Commands_Test extends TestCase {
 			'chargesId'  => '22',
 			'send_email' => '1',
 		];
-		$cmd1 = Generate_Charge_Invoices_Command::from_post( $post1 );
+		$cmd1 = Finance_Request_Parser::generate_charge_invoices( $post1 );
 		$this->assertSame( 22, $cmd1->charge_id );
 		$this->assertTrue( $cmd1->send_email );
 
@@ -84,7 +85,7 @@ final class Finance_Commands_Test extends TestCase {
 			'charges_id' => '33',
 			'send_email' => '0',
 		];
-		$cmd2 = Generate_Charge_Invoices_Command::from_post( $post2 );
+		$cmd2 = Finance_Request_Parser::generate_charge_invoices( $post2 );
 		$this->assertSame( 33, $cmd2->charge_id );
 		$this->assertFalse( $cmd2->send_email );
 
@@ -92,7 +93,7 @@ final class Finance_Commands_Test extends TestCase {
 			'charge_id' => '44',
 			'send'      => 'false',
 		];
-		$cmd3 = Generate_Charge_Invoices_Command::from_post( $post3 );
+		$cmd3 = Finance_Request_Parser::generate_charge_invoices( $post3 );
 		$this->assertSame( 44, $cmd3->charge_id );
 		$this->assertFalse( $cmd3->send_email );
 
@@ -100,11 +101,11 @@ final class Finance_Commands_Test extends TestCase {
 			'chargesId' => '55',
 			'send'      => 'yes',
 		];
-		$cmd4 = Generate_Charge_Invoices_Command::from_post( $post4 );
+		$cmd4 = Finance_Request_Parser::generate_charge_invoices( $post4 );
 		$this->assertSame( 55, $cmd4->charge_id );
 		$this->assertTrue( $cmd4->send_email );
 
-		$empty_cmd = Generate_Charge_Invoices_Command::from_post( [] );
+		$empty_cmd = Finance_Request_Parser::generate_charge_invoices( [] );
 		$this->assertSame( 0, $empty_cmd->charge_id );
 		$this->assertTrue( $empty_cmd->send_email );
 	}
@@ -140,7 +141,7 @@ final class Finance_Commands_Test extends TestCase {
 	}
 
 	public function test_action_invoice_command_factory_and_constructor(): void {
-		$command = Action_Invoice_Command::create( 50, '  paid  ' );
+		$command = Finance_Request_Parser::action_invoice( 50, '  paid  ' );
 		$this->assertSame( 50, $command->invoice_id );
 		$this->assertSame( 'paid', $command->action );
 	}

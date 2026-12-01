@@ -76,7 +76,7 @@ final readonly class Admin_Finances {
         $this->screens->apply_flash();
 
         /** @var Finances_Home_Admin_Controller $controller */
-        $controller = $this->container->get( 'finances_home_admin_controller' );
+        $controller = $this->container->get( Finances_Home_Admin_Controller::class );
         $this->complete_request(
             $controller->home_page( $_GET, $_POST ),
             Finances_Charges_Page_View_Model::class,
@@ -91,7 +91,7 @@ final readonly class Admin_Finances {
         $this->screens->apply_flash();
 
         /** @var Finances_Charges_Admin_Controller $controller */
-        $controller = $this->container->get( 'finances_charges_admin_controller' );
+        $controller = $this->container->get( Finances_Charges_Admin_Controller::class );
         $this->complete_request(
             $controller->charges_page( $_GET, $_POST ),
             Finances_Charges_Page_View_Model::class,
@@ -122,7 +122,7 @@ final readonly class Admin_Finances {
         $this->screens->apply_flash();
 
         /** @var Finances_Invoices_Admin_Controller $controller */
-        $controller = $this->container->get( 'finances_invoices_admin_controller' );
+        $controller = $this->container->get( Finances_Invoices_Admin_Controller::class );
         $this->complete_request(
             $controller->invoices_page( $_GET, $_POST, $tab ),
             Finances_Invoices_Page_View_Model::class,
@@ -138,7 +138,7 @@ final readonly class Admin_Finances {
         $flash_data = $flash['flash_data'] ?? array();
 
         /** @var Finances_Charge_Admin_Controller $controller */
-        $controller = $this->container->get( 'finances_charge_admin_controller' );
+        $controller = $this->container->get( Finances_Charge_Admin_Controller::class );
         $this->complete_request(
             $controller->charge_page( $_GET, $_POST, $flash_data ),
             Finances_Charge_Page_View_Model::class,
@@ -154,7 +154,7 @@ final readonly class Admin_Finances {
         $flash_data = $flash['flash_data'] ?? array();
 
         /** @var Finances_Invoice_Admin_Controller $controller */
-        $controller = $this->container->get( 'finances_invoice_admin_controller' );
+        $controller = $this->container->get( Finances_Invoice_Admin_Controller::class );
         $this->complete_request(
             $controller->invoice_page( $_GET, $_POST, $flash_data ),
             Finances_Invoice_Page_View_Model::class,

@@ -15,7 +15,6 @@ use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
 use Racketmanager\Services\Container\Simple_Container;
-use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
 use Racketmanager\Services\Player_Query_Service;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
@@ -76,7 +75,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 
 		$competition_repository = new Competition_Repository(
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
-			static fn(): Fixture_Relation_Loader => new Fixture_Relation_Loader( $league_repository )
+   static fn(): League_Repository_Interface => $league_repository
 		);
 		$competition = new class( $competition_repository ) extends Competition {
 			public function __construct( private readonly Competition_Repository $repository ) {
@@ -120,7 +119,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 
 		$competition_repository = new Competition_Repository(
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
-			static fn(): Fixture_Relation_Loader => new Fixture_Relation_Loader( $league_repository )
+   static fn(): League_Repository_Interface => $league_repository
 		);
 
 		$competition_repository->find_matches( 5, array( 'season' => '2026', 'player' => 7 ) );
@@ -189,7 +188,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 		$league_repository      = $this->createStub( League_Repository_Interface::class );
 		$competition_repository = new Competition_Repository(
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
-			static fn(): Fixture_Relation_Loader => new Fixture_Relation_Loader( $league_repository )
+   static fn(): League_Repository_Interface => $league_repository
 		);
 
 		$competition_repository->find_matches( 5, array( 'season' => '2026', 'player' => false ) );
@@ -242,7 +241,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 
 		$competition_repository = new Competition_Repository(
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
-			static fn(): Fixture_Relation_Loader => new Fixture_Relation_Loader( $league_repository ),
+			static fn(): League_Repository_Interface => $league_repository,
 			null,
 			null,
 			null,
@@ -278,7 +277,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 
 		$competition_repository = new Competition_Repository(
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
-			static fn(): Fixture_Relation_Loader => new Fixture_Relation_Loader( $league_repository )
+   static fn(): League_Repository_Interface => $league_repository
 		);
 
 		$competition_repository->find_matches(
@@ -361,7 +360,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 		$league_repository      = $this->createStub( League_Repository_Interface::class );
 		$competition_repository = new Competition_Repository(
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
-			static fn(): Fixture_Relation_Loader => new Fixture_Relation_Loader( $league_repository )
+   static fn(): League_Repository_Interface => $league_repository
 		);
 
 		// When both player_id and player are provided, player_id takes precedence.
@@ -435,7 +434,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 
 		$competition_repository = new Competition_Repository(
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
-			static fn(): Fixture_Relation_Loader => new Fixture_Relation_Loader( $league_repository ),
+			static fn(): League_Repository_Interface => $league_repository,
 			null,
 			null,
 			null,
@@ -546,7 +545,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 
 		$competition_repository = new Competition_Repository(
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
-			static fn(): Fixture_Relation_Loader => new Fixture_Relation_Loader( $league_repository )
+   static fn(): League_Repository_Interface => $league_repository
 		);
 
 		// 1. Without player filter, the database stub simulates the full competition season results (all 4 matches across 3 leagues).

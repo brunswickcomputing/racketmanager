@@ -19,7 +19,6 @@ use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
 use wpdb;
 
 
@@ -47,13 +46,6 @@ class Fixture_Repository implements Fixture_Repository_Interface {
     private string $table_name;
 
     /**
-     * Fixture relation loader service.
-     *
-     * @var Fixture_Relation_Loader|null
-     */
-    private ?Fixture_Relation_Loader $relation_loader;
-
-    /**
      * Rubber repository.
      *
      * @var Rubber_Repository_Interface|null
@@ -78,14 +70,12 @@ class Fixture_Repository implements Fixture_Repository_Interface {
      * Constructor.
      *
      * @param wpdb|null                        $db                Database object.
-     * @param Fixture_Relation_Loader|null     $relation_loader   Relation loader.
      * @param Rubber_Repository_Interface|null $rubber_repository Rubber repository.
      * @param League_Repository_Interface|null $league_repository League repository.
      * @param Team_Repository_Interface|null   $team_repository   Team repository.
      */
     public function __construct(
         ?wpdb $db = null,
-        ?Fixture_Relation_Loader $relation_loader = null,
         ?Rubber_Repository_Interface $rubber_repository = null,
         ?League_Repository_Interface $league_repository = null,
         ?Team_Repository_Interface $team_repository = null
@@ -93,7 +83,6 @@ class Fixture_Repository implements Fixture_Repository_Interface {
         global $wpdb;
         $this->wpdb              = $db ?? $wpdb;
         $this->table_name        = $this->wpdb->prefix . 'racketmanager_matches';
-        $this->relation_loader   = $relation_loader;
         $this->rubber_repository = $rubber_repository;
         $this->league_repository = $league_repository;
         $this->team_repository   = $team_repository;
@@ -268,10 +257,10 @@ class Fixture_Repository implements Fixture_Repository_Interface {
     }
 
     /**
-     * Find a fixture by ID and attach league and team relations.
+     * Find a fixture by ID and attach its persisted league relation only.
      *
      * @param int $id The fixture ID.
-     * @return Fixture|null The fixture object with relations, or null if not found.
+     * @return Fixture|null The fixture with its league, or null if not found.
      */
     public function find_by_id_with_relations( int $id ): ?Fixture {
         $row = $this->find_raw_by_id( $id );
@@ -916,8 +905,9 @@ class Fixture_Repository implements Fixture_Repository_Interface {
     /**
      * Hydrate a fixture aggregate from a row, optionally attaching league and team relations.
      *
-     * Relations are loaded outside the entity by the relation loader so that the
-     * aggregate itself stays free of repository and service collaborators.
+     * Only the persisted league relation is attached here, through the League repository port.
+     * Team read-model enrichment is the responsibility of the calling service
+     * (see Services\Fixture\Fixture_Relation_Loader / Fixture_Relation_Lookup).
      *
      * @param object $row            The database row.
      * @param bool   $with_relations Whether to hydrate related entities.
@@ -925,8 +915,13 @@ class Fixture_Repository implements Fixture_Repository_Interface {
      */
     private function hydrate_fixture( object $row, bool $with_relations = false ): Fixture {
         $fixture = Fixture_Factory::from_object( $row );
-        if ( $with_relations && $this->relation_loader ) {
-            $this->relation_loader->load( $fixture );
+        if ( $with_relations ) {
+            if ( $this->league_repository && null === $fixture->get_league() && $fixture->get_league_id() ) {
+                $league = $this->league_repository->find_by_id( (int) $fixture->get_league_id() );
+                if ( $league ) {
+                    $fixture->set_league( $league );
+                }
+            }
         }
 
         return $fixture;

@@ -1,0 +1,2851 @@
+[
+    {
+        "fn": "club",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "club",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Club_Shortcode_Adapter",
+        "method": "show_club",
+        "args": {
+            "club_id": "7",
+            "template": ""
+        }
+    },
+    {
+        "fn": "club",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "club",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Club_Shortcode_Adapter",
+        "method": "show_club",
+        "args": {
+            "club_id": "7",
+            "flag": "",
+            "foo": "bar",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "show_team_edit_modal",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "team-edit",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Club_Shortcode_Adapter",
+        "method": "show_team_edit_modal",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "show_team_edit_modal",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "team-edit",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Club_Shortcode_Adapter",
+        "method": "show_team_edit_modal",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "league_players",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "league-players",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\League_Shortcode_Adapter",
+        "method": "show_league_players",
+        "args": {
+            "group": "",
+            "league_id": "7",
+            "season": "",
+            "template": ""
+        }
+    },
+    {
+        "fn": "league_players",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "league-players",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\League_Shortcode_Adapter",
+        "method": "show_league_players",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "group": "",
+            "league_id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "league_standings",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "standings",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\League_Shortcode_Adapter",
+        "method": "show_standings",
+        "args": {
+            "group": "",
+            "home": "0",
+            "league_id": "7",
+            "season": "",
+            "template": "last5"
+        }
+    },
+    {
+        "fn": "league_standings",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "standings",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\League_Shortcode_Adapter",
+        "method": "show_standings",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "group": "",
+            "home": "0",
+            "league_id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "league_crosstable",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "crosstable",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\League_Shortcode_Adapter",
+        "method": "show_crosstable",
+        "args": {
+            "group": "",
+            "league_id": "7",
+            "mode": "",
+            "season": "",
+            "template": ""
+        }
+    },
+    {
+        "fn": "league_crosstable",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "crosstable",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\League_Shortcode_Adapter",
+        "method": "show_crosstable",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "group": "",
+            "league_id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "mode": "",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "league_matches",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "matches",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\League_Shortcode_Adapter",
+        "method": "show_matches",
+        "args": {
+            "dateformat": "",
+            "group": "",
+            "home_only": "false",
+            "league_id": "7",
+            "limit": "true",
+            "match_date": "",
+            "match_day": "current",
+            "mode": "",
+            "order": "",
+            "season": "",
+            "show_match_day_selection": "",
+            "team": "0",
+            "template": "",
+            "time": ""
+        }
+    },
+    {
+        "fn": "league_matches",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "matches",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\League_Shortcode_Adapter",
+        "method": "show_matches",
+        "args": {
+            "dateformat": "",
+            "flag": "",
+            "foo": "bar",
+            "group": "",
+            "home_only": "false",
+            "league_id": "7",
+            "limit": "true",
+            "match_date": "",
+            "match_day": "current",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "mode": "",
+            "n": "12",
+            "nul": "",
+            "order": "",
+            "season": "2026",
+            "show_match_day_selection": "",
+            "team": "0",
+            "template": "tpl",
+            "time": "",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "tournament_match",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "tournament-match",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter",
+        "method": "show_tournament_match",
+        "args": {
+            "match_id": "7",
+            "template": ""
+        }
+    },
+    {
+        "fn": "tournament_match",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "tournament-match",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter",
+        "method": "show_tournament_match",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "match_id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "match_detail",
+        "variant": "empty",
+        "call_args": [
+            7,
+            null
+        ],
+        "tag": "match-detail",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Matches_Shortcode_Adapter",
+        "method": "show_match_detail",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "match_detail",
+        "variant": "rich",
+        "call_args": [
+            7,
+            null
+        ],
+        "tag": "match-detail",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Matches_Shortcode_Adapter",
+        "method": "show_match_detail",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "league_teams",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "teams",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\League_Shortcode_Adapter",
+        "method": "show_teams",
+        "args": {
+            "group": "",
+            "league_id": "7",
+            "season": "",
+            "template": ""
+        }
+    },
+    {
+        "fn": "league_teams",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "teams",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\League_Shortcode_Adapter",
+        "method": "show_teams",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "group": "",
+            "league_id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "championship",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "championship",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\League_Shortcode_Adapter",
+        "method": "show_championship",
+        "args": {
+            "league_id": "7",
+            "season": "",
+            "template": ""
+        }
+    },
+    {
+        "fn": "championship",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "championship",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\League_Shortcode_Adapter",
+        "method": "show_championship",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "league_id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "archive",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "leaguearchive",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\League_Shortcode_Adapter",
+        "method": "show_archive",
+        "args": {
+            "league_id": "7",
+            "template": ""
+        }
+    },
+    {
+        "fn": "archive",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "leaguearchive",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\League_Shortcode_Adapter",
+        "method": "show_archive",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "league_id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "season_dropdown",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "season-dropdown",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\League_Shortcode_Adapter",
+        "method": "show_season_dropdown",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "season_dropdown",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "season-dropdown",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\League_Shortcode_Adapter",
+        "method": "show_season_dropdown",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "match_dropdown",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "match-dropdown",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\League_Shortcode_Adapter",
+        "method": "show_match_dropdown",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "match_dropdown",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "match-dropdown",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\League_Shortcode_Adapter",
+        "method": "show_match_dropdown",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "last_5_matches",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "last-5",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\League_Shortcode_Adapter",
+        "method": "show_last_5",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "last_5_matches",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "last-5",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\League_Shortcode_Adapter",
+        "method": "show_last_5",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "latest_results",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "latest_results",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Matches_Shortcode_Adapter",
+        "method": "show_latest_results",
+        "args": {
+            "club": "7",
+            "days": "3"
+        }
+    },
+    {
+        "fn": "latest_results",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "latest_results",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Matches_Shortcode_Adapter",
+        "method": "show_latest_results",
+        "args": {
+            "club": "7",
+            "days": "3",
+            "flag": "",
+            "foo": "bar",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "match_notification",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "match-notification",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Email_Shortcode_Adapter",
+        "method": "show_match_notification",
+        "args": {
+            "match": "7"
+        }
+    },
+    {
+        "fn": "match_notification",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "match-notification",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Email_Shortcode_Adapter",
+        "method": "show_match_notification",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "match": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "result_notification",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "result-notification",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Email_Shortcode_Adapter",
+        "method": "show_result_notification",
+        "args": {
+            "match": "7"
+        }
+    },
+    {
+        "fn": "result_notification",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "result-notification",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Email_Shortcode_Adapter",
+        "method": "show_result_notification",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "match": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "match_date_change_notification",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "match_date_change_notification",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Email_Shortcode_Adapter",
+        "method": "show_match_date_change_notification",
+        "args": {
+            "match": "7"
+        }
+    },
+    {
+        "fn": "match_date_change_notification",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "match_date_change_notification",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Email_Shortcode_Adapter",
+        "method": "show_match_date_change_notification",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "match": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "captain_result_notification",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "result-notification-captain",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Email_Shortcode_Adapter",
+        "method": "show_captain_result_notification",
+        "args": {
+            "match": "7"
+        }
+    },
+    {
+        "fn": "captain_result_notification",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "result-notification-captain",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Email_Shortcode_Adapter",
+        "method": "show_captain_result_notification",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "match": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "result_outstanding_notification",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "result-outstanding-notification",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Email_Shortcode_Adapter",
+        "method": "show_result_outstanding_notification",
+        "args": {
+            "match": "7"
+        }
+    },
+    {
+        "fn": "result_outstanding_notification",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "result-outstanding-notification",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Email_Shortcode_Adapter",
+        "method": "show_result_outstanding_notification",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "match": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "show_score",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "score",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Matches_Shortcode_Adapter",
+        "method": "show_score",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "show_score",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "score",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Matches_Shortcode_Adapter",
+        "method": "show_score",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "match_header",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "match-header",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Matches_Shortcode_Adapter",
+        "method": "show_match_header",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "match_header",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "match-header",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Matches_Shortcode_Adapter",
+        "method": "show_match_header",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "club_players_notification",
+        "variant": "empty",
+        "call_args": [
+            []
+        ],
+        "tag": "club-player-notification",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Email_Shortcode_Adapter",
+        "method": "show_club_player_notification",
+        "args": []
+    },
+    {
+        "fn": "club_players_notification",
+        "variant": "rich",
+        "call_args": [
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "club-player-notification",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Email_Shortcode_Adapter",
+        "method": "show_club_player_notification",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "constitution_notification",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "event-constitution",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Email_Shortcode_Adapter",
+        "method": "show_event_constitution",
+        "args": {
+            "id": "7",
+            "standings": "constitution"
+        }
+    },
+    {
+        "fn": "constitution_notification",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "event-constitution",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Email_Shortcode_Adapter",
+        "method": "show_event_constitution",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "standings": "constitution",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "tournament_overview",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "tournament-overview",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter",
+        "method": "show_tournament_overview",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "tournament_overview",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "tournament-overview",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter",
+        "method": "show_tournament_overview",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "tournament_events",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "tournament-events",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter",
+        "method": "show_tournament_events",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "tournament_events",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "tournament-events",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter",
+        "method": "show_tournament_events",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "tournament_draws",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "tournament-draws",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter",
+        "method": "show_draws",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "tournament_draws",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "tournament-draws",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter",
+        "method": "show_draws",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "tournament_players",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "tournament-players",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter",
+        "method": "show_tournament_players",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "tournament_players",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "tournament-players",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter",
+        "method": "show_tournament_players",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "tournament_matches",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "tournament-matches",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter",
+        "method": "show_tournament_matches",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "tournament_matches",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "tournament-matches",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter",
+        "method": "show_tournament_matches",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "match_date": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "tournament_order_of_play",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "orderofplay",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter",
+        "method": "show_order_of_play",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "tournament_order_of_play",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "orderofplay",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter",
+        "method": "show_order_of_play",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "tournament_winners",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "tournament-winners",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter",
+        "method": "show_tournament_winners",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "tournament_winners",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "tournament-winners",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter",
+        "method": "show_tournament_winners",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "tournament_withdrawal_modal",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "tournament-withdrawal",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter",
+        "method": "show_tournament_withdrawal_modal",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "tournament_withdrawal_modal",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "tournament-withdrawal",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter",
+        "method": "show_tournament_withdrawal_modal",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "event_partner_modal",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "event-partner",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter",
+        "method": "show_event_partner",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "event_partner_modal",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "event-partner",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter",
+        "method": "show_event_partner",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "competition_overview",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "competition-overview",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Competition_Shortcode_Adapter",
+        "method": "show_competition_overview",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "competition_overview",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "competition-overview",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Competition_Shortcode_Adapter",
+        "method": "show_competition_overview",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "competition_events",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "competition-events",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Competition_Shortcode_Adapter",
+        "method": "show_competition_events",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "competition_events",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "competition-events",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Competition_Shortcode_Adapter",
+        "method": "show_competition_events",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "competition_clubs",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "competition-clubs",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Competition_Shortcode_Adapter",
+        "method": "show_competition_clubs",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "competition_clubs",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "competition-clubs",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Competition_Shortcode_Adapter",
+        "method": "show_competition_clubs",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "competition_teams",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "competition-teams",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Competition_Shortcode_Adapter",
+        "method": "show_competition_teams",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "competition_teams",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "competition-teams",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Competition_Shortcode_Adapter",
+        "method": "show_competition_teams",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "competition_players",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "competition-players",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Competition_Shortcode_Adapter",
+        "method": "show_competition_players",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "competition_players",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "competition-players",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Competition_Shortcode_Adapter",
+        "method": "show_competition_players",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "competition_order_of_play",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "orderofplay",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter",
+        "method": "show_order_of_play",
+        "args": {
+            "competition_id": "7"
+        }
+    },
+    {
+        "fn": "competition_order_of_play",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "orderofplay",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter",
+        "method": "show_order_of_play",
+        "args": {
+            "competition_id": "7",
+            "flag": "",
+            "foo": "bar",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "event_standings",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "event-standings",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter",
+        "method": "show_event_standings",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "event_standings",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "event-standings",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter",
+        "method": "show_event_standings",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "event_draw",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "event-draw",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter",
+        "method": "show_event_draw",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "event_draw",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "event-draw",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter",
+        "method": "show_event_draw",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "event_matches",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "event-matches",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter",
+        "method": "show_event_matches",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "event_matches",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "event-matches",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter",
+        "method": "show_event_matches",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "event_clubs",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "event-clubs",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter",
+        "method": "show_event_clubs",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "event_clubs",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "event-clubs",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter",
+        "method": "show_event_clubs",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "event_teams",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "event-teams",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter",
+        "method": "show_event_teams",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "event_teams",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "event-teams",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter",
+        "method": "show_event_teams",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "event_players",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "event-players",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter",
+        "method": "show_event_players",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "event_players",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "event-players",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter",
+        "method": "show_event_players",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "event_team_match_dropdown",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "event-team-matches",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter",
+        "method": "show_event_team_matches",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "event_team_match_dropdown",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "event-team-matches",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter",
+        "method": "show_event_team_matches",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "event_dropdown",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "event-dropdown",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Competition_Shortcode_Adapter",
+        "method": "show_dropdown",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "event_dropdown",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "event-dropdown",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Competition_Shortcode_Adapter",
+        "method": "show_dropdown",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "league_dropdown",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "league-dropdown",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter",
+        "method": "show_dropdown",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "league_dropdown",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "league-dropdown",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter",
+        "method": "show_dropdown",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "team_order_players",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "team-order-players",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter",
+        "method": "show_team_order_players",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "team_order_players",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "team-order-players",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter",
+        "method": "show_team_order_players",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "competition_winners",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "competition-winners",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Competition_Shortcode_Adapter",
+        "method": "show_competition_winners",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "competition_winners",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "competition-winners",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Competition_Shortcode_Adapter",
+        "method": "show_competition_winners",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "player_search",
+        "variant": "empty",
+        "call_args": [
+            "abc",
+            []
+        ],
+        "tag": "search-players",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\General_Shortcode_Adapter",
+        "method": "show_player_search",
+        "args": {
+            "search": "abc"
+        }
+    },
+    {
+        "fn": "player_search",
+        "variant": "rich",
+        "call_args": [
+            "abc",
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "search-players",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\General_Shortcode_Adapter",
+        "method": "show_player_search",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "search": "abc",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "withdrawn_team_email",
+        "variant": "empty",
+        "call_args": [
+            []
+        ],
+        "tag": "withdrawn-team",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Email_Shortcode_Adapter",
+        "method": "show_team_withdrawn",
+        "args": []
+    },
+    {
+        "fn": "withdrawn_team_email",
+        "variant": "rich",
+        "call_args": [
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "withdrawn-team",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Email_Shortcode_Adapter",
+        "method": "show_team_withdrawn",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "match_team_withdrawn_notification",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "withdrawn-team-match",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Email_Shortcode_Adapter",
+        "method": "show_withdrawn_team_match",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "match_team_withdrawn_notification",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "withdrawn-team-match",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Email_Shortcode_Adapter",
+        "method": "show_withdrawn_team_match",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "show_message",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "show-message",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Message_Shortcode_Adapter",
+        "method": "show_message",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "show_message",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "show-message",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Message_Shortcode_Adapter",
+        "method": "show_message",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "show_alert",
+        "variant": "empty",
+        "call_args": [
+            "abc",
+            "abc",
+            null
+        ],
+        "tag": "show-alert",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\General_Shortcode_Adapter",
+        "method": "show_alert",
+        "args": {
+            "msg": "abc",
+            "template": "",
+            "type": "abc"
+        }
+    },
+    {
+        "fn": "show_alert",
+        "variant": "rich",
+        "call_args": [
+            "abc",
+            "abc",
+            null
+        ],
+        "tag": "show-alert",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\General_Shortcode_Adapter",
+        "method": "show_alert",
+        "args": {
+            "msg": "abc",
+            "template": "",
+            "type": "abc"
+        }
+    },
+    {
+        "fn": "show_invoice",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "invoice",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\General_Shortcode_Adapter",
+        "method": "show_invoice",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "show_invoice",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "invoice",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\General_Shortcode_Adapter",
+        "method": "show_invoice",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "show_purchase_order_modal",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "purchase-order",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\General_Shortcode_Adapter",
+        "method": "show_purchase_order",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "show_purchase_order_modal",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "purchase-order",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\General_Shortcode_Adapter",
+        "method": "show_purchase_order",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    },
+    {
+        "fn": "show_club_role_modal",
+        "variant": "empty",
+        "call_args": [
+            7,
+            []
+        ],
+        "tag": "club-role-modal",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Club_Shortcode_Adapter",
+        "method": "show_club_role_modal",
+        "args": {
+            "id": "7"
+        }
+    },
+    {
+        "fn": "show_club_role_modal",
+        "variant": "rich",
+        "call_args": [
+            7,
+            {
+                "foo": "bar",
+                "Mixed": "Case",
+                "flag": false,
+                "yes": true,
+                "n": 12,
+                "zero": 0,
+                "nul": null,
+                "template": "tpl",
+                "season": "2026",
+                "matches": "2026-01-01"
+            }
+        ],
+        "tag": "club-role-modal",
+        "class": "Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Club_Shortcode_Adapter",
+        "method": "show_club_role_modal",
+        "args": {
+            "flag": "",
+            "foo": "bar",
+            "id": "7",
+            "matches": "2026-01-01",
+            "mixed": "Case",
+            "n": "12",
+            "nul": "",
+            "season": "2026",
+            "template": "tpl",
+            "yes": "1",
+            "zero": "0"
+        }
+    }
+]

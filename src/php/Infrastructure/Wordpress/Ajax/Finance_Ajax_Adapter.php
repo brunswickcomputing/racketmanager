@@ -3,10 +3,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
-use Racketmanager\Application\Finance\Commands\Set_Purchase_Order_Command;
 use Racketmanager\Application\Finance\Commands\Set_Purchase_Order_Handler;
+use Racketmanager\Infrastructure\Wordpress\Request\Finance\Finance_Request_Parser;
+use Racketmanager\Infrastructure\Wordpress\Request\General\General_Request_Parser;
 use Racketmanager\Application\General\Queries\Get_Purchase_Order_Handler;
-use Racketmanager\Application\General\Queries\Get_Purchase_Order_Query;
 use Racketmanager\Exceptions\Invalid_Argument_Exception;
 use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
 use Racketmanager\Application\Ports\Security_Service_Interface;
@@ -87,7 +87,7 @@ class Finance_Ajax_Adapter {
             return $security_error;
         }
 
-        $query  = Get_Purchase_Order_Query::from_request( $request );
+        $query  = General_Request_Parser::purchase_order_from_request( $request );
         $result = $this->get_purchase_order_handler->handle( $query );
         if ( $result->is_error() ) {
             $vm = Shortcode_View_Model::for_error( $result->error_message ?? '', 'modal' );
@@ -120,7 +120,7 @@ class Finance_Ajax_Adapter {
             return $security_error;
         }
 
-        $command   = Set_Purchase_Order_Command::from_post( $request );
+        $command   = Finance_Request_Parser::set_purchase_order( $request );
         $validator = new Validator_Finance();
         $validator = $validator->modal( $command->modal, 'purchaseOrder' );
 

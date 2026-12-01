@@ -12,10 +12,6 @@ final class Rest_Controller_Adapter_Exposed extends Rest_Controller_Adapter {
 	public function expose_league_name( object $match ): string {
 		return $this->resolve_league_name( $match );
 	}
-
-	public function expose_league_title( object $match ): string {
-		return $this->resolve_league_title( $match );
-	}
 }
 
 final class Rest_League_Name_Resolution_Test extends TestCase {
@@ -59,22 +55,10 @@ final class Rest_League_Name_Resolution_Test extends TestCase {
 		$this->assertSame( '', $this->adapter->expose_league_name( $match ) );
 	}
 
-	public function test_resolve_league_title_forwarder_matches_resolve_league_name(): void {
-		$league        = new \stdClass();
-		$league->name  = 'Division 4';
-		$league->title = 'Legacy Division 4';
-		$match         = (object) array( 'league' => $league );
-
-		$this->assertSame(
-			$this->adapter->expose_league_name( $match ),
-			$this->adapter->expose_league_title( $match )
+	public function test_resolve_league_title_method_is_removed(): void {
+		$this->assertFalse(
+			method_exists( Rest_Controller_Adapter::class, 'resolve_league_title' ),
+			'Method resolve_league_title should have been removed from Rest_Controller_Adapter'
 		);
-		$this->assertSame( 'Division 4', $this->adapter->expose_league_title( $match ) );
-	}
-
-	public function test_resolve_league_title_forwarder_returns_empty_string_for_missing_league(): void {
-		$match = (object) array( 'league' => null );
-
-		$this->assertSame( '', $this->adapter->expose_league_title( $match ) );
 	}
 }

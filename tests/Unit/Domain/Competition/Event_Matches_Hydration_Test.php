@@ -21,6 +21,7 @@ use Racketmanager\Exceptions\Team_Not_Found_Exception;
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Ports\Fixture_Lookup_Interface;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;
@@ -40,6 +41,7 @@ class Event_Matches_Hydration_Test extends TestCase {
 
 	private $event_repository;
 	private $fixture_repository;
+	private $fixture_lookup;
 	private $rubber_repository;
 	private Event $event;
 
@@ -50,6 +52,7 @@ class Event_Matches_Hydration_Test extends TestCase {
 
 		$this->event_repository   = $this->createMock( Event_Repository_Interface::class );
 		$this->fixture_repository = $this->createMock( Fixture_Repository_Interface::class );
+		$this->fixture_lookup     = $this->createMock( Fixture_Lookup_Interface::class );
 		$this->rubber_repository  = $this->createMock( Rubber_Repository_Interface::class );
 
 		$competition = Competition_Test_Factory::create(
@@ -109,7 +112,7 @@ class Event_Matches_Hydration_Test extends TestCase {
 			)
 			->willReturn( array( $row_one, $row_two ) );
 
-		$this->fixture_repository->expects( $this->exactly( 2 ) )
+		$this->fixture_lookup->expects( $this->exactly( 2 ) )
 			->method( 'find_by_id_with_relations' )
 			->willReturnCallback(
 				static function ( $id ) use ( $fixture_one, $fixture_two ): ?Fixture {
@@ -146,7 +149,7 @@ class Event_Matches_Hydration_Test extends TestCase {
 			)
 			->willReturn( 3 );
 
-		$this->fixture_repository->expects( $this->never() )
+		$this->fixture_lookup->expects( $this->never() )
 			->method( 'find_by_id_with_relations' );
 
 		$result = $this->event_query_service()->get_matches( $this->event, array( 'count' => true ) );
@@ -175,7 +178,7 @@ class Event_Matches_Hydration_Test extends TestCase {
 			)
 			->willReturn( array( $row ) );
 
-		$this->fixture_repository->expects( $this->once() )
+		$this->fixture_lookup->expects( $this->once() )
 			->method( 'find_by_id_with_relations' )
 			->with( 21 )
 			->willReturn( $fixture );
@@ -202,7 +205,7 @@ class Event_Matches_Hydration_Test extends TestCase {
 			->method( 'query_matches' )
 			->willReturn( array( $row_found, $row_miss ) );
 
-		$this->fixture_repository->expects( $this->exactly( 2 ) )
+		$this->fixture_lookup->expects( $this->exactly( 2 ) )
 			->method( 'find_by_id_with_relations' )
 			->willReturnCallback(
 				static function ( $id ) use ( $fixture ): ?Fixture {
@@ -267,7 +270,7 @@ class Event_Matches_Hydration_Test extends TestCase {
 			->method( 'query_matches' )
 			->willReturn( array( $row ) );
 
-		$this->fixture_repository->expects( $this->once() )
+		$this->fixture_lookup->expects( $this->once() )
 			->method( 'find_by_id_with_relations' )
 			->with( 50 )
 			->willReturn( $fixture );
@@ -343,7 +346,7 @@ class Event_Matches_Hydration_Test extends TestCase {
 	public function test_event_query_service_localizes_unresolved_fixture_title_at_boundary(): void {
 		$fixture = Fixture_Factory::from_array( array( 'id' => 63, 'home_team' => '-1', 'away_team' => '999' ) );
 		$this->event_repository->method( 'query_matches' )->willReturn( array( (object) array( 'id' => 63 ) ) );
-		$this->fixture_repository->method( 'find_by_id_with_relations' )->willReturn( $fixture );
+		$this->fixture_lookup->method( 'find_by_id_with_relations' )->willReturn( $fixture );
 		$previous = $GLOBALS['wp_stubs_translate_callback'] ?? null;
 		$GLOBALS['wp_stubs_translate_callback'] = static fn( string $text ): string => match ( $text ) {
 			'Bye' => 'Freilos',
@@ -398,10 +401,10 @@ class Event_Matches_Hydration_Test extends TestCase {
 
 		$player = Player_Test_Factory::create( id: 5, display_name: 'Test Player' );
 
-		$player_query_service = new Player_Query_Service( null, null, $this->fixture_repository, $this->event_repository, $this->rubber_repository );
+		$player_query_service = new Player_Query_Service( null, null, $this->fixture_repository, $this->event_repository, $this->rubber_repository, fixture_lookup: $this->fixture_lookup );
 
 		$this->event_repository->method( 'query_matches' )->willReturn( array( (object) array( 'id' => 70 ) ) );
-		$this->fixture_repository->expects( $this->once() )->method( 'find_by_id_with_relations' )->with( 70 )->willReturn( $fixture );
+		$this->fixture_lookup->expects( $this->once() )->method( 'find_by_id_with_relations' )->with( 70 )->willReturn( $fixture );
 
 		$result = $player_query_service->get_matches( $player, $this->event, '2026', 'event' );
 
@@ -458,10 +461,10 @@ class Event_Matches_Hydration_Test extends TestCase {
 
 		$player = Player_Test_Factory::create( id: 5, display_name: 'Test Player' );
 
-		$player_query_service = new Player_Query_Service( null, null, $this->fixture_repository, $this->event_repository, $this->rubber_repository );
+		$player_query_service = new Player_Query_Service( null, null, $this->fixture_repository, $this->event_repository, $this->rubber_repository, fixture_lookup: $this->fixture_lookup );
 
 		$this->event_repository->method( 'query_matches' )->willReturn( array( (object) array( 'id' => 80 ) ) );
-		$this->fixture_repository->expects( $this->once() )->method( 'find_by_id_with_relations' )->with( 80 )->willReturn( $fixture );
+		$this->fixture_lookup->expects( $this->once() )->method( 'find_by_id_with_relations' )->with( 80 )->willReturn( $fixture );
 
 		$player_query_service->get_matches( $player, $this->event, '2026', 'event' );
 
@@ -514,7 +517,7 @@ class Event_Matches_Hydration_Test extends TestCase {
 	}
 
 	private function event_query_service(): Event_Query_Service {
-		return new Event_Query_Service( $this->event_repository, $this->fixture_repository, $this->rubber_repository );
+		return new Event_Query_Service( $this->event_repository, $this->fixture_repository, $this->rubber_repository, fixture_lookup: $this->fixture_lookup );
 	}
 
 	private function get_event_matches_for_template( Fixture $fixture ): array {
@@ -548,7 +551,7 @@ class Event_Matches_Hydration_Test extends TestCase {
 		( new Fixture_Relation_Loader( $league_repository, $team_service ) )->load( $fixture );
 
 		$this->event_repository->method( 'query_matches' )->willReturn( array( (object) array( 'id' => $fixture->id ) ) );
-		$this->fixture_repository->expects( $this->once() )->method( 'find_by_id_with_relations' )->with( $fixture->id )->willReturn( $fixture );
+		$this->fixture_lookup->expects( $this->once() )->method( 'find_by_id_with_relations' )->with( $fixture->id )->willReturn( $fixture );
 
 		$matches = $this->event_query_service()->get_matches( $this->event );
 		$this->assertInstanceOf( Fixture::class, $matches[0] );

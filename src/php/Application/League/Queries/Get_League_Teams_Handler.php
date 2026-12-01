@@ -14,14 +14,6 @@ use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Throwable;
-use function __;
-use function current_user_can;
-use function get_current_user_id;
-use function is_array;
-use function is_iterable;
-use function is_object;
-use function is_user_logged_in;
-use function iterator_to_array;
 
 
 /**

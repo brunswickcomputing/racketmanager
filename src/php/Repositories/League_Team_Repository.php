@@ -18,7 +18,7 @@ use Racketmanager\Domain\Competition\League_Team_Factory;
 use Racketmanager\Domain\Team\Team_Placeholder_Ref;
 use Racketmanager\Domain\Team\Team_Naming;
 use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Ports\Fixture_Lookup_Interface;
 use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
 use stdClass;
@@ -42,8 +42,8 @@ class League_Team_Repository implements League_Team_Repository_Interface {
     private string $season_compare;
     private ?Club_Repository_Interface $club_repository;
     private ?Team_Repository_Interface $team_repository;
-    private Fixture_Repository_Interface|Closure|null $fixture_repository;
-    private ?Fixture_Repository_Interface $resolved_fixture_repository = null;
+    private Fixture_Lookup_Interface|Closure|null $fixture_repository;
+    private ?Fixture_Lookup_Interface $resolved_fixture_repository = null;
 
     /**
      * @var array<int|string, bool>
@@ -56,7 +56,7 @@ class League_Team_Repository implements League_Team_Repository_Interface {
      * @param wpdb|null                                 $wpdb WordPress database instance. Defaults to the global database instance when null.
      * @param Club_Repository_Interface|null            $club_repository Optional club repository dependency.
      * @param Team_Repository_Interface|null            $team_repository Optional team repository dependency.
-     * @param Fixture_Repository_Interface|Closure|null $fixture_repository Optional fixture repository dependency or factory callback.
+     * @param Fixture_Lookup_Interface|Closure|null $fixture_repository Optional fixture lookup (with relations) or factory callback.
      *
      * @return void
      */
@@ -64,7 +64,7 @@ class League_Team_Repository implements League_Team_Repository_Interface {
         ?wpdb $wpdb = null,
         ?Club_Repository_Interface $club_repository = null,
         ?Team_Repository_Interface $team_repository = null,
-        Fixture_Repository_Interface|Closure|null $fixture_repository = null
+        Fixture_Lookup_Interface|Closure|null $fixture_repository = null
     ) {
         $this->wpdb               = $wpdb ?? $GLOBALS['wpdb'];
         $this->season_compare     = ' AND `season` = %d';
@@ -77,9 +77,9 @@ class League_Team_Repository implements League_Team_Repository_Interface {
     /**
      * Resolves and returns the fixture repository dependency when available.
      *
-     * @return Fixture_Repository_Interface|null Resolved fixture repository instance, or null when no fixture repository is configured.
+     * @return Fixture_Lookup_Interface|null Resolved fixture lookup instance, or null when no fixture repository is configured.
      */
-    private function get_fixture_repository(): ?Fixture_Repository_Interface {
+    private function get_fixture_repository(): ?Fixture_Lookup_Interface {
         if ( null === $this->resolved_fixture_repository && null !== $this->fixture_repository ) {
             $this->resolved_fixture_repository = $this->fixture_repository instanceof Closure
                 ? ( $this->fixture_repository )()

@@ -6,7 +6,6 @@ namespace Racketmanager\Application\General\Queries;
 use Racketmanager\Application\General\DTOs\Players_Result;
 use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
-use function is_object;
 
 class Get_Players_Handler {
     public function __construct(

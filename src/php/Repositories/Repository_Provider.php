@@ -11,6 +11,7 @@ use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Result_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
 use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Results_Report_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
@@ -20,7 +21,7 @@ use RuntimeException;
 /**
  * Provides access to various repositories in the system.
  */
-class Repository_Provider {
+class Repository_Provider implements Repository_Provider_Interface {
     public function __construct(
         private ?League_Repository_Interface $league_repository = null,
         private ?Event_Repository_Interface $event_repository = null,

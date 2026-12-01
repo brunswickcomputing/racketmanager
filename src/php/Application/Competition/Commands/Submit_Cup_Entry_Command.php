@@ -28,25 +28,6 @@ readonly class Submit_Cup_Entry_Command {
     }
 
     /**
-     * Build command from POST / request array.
-     *
-     * @param array<string, mixed> $post
-     * @return self
-     */
-    public static function from_post( array $post ): self {
-        $dto = new Cup_Entry_Request_DTO( $post );
-
-        return new self(
-            competition_id: $dto->competition_id,
-            season: $dto->season,
-            club_id: $dto->club_id,
-            acceptance: $dto->acceptance,
-            comments: $dto->comments,
-            events_entered: $dto->events_entered
-        );
-    }
-
-    /**
      * Convert to Cup_Entry_Request_DTO for downstream service consumption.
      *
      * @return Cup_Entry_Request_DTO

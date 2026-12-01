@@ -33,6 +33,11 @@ use Racketmanager\Admin\Controllers\Cup_Overview_Admin_Controller;
 use Racketmanager\Admin\Controllers\Cup_Plan_Admin_Controller;
 use Racketmanager\Admin\Controllers\Cup_Setup_Admin_Controller;
 use Racketmanager\Admin\Controllers\Cup_Setup_Event_Admin_Controller;
+use Racketmanager\Admin\Controllers\Finances_Charge_Admin_Controller;
+use Racketmanager\Admin\Controllers\Finances_Charges_Admin_Controller;
+use Racketmanager\Admin\Controllers\Finances_Home_Admin_Controller;
+use Racketmanager\Admin\Controllers\Finances_Invoice_Admin_Controller;
+use Racketmanager\Admin\Controllers\Finances_Invoices_Admin_Controller;
 use Racketmanager\Admin\Controllers\Import_Admin_Controller;
 use Racketmanager\Admin\Controllers\Index_Admin_Controller;
 use Racketmanager\Admin\Controllers\League_Competitions_Admin_Controller;
@@ -55,6 +60,7 @@ use Racketmanager\Admin\Controllers\Tournament_Admin_Controller;
 use Racketmanager\Admin\Controllers\Tournament_Competition_Config_Admin_Controller;
 use Racketmanager\Admin\Controllers\Tournament_Competitions_Admin_Controller;
 use Racketmanager\Admin\Controllers\Tournament_Draw_Admin_Controller;
+use Racketmanager\Application\Admin\Ports\Tournament_Draw_Admin_Controller_Interface;
 use Racketmanager\Admin\Controllers\Tournament_Event_Config_Admin_Controller;
 use Racketmanager\Admin\Controllers\Tournament_Fixtures_Admin_Controller;
 use Racketmanager\Admin\Controllers\Tournament_Information_Admin_Controller;
@@ -70,10 +76,18 @@ use Racketmanager\Application\Ports\Manage_Url_Resolver_Interface;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
+use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Services\Admin\Event\Event_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Import_Action_Dispatcher_Interface;
@@ -82,12 +96,49 @@ use Racketmanager\Application\Admin\Ports\Options_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Results_Checker_Action_Dispatcher_Interface;
 use Racketmanager\Services\Admin\Season\Season_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
 use Racketmanager\Services\Championship_Manager;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Season_Service;
 use Racketmanager\Services\Tournament_Service;
+use Racketmanager\Services\Team_Service;
+use Racketmanager\Services\Registration_Service;
+use Racketmanager\Services\Finance_Service;
+use Racketmanager\Services\Player_Service;
+use Racketmanager\Services\Competition\League_Query_Service;
+use Racketmanager\Services\Fixture\Fixture_Detail_Service;
+use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
+use Racketmanager\Services\Admin\Club\Club_Action_Dispatcher;
+use Racketmanager\Services\Admin\Club\Club_Player_Action_Dispatcher;
+use Racketmanager\Services\Admin\Club\Club_Role_Action_Dispatcher;
+use Racketmanager\Services\Admin\Club\Club_Team_Action_Dispatcher;
+use Racketmanager\Services\Admin\Competition\Competition_Action_Dispatcher;
+use Racketmanager\Services\Admin\Competition\Competition_Season_Action_Dispatcher;
+use Racketmanager\Services\Admin\Finance\Finance_Charge_Action_Dispatcher;
+use Racketmanager\Services\Admin\Finance\Finance_Invoice_Action_Dispatcher;
+use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
+use Racketmanager\Services\Admin\Cup\Cup_Plan_Action_Dispatcher;
+use Racketmanager\Services\Admin\Cup\Cup_Setup_Action_Dispatcher;
+use Racketmanager\Services\Admin\League\Event_Setup_Action_Dispatcher;
+use Racketmanager\Services\Admin\League\League_Constitution_Action_Dispatcher;
+use Racketmanager\Services\Admin\League\League_Contact_Action_Dispatcher;
+use Racketmanager\Services\Admin\League\League_Event_Action_Dispatcher;
+use Racketmanager\Services\Admin\League\League_Match_Action_Dispatcher;
+use Racketmanager\Services\Admin\League\League_Schedule_Action_Dispatcher;
+use Racketmanager\Services\Admin\League\League_Setup_Action_Dispatcher;
+use Racketmanager\Services\Admin\League\League_Team_Action_Dispatcher;
+use Racketmanager\Services\Admin\League\Season_Delete_Action_Dispatcher;
+use Racketmanager\Services\Admin\Tournament\Tournament_Contact_Action_Dispatcher;
+use Racketmanager\Services\Admin\Tournament\Tournament_Action_Dispatcher;
+use Racketmanager\Services\Admin\Tournament\Tournament_Fixtures_Admin_Service;
+use Racketmanager\Services\Admin\Tournament\Tournament_Information_Action_Dispatcher;
+use Racketmanager\Services\Admin\Overview\Tournament_Overview_Action_Dispatcher;
+use Racketmanager\Services\Standings\Standings_Service;
+use Racketmanager\Services\Admin\Player\Player_Action_Dispatcher;
+use Racketmanager\Services\Admin\Player\Player_Error_Action_Dispatcher;
+use Racketmanager\Services\Admin\Player\Player_Request_Action_Dispatcher;
 use Racketmanager\Admin\Presenters\Admin_Championship_Finals_Presenter;
 use Racketmanager\Admin\Presenters\Admin_Competition_Page_Presenter;
 use Racketmanager\Admin\Presenters\Admin_Date_Presenter;
@@ -97,14 +148,10 @@ use Racketmanager\Admin\Presenters\Admin_League_Schedule_Presenter;
 use Racketmanager\Admin\Presenters\Admin_Plan_Presenter;
 use Racketmanager\Admin\Presenters\Admin_Results_Match_Presenter;
 use Racketmanager\Application\Admin\Ports\Championship_Finals_Presenter_Interface;
+use Racketmanager\Presentation\Presenters\Invoice_Presenter;
 use Racketmanager\Presentation\Presenters\Results_Checker_Presenter;
 use Racketmanager\Application\Admin\Ports\Flash_Message_Store_Interface;
 use Racketmanager\Services\Admin\League_Team_Admin_Service;
-use Racketmanager\Admin\Controllers\Finances_Charge_Admin_Controller;
-use Racketmanager\Admin\Controllers\Finances_Charges_Admin_Controller;
-use Racketmanager\Admin\Controllers\Finances_Home_Admin_Controller;
-use Racketmanager\Admin\Controllers\Finances_Invoice_Admin_Controller;
-use Racketmanager\Admin\Controllers\Finances_Invoices_Admin_Controller;
 use Racketmanager\Admin\Controllers\Player_Admin_Controller;
 use Racketmanager\Admin\Controllers\Player_Errors_Admin_Controller;
 use Racketmanager\Admin\Controllers\Player_Requests_Admin_Controller;
@@ -158,65 +205,65 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
         }
 
         // Flash message store.
-        $container->set( 'admin_flash_message_store', fn(): Flash_Message_Store_Interface => new Admin_Flash_Message_Store() );
-        $container->set( Flash_Message_Store_Interface::class, fn( Simple_Container $c ): Flash_Message_Store_Interface => $c->get( 'admin_flash_message_store' ) );
-        $container->alias( Admin_Flash_Message_Store::class, 'admin_flash_message_store' );
+        $container->set( Admin_Flash_Message_Store::class, fn(): Flash_Message_Store_Interface => new Admin_Flash_Message_Store() );
+        $container->set( Flash_Message_Store_Interface::class, fn( Simple_Container $c ): Flash_Message_Store_Interface => $c->get( Admin_Flash_Message_Store::class ) );
+        $container->alias( 'admin_flash_message_store', Admin_Flash_Message_Store::class );
 
         // Admin Presenters.
-        $container->set( 'admin_date_presenter', fn() => new Admin_Date_Presenter() );
-        $container->alias( Admin_Date_Presenter::class, 'admin_date_presenter' );
-        $container->set( 'admin_entry_link_presenter', fn() => new Admin_Entry_Link_Presenter() );
-        $container->alias( Admin_Entry_Link_Presenter::class, 'admin_entry_link_presenter' );
+        $container->set( Admin_Date_Presenter::class, fn() => new Admin_Date_Presenter() );
+        $container->alias( 'admin_date_presenter', Admin_Date_Presenter::class );
+        $container->set( Admin_Entry_Link_Presenter::class, fn() => new Admin_Entry_Link_Presenter() );
+        $container->alias( 'admin_entry_link_presenter', Admin_Entry_Link_Presenter::class );
 
         $container->set(
-            'admin_league_matches_presenter',
+            Admin_League_Matches_Presenter::class,
             fn( Simple_Container $c ) => new Admin_League_Matches_Presenter(
-                $c->get( 'admin_date_presenter' )
+                $c->get( Admin_Date_Presenter::class )
             )
         );
-        $container->alias( Admin_League_Matches_Presenter::class, 'admin_league_matches_presenter' );
+        $container->alias( 'admin_league_matches_presenter', Admin_League_Matches_Presenter::class );
 
         $container->set(
-            'admin_championship_finals_presenter',
+            Admin_Championship_Finals_Presenter::class,
             fn( Simple_Container $c ): Championship_Finals_Presenter_Interface => new Admin_Championship_Finals_Presenter(
-                $c->get( 'admin_date_presenter' )
+                $c->get( Admin_Date_Presenter::class )
             )
         );
-        $container->set( Championship_Finals_Presenter_Interface::class, fn( Simple_Container $c ) => $c->get( 'admin_championship_finals_presenter' ) );
-        $container->alias( Admin_Championship_Finals_Presenter::class, 'admin_championship_finals_presenter' );
+        $container->set( Championship_Finals_Presenter_Interface::class, fn( Simple_Container $c ) => $c->get( Admin_Championship_Finals_Presenter::class ) );
+        $container->alias( 'admin_championship_finals_presenter', Admin_Championship_Finals_Presenter::class );
 
         $container->set(
-            'admin_results_match_presenter',
+            Admin_Results_Match_Presenter::class,
             fn( Simple_Container $c ) => new Admin_Results_Match_Presenter(
-                $c->get( 'admin_date_presenter' ),
-                $c->get( 'league_repository' )
+                $c->get( Admin_Date_Presenter::class ),
+                $c->get( League_Repository_Interface::class )
             )
         );
-        $container->alias( Admin_Results_Match_Presenter::class, 'admin_results_match_presenter' );
+        $container->alias( 'admin_results_match_presenter', Admin_Results_Match_Presenter::class );
 
         $container->set(
-            'admin_competition_page_presenter',
+            Admin_Competition_Page_Presenter::class,
             fn( Simple_Container $c ) => new Admin_Competition_Page_Presenter(
-                $c->get( 'competition_service' ),
-                $c->get( 'club_service' ),
-                $c->get( 'season_service' ),
-                $c->get( 'finance_service' )
+                $c->get( Competition_Service::class ),
+                $c->get( Club_Service::class ),
+                $c->get( Season_Service::class ),
+                $c->get( Finance_Service::class )
             )
         );
-        $container->set( Admin_Competition_Page_Presenter::class, fn( Simple_Container $c ) => $c->get( 'admin_competition_page_presenter' ) );
+        $container->alias( 'admin_competition_page_presenter', Admin_Competition_Page_Presenter::class );
 
         $container->set(
-            'admin_plan_presenter',
+            Admin_Plan_Presenter::class,
             fn( Simple_Container $c ) => new Admin_Plan_Presenter(
-                $c->get( 'fixture_detail_service' ),
-                $c->get( 'player_repository' ),
-                $c->get( 'fixture_relation_loader' ),
+                $c->get( Fixture_Detail_Service::class ),
+                $c->get( Player_Repository_Interface::class ),
+                $c->get( Fixture_Relation_Loader::class ),
             )
         );
-        $container->alias( Admin_Plan_Presenter::class, 'admin_plan_presenter' );
+        $container->alias( 'admin_plan_presenter', Admin_Plan_Presenter::class );
 
-        $container->set( 'admin_league_schedule_presenter', fn() => new Admin_League_Schedule_Presenter() );
-        $container->alias( Admin_League_Schedule_Presenter::class, 'admin_league_schedule_presenter' );
+        $container->set( Admin_League_Schedule_Presenter::class, fn() => new Admin_League_Schedule_Presenter() );
+        $container->alias( 'admin_league_schedule_presenter', Admin_League_Schedule_Presenter::class );
     }
 
     /**
@@ -226,85 +273,93 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
      */
     private function register_competition_and_club_controllers( Simple_Container $container ): void {
         $container->set(
-            'competition_config_admin_controller',
+            Competition_Config_Admin_Controller::class,
             fn( Simple_Container $c ) => new Competition_Config_Admin_Controller(
-                $c->get( 'competition_service' ),
-                $c->get( 'tournament_service' ),
-                $c->get( 'competition_action_dispatcher' ),
-                $c->get( 'action_guard' ),
-                $c->get( 'admin_competition_page_presenter' )
+                $c->get( Competition_Service::class ),
+                $c->get( Tournament_Service::class ),
+                $c->get( Competition_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Admin_Competition_Page_Presenter::class )
             )
         );
+        $container->alias( 'competition_config_admin_controller', Competition_Config_Admin_Controller::class );
 
         $container->set(
-            'competition_season_modify_admin_controller',
+            Competition_Season_Modify_Admin_Controller::class,
             fn( Simple_Container $c ) => new Competition_Season_Modify_Admin_Controller(
-                $c->get( 'competition_service' ),
-                $c->get( 'competition_season_action_dispatcher' ),
-                $c->get( 'action_guard' ),
-                $c->get( 'admin_competition_page_presenter' )
+                $c->get( Competition_Service::class ),
+                $c->get( Competition_Season_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Admin_Competition_Page_Presenter::class )
             )
         );
+        $container->alias( 'competition_season_modify_admin_controller', Competition_Season_Modify_Admin_Controller::class );
 
         $container->set(
-            'clubs_admin_controller',
+            Clubs_Admin_Controller::class,
             fn( Simple_Container $c ) => new Clubs_Admin_Controller(
-                $c->get( 'club_service' ),
-                $c->get( 'club_action_dispatcher' ),
-                $c->get( 'action_guard' )
+                $c->get( Club_Service::class ),
+                $c->get( Club_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'clubs_admin_controller', Clubs_Admin_Controller::class );
 
         $container->set(
-            'club_admin_controller',
+            Club_Admin_Controller::class,
             fn( Simple_Container $c ) => new Club_Admin_Controller(
-                $c->get( 'club_service' ),
-                $c->get( 'club_action_dispatcher' ),
-                $c->get( 'action_guard' )
+                $c->get( Club_Service::class ),
+                $c->get( Club_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'club_admin_controller', Club_Admin_Controller::class );
 
         $container->set(
-            'club_players_admin_controller',
+            Club_Players_Admin_Controller::class,
             fn( Simple_Container $c ) => new Club_Players_Admin_Controller(
-                $c->get( 'club_service' ),
-                $c->get( 'registration_service' ),
-                $c->get( 'club_player_action_dispatcher' ),
-                $c->get( 'action_guard' )
+                $c->get( Club_Service::class ),
+                $c->get( Registration_Service::class ),
+                $c->get( Club_Player_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'club_players_admin_controller', Club_Players_Admin_Controller::class );
 
         $container->set(
-            'club_teams_admin_controller',
+            Club_Teams_Admin_Controller::class,
             fn( Simple_Container $c ) => new Club_Teams_Admin_Controller(
-                $c->get( 'club_service' ),
-                $c->get( 'team_service' ),
-                $c->get( 'club_team_action_dispatcher' ),
-                $c->get( 'action_guard' )
+                $c->get( Club_Service::class ),
+                $c->get( Team_Service::class ),
+                $c->get( Club_Team_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'club_teams_admin_controller', Club_Teams_Admin_Controller::class );
 
         $container->set(
-            'club_team_admin_controller',
+            Club_Team_Admin_Controller::class,
             fn( Simple_Container $c ) => new Club_Team_Admin_Controller(
-                $c->get( 'tournament_service' ),
-                $c->get( 'league_service' ),
-                $c->get( 'team_service' ),
-                $c->get( 'club_service' ),
-                $c->get( 'league_query_service' ),
-                $c->get( 'action_guard' )
+                $c->get( Tournament_Service::class ),
+                $c->get( League_Service::class ),
+                $c->get( Team_Service::class ),
+                $c->get( Club_Service::class ),
+                $c->get( League_Query_Service::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'club_team_admin_controller', Club_Team_Admin_Controller::class );
 
         $container->set(
-            'club_roles_admin_controller',
+            Club_Roles_Admin_Controller::class,
             fn( Simple_Container $c ) => new Club_Roles_Admin_Controller(
-                $c->get( 'club_service' ),
-                $c->get( 'registration_service' ),
-                $c->get( 'club_role_action_dispatcher' ),
-                $c->get( 'action_guard' )
+                $c->get( Club_Service::class ),
+                $c->get( Registration_Service::class ),
+                $c->get( Club_Role_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'club_roles_admin_controller', Club_Roles_Admin_Controller::class );
     }
 
     /**
@@ -314,94 +369,103 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
      */
     private function register_finance_and_player_controllers( Simple_Container $container ): void {
         $container->set(
-            'finances_charges_admin_controller',
+            Finances_Charges_Admin_Controller::class,
             fn( Simple_Container $c ) => new Finances_Charges_Admin_Controller(
-                $c->get( 'finance_service' ),
-                $c->get( 'competition_service' ),
-                $c->get( 'season_service' ),
-                $c->get( 'finance_charge_action_dispatcher' ),
-                $c->get( 'action_guard' ),
-                $c->get( 'invoice_presenter' )
+                $c->get( Finance_Service::class ),
+                $c->get( Competition_Service::class ),
+                $c->get( Season_Service::class ),
+                $c->get( Finance_Charge_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Invoice_Presenter::class )
             )
         );
+        $container->alias( 'finances_charges_admin_controller', Finances_Charges_Admin_Controller::class );
 
         $container->set(
-            'finances_home_admin_controller',
+            Finances_Home_Admin_Controller::class,
             fn( Simple_Container $c ) => new Finances_Home_Admin_Controller(
-                $c->get( 'finances_charges_admin_controller' )
+                $c->get( Finances_Charges_Admin_Controller::class )
             )
         );
+        $container->alias( 'finances_home_admin_controller', Finances_Home_Admin_Controller::class );
 
         $container->set(
-            'finances_invoices_admin_controller',
+            Finances_Invoices_Admin_Controller::class,
             fn( Simple_Container $c ) => new Finances_Invoices_Admin_Controller(
-                $c->get( 'finance_service' ),
-                $c->get( 'club_service' ),
-                $c->get( 'finance_invoice_action_dispatcher' ),
-                $c->get( 'action_guard' ),
-                $c->get( 'invoice_presenter' )
+                $c->get( Finance_Service::class ),
+                $c->get( Club_Service::class ),
+                $c->get( Finance_Invoice_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Invoice_Presenter::class )
             )
         );
+        $container->alias( 'finances_invoices_admin_controller', Finances_Invoices_Admin_Controller::class );
 
         $container->set(
-            'finances_charge_admin_controller',
+            Finances_Charge_Admin_Controller::class,
             fn( Simple_Container $c ) => new Finances_Charge_Admin_Controller(
-                $c->get( 'finance_service' ),
-                $c->get( 'competition_service' ),
-                $c->get( 'season_service' ),
-                $c->get( 'finance_charge_action_dispatcher' ),
-                $c->get( 'action_guard' ),
-                $c->get( 'invoice_presenter' )
+                $c->get( Finance_Service::class ),
+                $c->get( Competition_Service::class ),
+                $c->get( Season_Service::class ),
+                $c->get( Finance_Charge_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Invoice_Presenter::class )
             )
         );
+        $container->alias( 'finances_charge_admin_controller', Finances_Charge_Admin_Controller::class );
 
         $container->set(
-            'finances_invoice_admin_controller',
+            Finances_Invoice_Admin_Controller::class,
             fn( Simple_Container $c ) => new Finances_Invoice_Admin_Controller(
-                $c->get( 'finance_service' ),
-                $c->get( 'finance_invoice_action_dispatcher' ),
-                $c->get( 'action_guard' ),
-                $c->get( 'invoice_presenter' )
+                $c->get( Finance_Service::class ),
+                $c->get( Finance_Invoice_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Invoice_Presenter::class )
             )
         );
+        $container->alias( 'finances_invoice_admin_controller', Finances_Invoice_Admin_Controller::class );
 
         $container->set(
-            'player_admin_controller',
+            Player_Admin_Controller::class,
             fn( Simple_Container $c ) => new Player_Admin_Controller(
-                $c->get( 'player_service' ),
-                $c->get( 'club_service' ),
-                $c->get( 'player_action_dispatcher' ),
-                $c->get( 'action_guard' )
+                $c->get( Player_Service::class ),
+                $c->get( Club_Service::class ),
+                $c->get( Player_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'player_admin_controller', Player_Admin_Controller::class );
 
         $container->set(
-            'player_errors_admin_controller',
+            Player_Errors_Admin_Controller::class,
             fn( Simple_Container $c ) => new Player_Errors_Admin_Controller(
-                $c->get( 'player_service' ),
-                $c->get( 'player_error_action_dispatcher' ),
-                $c->get( 'action_guard' )
+                $c->get( Player_Service::class ),
+                $c->get( Player_Error_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'player_errors_admin_controller', Player_Errors_Admin_Controller::class );
 
         $container->set(
-            'player_requests_admin_controller',
+            Player_Requests_Admin_Controller::class,
             fn( Simple_Container $c ) => new Player_Requests_Admin_Controller(
-                $c->get( 'registration_service' ),
-                $c->get( 'club_service' ),
-                $c->get( 'player_request_action_dispatcher' ),
-                $c->get( 'action_guard' )
+                $c->get( Registration_Service::class ),
+                $c->get( Club_Service::class ),
+                $c->get( Player_Request_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'player_requests_admin_controller', Player_Requests_Admin_Controller::class );
 
         $container->set(
-            'players_admin_controller',
+            Players_Admin_Controller::class,
             fn( Simple_Container $c ) => new Players_Admin_Controller(
-                $c->get( 'player_service' ),
-                $c->get( 'player_action_dispatcher' ),
-                $c->get( 'action_guard' )
+                $c->get( Player_Service::class ),
+                $c->get( Player_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'players_admin_controller', Players_Admin_Controller::class );
     }
 
     /**
@@ -411,92 +475,100 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
      */
     private function register_cup_controllers( Simple_Container $container ): void {
         $container->set(
-            'cup_competitions_admin_controller',
+            Cup_Competitions_Admin_Controller::class,
             fn( Simple_Container $c ) => new Cup_Competitions_Admin_Controller(
-                $c->get( 'competition_service' ),
-                $c->get( 'action_guard' ),
-                $c->get( 'index_action_dispatcher' )
+                $c->get( Competition_Service::class ),
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Index_Action_Dispatcher_Interface::class )
             )
         );
+        $container->alias( 'cup_competitions_admin_controller', Cup_Competitions_Admin_Controller::class );
 
         $container->set(
-            'cup_overview_admin_controller',
+            Cup_Overview_Admin_Controller::class,
             fn( Simple_Container $c ) => new Cup_Overview_Admin_Controller(
-                $c->get( 'competition_service' ),
-                $c->get( 'club_service' ),
-                $c->get( 'event_query_service' ),
-                $c->get( 'league_query_service' ),
-                $c->get( 'admin_entry_link_presenter' ),
-                $c->get( 'action_guard' )
+                $c->get( Competition_Service::class ),
+                $c->get( Club_Service::class ),
+                $c->get( Event_Query_Service_Interface::class ),
+                $c->get( League_Query_Service::class ),
+                $c->get( Admin_Entry_Link_Presenter::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'cup_overview_admin_controller', Cup_Overview_Admin_Controller::class );
 
         $container->set(
-            'cup_setup_admin_controller',
+            Cup_Setup_Admin_Controller::class,
             fn( Simple_Container $c ) => new Cup_Setup_Admin_Controller(
-                $c->get( 'competition_service' ),
-                $c->get( 'action_guard' ),
-                $c->get( 'cup_setup_action_dispatcher' )
+                $c->get( Competition_Service::class ),
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Cup_Setup_Action_Dispatcher::class )
             )
         );
+        $container->alias( 'cup_setup_admin_controller', Cup_Setup_Admin_Controller::class );
 
         $container->set(
-            'cup_setup_event_admin_controller',
+            Cup_Setup_Event_Admin_Controller::class,
             fn( Simple_Container $c ) => new Cup_Setup_Event_Admin_Controller(
-                $c->get( 'competition_service' ),
-                $c->get( 'league_repository' ),
-                $c->get( 'league_query_service' ),
-                $c->get( 'action_guard' ),
-                $c->get( 'cup_setup_action_dispatcher' )
+                $c->get( Competition_Service::class ),
+                $c->get( League_Repository_Interface::class ),
+                $c->get( League_Query_Service::class ),
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Cup_Setup_Action_Dispatcher::class )
             )
         );
+        $container->alias( 'cup_setup_event_admin_controller', Cup_Setup_Event_Admin_Controller::class );
 
         $container->set(
-            'cup_draw_admin_controller',
+            Cup_Draw_Admin_Controller::class,
             fn( Simple_Container $c ) => new Cup_Draw_Admin_Controller(
-                $c->get( 'competition_service' ),
-                $c->get( 'league_repository' ),
-                $c->get( 'league_query_service' ),
-                $c->get( 'fixture_detail_service' ),
-                $c->get( 'admin_championship_finals_presenter' ),
-                $c->get( 'draw_action_dispatcher' ),
-                $c->get( 'action_guard' )
+                $c->get( Competition_Service::class ),
+                $c->get( League_Repository_Interface::class ),
+                $c->get( League_Query_Service::class ),
+                $c->get( Fixture_Detail_Service::class ),
+                $c->get( Championship_Finals_Presenter_Interface::class ),
+                $c->get( Draw_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'cup_draw_admin_controller', Cup_Draw_Admin_Controller::class );
 
         $container->set(
-            'cup_matches_admin_controller',
+            Cup_Matches_Admin_Controller::class,
             fn( Simple_Container $c ) => new Cup_Matches_Admin_Controller(
-                $c->get( 'competition_service' ),
-                $c->get( 'league_repository' ),
-                $c->get( 'league_query_service' ),
-                $c->get( 'draw_action_dispatcher' ),
-                $c->get( 'action_guard' )
+                $c->get( Competition_Service::class ),
+                $c->get( League_Repository_Interface::class ),
+                $c->get( League_Query_Service::class ),
+                $c->get( Draw_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'cup_matches_admin_controller', Cup_Matches_Admin_Controller::class );
 
         $container->set(
-            'cup_match_admin_controller',
+            Cup_Match_Admin_Controller::class,
             fn( Simple_Container $c ) => new Cup_Match_Admin_Controller(
-                $c->get( 'competition_service' ),
-                $c->get( 'league_repository' ),
-                $c->get( 'fixture_repository' ),
-                $c->get( 'team_repository' ),
-                $c->get( 'draw_action_dispatcher' ),
-                $c->get( 'action_guard' )
+                $c->get( Competition_Service::class ),
+                $c->get( League_Repository_Interface::class ),
+                $c->get( Fixture_Repository_Interface::class ),
+                $c->get( Team_Repository_Interface::class ),
+                $c->get( Draw_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'cup_match_admin_controller', Cup_Match_Admin_Controller::class );
 
         $container->set(
-            'cup_plan_admin_controller',
+            Cup_Plan_Admin_Controller::class,
             fn( Simple_Container $c ) => new Cup_Plan_Admin_Controller(
-                $c->get( 'competition_service' ),
-                $c->get( 'club_repository' ),
-                $c->get( 'admin_plan_presenter' ),
-                $c->get( 'cup_plan_action_dispatcher' ),
-                $c->get( 'action_guard' )
+                $c->get( Competition_Service::class ),
+                $c->get( Club_Repository_Interface::class ),
+                $c->get( Admin_Plan_Presenter::class ),
+                $c->get( Cup_Plan_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'cup_plan_admin_controller', Cup_Plan_Admin_Controller::class );
     }
 
     /**
@@ -516,76 +588,83 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
      */
     private function register_league_setup_controllers( Simple_Container $container ): void {
         $container->set(
-            'league_competitions_admin_controller',
+            League_Competitions_Admin_Controller::class,
             fn( Simple_Container $c ) => new League_Competitions_Admin_Controller(
-                $c->get( 'competition_service' ),
-                $c->get( 'action_guard' ),
-                $c->get( 'index_action_dispatcher' )
+                $c->get( Competition_Service::class ),
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Index_Action_Dispatcher_Interface::class )
             )
         );
+        $container->alias( 'league_competitions_admin_controller', League_Competitions_Admin_Controller::class );
 
         $container->set(
-            'league_overview_admin_controller',
+            League_Overview_Admin_Controller::class,
             fn( Simple_Container $c ) => new League_Overview_Admin_Controller(
-                $c->get( 'competition_service' ),
-                $c->get( 'action_guard' ),
-                $c->get( 'admin_entry_link_presenter' ),
-                $c->get( 'league_contact_action_dispatcher' )
+                $c->get( Competition_Service::class ),
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Admin_Entry_Link_Presenter::class ),
+                $c->get( League_Contact_Action_Dispatcher::class )
             )
         );
+        $container->alias( 'league_overview_admin_controller', League_Overview_Admin_Controller::class );
 
         $container->set(
-            'league_setup_admin_controller',
+            League_Setup_Admin_Controller::class,
             fn( Simple_Container $c ) => new League_Setup_Admin_Controller(
-                $c->get( 'competition_service' ),
-                $c->get( 'action_guard' ),
-                $c->get( 'league_setup_action_dispatcher' )
+                $c->get( Competition_Service::class ),
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( League_Setup_Action_Dispatcher::class )
             )
         );
+        $container->alias( 'league_setup_admin_controller', League_Setup_Admin_Controller::class );
 
         $container->set(
-            'league_setup_event_admin_controller',
+            League_Setup_Event_Admin_Controller::class,
             fn( Simple_Container $c ) => new League_Setup_Event_Admin_Controller(
-                $c->get( 'event_repository' ),
-                $c->get( 'action_guard' ),
-                $c->get( 'event_setup_action_dispatcher' )
+                $c->get( Event_Repository_Interface::class ),
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Event_Setup_Action_Dispatcher::class )
             )
         );
+        $container->alias( 'league_setup_event_admin_controller', League_Setup_Event_Admin_Controller::class );
 
         $container->set(
-            'league_event_admin_controller',
+            League_Event_Admin_Controller::class,
             fn( Simple_Container $c ) => new League_Event_Admin_Controller(
-                $c->get( 'event_repository' ),
-                $c->get( 'league_service' ),
-                $c->get( 'event_query_service' ),
-                $c->get( 'league_query_service' ),
-                $c->get( 'action_guard' ),
-                $c->get( 'league_event_action_dispatcher' )
+                $c->get( Event_Repository_Interface::class ),
+                $c->get( League_Service::class ),
+                $c->get( Event_Query_Service_Interface::class ),
+                $c->get( League_Query_Service::class ),
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( League_Event_Action_Dispatcher::class )
             )
         );
+        $container->alias( 'league_event_admin_controller', League_Event_Admin_Controller::class );
 
         $container->set(
-            'league_constitution_admin_controller',
+            League_Constitution_Admin_Controller::class,
             fn( Simple_Container $c ) => new League_Constitution_Admin_Controller(
-                $c->get( 'event_repository' ),
-                $c->get( 'season_service' ),
-                $c->get( 'event_query_service' ),
-                $c->get( 'league_query_service' ),
-                $c->get( 'action_guard' ),
-                $c->get( 'league_constitution_action_dispatcher' )
+                $c->get( Event_Repository_Interface::class ),
+                $c->get( Season_Service::class ),
+                $c->get( Event_Query_Service_Interface::class ),
+                $c->get( League_Query_Service::class ),
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( League_Constitution_Action_Dispatcher::class )
             )
         );
+        $container->alias( 'league_constitution_admin_controller', League_Constitution_Admin_Controller::class );
 
         $container->set(
-            'league_schedule_admin_controller',
+            League_Schedule_Admin_Controller::class,
             fn( Simple_Container $c ) => new League_Schedule_Admin_Controller(
-                $c->get( 'competition_service' ),
-                $c->get( 'event_repository' ),
-                $c->get( 'admin_league_schedule_presenter' ),
-                $c->get( 'league_schedule_action_dispatcher' ),
-                $c->get( 'action_guard' )
+                $c->get( Competition_Service::class ),
+                $c->get( Event_Repository_Interface::class ),
+                $c->get( Admin_League_Schedule_Presenter::class ),
+                $c->get( League_Schedule_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'league_schedule_admin_controller', League_Schedule_Admin_Controller::class );
     }
 
     /**
@@ -595,81 +674,88 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
      */
     private function register_league_team_and_match_controllers( Simple_Container $container ): void {
         $container->set(
-            'league_matches_admin_controller',
+            League_Matches_Admin_Controller::class,
             fn( Simple_Container $c ) => new League_Matches_Admin_Controller(
-                $c->get( 'event_repository' ),
-                $c->get( 'event_query_service' ),
-                $c->get( 'action_guard' )
+                $c->get( Event_Repository_Interface::class ),
+                $c->get( Event_Query_Service_Interface::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'league_matches_admin_controller', League_Matches_Admin_Controller::class );
 
         $container->set(
-            'league_match_admin_controller',
+            League_Match_Admin_Controller::class,
             fn( Simple_Container $c ) => new League_Match_Admin_Controller(
-                $c->get( 'league_service' ),
-                $c->get( 'league_query_service' ),
-                $c->get( 'team_service' ),
-                $c->get( 'fixture_repository' ),
-                $c->get( 'action_guard' )
+                $c->get( League_Service::class ),
+                $c->get( League_Query_Service::class ),
+                $c->get( Team_Service::class ),
+                $c->get( Fixture_Repository_Interface::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'league_match_admin_controller', League_Match_Admin_Controller::class );
 
         $container->set(
-            'league_standings_admin_controller',
+            League_Standings_Admin_Controller::class,
             fn( Simple_Container $c ) => new League_Standings_Admin_Controller(
-                $c->get( 'league_service' ),
-                $c->get( 'league_query_service' ),
-                $c->get( 'league_team_action_dispatcher' ),
-                $c->get( 'league_match_action_dispatcher' ),
-                $c->get( 'league_contact_action_dispatcher' ),
-                $c->get( 'admin_championship_finals_presenter' ),
-                $c->get( 'admin_league_matches_presenter' ),
-                $c->get( 'fixture_detail_service' ),
-                $c->get( 'standings_service' ),
-                $c->get( 'league_team_repository' ),
-                $c->get( 'action_guard' )
+                $c->get( League_Service::class ),
+                $c->get( League_Query_Service::class ),
+                $c->get( League_Team_Action_Dispatcher::class ),
+                $c->get( League_Match_Action_Dispatcher::class ),
+                $c->get( League_Contact_Action_Dispatcher::class ),
+                $c->get( Championship_Finals_Presenter_Interface::class ),
+                $c->get( Admin_League_Matches_Presenter::class ),
+                $c->get( Fixture_Detail_Service::class ),
+                $c->get( Standings_Service::class ),
+                $c->get( League_Team_Repository_Interface::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'league_standings_admin_controller', League_Standings_Admin_Controller::class );
 
         $container->set(
-            'league_team_admin_service',
+            League_Team_Admin_Service::class,
             fn( Simple_Container $c ) => new League_Team_Admin_Service(
-                $c->get( 'league_service' ),
-                $c->get( 'team_service' ),
-                $c->get( 'team_repository' )
+                $c->get( League_Service::class ),
+                $c->get( Team_Service::class ),
+                $c->get( Team_Repository_Interface::class )
             )
         );
+        $container->alias( 'league_team_admin_service', League_Team_Admin_Service::class );
 
         $container->set(
-            'teams_admin_controller',
+            Teams_Admin_Controller::class,
             fn( Simple_Container $c ) => new Teams_Admin_Controller(
-                $c->get( 'tournament_service' ),
-                $c->get( 'league_service' ),
-                $c->get( 'league_team_admin_service' ),
-                $c->get( 'action_guard' )
+                $c->get( Tournament_Service::class ),
+                $c->get( League_Service::class ),
+                $c->get( League_Team_Admin_Service::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'teams_admin_controller', Teams_Admin_Controller::class );
 
         $container->set(
-            'contact_admin_controller',
+            Contact_Admin_Controller::class,
             fn( Simple_Container $c ) => new Contact_Admin_Controller(
-                $c->get( 'tournament_service' ),
-                $c->get( 'league_service' ),
-                $c->get( 'competition_service' ),
-                $c->get( 'tournament_contact_action_dispatcher' ),
-                $c->get( 'league_contact_action_dispatcher' ),
-                $c->get( 'action_guard' )
+                $c->get( Tournament_Service::class ),
+                $c->get( League_Service::class ),
+                $c->get( Competition_Service::class ),
+                $c->get( Tournament_Contact_Action_Dispatcher::class ),
+                $c->get( League_Contact_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'contact_admin_controller', Contact_Admin_Controller::class );
 
         $container->set(
-            'competition_seasons_admin_controller',
+            Competition_Seasons_Admin_Controller::class,
             fn( Simple_Container $c ) => new Competition_Seasons_Admin_Controller(
-                $c->get( 'competition_service' ),
-                $c->get( 'season_delete_action_dispatcher' ),
-                $c->get( 'action_guard' )
+                $c->get( Competition_Service::class ),
+                $c->get( Season_Delete_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'competition_seasons_admin_controller', Competition_Seasons_Admin_Controller::class );
     }
 
     /**
@@ -689,26 +775,28 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
      */
     private function register_tournament_setup_controllers( Simple_Container $container ): void {
         $container->set(
-            'tournament_admin_controller',
+            Tournament_Admin_Controller::class,
             fn( Simple_Container $c ) => new Tournament_Admin_Controller(
-                $c->get( 'tournament_service' ),
-                $c->get( 'club_service' ),
-                $c->get( 'competition_service' ),
-                $c->get( 'season_service' ),
-                $c->get( 'tournament_action_dispatcher' ),
-                $c->get( 'action_guard' )
+                $c->get( Tournament_Service::class ),
+                $c->get( Club_Service::class ),
+                $c->get( Competition_Service::class ),
+                $c->get( Season_Service::class ),
+                $c->get( Tournament_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'tournament_admin_controller', Tournament_Admin_Controller::class );
 
         $container->set(
-            'tournament_tournaments_admin_controller',
+            Tournament_Tournaments_Admin_Controller::class,
             fn( Simple_Container $c ) => new Tournament_Tournaments_Admin_Controller(
-                $c->get( 'tournament_service' ),
-                $c->get( 'competition_service' ),
-                $c->get( 'season_service' ),
-                $c->get( 'action_guard' )
+                $c->get( Tournament_Service::class ),
+                $c->get( Competition_Service::class ),
+                $c->get( Season_Service::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'tournament_tournaments_admin_controller', Tournament_Tournaments_Admin_Controller::class );
 
         $container->set(
             Tournament_Competitions_Admin_Controller::class,
@@ -718,43 +806,48 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Index_Action_Dispatcher_Interface::class )
             )
         );
+        $container->alias( 'tournament_competitions_admin_controller', Tournament_Competitions_Admin_Controller::class );
 
         $container->set(
-            'tournament_overview_admin_controller',
+            Tournament_Overview_Admin_Controller::class,
             fn( Simple_Container $c ) => new Tournament_Overview_Admin_Controller(
-                $c->get( 'tournament_service' ),
-                $c->get( 'tournament_overview_action_dispatcher' ),
-                $c->get( 'action_guard' ),
-                $c->get( 'admin_entry_link_presenter' )
+                $c->get( Tournament_Service::class ),
+                $c->get( Tournament_Overview_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Admin_Entry_Link_Presenter::class )
             )
         );
+        $container->alias( 'tournament_overview_admin_controller', Tournament_Overview_Admin_Controller::class );
 
         $container->set(
-            'tournament_setup_admin_controller',
+            Tournament_Setup_Admin_Controller::class,
             fn( Simple_Container $c ) => new Tournament_Setup_Admin_Controller(
-                $c->get( 'tournament_service' ),
-                $c->get( 'action_guard' )
+                $c->get( Tournament_Service::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'tournament_setup_admin_controller', Tournament_Setup_Admin_Controller::class );
 
         $container->set(
-            'tournament_competition_config_admin_controller',
+            Tournament_Competition_Config_Admin_Controller::class,
             fn( Simple_Container $c ) => new Tournament_Competition_Config_Admin_Controller(
-                $c->get( 'tournament_service' ),
-                $c->get( 'competition_service' ),
-                $c->get( 'club_service' ),
-                $c->get( 'action_guard' )
+                $c->get( Tournament_Service::class ),
+                $c->get( Competition_Service::class ),
+                $c->get( Club_Service::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'tournament_competition_config_admin_controller', Tournament_Competition_Config_Admin_Controller::class );
 
         $container->set(
-            'tournament_plan_admin_controller',
+            Tournament_Plan_Admin_Controller::class,
             fn( Simple_Container $c ) => new Tournament_Plan_Admin_Controller(
-                $c->get( 'tournament_service' ),
-                $c->get( 'action_guard' ),
-                $c->get( 'admin_plan_presenter' ),
+                $c->get( Tournament_Service::class ),
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Admin_Plan_Presenter::class ),
             )
         );
+        $container->alias( 'tournament_plan_admin_controller', Tournament_Plan_Admin_Controller::class );
 
         $container->set(
             Tournament_Event_Config_Admin_Controller::class,
@@ -767,35 +860,34 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
             )
         );
 
-        $container->set(
-            'tournament_event_config_admin_controller',
-            fn( Simple_Container $c ) => $c->get( Tournament_Event_Config_Admin_Controller::class )
-        );
+        $container->alias( 'tournament_event_config_admin_controller', Tournament_Event_Config_Admin_Controller::class );
 
         $container->set(
-            'tournament_team_admin_controller',
+            Tournament_Team_Admin_Controller::class,
             fn( Simple_Container $c ) => new Tournament_Team_Admin_Controller(
-                $c->get( 'tournament_service' ),
-                $c->get( 'league_service' ),
-                $c->get( 'team_service' ),
-                $c->get( 'club_service' ),
-                $c->get( 'action_guard' ),
-                $c->get( 'league_query_service' )
+                $c->get( Tournament_Service::class ),
+                $c->get( League_Service::class ),
+                $c->get( Team_Service::class ),
+                $c->get( Club_Service::class ),
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( League_Query_Service::class )
             )
         );
+        $container->alias( 'tournament_team_admin_controller', Tournament_Team_Admin_Controller::class );
 
         $container->set(
-            'tournament_setup_event_admin_controller',
+            Tournament_Setup_Event_Admin_Controller::class,
             fn( Simple_Container $c ) => new Tournament_Setup_Event_Admin_Controller(
-                $c->get( 'tournament_service' ),
-                $c->get( 'league_service' ),
-                $c->get( 'draw_action_dispatcher' ),
-                $c->get( 'action_guard' ),
-                $c->get( 'league_query_service' )
+                $c->get( Tournament_Service::class ),
+                $c->get( League_Service::class ),
+                $c->get( Draw_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( League_Query_Service::class )
             )
         );
+        $container->alias( 'tournament_setup_event_admin_controller', Tournament_Setup_Event_Admin_Controller::class );
 
-        $container->set( 'tournament_contact_admin_controller', fn( Simple_Container $c ) => $c->get( 'contact_admin_controller' ) );
+        $container->alias( 'tournament_contact_admin_controller', Contact_Admin_Controller::class );
     }
 
     /**
@@ -805,33 +897,37 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
      */
     private function register_tournament_fixture_and_draw_controllers( Simple_Container $container ): void {
         $container->set(
-            'tournament_information_admin_controller',
+            Tournament_Information_Admin_Controller::class,
             fn( Simple_Container $c ) => new Tournament_Information_Admin_Controller(
-                $c->get( 'tournament_service' ),
-                $c->get( 'tournament_information_action_dispatcher' ),
-                $c->get( 'action_guard' )
+                $c->get( Tournament_Service::class ),
+                $c->get( Tournament_Information_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'tournament_information_admin_controller', Tournament_Information_Admin_Controller::class );
 
         $container->set(
-            'tournament_fixtures_admin_controller',
+            Tournament_Fixtures_Admin_Controller::class,
             fn( Simple_Container $c ) => new Tournament_Fixtures_Admin_Controller(
-                $c->get( 'tournament_matches_admin_service' ),
-                $c->get( 'draw_action_dispatcher' ),
-                $c->get( 'action_guard' )
+                $c->get( Tournament_Fixtures_Admin_Service::class ),
+                $c->get( Draw_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class )
             )
         );
+        $container->alias( 'tournament_fixtures_admin_controller', Tournament_Fixtures_Admin_Controller::class );
 
         $container->set(
-            'tournament_draw_admin_controller',
+            Tournament_Draw_Admin_Controller::class,
             fn( Simple_Container $c ) => new Tournament_Draw_Admin_Controller(
-                $c->get( 'tournament_service' ),
-                $c->get( 'league_service' ),
-                $c->get( 'draw_action_dispatcher' ),
-                $c->get( 'action_guard' ),
-                $c->get( 'admin_championship_finals_presenter' )
+                $c->get( Tournament_Service::class ),
+                $c->get( League_Service::class ),
+                $c->get( Draw_Action_Dispatcher::class ),
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Championship_Finals_Presenter_Interface::class )
             )
         );
+        $container->alias( 'tournament_draw_admin_controller', Tournament_Draw_Admin_Controller::class );
+        $container->alias( Tournament_Draw_Admin_Controller_Interface::class, Tournament_Draw_Admin_Controller::class );
     }
 
     /**
@@ -880,23 +976,24 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
         $app = $this->app;
 
         $container->set(
-            'admin_competition_screen',
+            Admin_Competition::class,
             fn( Simple_Container $c ) => new Admin_Competition(
                 $c,
-                $c->get( 'admin_message_service' ),
-                $c->get( 'admin_action_adapter' ),
-                $c->get( 'admin_screen_presenter' )
+                $c->get( Admin_Message_Service::class ),
+                $c->get( Admin_Action_Adapter::class ),
+                $c->get( Admin_Screen_Presenter::class )
             )
         );
+        $container->alias( 'admin_competition_screen', Admin_Competition::class );
 
         $this->register_standard_screen( $container, Admin_Club::class );
-        $container->set( 'admin_club_screen', fn( Simple_Container $c ) => $c->get( Admin_Club::class ) );
+        $container->alias( 'admin_club_screen', Admin_Club::class );
 
         $this->register_standard_screen( $container, Admin_Finances::class );
-        $container->set( 'admin_finances_screen', fn( Simple_Container $c ) => $c->get( Admin_Finances::class ) );
+        $container->alias( 'admin_finances_screen', Admin_Finances::class );
 
         $this->register_standard_screen( $container, Admin_Player::class );
-        $container->set( 'admin_player_screen', fn( Simple_Container $c ) => $c->get( Admin_Player::class ) );
+        $container->alias( 'admin_player_screen', Admin_Player::class );
 
         $container->set(
             Admin_Event::class,
@@ -906,25 +1003,82 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Admin_Screen_Presenter::class )
             )
         );
-        $container->set( 'admin_event_screen', fn( Simple_Container $c ) => $c->get( Admin_Event::class ) );
+        $container->alias( 'admin_event_screen', Admin_Event::class );
 
-        $this->register_standard_screen( $container, Admin_League::class );
-        $container->set( 'admin_league_screen', fn( Simple_Container $c ) => $c->get( Admin_League::class ) );
+        $container->set(
+            Admin_League::class,
+            fn( Simple_Container $c ) => new Admin_League(
+                $c->get( Admin_Message_Service::class ),
+                $c->get( Admin_Action_Adapter::class ),
+                $c->get( Admin_Screen_Presenter::class ),
+                fn() => $c->get( League_Competitions_Admin_Controller::class ),
+                fn() => $c->get( League_Overview_Admin_Controller::class ),
+                fn() => $c->get( League_Setup_Admin_Controller::class ),
+                fn() => $c->get( League_Setup_Event_Admin_Controller::class ),
+                fn() => $c->get( League_Event_Admin_Controller::class ),
+                fn() => $c->get( League_Constitution_Admin_Controller::class ),
+                fn() => $c->get( League_Standings_Admin_Controller::class ),
+                fn() => $c->get( League_Matches_Admin_Controller::class ),
+                fn() => $c->get( League_Match_Admin_Controller::class ),
+                fn() => $c->get( League_Schedule_Admin_Controller::class ),
+                fn() => $c->get( Teams_Admin_Controller::class ),
+                fn() => $c->get( Contact_Admin_Controller::class ),
+                fn() => $c->get( Competition_Seasons_Admin_Controller::class ),
+                fn() => $c->get( Admin_Competition::class ),
+                fn() => $c->get( Admin_Club::class ),
+                fn() => $c->get( Admin_Event::class ),
+            )
+        );
+        $container->alias( 'admin_league_screen', Admin_League::class );
 
-        $this->register_standard_screen( $container, Admin_Cup::class );
-        $container->set( 'admin_cup_screen', fn( Simple_Container $c ) => $c->get( Admin_Cup::class ) );
+        $container->set(
+            Admin_Cup::class,
+            fn( Simple_Container $c ) => new Admin_Cup(
+                $c->get( Admin_Message_Service::class ),
+                $c->get( Admin_Action_Adapter::class ),
+                $c->get( Admin_Screen_Presenter::class ),
+                fn() => $c->get( Cup_Competitions_Admin_Controller::class ),
+                fn() => $c->get( Cup_Overview_Admin_Controller::class ),
+                fn() => $c->get( Cup_Setup_Admin_Controller::class ),
+                fn() => $c->get( Cup_Setup_Event_Admin_Controller::class ),
+                fn() => $c->get( Cup_Draw_Admin_Controller::class ),
+                fn() => $c->get( Cup_Matches_Admin_Controller::class ),
+                fn() => $c->get( Cup_Match_Admin_Controller::class ),
+                fn() => $c->get( Cup_Plan_Admin_Controller::class ),
+                fn() => $c->get( Teams_Admin_Controller::class ),
+                fn() => $c->get( Contact_Admin_Controller::class ),
+                fn() => $c->get( Competition_Seasons_Admin_Controller::class ),
+                fn() => $c->get( Admin_Competition::class ),
+                fn() => $c->get( Admin_Club::class ),
+                fn() => $c->get( Admin_Event::class ),
+            )
+        );
+        $container->alias( 'admin_cup_screen', Admin_Cup::class );
 
         $container->set(
             Admin_Tournament::class,
             fn( Simple_Container $c ) => new Admin_Tournament(
-                $app ?? throw new LogicException( 'RacketManager instance required for Admin_Tournament' ),
-                $c->get( 'view_renderer' ),
                 $c->get( Admin_Message_Service::class ),
                 $c->get( Admin_Action_Adapter::class ),
-                $c->get( Admin_Screen_Presenter::class )
+                $c->get( Admin_Screen_Presenter::class ),
+                fn() => $c->get( Teams_Admin_Controller::class ),
+                fn() => $c->get( Tournament_Competition_Config_Admin_Controller::class ),
+                fn() => $c->get( Admin_Event::class ),
+                fn() => $c->get( Tournament_Team_Admin_Controller::class ),
+                fn() => $c->get( Tournament_Tournaments_Admin_Controller::class ),
+                fn() => $c->get( Tournament_Competitions_Admin_Controller::class ),
+                fn() => $c->get( Tournament_Overview_Admin_Controller::class ),
+                fn() => $c->get( Tournament_Draw_Admin_Controller_Interface::class ),
+                fn() => $c->get( Tournament_Setup_Admin_Controller::class ),
+                fn() => $c->get( Tournament_Setup_Event_Admin_Controller::class ),
+                fn() => $c->get( Tournament_Admin_Controller::class ),
+                fn() => $c->get( Tournament_Plan_Admin_Controller::class ),
+                fn() => $c->get( Tournament_Fixtures_Admin_Controller::class ),
+                fn() => $c->get( Contact_Admin_Controller::class ),
+                fn() => $c->get( Tournament_Information_Admin_Controller::class ),
             )
         );
-        $container->set( 'admin_tournament_screen', fn( Simple_Container $c ) => $c->get( Admin_Tournament::class ) );
+        $container->alias( 'admin_tournament_screen', Admin_Tournament::class );
 
         $this->register_standard_screen( $container, Admin_Upgrade::class );
         $this->register_standard_screen( $container, Admin_Season::class );
@@ -1058,7 +1212,7 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
         );
 
         $container->set(
-            'admin',
+            Admin::class,
             function ( Simple_Container $c ) use ( $app ) {
                 if ( null !== Admin::get_current_instance() ) {
                     return Admin::get_current_instance();
@@ -1070,13 +1224,14 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                     $c,
                     $app,
                     $c->get( Admin_Page_Router::class ),
-                    $c->has( 'asset_manager' ) ? $c->get( 'asset_manager' ) : null,
-                    $c->has( 'admin_ajax_controller' ) ? $c->get( 'admin_ajax_controller' ) : null,
+                    $c->has_definition( Asset_Manager::class ) ? $c->get( Asset_Manager::class ) : null,
+                    $c->has_definition( Admin_Ajax_Controller::class ) ? $c->get( Admin_Ajax_Controller::class ) : null,
                     $c->has( League_Repository_Interface::class ) ? $c->get( League_Repository_Interface::class ) : null,
                     $c->has( Fixture_Repository_Interface::class ) ? $c->get( Fixture_Repository_Interface::class ) : null,
+                    $c->has_definition( Ajax_Registry::class ) ? $c->get( Ajax_Registry::class ) : null,
                 );
             }
         );
-        $container->set( Admin::class, fn( Simple_Container $c ) => $c->get( 'admin' ) );
+        $container->alias( 'admin', Admin::class );
     }
 }

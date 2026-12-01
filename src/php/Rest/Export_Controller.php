@@ -5,8 +5,11 @@ namespace Racketmanager\Rest;
 
 use Racketmanager\Application\Export\DTO\Export_Criteria;
 use Racketmanager\Application\Export\Ports\Data_Exporter_Interface;
+use Racketmanager\Services\Competition_Service;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
 use Racketmanager\RacketManager;
+use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
 use Racketmanager\Services\Export\Formatters\Export_Formatter_Interface;
 use WP_Error;
 use WP_REST_Controller;
@@ -40,17 +43,17 @@ class Export_Controller extends WP_REST_Controller {
         ?Rest_Controller_Adapter $adapter = null
     ) {
         $this->racketmanager = $plugin_instance;
-        $this->exporter      = $exporter ?? $this->racketmanager->container->get( 'exporter' );
+        $this->exporter      = $exporter ?? $this->racketmanager->container->get( Data_Exporter_Interface::class );
         $container           = $this->racketmanager->container ?? null;
         if ( $adapter ) {
             $this->adapter = $adapter;
-        } elseif ( $container && $container->has( 'rest_controller_adapter' ) ) {
-            $this->adapter = $container->get( 'rest_controller_adapter' );
+        } elseif ( $container && $container->has_definition( Rest_Controller_Adapter::class ) ) {
+            $this->adapter = $container->get( Rest_Controller_Adapter::class );
         } else {
             $this->adapter = new Rest_Controller_Adapter(
-                ( $container && $container->has( 'league_repository' ) ) ? $container->get( 'league_repository' ) : null,
-                ( $container && $container->has( 'team_repository' ) ) ? $container->get( 'team_repository' ) : null,
-                ( $container && $container->has( 'competition_service' ) ) ? $container->get( 'competition_service' ) : null
+                ( $container && $container->has_definition( League_Repository_Interface::class ) ) ? $container->get( League_Repository_Interface::class ) : null,
+                ( $container && $container->has_definition( Team_Repository_Interface::class ) ) ? $container->get( Team_Repository_Interface::class ) : null,
+                ( $container && $container->has_definition( Competition_Service::class ) ) ? $container->get( Competition_Service::class ) : null
             );
         }
         $this->namespace     = 'racketmanager/v1';

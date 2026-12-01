@@ -3,15 +3,39 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Component;
 
+use Racketmanager\Infrastructure\Wordpress\Ajax\Account_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Controller;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Controller;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Controller;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Controller;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Auth\Login_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Export\Export_Delivery_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Page_Router;
 use Racketmanager\Infrastructure\Wordpress\Rewrites\Rewrite_Rules;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Club_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Competition_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Email_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Event_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\General_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\League_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Login_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Matches_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Message_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter;
+use Racketmanager\Presentation\Presenters\Club_Presenter;
+use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Public\Shortcodes;
 use Racketmanager\RacketManager;
+use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Rest\Rest_Routes;
+use Racketmanager\Services\Competition\Event_Query_Service;
+use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Container\Simple_Container;
+use Racketmanager\Services\Registration_Service;
 
 /**
  * Coordinates frontend component resolution, REST route setup, and AJAX action registrations.
@@ -40,17 +64,29 @@ final readonly class Component_Coordinator implements Component_Coordinator_Inte
      * @return void
      */
     public function init_components( RacketManager $app ): void {
-        $app->shortcodes             = new Shortcodes( $app );
-        $app->shortcodes_general     = $this->container->get( 'general_shortcode_adapter' );
-        $app->shortcodes_club        = $this->container->get( 'club_shortcode_adapter' );
-        $app->shortcodes_competition = $this->container->get( 'competition_shortcode_adapter' );
-        $app->shortcodes_email       = $this->container->get( 'email_shortcode_adapter' );
-        $app->shortcodes_event       = $this->container->get( 'event_shortcode_adapter' );
-        $app->shortcodes_league      = $this->container->get( 'league_shortcode_adapter' );
-        $app->shortcodes_login       = $this->container->get( 'login_shortcode_adapter' );
-        $app->shortcodes_match       = $this->container->get( 'matches_shortcode_adapter' );
-        $app->shortcodes_message     = $this->container->get( 'message_shortcode_adapter' );
-        $app->shortcodes_tournament  = $this->container->get( 'tournament_shortcode_adapter' );
+        $app->shortcodes_general     = $this->container->get( General_Shortcode_Adapter::class );
+        $app->shortcodes_club        = $this->container->get( Club_Shortcode_Adapter::class );
+        $app->shortcodes_competition = $this->container->get( Competition_Shortcode_Adapter::class );
+        $app->shortcodes_email       = $this->container->get( Email_Shortcode_Adapter::class );
+        $app->shortcodes_event       = $this->container->get( Event_Shortcode_Adapter::class );
+        $app->shortcodes_league      = $this->container->get( League_Shortcode_Adapter::class );
+        $app->shortcodes_login       = $this->container->get( Login_Shortcode_Adapter::class );
+        $app->shortcodes_match       = $this->container->get( Matches_Shortcode_Adapter::class );
+        $app->shortcodes_message     = $this->container->get( Message_Shortcode_Adapter::class );
+        $app->shortcodes_tournament  = $this->container->get( Tournament_Shortcode_Adapter::class );
+        $app->shortcodes             = new Shortcodes(
+            $app,
+            league_query_service: $this->optional( League_Query_Service::class ),
+            event_query_service: $this->optional( Event_Query_Service::class ),
+            league_repository: $this->optional( League_Repository_Interface::class ),
+            event_repository: $this->optional( Event_Repository_Interface::class ),
+            club_repository: $this->optional( Club_Repository_Interface::class ),
+            general_adapter: $app->shortcodes_general,
+            tournament_adapter: $app->shortcodes_tournament,
+            registration_service: $this->optional( Registration_Service::class ),
+            club_presenter: $this->optional( Club_Presenter::class ),
+            player_presenter: $this->optional( Player_Presenter::class ),
+        );
         $app->rewrites               = $this->container->get( Rewrite_Rules::class );
         $app->login                  = $this->container->get( Login_Action_Adapter::class );
 
@@ -68,7 +104,7 @@ final readonly class Component_Coordinator implements Component_Coordinator_Inte
      */
     private function register_ajax_actions(): void {
         $registry   = $this->ajax_registry;
-        $controller = $this->container->get( 'fixture_ajax_controller' );
+        $controller = $this->container->get( Fixture_Ajax_Controller::class );
 
         $registry->register( 'match_card', [ $controller, 'print_match_card' ], true );
         $registry->register_with_unauthenticated( 'match_rubber_status', [ $controller, 'rubber_status_options' ], [ $controller, 'logged_out_modal' ] );
@@ -85,11 +121,22 @@ final readonly class Component_Coordinator implements Component_Coordinator_Inte
         $registry->register_with_unauthenticated( 'update_match', [ $controller, 'update_fixture_result' ], [ $controller, 'logged_out' ] );
         $registry->register_with_unauthenticated( 'update_rubbers', [ $controller, 'update_team_match' ], [ $controller, 'logged_out' ] );
 
-        $this->container->get( 'club_ajax_controller' )->register_hooks( $registry );
-        $this->container->get( 'tournament_ajax_controller' )->register_hooks( $registry );
-        $this->container->get( 'account_ajax_controller' )->register_hooks( $registry );
-        $this->container->get( 'finance_ajax_controller' )->register_hooks( $registry );
-        $this->container->get( 'frontend_ajax_controller' )->register_hooks( $registry );
+        $this->container->get( Club_Ajax_Controller::class )->register_hooks( $registry );
+        $this->container->get( Tournament_Ajax_Controller::class )->register_hooks( $registry );
+        $this->container->get( Account_Ajax_Controller::class )->register_hooks( $registry );
+        $this->container->get( Finance_Ajax_Controller::class )->register_hooks( $registry );
+        $this->container->get( Frontend_Ajax_Controller::class )->register_hooks( $registry );
+    }
+
+    /**
+     * Resolve an optional service without triggering autowiring.
+     *
+     * @param class-string $id Service identifier.
+     *
+     * @return mixed|null
+     */
+    private function optional( string $id ): mixed {
+        return $this->container->has_definition( $id ) ? $this->container->get( $id ) : null;
     }
 
     /**
@@ -99,8 +146,8 @@ final readonly class Component_Coordinator implements Component_Coordinator_Inte
      */
     public function handle_exports( RacketManager $app ): void {
         if ( isset( $_GET['racketmanager_export'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            $controller = $this->container->has( 'export_delivery_adapter' )
-                ? $this->container->get( 'export_delivery_adapter' )
+            $controller = $this->container->has( Export_Delivery_Adapter::class )
+                ? $this->container->get( Export_Delivery_Adapter::class )
                 : new Export_Delivery_Adapter( $app );
             $controller->handle_export();
         }

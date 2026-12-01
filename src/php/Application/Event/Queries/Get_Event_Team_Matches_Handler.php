@@ -7,7 +7,6 @@ use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
 use Racketmanager\Application\Event\DTOs\Event_Team_Matches_Result;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
-use function __;
 
 class Get_Event_Team_Matches_Handler {
     public function __construct(

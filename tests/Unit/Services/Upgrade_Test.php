@@ -55,7 +55,7 @@ final class Upgrade_Test extends TestCase {
         $plugin->options = [ 'dbversion' => $dbversion, 'keep' => 'me' ];
 
         $container = new Simple_Container();
-        $container->set( 'club_service', $this->createStub( Club_Service::class ) );
+        $container->set( Club_Service::class, $this->createStub( Club_Service::class ) );
         $plugin->container = $container;
 
         return $plugin;

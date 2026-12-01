@@ -12,6 +12,7 @@ namespace Racketmanager\Services\Admin\Finance;
 
 use Racketmanager\Application\Finance\Commands\Action_Invoice_Command;
 use Racketmanager\Application\Finance\Commands\Action_Invoice_Handler;
+use Racketmanager\Infrastructure\Wordpress\Request\Finance\Finance_Request_Parser;
 use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
 use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
 use Racketmanager\Exceptions\Invalid_Argument_Exception;
@@ -78,7 +79,7 @@ final readonly class Finance_Invoice_Action_Dispatcher {
 
         foreach ( $invoices as $invoice_id ) {
             try {
-                $command    = Action_Invoice_Command::create( $invoice_id, $action );
+                $command    = Finance_Request_Parser::action_invoice( $invoice_id, $action );
                 $msg        = $this->action_invoice_handler->handle( $command );
                 $messages[] = $msg;
             } catch ( Invoice_Not_Found_Exception|Invalid_Argument_Exception $e ) {

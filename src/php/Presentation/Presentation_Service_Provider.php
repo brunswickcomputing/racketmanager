@@ -16,9 +16,15 @@ use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
+use Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Handler;
+use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
+use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Email_Shortcode_Presenter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Invoice_Presenter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Message_Presenter_Interface;
@@ -46,7 +52,9 @@ use Racketmanager\Presentation\Presenters\Team_Match_Row_Presenter;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 use Racketmanager\RacketManager;
+use Racketmanager\Infrastructure\Wordpress\Response\Logging_Json_Response_Factory;
 use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
@@ -225,6 +233,24 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
             )
         );
         $container->alias( 'fixture_presenter', Fixture_Presenter::class );
+
+        $container->set(
+            Fixture_Ajax_Adapter::class,
+            fn( Simple_Container $c ): Fixture_Ajax_Adapter => new Fixture_Ajax_Adapter(
+                security_service: $c->get( Security_Service_Interface::class ),
+                response_factory: new Logging_Json_Response_Factory( $c->get( Json_Response_Factory_Interface::class ) ),
+                fixture_detail_service: $c->get( Fixture_Detail_Service::class ),
+                view_renderer: $c->get( View_Renderer_Interface::class ),
+                presenter: $c->get( Fixture_Presenter::class ),
+                fixture_details_handler: $c->get( Get_Fixture_Details_Handler::class ),
+                fixture_repository: $c->get( Fixture_Repository_Interface::class ),
+                rubber_repository: $c->get( Rubber_Repository_Interface::class ),
+                league_repository: $c->get( League_Repository_Interface::class ),
+                event_repository: $c->get( Event_Repository_Interface::class ),
+                fixture_maintenance_service: $c->get( Fixture_Maintenance_Service_Interface::class ),
+                fixture_result_manager: $c->get( Fixture_Result_Manager_Interface::class )
+            )
+        );
 
         $container->set(
             Results_Checker_Presenter::class,

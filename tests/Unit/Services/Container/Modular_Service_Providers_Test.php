@@ -73,8 +73,9 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertInstanceOf( Wordpress_Clock::class, $container->get( 'clock' ) );
         $this->assertSame( $container->get( 'clock' ), $container->get( Clock_Interface::class ) );
         $this->assertTrue( $container->has( 'payment_gateway' ) );
-        $this->assertTrue( $container->has( 'rating_gateway' ) );
-        $this->assertTrue( $container->has( 'wtn_api_client' ) );
+        $this->assertFalse( $container->has( 'rating_gateway' ) );
+        $this->assertTrue( $container->has( \Racketmanager\Domain\Ports\Rating_Gateway_Interface::class ) );
+        $this->assertFalse( $container->has( 'wtn_api_client' ) );
         $this->assertTrue( $container->has( 'season_repository' ) );
         $this->assertTrue( $container->has( 'charge_repository' ) );
         $this->assertTrue( $container->has( 'invoice_repository' ) );
@@ -274,9 +275,9 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertTrue( $container->has( \Racketmanager\Admin\Admin_Index::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Admin\Admin_Result::class ) );
 
-        // Admin_Competition is registered only by string key.
+        // Admin_Competition is registered canonically with a legacy string alias.
         $this->assertTrue( $container->has_definition( 'admin_competition_screen' ) );
-        $this->assertFalse( $container->has_definition( \Racketmanager\Admin\Admin_Competition::class ) );
+        $this->assertTrue( $container->has_definition( \Racketmanager\Admin\Admin_Competition::class ) );
 
         // Screens without legacy string aliases.
         $this->assertFalse( $container->has( 'admin_upgrade_screen' ) );

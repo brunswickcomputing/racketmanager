@@ -727,6 +727,38 @@ namespace {
         }
     }
 
+    if ( ! function_exists( 'has_filter' ) ) {
+        function has_filter( $tag, $function_to_check = false ) {
+            if ( empty( $GLOBALS['wp_stubs_added_filters'][ $tag ] ) ) {
+                return false;
+            }
+            if ( false === $function_to_check ) {
+                return true;
+            }
+            foreach ( $GLOBALS['wp_stubs_added_filters'][ $tag ] as $entry ) {
+                if ( $entry['callback'] === $function_to_check ) {
+                    return $entry['priority'];
+                }
+            }
+            return false;
+        }
+    }
+
+    if ( ! function_exists( 'remove_filter' ) ) {
+        function remove_filter( $tag, $function_to_remove, $priority = 10 ) {
+            if ( empty( $GLOBALS['wp_stubs_added_filters'][ $tag ] ) ) {
+                return false;
+            }
+            foreach ( $GLOBALS['wp_stubs_added_filters'][ $tag ] as $idx => $entry ) {
+                if ( $entry['callback'] === $function_to_remove && $entry['priority'] === $priority ) {
+                    unset( $GLOBALS['wp_stubs_added_filters'][ $tag ][ $idx ] );
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
     if ( ! function_exists( 'add_rewrite_tag' ) ) {
         function add_rewrite_tag( $tag, $regex, $query = '' ) {
             return true;
@@ -1455,7 +1487,8 @@ namespace {
 
     if ( ! function_exists( 'esc_url_raw' ) ) {
         function esc_url_raw( $url ) {
-            return $url;
+            $url = str_replace( ' ', '%20', (string) $url );
+            return preg_replace( '|[^a-z0-9-~+_.?#=!&;,/:%@$\\|*\'()\\[\\]\\x80-\\xff]|i', '', $url ) ?: '';
         }
     }
 
@@ -1684,14 +1717,52 @@ namespace {
         }
     }
 
+    if ( ! function_exists( 'remove_shortcode' ) ) {
+        function remove_shortcode( string $tag ): void {
+            unset( $GLOBALS['shortcode_tags'][ $tag ] );
+        }
+    }
+
     if ( ! function_exists( 'shortcode_exists' ) ) {
         function shortcode_exists( string $tag ): bool {
-            return isset( $GLOBALS['shortcode_tags'][ $tag ] ) || isset( $GLOBALS['wp_stubs_added_shortcodes'][ $tag ] );
+            return isset( $GLOBALS['shortcode_tags'] )
+                && is_array( $GLOBALS['shortcode_tags'] )
+                && array_key_exists( $tag, $GLOBALS['shortcode_tags'] );
         }
     }
 
     if ( ! function_exists( 'do_shortcode' ) ) {
         function do_shortcode( string $content, bool $ignore_html = false ): string {
+            if ( preg_match( '/^\[([a-zA-Z0-9_\-]+)(?:\s+([^\]]*))?\]$/', $content, $matches ) ) {
+                $tag      = $matches[1];
+                $raw_atts = $matches[2] ?? '';
+                if ( ! isset( $GLOBALS['shortcode_tags'] ) || ! is_array( $GLOBALS['shortcode_tags'] ) || ! array_key_exists( $tag, $GLOBALS['shortcode_tags'] ) ) {
+                    return $content;
+                }
+
+                $atts     = [];
+                if ( '' !== trim( $raw_atts ) ) {
+                    preg_match_all( '/([a-zA-Z0-9_\-]+)=(?:[\'"]([^\'"]*)[\'"]|(\S+))/', $raw_atts, $attr_matches, PREG_SET_ORDER );
+                    foreach ( $attr_matches as $m ) {
+                        $atts[ $m[1] ] = $m[2] ?? ( $m[3] ?? '' );
+                    }
+                }
+
+                $pre = apply_filters( 'pre_do_shortcode_tag', false, $tag, $atts, [ $content ] );
+                if ( false !== $pre ) {
+                    return (string) $pre;
+                }
+
+                $callback = $GLOBALS['shortcode_tags'][ $tag ];
+                if ( null !== $callback && is_callable( $callback ) ) {
+                    $output = (string) call_user_func( $callback, $atts, '', $tag );
+                } else {
+                    $output = $content;
+                }
+
+                return (string) apply_filters( 'do_shortcode_tag', $output, $tag, $atts, [ $content ] );
+            }
+
             return $content;
         }
     }

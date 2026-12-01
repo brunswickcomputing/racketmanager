@@ -207,4 +207,49 @@ final class Portal_Page_Router_Test extends TestCase {
 
         $this->assertTrue( $fake_screen->displayed );
     }
+
+    public function test_dispatch_screen_renders_layout_starting_with_doctype_without_preceding_output(): void {
+        $this->registry->set_ported( 'clubs', true );
+        $query_vars = $this->createStub( Query_Vars_Interface::class );
+        $query_vars->method( 'get' )->willReturnCallback(
+            fn( string $key ) => match ( $key ) {
+                'rm_manage'  => '1',
+                'rm_section' => 'clubs',
+                'rm_view'    => 'clubs',
+                default      => '',
+            }
+        );
+        $auth_guard = $this->createStub( Portal_Auth_Guard::class );
+        $auth_guard->method( 'is_authenticated' )->willReturn( true );
+        $auth_guard->method( 'user_can' )->willReturn( true );
+
+        $fake_screen = new class() {
+            public function handle_display( string $view ): void {
+                echo '<div>Clubs Content</div>';
+            }
+        };
+        $config = $this->registry->get( 'clubs' );
+        $this->container->set( $config->screen_class, fn() => $fake_screen );
+
+        $presenter = $this->createStub( Portal_Screen_Presenter::class );
+        $presenter->method( 'render_layout' )->willReturnCallback(
+            static function (): void {
+                echo '<!DOCTYPE html><html></html>';
+            }
+        );
+
+        $level = ob_get_level();
+        ob_start();
+        try {
+            $this->create_router( $query_vars, $auth_guard, $presenter )->handle_template_redirect();
+            $output = ob_get_contents();
+        } finally {
+            while ( ob_get_level() > $level ) {
+                ob_end_clean();
+            }
+        }
+
+        $this->assertNotEmpty( $output );
+        $this->assertStringStartsWith( '<!DOCTYPE html>', $output );
+    }
 }

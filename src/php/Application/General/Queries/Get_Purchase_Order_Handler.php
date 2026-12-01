@@ -6,7 +6,6 @@ namespace Racketmanager\Application\General\Queries;
 use Racketmanager\Application\General\DTOs\Purchase_Order_Result;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
-use function __;
 
 /**
  * Handles requests for retrieving purchase order data.

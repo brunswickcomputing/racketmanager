@@ -10,6 +10,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Admin;
 
+use Closure;
+use LogicException;
 use Racketmanager\Admin\Controllers\Admin_Page_Context;
 use Racketmanager\Admin\Controllers\Competition_Seasons_Admin_Controller;
 use Racketmanager\Admin\Controllers\Contact_Admin_Controller;
@@ -53,23 +55,70 @@ final readonly class Admin_Cup {
     use Completes_Admin_Requests;
 
     /**
-     * Initialises the admin component with its container, message service, actions, and screen presenter.
+     * Initialises the admin component with message service, actions, screen presenter, and child controllers.
      *
-     * @param Simple_Container       $container The service container instance.
-     * @param Admin_Message_Service  $message_service The admin message service instance.
-     * @param Admin_Action_Adapter   $actions The admin action adapter instance.
-     * @param Admin_Screen_Presenter $screens The admin screen presenter instance.
+     * @param Admin_Message_Service                            $message_service The admin message service instance.
+     * @param Admin_Action_Adapter                             $actions The admin action adapter instance.
+     * @param Admin_Screen_Presenter                           $screens The admin screen presenter instance.
+     * @param Cup_Competitions_Admin_Controller|Closure|null   $competitions_controller
+     * @param Cup_Overview_Admin_Controller|Closure|null       $overview_controller
+     * @param Cup_Setup_Admin_Controller|Closure|null          $setup_controller
+     * @param Cup_Setup_Event_Admin_Controller|Closure|null    $setup_event_controller
+     * @param Cup_Draw_Admin_Controller|Closure|null           $draw_controller
+     * @param Cup_Matches_Admin_Controller|Closure|null        $matches_controller
+     * @param Cup_Match_Admin_Controller|Closure|null          $match_controller
+     * @param Cup_Plan_Admin_Controller|Closure|null           $plan_controller
+     * @param Teams_Admin_Controller|Closure|null              $teams_controller
+     * @param Contact_Admin_Controller|Closure|null            $contact_controller
+     * @param Competition_Seasons_Admin_Controller|Closure|null $seasons_controller
+     * @param Admin_Competition|Closure|null                   $competition_screen
+     * @param Admin_Club|Closure|null                          $club_screen
+     * @param Admin_Event|Closure|null                         $event_screen
      *
      * @return void
      */
     public function __construct(
-        private Simple_Container $container,
         private Admin_Message_Service $message_service,
         Admin_Action_Adapter $actions,
         Admin_Screen_Presenter $screens,
+        private Cup_Competitions_Admin_Controller|Closure|null $competitions_controller = null,
+        private Cup_Overview_Admin_Controller|Closure|null $overview_controller = null,
+        private Cup_Setup_Admin_Controller|Closure|null $setup_controller = null,
+        private Cup_Setup_Event_Admin_Controller|Closure|null $setup_event_controller = null,
+        private Cup_Draw_Admin_Controller|Closure|null $draw_controller = null,
+        private Cup_Matches_Admin_Controller|Closure|null $matches_controller = null,
+        private Cup_Match_Admin_Controller|Closure|null $match_controller = null,
+        private Cup_Plan_Admin_Controller|Closure|null $plan_controller = null,
+        private Teams_Admin_Controller|Closure|null $teams_controller = null,
+        private Contact_Admin_Controller|Closure|null $contact_controller = null,
+        private Competition_Seasons_Admin_Controller|Closure|null $seasons_controller = null,
+        private Admin_Competition|Closure|null $competition_screen = null,
+        private Admin_Club|Closure|null $club_screen = null,
+        private Admin_Event|Closure|null $event_screen = null,
     ) {
         $this->actions = $actions;
         $this->screens = $screens;
+    }
+
+    /**
+     * Resolves an injected controller or screen dependency, invoking its factory closure if needed.
+     *
+     * @template T of object
+     * @param T|Closure():T|null $dependency
+     * @param class-string<T> $class
+     * @return T
+     */
+    private function resolve( ?object $dependency, string $class ): object {
+        if ( $dependency instanceof $class ) {
+            return $dependency;
+        }
+        if ( $dependency instanceof Closure ) {
+            $resolved = $dependency();
+            if ( $resolved instanceof $class ) {
+                return $resolved;
+            }
+        }
+        throw new LogicException( esc_attr( "Service '$class' is not available." ) );
     }
 
     /**
@@ -117,7 +166,7 @@ final readonly class Admin_Cup {
         $flash_data = is_array( $flash['flash_data'] ?? null ) ? $flash['flash_data'] : array();
 
         /** @var Cup_Competitions_Admin_Controller $controller */
-        $controller = $this->container->get( 'cup_competitions_admin_controller' );
+        $controller = $this->resolve( $this->competitions_controller, Cup_Competitions_Admin_Controller::class );
         $this->complete_request( $controller->competitions_page( $_GET, $_POST, $flash_data ), Competitions_Page_View_Model::class, 'admin/show-competitions' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -130,7 +179,7 @@ final readonly class Admin_Cup {
         $this->screens->apply_flash();
 
         /** @var Cup_Overview_Admin_Controller $controller */
-        $controller = $this->container->get( 'cup_overview_admin_controller' );
+        $controller = $this->resolve( $this->overview_controller, Cup_Overview_Admin_Controller::class );
         $this->complete_request( $controller->overview_page( $_GET, $_POST ), Cup_Overview_Page_View_Model::class, 'admin/cup/show-season' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -155,7 +204,7 @@ final readonly class Admin_Cup {
         $this->screens->apply_flash();
 
         /** @var Cup_Setup_Admin_Controller $controller */
-        $controller = $this->container->get( 'cup_setup_admin_controller' );
+        $controller = $this->resolve( $this->setup_controller, Cup_Setup_Admin_Controller::class );
         $this->complete_request( $controller->setup_page( $_GET, $_POST ), Setup_Page_View_Model::class, 'admin/cup/setup' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -177,7 +226,7 @@ final readonly class Admin_Cup {
         $this->screens->apply_flash();
 
         /** @var Cup_Setup_Event_Admin_Controller $controller */
-        $controller = $this->container->get( 'cup_setup_event_admin_controller' );
+        $controller = $this->resolve( $this->setup_event_controller, Cup_Setup_Event_Admin_Controller::class );
         $this->complete_request( $controller->setup_event_page( $_GET, $_POST ), Setup_Page_View_Model::class, 'admin/cup/setup' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -193,7 +242,7 @@ final readonly class Admin_Cup {
         $this->screens->apply_flash();
 
         /** @var Cup_Draw_Admin_Controller $controller */
-        $controller = $this->container->get( 'cup_draw_admin_controller' );
+        $controller = $this->resolve( $this->draw_controller, Cup_Draw_Admin_Controller::class );
         $this->complete_request( $controller->draw_page( $_GET, $_POST ), Cup_Draw_Page_View_Model::class, 'admin/cup/draw' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -220,7 +269,7 @@ final readonly class Admin_Cup {
         $this->screens->apply_flash();
 
         /** @var Cup_Matches_Admin_Controller $controller */
-        $controller = $this->container->get( 'cup_matches_admin_controller' );
+        $controller = $this->resolve( $this->matches_controller, Cup_Matches_Admin_Controller::class );
         $this->complete_request( $controller->matches_page( $_GET, $_POST ), Tournament_Fixtures_Page_View_Model::class, 'admin/includes/match' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -247,7 +296,7 @@ final readonly class Admin_Cup {
         $this->screens->apply_flash();
 
         /** @var Cup_Match_Admin_Controller $controller */
-        $controller = $this->container->get( 'cup_match_admin_controller' );
+        $controller = $this->resolve( $this->match_controller, Cup_Match_Admin_Controller::class );
         $this->complete_request( $controller->match_page( $_GET, $_POST ), Tournament_Fixtures_Page_View_Model::class, 'admin/includes/match' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -275,7 +324,7 @@ final readonly class Admin_Cup {
         $flash = $this->screens->apply_flash();
 
         /** @var Cup_Plan_Admin_Controller $controller */
-        $controller = $this->container->get( 'cup_plan_admin_controller' );
+        $controller = $this->resolve( $this->plan_controller, Cup_Plan_Admin_Controller::class );
         $flash_data = is_array( $flash['flash_data'] ?? null ) ? $flash['flash_data'] : array();
         $this->complete_request( $controller->plan_page( $_GET, $_POST, $flash_data ), Cup_Plan_Page_View_Model::class, 'admin/cup/plan' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
@@ -304,7 +353,7 @@ final readonly class Admin_Cup {
         $this->screens->apply_flash();
 
         /** @var Teams_Admin_Controller $controller */
-        $controller = $this->container->get( 'teams_admin_controller' );
+        $controller = $this->resolve( $this->teams_controller, Teams_Admin_Controller::class );
         $this->complete_request( $controller->teams_page( $_GET, $_POST, Admin_Page_Context::cup() ), Teams_List_Page_View_Model::class, 'admin/includes/teams-list' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -332,7 +381,7 @@ final readonly class Admin_Cup {
         $this->screens->apply_flash();
 
         /** @var Contact_Admin_Controller $controller */
-        $controller = $this->container->get( 'contact_admin_controller' );
+        $controller = $this->resolve( $this->contact_controller, Contact_Admin_Controller::class );
         $this->complete_request( $controller->contact_page( $_GET, $_POST, Admin_Page_Context::cup() ), Contact_Page_View_Model::class, 'admin/includes/contact' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -348,7 +397,7 @@ final readonly class Admin_Cup {
         $this->screens->apply_flash();
 
         /** @var Competition_Seasons_Admin_Controller $controller */
-        $controller = $this->container->get( 'competition_seasons_admin_controller' );
+        $controller = $this->resolve( $this->seasons_controller, Competition_Seasons_Admin_Controller::class );
         $this->complete_request( $controller->seasons_page( $_GET, $_POST ), Competition_Seasons_Page_View_Model::class, 'admin/includes/show-seasons' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -361,7 +410,7 @@ final readonly class Admin_Cup {
      * @return void
      */
     public function display_modify_page(): void {
-        $this->container->get( 'admin_competition_screen' )->handle_display( 'modify' );
+        $this->resolve( $this->competition_screen, Admin_Competition::class )->handle_display( 'modify' );
     }
 
     /**
@@ -373,7 +422,7 @@ final readonly class Admin_Cup {
      * @return void
      */
     public function display_config_page(): void {
-        $this->container->get( 'admin_competition_screen' )->handle_display( 'config' );
+        $this->resolve( $this->competition_screen, Admin_Competition::class )->handle_display( 'config' );
     }
 
     /**
@@ -384,7 +433,7 @@ final readonly class Admin_Cup {
      * @return void
      */
     public function display_team_page(): void {
-        $this->container->get( 'admin_club_screen' )->handle_display( 'team' );
+        $this->resolve( $this->club_screen, Admin_Club::class )->handle_display( 'team' );
     }
 
     /**
@@ -396,6 +445,6 @@ final readonly class Admin_Cup {
      * @return void
      */
     public function display_event_config_page(): void {
-        $this->container->get( 'admin_event_screen' )->display_config_page();
+        $this->resolve( $this->event_screen, Admin_Event::class )->display_config_page();
     }
 }

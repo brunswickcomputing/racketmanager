@@ -9,9 +9,6 @@ use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
-use function __;
-use function is_object;
-use function method_exists;
 
 /**
  * Handles retrieval of a player and related profile data.

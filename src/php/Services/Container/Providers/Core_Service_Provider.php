@@ -55,6 +55,7 @@ use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Message_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
 use Racketmanager\Repositories\Interfaces\Result_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Results_Report_Repository_Interface;
@@ -64,6 +65,7 @@ use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Tournament_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
 use Racketmanager\Repositories\Invoice_Repository;
+use Racketmanager\Repositories\League_Repository;
 use Racketmanager\Repositories\Message_Repository;
 use Racketmanager\Repositories\Repository_Provider;
 use Racketmanager\Repositories\Season_Repository;
@@ -166,8 +168,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
 
         $container->set( Rating_Gateway_Interface::class, fn(): Rating_Gateway_Interface => new Lta_Wtn_Gateway_Adapter() );
         $container->alias( Lta_Wtn_Gateway_Adapter::class, Rating_Gateway_Interface::class );
-        $container->alias( 'rating_gateway', Rating_Gateway_Interface::class );
-        $container->alias( 'wtn_api_client', Rating_Gateway_Interface::class );
 
         $container->set( Mailer_Interface::class, fn(): Mailer_Interface => new Wp_Mailer() );
         $container->alias( Wp_Mailer::class, Mailer_Interface::class );
@@ -312,7 +312,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set(
             User_Repository_Interface::class,
             fn( Simple_Container $c ): User_Repository_Interface => new User_Repository(
-                fn() => $c->get( League_Repository_Interface::class ),
+                fn() => $c->get( League_Repository::class ),
                 fn() => $c->get( Club_Repository_Interface::class ),
                 fn() => $c->get( Event_Repository_Interface::class ),
                 fn() => $c->get( Player_Repository_Interface::class ),
@@ -327,8 +327,8 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->alias( 'message_repository', Message_Repository_Interface::class );
 
         $container->set(
-            Repository_Provider::class,
-            fn( Simple_Container $c ): Repository_Provider => new Repository_Provider(
+            Repository_Provider_Interface::class,
+            fn( Simple_Container $c ): Repository_Provider_Interface => new Repository_Provider(
                 $c->get( League_Repository_Interface::class ),
                 $c->get( Event_Repository_Interface::class ),
                 $c->get( Competition_Repository_Interface::class ),
@@ -343,7 +343,8 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 $c->get( Club_Repository_Interface::class )
             )
         );
-        $container->alias( 'repository_provider', Repository_Provider::class );
+        $container->alias( Repository_Provider::class, Repository_Provider_Interface::class );
+        $container->alias( 'repository_provider', Repository_Provider_Interface::class );
     }
 
     /**
@@ -420,7 +421,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set(
             Notification_Service::class,
             fn( Simple_Container $c ): Notification_Service => new Notification_Service(
-                $c->get( Repository_Provider::class ),
+                $c->get( Repository_Provider_Interface::class ),
                 $c->get( Settings_Service::class ),
                 $c->get( Notification_Presenter_Interface::class ),
                 $c->get( View_Renderer_Interface::class ),

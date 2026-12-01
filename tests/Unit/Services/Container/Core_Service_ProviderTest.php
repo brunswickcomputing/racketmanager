@@ -158,10 +158,10 @@ class Core_Service_ProviderTest extends TestCase {
         $this->assertTrue( $this->container->has( Domain_Event_Dispatcher_Interface::class ) );
         $this->assertTrue( $this->container->has( Simple_Domain_Event_Dispatcher::class ) );
 
-        $this->assertTrue( $this->container->has( 'rating_gateway' ) );
+        $this->assertFalse( $this->container->has( 'rating_gateway' ) );
         $this->assertTrue( $this->container->has( Rating_Gateway_Interface::class ) );
         $this->assertTrue( $this->container->has( Lta_Wtn_Gateway_Adapter::class ) );
-        $this->assertTrue( $this->container->has( 'wtn_api_client' ) );
+        $this->assertFalse( $this->container->has( 'wtn_api_client' ) );
 
         $this->assertTrue( $this->container->has( 'mailer' ) );
         $this->assertTrue( $this->container->has( Mailer_Interface::class ) );
@@ -409,8 +409,7 @@ class Core_Service_ProviderTest extends TestCase {
         $this->assertInstanceOf( Json_Response_Factory::class, $this->container->get( 'json_response_factory' ) );
         $this->assertInstanceOf( Ajax_Registry::class, $this->container->get( 'ajax_registry' ) );
         $this->assertInstanceOf( Php_View_Renderer::class, $this->container->get( 'view_renderer' ) );
-        $this->assertInstanceOf( Lta_Wtn_Gateway_Adapter::class, $this->container->get( 'rating_gateway' ) );
-        $this->assertInstanceOf( Lta_Wtn_Gateway_Adapter::class, $this->container->get( 'wtn_api_client' ) );
+        $this->assertInstanceOf( Lta_Wtn_Gateway_Adapter::class, $this->container->get( Rating_Gateway_Interface::class ) );
     }
 
     public function test_resolves_standalone_repositories(): void {
@@ -435,10 +434,10 @@ class Core_Service_ProviderTest extends TestCase {
         $this->assertSame( $dispatcher, $this->container->get( Domain_Event_Dispatcher_Interface::class ) );
         $this->assertSame( $dispatcher, $this->container->get( Simple_Domain_Event_Dispatcher::class ) );
 
-        $rating = $this->container->get( 'rating_gateway' );
+        $rating = $this->container->get( Rating_Gateway_Interface::class );
         $this->assertSame( $rating, $this->container->get( Rating_Gateway_Interface::class ) );
         $this->assertSame( $rating, $this->container->get( Lta_Wtn_Gateway_Adapter::class ) );
-        $this->assertSame( $rating, $this->container->get( 'wtn_api_client' ) );
+        $this->assertFalse( $this->container->has( 'wtn_api_client' ) );
 
         $mailer = $this->container->get( 'mailer' );
         $this->assertSame( $mailer, $this->container->get( Mailer_Interface::class ) );

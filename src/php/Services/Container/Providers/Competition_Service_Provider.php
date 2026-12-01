@@ -121,6 +121,7 @@ use Racketmanager\Services\Competition\Competition_Schedule_Service;
 use Racketmanager\Services\Competition\Competition_Season_Service;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Services\Competition\Knockout_Progression_Service;
+use Racketmanager\Services\Competition\Championship_League_Repository;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Competition\League_Schedule_Service as Competition_League_Schedule_Service;
 use Racketmanager\Services\Competition\Promotion_Relegation_Service;
@@ -128,6 +129,7 @@ use Racketmanager\Services\Competition_Entry_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
+use Racketmanager\Services\Fixture\Fixture_Relation_Lookup;
 use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Services\Notify_Service;
@@ -181,7 +183,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             Competition_Repository_Interface::class,
             fn( Simple_Container $c ): Competition_Repository_Interface => new Competition_Repository(
                 static fn(): Fixture_Repository_Interface => $c->get( Fixture_Repository_Interface::class ),
-                static fn() => $c->has( Fixture_Relation_Loader::class ) ? $c->get( Fixture_Relation_Loader::class ) : null,
+                static fn() => $c->get( League_Repository::class ),
                 static fn() => $c->get( Club_Repository_Interface::class ),
                 static fn() => $c->get( Player_Repository_Interface::class ),
                 static fn() => $c->get( Event_Repository_Interface::class ),
@@ -207,7 +209,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 null,
                 $c->get( Club_Repository_Interface::class ),
                 $c->get( Team_Repository_Interface::class ),
-                fn() => $c->get( Fixture_Repository_Interface::class )
+                fn() => $c->get( Fixture_Relation_Lookup::class )
             )
         );
         $container->alias( League_Team_Repository::class, League_Team_Repository_Interface::class );
@@ -216,7 +218,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         $container->set(
             Tournament_Repository_Interface::class,
             fn( Simple_Container $c ): Tournament_Repository_Interface => new Tournament_Repository(
-                competition_service: fn() => $c->get( Competition_Service_Interface::class )
+                competition_repository: $c->get( Competition_Repository_Interface::class )
             )
         );
         $container->alias( Tournament_Repository::class, Tournament_Repository_Interface::class );
@@ -230,14 +232,19 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         $container->alias( 'tournament_entry_repository', Tournament_Entry_Repository_Interface::class );
 
         $container->set(
+            League_Repository::class,
+            fn( Simple_Container $c ): League_Repository => new League_Repository(
+                $c->has_definition( \wpdb::class ) ? $c->get( \wpdb::class ) : null,
+                fn() => $c->get( Event_Repository_Interface::class )
+            )
+        );
+        $container->set(
             League_Repository_Interface::class,
-            fn( Simple_Container $c ): League_Repository_Interface => new League_Repository(
-                $c->has_definition( 'wpdb' ) ? $c->get( 'wpdb' ) : null,
-                fn() => $c->get( Event_Repository_Interface::class ),
+            fn( Simple_Container $c ): League_Repository_Interface => new Championship_League_Repository(
+                $c->get( League_Repository::class ),
                 fn() => $c->get( League_Query_Service_Interface::class )
             )
         );
-        $container->alias( League_Repository::class, League_Repository_Interface::class );
         $container->alias( 'league_repository', League_Repository_Interface::class );
     }
 
@@ -258,7 +265,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 fn() => $c->get( Team_Repository_Interface::class ),
                 fn() => $c->get( League_Team_Repository_Interface::class ),
                 fn() => $c->get( Club_Repository_Interface::class ),
-                fn() => $c->get( Player_Repository_Interface::class )
+                fn() => $c->get( Player_Repository_Interface::class ),
+                fn() => $c->get( Fixture_Relation_Lookup::class )
             )
         );
         $container->alias( League_Query_Service::class, League_Query_Service_Interface::class );
@@ -273,7 +281,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 fn() => $c->get( League_Repository_Interface::class ),
                 fn() => $c->get( Team_Repository_Interface::class ),
                 fn() => $c->get( Club_Repository_Interface::class ),
-                fn() => $c->get( Player_Repository_Interface::class )
+                fn() => $c->get( Player_Repository_Interface::class ),
+                fn() => $c->get( Fixture_Relation_Lookup::class )
             )
         );
         $container->alias( Event_Query_Service::class, Event_Query_Service_Interface::class );

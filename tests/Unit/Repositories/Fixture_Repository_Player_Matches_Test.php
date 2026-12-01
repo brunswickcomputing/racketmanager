@@ -58,7 +58,7 @@ class Fixture_Repository_Player_Matches_Test extends TestCase {
 
     public function test_builds_sql_with_all_filters(): void {
         $this->capture_results( [] );
-        $repository = new Fixture_Repository( $this->wpdb, null, $this->createStub( Rubber_Repository_Interface::class ) );
+        $repository = new Fixture_Repository( $this->wpdb, $this->createStub( Rubber_Repository_Interface::class ) );
 
         $result = $repository->find_player_matches( 7, [ 'season' => '2026', 'status' => 'Y', 'time' => 30, 'type' => 'M_D%' ] );
 
@@ -75,7 +75,7 @@ class Fixture_Repository_Player_Matches_Test extends TestCase {
 
     public function test_latest_time_filter_requires_points(): void {
         $this->capture_results( [] );
-        $repository = new Fixture_Repository( $this->wpdb, null, $this->createStub( Rubber_Repository_Interface::class ) );
+        $repository = new Fixture_Repository( $this->wpdb, $this->createStub( Rubber_Repository_Interface::class ) );
 
         $repository->find_player_matches( 7, [ 'time' => 'latest' ] );
 
@@ -86,7 +86,7 @@ class Fixture_Repository_Player_Matches_Test extends TestCase {
 
     public function test_non_array_results_return_empty(): void {
         $this->capture_results( null );
-        $repository = new Fixture_Repository( $this->wpdb, null, $this->createStub( Rubber_Repository_Interface::class ) );
+        $repository = new Fixture_Repository( $this->wpdb, $this->createStub( Rubber_Repository_Interface::class ) );
 
         $this->assertSame( [], $repository->find_player_matches( 7 ) );
     }
@@ -98,7 +98,7 @@ class Fixture_Repository_Player_Matches_Test extends TestCase {
             ->method( 'find_by_fixture_id' )
             ->with( 55, 7 )
             ->willReturn( [] );
-        $repository = new Fixture_Repository( $this->wpdb, null, $rubber_repository );
+        $repository = new Fixture_Repository( $this->wpdb, $rubber_repository );
 
         $result = $repository->find_player_matches( 7, [ 'season' => '2026' ] );
 

@@ -23,6 +23,9 @@ use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\Event_Factory;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Factory;
+use Racketmanager\Domain\Fixture\Fixture;
+use Racketmanager\Domain\Ports\Fixture_Lookup_Interface;
+use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
@@ -63,6 +66,8 @@ class Player_Query_Service implements Player_Query_Service_Interface {
      * @param Rubber_Repository_Interface|null            $rubber_repository Rubber repository.
      * @param Event_Query_Service|Closure|null            $event_query_service Event query service.
      * @param League_Query_Service|Closure|null           $league_query_service League query service.
+     * @param Fixture_Relation_Loader|null                $relation_loader Loader attaching league/team relations to fetched fixtures.
+     * @param Fixture_Lookup_Interface|Closure|null        $fixture_lookup Relation-aware fixture lookup for the event query fallback.
      */
     public function __construct(
         ?Player_Statistics_Repository_Interface $statistics_repository = null,
@@ -71,7 +76,9 @@ class Player_Query_Service implements Player_Query_Service_Interface {
         ?Event_Repository_Interface $event_repository = null,
         ?Rubber_Repository_Interface $rubber_repository = null,
         private Event_Query_Service|Closure|null $event_query_service = null,
-        private League_Query_Service|Closure|null $league_query_service = null
+        private League_Query_Service|Closure|null $league_query_service = null,
+        private ?Fixture_Relation_Loader $relation_loader = null,
+        private Fixture_Lookup_Interface|Closure|null $fixture_lookup = null
     ) {
         $this->statistics_repository  = $statistics_repository;
         $this->competition_repository = $competition_repository;
@@ -88,7 +95,7 @@ class Player_Query_Service implements Player_Query_Service_Interface {
             $this->event_query_service = ( $this->event_query_service )();
         }
         if ( null === $this->event_query_service ) {
-            $this->event_query_service = new Event_Query_Service( $this->event_repository, $this->fixture_repository, $this->rubber_repository );
+            $this->event_query_service = new Event_Query_Service( $this->event_repository, $this->fixture_repository, $this->rubber_repository, fixture_lookup: $this->fixture_lookup );
         }
 
         return $this->event_query_service;
@@ -401,7 +408,7 @@ class Player_Query_Service implements Player_Query_Service_Interface {
      * @return array
      */
     private function fetch_all_matches( Player $player, ?string $season, ?int $period, ?string $type ): array {
-        return $this->get_fixture_repository()->find_player_matches(
+        $fixtures = $this->get_fixture_repository()->find_player_matches(
             (int) $player->id,
             array(
                 'season'  => $season,
@@ -413,6 +420,15 @@ class Player_Query_Service implements Player_Query_Service_Interface {
                 ),
             )
         );
+        if ( $this->relation_loader ) {
+            foreach ( $fixtures as $fixture ) {
+                if ( $fixture instanceof Fixture ) {
+                    $this->relation_loader->load( $fixture );
+                }
+            }
+        }
+
+        return $fixtures;
     }
 
     /**

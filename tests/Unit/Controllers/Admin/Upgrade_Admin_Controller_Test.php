@@ -44,7 +44,7 @@ final class Upgrade_Admin_Controller_Test extends TestCase {
             'dbversion' => '10.0.17',
         );
         $container = new Simple_Container();
-        $container->set( 'club_service', $this->createStub( Club_Service::class ) );
+        $container->set( Club_Service::class, $this->createStub( Club_Service::class ) );
         $this->racketmanager->container = $container;
 
         $this->controller = new Upgrade_Admin_Controller(

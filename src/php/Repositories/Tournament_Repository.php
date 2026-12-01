@@ -10,7 +10,6 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories;
 
-use Closure;
 use Racketmanager\Domain\DTO\Player\Players_List_DTO;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\Event_Factory;
@@ -21,9 +20,9 @@ use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Domain\Tournament\Tournament_Factory;
 use Racketmanager\Repositories\Concerns\Wpdb_Transactions;
 use Racketmanager\Repositories\Interfaces\Charge_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Tournament_Repository_Interface;
 use Racketmanager\Repositories\Support\Query_Builder;
-use Racketmanager\Services\Competition_Service;
 use stdClass;
 use Throwable;
 use wpdb;
@@ -37,25 +36,25 @@ class Tournament_Repository implements Tournament_Repository_Interface {
     private wpdb $wpdb;
     private string $table_name;
     private string $competition_table;
-    private Competition_Service|Closure|null $competition_service;
+    private ?Competition_Repository_Interface $competition_repository;
 
     /**
      * Initialises the Tournament repository
      *
-     * @param wpdb|null                        $db database access.
-     * @param Competition_Service|Closure|null $competition_service competition service.
+     * @param wpdb|null                             $db                     database access.
+     * @param Competition_Repository_Interface|null $competition_repository Competition persistence port.
      *
      * @return void
      */
     public function __construct(
         ?wpdb $db = null,
-        Competition_Service|Closure|null $competition_service = null
+        ?Competition_Repository_Interface $competition_repository = null
     ) {
         global $wpdb;
-        $this->wpdb                = $db ?? $wpdb;
-        $this->table_name          = $this->wpdb->prefix . 'racketmanager_tournaments';
-        $this->competition_table   = $this->wpdb->prefix . 'racketmanager_competitions';
-        $this->competition_service = $competition_service;
+        $this->wpdb                   = $db ?? $wpdb;
+        $this->table_name             = $this->wpdb->prefix . 'racketmanager_tournaments';
+        $this->competition_table      = $this->wpdb->prefix . 'racketmanager_competitions';
+        $this->competition_repository = $competition_repository;
     }
 
     /**
@@ -65,10 +64,9 @@ class Tournament_Repository implements Tournament_Repository_Interface {
      */
     public function wire_tournament_collaborators( Tournament $tournament ): void {
         if ( null === $tournament->get_competition() && ! empty( $tournament->competition_id ) ) {
-            $comp_svc = $this->resolve_competition_service();
-            if ( $comp_svc ) {
+            if ( $this->competition_repository ) {
                 try {
-                    $competition = $comp_svc->get_by_id( (int) $tournament->competition_id );
+                    $competition = $this->competition_repository->find_by_id( (int) $tournament->competition_id );
                     $tournament->set_competition( $competition );
                 } catch ( Throwable ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
                 }
@@ -88,28 +86,6 @@ class Tournament_Repository implements Tournament_Repository_Interface {
         $this->wire_tournament_collaborators( $tournament );
 
         return $tournament;
-    }
-
-    /**
-     * @param mixed $collaborator collaborator object.
-     *
-     * @return mixed
-     */
-    private function resolve_collaborator( mixed &$collaborator ): mixed {
-        if ( $collaborator instanceof Closure ) {
-            $collaborator = $collaborator();
-        }
-        return $collaborator;
-    }
-
-    /**
-     * Resolves the configured competition service collaborator.
-     *
-     * @return Competition_Service|null
-     */
-    private function resolve_competition_service(): ?Competition_Service {
-        $resolved = $this->resolve_collaborator( $this->competition_service );
-        return $resolved instanceof Competition_Service ? $resolved : null;
     }
 
     /**
@@ -701,10 +677,9 @@ class Tournament_Repository implements Tournament_Repository_Interface {
         $row   = $this->wpdb->get_row( $query );
         if ( $row ) {
             $competition = null;
-            $comp_svc    = $this->resolve_competition_service();
-            if ( $comp_svc && ! empty( $row->competition_id ) ) {
+            if ( $this->competition_repository && ! empty( $row->competition_id ) ) {
                 try {
-                    $competition = $comp_svc->get_by_id( $row->competition_id );
+                    $competition = $this->competition_repository->find_by_id( (int) $row->competition_id );
                 } catch ( Throwable ) {
                     $competition = null;
                 }

@@ -255,7 +255,7 @@ final class League_Purity_Test extends TestCase {
 		// count query returns 9 teams
 		$recording_db->get_var_return = '9';
 
-		$repository = new League_Repository( db: $recording_db, event_repository: $event_repository );
+		$repository = new \Racketmanager\Services\Competition\Championship_League_Repository( new League_Repository( db: $recording_db, event_repository: $event_repository ) );
 		$league     = $repository->find_by_id( 36 );
 
 		$this->assertNotNull( $league );

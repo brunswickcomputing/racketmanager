@@ -31,12 +31,12 @@ use Racketmanager\Exceptions\Role_Assignment_Not_Found_Exception;
 use Racketmanager\Exceptions\WTN_Error_Exception;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Club_Repository;
-use Racketmanager\Repositories\League_Team_Repository;
+use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Club_Role_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Player_Error_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Registration_Repository_Interface;
-use Racketmanager\Repositories\Player_Repository;
+use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
 use Racketmanager\Services\Validator\Player_Details_Validator;
 use stdClass;
 use WP_Error;
@@ -45,7 +45,7 @@ use WP_Error;
  * Class to implement the Player Management Service
  */
 class Player_Service implements Player_Service_Interface {
-    private Player_Repository $player_repository;
+    private Player_Repository_Interface $player_repository;
     private ?RacketManager $racketmanager;
     private ?Player_Error_Repository_Interface $player_error_repository;
     /**
@@ -53,8 +53,8 @@ class Player_Service implements Player_Service_Interface {
      */
     private null|Rating_Gateway_Interface $wtn_api_client;
     private ?Club_Role_Repository_Interface $club_role_repository;
-    private League_Team_Repository $league_team_repository;
-    private Club_Repository $club_repository;
+    private League_Team_Repository_Interface $league_team_repository;
+    private Club_Repository_Interface $club_repository;
     private Registration_Repository_Interface $registration_repository;
     private Mailer_Interface $mailer;
     private ?Player_Details_Validator $player_details_validator = null;
@@ -66,12 +66,12 @@ class Player_Service implements Player_Service_Interface {
      * optional player details validator used by player-related workflows.
      *
      * @param RacketManager|null                $plugin_instance Main plugin instance.
-     * @param Player_Repository                 $player_repository Player data repository.
+     * @param Player_Repository_Interface       $player_repository Player data repository.
      * @param Player_Error_Repository_Interface $player_error_repository Player error repository.
      * @param Club_Role_Repository_Interface    $club_role_repository Club role repository.
      * @param Rating_Gateway_Interface          $wtn_api_client Rating gateway client.
-     * @param League_Team_Repository            $league_team_repository League team repository.
-     * @param Club_Repository                   $club_repository Club repository.
+     * @param League_Team_Repository_Interface  $league_team_repository League team repository.
+     * @param Club_Repository_Interface         $club_repository Club repository.
      * @param Registration_Repository_Interface $registration_repository Registration repository.
      * @param Mailer_Interface                  $mailer Mailer service.
      * @param Player_Details_Validator|null     $player_details_validator Optional player details validator.
@@ -80,12 +80,12 @@ class Player_Service implements Player_Service_Interface {
      */
     public function __construct(
         ?RacketManager $plugin_instance,
-        Player_Repository $player_repository,
+        Player_Repository_Interface $player_repository,
         Player_Error_Repository_Interface $player_error_repository,
         Club_Role_Repository_Interface $club_role_repository,
         Rating_Gateway_Interface $wtn_api_client,
-        League_Team_Repository $league_team_repository,
-        Club_Repository $club_repository,
+        League_Team_Repository_Interface $league_team_repository,
+        Club_Repository_Interface $club_repository,
         Registration_Repository_Interface $registration_repository,
         Mailer_Interface $mailer,
         ?Player_Details_Validator $player_details_validator = null
@@ -537,7 +537,7 @@ class Player_Service implements Player_Service_Interface {
             // Sync all players who have a BTM number (our proxy for a "player" user).
             $player_ids = get_users(
                 array(
-                    'meta_key' => Player_Repository::META_KEY_BTM,
+                    'meta_key' => Player_Repository_Interface::META_KEY_BTM,
                     'fields'   => 'ID',
                 )
             );

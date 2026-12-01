@@ -10,6 +10,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Admin;
 
+use Closure;
+use LogicException;
 use Racketmanager\Admin\Controllers\Admin_Page_Context;
 use Racketmanager\Admin\Controllers\Competition_Seasons_Admin_Controller;
 use Racketmanager\Admin\Controllers\Contact_Admin_Controller;
@@ -57,23 +59,74 @@ final readonly class Admin_League {
     use Completes_Admin_Requests;
 
     /**
-     * Initialises the admin controller with its container, messaging, action, and screen dependencies.
+     * Initialises the admin controller with messaging, action, screen, and child controller dependencies.
      *
-     * @param Simple_Container       $container Service container used to resolve admin dependencies.
-     * @param Admin_Message_Service  $message_service Service used to manage admin messages.
-     * @param Admin_Action_Adapter   $actions Adapter used to register and handle admin actions.
-     * @param Admin_Screen_Presenter $screens Presenter used to manage admin screens.
+     * @param Admin_Message_Service                              $message_service Service used to manage admin messages.
+     * @param Admin_Action_Adapter                               $actions Adapter used to register and handle admin actions.
+     * @param Admin_Screen_Presenter                             $screens Presenter used to manage admin screens.
+     * @param League_Competitions_Admin_Controller|Closure|null  $competitions_controller
+     * @param League_Overview_Admin_Controller|Closure|null      $overview_controller
+     * @param League_Setup_Admin_Controller|Closure|null         $setup_controller
+     * @param League_Setup_Event_Admin_Controller|Closure|null   $setup_event_controller
+     * @param League_Event_Admin_Controller|Closure|null         $event_controller
+     * @param League_Constitution_Admin_Controller|Closure|null  $constitution_controller
+     * @param League_Standings_Admin_Controller|Closure|null     $standings_controller
+     * @param League_Matches_Admin_Controller|Closure|null       $matches_controller
+     * @param League_Match_Admin_Controller|Closure|null         $match_controller
+     * @param League_Schedule_Admin_Controller|Closure|null      $schedule_controller
+     * @param Teams_Admin_Controller|Closure|null                $teams_controller
+     * @param Contact_Admin_Controller|Closure|null              $contact_controller
+     * @param Competition_Seasons_Admin_Controller|Closure|null  $seasons_controller
+     * @param Admin_Competition|Closure|null                     $competition_screen
+     * @param Admin_Club|Closure|null                            $club_screen
+     * @param Admin_Event|Closure|null                           $event_screen
      *
      * @return void
      */
     public function __construct(
-        private Simple_Container $container,
         private Admin_Message_Service $message_service,
         Admin_Action_Adapter $actions,
         Admin_Screen_Presenter $screens,
+        private League_Competitions_Admin_Controller|Closure|null $competitions_controller = null,
+        private League_Overview_Admin_Controller|Closure|null $overview_controller = null,
+        private League_Setup_Admin_Controller|Closure|null $setup_controller = null,
+        private League_Setup_Event_Admin_Controller|Closure|null $setup_event_controller = null,
+        private League_Event_Admin_Controller|Closure|null $event_controller = null,
+        private League_Constitution_Admin_Controller|Closure|null $constitution_controller = null,
+        private League_Standings_Admin_Controller|Closure|null $standings_controller = null,
+        private League_Matches_Admin_Controller|Closure|null $matches_controller = null,
+        private League_Match_Admin_Controller|Closure|null $match_controller = null,
+        private League_Schedule_Admin_Controller|Closure|null $schedule_controller = null,
+        private Teams_Admin_Controller|Closure|null $teams_controller = null,
+        private Contact_Admin_Controller|Closure|null $contact_controller = null,
+        private Competition_Seasons_Admin_Controller|Closure|null $seasons_controller = null,
+        private Admin_Competition|Closure|null $competition_screen = null,
+        private Admin_Club|Closure|null $club_screen = null,
+        private Admin_Event|Closure|null $event_screen = null,
     ) {
         $this->actions = $actions;
         $this->screens = $screens;
+    }
+
+    /**
+     * Resolves an injected controller or screen dependency, invoking its factory closure if needed.
+     *
+     * @template T of object
+     * @param T|Closure():T|null $dependency
+     * @param class-string<T> $class
+     * @return T
+     */
+    private function resolve( ?object $dependency, string $class ): object {
+        if ( $dependency instanceof $class ) {
+            return $dependency;
+        }
+        if ( $dependency instanceof Closure ) {
+            $resolved = $dependency();
+            if ( $resolved instanceof $class ) {
+                return $resolved;
+            }
+        }
+        throw new LogicException( esc_attr( "Service '$class' is not available." ) );
     }
 
     /**
@@ -122,7 +175,7 @@ final readonly class Admin_League {
         $flash_data = is_array( $flash['flash_data'] ?? null ) ? $flash['flash_data'] : array();
 
         /** @var League_Competitions_Admin_Controller $controller */
-        $controller = $this->container->get( 'league_competitions_admin_controller' );
+        $controller = $this->resolve( $this->competitions_controller, League_Competitions_Admin_Controller::class );
         $this->complete_request( $controller->competitions_page( $_GET, $_POST, $flash_data ), Competitions_Page_View_Model::class, 'admin/show-competitions' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -135,7 +188,7 @@ final readonly class Admin_League {
         $this->screens->apply_flash();
 
         /** @var League_Overview_Admin_Controller $controller */
-        $controller = $this->container->get( 'league_overview_admin_controller' );
+        $controller = $this->resolve( $this->overview_controller, League_Overview_Admin_Controller::class );
         $this->complete_request( $controller->overview_page( $_GET, $_POST ), League_Overview_Page_View_Model::class, 'admin/league/show-season' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -148,7 +201,7 @@ final readonly class Admin_League {
         $this->screens->apply_flash();
 
         /** @var League_Setup_Admin_Controller $controller */
-        $controller = $this->container->get( 'league_setup_admin_controller' );
+        $controller = $this->resolve( $this->setup_controller, League_Setup_Admin_Controller::class );
         $this->complete_request( $controller->setup_page( $_GET, $_POST ), Setup_Page_View_Model::class, 'admin/includes/setup' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -161,7 +214,7 @@ final readonly class Admin_League {
         $this->screens->apply_flash();
 
         /** @var League_Setup_Event_Admin_Controller $controller */
-        $controller = $this->container->get( 'league_setup_event_admin_controller' );
+        $controller = $this->resolve( $this->setup_event_controller, League_Setup_Event_Admin_Controller::class );
         $this->complete_request( $controller->setup_event_page( $_GET, $_POST ), Setup_Page_View_Model::class, 'admin/includes/setup' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -174,7 +227,7 @@ final readonly class Admin_League {
         $this->screens->apply_flash();
 
         /** @var League_Event_Admin_Controller $controller */
-        $controller = $this->container->get( 'league_event_admin_controller' );
+        $controller = $this->resolve( $this->event_controller, League_Event_Admin_Controller::class );
         $this->complete_request( $controller->event_page( $_GET, $_POST ), League_Event_Page_View_Model::class, 'admin/event/show-leagues' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -187,7 +240,7 @@ final readonly class Admin_League {
         $this->screens->apply_flash();
 
         /** @var League_Constitution_Admin_Controller $controller */
-        $controller = $this->container->get( 'league_constitution_admin_controller' );
+        $controller = $this->resolve( $this->constitution_controller, League_Constitution_Admin_Controller::class );
         $this->complete_request( $controller->constitution_page( $_GET, $_POST ), League_Constitution_Page_View_Model::class, 'admin/league/show-constitution' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -200,7 +253,7 @@ final readonly class Admin_League {
         $this->screens->apply_flash();
 
         /** @var League_Standings_Admin_Controller $controller */
-        $controller = $this->container->get( 'league_standings_admin_controller' );
+        $controller = $this->resolve( $this->standings_controller, League_Standings_Admin_Controller::class );
         $this->complete_request( $controller->league_page( $_GET, $_POST ), League_Standings_Page_View_Model::class, 'admin/show-league' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -213,7 +266,7 @@ final readonly class Admin_League {
         $this->screens->apply_flash();
 
         /** @var League_Matches_Admin_Controller $controller */
-        $controller = $this->container->get( 'league_matches_admin_controller' );
+        $controller = $this->resolve( $this->matches_controller, League_Matches_Admin_Controller::class );
         $this->complete_request( $controller->matches_page( $_GET, $_POST ), League_Matches_Page_View_Model::class, 'admin/event/show-matches' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -226,7 +279,7 @@ final readonly class Admin_League {
         $this->screens->apply_flash();
 
         /** @var League_Match_Admin_Controller $controller */
-        $controller = $this->container->get( 'league_match_admin_controller' );
+        $controller = $this->resolve( $this->match_controller, League_Match_Admin_Controller::class );
         $this->complete_request( $controller->match_page( $_GET, $_POST ), Tournament_Fixtures_Page_View_Model::class, 'admin/includes/match' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -239,7 +292,7 @@ final readonly class Admin_League {
         $flash = $this->screens->apply_flash();
 
         /** @var League_Schedule_Admin_Controller $controller */
-        $controller = $this->container->get( 'league_schedule_admin_controller' );
+        $controller = $this->resolve( $this->schedule_controller, League_Schedule_Admin_Controller::class );
         $flash_data = is_array( $flash['flash_data'] ?? null ) ? $flash['flash_data'] : array();
         $this->complete_request( $controller->schedule_page( $_GET, $_POST, $flash_data ), Admin_League_Schedule_Page_View_Model::class, 'admin/league/show-schedule' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
@@ -253,7 +306,7 @@ final readonly class Admin_League {
         $this->screens->apply_flash();
 
         /** @var Teams_Admin_Controller $controller */
-        $controller = $this->container->get( 'teams_admin_controller' );
+        $controller = $this->resolve( $this->teams_controller, Teams_Admin_Controller::class );
         $this->complete_request( $controller->teams_page( $_GET, $_POST, Admin_Page_Context::league() ), Teams_List_Page_View_Model::class, 'admin/includes/teams-list' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -266,7 +319,7 @@ final readonly class Admin_League {
         $this->screens->apply_flash();
 
         /** @var Contact_Admin_Controller $controller */
-        $controller = $this->container->get( 'contact_admin_controller' );
+        $controller = $this->resolve( $this->contact_controller, Contact_Admin_Controller::class );
         $this->complete_request( $controller->contact_page( $_GET, $_POST, Admin_Page_Context::league() ), Contact_Page_View_Model::class, 'admin/includes/contact' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -282,7 +335,7 @@ final readonly class Admin_League {
         $this->screens->apply_flash();
 
         /** @var Competition_Seasons_Admin_Controller $controller */
-        $controller = $this->container->get( 'competition_seasons_admin_controller' );
+        $controller = $this->resolve( $this->seasons_controller, Competition_Seasons_Admin_Controller::class );
         $this->complete_request( $controller->seasons_page( $_GET, $_POST ), Competition_Seasons_Page_View_Model::class, 'admin/includes/show-seasons' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
     }
 
@@ -292,7 +345,7 @@ final readonly class Admin_League {
      * @return void
      */
     public function display_modify_page(): void {
-        $this->container->get( 'admin_competition_screen' )->handle_display( 'modify' );
+        $this->resolve( $this->competition_screen, Admin_Competition::class )->handle_display( 'modify' );
     }
 
     /**
@@ -301,7 +354,7 @@ final readonly class Admin_League {
      * @return void
      */
     public function display_config_page(): void {
-        $this->container->get( 'admin_competition_screen' )->handle_display( 'config' );
+        $this->resolve( $this->competition_screen, Admin_Competition::class )->handle_display( 'config' );
     }
 
     /**
@@ -310,7 +363,7 @@ final readonly class Admin_League {
      * @return void
      */
     public function display_team_page(): void {
-        $this->container->get( 'admin_club_screen' )->handle_display( 'team' );
+        $this->resolve( $this->club_screen, Admin_Club::class )->handle_display( 'team' );
     }
 
     /**
@@ -319,6 +372,6 @@ final readonly class Admin_League {
      * @return void
      */
     public function display_event_config_page(): void {
-        $this->container->get( 'admin_event_screen' )->display_config_page();
+        $this->resolve( $this->event_screen, Admin_Event::class )->display_config_page();
     }
 }

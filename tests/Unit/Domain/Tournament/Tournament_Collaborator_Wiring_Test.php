@@ -12,7 +12,7 @@ use Racketmanager\Domain\Tournament\Tournament_Factory;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Tournament_Repository;
-use Racketmanager\Services\Competition_Service;
+use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
 use Racketmanager\Services\Container\Container_Bootstrap;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
@@ -155,15 +155,15 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 	public function test_tournament_repository_wires_competition_on_hydrated_tournaments(): void {
 		$competition = Competition_Test_Factory::create( 12, 'Tournament', Competition_Type::TOURNAMENT );
 
-		$comp_service = $this->createMock( Competition_Service::class );
-		$comp_service->expects( $this->once() )
-			->method( 'get_by_id' )
-			->with( 12 )
-			->willReturn( $competition );
+        $competition_repository = $this->createMock( Competition_Repository_Interface::class );
+        $competition_repository->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( 12 )
+            ->willReturn( $competition );
 
-		$repo = new Tournament_Repository(
-			db: null,
-			competition_service: static fn() => $comp_service
+        $repo = new Tournament_Repository(
+            db: null,
+            competition_repository: $competition_repository
 		);
 
 		$dummy = new Tournament();
@@ -219,11 +219,11 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 
 		$competition = Competition_Test_Factory::create( 12, 'Tournament', Competition_Type::TOURNAMENT );
 
-		$comp_service = $this->createMock( Competition_Service::class );
-		$comp_service->expects( $this->once() )
-			->method( 'get_by_id' )
-			->with( 12 )
-			->willReturn( $competition );
+        $competition_repository = $this->createMock( Competition_Repository_Interface::class );
+        $competition_repository->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( 12 )
+            ->willReturn( $competition );
 
 		$wpdb = $this->createStub( wpdb::class );
 		$wpdb->prefix = 'wp_';
@@ -237,10 +237,10 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 			'date_closing'   => '2026-08-01',
 		] );
 
-		$repo = new Tournament_Repository(
-			db: $wpdb,
-			competition_service: static fn() => $comp_service
-		);
+        $repo = new Tournament_Repository(
+            db: $wpdb,
+            competition_repository: $competition_repository
+        );
 
 		$tournament = $repo->find_by_id( 55 );
 		$this->assertInstanceOf( Tournament::class, $tournament );
@@ -260,9 +260,9 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 
 		$competition = Competition_Test_Factory::create( 12, 'Tournament', Competition_Type::TOURNAMENT );
 
-		$comp_service = $this->createMock( Competition_Service::class );
-		$comp_service->expects( $this->atLeastOnce() )
-			->method( 'get_by_id' )
+		$competition_repository = $this->createMock( Competition_Repository_Interface::class );
+		$competition_repository->expects( $this->atLeastOnce() )
+			->method( 'find_by_id' )
 			->with( 12 )
 			->willReturn( $competition );
 
@@ -279,7 +279,7 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 
 		$repo = new Tournament_Repository(
 			db: $wpdb,
-			competition_service: static fn() => $comp_service
+			competition_repository: $competition_repository
 		);
 
 		// First call: populates serialized cache

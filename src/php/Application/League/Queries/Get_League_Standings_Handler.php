@@ -9,7 +9,6 @@ use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use function is_array;
 
 /**
  * Query handler for resolving [standings] shortcode data.

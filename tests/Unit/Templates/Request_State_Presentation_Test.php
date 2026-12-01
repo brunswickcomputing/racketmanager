@@ -7,6 +7,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\League\Queries\Get_League_Matches_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Matches_Query;
+use Racketmanager\Infrastructure\Wordpress\Request\League\League_Request_Parser;
 use Racketmanager\Application\League\Queries\Get_League_Teams_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Teams_Query;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\League_Shortcode_Adapter;
@@ -157,7 +158,7 @@ class Request_State_Presentation_Test extends TestCase {
             tournament_presenter: new Tournament_Presenter(),
             template_renderer: $this->renderer
         );
-        $query = Get_League_Matches_Query::from_atts( [ 'league_id' => 1, 'template' => '', 'season' => '2026', 'post_id' => 74 ] );
+        $query = League_Request_Parser::league_matches( [ 'league_id' => 1, 'template' => '', 'season' => '2026', 'post_id' => 74 ] );
         $result = $adapter->present_matches( $handler->handle( $query ) );
 
         self::assertSame( 74, $result->vars['post_id'] );

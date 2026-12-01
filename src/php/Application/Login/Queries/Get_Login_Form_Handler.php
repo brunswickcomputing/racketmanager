@@ -13,7 +13,6 @@ use function htmlspecialchars_decode;
 use function home_url;
 use function str_starts_with;
 use function wp_specialchars_decode;
-use function wp_unslash;
 use function wp_validate_redirect;
 use function __;
 
@@ -82,7 +81,7 @@ readonly class Get_Login_Form_Handler {
     private function resolve_logged_in_redirect( Get_Login_Form_Query $query ): string {
         $redirect_to = null;
         if ( 'GET' === $query->request_method && $query->redirect_to ) {
-            $redirect_to = esc_url_raw( wp_unslash( $query->redirect_to ) );
+            $redirect_to = esc_url_raw( $query->redirect_to );
         }
         return $redirect_to ?: $this->home_url_or_root();
     }
@@ -197,7 +196,7 @@ readonly class Get_Login_Form_Handler {
     private function resolve_login_redirect( Get_Login_Form_Query $query, string $site_url ): string {
         if ( ! empty( $query->redirect_to ) ) {
             return $this->validate_redirect(
-                esc_url_raw( wp_unslash( $query->redirect_to ) ),
+                esc_url_raw( $query->redirect_to ),
                 esc_url_raw( $query->redirect_to )
             );
         }

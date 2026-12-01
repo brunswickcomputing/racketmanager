@@ -4,10 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Application\Club\Commands;
 
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Application\Club\Commands\Club_Player_Request_Command;
-use Racketmanager\Application\Club\Commands\Club_Players_Remove_Command;
-use Racketmanager\Application\Club\Commands\Set_Club_Role_Command;
-use Racketmanager\Application\Club\Commands\Update_Club_Command;
+use Racketmanager\Infrastructure\Wordpress\Request\Club\Club_Request_Parser;
 
 require_once dirname( __DIR__, 4 ) . '/wp-stubs.php';
 
@@ -17,7 +14,7 @@ final class Club_Commands_Test extends TestCase {
             'club' => '10',
         ];
 
-        $cmd = Club_Player_Request_Command::from_post( $post, 5 );
+        $cmd = Club_Request_Parser::club_player_request( $post, 5 );
 
         $this->assertSame( 10, $cmd->club_id );
         $this->assertSame( 5, $cmd->user_id );
@@ -28,7 +25,7 @@ final class Club_Commands_Test extends TestCase {
             'club_player' => [ '1', '2', '3' ],
         ];
 
-        $cmd = Club_Players_Remove_Command::from_post( $post, 5 );
+        $cmd = Club_Request_Parser::club_players_remove( $post, 5 );
 
         $this->assertSame( [ 1, 2, 3 ], $cmd->club_player_ids );
         $this->assertSame( 5, $cmd->user_id );
@@ -37,12 +34,12 @@ final class Club_Commands_Test extends TestCase {
             'clubPlayer' => [ '4', '5' ],
         ];
 
-        $cmd_fallback = Club_Players_Remove_Command::from_post( $post_fallback, 6 );
+        $cmd_fallback = Club_Request_Parser::club_players_remove( $post_fallback, 6 );
 
         $this->assertSame( [ 4, 5 ], $cmd_fallback->club_player_ids );
         $this->assertSame( 6, $cmd_fallback->user_id );
 
-        $cmd_empty = Club_Players_Remove_Command::from_post( [], 7 );
+        $cmd_empty = Club_Request_Parser::club_players_remove( [], 7 );
 
         $this->assertSame( [], $cmd_empty->club_player_ids );
         $this->assertSame( 7, $cmd_empty->user_id );
@@ -57,7 +54,7 @@ final class Club_Commands_Test extends TestCase {
             'contactemail' => 'sec@example.com',
         ];
 
-        $cmd = Set_Club_Role_Command::from_post( $post );
+        $cmd = Club_Request_Parser::set_club_role( $post );
 
         $this->assertSame( 30, $cmd->club_id );
         $this->assertSame( 40, $cmd->user_id );
@@ -79,7 +76,7 @@ final class Club_Commands_Test extends TestCase {
             'matchSecretaryEmail'      => 'matchsec@example.com',
         ];
 
-        $cmd = Update_Club_Command::from_post( $post );
+        $cmd = Club_Request_Parser::update_club( $post );
 
         $this->assertSame( 50, $cmd->club_id );
         $this->assertSame( '0123456789', $cmd->contact_no );

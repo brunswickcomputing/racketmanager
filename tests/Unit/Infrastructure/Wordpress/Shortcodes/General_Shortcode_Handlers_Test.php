@@ -6,6 +6,7 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Shortcodes;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Common\Age_Group_Lookup;
 use Racketmanager\Application\Common\Event_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Request\General\General_Request_Parser;
 use Racketmanager\Application\General\Queries\Get_Alert_Handler;
 use Racketmanager\Application\General\Queries\Get_Alert_Query;
 use Racketmanager\Application\General\Queries\Get_Favourites_Handler;
@@ -173,7 +174,7 @@ class General_Shortcode_Handlers_Test extends TestCase {
     }
 
     public function test_get_players_query_from_atts(): void {
-        $query = Get_Players_Query::from_atts(
+        $query = General_Request_Parser::players(
             [ 'template' => 'grid' ],
             [ 'q' => 'Jones' ],
             []
@@ -442,7 +443,7 @@ class General_Shortcode_Handlers_Test extends TestCase {
     }
 
     public function test_get_player_query_parsing(): void {
-        $query = Get_Player_Query::from_atts(
+        $query = General_Request_Parser::player(
             [ 'template' => 'card' ],
             [ 'player_id' => 'john-doe', 'btm' => 'BTM123' ]
         );
@@ -632,7 +633,7 @@ class General_Shortcode_Handlers_Test extends TestCase {
     }
 
     public function test_get_invoice_query_parsing_with_non_numeric_id(): void {
-        $query = Get_Invoice_Query::from_atts( [ 'id' => 'abc-invalid', 'template' => 'custom' ] );
+        $query = General_Request_Parser::invoice( [ 'id' => 'abc-invalid', 'template' => 'custom' ] );
 
         $this->assertSame( 0, $query->id );
         $this->assertSame( 'custom', $query->template );
@@ -672,7 +673,7 @@ class General_Shortcode_Handlers_Test extends TestCase {
     }
 
     public function test_get_purchase_order_query_parsing_with_non_numeric_id(): void {
-        $query = Get_Purchase_Order_Query::from_atts( [ 'id' => 'xyz-invalid', 'modal' => 'true' ] );
+        $query = General_Request_Parser::purchase_order( [ 'id' => 'xyz-invalid', 'modal' => 'true' ] );
 
         $this->assertSame( 0, $query->id );
         $this->assertSame( 'true', $query->modal );

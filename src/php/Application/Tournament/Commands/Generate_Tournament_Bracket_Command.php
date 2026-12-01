@@ -26,36 +26,6 @@ readonly class Generate_Tournament_Bracket_Command {
     }
 
     /**
-     * Build command from POST / request array.
-     *
-     * @param array<string, mixed> $post
-     * @param int|null $league_id
-     * @param int|null $tournament_id
-     * @param string|int|null $season
-     * @return self
-     */
-    public static function from_post(
-        array $post,
-        ?int $league_id = null,
-        ?int $tournament_id = null,
-        string|int|null $season = null
-    ): self {
-        $resolved_league_id     = $league_id ?? ( isset( $post['league'] ) ? (int) $post['league'] : ( isset( $post['league_id'] ) ? (int) $post['league_id'] : 0 ) );
-        $resolved_tournament_id = $tournament_id ?? ( isset( $post['tournament_id'] ) ? (int) $post['tournament_id'] : ( isset( $post['tournamentId'] ) ? (int) $post['tournamentId'] : null ) );
-        $resolved_season        = $season ?? ( $post['season'] ?? '' );
-        $action                 = isset( $post['action'] ) ? sanitize_text_field( wp_unslash( strval( $post['action'] ) ) ) : 'add';
-        $rounds                 = isset( $post['rounds'] ) && is_array( $post['rounds'] ) ? $post['rounds'] : [];
-
-        return new self(
-            league_id: $resolved_league_id,
-            season: $resolved_season,
-            action: $action,
-            rounds: $rounds,
-            tournament_id: $resolved_tournament_id
-        );
-    }
-
-    /**
      * Convert to Draw_Action_Request_DTO for downstream admin championship service.
      *
      * @return Draw_Action_Request_DTO

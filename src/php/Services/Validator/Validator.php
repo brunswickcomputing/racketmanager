@@ -20,6 +20,7 @@ use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Application\Common\Competition_Type_Lookup;
 use Racketmanager\Application\Common\Age_Group_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Request\Request_Context;
 use Racketmanager\Services\Registration_Service;
 use Racketmanager\Services\Player_Service;
 use stdClass;
@@ -167,7 +168,7 @@ class Validator {
      * @return object $validation updated validation object.
      */
     public function check_security_token( string $nonce = 'security', string $nonce_action = 'ajax-nonce', ?array $request = null ): object {
-        $source = $request ?? $_REQUEST;
+        $source = $request ?? Request_Context::request();
         if ( isset( $source[ $nonce ] ) ) {
             if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $source[ $nonce ] ) ), $nonce_action ) ) {
                 $this->error  = true;

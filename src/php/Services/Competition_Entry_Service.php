@@ -47,14 +47,14 @@ use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interf
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Club_Repository;
+use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\League_Repository;
-use Racketmanager\Repositories\League_Team_Repository;
-use Racketmanager\Repositories\Team_Repository;
-use Racketmanager\Repositories\Tournament_Entry_Repository;
-use Racketmanager\Repositories\Tournament_Repository;
+use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Tournament_Entry_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Tournament_Repository_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Application\Common\Match_Day_Lookup;
 use Racketmanager\Services\Validator\Validator;
@@ -67,16 +67,16 @@ use WP_Error;
  * Class to implement the Competition Entry Management Service
  */
 class Competition_Entry_Service implements Competition_Entry_Service_Interface {
-    private Club_Repository $club_repository;
+    private Club_Repository_Interface $club_repository;
     private Club_Service $club_service;
     private Competition_Service $competition_service;
-    private League_Repository $league_repository;
-    private League_Team_Repository $league_team_repository;
+    private League_Repository_Interface $league_repository;
+    private League_Team_Repository_Interface $league_team_repository;
     private Player_Service $player_service;
     private RacketManager $racketmanager;
-    private Team_Repository $team_repository;
-    private Tournament_Entry_Repository $tournament_entry_repository;
-    private Tournament_Repository $tournament_repository;
+    private Team_Repository_Interface $team_repository;
+    private Tournament_Entry_Repository_Interface $tournament_entry_repository;
+    private Tournament_Repository_Interface $tournament_repository;
     private Finance_Service $finance_service;
     private Notify_Service $notify_service;
     private Tournament_Service $tournament_service;
@@ -91,12 +91,12 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      * Constructor
      *
      * @param RacketManager                          $plugin_instance             Plugin instance.
-     * @param Club_Repository                        $club_repository             Club repository.
-     * @param League_Repository                      $league_repository           League repository.
-     * @param League_Team_Repository                 $league_team_repository      League team repository.
-     * @param Team_Repository                        $team_repository             Team repository.
-     * @param Tournament_Repository                  $tournament_repository       Tournament repository.
-     * @param Tournament_Entry_Repository            $tournament_entry_repository Tournament entry repository.
+     * @param Club_Repository_Interface                        $club_repository             Club repository.
+     * @param League_Repository_Interface                      $league_repository           League repository.
+     * @param League_Team_Repository_Interface                 $league_team_repository      League team repository.
+     * @param Team_Repository_Interface                        $team_repository             Team repository.
+     * @param Tournament_Repository_Interface                  $tournament_repository       Tournament repository.
+     * @param Tournament_Entry_Repository_Interface            $tournament_entry_repository Tournament entry repository.
      * @param Club_Service                           $club_service                Club service.
      * @param Competition_Service                    $competition_service         Competition service.
      * @param Finance_Service                        $finance_service             Finance service.
@@ -112,12 +112,12 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      */
     public function __construct(
         RacketManager $plugin_instance,
-        Club_Repository $club_repository,
-        League_Repository $league_repository,
-        League_Team_Repository $league_team_repository,
-        Team_Repository $team_repository,
-        Tournament_Repository $tournament_repository,
-        Tournament_Entry_Repository $tournament_entry_repository,
+        Club_Repository_Interface $club_repository,
+        League_Repository_Interface $league_repository,
+        League_Team_Repository_Interface $league_team_repository,
+        Team_Repository_Interface $team_repository,
+        Tournament_Repository_Interface $tournament_repository,
+        Tournament_Entry_Repository_Interface $tournament_entry_repository,
         Club_Service $club_service,
         Competition_Service $competition_service,
         Finance_Service $finance_service,

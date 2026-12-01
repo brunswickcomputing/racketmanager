@@ -5,8 +5,9 @@ namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
 use Exception;
 use InvalidArgumentException;
-use LogicException;
 use Racketmanager\Application\Fixture\Fixture_Message_Lookup;
+use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Handler;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Query;
 use Racketmanager\Exceptions\Fixture_Update_Exception;
@@ -24,15 +25,16 @@ use Racketmanager\Domain\Fixture\Fixture_Time_Parser;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Exceptions\Fixture_Not_Found_Exception;
 use Racketmanager\Exceptions\Fixture_Validation_Exception;
-use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
+use Racketmanager\Application\Ports\Security_Service_Interface;
+use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Presentation\Presenters\Fixture_Presenter;
-use Racketmanager\Services\Container\Simple_Container;
-use Racketmanager\Services\Fixture\Fixture_Maintenance_Service;
+use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
 use Racketmanager\Services\Fixture\Fixture_Detail_Service;
-use Racketmanager\Services\Fixture\Fixture_Result_Manager;
-use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Services\Validator\Validator_Fixture;
 use function Racketmanager\show_alert;
 
@@ -43,24 +45,34 @@ readonly class Fixture_Ajax_Adapter {
     /**
      * Initialise the fixture details controller with its required services.
      *
-     * @param Simple_Container                $container Service container used to resolve additional dependencies.
-     * @param Security_Service_Interface      $security_service Service used to handle request security and authorization.
-     * @param Json_Response_Factory_Interface $response_factory Factory used to create JSON responses.
-     * @param Fixture_Detail_Service          $fixture_detail_service Service used to retrieve fixture detail data.
-     * @param View_Renderer_Interface         $view_renderer Renderer used to generate view output.
-     * @param Fixture_Presenter               $presenter Presenter used to format fixture data for display.
-     * @param Get_Fixture_Details_Handler     $fixture_details_handler Handler used to process fixture detail queries.
+     * @param Security_Service_Interface            $security_service Service used to handle request security and authorization.
+     * @param Json_Response_Factory_Interface       $response_factory Factory used to create JSON responses.
+     * @param Fixture_Detail_Service                $fixture_detail_service Service used to retrieve fixture detail data.
+     * @param View_Renderer_Interface               $view_renderer Renderer used to generate view output.
+     * @param Fixture_Presenter                     $presenter Presenter used to format fixture data for display.
+     * @param Get_Fixture_Details_Handler           $fixture_details_handler Handler used to process fixture detail queries.
+     * @param Fixture_Repository_Interface          $fixture_repository Repository used to retrieve fixtures.
+     * @param Rubber_Repository_Interface           $rubber_repository Repository used to retrieve rubbers.
+     * @param League_Repository_Interface           $league_repository Repository used to retrieve leagues.
+     * @param Event_Repository_Interface            $event_repository Repository used to retrieve events.
+     * @param Fixture_Maintenance_Service_Interface $fixture_maintenance_service Service used for fixture maintenance.
+     * @param Fixture_Result_Manager_Interface      $fixture_result_manager Manager used for fixture results.
      *
      * @return void
      */
     public function __construct(
-        private Simple_Container $container,
         private Security_Service_Interface $security_service,
         private Json_Response_Factory_Interface $response_factory,
         private Fixture_Detail_Service $fixture_detail_service,
         private View_Renderer_Interface $view_renderer,
         private Fixture_Presenter $presenter,
-        private Get_Fixture_Details_Handler $fixture_details_handler
+        private Get_Fixture_Details_Handler $fixture_details_handler,
+        private Fixture_Repository_Interface $fixture_repository,
+        private Rubber_Repository_Interface $rubber_repository,
+        private League_Repository_Interface $league_repository,
+        private Event_Repository_Interface $event_repository,
+        private Fixture_Maintenance_Service_Interface $fixture_maintenance_service,
+        private Fixture_Result_Manager_Interface $fixture_result_manager,
     ) {}
 
     /**
@@ -126,7 +138,7 @@ readonly class Fixture_Ajax_Adapter {
             $request    = Fixture_Result_Update_Request::from_post( $post );
             $fixture_id = $request->fixture_id;
 
-            $fixture_repository = $this->container->get( 'fixture_repository' );
+            $fixture_repository = $this->fixture_repository();
             $fixture            = $fixture_repository->find_by_id( $fixture_id );
 
             if ( ! $fixture ) {
@@ -212,7 +224,7 @@ readonly class Fixture_Ajax_Adapter {
             $request = Rubber_Status_Options_Request::from_post( $post );
             $request->validate();
 
-            $rubber = $this->container->get( 'rubber_repository' )->find_by_id( $request->rubber_id );
+            $rubber = $this->rubber_repository()->find_by_id( $request->rubber_id );
             if ( ! $rubber ) {
                 throw new Fixture_Not_Found_Exception( __( 'Rubber not found', 'racketmanager' ), 404 );
             }
@@ -346,7 +358,7 @@ readonly class Fixture_Ajax_Adapter {
             $request = Fixture_Date_Update_Request::from_post( $post );
             $request->validate();
 
-            $fixture_repository = $this->container->get( 'fixture_repository' );
+            $fixture_repository = $this->fixture_repository();
             $match              = $fixture_repository->find_by_id( $request->match_id );
             if ( ! $match ) {
                 throw new Fixture_Not_Found_Exception( Fixture_Message_Lookup::fixture_not_found( $request->match_id ), 404 );
@@ -430,16 +442,16 @@ readonly class Fixture_Ajax_Adapter {
             $request = Fixture_Switch_Teams_Request::from_post( $post );
             $request->validate();
 
-            $fixture_repository = $this->container->get( 'fixture_repository' );
+            $fixture_repository = $this->fixture_repository();
             $fixture            = $fixture_repository->find_by_id( $request->match_id );
             if ( ! $fixture ) {
                 throw new Fixture_Not_Found_Exception( Fixture_Message_Lookup::fixture_not_found( $request->match_id ), 404 );
             }
 
-            $league_repository = $this->container->get( 'league_repository' );
+            $league_repository = $this->league_repository();
             $league            = $league_repository->find_by_id( $fixture->get_league_id() );
 
-            $event_repository = $this->container->get( 'event_repository' );
+            $event_repository = $this->event_repository();
             $event            = $league ? $event_repository->find_by_id( $league->get_event_id() ) : null;
 
             if ( ! $event ) {
@@ -497,7 +509,7 @@ readonly class Fixture_Ajax_Adapter {
         try {
             $request = Fixture_Reset_Request::from_post( $post );
 
-            $fixture_repository = $this->container->get( 'fixture_repository' );
+            $fixture_repository = $this->fixture_repository();
             $fixture            = $fixture_repository->find_by_id( $request->fixture_id );
 
             if ( ! $fixture ) {
@@ -531,8 +543,8 @@ readonly class Fixture_Ajax_Adapter {
      */
     private function create_validator(): Validator_Fixture {
         return new Validator_Fixture(
-            fixture_repository: $this->container->has( 'fixture_repository' ) ? $this->container->get( 'fixture_repository' ) : null,
-            rubber_repository: $this->container->has( 'rubber_repository' ) ? $this->container->get( 'rubber_repository' ) : null
+            fixture_repository: $this->fixture_repository,
+            rubber_repository: $this->rubber_repository
         );
     }
 
@@ -607,7 +619,7 @@ readonly class Fixture_Ajax_Adapter {
 
             $request = Team_Result_Update_Request::from_post( $post );
 
-            $fixture_repository = $this->container->get( 'fixture_repository' );
+            $fixture_repository = $this->fixture_repository();
             $fixture            = $fixture_repository->find_by_id( $request->match_id );
 
             if ( ! $fixture ) {
@@ -675,14 +687,14 @@ readonly class Fixture_Ajax_Adapter {
             $request = Fixture_Status_Update_Request::from_post( $post );
             $request->validate();
 
-            $fixture_repository = $this->container->get( 'fixture_repository' );
+            $fixture_repository = $this->fixture_repository();
             $fixture            = $fixture_repository->find_by_id( $request->fixture_id );
 
             if ( ! $fixture ) {
                 throw new Fixture_Not_Found_Exception( Fixture_Message_Lookup::fixture_not_found(), 400 );
             }
 
-            $league_repository = $this->container->get( 'league_repository' );
+            $league_repository = $this->league_repository();
             $league            = $league_repository->find_by_id( (int) $fixture->get_league_id() );
             $num_rubbers       = $league ? (int) $league->num_rubbers : 0;
 
@@ -743,36 +755,57 @@ readonly class Fixture_Ajax_Adapter {
     }
 
     /**
-     * Retrieves the fixture maintenance service from the container or service provider.
+     * Retrieves the fixture maintenance service.
      *
-     * @return Fixture_Maintenance_Service The fixture maintenance service instance.
-     *
-     * @throws LogicException If the fixture result manager required for fallback retrieval is not configured.
+     * @return Fixture_Maintenance_Service_Interface The fixture maintenance service instance.
      */
-    public function get_fixture_maintenance_service(): Fixture_Maintenance_Service {
-        if ( $this->container->has( 'fixture_maintenance_service' ) ) {
-            return $this->container->get( 'fixture_maintenance_service' );
-        }
-
-        $result_manager   = $this->get_fixture_result_manager();
-        $service_provider = $result_manager->get_service_provider();
-
-        return $service_provider->get_fixture_maintenance_service();
+    public function get_fixture_maintenance_service(): Fixture_Maintenance_Service_Interface {
+        return $this->fixture_maintenance_service;
     }
 
     /**
-     * Retrieves the configured fixture result manager from the container.
+     * Retrieves the configured fixture result manager.
      *
-     * @return Fixture_Result_Manager The fixture result manager instance.
-     *
-     * @throws LogicException If the fixture result manager has not been configured.
+     * @return Fixture_Result_Manager_Interface The fixture result manager instance.
      */
-    public function get_fixture_result_manager(): Fixture_Result_Manager {
-        if ( $this->container->has( 'fixture_result_manager' ) ) {
-            return $this->container->get( 'fixture_result_manager' );
-        }
+    public function get_fixture_result_manager(): Fixture_Result_Manager_Interface {
+        return $this->fixture_result_manager;
+    }
 
-        throw new LogicException( 'fixture_result_manager has not been configured in the container.' );
+    /**
+     * Retrieves the fixture repository.
+     *
+     * @return Fixture_Repository_Interface The fixture repository.
+     */
+    private function fixture_repository(): Fixture_Repository_Interface {
+        return $this->fixture_repository;
+    }
+
+    /**
+     * Retrieves the rubber repository.
+     *
+     * @return Rubber_Repository_Interface The rubber repository.
+     */
+    private function rubber_repository(): Rubber_Repository_Interface {
+        return $this->rubber_repository;
+    }
+
+    /**
+     * Retrieves the league repository.
+     *
+     * @return League_Repository_Interface The league repository.
+     */
+    private function league_repository(): League_Repository_Interface {
+        return $this->league_repository;
+    }
+
+    /**
+     * Retrieves the event repository.
+     *
+     * @return Event_Repository_Interface The event repository.
+     */
+    private function event_repository(): Event_Repository_Interface {
+        return $this->event_repository;
     }
 
     /**

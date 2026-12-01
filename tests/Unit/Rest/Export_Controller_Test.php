@@ -10,7 +10,8 @@ namespace Racketmanager\Tests\Unit\Rest {
     use PHPUnit\Framework\MockObject\MockObject;
     use PHPUnit\Framework\TestCase;
     use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
-    use Racketmanager\Application\Export\DTO\Export_Criteria;
+use Racketmanager\Application\Export\DTO\Export_Criteria;
+use Racketmanager\Application\Export\Ports\Data_Exporter_Interface;
     use Racketmanager\RacketManager;
     use Racketmanager\Rest\Export_Controller;
     use Racketmanager\Services\Export\Export_Service;
@@ -38,9 +39,9 @@ namespace Racketmanager\Tests\Unit\Rest {
 
             $this->racketmanager->container = $container;
     
-            // Mock container get('exporter')
+            // Mock container get(Data_Exporter_Interface::class)
             $container->method( 'get' )->willReturnCallback( function( $id ) {
-                if ( 'exporter' === $id ) return $this->exporter;
+                if ( Data_Exporter_Interface::class === $id ) return $this->exporter;
                 return $this->createMock( stdClass::class );
             } );
 
@@ -56,8 +57,8 @@ namespace Racketmanager\Tests\Unit\Rest {
             $league_repository = $this->createStub( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class );
 
             $container = new Simple_Container();
-            $container->set( 'exporter', fn() => $this->exporter );
-            $container->set( 'league_repository', fn() => $league_repository );
+            $container->set( Data_Exporter_Interface::class, fn() => $this->exporter );
+            $container->set( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class, fn() => $league_repository );
 
             $plugin            = $this->createStub( RacketManager::class );
             $plugin->container = $container;

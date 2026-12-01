@@ -7,11 +7,6 @@ use Racketmanager\Application\League\DTOs\League_Crosstable_Result;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Domain\Competition\League;
-use function __;
-use function array_slice;
-use function array_values;
-use function count;
-use function is_array;
 
 /**
  * Query handler for [crosstable] shortcode.

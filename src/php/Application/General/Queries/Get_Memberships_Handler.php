@@ -7,7 +7,6 @@ use Racketmanager\Application\General\DTOs\Memberships_Result;
 use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
-use function __;
 
 /**
  * Handles retrieval of membership data for a logged-in player.

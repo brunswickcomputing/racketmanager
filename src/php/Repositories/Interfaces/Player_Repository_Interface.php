@@ -17,6 +17,8 @@ use WP_User;
  * Interface to implement the Player repository
  */
 interface Player_Repository_Interface {
+    const string META_KEY_BTM = 'btm';
+
     /**
      * Add a player as a WordPress user and save related player metadata.
      *

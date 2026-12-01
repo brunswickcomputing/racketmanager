@@ -7,7 +7,6 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
-use Racketmanager\RacketManager;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
 require_once __DIR__ . '/../../../../wp-stubs.php';
@@ -15,12 +14,9 @@ require_once __DIR__ . '/../../../../wp-stubs.php';
 final class Admin_Ajax_Controller_Test extends TestCase {
     use Manages_Wordpress_Globals;
 
-    private RacketManager $racketmanager;
-
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
-        $this->racketmanager = $this->createStub( RacketManager::class );
         $_GET  = [];
         $_POST = [];
     }
@@ -40,7 +36,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
             'competitionId' => '10',
         ];
 
-        $controller = new Admin_Ajax_Controller( $this->racketmanager );
+        $controller = new Admin_Ajax_Controller( $this->createStub( Admin_Ajax_Adapter::class ) );
         $request    = $controller->get_request();
 
         $this->assertSame( [
@@ -61,7 +57,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '{"msg":"saved"}' );
 
-        $controller = new Admin_Ajax_Controller( $this->racketmanager, $adapter );
+        $controller = new Admin_Ajax_Controller( $adapter );
         $controller->save_add_points();
     }
 
@@ -76,7 +72,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '<select></select>' );
 
-        $controller = new Admin_Ajax_Controller( $this->racketmanager, $adapter );
+        $controller = new Admin_Ajax_Controller( $adapter );
         $controller->get_event_dropdown();
     }
 
@@ -91,7 +87,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '<select></select>' );
 
-        $controller = new Admin_Ajax_Controller( $this->racketmanager, $adapter );
+        $controller = new Admin_Ajax_Controller( $adapter );
         $controller->get_league_dropdown();
     }
 
@@ -106,7 +102,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '<select></select>' );
 
-        $controller = new Admin_Ajax_Controller( $this->racketmanager, $adapter );
+        $controller = new Admin_Ajax_Controller( $adapter );
         $controller->set_season_dropdown();
     }
 
@@ -121,7 +117,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '<select></select>' );
 
-        $controller = new Admin_Ajax_Controller( $this->racketmanager, $adapter );
+        $controller = new Admin_Ajax_Controller( $adapter );
         $controller->set_match_dropdown();
     }
 
@@ -136,7 +132,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '{"exists":false}' );
 
-        $controller = new Admin_Ajax_Controller( $this->racketmanager, $adapter );
+        $controller = new Admin_Ajax_Controller( $adapter );
         $controller->check_team_exists();
     }
 
@@ -151,7 +147,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '{"msg":"sent"}' );
 
-        $controller = new Admin_Ajax_Controller( $this->racketmanager, $adapter );
+        $controller = new Admin_Ajax_Controller( $adapter );
         $controller->notify_competition_entries_open();
     }
 
@@ -166,50 +162,12 @@ final class Admin_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '{"msg":"sent"}' );
 
-        $controller = new Admin_Ajax_Controller( $this->racketmanager, $adapter );
+        $controller = new Admin_Ajax_Controller( $adapter );
         $controller->send_fixtures();
     }
 
-    public function test_get_adapter_resolves_from_container_when_adapter_not_injected(): void {
-        $adapter   = $this->createStub( Admin_Ajax_Adapter::class );
-        $container = $this->createStub( \Racketmanager\Services\Container\Simple_Container::class );
-        $container->method( 'has' )->willReturnCallback( fn( string $id ) => 'admin_ajax_adapter' === $id );
-        $container->method( 'get' )->willReturnCallback( fn( string $id ) => 'admin_ajax_adapter' === $id ? $adapter : null );
-
-        $this->racketmanager->container = $container;
-
-        $controller = new Admin_Ajax_Controller( $this->racketmanager );
-        $reflection = new \ReflectionClass( $controller );
-        $method     = $reflection->getMethod( 'get_adapter' );
-
-        $this->assertSame( $adapter, $method->invoke( $controller ) );
-    }
-
-    public function test_get_adapter_falls_back_to_new_instance_when_container_lacks_adapter(): void {
-        $container = $this->createStub( \Racketmanager\Services\Container\Simple_Container::class );
-        $container->method( 'has' )->willReturn( false );
-        $container->method( 'get' )->willReturnCallback( function( string $id ) {
-            return match ( $id ) {
-                'competition_service'              => $this->createStub( \Racketmanager\Services\Competition_Service::class ),
-                'competition_entry_service'        => $this->createStub( \Racketmanager\Services\Competition_Entry_Service::class ),
-                'notification_service'             => $this->createStub( \Racketmanager\Services\Notification\Notification_Service::class ),
-                'fixture_repository'               => $this->createStub( \Racketmanager\Repositories\Fixture_Repository::class ),
-                'competition_notification_service' => $this->createStub( \Racketmanager\Services\Competition\Competition_Notification_Service::class ),
-                'standings_service'                 => $this->createStub( \Racketmanager\Services\Standings\Standings_Service::class ),
-                'league_repository'                => $this->createStub( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class ),
-                'event_repository'                 => $this->createStub( \Racketmanager\Repositories\Interfaces\Event_Repository_Interface::class ),
-                'team_repository'                  => $this->createStub( \Racketmanager\Repositories\Interfaces\Team_Repository_Interface::class ),
-                default                            => null,
-            };
-        } );
-
-        $this->racketmanager->container = $container;
-
-        $controller = new Admin_Ajax_Controller( $this->racketmanager );
-        $reflection = new \ReflectionClass( $controller );
-        $method     = $reflection->getMethod( 'get_adapter' );
-
-        $result = $method->invoke( $controller );
-        $this->assertInstanceOf( Admin_Ajax_Adapter::class, $result );
+    public function test_constructor_requires_adapter(): void {
+        $this->expectException( \ArgumentCountError::class );
+        new Admin_Ajax_Controller();
     }
 }

@@ -32,7 +32,6 @@ use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Matches_List_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
-use Racketmanager\Public\Shortcodes;
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
@@ -156,15 +155,12 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
         $this->assertSame( 'cup', $this->get_matches_calls[0]['competition_type'] );
     }
 
-    public function test_daily_matches_output_is_identical_to_legacy_shortcode(): void {
+    public function test_daily_matches_renders_adapter_fixture_output(): void {
         $fixtures = [ $this->fixture( 201, '1', '2', null ), $this->fixture( 202, '3', '4', 10 ) ];
-        $adapter  = $this->build_adapter( $fixtures, true );
-        $legacy   = new Shortcodes( $GLOBALS['racketmanager'] );
+        $output   = $this->build_adapter( $fixtures, true )->show_daily_matches( [ 'match_date' => '2026-10-12' ] );
 
-        $this->assertSame(
-            $legacy->show_daily_matches( [ 'match_date' => '2026-10-12' ] ),
-            $adapter->show_daily_matches( [ 'match_date' => '2026-10-12' ] )
-        );
+        $this->assertStringContainsString( 'href="https://example.test/match/201/result/"', $output );
+        $this->assertStringContainsString( 'href="https://example.test/match/202/result/"', $output );
     }
 
     // ---------------------------------------------------------------------
@@ -208,15 +204,13 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
         $this->assertSame( [], $this->get_matches_calls );
     }
 
-    public function test_latest_results_output_is_identical_to_legacy_shortcode(): void {
+    public function test_latest_results_renders_adapter_fixture_output(): void {
         $fixtures = [ $this->fixture( 202, '3', '4', 10 ) ];
-        $adapter  = $this->build_adapter( $fixtures, true );
-        $legacy   = new Shortcodes( $GLOBALS['racketmanager'] );
+        $output   = $this->build_adapter( $fixtures, true )->show_latest_results( [ 'days' => 7 ] );
 
-        $this->assertSame(
-            $legacy->show_latest_results( [ 'days' => 7 ] ),
-            $adapter->show_latest_results( [ 'days' => 7 ] )
-        );
+        $this->assertStringContainsString( 'Division 2', $output );
+        $this->assertStringContainsString( 'Green Team', $output );
+        $this->assertStringContainsString( 'Yellow Team', $output );
     }
 
     public function test_missing_template_renders_alert_and_restores_output_buffer(): void {

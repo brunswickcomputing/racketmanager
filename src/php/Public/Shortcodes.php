@@ -15,37 +15,17 @@ use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\Event_Factory;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Factory;
-use Racketmanager\Domain\Fixture\Fixture;
-use Racketmanager\Domain\Shared\Seo_Slug;
-use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
-use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\General_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
-use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
-use Racketmanager\Services\Competition_Entry_Service;
-use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Finance_Service;
-use Racketmanager\Services\Fixture\Fixture_Detail_Service;
-use Racketmanager\Services\Fixture\Fixture_Link_Service;
-use Racketmanager\Services\Fixture\Fixture_Permission_Service;
-use Racketmanager\Services\Fixture_Service;
-use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Registration_Service;
-use Racketmanager\Services\Team_Service;
-use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Services\View\Template_Scope;
 use function Racketmanager\show_alert;
 
@@ -72,22 +52,8 @@ class Shortcodes {
     public string $club_player_not_found;
     public string $season_not_found_for_competition;
 
-    protected ?Competition_Service $competition_service = null;
-    protected ?Club_Service $club_service = null;
-    protected ?Finance_Service $finance_service = null;
-    protected ?Player_Service $player_service = null;
     protected ?Registration_Service $registration_service = null;
-    protected ?Team_Service $team_service = null;
     protected RacketManager $racketmanager;
-    protected ?Tournament_Service $tournament_service = null;
-    protected ?Competition_Entry_Service $competition_entry_service = null;
-    protected ?Fixture_Service $fixture_service = null;
-    protected ?Fixture_Detail_Service $fixture_detail_service = null;
-    protected ?Competition_Repository_Interface $competition_repository = null;
-    protected ?Fixture_Repository_Interface $fixture_repository = null;
-    protected ?Rubber_Repository_Interface $rubber_repository = null;
-    protected ?Fixture_Link_Service $fixture_link_service = null;
-    protected ?Fixture_Permission_Service $fixture_permission_service = null;
     protected ?Club_Presenter $club_presenter = null;
     protected ?Player_Presenter $player_presenter = null;
     protected ?League_Query_Service $league_query_service = null;
@@ -106,8 +72,11 @@ class Shortcodes {
         ?League_Repository_Interface $league_repository = null,
         ?Event_Repository_Interface $event_repository = null,
         ?Club_Repository_Interface $club_repository = null,
-        ?Fixture_Service $fixture_service = null,
-        ?Fixture_Repository_Interface $fixture_repository = null
+        private ?General_Shortcode_Adapter $general_adapter = null,
+        private ?Tournament_Shortcode_Adapter $tournament_adapter = null,
+        ?Registration_Service $registration_service = null,
+        ?Club_Presenter $club_presenter = null,
+        ?Player_Presenter $player_presenter = null,
     ) {
         $this->racketmanager = $plugin_instance;
 
@@ -130,39 +99,14 @@ class Shortcodes {
         $this->retired_player                   = __( 'Retired - %s', 'racketmanager' );
         $this->not_played_no_opponent           = __( 'Match not played - %s did not show', 'racketmanager' );
 
-        $c                               = $this->racketmanager->container ?? null;
-        if ( $c ) {
-            $this->competition_service       = $c->has( 'competition_service' ) ? $c->get( 'competition_service' ) : null;
-            $this->club_service              = $c->has( 'club_service' ) ? $c->get( 'club_service' ) : null;
-            $this->finance_service           = $c->has( 'finance_service' ) ? $c->get( 'finance_service' ) : null;
-            $this->player_service            = $c->has( 'player_service' ) ? $c->get( 'player_service' ) : null;
-            $this->registration_service      = $c->has( 'registration_service' ) ? $c->get( 'registration_service' ) : null;
-            $this->team_service              = $c->has( 'team_service' ) ? $c->get( 'team_service' ) : null;
-            $this->tournament_service        = $c->has( 'tournament_service' ) ? $c->get( 'tournament_service' ) : null;
-            $this->competition_entry_service = $c->has( 'competition_entry_service' ) ? $c->get( 'competition_entry_service' ) : null;
-            $this->fixture_service           = $fixture_service ?? ( $c->has( 'fixture_service' ) ? $c->get( 'fixture_service' ) : null );
-            $this->fixture_detail_service    = $c->has( 'fixture_detail_service' ) ? $c->get( 'fixture_detail_service' ) : null;
-            $this->competition_repository    = $c->has( 'competition_repository' ) ? $c->get( 'competition_repository' ) : null;
-            $this->fixture_repository        = $fixture_repository ?? ( $c->has( 'fixture_repository' ) ? $c->get( 'fixture_repository' ) : null );
-            $this->rubber_repository         = $c->has( 'rubber_repository' ) ? $c->get( 'rubber_repository' ) : null;
-            $this->fixture_link_service       = $c->has( 'fixture_link_service' ) ? $c->get( 'fixture_link_service' ) : null;
-            $this->fixture_permission_service = $c->has( 'fixture_permission_service' ) ? $c->get( 'fixture_permission_service' ) : null;
-            $this->club_presenter             = $c->has( 'club_presenter' ) ? $c->get( 'club_presenter' ) : new Club_Presenter();
-            $this->player_presenter           = $c->has( 'player_presenter' ) ? $c->get( 'player_presenter' ) : new Player_Presenter();
-            $this->league_query_service       = $league_query_service ?? ( $c->has( 'league_query_service' ) ? $c->get( 'league_query_service' ) : null );
-            $this->event_query_service        = $event_query_service ?? ( $c->has( 'event_query_service' ) ? $c->get( 'event_query_service' ) : null );
-            $this->league_repository          = $league_repository ?? ( $c->has( 'league_repository' ) ? $c->get( 'league_repository' ) : null );
-            $this->event_repository           = $event_repository ?? ( $c->has( 'event_repository' ) ? $c->get( 'event_repository' ) : null );
-            $this->club_repository            = $club_repository ?? ( $c->has( 'club_repository' ) ? $c->get( 'club_repository' ) : null );
-        } else {
-            $this->league_query_service = $league_query_service;
-            $this->event_query_service  = $event_query_service;
-            $this->league_repository    = $league_repository;
-            $this->event_repository     = $event_repository;
-            $this->club_repository      = $club_repository;
-            $this->fixture_service      = $fixture_service;
-            $this->fixture_repository   = $fixture_repository;
-        }
+        $this->league_query_service  = $league_query_service;
+        $this->event_query_service   = $event_query_service;
+        $this->league_repository     = $league_repository;
+        $this->event_repository      = $event_repository;
+        $this->club_repository       = $club_repository;
+        $this->registration_service  = $registration_service;
+        $this->club_presenter        = $club_presenter;
+        $this->player_presenter      = $player_presenter;
     }
 
     /**
@@ -215,129 +159,6 @@ class Shortcodes {
         return $this->event_query_service;
     }
 
-    /**
-     * Display Daily Matches
-     *
-     *    [dailymatches league_id="1" competition_id="1" match_date="dd/mm/yyyy" template="name"]
-     *
-     * - league_id is the ID of league (optional)
-     * - competition_id is the ID of the competition (optional)
-     * - season: display specific season (optional)
-     * - template is the template used for displaying. Replace the template name appropriately. Templates must be named "matches-template.php" (optional)
-     *
-     * @param array $atts shortcode attributes.
-     *
-     * @return string
-     * @deprecated [dailymatches] is served by Matches_Shortcode_Adapter (Get_Daily_Matches_Handler + Matches_List_Presenter).
-     */
-    public function show_daily_matches( array $atts ): string {
-        global $wp;
-        wp_verify_nonce( 'matches-daily' );
-        $args             = shortcode_atts( array(
-                'competition_type' => 'league',
-                'template'         => 'daily',
-                'match_date'       => false,
-            ), $atts );
-        $competition_type = $args['competition_type'];
-        $template         = $args['template'];
-        $match_date       = $args['match_date'];
-        if ( ! $match_date ) {
-            $match_date = get_query_var( 'match_date' );
-            if ( '' === $match_date && isset( $_GET['match_date'] ) ) {
-                $match_date = sanitize_text_field( wp_unslash( $_GET['match_date'] ) );
-            }
-        }
-        if ( '' === $match_date ) {
-            $match_date = gmdate( 'Y-m-d' );
-        }
-        if ( isset( $wp->query_vars['competition_type'] ) ) {
-            $competition_type = Seo_Slug::decode( get_query_var( 'competition_type' ) );
-        }
-        $match_args   = array(
-            'match_date'       => $match_date,
-            'competition_type' => $competition_type,
-        );
-        $matches      = $this->fixture_service?->get_matches( $match_args )
-            ?? $this->fixture_repository?->find_all( $match_args )
-            ?? array();
-        if ( ! is_array( $matches ) ) {
-            $matches = array();
-        }
-        $matches_list = array();
-        foreach ( $matches as $match ) {
-            if ( ! $match || ! is_object( $match ) ) {
-                continue;
-            }
-            if ( $match instanceof Fixture ) {
-                $match = Fixture_Presentation_Adapter::from_fixture(
-                    $match,
-                    $this->competition_service,
-                    $this->team_service,
-                    $this->fixture_link_service,
-                    $this->fixture_permission_service,
-                    rubber_repository: $this->rubber_repository
-                );
-            }
-            $match_league = method_exists( $match, 'get_league' ) ? $match->get_league() : ( $match->league ?? null );
-            if ( ! $match_league && ! empty( $match->league_id ) ) {
-                $match_league = isset( $this->competition_service ) ? $this->competition_service->get_league_repository()->find_by_id( (int) $match->league_id ) : $this->league_repository?->find_by_id( (int) $match->league_id );
-                if ( $match_league ) {
-                    if ( $match instanceof Fixture ) {
-                        $match->set_league( $match_league );
-                    } else {
-                        $match->league = $match_league;
-                    }
-                }
-            }
-            if ( is_object( $match_league ) ) {
-                $key = method_exists( $match_league, 'get_name' ) ? $match_league->get_name() : ( $match_league->title ?? $match_league->name ?? '' );
-            } elseif ( is_string( $match_league ) ) {
-                $key = $match_league;
-            } else {
-                $key = '';
-            }
-            if ( false === array_key_exists( $key, $matches_list ) ) {
-                $matches_list[ $key ] = array();
-            }
-            $matches_list[ $key ][] = $match;
-        }
-
-        $filename = ( ! empty( $template ) ) ? 'matches-' . $template : 'matches-daily';
-
-        return $this->load_template( $filename, array(
-                'matches_list' => $this->present_match_groups( $matches_list ),
-                'match_date'   => $match_date,
-            ) );
-    }
-
-    /**
-     * Convert league keyed match lists into the immutable group view models the match list templates require.
-     *
-     * @param array $matches_list Matches keyed by league name.
-     *
-     * @return array<string, \Racketmanager\Presentation\View_Models\Team_Matches_Group_View_Model>
-     */
-    private function present_match_groups( array $matches_list ): array {
-        $container = $this->racketmanager->container ?? null;
-        if ( ! $container || ! $container->has( 'tournament_presenter' ) ) {
-            throw new \LogicException( 'The tournament_presenter service is required to render match lists.' );
-        }
-        $presenter = $container->get( 'tournament_presenter' );
-        $groups    = array();
-        foreach ( $matches_list as $key => $matches ) {
-            $groups[ $key ] = $presenter->present_match_group(
-                $key,
-                $matches,
-                null,
-                array(
-                    'show_header' => false,
-                    'matches_key' => 'league',
-                )
-            );
-        }
-
-        return $groups;
-    }
 
     /**
      * Load template for user display. First, the current theme directory is checked for a template
@@ -395,128 +216,6 @@ class Shortcodes {
         return $output;
     }
 
-    /**
-     * Display Latest Match results
-     *
-     *    [latest_results league_id="1" competition_id="1" match_date="dd/mm/yyyy" template="name"]
-     *
-     * - league_id is the ID of league (optional)
-     * - competition_id is the ID of the competition (optional)
-     * - season: display specific season (optional)
-     * - template is the template used for displaying. Replace the template name appropriately. Templates must be named "matches-template.php" (optional)
-     *
-     * @param array $atts shortcode attributes.
-     *
-     * @return string
-     * @deprecated [latest_results] is served by Matches_Shortcode_Adapter (Get_Latest_Results_Handler + Matches_List_Presenter).
-     */
-    public function show_latest_results( array $atts ): string {
-        global $wp;
-
-        $args             = shortcode_atts( array(
-                'competition_type' => 'league',
-                'template'         => 'results',
-                'days'             => 7,
-                'club'             => '',
-                'competition_id'   => '',
-                'header_level'     => 1,
-                'age_group'        => false,
-            ), $atts );
-        $competition_type = $args['competition_type'];
-        $template         = $args['template'];
-        $days             = $args['days'];
-        $club_id          = $args['club'];
-        $competition_id   = $args['competition_id'];
-        $header_level     = $args['header_level'];
-        $age_group        = $args['age_group'];
-        if ( isset( $wp->query_vars['club_name'] ) ) {
-            $club_name = str_replace( '-', ' ', get_query_var( 'club_name' ) );
-            $club      = $this->club_repository?->find_by_id( $club_name, 'shortcode' );
-            $club_id   = $club?->id;
-        }
-        if ( isset( $wp->query_vars['days'] ) ) {
-            $days = str_replace( '-', ' ', get_query_var( 'days' ) );
-        }
-        if ( isset( $wp->query_vars['competition_type'] ) ) {
-            $competition_type = Seo_Slug::decode( get_query_var( 'competition_type' ) );
-        }
-        if ( isset( $wp->query_vars['competition_name'] ) ) {
-            $competition_name = Seo_Slug::decode( get_query_var( 'competition_name' ) );
-            $competition      = $this->competition_repository->find_by_name( $competition_name );
-            if ( $competition ) {
-                $competition_id = $competition->id;
-            }
-        }
-        if ( isset( $wp->query_vars['age_group'] ) ) {
-            $age_group = get_query_var( 'age_group' );
-        }
-        $time         = 'latest';
-        $match_args   = array(
-            'days'             => $days,
-            'competition_type' => $competition_type,
-            'time'             => $time,
-            'history'          => $days,
-            'club'             => $club_id,
-            'competition_id'   => $competition_id,
-            'age_group'        => $age_group,
-        );
-        $matches      = $this->fixture_service?->get_matches( $match_args )
-            ?? $this->fixture_repository?->find_all( $match_args )
-            ?? array();
-        if ( ! is_array( $matches ) ) {
-            $matches = array();
-        }
-        $matches_list = array();
-        foreach ( $matches as $match ) {
-            if ( ! $match || ! is_object( $match ) ) {
-                continue;
-            }
-            if ( $match instanceof Fixture ) {
-                $match = Fixture_Presentation_Adapter::from_fixture(
-                    $match,
-                    $this->competition_service,
-                    $this->team_service,
-                    $this->fixture_link_service,
-                    $this->fixture_permission_service,
-                    rubber_repository: $this->rubber_repository
-                );
-            }
-            $match_league = method_exists( $match, 'get_league' ) ? $match->get_league() : ( $match->league ?? null );
-            if ( ! $match_league && ! empty( $match->league_id ) ) {
-                $match_league = isset( $this->competition_service ) ? $this->competition_service->get_league_repository()->find_by_id( (int) $match->league_id ) : $this->league_repository?->find_by_id( (int) $match->league_id );
-                if ( $match_league ) {
-                    if ( $match instanceof Fixture ) {
-                        $match->set_league( $match_league );
-                    } else {
-                        $match->league = $match_league;
-                    }
-                }
-            }
-            if ( is_object( $match_league ) ) {
-                $key = method_exists( $match_league, 'get_name' ) ? $match_league->get_name() : ( $match_league->title ?? $match_league->name ?? '' );
-            } elseif ( is_string( $match_league ) ) {
-                $key = $match_league;
-            } else {
-                $key = '';
-            }
-            if ( false === array_key_exists( $key, $matches_list ) ) {
-                $matches_list[ $key ] = array();
-            }
-            $matches_list[ $key ][] = $match;
-        }
-        if ( empty( $template ) ) {
-            $filename = 'matches-results';
-        } elseif ( isset( $league ) && $this->check_template( 'matches-results-' . $league->sport ) ) {
-            $filename = 'matches-results-' . $league->sport;
-        } else {
-            $filename = 'matches-' . $template;
-        }
-
-        return $this->load_template( $filename, array(
-                'matches_list' => $this->present_match_groups( $matches_list ),
-                'header_level' => $header_level,
-            ) );
-    }
 
     /**
      * Check if template exists
@@ -536,7 +235,10 @@ class Shortcodes {
     }
 
     private function general_adapter(): General_Shortcode_Adapter {
-        return $this->racketmanager->container->get( 'general_shortcode_adapter' );
+        if ( ! $this->general_adapter instanceof General_Shortcode_Adapter ) {
+            throw new LogicException( 'General_Shortcode_Adapter is required by Shortcodes but was not configured.' );
+        }
+        return $this->general_adapter;
     }
 
     /**
@@ -742,7 +444,10 @@ class Shortcodes {
     }
 
     private function tournament_adapter(): Tournament_Shortcode_Adapter {
-        return $this->racketmanager->container->get( 'tournament_shortcode_adapter' );
+        if ( ! $this->tournament_adapter instanceof Tournament_Shortcode_Adapter ) {
+            throw new LogicException( 'Tournament_Shortcode_Adapter is required by Shortcodes but was not configured.' );
+        }
+        return $this->tournament_adapter;
     }
 
     /**

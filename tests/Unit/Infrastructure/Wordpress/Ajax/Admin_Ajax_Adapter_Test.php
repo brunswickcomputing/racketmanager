@@ -171,7 +171,7 @@ class Admin_Ajax_Adapter_Test extends TestCase {
     }
 
     public function test_register_hooks_routes_all_admin_actions(): void {
-        $controller = new Admin_Ajax_Controller( $this->createStub( RacketManager::class ) );
+        $controller = new Admin_Ajax_Controller( $this->createStub( Admin_Ajax_Adapter::class ) );
         $registry   = new Ajax_Registry();
         $GLOBALS['wp_action_hooks'] = [];
         $controller->register_hooks( $registry );

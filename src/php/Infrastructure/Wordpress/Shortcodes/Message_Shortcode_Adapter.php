@@ -12,6 +12,7 @@ use Racketmanager\Application\Ports\Template_Renderer_Interface;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Message_Presenter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Message\Message_Request_Parser;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\RacketManager;
 use function is_array;
@@ -56,7 +57,7 @@ readonly class Message_Shortcode_Adapter implements Shortcode_Adapter_Interface 
         $is_logged_in = $this->security_service ? $this->security_service->is_user_logged_in() : ( function_exists( 'is_user_logged_in' ) && is_user_logged_in() );
         $user_id      = $is_logged_in ? ( $this->security_service ? $this->security_service->get_current_user_id() : ( function_exists( 'get_current_user_id' ) ? get_current_user_id() : null ) ) : null;
 
-        $query = Get_Messages_Query::from_atts(
+        $query = Message_Request_Parser::messages(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params(),
@@ -95,7 +96,7 @@ readonly class Message_Shortcode_Adapter implements Shortcode_Adapter_Interface 
         $is_logged_in = $this->security_service ? $this->security_service->is_user_logged_in() : ( function_exists( 'is_user_logged_in' ) && is_user_logged_in() );
         $user_id      = $is_logged_in ? ( $this->security_service ? $this->security_service->get_current_user_id() : ( function_exists( 'get_current_user_id' ) ? get_current_user_id() : null ) ) : null;
 
-        $query = Get_Message_Query::from_atts(
+        $query = Message_Request_Parser::message(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params(),

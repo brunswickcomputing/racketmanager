@@ -7,6 +7,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Admin_Tournament;
 use Racketmanager\Admin\Controllers\Tournament_Competitions_Admin_Controller;
+use Racketmanager\Application\Admin\Ports\Tournament_Draw_Admin_Controller_Interface;
 use Racketmanager\Admin\Controllers\Tournament_Information_Admin_Controller;
 use Racketmanager\Admin\Flash\Admin_Flash_Message_Store;
 use Racketmanager\Admin\View_Models\Competitions_Page_View_Model;
@@ -30,7 +31,7 @@ use Racketmanager\Tests\Helpers\Creates_Admin_Delivery_Container;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use ReflectionClass;
 
-interface Admin_Draw_Controller_Mock_Interface {
+interface Admin_Draw_Controller_Mock_Interface extends Tournament_Draw_Admin_Controller_Interface {
     public function draw_page( array $query, array $post ): array;
 }
 
@@ -65,11 +66,17 @@ final class Admin_Tournament_Delivery_Test extends TestCase {
 
         $this->container = $this->create_admin_delivery_container(
             services: array(
-                'tournament_service'                      => $this->tournament_service,
-                'tournament_information_admin_controller' => new Tournament_Information_Admin_Controller(
+                'tournament_service'                       => $this->tournament_service,
+                'tournament_information_admin_controller'  => new Tournament_Information_Admin_Controller(
                     $this->tournament_service,
                     new Tournament_Information_Action_Dispatcher( $this->tournament_service, $this->guard ),
                     $this->guard
+                ),
+                'tournament_draw_admin_controller'         => $this->createMock( Tournament_Draw_Admin_Controller_Interface::class ),
+                'tournament_competitions_admin_controller' => new Tournament_Competitions_Admin_Controller(
+                    $this->createMock( Competition_Service::class ),
+                    $this->guard,
+                    $this->createMock( Index_Action_Dispatcher_Interface::class )
                 ),
             ),
             guard: $this->guard,
@@ -78,15 +85,13 @@ final class Admin_Tournament_Delivery_Test extends TestCase {
             flash_store: $this->flash_store,
         );
 
-        $racketmanager            = $this->createStub( RacketManager::class );
-        $racketmanager->container = $this->container;
-
         $this->screen = new Admin_Tournament(
-            $racketmanager,
-            $this->renderer,
-            $message_service,
-            new Admin_Action_Adapter( $message_service, $this->redirector ),
-            new Admin_Screen_Presenter( $this->renderer, $message_service )
+            message_service: $message_service,
+            actions: new Admin_Action_Adapter( $message_service, $this->redirector ),
+            screens: new Admin_Screen_Presenter( $this->renderer, $message_service ),
+            information_controller: fn() => $this->container->get( Tournament_Information_Admin_Controller::class ),
+            draw_controller: fn() => $this->container->get( Tournament_Draw_Admin_Controller_Interface::class ),
+            competitions_controller: fn() => $this->container->get( Tournament_Competitions_Admin_Controller::class )
         );
     }
 

@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Rest;
 
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Export\Ports\Data_Exporter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
@@ -36,21 +37,21 @@ final class Rest_Routes_Test extends TestCase {
         $this->plugin = $this->createStub( RacketManager::class );
 
         $container = new Simple_Container();
-        $container->set( 'competition_service', fn() => $this->createStub( Competition_Service::class ) );
-        $container->set( 'club_service', fn() => $this->createStub( Club_Service::class ) );
-        $container->set( 'season_service', fn() => $this->createStub( Season_Service::class ) );
+        $container->set( Competition_Service::class, fn() => $this->createStub( Competition_Service::class ) );
+        $container->set( Club_Service::class, fn() => $this->createStub( Club_Service::class ) );
+        $container->set( Season_Service::class, fn() => $this->createStub( Season_Service::class ) );
         $container->set( 'player_service', fn() => $this->createStub( Player_Service::class ) );
         $container->set( 'registration_service', fn() => $this->createStub( Registration_Service::class ) );
         $container->set( 'finance_service', fn() => $this->createStub( Finance_Service::class ) );
         $container->set( Rest_Controller_Adapter::class, fn() => $this->createStub( Rest_Controller_Adapter::class ) );
-        $container->set( 'exporter', fn() => $this->createStub( Export_Service::class ) );
+        $container->set( Data_Exporter_Interface::class, fn() => $this->createStub( Export_Service::class ) );
         $event_repository = $this->createStub( Event_Repository_Interface::class );
         $event_repository->method( 'find_all' )->willReturn( [] );
-        $container->set( 'event_repository', $event_repository );
+        $container->set( Event_Repository_Interface::class, $event_repository );
         $league_repository = $this->createStub( League_Repository_Interface::class );
         $league_repository->method( 'find_all' )->willReturn( [] );
-        $container->set( 'league_repository', $league_repository );
-        $container->set( 'league_query_service', new League_Query_Service(
+        $container->set( League_Repository_Interface::class, $league_repository );
+        $container->set( League_Query_Service::class, new League_Query_Service(
             $this->createStub( League_Repository_Interface::class ),
             $this->createStub( Fixture_Repository_Interface::class ),
             $this->createStub( Rubber_Repository_Interface::class )

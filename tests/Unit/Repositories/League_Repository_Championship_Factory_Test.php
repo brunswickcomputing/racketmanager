@@ -8,6 +8,7 @@ use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Tournament\Championship_Settings;
+use Racketmanager\Services\Competition\Championship_League_Repository;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
 use Racketmanager\Repositories\League_Repository;
 use Racketmanager\Services\Championship_Factory;
@@ -103,9 +104,8 @@ final class League_Repository_Championship_Factory_Test extends TestCase {
 			->willReturn( 2 );
 
 		$resolutions = 0;
-		$repository  = new League_Repository(
-			$this->db,
-			$this->event_repository(),
+		$repository  = new Championship_League_Repository(
+			new League_Repository( $this->db, $this->event_repository() ),
 			function () use ( &$resolutions, $query_service ): League_Query_Service {
 				++$resolutions;
 				return $query_service;
@@ -129,7 +129,7 @@ final class League_Repository_Championship_Factory_Test extends TestCase {
 	public function test_find_by_id_without_resolver_sizes_consolation_from_team_count(): void {
 		$this->seed_primary_league();
 
-		$repository               = new League_Repository( $this->db, $this->event_repository() );
+		$repository               = new Championship_League_Repository( new League_Repository( $this->db, $this->event_repository() ) );
 		$this->db->get_row_return = $this->consolation_row();
 		$this->db->get_var_return = '2';
 
@@ -139,5 +139,18 @@ final class League_Repository_Championship_Factory_Test extends TestCase {
 		$this->assertTrue( $league->championship->is_consolation );
 		$this->assertSame( 2, $league->championship->num_teams );
 		$this->assertSame( 1, $league->championship->num_rounds );
+	}
+
+	public function test_plain_repository_does_not_compose_a_championship(): void {
+		$this->seed_primary_league();
+
+		$repository               = new League_Repository( $this->db, $this->event_repository() );
+		$this->db->get_row_return = $this->consolation_row();
+		$this->db->get_var_return = '2';
+
+		$league = $repository->find_by_id( 2 );
+
+		$this->assertInstanceOf( League::class, $league );
+		$this->assertNull( $league->championship );
 	}
 }

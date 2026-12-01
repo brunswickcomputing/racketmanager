@@ -12,6 +12,7 @@ use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Tournament\Championship_Settings;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition_Request;
 use Racketmanager\Application\League\DTOs\League_View_State;
+use Racketmanager\Domain\Ports\Fixture_Lookup_Interface;
 use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
@@ -80,7 +81,8 @@ class League_Query_Service implements League_Query_Service_Interface {
         Team_Repository_Interface|Closure|null $team_repository = null,
         League_Team_Repository_Interface|Closure|null $league_team_repository = null,
         Club_Repository_Interface|Closure|null $club_repository = null,
-        Player_Repository_Interface|Closure|null $player_repository = null
+        Player_Repository_Interface|Closure|null $player_repository = null,
+        private Fixture_Lookup_Interface|Closure|null $fixture_lookup = null
     ) {
         $this->league_repository      = $league_repository;
         $this->fixture_repository     = $fixture_repository;
@@ -98,6 +100,21 @@ class League_Query_Service implements League_Query_Service_Interface {
      */
     public function get_league_repository(): League_Repository_Interface {
         return $this->league_repository;
+    }
+
+    /**
+     * Retrieves the fixture lookup used to read fixtures with their relations attached.
+     *
+     * @return Fixture_Lookup_Interface Fixture lookup.
+     */
+    private function get_fixture_lookup(): Fixture_Lookup_Interface {
+        if ( $this->fixture_lookup instanceof Closure ) {
+            $this->fixture_lookup = ( $this->fixture_lookup )();
+        }
+        if ( ! $this->fixture_lookup instanceof Fixture_Lookup_Interface ) {
+            throw new LogicException( 'Fixture_Lookup_Interface is required by League_Query_Service for team relations.' );
+        }
+        return $this->fixture_lookup;
     }
 
     /**
@@ -396,7 +413,7 @@ class League_Query_Service implements League_Query_Service_Interface {
         }
 
         if ( str_contains( (string) ( $team->title ?? '' ), '_' ) ) {
-            $team_name = Team_Naming::generate_name( $team->title, $this->get_fixture_repository(), '__' );
+            $team_name = Team_Naming::generate_name( $team->title, $this->get_fixture_lookup(), '__' );
             if ( ! empty( $team_name ) ) {
                 $team->title = $team_name;
             }
@@ -882,20 +899,7 @@ class League_Query_Service implements League_Query_Service_Interface {
      * @return int|null Requested tab index, or null when no matching tab can be resolved.
      */
     public function resolve_requested_tab( object $league ): ?int {
-        $id = $league->id ?? 0;
-        if ( ! $id ) {
-            return null;
-        }
-        if ( isset( $_GET[ 'match_day_' . $id ] ) || isset( $_GET[ 'team_id_' . $id ] ) || isset( $_GET[ 'match_paged_' . $id ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            return 2;
-        }
-        if ( isset( $_GET[ 'team_' . $id ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            return 3;
-        }
-        if ( isset( $_GET[ 'match_' . $id ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            return 2;
-        }
-        return null;
+        return Competition_Request::tab( (int) ( $league->id ?? 0 ) );
     }
 
     /**

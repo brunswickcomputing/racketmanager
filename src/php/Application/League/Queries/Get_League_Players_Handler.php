@@ -12,9 +12,6 @@ use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use stdClass;
 use Throwable;
-use function __;
-use function is_array;
-use function is_numeric;
 
 
 /**

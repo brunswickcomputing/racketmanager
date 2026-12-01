@@ -15,17 +15,4 @@ readonly class Set_Club_Role_Command {
         public ?string $email
     ) {
     }
-
-    /**
-     * @param array<string, mixed> $post
-     */
-    public static function from_post( array $post ): self {
-        return new self(
-            club_id: isset( $post['clubId'] ) ? intval( $post['clubId'] ) : null,
-            user_id: isset( $post['userId'] ) ? intval( $post['userId'] ) : null,
-            club_role_id: isset( $post['clubRoleId'] ) ? intval( $post['clubRoleId'] ) : null,
-            contact_no: isset( $post['contactno'] ) ? sanitize_text_field( wp_unslash( $post['contactno'] ) ) : null,
-            email: isset( $post['contactemail'] ) ? sanitize_text_field( wp_unslash( $post['contactemail'] ) ) : null
-        );
-    }
 }

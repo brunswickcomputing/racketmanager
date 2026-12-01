@@ -12,6 +12,7 @@ use Racketmanager\Domain\Team\Team;
 use Racketmanager\Repositories\Fixture_Repository;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
+use Racketmanager\Services\Fixture\Fixture_Relation_Lookup;
 use Racketmanager\Services\Team_Service;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use wpdb;
@@ -58,10 +59,11 @@ final class Fixture_Container_Isolation_Test extends TestCase {
 		) );
 		$GLOBALS['wpdb'] = $wpdb;
 
-		$repository = new Fixture_Repository(
-			relation_loader: new Fixture_Relation_Loader( $league_repository, $team_service )
+		$lookup  = new Fixture_Relation_Lookup(
+			new Fixture_Repository(),
+			new Fixture_Relation_Loader( $league_repository, $team_service )
 		);
-		$fixture = $repository->find_by_id_with_relations( 998123 );
+		$fixture = $lookup->find_by_id_with_relations( 998123 );
 
 		$this->assertInstanceOf( Fixture::class, $fixture );
 		$this->assertSame( $league, $fixture->get_league() );
@@ -88,10 +90,8 @@ final class Fixture_Container_Isolation_Test extends TestCase {
 		);
 		$GLOBALS['wpdb'] = $wpdb;
 
-		$repository = new Fixture_Repository(
-			relation_loader: new Fixture_Relation_Loader( $league_repository, $team_service )
-		);
-		$fixture = $repository->find_by_id( 998123 );
+		$repository = new Fixture_Repository();
+		$fixture    = $repository->find_by_id( 998123 );
 
 		$this->assertInstanceOf( Fixture::class, $fixture );
 		$this->assertNull( $fixture->get_league() );
@@ -136,7 +136,7 @@ final class Fixture_Container_Isolation_Test extends TestCase {
 			array( (object) array( 'id' => 5, 'league_id' => 7, 'home_team' => '11', 'away_team' => '22' ) )
 		);
 
-		$repository = new Fixture_Repository( $wpdb, new Fixture_Relation_Loader( $league_repository, $team_service ) );
+		$repository = new Fixture_Repository( $wpdb );
 		$fixtures   = $repository->find_by_team( 11 );
 
 		$this->assertCount( 1, $fixtures );

@@ -9,6 +9,7 @@ use Racketmanager\Application\Competition\Commands\Submit_Cup_Entry_Handler;
 use Racketmanager\Application\Competition\Commands\Submit_League_Entry_Command;
 use Racketmanager\Application\Competition\Commands\Submit_League_Entry_Handler;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Request_Parser;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition\Cup_Entry_Request_DTO;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition\League_Entry_Request_DTO;
 use WP_Error;
@@ -34,7 +35,7 @@ final class Competition_Commands_Test extends TestCase {
             'matchtime'      => [ '101' => '18:30' ],
         ];
 
-        $command = Submit_Cup_Entry_Command::from_post( $post );
+        $command = Competition_Request_Parser::submit_cup_entry( $post );
 
         $this->assertSame( 12, $command->competition_id );
         $this->assertSame( '2026', $command->season );
@@ -58,6 +59,25 @@ final class Competition_Commands_Test extends TestCase {
         $this->assertSame( 'Cup entry notes', $dto->comments );
         $this->assertTrue( $dto->acceptance );
         $this->assertSame( $command->events_entered, $dto->events_entered );
+    }
+
+    public function test_submit_cup_entry_command_defaults_when_post_fields_are_missing(): void {
+        $command = Competition_Request_Parser::submit_cup_entry( [] );
+
+        $this->assertNull( $command->competition_id );
+        $this->assertNull( $command->season );
+        $this->assertNull( $command->club_id );
+        $this->assertFalse( $command->acceptance );
+        $this->assertNull( $command->comments );
+        $this->assertSame( [], $command->events_entered );
+    }
+
+    public function test_submit_cup_entry_command_unslashes_tagged_comment_input(): void {
+        $command = Competition_Request_Parser::submit_cup_entry( [
+            'commentDetails' => addslashes( "<b>Cup's entry</b>" ),
+        ] );
+
+        $this->assertSame( "<b>Cup's entry</b>", $command->comments );
     }
 
     public function test_submit_cup_entry_command_pure_instantiation(): void {
@@ -179,7 +199,7 @@ final class Competition_Commands_Test extends TestCase {
             ],
         ];
 
-        $command = Submit_League_Entry_Command::from_post( $post );
+        $command = Competition_Request_Parser::submit_league_entry( $post );
 
         $this->assertSame( 20, $command->competition_id );
         $this->assertSame( '2026', $command->season );
@@ -203,6 +223,29 @@ final class Competition_Commands_Test extends TestCase {
         $this->assertSame( $command->events_entered, $dto->events_entered );
         $this->assertSame( $command->missed_event_ids, $dto->missed_event_ids );
         $this->assertSame( $command->missed_team_ids, $dto->missed_team_ids );
+    }
+
+    public function test_submit_league_entry_command_defaults_when_post_fields_are_missing(): void {
+        $command = Competition_Request_Parser::submit_league_entry( [] );
+
+        $this->assertNull( $command->competition_id );
+        $this->assertNull( $command->season );
+        $this->assertNull( $command->club_id );
+        $this->assertNull( $command->comments );
+        $this->assertFalse( $command->acceptance );
+        $this->assertNull( $command->num_courts_available );
+        $this->assertSame( [], $command->events_entered );
+        $this->assertSame( [], $command->missed_event_ids );
+        $this->assertSame( [], $command->missed_team_ids );
+        $this->assertSame( [], $command->empty_event_ids );
+    }
+
+    public function test_submit_league_entry_command_unslashes_and_strips_tagged_comment_input(): void {
+        $command = Competition_Request_Parser::submit_league_entry( [
+            'commentDetails' => addslashes( "<b>League's entry</b>" ),
+        ] );
+
+        $this->assertSame( "League's entry", $command->comments );
     }
 
     public function test_submit_league_entry_handler_delegates_to_service(): void {

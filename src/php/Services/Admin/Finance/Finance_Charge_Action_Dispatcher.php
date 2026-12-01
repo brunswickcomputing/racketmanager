@@ -14,6 +14,7 @@ use Exception;
 use Racketmanager\Application\Finance\Commands\Generate_Charge_Invoices_Command;
 use Racketmanager\Application\Finance\Commands\Generate_Charge_Invoices_Handler;
 use Racketmanager\Application\Finance\Finance_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Request\Finance\Finance_Request_Parser;
 use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
 use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
@@ -148,7 +149,7 @@ final readonly class Finance_Charge_Action_Dispatcher {
             );
         }
 
-        $command = Generate_Charge_Invoices_Command::from_post( $post );
+        $command = Finance_Request_Parser::generate_charge_invoices( $post );
         if ( empty( $command->charge_id ) ) {
             return new Action_Result_DTO(
                 message: __( 'Invalid charge', 'racketmanager' ),

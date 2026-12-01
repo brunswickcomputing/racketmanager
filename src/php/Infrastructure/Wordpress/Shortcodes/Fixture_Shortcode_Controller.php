@@ -9,22 +9,16 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 
-use Racketmanager\RacketManager;
-
 /**
  * Implement shortcode fixture responses.
  *
  * @author Paul Moffat
  */
 class Fixture_Shortcode_Controller {
-    private RacketManager $racketmanager;
-
     /**
-     * @param RacketManager $plugin_instance
+     * @param Fixture_Shortcode_Adapter $adapter Fixture shortcode adapter.
      */
-    public function __construct( RacketManager $plugin_instance ) {
-        $this->racketmanager = $plugin_instance;
-    }
+    public function __construct( private readonly Fixture_Shortcode_Adapter $adapter ) {}
 
     /**
      * Handle the fixture shortcode.
@@ -34,8 +28,6 @@ class Fixture_Shortcode_Controller {
      * @return string HTML output.
      */
     public function handle( array|string $atts ): string {
-        $adapter = $this->racketmanager->container->get( 'fixture_shortcode_adapter' );
-
-        return $adapter->handle( $atts );
+        return $this->adapter->handle( $atts );
     }
 }

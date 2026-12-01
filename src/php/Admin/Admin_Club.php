@@ -68,7 +68,7 @@ final readonly class Admin_Club {
         $this->screens->apply_flash();
 
         /** @var Clubs_Admin_Controller $controller */
-        $controller = $this->container->get( 'clubs_admin_controller' );
+        $controller = $this->container->get( Clubs_Admin_Controller::class );
 
         $this->complete_request(
             $controller->clubs_page( $_GET, $_POST ),
@@ -81,7 +81,7 @@ final readonly class Admin_Club {
         $this->screens->apply_flash();
 
         /** @var Club_Admin_Controller $controller */
-        $controller = $this->container->get( 'club_admin_controller' );
+        $controller = $this->container->get( Club_Admin_Controller::class );
         $this->complete_request( $controller->club_page( $_GET, $_POST ), Club_Page_View_Model::class, 'admin/includes/club' );
     }
 
@@ -89,7 +89,7 @@ final readonly class Admin_Club {
         $this->screens->apply_flash();
 
         /** @var Club_Players_Admin_Controller $controller */
-        $controller = $this->container->get( 'club_players_admin_controller' );
+        $controller = $this->container->get( Club_Players_Admin_Controller::class );
         $this->complete_request( $controller->club_players_page( $_GET, $_POST ), Club_Players_Page_View_Model::class, 'admin/club/show-club-players' );
     }
 
@@ -97,7 +97,7 @@ final readonly class Admin_Club {
         $this->screens->apply_flash();
 
         /** @var Club_Teams_Admin_Controller $controller */
-        $controller = $this->container->get( 'club_teams_admin_controller' );
+        $controller = $this->container->get( Club_Teams_Admin_Controller::class );
         $this->complete_request( $controller->club_teams_page( $_GET, $_POST ), Club_Teams_Page_View_Model::class, 'admin/club/show-teams' );
     }
 
@@ -105,7 +105,7 @@ final readonly class Admin_Club {
         $this->screens->apply_flash();
 
         /** @var Club_Team_Admin_Controller $controller */
-        $controller = $this->container->get( 'club_team_admin_controller' );
+        $controller = $this->container->get( Club_Team_Admin_Controller::class );
 
         $this->complete_request(
             $controller->team_page( $_GET, $_POST ),
@@ -119,13 +119,13 @@ final readonly class Admin_Club {
         $this->screens->apply_flash();
 
         /** @var Club_Roles_Admin_Controller $controller */
-        $controller = $this->container->get( 'club_roles_admin_controller' );
+        $controller = $this->container->get( Club_Roles_Admin_Controller::class );
         $this->complete_request( $controller->club_roles_page( $_GET, $_POST ), Club_Roles_Page_View_Model::class, 'admin/club/show-roles' );
     }
 
     public function display_player_page(): void {
         /** @var Admin_Player $admin_player */
-        $admin_player = $this->container->get( 'admin_player_screen' );
+        $admin_player = $this->container->get( Admin_Player::class );
 
         $admin_player->handle_display( 'player' );
     }

@@ -84,7 +84,8 @@ class Event_Settings_Test extends TestCase {
         $fixture_raw->date      = '2026-06-01 19:00:00';
         $fixture                = Fixture_Factory::from_object( $fixture_raw );
 
-        $this->fixture_repository->expects( $this->once() )
+        $fixture_lookup = $this->createMock( \Racketmanager\Domain\Ports\Fixture_Lookup_Interface::class );
+        $fixture_lookup->expects( $this->once() )
             ->method( 'find_by_id_with_relations' )
             ->with( 100 )
             ->willReturn( $fixture );
@@ -116,7 +117,8 @@ class Event_Settings_Test extends TestCase {
             $this->event_repository,
             $this->fixture_repository,
             $this->rubber_repository,
-            $this->league_repository
+            $this->league_repository,
+            fixture_lookup: $fixture_lookup
         );
 
         $query_service->set_settings(

@@ -14,6 +14,7 @@ use Racketmanager\Presentation\View_Models\Order_Of_Play_Match_View_Model;
 use Racketmanager\Repositories\Fixture_Repository;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
+use Racketmanager\Services\Fixture\Fixture_Relation_Lookup;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use wpdb;
@@ -46,7 +47,7 @@ final class Order_Of_Play_Court_Relations_Test extends TestCase {
 		return new Team_Details_DTO( $team, $club );
 	}
 
-	private function repository(): Fixture_Repository {
+	private function lookup(): Fixture_Relation_Lookup {
 		$league = $this->createStub( League::class );
 		League_Test_Factory::set_property( $league, 'title', 'Division 1' );
 		$league_repo = $this->createStub( League_Repository_Interface::class );
@@ -73,7 +74,10 @@ final class Order_Of_Play_Court_Relations_Test extends TestCase {
 		);
 		$GLOBALS['wpdb'] = $wpdb;
 
-		return new Fixture_Repository( $wpdb, new Fixture_Relation_Loader( $league_repo, $resolver ) );
+		return new Fixture_Relation_Lookup(
+			new Fixture_Repository( $wpdb ),
+			new Fixture_Relation_Loader( $league_repo, $resolver )
+		);
 	}
 
 	public function test_order_of_play_court_shows_real_team_names_and_league_title(): void {
@@ -98,7 +102,7 @@ final class Order_Of_Play_Court_Relations_Test extends TestCase {
 	}
 
 	public function test_repository_hydrated_fixture_exposes_club_ids_for_list_highlighting(): void {
-		$fixture = $this->repository()->find_by_id_with_relations( 998124 );
+		$fixture = $this->lookup()->find_by_id_with_relations( 998124 );
 
 		$teams = $fixture->get_teams();
 		$this->assertSame( 3, $teams['home']->club->id );

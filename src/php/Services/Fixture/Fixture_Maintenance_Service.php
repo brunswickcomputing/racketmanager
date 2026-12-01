@@ -9,7 +9,7 @@ use InvalidArgumentException;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Events\Domain_Event_Interface;
 use Racketmanager\Domain\Fixture\Fixture;
-use Racketmanager\Repositories\Repository_Provider;
+use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
 use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
@@ -40,7 +40,7 @@ class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interfa
 
     public function __construct(
         Service_Provider $service_provider,
-        Repository_Provider $repository_provider,
+        Repository_Provider_Interface $repository_provider,
         Fixture_Result_Manager $fixture_result_manager,
         private readonly ?Domain_Event_Dispatcher_Interface $event_dispatcher = null
     ) {

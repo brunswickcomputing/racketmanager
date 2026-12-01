@@ -100,7 +100,8 @@ class Event_Query_Service_Test extends TestCase {
         $event_repository->expects( $this->once() )->method( 'query_matches' )
             ->with( 93, $this->callback( static fn( array $args ): bool => 7 === $args['player'] ) )
             ->willReturn( [ (object) [ 'id' => 21 ] ] );
-        $fixture_repository->expects( $this->once() )->method( 'find_by_id_with_relations' )->with( 21 )->willReturn( $fixture );
+        $fixture_lookup = $this->createMock( \Racketmanager\Domain\Ports\Fixture_Lookup_Interface::class );
+        $fixture_lookup->expects( $this->once() )->method( 'find_by_id_with_relations' )->with( 21 )->willReturn( $fixture );
         $rubber_repository->expects( $this->once() )->method( 'find_by_fixture_id' )->with( 21, 7 )->willReturn( [ $rubber ] );
         $resolved = [];
         $service = new Event_Query_Service(
@@ -112,7 +113,8 @@ class Event_Query_Service_Test extends TestCase {
             static function () use ( &$resolved, $rubber_repository ) {
                 $resolved[] = 'rubber';
                 return $rubber_repository;
-            }
+            },
+            fixture_lookup: $fixture_lookup
         );
 
         $this->assertSame( [], $resolved );
@@ -120,7 +122,7 @@ class Event_Query_Service_Test extends TestCase {
         $this->assertSame( [ $rubber ], $fixture->rubbers );
         $this->assertSame( $fixture_repository, $service->get_fixture_repository() );
         $this->assertSame( $rubber_repository, $service->get_rubber_repository() );
-        $this->assertSame( [ 'fixture', 'rubber' ], $resolved );
+        $this->assertSame( [ 'rubber', 'fixture' ], $resolved );
     }
 
     #[DataProvider( 'count_queries' )]
@@ -218,7 +220,8 @@ class Event_Query_Service_Test extends TestCase {
 
         $service = new Event_Query_Service(
             $event_repository,
-            player_repository: $player_repository
+            player_repository: $player_repository,
+            fixture_lookup: $this->createStub( \Racketmanager\Domain\Ports\Fixture_Lookup_Interface::class )
         );
 
         $result = $service->get_players( $this->event(), [ 'season' => '2026' ] );
@@ -422,7 +425,8 @@ class Event_Query_Service_Test extends TestCase {
             rubber_repository: $rubber_repository,
             team_repository: $team_repository,
             club_repository: $club_repository,
-            player_repository: $player_repository
+            player_repository: $player_repository,
+            fixture_lookup: $this->createStub( \Racketmanager\Domain\Ports\Fixture_Lookup_Interface::class )
         );
 
         $enriched = $service->get_club( $event, $club_input );
@@ -515,7 +519,8 @@ class Event_Query_Service_Test extends TestCase {
                 'away' => (object) [ 'title' => 'Away Club' ],
             ]
         );
-        $fixture_repository->expects( $this->once() )
+        $fixture_lookup = $this->createMock( \Racketmanager\Domain\Ports\Fixture_Lookup_Interface::class );
+        $fixture_lookup->expects( $this->once() )
             ->method( 'find_by_id_with_relations' )
             ->with( 250 )
             ->willReturn( $fixture );
@@ -525,11 +530,26 @@ class Event_Query_Service_Test extends TestCase {
             fixture_repository: $fixture_repository,
             team_repository: $this->createStub( Team_Repository_Interface::class ),
             club_repository: $club_repository,
-            player_repository: $this->createStub( Player_Repository_Interface::class )
+            player_repository: $this->createStub( Player_Repository_Interface::class ),
+            fixture_lookup: $fixture_lookup
         );
 
         $teams = $service->get_teams( $event, [] );
         $this->assertCount( 1, $teams );
         $this->assertSame( 'Winner of Home Club vs Away Club', $teams[0]->title );
+    }
+
+    public function test_matches_throws_logic_exception_when_fixture_lookup_is_not_configured(): void {
+        $event_repository = $this->createMock( Event_Repository_Interface::class );
+        $event_repository->method( 'query_matches' )->willReturn( [ (object) [ 'id' => 21 ] ] );
+        $service = new Event_Query_Service(
+            $event_repository,
+            fixture_repository: $this->createStub( Fixture_Repository_Interface::class )
+        );
+
+        $this->expectException( \LogicException::class );
+        $this->expectExceptionMessage( 'Fixture_Lookup_Interface is required by Event_Query_Service for team relations.' );
+
+        $service->get_matches( $this->event() );
     }
 }

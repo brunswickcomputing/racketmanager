@@ -6,18 +6,6 @@ namespace Racketmanager\Application\League\Queries;
 use Racketmanager\Application\League\DTOs\League_Matches_Result;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
-use function __;
-use function array_key_exists;
-use function function_exists;
-use function get_permalink;
-use function get_the_ID;
-use function intval;
-use function is_array;
-use function is_iterable;
-use function is_numeric;
-use function iterator_to_array;
-use function property_exists;
-use function wp_verify_nonce;
 
 /**
  * Query handler for [matches] shortcode.

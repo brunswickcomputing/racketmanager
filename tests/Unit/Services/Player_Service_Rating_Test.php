@@ -167,4 +167,44 @@ final class Player_Service_Rating_Test extends TestCase {
 
         $this->service->get_latest_wtn( 10 );
     }
+
+    public function test_calculate_player_ratings_without_club_queries_btm_player_ids(): void {
+        $captured_args                 = [];
+        $GLOBALS['wp_stubs_get_users'] = function ( array $args ) use ( &$captured_args ): array {
+            $captured_args = $args;
+            return [];
+        };
+
+        $this->player_repository->expects( self::never() )
+            ->method( 'find_player_ids_by_club' );
+
+        $this->rating_gateway->expects( self::never() )
+            ->method( 'prepare_env' );
+
+        try {
+            $this->service->calculate_player_ratings( null );
+        } finally {
+            unset( $GLOBALS['wp_stubs_get_users'] );
+        }
+
+        self::assertSame( 'btm', $captured_args['meta_key'] );
+        self::assertSame( 'ID', $captured_args['fields'] );
+    }
+
+    public function test_calculate_player_ratings_with_club_queries_club_player_ids(): void {
+        $this->player_repository->expects( self::once() )
+            ->method( 'find_player_ids_by_club' )
+            ->with( 7 )
+            ->willReturn( array() );
+
+        $GLOBALS['wp_stubs_get_users'] = static function (): array {
+            self::fail( 'get_users must not be queried when a club id is supplied.' );
+        };
+
+        try {
+            $this->service->calculate_player_ratings( 7 );
+        } finally {
+            unset( $GLOBALS['wp_stubs_get_users'] );
+        }
+    }
 }

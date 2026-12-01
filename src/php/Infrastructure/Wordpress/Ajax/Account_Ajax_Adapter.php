@@ -3,17 +3,13 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
-use Racketmanager\Application\Account\Commands\Add_Favourite_Command;
-use Racketmanager\Application\Account\Commands\Delete_Messages_Command;
-use Racketmanager\Application\Account\Commands\Login_Command;
-use Racketmanager\Application\Account\Commands\Reset_Password_Command;
-use Racketmanager\Application\Account\Commands\Update_Account_Command;
 use Racketmanager\Application\Auth\Auth_Error_Lookup;
 use Racketmanager\Application\Common\Email_Opt_In_Lookup;
 use Racketmanager\Application\Common\Message_Status_Lookup;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Account\Account_Request_Parser;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Repositories\Interfaces\Message_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
@@ -87,7 +83,7 @@ class Account_Ajax_Adapter {
             return $this->response_factory->create_error_response( $details, 403 );
         }
 
-        $command = Login_Command::from_post( $request );
+        $command = Account_Request_Parser::login( $request );
         $info    = array(
             'user_login'    => $command->user_login,
             'user_password' => $command->user_password,
@@ -134,7 +130,7 @@ class Account_Ajax_Adapter {
         }
 
         $userid          = get_current_user_id();
-        $command         = Add_Favourite_Command::from_post( $request, $userid );
+        $command         = Account_Request_Parser::add_favourite( $request, $userid );
         $meta_key        = 'favourite-' . $command->type;
         $meta            = get_user_meta( $userid, $meta_key );
         $favourite_found = array_search( strval( $command->id ), $meta, true );
@@ -224,7 +220,7 @@ class Account_Ajax_Adapter {
         }
 
         $userid  = get_current_user_id();
-        $command = Delete_Messages_Command::from_post( $request, $userid );
+        $command = Account_Request_Parser::delete_messages( $request, $userid );
 
         if ( ! isset( $command->message_type ) ) {
             $details         = new stdClass();
@@ -294,7 +290,7 @@ class Account_Ajax_Adapter {
             return $this->response_factory->create_error_response( $return, 500 );
         }
 
-        $command = Reset_Password_Command::from_post( $request );
+        $command = Account_Request_Parser::reset_password( $request );
         if ( ! $command->user_login ) {
             $return = array(
                 __( 'Unable to request password reset', 'racketmanager' ),
@@ -345,7 +341,7 @@ class Account_Ajax_Adapter {
             return $this->response_factory->create_error_response( $details, 404 );
         }
 
-        $command = Update_Account_Command::from_post( $request );
+        $command = Account_Request_Parser::update_account( $request );
 
         $valid   = true;
         $err_fld = array();

@@ -16,13 +16,13 @@ namespace Racketmanager\Services\Admin\Championship;
 
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Handler_Interface;
-use Racketmanager\Application\Tournament\Commands\Generate_Tournament_Bracket_Command;
 use Racketmanager\Application\Tournament\Commands\Generate_Tournament_Bracket_Handler;
 use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
 use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
 use Racketmanager\Domain\DTO\Admin\Championship\Draw_Action_Request_DTO;
 use Racketmanager\Domain\DTO\Admin\Championship\Draw_Action_Response_DTO;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Parser;
 
 class Draw_Action_Dispatcher {
 
@@ -160,7 +160,7 @@ class Draw_Action_Dispatcher {
         $args   = $handler['args'] ?? array();
 
         if ( 'set_championship_fixtures' === $method ) {
-            $command = Generate_Tournament_Bracket_Command::from_post( $dto->post, $dto->league_id, $dto->tournament_id, $dto->season );
+            $command = Tournament_Request_Parser::generate_tournament_bracket( $dto->post, $dto->league_id, $dto->tournament_id, $dto->season );
             $bracket_handler = $this->generate_tournament_bracket_handler;
             return $bracket_handler->handle( $command );
         }

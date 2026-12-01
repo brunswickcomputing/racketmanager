@@ -106,7 +106,7 @@ class Container_Bootstrap_Services_Test extends TestCase {
 
     public function test_league_repository_and_fixture_repository_resolve_without_cycle(): void {
         $league_repository = $this->container->get( 'league_repository' );
-        $this->assertInstanceOf( League_Repository::class, $league_repository );
+        $this->assertInstanceOf( \Racketmanager\Services\Competition\Championship_League_Repository::class, $league_repository );
 
         $fixture_repository = $this->container->get( 'fixture_repository' );
         $this->assertInstanceOf( Fixture_Repository::class, $fixture_repository );
@@ -114,8 +114,16 @@ class Container_Bootstrap_Services_Test extends TestCase {
         $this->assertSame( $league_repository, $this->container->get( 'league_repository' ) );
         $this->assertSame( $fixture_repository, $this->container->get( 'fixture_repository' ) );
 
+        $plain_repository = $this->container->get( League_Repository::class );
+        $this->assertSame( $plain_repository, ( new \ReflectionProperty( $league_repository, 'repository' ) )->getValue( $league_repository ) );
         $prop = new \ReflectionProperty( League_Repository::class, 'wpdb' );
-        $this->assertSame( $GLOBALS['wpdb'], $prop->getValue( $league_repository ) );
+        $this->assertSame( $GLOBALS['wpdb'], $prop->getValue( $plain_repository ) );
+        $this->assertInstanceOf( \Racketmanager\Domain\Ports\Fixture_Lookup_Interface::class, $this->container->get( \Racketmanager\Services\Fixture\Fixture_Relation_Lookup::class ) );
+
+        $user_repository = $this->container->get( 'user_repository' );
+        $this->assertInstanceOf( \Racketmanager\Repositories\User_Repository::class, $user_repository );
+        $league_resolver = ( new \ReflectionProperty( \Racketmanager\Repositories\User_Repository::class, 'league_repository_resolver' ) )->getValue( $user_repository );
+        $this->assertSame( $plain_repository, $league_resolver() );
     }
 
     public function test_league_repository_uses_explicitly_registered_wpdb_when_defined(): void {
@@ -126,10 +134,10 @@ class Container_Bootstrap_Services_Test extends TestCase {
         $c->set( 'wpdb', fn() => $custom_wpdb );
 
         $league_repo = $c->get( 'league_repository' );
-        $this->assertInstanceOf( League_Repository::class, $league_repo );
+        $this->assertInstanceOf( \Racketmanager\Services\Competition\Championship_League_Repository::class, $league_repo );
 
         $prop = new \ReflectionProperty( League_Repository::class, 'wpdb' );
-        $this->assertSame( $custom_wpdb, $prop->getValue( $league_repo ) );
+        $this->assertSame( $custom_wpdb, $prop->getValue( ( new \ReflectionProperty( $league_repo, 'repository' ) )->getValue( $league_repo ) ) );
     }
 
     public function test_team_service_and_fixture_repository_resolve_without_cycle(): void {
@@ -214,14 +222,11 @@ class Container_Bootstrap_Services_Test extends TestCase {
     }
 
     public function test_container_resolves_rating_and_export_secondary_gateways(): void {
-        $this->assertTrue( $this->container->has( 'rating_gateway' ) );
-        $this->assertInstanceOf( \Racketmanager\Domain\Ports\Rating_Gateway_Interface::class, $this->container->get( 'rating_gateway' ) );
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Gateways\Rating\Lta_Wtn_Gateway_Adapter::class, $this->container->get( 'rating_gateway' ) );
+        $this->assertFalse( $this->container->has( 'rating_gateway' ) );
+        $this->assertInstanceOf( \Racketmanager\Domain\Ports\Rating_Gateway_Interface::class, $this->container->get( \Racketmanager\Domain\Ports\Rating_Gateway_Interface::class ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Gateways\Rating\Lta_Wtn_Gateway_Adapter::class, $this->container->get( \Racketmanager\Domain\Ports\Rating_Gateway_Interface::class ) );
         $this->assertTrue( $this->container->has( \Racketmanager\Domain\Ports\Rating_Gateway_Interface::class ) );
-        $this->assertSame( $this->container->get( 'rating_gateway' ), $this->container->get( \Racketmanager\Domain\Ports\Rating_Gateway_Interface::class ) );
-
-        $this->assertTrue( $this->container->has( 'wtn_api_client' ) );
-        $this->assertInstanceOf( \Racketmanager\Domain\Ports\Rating_Gateway_Interface::class, $this->container->get( 'wtn_api_client' ) );
+        $this->assertFalse( $this->container->has( 'wtn_api_client' ) );
 
         $this->assertTrue( $this->container->has( 'exporter' ) );
         $this->assertInstanceOf( \Racketmanager\Application\Export\Ports\Data_Exporter_Interface::class, $this->container->get( 'exporter' ) );
@@ -465,10 +470,6 @@ class Container_Bootstrap_Services_Test extends TestCase {
                 \Racketmanager\Repositories\Interfaces\Tournament_Entry_Repository_Interface::class,
                 \Racketmanager\Repositories\Tournament_Entry_Repository::class,
             ],
-            'league_repository'            => [
-                \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class,
-                \Racketmanager\Repositories\League_Repository::class,
-            ],
             'fixture_repository'           => [
                 \Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface::class,
                 \Racketmanager\Repositories\Fixture_Repository::class,
@@ -540,6 +541,9 @@ class Container_Bootstrap_Services_Test extends TestCase {
             $this->assertSame( $from_string, $from_interface, "Instance mismatch for $string_id vs $interface_class" );
             $this->assertSame( $from_string, $from_concrete, "Instance mismatch for $string_id vs $concrete_class" );
         }
+        $league = $this->container->get( 'league_repository' );
+        $this->assertSame( $league, $this->container->get( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class ) );
+        $this->assertSame( $this->container->get( League_Repository::class ), ( new \ReflectionProperty( $league, 'repository' ) )->getValue( $league ) );
     }
 
     public function test_container_resolves_domain_services_and_ports_to_canonical_instances(): void {
@@ -564,7 +568,6 @@ class Container_Bootstrap_Services_Test extends TestCase {
             'view_renderer'           => \Racketmanager\Application\Ports\View_Renderer_Interface::class,
             'mailer'                  => \Racketmanager\Application\Mail\Mailer_Interface::class,
             'clock'                   => \Racketmanager\Domain\Ports\Clock_Interface::class,
-            'rating_gateway'          => \Racketmanager\Domain\Ports\Rating_Gateway_Interface::class,
             'payment_gateway'         => \Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface::class,
             'option_gateway'          => \Racketmanager\Application\Ports\Option_Gateway_Interface::class,
             'user_favourites_gateway' => \Racketmanager\Application\Account\Ports\User_Favourites_Gateway_Interface::class,
@@ -615,6 +618,181 @@ class Container_Bootstrap_Services_Test extends TestCase {
             $this->assertInstanceOf( $interface_class, $from_string );
             $this->assertSame( $from_string, $from_interface, "Instance mismatch for $string_id vs $interface_class" );
         }
+    }
+
+    public function test_container_resolves_admin_services_and_dispatchers_to_canonical_instances(): void {
+        $admin_service_mappings = [
+            'admin_message_service'                => \Racketmanager\Services\Admin\Admin_Message_Service::class,
+            'admin_redirector'                     => \Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface::class,
+            'admin_action_adapter'                 => \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter::class,
+            'admin_screen_presenter'               => \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter::class,
+            'wp_action_guard'                      => \Racketmanager\Services\Admin\Security\Wp_Action_Guard::class,
+            'action_guard'                         => \Racketmanager\Application\Admin\Ports\Action_Guard_Interface::class,
+            'championship_admin_service'           => \Racketmanager\Services\Admin\Championship_Admin_Service::class,
+            'draw_action_dispatcher'               => \Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher::class,
+            'tournament_matches_admin_service'     => \Racketmanager\Services\Admin\Tournament\Tournament_Fixtures_Admin_Service::class,
+            'league_schedule_service'              => \Racketmanager\Services\Admin\League\League_Schedule_Service::class,
+            'league_team_handler'                  => \Racketmanager\Application\Admin\Commands\League_Team_Handler::class,
+            'league_team_action_dispatcher'        => \Racketmanager\Services\Admin\League\League_Team_Action_Dispatcher::class,
+            'club_handler'                         => \Racketmanager\Application\Admin\Commands\Club_Handler::class,
+            'club_action_dispatcher'               => \Racketmanager\Services\Admin\Club\Club_Action_Dispatcher::class,
+            'club_player_handler'                  => \Racketmanager\Application\Admin\Commands\Club_Player_Handler::class,
+            'club_player_action_dispatcher'        => \Racketmanager\Services\Admin\Club\Club_Player_Action_Dispatcher::class,
+            'competition_handler'                  => \Racketmanager\Application\Admin\Commands\Competition_Handler::class,
+            'competition_action_dispatcher'        => \Racketmanager\Services\Admin\Competition\Competition_Action_Dispatcher::class,
+            'competition_season_handler'           => \Racketmanager\Application\Admin\Commands\Competition_Season_Handler::class,
+            'competition_season_action_dispatcher' => \Racketmanager\Services\Admin\Competition\Competition_Season_Action_Dispatcher::class,
+            'finance_charge_action_dispatcher'     => \Racketmanager\Services\Admin\Finance\Finance_Charge_Action_Dispatcher::class,
+            'finance_invoice_action_dispatcher'    => \Racketmanager\Services\Admin\Finance\Finance_Invoice_Action_Dispatcher::class,
+            'player_action_dispatcher'             => \Racketmanager\Services\Admin\Player\Player_Action_Dispatcher::class,
+            'results_checker_handler'              => \Racketmanager\Application\Admin\Commands\Results_Checker_Handler::class,
+            'results_checker_action_dispatcher'    => \Racketmanager\Services\Admin\Result\Results_Checker_Action_Dispatcher::class,
+            'index_action_dispatcher'              => \Racketmanager\Services\Admin\Index\Index_Action_Dispatcher::class,
+            'import_action_dispatcher'             => \Racketmanager\Services\Admin\Import\Import_Action_Dispatcher::class,
+            'options_action_dispatcher'            => \Racketmanager\Services\Admin\Options\Options_Action_Dispatcher::class,
+            'admin_ajax_adapter'                   => \Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Adapter::class,
+            'admin_ajax_controller'                => \Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller::class,
+            'frontend_ajax_adapter'                => \Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Adapter::class,
+            'frontend_ajax_controller'             => \Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Controller::class,
+        ];
+
+        foreach ( $admin_service_mappings as $string_id => $class_or_interface ) {
+            $this->assertTrue( $this->container->has( $string_id ), "Missing string ID: $string_id" );
+            $this->assertTrue( $this->container->has_definition( $string_id ), "Missing definition for: $string_id" );
+            $this->assertTrue( $this->container->has( $class_or_interface ), "Missing class/interface: $class_or_interface" );
+            $this->assertTrue( $this->container->has_definition( $class_or_interface ), "Missing class/interface definition: $class_or_interface" );
+
+            $from_string = $this->container->get( $string_id );
+            $from_class  = $this->container->get( $class_or_interface );
+
+            $this->assertInstanceOf( $class_or_interface, $from_string );
+            $this->assertSame( $from_string, $from_class, "Instance mismatch for $string_id vs $class_or_interface" );
+        }
+    }
+
+    public function test_container_resolves_admin_screens_provider_definitions_to_canonical_instances(): void {
+        $screens_provider_mappings = [
+            'admin_flash_message_store'                      => \Racketmanager\Admin\Flash\Admin_Flash_Message_Store::class,
+            'admin_date_presenter'                           => \Racketmanager\Admin\Presenters\Admin_Date_Presenter::class,
+            'admin_entry_link_presenter'                     => \Racketmanager\Admin\Presenters\Admin_Entry_Link_Presenter::class,
+            'admin_league_matches_presenter'                 => \Racketmanager\Admin\Presenters\Admin_League_Matches_Presenter::class,
+            'admin_championship_finals_presenter'            => \Racketmanager\Admin\Presenters\Admin_Championship_Finals_Presenter::class,
+            'admin_results_match_presenter'                  => \Racketmanager\Admin\Presenters\Admin_Results_Match_Presenter::class,
+            'admin_competition_page_presenter'               => \Racketmanager\Admin\Presenters\Admin_Competition_Page_Presenter::class,
+            'admin_plan_presenter'                           => \Racketmanager\Admin\Presenters\Admin_Plan_Presenter::class,
+            'admin_league_schedule_presenter'                => \Racketmanager\Admin\Presenters\Admin_League_Schedule_Presenter::class,
+            'competition_config_admin_controller'            => \Racketmanager\Admin\Controllers\Competition_Config_Admin_Controller::class,
+            'competition_season_modify_admin_controller'     => \Racketmanager\Admin\Controllers\Competition_Season_Modify_Admin_Controller::class,
+            'clubs_admin_controller'                         => \Racketmanager\Admin\Controllers\Clubs_Admin_Controller::class,
+            'club_admin_controller'                          => \Racketmanager\Admin\Controllers\Club_Admin_Controller::class,
+            'club_players_admin_controller'                  => \Racketmanager\Admin\Controllers\Club_Players_Admin_Controller::class,
+            'club_teams_admin_controller'                    => \Racketmanager\Admin\Controllers\Club_Teams_Admin_Controller::class,
+            'club_team_admin_controller'                     => \Racketmanager\Admin\Controllers\Club_Team_Admin_Controller::class,
+            'club_roles_admin_controller'                    => \Racketmanager\Admin\Controllers\Club_Roles_Admin_Controller::class,
+            'finances_charges_admin_controller'              => \Racketmanager\Admin\Controllers\Finances_Charges_Admin_Controller::class,
+            'finances_home_admin_controller'                 => \Racketmanager\Admin\Controllers\Finances_Home_Admin_Controller::class,
+            'finances_invoices_admin_controller'             => \Racketmanager\Admin\Controllers\Finances_Invoices_Admin_Controller::class,
+            'finances_charge_admin_controller'               => \Racketmanager\Admin\Controllers\Finances_Charge_Admin_Controller::class,
+            'finances_invoice_admin_controller'              => \Racketmanager\Admin\Controllers\Finances_Invoice_Admin_Controller::class,
+            'player_admin_controller'                        => \Racketmanager\Admin\Controllers\Player_Admin_Controller::class,
+            'player_errors_admin_controller'                 => \Racketmanager\Admin\Controllers\Player_Errors_Admin_Controller::class,
+            'player_requests_admin_controller'               => \Racketmanager\Admin\Controllers\Player_Requests_Admin_Controller::class,
+            'players_admin_controller'                       => \Racketmanager\Admin\Controllers\Players_Admin_Controller::class,
+            'cup_competitions_admin_controller'              => \Racketmanager\Admin\Controllers\Cup_Competitions_Admin_Controller::class,
+            'cup_overview_admin_controller'                  => \Racketmanager\Admin\Controllers\Cup_Overview_Admin_Controller::class,
+            'cup_setup_admin_controller'                     => \Racketmanager\Admin\Controllers\Cup_Setup_Admin_Controller::class,
+            'cup_setup_event_admin_controller'               => \Racketmanager\Admin\Controllers\Cup_Setup_Event_Admin_Controller::class,
+            'cup_draw_admin_controller'                      => \Racketmanager\Admin\Controllers\Cup_Draw_Admin_Controller::class,
+            'cup_matches_admin_controller'                   => \Racketmanager\Admin\Controllers\Cup_Matches_Admin_Controller::class,
+            'cup_match_admin_controller'                     => \Racketmanager\Admin\Controllers\Cup_Match_Admin_Controller::class,
+            'cup_plan_admin_controller'                      => \Racketmanager\Admin\Controllers\Cup_Plan_Admin_Controller::class,
+            'league_competitions_admin_controller'           => \Racketmanager\Admin\Controllers\League_Competitions_Admin_Controller::class,
+            'league_overview_admin_controller'               => \Racketmanager\Admin\Controllers\League_Overview_Admin_Controller::class,
+            'league_setup_admin_controller'                  => \Racketmanager\Admin\Controllers\League_Setup_Admin_Controller::class,
+            'league_setup_event_admin_controller'            => \Racketmanager\Admin\Controllers\League_Setup_Event_Admin_Controller::class,
+            'league_event_admin_controller'                  => \Racketmanager\Admin\Controllers\League_Event_Admin_Controller::class,
+            'league_constitution_admin_controller'           => \Racketmanager\Admin\Controllers\League_Constitution_Admin_Controller::class,
+            'league_schedule_admin_controller'               => \Racketmanager\Admin\Controllers\League_Schedule_Admin_Controller::class,
+            'league_matches_admin_controller'                => \Racketmanager\Admin\Controllers\League_Matches_Admin_Controller::class,
+            'league_match_admin_controller'                  => \Racketmanager\Admin\Controllers\League_Match_Admin_Controller::class,
+            'league_standings_admin_controller'              => \Racketmanager\Admin\Controllers\League_Standings_Admin_Controller::class,
+            'league_team_admin_service'                      => \Racketmanager\Services\Admin\League_Team_Admin_Service::class,
+            'teams_admin_controller'                         => \Racketmanager\Admin\Controllers\Teams_Admin_Controller::class,
+            'contact_admin_controller'                       => \Racketmanager\Admin\Controllers\Contact_Admin_Controller::class,
+            'competition_seasons_admin_controller'           => \Racketmanager\Admin\Controllers\Competition_Seasons_Admin_Controller::class,
+            'tournament_admin_controller'                    => \Racketmanager\Admin\Controllers\Tournament_Admin_Controller::class,
+            'tournament_tournaments_admin_controller'        => \Racketmanager\Admin\Controllers\Tournament_Tournaments_Admin_Controller::class,
+            'tournament_competitions_admin_controller'       => \Racketmanager\Admin\Controllers\Tournament_Competitions_Admin_Controller::class,
+            'tournament_overview_admin_controller'           => \Racketmanager\Admin\Controllers\Tournament_Overview_Admin_Controller::class,
+            'tournament_setup_admin_controller'              => \Racketmanager\Admin\Controllers\Tournament_Setup_Admin_Controller::class,
+            'tournament_competition_config_admin_controller' => \Racketmanager\Admin\Controllers\Tournament_Competition_Config_Admin_Controller::class,
+            'tournament_plan_admin_controller'               => \Racketmanager\Admin\Controllers\Tournament_Plan_Admin_Controller::class,
+            'tournament_event_config_admin_controller'       => \Racketmanager\Admin\Controllers\Tournament_Event_Config_Admin_Controller::class,
+            'tournament_team_admin_controller'               => \Racketmanager\Admin\Controllers\Tournament_Team_Admin_Controller::class,
+            'tournament_setup_event_admin_controller'        => \Racketmanager\Admin\Controllers\Tournament_Setup_Event_Admin_Controller::class,
+            'tournament_contact_admin_controller'            => \Racketmanager\Admin\Controllers\Contact_Admin_Controller::class,
+            'tournament_information_admin_controller'        => \Racketmanager\Admin\Controllers\Tournament_Information_Admin_Controller::class,
+            'tournament_fixtures_admin_controller'           => \Racketmanager\Admin\Controllers\Tournament_Fixtures_Admin_Controller::class,
+            'tournament_draw_admin_controller'               => \Racketmanager\Admin\Controllers\Tournament_Draw_Admin_Controller::class,
+            'admin_competition_screen'                       => \Racketmanager\Admin\Admin_Competition::class,
+            'admin_club_screen'                              => \Racketmanager\Admin\Admin_Club::class,
+            'admin_finances_screen'                          => \Racketmanager\Admin\Admin_Finances::class,
+            'admin_player_screen'                            => \Racketmanager\Admin\Admin_Player::class,
+            'admin_event_screen'                             => \Racketmanager\Admin\Admin_Event::class,
+            'admin_league_screen'                            => \Racketmanager\Admin\Admin_League::class,
+            'admin_cup_screen'                               => \Racketmanager\Admin\Admin_Cup::class,
+            'admin_tournament_screen'                        => \Racketmanager\Admin\Admin_Tournament::class,
+            'admin'                                          => \Racketmanager\Admin::class,
+        ];
+
+        foreach ( $screens_provider_mappings as $string_id => $class_or_interface ) {
+            $this->assertTrue( $this->container->has( $string_id ), "Missing string ID: $string_id" );
+            $this->assertTrue( $this->container->has_definition( $string_id ), "Missing definition for: $string_id" );
+            $this->assertTrue( $this->container->has( $class_or_interface ), "Missing class/interface: $class_or_interface" );
+            $this->assertTrue( $this->container->has_definition( $class_or_interface ), "Missing class/interface definition: $class_or_interface" );
+
+            $from_string = $this->container->get( $string_id );
+            $from_class  = $this->container->get( $class_or_interface );
+
+            $this->assertInstanceOf( $class_or_interface, $from_string );
+            $this->assertSame( $from_string, $from_class, "Instance mismatch for $string_id vs $class_or_interface" );
+        }
+
+        $interface_mappings = [
+            \Racketmanager\Application\Admin\Ports\Flash_Message_Store_Interface::class => \Racketmanager\Admin\Flash\Admin_Flash_Message_Store::class,
+            \Racketmanager\Application\Admin\Ports\Championship_Finals_Presenter_Interface::class => \Racketmanager\Admin\Presenters\Admin_Championship_Finals_Presenter::class,
+        ];
+
+        foreach ( $interface_mappings as $interface => $concrete ) {
+            $this->assertTrue( $this->container->has( $interface ), "Missing interface: $interface" );
+            $this->assertTrue( $this->container->has_definition( $interface ), "Missing interface definition: $interface" );
+            $from_interface = $this->container->get( $interface );
+            $from_concrete  = $this->container->get( $concrete );
+            $this->assertInstanceOf( $interface, $from_interface );
+            $this->assertSame( $from_interface, $from_concrete, "Instance mismatch for $interface vs $concrete" );
+        }
+    }
+
+    public function test_ajax_adapters_controllers_and_shortcode_adapters_resolve_without_recursion(): void {
+        $fixture_adapter = $this->container->get( \Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Adapter::class );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Adapter::class, $fixture_adapter );
+        $this->assertSame( $fixture_adapter, $this->container->get( 'fixture_ajax_adapter' ) );
+
+        $fixture_controller = $this->container->get( \Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Controller::class );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Controller::class, $fixture_controller );
+        $this->assertSame( $fixture_controller, $this->container->get( 'fixture_ajax_controller' ) );
+
+        $admin_controller = $this->container->get( \Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller::class );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller::class, $admin_controller );
+        $this->assertSame( $admin_controller, $this->container->get( 'admin_ajax_controller' ) );
+
+        $tournament_adapter = $this->container->get( \Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter::class );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter::class, $tournament_adapter );
+        $this->assertSame( $tournament_adapter, $this->container->get( 'tournament_shortcode_adapter' ) );
+
+        $general_adapter = $this->container->get( \Racketmanager\Infrastructure\Wordpress\Shortcodes\General_Shortcode_Adapter::class );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Shortcodes\General_Shortcode_Adapter::class, $general_adapter );
+        $this->assertSame( $general_adapter, $this->container->get( 'general_shortcode_adapter' ) );
     }
 
     public function test_autowired_class_resolves_repository_interface_dependencies_without_explicit_registration(): void {

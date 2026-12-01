@@ -15,6 +15,7 @@ use Racketmanager\Application\Player\Commands\Create_Player_Command;
 use Racketmanager\Application\Player\Commands\Create_Player_Handler;
 use Racketmanager\Application\Player\Commands\Update_Player_Command;
 use Racketmanager\Application\Player\Commands\Update_Player_Handler;
+use Racketmanager\Infrastructure\Wordpress\Request\Player\Player_Request_Parser;
 use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
 use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
 use Racketmanager\Exceptions\Duplicate_BTM_Exception;
@@ -79,7 +80,7 @@ readonly final class Player_Action_Dispatcher {
             );
         }
 
-        $command = Update_Player_Command::from_post( $post );
+        $command = Player_Request_Parser::update_player( $post );
         if ( empty( $command->player_id ) ) {
             return new Action_Result_DTO(
                 message: __( 'Player not found', 'racketmanager' ),
@@ -181,7 +182,7 @@ readonly final class Player_Action_Dispatcher {
             );
         }
 
-        $command = Create_Player_Command::from_post( $post );
+        $command = Player_Request_Parser::create_player( $post );
         $sanitized_form_data = $this->sanitize_form_data( $post );
 
         try {

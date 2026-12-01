@@ -22,23 +22,6 @@ readonly class Update_Club_Command {
     ) {
     }
 
-    /**
-     * @param array<string, mixed> $post
-     */
-    public static function from_post( array $post ): self {
-        return new self(
-            club_id: isset( $post['club_id'] ) ? intval( $post['club_id'] ) : null,
-            contact_no: isset( $post['clubContactNo'] ) ? sanitize_text_field( wp_unslash( $post['clubContactNo'] ) ) : null,
-            facilities: isset( $post['facilities'] ) ? sanitize_text_field( wp_unslash( $post['facilities'] ) ) : null,
-            founded: isset( $post['founded'] ) ? intval( $post['founded'] ) : null,
-            website: isset( $post['website'] ) ? sanitize_text_field( wp_unslash( $post['website'] ) ) : null,
-            address: isset( $post['address'] ) ? sanitize_text_field( wp_unslash( $post['address'] ) ) : null,
-            match_secretary_id: isset( $post['matchSecretaryId'] ) ? intval( $post['matchSecretaryId'] ) : null,
-            match_secretary_contact_no: isset( $post['matchSecretaryContactNo'] ) ? sanitize_text_field( wp_unslash( $post['matchSecretaryContactNo'] ) ) : null,
-            match_secretary_email: isset( $post['matchSecretaryEmail'] ) ? sanitize_text_field( wp_unslash( $post['matchSecretaryEmail'] ) ) : null
-        );
-    }
-
     public function match_secretary(): stdClass {
         $match_secretary            = new stdClass();
         $match_secretary->id        = $this->match_secretary_id;

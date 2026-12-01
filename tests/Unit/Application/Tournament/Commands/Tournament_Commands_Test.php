@@ -24,6 +24,7 @@ use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Partner
 use Racketmanager\Exceptions\Stripe_API_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Handler_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Parser;
 use Racketmanager\Services\Finance_Service;
 use WP_Error;
 
@@ -52,7 +53,7 @@ final class Tournament_Commands_Test extends TestCase {
             'partnerId'        => [ '200' => '99' ],
         ];
 
-        $command = Submit_Tournament_Entry_Command::from_post( $post );
+        $command = Tournament_Request_Parser::submit_tournament_entry( $post );
 
         $this->assertSame( 8, $command->tournament_id );
         $this->assertSame( 15, $command->player_id );
@@ -136,7 +137,7 @@ final class Tournament_Commands_Test extends TestCase {
             'playerId'     => '34',
         ];
 
-        $command = Withdraw_Tournament_Entry_Command::from_post( $post );
+        $command = Tournament_Request_Parser::withdraw_tournament_entry( $post );
         $this->assertSame( 12, $command->tournament_id );
         $this->assertSame( 34, $command->player_id );
 
@@ -145,12 +146,12 @@ final class Tournament_Commands_Test extends TestCase {
             'tournament_id' => '56',
             'player_id'     => '78',
         ];
-        $command_snake = Withdraw_Tournament_Entry_Command::from_post( $post_snake );
+        $command_snake = Tournament_Request_Parser::withdraw_tournament_entry( $post_snake );
         $this->assertSame( 56, $command_snake->tournament_id );
         $this->assertSame( 78, $command_snake->player_id );
 
         // Empty yields null
-        $command_empty = Withdraw_Tournament_Entry_Command::from_post( [] );
+        $command_empty = Tournament_Request_Parser::withdraw_tournament_entry( [] );
         $this->assertNull( $command_empty->tournament_id );
         $this->assertNull( $command_empty->player_id );
     }
@@ -193,7 +194,7 @@ final class Tournament_Commands_Test extends TestCase {
             'partner'      => 'Alice Smith',
         ];
 
-        $command = Submit_Tournament_Partner_Command::from_post( $post );
+        $command = Tournament_Request_Parser::submit_tournament_partner( $post );
 
         $this->assertSame( 10, $command->player_id );
         $this->assertSame( 20, $command->partner_id );
@@ -238,7 +239,7 @@ final class Tournament_Commands_Test extends TestCase {
             'invoiceId'    => '25',
         ];
 
-        $command = Create_Tournament_Payment_Command::from_post( $post );
+        $command = Tournament_Request_Parser::create_tournament_payment( $post );
         $this->assertSame( 5, $command->tournament_id );
         $this->assertSame( 15, $command->player_id );
         $this->assertSame( 25, $command->invoice_id );
@@ -249,7 +250,7 @@ final class Tournament_Commands_Test extends TestCase {
             'player_id'     => '65',
             'invoice_id'    => '75',
         ];
-        $command_snake = Create_Tournament_Payment_Command::from_post( $post_snake );
+        $command_snake = Tournament_Request_Parser::create_tournament_payment( $post_snake );
         $this->assertSame( 55, $command_snake->tournament_id );
         $this->assertSame( 65, $command_snake->player_id );
         $this->assertSame( 75, $command_snake->invoice_id );
@@ -263,7 +264,7 @@ final class Tournament_Commands_Test extends TestCase {
             'invoiceId'     => '',
             'invoice_id'    => '300',
         ];
-        $command_blank = Create_Tournament_Payment_Command::from_post( $post_blank );
+        $command_blank = Tournament_Request_Parser::create_tournament_payment( $post_blank );
         $this->assertSame( 100, $command_blank->tournament_id );
         $this->assertSame( 200, $command_blank->player_id );
         $this->assertSame( 300, $command_blank->invoice_id );
@@ -314,7 +315,7 @@ final class Tournament_Commands_Test extends TestCase {
             'season' => '2026',
         ];
 
-        $command = Generate_Tournament_Bracket_Command::from_post(
+        $command = Tournament_Request_Parser::generate_tournament_bracket(
             post: $post,
             league_id: 10,
             tournament_id: 5
@@ -337,7 +338,7 @@ final class Tournament_Commands_Test extends TestCase {
     }
 
     public function test_generate_bracket_without_tournament_id_for_cup_league(): void {
-        $command = Generate_Tournament_Bracket_Command::from_post( [
+        $command = Tournament_Request_Parser::generate_tournament_bracket( [
             'league' => '3',
             'season' => '2026',
             'rounds' => [ [ 'round' => 1, 'key' => 'Final', 'match_date' => '2026-07-20', 'num_matches' => 1 ] ],

@@ -99,7 +99,7 @@ class Fixture_Repository_Delete_Cache_Test extends TestCase {
             ->method( 'query_matches' )
             ->willReturn( [ $row ] );
 
-        $repo = new Fixture_Repository( $this->wpdb, null, null, $league_repo );
+        $repo = new Fixture_Repository( $this->wpdb, null, $league_repo );
 
         $result = $repo->find_one_by_slug_criteria( [
             'league_slug' => 10,
@@ -128,7 +128,7 @@ class Fixture_Repository_Delete_Cache_Test extends TestCase {
             ->method( 'query_matches' )
             ->willReturn( [ $row ] );
 
-        $repo = new Fixture_Repository( $this->wpdb, null, null, $league_repo );
+        $repo = new Fixture_Repository( $this->wpdb, null, $league_repo );
 
         $result = $repo->find_one_by_slug_criteria( [
             'league_slug' => 'Summer Mixed 1',
@@ -150,7 +150,7 @@ class Fixture_Repository_Delete_Cache_Test extends TestCase {
             ->method( 'query_matches' )
             ->willReturn( [ $row1, $row2 ] );
 
-        $repo = new Fixture_Repository( $this->wpdb, null, null, $league_repo );
+        $repo = new Fixture_Repository( $this->wpdb, null, $league_repo );
 
         $result = $repo->find_one_by_slug_criteria( [
             'league_slug' => 24,
@@ -167,7 +167,7 @@ class Fixture_Repository_Delete_Cache_Test extends TestCase {
 
         $this->wpdb->method( 'get_var' )->willReturn( null );
 
-        $repo = new Fixture_Repository( $this->wpdb, null, null, $league_repo );
+        $repo = new Fixture_Repository( $this->wpdb, null, $league_repo );
 
         $result = $repo->find_one_by_slug_criteria( [
             'league_slug'    => 10,

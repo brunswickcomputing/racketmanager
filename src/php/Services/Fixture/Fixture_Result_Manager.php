@@ -45,7 +45,7 @@ use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Repositories\Repository_Provider;
+use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
 use Racketmanager\Services\Result\Result_Reporting_Service;
 use Racketmanager\Services\Validator\Validator_Fixture;
 
@@ -146,7 +146,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
      */
     public function __construct(
         Service_Provider $service_provider,
-        Repository_Provider $repository_provider,
+        Repository_Provider_Interface $repository_provider,
         private ?Standings_Service $standings_service = null
     ) {
         $this->service_provider = $service_provider;

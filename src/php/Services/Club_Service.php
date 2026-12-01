@@ -27,9 +27,9 @@ use Racketmanager\Exceptions\Club_Has_Teams_Exception;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Argument_Exception;
 use Racketmanager\Exceptions\Role_Assignment_Not_Found_Exception;
-use Racketmanager\Repositories\Club_Repository;
-use Racketmanager\Repositories\Player_Repository;
-use Racketmanager\Repositories\Team_Repository;
+use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
 use Racketmanager\Application\Club\Club_Role_Lookup;
 use stdClass;
 
@@ -38,30 +38,30 @@ use stdClass;
  */
 class Club_Service implements Club_Service_Interface {
     private Club_Role_Repository_Interface $club_role_repository;
-    private Club_Repository $club_repository;
+    private Club_Repository_Interface $club_repository;
     private Registration_Repository_Interface $club_player_repository;
-    private Player_Repository $player_repository;
-    private Team_Repository $team_repository;
+    private Player_Repository_Interface $player_repository;
+    private Team_Repository_Interface $team_repository;
     private Player_Service $player_service;
     private Option_Service $option_service;
 
     /**
      * Constructor
      *
-     * @param Club_Repository                   $club_repository         Club repository.
+     * @param Club_Repository_Interface         $club_repository         Club repository.
      * @param Registration_Repository_Interface $club_player_repository  Club player repository.
      * @param Club_Role_Repository_Interface    $club_role_repository    Club role repository.
-     * @param Player_Repository                 $player_repository       Player repository.
-     * @param Team_Repository                   $team_repository         Team repository.
+     * @param Player_Repository_Interface       $player_repository       Player repository.
+     * @param Team_Repository_Interface         $team_repository         Team repository.
      * @param Player_Service                    $player_service          Player service.
      * @param Option_Service                    $option_service          Option service.
      */
     public function __construct(
-        Club_Repository $club_repository,
+        Club_Repository_Interface $club_repository,
         Registration_Repository_Interface $club_player_repository,
         Club_Role_Repository_Interface $club_role_repository,
-        Player_Repository $player_repository,
-        Team_Repository $team_repository,
+        Player_Repository_Interface $player_repository,
+        Team_Repository_Interface $team_repository,
         Player_Service $player_service,
         Option_Service $option_service
     ) {

@@ -21,6 +21,8 @@ final class Request_Context_Test extends TestCase {
     }
 
     protected function tearDown(): void {
+        $_POST = [];
+        $_REQUEST = [];
         Request_Context::set_query_vars( null );
         $this->restore_globals();
         parent::tearDown();
@@ -125,5 +127,16 @@ final class Request_Context_Test extends TestCase {
 
     public function test_tab_returns_null_when_not_found(): void {
         $this->assertNull( Request_Context::tab() );
+    }
+
+    public function test_post_and_request_helpers_return_superglobals(): void {
+        $_POST = [ 'test_field' => 'value1' ];
+        $_REQUEST = [ 'nonce_field' => 'value2' ];
+
+        $this->assertSame( [ 'test_field' => 'value1' ], Request_Context::post() );
+        $this->assertSame( [ 'nonce_field' => 'value2' ], Request_Context::request() );
+
+        $_POST = [];
+        $_REQUEST = [];
     }
 }

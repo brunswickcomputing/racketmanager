@@ -68,8 +68,8 @@ class Service_Provider {
     }
 
     public function get_progression_service( ?object $c = null ): ?Knockout_Progression_Service {
-        if ( $c && $this->progression_service && method_exists( $c, 'has' ) && $c->has( 'notification_service' ) ) {
-            $this->progression_service->set_notification_service( $c->get( 'notification_service' ) );
+        if ( $c && $this->progression_service && method_exists( $c, 'has' ) && $c->has( Notification_Service::class ) ) {
+            $this->progression_service->set_notification_service( $c->get( Notification_Service::class ) );
         }
         return $this->progression_service;
     }

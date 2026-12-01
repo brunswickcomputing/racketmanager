@@ -21,10 +21,11 @@ use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Exceptions\Registration_Not_Found_Exception;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
+use Racketmanager\Application\Player\Services\Club_Player_DTO_Assembler;
 use Racketmanager\RacketManager;
+use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Registration_Repository_Interface;
-use Racketmanager\Repositories\Club_Repository;
-use Racketmanager\Repositories\Player_Repository;
 use stdClass;
 use WP_Error;
 use function Racketmanager\club_players_notification;
@@ -34,8 +35,9 @@ use function Racketmanager\club_players_notification;
  */
 class Registration_Service implements Registration_Service_Interface {
     private Registration_Repository_Interface $club_player_repository;
-    private Player_Repository $player_repository;
-    private Club_Repository $club_repository;
+    private Player_Repository_Interface $player_repository;
+    private Club_Repository_Interface $club_repository;
+    private Club_Player_DTO_Assembler $club_player_dto_assembler;
     private Player_Service $player_service;
     private ?RacketManager $racketmanager;
     private Mailer_Interface $mailer;
@@ -47,8 +49,8 @@ class Registration_Service implements Registration_Service_Interface {
      *
      * @param mixed                                  $plugin_instance plugin instance.
      * @param Registration_Repository_Interface      $club_player_repository registration repository.
-     * @param Player_Repository                      $player_repository player repository.
-     * @param Club_Repository                        $club_repository club repository.
+     * @param Player_Repository_Interface            $player_repository player repository.
+     * @param Club_Repository_Interface              $club_repository club repository.
      * @param Player_Service                         $player_service player service.
      * @param Mailer_Interface                       $mailer mailer.
      * @param Clock_Interface                        $clock clock.
@@ -59,21 +61,22 @@ class Registration_Service implements Registration_Service_Interface {
     public function __construct(
         mixed $plugin_instance,
         Registration_Repository_Interface $club_player_repository,
-        Player_Repository $player_repository,
-        Club_Repository $club_repository,
+        Player_Repository_Interface $player_repository,
+        Club_Repository_Interface $club_repository,
         Player_Service $player_service,
         Mailer_Interface $mailer,
         Clock_Interface $clock,
         ?Domain_Event_Dispatcher_Interface $event_dispatcher = null
     ) {
-        $this->racketmanager          = $plugin_instance;
-        $this->club_player_repository = $club_player_repository;
-        $this->player_repository      = $player_repository;
-        $this->club_repository        = $club_repository;
-        $this->player_service         = $player_service;
-        $this->mailer                 = $mailer;
-        $this->clock                  = $clock;
-        $this->event_dispatcher       = $event_dispatcher;
+        $this->racketmanager            = $plugin_instance;
+        $this->club_player_repository   = $club_player_repository;
+        $this->player_repository        = $player_repository;
+        $this->club_repository          = $club_repository;
+        $this->club_player_dto_assembler = new Club_Player_DTO_Assembler( $player_repository, $club_repository );
+        $this->player_service           = $player_service;
+        $this->mailer                   = $mailer;
+        $this->clock                    = $clock;
+        $this->event_dispatcher         = $event_dispatcher;
     }
 
     /**
@@ -256,26 +259,16 @@ class Registration_Service implements Registration_Service_Interface {
      * @param int $registration_id Registration id.
      */
     private function create_club_player_dto( int $registration_id ): Club_Player_DTO {
-        $registration       = $this->club_player_repository->find( $registration_id );
-        $player             = $this->player_repository->find( $registration->player_id );
-        $club               = $this->club_repository->find_by_id( $registration->club_id );
-        $registered_by_name = null;
-        $removed_by_name    = null;
-        $approved_by_name   = null;
-        if ( ! empty( $registration->requested_user ) ) {
-            $registered_by      = $this->player_repository->find( $registration->requested_user );
-            $registered_by_name = $registered_by?->display_name;
+        $registration = $this->club_player_repository->find( $registration_id );
+        if ( ! $registration ) {
+            throw new Registration_Not_Found_Exception( esc_html__( 'Registration not found', 'racketmanager' ) );
         }
-        if ( ! empty( $registration->removed_user ) ) {
-            $removed_by      = $this->player_repository->find( $registration->removed_user );
-            $removed_by_name = $removed_by?->display_name;
-        }
-        if ( ! empty( $registration->requested_user ) ) {
-            $approved_by      = $this->player_repository->find( $registration->requested_user );
-            $approved_by_name = $approved_by?->display_name;
+        $dto = $this->club_player_dto_assembler->assemble( $registration );
+        if ( ! $dto ) {
+            throw new Registration_Not_Found_Exception( esc_html__( 'Registration not found', 'racketmanager' ) );
         }
 
-        return new Club_Player_DTO( $player, $club, $registration, $registered_by_name, $removed_by_name, $approved_by_name );
+        return $dto;
     }
 
     /**

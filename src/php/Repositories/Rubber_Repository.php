@@ -10,11 +10,14 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories;
 
+use Racketmanager\Application\Player\Services\Club_Player_DTO_Assembler;
 use Racketmanager\Domain\Fixture\Rubber;
 use Racketmanager\Domain\Fixture\Rubber_Factory;
 use Racketmanager\Domain\Fixture\Fixture_Time_Parser;
+use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Registration_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Services\Registration_Service;
 use wpdb;
 
 /**
@@ -24,18 +27,29 @@ class Rubber_Repository implements Rubber_Repository_Interface {
     private wpdb $wpdb;
     private string $table_name;
     private string $players_table_name;
-    private ?Registration_Service $registration_service;
+    private ?Registration_Repository_Interface $registration_repository;
+    private ?Player_Repository_Interface $player_repository;
+    private ?Club_Repository_Interface $club_repository;
 
-    public function __construct( ?Registration_Service $registration_service = null ) {
+    /**
+     * Initialises the Rubber repository.
+     *
+     * @param Registration_Repository_Interface|null $registration_repository Player registration persistence port.
+     * @param Player_Repository_Interface|null       $player_repository       Player persistence port.
+     * @param Club_Repository_Interface|null         $club_repository         Club persistence port.
+     */
+    public function __construct(
+        ?Registration_Repository_Interface $registration_repository = null,
+        ?Player_Repository_Interface $player_repository = null,
+        ?Club_Repository_Interface $club_repository = null
+    ) {
         global $wpdb;
-        $this->wpdb = $wpdb;
-        $this->table_name = $this->wpdb->prefix . 'racketmanager_rubbers';
-        $this->players_table_name = $this->wpdb->prefix . 'racketmanager_rubber_players';
-        $this->registration_service = $registration_service;
-    }
-
-    private function get_registration_service(): ?Registration_Service {
-        return $this->registration_service;
+        $this->wpdb                    = $wpdb;
+        $this->table_name              = $this->wpdb->prefix . 'racketmanager_rubbers';
+        $this->players_table_name      = $this->wpdb->prefix . 'racketmanager_rubber_players';
+        $this->registration_repository = $registration_repository;
+        $this->player_repository       = $player_repository;
+        $this->club_repository         = $club_repository;
     }
 
     public function save( object $entity ): bool|int {
@@ -266,14 +280,13 @@ class Rubber_Repository implements Rubber_Repository_Interface {
                 }
 
                 if ( $club_player_id && ! $player_id ) {
-                    $registration_service = $this->get_registration_service();
-                    if ( ! $registration_service ) {
-                        throw new \LogicException( 'Registration_Service is required to save players by ID.' );
+                    if ( ! $this->registration_repository ) {
+                        throw new \LogicException( 'Registration_Repository_Interface is required to save players by ID.' );
                     }
-                    $club_player = $registration_service->get_registration( $club_player_id );
+                    $club_player = $this->registration_repository->find( $club_player_id );
                     if ( $club_player ) {
-                        $player_id      = (int) ( $club_player->user_id ?? 0 );
-                        $club_player_id = (int) ( $club_player->registration_id ?? $club_player_id );
+                        $player_id      = (int) $club_player->get_player_id();
+                        $club_player_id = (int) ( $club_player->get_id() ?? $club_player_id );
                     }
                 }
 
@@ -350,13 +363,20 @@ class Rubber_Repository implements Rubber_Repository_Interface {
 
         $players = array();
         if ( is_array( $results ) && ! empty( $results ) ) {
-            $registration_service = $this->get_registration_service();
-            if ( ! $registration_service ) {
-                throw new \LogicException( 'Registration_Service is required to hydrate rubber players.' );
+            if ( ! $this->registration_repository || ! $this->player_repository || ! $this->club_repository ) {
+                throw new \LogicException( 'Registration, player, and club repository interfaces are required to hydrate rubber players.' );
             }
+            $dto_assembler         = new Club_Player_DTO_Assembler( $this->player_repository, $this->club_repository );
             $results_checker_table = $this->wpdb->prefix . 'racketmanager_results_checker';
             foreach ( $results as $player ) {
-                $registered_player              = $registration_service->get_registration( (int) $player->club_player_id );
+                $registration = $this->registration_repository->find( (int) $player->club_player_id );
+                if ( ! $registration ) {
+                    continue;
+                }
+                $registered_player = $dto_assembler->assemble( $registration );
+                if ( ! $registered_player ) {
+                    continue;
+                }
                 $registered_player->description = null;
                 $registered_player->class       = null;
 

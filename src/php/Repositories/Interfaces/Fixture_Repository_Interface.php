@@ -12,12 +12,11 @@ namespace Racketmanager\Repositories\Interfaces;
 
 use Racketmanager\Application\Export\DTO\Export_Criteria;
 use Racketmanager\Domain\Fixture\Fixture;
-use Racketmanager\Domain\Ports\Fixture_Lookup_Interface;
 
 /**
  * Interface to implement the Fixture repository
  */
-interface Fixture_Repository_Interface extends Repository_Interface, Fixture_Lookup_Interface {
+interface Fixture_Repository_Interface extends Repository_Interface {
     /**
      * Save a fixture entity.
      *
@@ -54,10 +53,14 @@ interface Fixture_Repository_Interface extends Repository_Interface, Fixture_Loo
     public function find_by_id( $id ): ?Fixture;
 
     /**
-     * Find a fixture by ID and attach league and team relations.
+     * Find a fixture by ID and attach its persisted league relation only.
+     *
+     * Note: The attached league is a plain persisted entity without championship tree composition.
+     * Where championship structure or team read models are required, callers should resolve
+     * through League_Repository_Interface or Fixture_Lookup_Interface.
      *
      * @param int $id The fixture ID.
-     * @return Fixture|null The fixture object with relations, or null if not found.
+     * @return Fixture|null The fixture with its plain league, or null if not found. Use Fixture_Lookup_Interface for team read models.
      */
     public function find_by_id_with_relations( int $id ): ?Fixture;
 

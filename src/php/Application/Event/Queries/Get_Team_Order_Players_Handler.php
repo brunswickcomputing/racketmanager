@@ -11,10 +11,6 @@ use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
-use function __;
-use function is_numeric;
-use function method_exists;
-use function substr;
 
 /**
  * Handler for getting team order players.

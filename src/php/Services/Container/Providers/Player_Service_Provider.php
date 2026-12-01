@@ -25,6 +25,7 @@ use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Club_Role_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
+use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Player_Error_Repository_Interface;
@@ -92,7 +93,9 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
                 $c->get( Event_Repository_Interface::class ),
                 $c->get( Rubber_Repository_Interface::class ),
                 fn() => $c->get( Event_Query_Service_Interface::class ),
-                fn() => $c->get( League_Query_Service_Interface::class )
+                fn() => $c->get( League_Query_Service_Interface::class ),
+                $c->get( Fixture_Relation_Loader::class ),
+                fn() => $c->get( \Racketmanager\Services\Fixture\Fixture_Relation_Lookup::class )
             )
         );
         $container->alias( Player_Query_Service::class, Player_Query_Service_Interface::class );

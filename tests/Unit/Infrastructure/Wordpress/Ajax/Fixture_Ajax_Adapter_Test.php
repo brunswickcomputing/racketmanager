@@ -39,7 +39,8 @@ use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
 use Racketmanager\Repositories\Repository_Provider;
 use Racketmanager\Services\Competition\Knockout_Progression_Service;
 use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Container\Simple_Container;
+use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
 use Racketmanager\Services\Fixture\Fixture_Detail_Service;
 use Racketmanager\Services\Fixture\Fixture_Link_Service;
 use Racketmanager\Services\Fixture\Fixture_Maintenance_Service;
@@ -62,10 +63,18 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
     use Manages_Wordpress_Globals;
     use Creates_Team_Match_Row_Presenter;
 
-    private Simple_Container $container;
     private MockObject|Security_Service_Interface $security_service;
+    private MockObject|Json_Response_Factory_Interface $response_factory;
     private MockObject|Fixture_Detail_Service $fixture_detail_service;
     private MockObject|View_Renderer_Interface $view_renderer;
+    private Fixture_Presenter $presenter;
+    private Get_Fixture_Details_Handler $fixture_details_handler;
+    private Fixture_Repository_Interface $fixture_repository;
+    private Rubber_Repository_Interface $rubber_repository;
+    private League_Repository_Interface $league_repository;
+    private Event_Repository_Interface $event_repository;
+    private Fixture_Maintenance_Service_Interface $fixture_maintenance_service;
+    private Fixture_Result_Manager_Interface $fixture_result_manager;
     private Fixture_Ajax_Adapter $adapter;
 
     /**
@@ -208,7 +217,9 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
 
         $fixture_repo = $this->createStub( Fixture_Repository_Interface::class );
         $fixture_repo->method( 'find_by_id' )->willReturn( null );
-        $this->container->set( 'fixture_repository', $fixture_repo );
+        $this->adapter = $this->make_adapter( [
+            'fixture_repository' => $fixture_repo,
+        ] );
 
         $response = $this->adapter->update_fixture_result( $post );
         $data     = $response->get_content();
@@ -317,13 +328,17 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
 
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 123 )->willReturn( $fixture );
-        $this->container->set( 'fixture_repository', $fixture_repo );
+        $this->adapter = $this->make_adapter( [
+            'fixture_repository' => $fixture_repo,
+        ] );
 
         $league      = $this->createStub( League::class );
         League_Test_Factory::set_property( $league, 'num_rubbers', 3 );
         $league_repo = $this->createMock( League_Repository_Interface::class );
         $league_repo->expects( $this->once() )->method( 'find_by_id' )->with( 456 )->willReturn( $league );
-        $this->container->set( 'league_repository', $league_repo );
+        $this->adapter = $this->make_adapter( [
+            'league_repository' => $league_repo,
+        ] );
 
         $response = $this->adapter->set_fixture_status( $post );
         $data     = $response->get_content();
@@ -351,13 +366,17 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
 
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 123 )->willReturn( $fixture );
-        $this->container->set( 'fixture_repository', $fixture_repo );
+        $this->adapter = $this->make_adapter( [
+            'fixture_repository' => $fixture_repo,
+        ] );
 
         $league      = $this->createStub( League::class );
         League_Test_Factory::set_property( $league, 'num_rubbers', 3 );
         $league_repo = $this->createMock( League_Repository_Interface::class );
         $league_repo->expects( $this->once() )->method( 'find_by_id' )->with( 456 )->willReturn( $league );
-        $this->container->set( 'league_repository', $league_repo );
+        $this->adapter = $this->make_adapter( [
+            'league_repository' => $league_repo,
+        ] );
 
         $response = $this->adapter->set_rubber_status( $post );
         $data     = $response->get_content();
@@ -381,7 +400,9 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
         $rubber->set_match_id( 123 );
         $rubber_repo      = $this->createMock( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class );
         $rubber_repo->expects( $this->once() )->method( 'find_by_id' )->with( 456 )->willReturn( $rubber );
-        $this->container->set( 'rubber_repository', $rubber_repo );
+        $this->adapter = $this->make_adapter( [
+            'rubber_repository' => $rubber_repo,
+        ] );
 
         $league      = $this->createStub( League::class );
         $fixture     = $this->createStub( Fixture::class );
@@ -453,7 +474,9 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
 
         $rubber_repo = $this->createMock( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class );
         $rubber_repo->expects( $this->once() )->method( 'find_by_id' )->with( 999 )->willReturn( null );
-        $this->container->set( 'rubber_repository', $rubber_repo );
+        $this->adapter = $this->make_adapter( [
+            'rubber_repository' => $rubber_repo,
+        ] );
 
         $this->view_renderer->expects( $this->once() )->method( 'render_to_string' )->with(
             'alert-modal',
@@ -482,7 +505,9 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
         $rubber->set_match_id( 123 );
         $rubber_repo = $this->createMock( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class );
         $rubber_repo->expects( $this->once() )->method( 'find_by_id' )->with( 456 )->willReturn( $rubber );
-        $this->container->set( 'rubber_repository', $rubber_repo );
+        $this->adapter = $this->make_adapter( [
+            'rubber_repository' => $rubber_repo,
+        ] );
 
         $this->fixture_detail_service->expects( $this->once() )->method( 'get_fixture_with_details' )->willReturn( null );
 
@@ -513,7 +538,9 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
         $rubber->set_match_id( 123 );
         $rubber_repo = $this->createMock( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class );
         $rubber_repo->expects( $this->once() )->method( 'find_by_id' )->with( 456 )->willReturn( $rubber );
-        $this->container->set( 'rubber_repository', $rubber_repo );
+        $this->adapter = $this->make_adapter( [
+            'rubber_repository' => $rubber_repo,
+        ] );
 
         $this->fixture_detail_service->expects( $this->once() )->method( 'get_fixture_with_details' )->willThrowException( new Exception( 'Boom' ) );
 
@@ -585,7 +612,9 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
         $fixture = $this->createStub( Fixture::class );
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 123 )->willReturn( $fixture );
-        $this->container->set( 'fixture_repository', $fixture_repo );
+        $this->adapter = $this->make_adapter( [
+            'fixture_repository' => $fixture_repo,
+        ] );
 
         $dto = new App_Fixture_Details_DTO( $fixture );
 
@@ -597,16 +626,10 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
         $presenter->expects( $this->once() )->method( 'map_to_header_read_model' )->with( $dto, false )->willReturn( $header_model );
         $presenter->expects( $this->once() )->method( 'render_header' )->willReturn( 'match header content' );
 
-        // Inject modified presenter and handler for this test
-        $this->adapter = new Fixture_Ajax_Adapter(
-            $this->container,
-            $this->security_service,
-            $this->container->get( 'fixture_ajax_adapter_response_factory' ), // I should probably have stored this
-            $this->fixture_detail_service,
-            $this->view_renderer,
-            $presenter,
-            $fixture_details_handler
-        );
+        $this->adapter = $this->make_adapter( [
+            'presenter'                => $presenter,
+            'fixture_details_handler'  => $fixture_details_handler,
+        ] );
 
         $response = $this->adapter->update_fixture_header( $post );
         $this->assertSame( 200, $response->get_status_code(), 'Response status should be 200. Content: ' . json_encode( $response->get_content() ) );
@@ -626,7 +649,9 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
         $fixture = $this->createStub( Fixture::class );
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 123 )->willReturn( $fixture );
-        $this->container->set( 'fixture_repository', $fixture_repo );
+        $this->adapter = $this->make_adapter( [
+            'fixture_repository' => $fixture_repo,
+        ] );
 
         $dto = new App_Fixture_Details_DTO( $fixture );
 
@@ -638,15 +663,10 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
         $presenter->expects( $this->once() )->method( 'map_to_header_read_model' )->with( $dto, false )->willReturn( $header_model );
         $presenter->expects( $this->once() )->method( 'render_header' )->willReturn( 'match header content' );
 
-        $this->adapter = new Fixture_Ajax_Adapter(
-            $this->container,
-            $this->security_service,
-            $this->container->get( 'fixture_ajax_adapter_response_factory' ),
-            $this->fixture_detail_service,
-            $this->view_renderer,
-            $presenter,
-            $fixture_details_handler
-        );
+        $this->adapter = $this->make_adapter( [
+            'presenter'               => $presenter,
+            'fixture_details_handler' => $fixture_details_handler,
+        ] );
 
         $response = $this->adapter->update_fixture_header( $post );
         $this->assertSame( 200, $response->get_status_code() );
@@ -665,7 +685,9 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
         $fixture = $this->createStub( Fixture::class );
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 123 )->willReturn( $fixture );
-        $this->container->set( 'fixture_repository', $fixture_repo );
+        $this->adapter = $this->make_adapter( [
+            'fixture_repository' => $fixture_repo,
+        ] );
 
         $dto = new App_Fixture_Details_DTO( $fixture );
 
@@ -677,15 +699,10 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
         $presenter->expects( $this->once() )->method( 'map_to_header_read_model' )->with( $dto, true )->willReturn( $header_model );
         $presenter->expects( $this->once() )->method( 'render_header' )->willReturn( 'match header content' );
 
-        $this->adapter = new Fixture_Ajax_Adapter(
-            $this->container,
-            $this->security_service,
-            $this->container->get( 'fixture_ajax_adapter_response_factory' ),
-            $this->fixture_detail_service,
-            $this->view_renderer,
-            $presenter,
-            $fixture_details_handler
-        );
+        $this->adapter = $this->make_adapter( [
+            'presenter'               => $presenter,
+            'fixture_details_handler' => $fixture_details_handler,
+        ] );
 
         $response = $this->adapter->update_fixture_header( $post );
         $this->assertSame( 200, $response->get_status_code() );
@@ -722,12 +739,16 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
 
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 123 )->willReturn( $match );
-        $this->container->set( 'fixture_repository', $fixture_repo );
+        $this->adapter = $this->make_adapter( [
+            'fixture_repository' => $fixture_repo,
+        ] );
 
         $maintenance_service = $this->createMock( Fixture_Maintenance_Service::class );
         $maintenance_service->expects( $this->once() )->method( 'update_fixture_date' )->with( 123, '2023-10-10', '2023-10-09' )->willReturn( true );
         $maintenance_service->expects( $this->once() )->method( 'update_fixture_status' )->with( 123, 5 );
-        $this->container->set( 'fixture_maintenance_service', $maintenance_service );
+        $this->adapter = $this->make_adapter( [
+            'fixture_maintenance_service' => $maintenance_service,
+        ] );
 
         $response = $this->adapter->set_fixture_date( $post );
         $this->assertSame( 200, $response->get_status_code(), 'Response should be 200, content: ' . json_encode( $response->get_content() ) );
@@ -755,12 +776,16 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
 
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 123 )->willReturn( $match );
-        $this->container->set( 'fixture_repository', $fixture_repo );
+        $this->adapter = $this->make_adapter( [
+            'fixture_repository' => $fixture_repo,
+        ] );
 
         $maintenance_service = $this->createMock( Fixture_Maintenance_Service::class );
         $maintenance_service->expects( $this->once() )->method( 'update_fixture_date' )->with( 123, '2026-10-10 19:30:00', '2026-10-09 18:00:00' )->willReturn( true );
         $maintenance_service->expects( $this->once() )->method( 'update_fixture_status' )->with( 123, 5 );
-        $this->container->set( 'fixture_maintenance_service', $maintenance_service );
+        $this->adapter = $this->make_adapter( [
+            'fixture_maintenance_service' => $maintenance_service,
+        ] );
 
         $response = $this->adapter->set_fixture_date( $post );
         $this->assertSame( 200, $response->get_status_code() );
@@ -787,12 +812,16 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
 
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 123 )->willReturn( $match );
-        $this->container->set( 'fixture_repository', $fixture_repo );
+        $this->adapter = $this->make_adapter( [
+            'fixture_repository' => $fixture_repo,
+        ] );
 
         $maintenance_service = $this->createMock( Fixture_Maintenance_Service::class );
         $maintenance_service->expects( $this->once() )->method( 'update_fixture_date' )->with( 123, '2026-10-10 19:30:00', '2026-10-09 18:00:00' )->willReturn( false );
         $maintenance_service->expects( $this->never() )->method( 'update_fixture_status' );
-        $this->container->set( 'fixture_maintenance_service', $maintenance_service );
+        $this->adapter = $this->make_adapter( [
+            'fixture_maintenance_service' => $maintenance_service,
+        ] );
 
         $response = $this->adapter->set_fixture_date( $post );
         $this->assertSame( 400, $response->get_status_code() );
@@ -835,7 +864,9 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
 
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 123 )->willReturn( $match );
-        $this->container->set( 'fixture_repository', $fixture_repo );
+        $this->adapter = $this->make_adapter( [
+            'fixture_repository' => $fixture_repo,
+        ] );
 
         $response = $this->adapter->set_fixture_date( $post );
         $this->assertSame( 400, $response->get_status_code() );
@@ -861,7 +892,9 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
 
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 123 )->willReturn( $match );
-        $this->container->set( 'fixture_repository', $fixture_repo );
+        $this->adapter = $this->make_adapter( [
+            'fixture_repository' => $fixture_repo,
+        ] );
 
         $response = $this->adapter->set_fixture_date( $post );
         $this->assertSame( 400, $response->get_status_code() );
@@ -905,15 +938,21 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
 
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 123 )->willReturn( $match );
-        $this->container->set( 'fixture_repository', $fixture_repo );
+        $this->adapter = $this->make_adapter( [
+            'fixture_repository' => $fixture_repo,
+        ] );
 
         $league_repo = $this->createMock( League_Repository_Interface::class );
         $league_repo->expects( $this->once() )->method( 'find_by_id' )->with( 789 )->willReturn( $league );
-        $this->container->set( 'league_repository', $league_repo );
+        $this->adapter = $this->make_adapter( [
+            'league_repository' => $league_repo,
+        ] );
 
         $event_repo = $this->createMock( Event_Repository_Interface::class );
         $event_repo->expects( $this->once() )->method( 'find_by_id' )->with( 456 )->willReturn( $event );
-        $this->container->set( 'event_repository', $event_repo );
+        $this->adapter = $this->make_adapter( [
+            'event_repository' => $event_repo,
+        ] );
 
         $event->expects( $this->once() )->method( 'get_season_by_name' )->with( '2023' )->willReturn(
             [
@@ -924,7 +963,9 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
         $maintenance_service = $this->createMock( Fixture_Maintenance_Service::class );
         $maintenance_service->expects( $this->once() )->method( 'update_fixture_date' )->with( 123, '2023-10-10' );
         $maintenance_service->expects( $this->once() )->method( 'update_fixture_teams' )->with( 123, '2', '1' );
-        $this->container->set( 'fixture_maintenance_service', $maintenance_service );
+        $this->adapter = $this->make_adapter( [
+            'fixture_maintenance_service' => $maintenance_service,
+        ] );
 
         $response = $this->adapter->switch_home_away( $post );
         $this->assertSame( 200, $response->get_status_code(), 'Response should be 200, content: ' . json_encode( $response->get_content() ) );
@@ -971,15 +1012,21 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
 
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 123 )->willReturn( $match );
-        $this->container->set( 'fixture_repository', $fixture_repo );
+        $this->adapter = $this->make_adapter( [
+            'fixture_repository' => $fixture_repo,
+        ] );
 
         $league_repo = $this->createMock( League_Repository_Interface::class );
         $league_repo->expects( $this->once() )->method( 'find_by_id' )->with( 789 )->willReturn( $league );
-        $this->container->set( 'league_repository', $league_repo );
+        $this->adapter = $this->make_adapter( [
+            'league_repository' => $league_repo,
+        ] );
 
         $event_repo = $this->createMock( Event_Repository_Interface::class );
         $event_repo->expects( $this->once() )->method( 'find_by_id' )->with( 456 )->willReturn( $event );
-        $this->container->set( 'event_repository', $event_repo );
+        $this->adapter = $this->make_adapter( [
+            'event_repository' => $event_repo,
+        ] );
 
         $event->expects( $this->once() )->method( 'get_season_by_name' )->with( '2023' )->willReturn(
             [
@@ -990,7 +1037,9 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
         $maintenance_service = $this->createMock( Fixture_Maintenance_Service::class );
         $maintenance_service->expects( $this->once() )->method( 'update_fixture_date' )->with( 123, '2023-10-10 19:30:00' );
         $maintenance_service->expects( $this->once() )->method( 'update_fixture_teams' )->with( 123, '2', '1' );
-        $this->container->set( 'fixture_maintenance_service', $maintenance_service );
+        $this->adapter = $this->make_adapter( [
+            'fixture_maintenance_service' => $maintenance_service,
+        ] );
 
         $response = $this->adapter->switch_home_away( $post );
         $this->assertSame( 200, $response->get_status_code() );
@@ -1012,12 +1061,16 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
 
         $fixture_repo    = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 123 )->willReturn( $fixture );
-        $this->container->set( 'fixture_repository', $fixture_repo );
+        $this->adapter = $this->make_adapter( [
+            'fixture_repository' => $fixture_repo,
+        ] );
 
         $result_response = new Fixture_Reset_Response( 123, Fixture_Reset_Status::SUCCESS_DIVISION_RESET );
         $result_manager  = $this->getMockBuilder( Fixture_Result_Manager::class )->disableOriginalConstructor()->getMock();
         $result_manager->expects( $this->once() )->method( 'reset_result' )->with( $fixture )->willReturn( $result_response );
-        $this->container->set( 'fixture_result_manager', $result_manager );
+        $this->adapter = $this->make_adapter( [
+            'fixture_result_manager' => $result_manager,
+        ] );
 
         $response = $this->adapter->reset_fixture_result( $post );
         $this->assertSame( 200, $response->get_status_code(), 'Response should be 200, content: ' . json_encode( $response->get_content() ) );
@@ -1041,12 +1094,16 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
 
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 123 )->willReturn( $fixture );
-        $this->container->set( 'fixture_repository', $fixture_repo );
+        $this->adapter = $this->make_adapter( [
+            'fixture_repository' => $fixture_repo,
+        ] );
 
         $result_manager  = $this->getMockBuilder( Fixture_Result_Manager::class )->disableOriginalConstructor()->getMock();
         $result_response = new Team_Result_Response( [ 'msg' => 'Fixture details updated' ] );
         $result_manager->method( 'handle_team_result_update' )->willReturn( $result_response );
-        $this->container->set( 'fixture_result_manager', $result_manager );
+        $this->adapter = $this->make_adapter( [
+            'fixture_result_manager' => $result_manager,
+        ] );
 
         $response = $this->adapter->update_team_match( $post );
         $this->assertSame( 200, $response->get_status_code(), 'Response should be 200, content: ' . json_encode( $response->get_content() ) );
@@ -1076,40 +1133,61 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
-        $this->container        = new Simple_Container();
-        $racketmanager            = new \stdClass();
-        $racketmanager->container = $this->container;
-        $GLOBALS['racketmanager'] = $racketmanager;
         $this->security_service = $this->createMock( Security_Service_Interface::class );
-        $response_factory = $this->createStub( Json_Response_Factory_Interface::class );
+        $this->response_factory = $this->createStub( Json_Response_Factory_Interface::class );
 
-        $response_factory->method( 'create_success_response' )->willReturnCallback(
+        $this->response_factory->method( 'create_success_response' )->willReturnCallback(
             function ( $data, $status = null ) {
                 return new Response( $data, $status );
             }
         );
-        $response_factory->method( 'create_error_response' )->willReturnCallback(
+        $this->response_factory->method( 'create_error_response' )->willReturnCallback(
             function ( $data, $status = null ) {
                 return new Response( $data, $status );
             }
         );
-        $response_factory->method( 'create_raw_response' )->willReturnCallback(
+        $this->response_factory->method( 'create_raw_response' )->willReturnCallback(
             function ( $content, $status = null ) {
                 return new Response( $content, $status );
             }
         );
-        $this->container->set( 'fixture_ajax_adapter_response_factory', $response_factory );
 
-        $rubber_repo = $this->createStub( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class );
-        $this->container->set( 'rubber_repository', $rubber_repo );
+        $this->fixture_detail_service        = $this->createMock( Fixture_Detail_Service::class );
+        $this->view_renderer                 = $this->createMock( View_Renderer_Interface::class );
+        $link_service                        = $this->createStub( Fixture_Link_Service::class );
+        $option_gateway                      = $this->createStub( \Racketmanager\Application\Ports\Option_Gateway_Interface::class );
+        $this->presenter                     = new Fixture_Presenter( $link_service, $option_gateway, $this->view_renderer, team_match_row_presenter: $this->create_team_match_row_presenter() );
+        $this->fixture_details_handler       = $this->createStub( Get_Fixture_Details_Handler::class );
+        $this->fixture_repository            = $this->createStub( Fixture_Repository_Interface::class );
+        $this->rubber_repository             = $this->createStub( Rubber_Repository_Interface::class );
+        $this->league_repository             = $this->createStub( League_Repository_Interface::class );
+        $this->event_repository              = $this->createStub( Event_Repository_Interface::class );
+        $this->fixture_maintenance_service   = $this->createStub( Fixture_Maintenance_Service_Interface::class );
+        $this->fixture_result_manager        = $this->createStub( Fixture_Result_Manager_Interface::class );
+        $this->adapter                       = $this->make_adapter();
+    }
 
-        $this->fixture_detail_service = $this->createMock( Fixture_Detail_Service::class );
-        $this->view_renderer          = $this->createMock( View_Renderer_Interface::class );
-        $link_service                 = $this->createStub( Fixture_Link_Service::class );
-        $option_gateway               = $this->createStub( \Racketmanager\Application\Ports\Option_Gateway_Interface::class );
-        $presenter                    = new Fixture_Presenter( $link_service, $option_gateway, $this->view_renderer, team_match_row_presenter: $this->create_team_match_row_presenter() );
-        $fixture_details_handler      = $this->createStub( Get_Fixture_Details_Handler::class );
-        $this->adapter                = new Fixture_Ajax_Adapter( $this->container, $this->security_service, $response_factory, $this->fixture_detail_service, $this->view_renderer, $presenter, $fixture_details_handler );
+    /**
+     * @param array<string, mixed> $overrides Constructor overrides.
+     */
+    private function make_adapter( array $overrides = [] ): Fixture_Ajax_Adapter {
+        foreach ( $overrides as $key => $value ) {
+            $this->{$key} = $value;
+        }
+        return new Fixture_Ajax_Adapter(
+            security_service: $this->security_service,
+            response_factory: $this->response_factory,
+            fixture_detail_service: $this->fixture_detail_service,
+            view_renderer: $this->view_renderer,
+            presenter: $this->presenter,
+            fixture_details_handler: $this->fixture_details_handler,
+            fixture_repository: $this->fixture_repository,
+            rubber_repository: $this->rubber_repository,
+            league_repository: $this->league_repository,
+            event_repository: $this->event_repository,
+            fixture_maintenance_service: $this->fixture_maintenance_service,
+            fixture_result_manager: $this->fixture_result_manager,
+        );
     }
 
     protected function tearDown(): void {
@@ -1129,10 +1207,14 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
         $fixture = $this->createMock( Fixture::class );
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->method( 'find_by_id' )->willReturn( $fixture );
-        $this->container->set( 'fixture_repository', $fixture_repo );
+        $this->adapter = $this->make_adapter( [
+            'fixture_repository' => $fixture_repo,
+        ] );
 
         $result_manager = $this->createMock( Fixture_Result_Manager::class );
-        $this->container->set( 'fixture_result_manager', $result_manager );
+        $this->adapter = $this->make_adapter( [
+            'fixture_result_manager' => $result_manager,
+        ] );
 
         // We expect handle_team_result_confirmation to be called
         $result_manager->expects( $this->once() )
@@ -1146,53 +1228,18 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
     }
 
     #[AllowMockObjectsWithoutExpectations]
-    public function test_get_fixture_result_manager_returns_registered_manager(): void {
-        $c = new Simple_Container();
-        $expected_manager = $this->createStub( Fixture_Result_Manager::class );
-        $c->set( 'fixture_result_manager', $expected_manager );
+    public function test_get_fixture_result_manager_returns_injected_manager(): void {
+        $expected_manager = $this->createStub( Fixture_Result_Manager_Interface::class );
+        $adapter          = $this->make_adapter( [
+            'fixture_result_manager' => $expected_manager,
+        ] );
 
-        $response_factory = $this->createStub( Json_Response_Factory_Interface::class );
-        $presenter        = new Fixture_Presenter(
-            $this->createStub( Fixture_Link_Service::class ),
-            $this->createStub( \Racketmanager\Application\Ports\Option_Gateway_Interface::class ),
-            $this->createStub( View_Renderer_Interface::class )
-        );
-        $adapter = new Fixture_Ajax_Adapter(
-            $c,
-            $this->security_service,
-            $response_factory,
-            $this->fixture_detail_service,
-            $this->view_renderer,
-            $presenter,
-            $this->createStub( Get_Fixture_Details_Handler::class )
-        );
-
-        $manager = $adapter->get_fixture_result_manager();
-        $this->assertSame( $expected_manager, $manager );
+        $this->assertSame( $expected_manager, $adapter->get_fixture_result_manager() );
     }
 
     #[AllowMockObjectsWithoutExpectations]
-    public function test_get_fixture_result_manager_throws_when_not_registered(): void {
-        $c = new Simple_Container();
-
-        $response_factory = $this->createStub( Json_Response_Factory_Interface::class );
-        $presenter        = new Fixture_Presenter(
-            $this->createStub( Fixture_Link_Service::class ),
-            $this->createStub( \Racketmanager\Application\Ports\Option_Gateway_Interface::class ),
-            $this->createStub( View_Renderer_Interface::class )
-        );
-        $adapter = new Fixture_Ajax_Adapter(
-            $c,
-            $this->security_service,
-            $response_factory,
-            $this->fixture_detail_service,
-            $this->view_renderer,
-            $presenter,
-            $this->createStub( Get_Fixture_Details_Handler::class )
-        );
-
-        $this->expectException( \LogicException::class );
-        $this->expectExceptionMessage( 'fixture_result_manager has not been configured' );
-        $adapter->get_fixture_result_manager();
+    public function test_constructor_requires_typed_collaborators(): void {
+        $this->expectException( \ArgumentCountError::class );
+        new Fixture_Ajax_Adapter();
     }
 }

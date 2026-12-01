@@ -5,7 +5,6 @@ namespace Racketmanager\Application\League\Queries;
 
 use Racketmanager\Application\League\DTOs\League_Season_Dropdown_Result;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
-use function __;
 
 /**
  * Query handler for [season-dropdown] shortcode.

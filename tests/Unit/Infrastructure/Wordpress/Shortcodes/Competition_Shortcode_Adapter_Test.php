@@ -17,6 +17,7 @@ use Racketmanager\Application\Competition\Queries\Get_Competition_Winners_Handle
 use Racketmanager\Application\Competition\Queries\Get_Competitions_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competitions_Query;
 use Racketmanager\Domain\Competition\Competition_Type;
+use Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Request_Parser;
 use Racketmanager\Domain\DTO\Competition\Competition_Overview_DTO;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Tournament\Tournament;
@@ -495,7 +496,7 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
         $output = $adapter->show_dropdown( [ 'id' => '8' ] );
         $this->assertStringContainsString( '<select', $output );
         $this->assertStringContainsString( 'Singles', $output );
-        $this->assertSame( 8, Get_Competition_Dropdown_Query::from_atts( [ 'id' => '8' ] )->competition_id );
+        $this->assertSame( 8, Competition_Request_Parser::competition_dropdown( [ 'id' => '8' ] )->competition_id );
     }
 
     public function test_show_competition_entry_requires_login(): void {
@@ -613,10 +614,10 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
     }
 
     public function test_competitions_query_preserves_attributes_and_legacy_fallbacks(): void {
-        $from_atts = Get_Competitions_Query::from_atts( [ 'type' => 'cup', 'age_group' => 'junior' ], [ 'type' => 'league' ] );
+        $from_atts = Competition_Request_Parser::competitions( [ 'type' => 'cup', 'age_group' => 'junior' ], [ 'type' => 'league' ] );
         $this->assertSame( 'cup', $from_atts->type );
         $this->assertSame( 'junior', $from_atts->age_group );
-        $from_url = Get_Competitions_Query::from_atts( [], [ 'type' => 'league', 'age_group' => 'senior' ], [ 'competition_type' => 'cup', 'type' => '<b>cup</b>' ] );
+        $from_url = Competition_Request_Parser::competitions( [], [ 'type' => 'league', 'age_group' => 'senior' ], [ 'competition_type' => 'cup', 'type' => '<b>cup</b>' ] );
         $this->assertSame( 'cup', $from_url->type );
         $this->assertSame( 'senior', $from_url->age_group );
     }

@@ -28,6 +28,8 @@ use stdClass;
 class Competition_Service_Test extends TestCase {
     private $service;
     private $competition_repository;
+    private $league_repository;
+    private $league_team_repository;
     private $app;
 
     protected function setUp(): void {
@@ -35,14 +37,16 @@ class Competition_Service_Test extends TestCase {
         
         $this->app = $this->createMock( RacketManager::class );
         $this->competition_repository = $this->createMock( Competition_Repository_Interface::class );
+        $this->league_repository = $this->createMock( League_Repository_Interface::class );
+        $this->league_team_repository = $this->createMock( League_Team_Repository_Interface::class );
         
         $this->service = new Competition_Service(
             $this->app,
             $this->competition_repository,
             $this->createMock( Club_Repository_Interface::class ),
             $this->createMock( Event_Repository_Interface::class ),
-            $this->createMock( League_Repository_Interface::class ),
-            $this->createMock( League_Team_Repository_Interface::class ),
+            $this->league_repository,
+            $this->league_team_repository,
             $this->createMock( Season_Repository_Interface::class ),
             $this->createMock( Team_Repository_Interface::class )
         );
@@ -415,5 +419,100 @@ class Competition_Service_Test extends TestCase {
         $season = $competition->get_season_by_name( '2026' );
         $this->assertSame( [ '2026-07-13', '2026-07-20' ], $season['match_dates'] );
         $this->assertSame( 2, $season['num_match_days'] );
+    }
+
+    public function test_calculate_team_ratings_resolves_and_attaches_championship_to_cup_matches(): void {
+        $competition = Competition_Test_Factory::create(
+            id: 15,
+            name: 'Cup Competition',
+            type: Competition_Type::CUP,
+            seasons: [ '2026' => [ 'name' => '2026' ] ]
+        );
+        $competition->set_is_championship( true );
+
+        $this->competition_repository->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( 15 )
+            ->willReturn( $competition );
+
+        $team_entry = (object) [
+            'team_id'  => 10,
+            'table_id' => 100,
+        ];
+        $this->competition_repository->expects( $this->once() )
+            ->method( 'find_teams' )
+            ->with( 15, [ 'season' => 2026 ] )
+            ->willReturn( [ $team_entry ] );
+
+        // Plain league without championship, as returned by repository
+        $plain_league = \Racketmanager\Tests\Helpers\League_Test_Factory::create( id: 7, title: 'Cup Round' );
+
+        $match = new \Racketmanager\Domain\Fixture\Fixture(
+            new \Racketmanager\Domain\DTO\Fixture\Fixture_Hydration_DTO(
+                id: 501,
+                league_id: 7,
+                winner_id: 10,
+                loser_id: 20,
+                final: 'final',
+                leg: null,
+                date: gmdate( 'Y-m-d H:i:s' )
+            )
+        );
+        $match->set_league( $plain_league );
+
+        // Second match in same league verifies the league lookup cache
+        $match2 = new \Racketmanager\Domain\Fixture\Fixture(
+            new \Racketmanager\Domain\DTO\Fixture\Fixture_Hydration_DTO(
+                id: 502,
+                league_id: 7,
+                winner_id: 10,
+                loser_id: 30,
+                final: 'semi',
+                leg: null,
+                date: gmdate( 'Y-m-d H:i:s' )
+            )
+        );
+        $match2->set_league( $plain_league );
+
+        $this->competition_repository->expects( $this->once() )
+            ->method( 'find_matches' )
+            ->with( 15, $this->anything() )
+            ->willReturn( [ $match, $match2 ] );
+
+        // Decorated league resolved via League_Repository_Interface
+        $championship = $this->createMock( \Racketmanager\Domain\Tournament\Championship::class );
+        $championship->expects( $this->atLeastOnce() )
+            ->method( 'get_final_keys' )
+            ->with( 1 )
+            ->willReturn( 'quarter' );
+        $championship->expects( $this->atLeastOnce() )
+            ->method( '__get' )
+            ->willReturnCallback( static fn( string $name ) => 'is_consolation' === $name ? false : null );
+
+        $decorated_league = \Racketmanager\Tests\Helpers\League_Test_Factory::create( id: 7, title: 'Cup Round' );
+        $decorated_league->set_championship( $championship );
+
+        $this->league_repository->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( 7 )
+            ->willReturn( $decorated_league );
+
+        $league_team = $this->createMock( \Racketmanager\Domain\Competition\League_Team::class );
+        $league_team->expects( $this->once() )
+            ->method( 'set_rating' )
+            ->with( 300 ); // winner of final in non-consolation cup gets 300 base points
+
+        $this->league_team_repository->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( 100 )
+            ->willReturn( $league_team );
+
+        $this->service->calculate_team_ratings( 15, 2026 );
+
+        // Assert that the matches were updated with the decorated league
+        $this->assertSame( $decorated_league, $match->get_league() );
+        $this->assertSame( $championship, $match->get_league()->championship );
+        $this->assertSame( $decorated_league, $match2->get_league() );
+        $this->assertSame( $championship, $match2->get_league()->championship );
     }
 }

@@ -58,6 +58,16 @@ final class Layer_Rules {
     /** WordPress registration functions that belong to driving adapters under Infrastructure/Wordpress (audit 2026-11, N5). */
     private const array WORDPRESS_HOOK_FUNCTIONS = [ 'add_action', 'add_filter', 'add_shortcode', 'register_widget', 'add_rewrite_rule', 'add_rewrite_tag', 'register_rest_route' ];
 
+    /** Functions that signal HTTP request parsing or sanitization in the application layer. */
+    private const array REQUEST_PARSING_FUNCTIONS = [
+        'sanitize_*',
+        'wp_unslash',
+        'shortcode_atts',
+        'absint',
+        'wp_get_referer',
+        'wp_strip_all_tags',
+    ];
+
     /** Method-call receivers that denote the DI container (audit 2026-11, N3). */
     private const array CONTAINER_RECEIVERS = [ '$c', '$container', '*->container', '*::$container' ];
 
@@ -501,7 +511,7 @@ final class Layer_Rules {
                 [ self::APPLICATION ],
                 Rule_Kind::FORBIDDEN_VARIABLE,
                 self::SUPERGLOBALS,
-                Rule_Mode::RATCHET
+                Rule_Mode::STRICT
             ),
             new Layer_Rule(
                 'application.no_concrete_repositories',
@@ -548,6 +558,15 @@ final class Layer_Rules {
                 self::WORDPRESS_GLOBALS,
                 Rule_Mode::STRICT
             ),
+            new Layer_Rule(
+                'application.no_request_parsing',
+                'Application code must not call WordPress HTTP parsing or sanitization functions (sanitize_*, wp_unslash, shortcode_atts, absint, wp_get_referer, wp_strip_all_tags)',
+                'Parse and sanitize HTTP/shortcode inputs in Infrastructure/Wordpress/Request adapters and pass pure DTOs into Application commands and queries.',
+                [ self::APPLICATION ],
+                Rule_Kind::FORBIDDEN_FUNCTION_CALL,
+                self::REQUEST_PARSING_FUNCTIONS,
+                Rule_Mode::STRICT
+            ),
         ];
     }
 
@@ -586,13 +605,23 @@ final class Layer_Rules {
                 [ self::SERVICES . 'Container/Container_Bootstrap.php' ]
             ),
             new Layer_Rule(
+                'services.no_concrete_repositories',
+                'Services code must depend on Repositories\Interfaces\*, never on concrete repositories',
+                'Type-hint the Repositories\Interfaces\* port and bind the implementation in a *_Service_Provider (audit §4).',
+                [ self::SERVICES ],
+                Rule_Kind::FORBIDDEN_CLASS_REFERENCE,
+                [ '/^Racketmanager\\\\Repositories\\\\(?!Interfaces\\\\)/i' ],
+                Rule_Mode::STRICT,
+                [ self::SERVICES . 'Container/' ]
+            ),
+            new Layer_Rule(
                 'repositories.no_service_imports',
                 'Repositories must not depend on Services',
-                'Backlog P2-7: repositories depend on Domain only; move orchestration into the service that calls the repository (audit §5).',
-                [ self::REPOSITORIES ],
+                'Repositories depend on Domain and ports only; compose relations and championships in the calling service or a composition adapter above the repository (audit §5, backlog 2026-12 P1-3).',
+                [ self::REPOSITORIES, self::INFRASTRUCTURE . 'Persistence/' ],
                 Rule_Kind::FORBIDDEN_DEPENDENCY,
                 [ '/^Racketmanager\\\\Services\\\\/i' ],
-                Rule_Mode::RATCHET
+                Rule_Mode::STRICT
             ),
             new Layer_Rule(
                 'services.no_superglobals',
@@ -601,7 +630,7 @@ final class Layer_Rules {
                 [ self::SERVICES, self::REPOSITORIES, self::PRESENTATION ],
                 Rule_Kind::FORBIDDEN_VARIABLE,
                 self::SUPERGLOBALS,
-                Rule_Mode::RATCHET
+                Rule_Mode::STRICT
             ),
             new Layer_Rule(
                 'services.no_wordpress_hooks',
@@ -699,6 +728,18 @@ final class Layer_Rules {
                     'methods'   => self::CONTAINER_METHODS,
                 ],
                 Rule_Mode::RATCHET
+            ),
+            new Layer_Rule(
+                'all.no_literal_resolve_service',
+                'resolve_service() ids must be ::class constants, not string keys ($this->resolve_service(\'service\'))',
+                'Backlog P2-9: resolve services by Fully_Qualified::class (or an *_Interface::class port).',
+                [ self::SRC ],
+                Rule_Kind::FORBIDDEN_LITERAL_CONTAINER_KEY,
+                [
+                    'receivers' => [ '*' ],
+                    'methods'   => [ 'resolve_service' ],
+                ],
+                Rule_Mode::STRICT
             ),
             new Layer_Rule(
                 'templates.no_globals_or_db',

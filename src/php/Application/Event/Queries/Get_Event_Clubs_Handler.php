@@ -12,7 +12,6 @@ use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
-use function is_numeric;
 
 /**
  * Handles queries for clubs associated with an event.

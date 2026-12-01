@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Request;
 
+use Racketmanager\Application\Ports\Query_Vars_Interface;
+
 /**
  * Provides sanitised access to competition-related request parameters.
  *
@@ -12,25 +14,70 @@ namespace Racketmanager\Infrastructure\Wordpress\Request;
  */
 final class Competition_Request {
     /**
-     * Retrieves the season value from request or query variables.
+     * Retrieves the requested season value from post data, query parameters, or query variables.
      *
-     * @param int  $id Identifier used to resolve an ID-specific season query value.
-     * @param bool $include_post Whether to include the POST season value in the lookup.
+     * @param int                       $id Unique identifier used to check season-specific query parameters.
+     * @param bool                      $include_post Whether to include posted season data in the lookup.
+     * @param Query_Vars_Interface|null $query_vars Optional query variable provider used before falling back to default query variables.
      *
-     * @return string|null Sanitized season value, or null when no valid season value is found.
+     * @return string|null Sanitized season value, or null when no valid season is found.
      */
-    public static function season( int $id, bool $include_post = false ): ?string {
-        foreach ( [
+    public static function season( int $id, bool $include_post = false, ?Query_Vars_Interface $query_vars = null ): ?string {
+        // phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+        $sources = [
             $include_post ? ( $_POST['season'] ?? null ) : null,
             $_GET['season'] ?? null,
             $_GET[ 'season_' . $id ] ?? null,
-            self::query_var( 'season' ),
-            self::query_var( 'season_' . $id ),
-        ] as $value ) {
-            $value = self::text( $value );
-            if ( null !== $value ) {
-                return htmlspecialchars( $value );
+        ];
+        // phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+
+        foreach ( $sources as $val ) {
+            $val = self::text( $val );
+            if ( null !== $val ) {
+                return htmlspecialchars( $val );
             }
+        }
+
+        if ( null !== $query_vars ) {
+            $qv_season = self::text( $query_vars->get( 'season' ) );
+            if ( null !== $qv_season ) {
+                return htmlspecialchars( $qv_season );
+            }
+            $qv_comp_season = self::text( $query_vars->get( 'season_' . $id ) );
+            if ( null !== $qv_comp_season ) {
+                return htmlspecialchars( $qv_comp_season );
+            }
+            return null;
+        }
+
+        foreach ( [ self::query_var( 'season' ), self::query_var( 'season_' . $id ) ] as $qv ) {
+            $qv = self::text( $qv );
+            if ( null !== $qv ) {
+                return htmlspecialchars( $qv );
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Resolves the requested tab for a league from request parameters.
+     *
+     * @param int $id League identifier.
+     * @return int|null Tab index, or null when not present in request.
+     */
+    public static function tab( int $id ): ?int {
+        if ( ! $id ) {
+            return null;
+        }
+        if ( isset( $_GET[ 'match_day_' . $id ] ) || isset( $_GET[ 'team_id_' . $id ] ) || isset( $_GET[ 'match_paged_' . $id ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            return 2;
+        }
+        if ( isset( $_GET[ 'team_' . $id ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            return 3;
+        }
+        if ( isset( $_GET[ 'match_' . $id ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            return 2;
         }
         return null;
     }

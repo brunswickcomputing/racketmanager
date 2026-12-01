@@ -260,9 +260,9 @@ class General_Shortcode_Adapter_Test extends TestCase {
     }
 
     public function test_facade_delegates_to_adapter(): void {
-        $racketmanager = $this->create_app_with_services( [ 'general_shortcode_adapter' => $this->adapter ] );
+        $racketmanager = $this->create_app_with_services( [ General_Shortcode_Adapter::class => $this->adapter ] );
 
-        $facade = new Shortcodes( $racketmanager );
+        $facade = new Shortcodes( $racketmanager, general_adapter: $this->adapter );
 
         $this->players_handler
             ->method( 'handle' )

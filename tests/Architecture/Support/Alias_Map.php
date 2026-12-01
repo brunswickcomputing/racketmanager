@@ -55,7 +55,7 @@ final class Alias_Map {
         'Racketmanager\Domain\DTO\Fixture\Rubber_Status_Options_Request'       => 'Racketmanager\Infrastructure\Wordpress\Request\Fixture\Rubber_Status_Options_Request',
         'Racketmanager\Domain\DTO\Fixture\Team_Result_Confirmation_Request'   => 'Racketmanager\Infrastructure\Wordpress\Request\Fixture\Team_Result_Confirmation_Request',
         'Racketmanager\Domain\DTO\Fixture\Team_Result_Update_Request'         => 'Racketmanager\Infrastructure\Wordpress\Request\Fixture\Team_Result_Update_Request',
-        'Racketmanager\Domain\DTO\Player\Search_Players_Command'              => 'Racketmanager\Infrastructure\Wordpress\Request\Player\Search_Players_Command',
+        'Racketmanager\Domain\DTO\Player\Search_Players_Command'              => 'Racketmanager\Application\Player\Queries\Search_Players_Query',
         'Racketmanager\Domain\DTO\Tournament\Championship_Rounds_Request_DTO' => 'Racketmanager\Infrastructure\Wordpress\Request\Tournament\Championship_Rounds_Request_DTO',
         'Racketmanager\Domain\DTO\Tournament\Tournament_Contact_Request_DTO'  => 'Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Contact_Request_DTO',
         'Racketmanager\Domain\DTO\Tournament\Tournament_Entry_Request_DTO'    => 'Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Entry_Request_DTO',

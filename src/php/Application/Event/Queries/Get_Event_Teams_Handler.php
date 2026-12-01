@@ -11,7 +11,6 @@ use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Throwable;
-use function __;
 
 /**
  * Handles retrieval of team data for an event.

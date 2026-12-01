@@ -20,8 +20,8 @@ use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Argument_Exception;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
-use Racketmanager\Repositories\Club_Repository;
-use Racketmanager\Repositories\Event_Repository;
+use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
 use Racketmanager\Application\Common\Event_Type_Lookup;
@@ -41,8 +41,8 @@ use WP_Error;
  */
 class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Interface {
     private Team_Repository_Interface $team_repository;
-    private Club_Repository $club_repository;
-    private Event_Repository $event_repository;
+    private Club_Repository_Interface $club_repository;
+    private Event_Repository_Interface $event_repository;
     private Event_Query_Service $event_query_service;
     private Player_Service $player_service;
     private Fixture_Repository_Interface $fixture_repository;
@@ -51,8 +51,8 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
      * Initialise the service with required repositories and services.
      *
      * @param Team_Repository_Interface    $team_repository Team repository.
-     * @param Club_Repository              $club_repository Club repository.
-     * @param Event_Repository             $event_repository Event repository.
+     * @param Club_Repository_Interface      $club_repository Club repository.
+     * @param Event_Repository_Interface     $event_repository Event repository.
      * @param Player_Service               $player_service Player service.
      * @param Fixture_Repository_Interface $fixture_repository Fixture repository.
      * @param Event_Query_Service          $event_query_service Event query service.
@@ -61,8 +61,8 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
      */
     public function __construct(
         Team_Repository_Interface $team_repository,
-        Club_Repository $club_repository,
-        Event_Repository $event_repository,
+        Club_Repository_Interface $club_repository,
+        Event_Repository_Interface $event_repository,
         Player_Service $player_service,
         Fixture_Repository_Interface $fixture_repository,
         Event_Query_Service $event_query_service

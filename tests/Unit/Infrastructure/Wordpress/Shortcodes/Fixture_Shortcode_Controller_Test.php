@@ -5,21 +5,10 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Shortcodes;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Fixture_Shortcode_Controller;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Fixture_Shortcode_Adapter;
-use Racketmanager\RacketManager;
-use Racketmanager\Services\Container\Simple_Container;
 
 class Fixture_Shortcode_Controller_Test extends TestCase {
-    public function test_handle_delegates_to_adapter_from_container(): void {
-        $container = $this->createMock(Simple_Container::class);
+    public function test_handle_delegates_to_injected_adapter(): void {
         $adapter = $this->createMock(Fixture_Shortcode_Adapter::class);
-        
-        $racketmanager = $this->createStub(RacketManager::class);
-        $racketmanager->container = $container;
-        
-        $container->expects( $this->once() )
-            ->method('get')
-            ->with('fixture_shortcode_adapter')
-            ->willReturn($adapter);
             
         $atts = ['match_id' => 123];
         $adapter->expects( $this->once() )
@@ -27,7 +16,7 @@ class Fixture_Shortcode_Controller_Test extends TestCase {
             ->with($atts)
             ->willReturn('html output');
             
-        $controller = new Fixture_Shortcode_Controller($racketmanager);
+        $controller = new Fixture_Shortcode_Controller($adapter);
         $result = $controller->handle($atts);
         
         $this->assertEquals('html output', $result);

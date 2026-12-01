@@ -10,6 +10,7 @@ use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Application\League\Queries\Get_League_Archive_Handler;
+use Racketmanager\Infrastructure\Wordpress\Request\League\League_Request_Parser;
 use Racketmanager\Application\League\Queries\Get_League_Archive_Query;
 use Racketmanager\Application\League\Queries\Get_League_Championship_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Championship_Query;
@@ -322,29 +323,29 @@ class League_Shortcode_Handlers_Test extends TestCase {
         $_GET['tab'] = 'standings';
 
         // match_day 0 converts to -1 and tab matches
-        $q1 = Get_League_Archive_Query::from_atts( [], [ 'match_day' => '0' ], 'Default League' );
+        $q1 = League_Request_Parser::league_archive( [], [ 'match_day' => '0' ], 'Default League' );
         $this->assertSame( '-1', $q1->match_day );
         $this->assertSame( 'matches', $q1->tab );
         $this->assertSame( 'Default League', $q1->league_name );
 
         // team_id routes to matches
-        $q2 = Get_League_Archive_Query::from_atts( [], [ 'team_id' => '12' ] );
+        $q2 = League_Request_Parser::league_archive( [], [ 'team_id' => '12' ] );
         $this->assertSame( 'matches', $q2->tab );
 
         // player_id routes to players even when leftover $_GET['tab'] is set
-        $q3 = Get_League_Archive_Query::from_atts( [], [ 'player_id' => '34' ] );
+        $q3 = League_Request_Parser::league_archive( [], [ 'player_id' => '34' ] );
         $this->assertSame( 'players', $q3->tab );
 
         // team routes to teams
-        $q4 = Get_League_Archive_Query::from_atts( [], [ 'team' => 'team-slug' ] );
+        $q4 = League_Request_Parser::league_archive( [], [ 'team' => 'team-slug' ] );
         $this->assertSame( 'teams', $q4->tab );
 
         // explicit tab takes precedence unless match_day / team_id
-        $q5 = Get_League_Archive_Query::from_atts( [ 'tab' => 'crosstable' ] );
+        $q5 = League_Request_Parser::league_archive( [ 'tab' => 'crosstable' ] );
         $this->assertSame( 'crosstable', $q5->tab );
 
         // injected get_params are used when query vars do not supply a tab
-        $q6 = Get_League_Archive_Query::from_atts( [], [], null, [ 'tab' => 'players' ] );
+        $q6 = League_Request_Parser::league_archive( [], [], null, [ 'tab' => 'players' ] );
         $this->assertSame( 'players', $q6->tab );
 
         unset( $_GET['tab'] );

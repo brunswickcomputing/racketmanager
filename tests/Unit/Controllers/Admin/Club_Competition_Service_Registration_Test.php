@@ -60,6 +60,15 @@ final class Club_Competition_Service_Registration_Test extends TestCase {
         $container->set( 'player_service', fn() => $this->createStub( Player_Service::class ) );
         $container->set( 'team_service', fn() => $this->createStub( Team_Service::class ) );
         $container->set( 'tournament_service', fn() => $this->createStub( Tournament_Service::class ) );
+        $container->alias( Club_Service::class, 'club_service' );
+        $container->alias( Competition_Service::class, 'competition_service' );
+        $container->alias( League_Service::class, 'league_service' );
+        $container->alias( League_Query_Service::class, 'league_query_service' );
+        $container->alias( Finance_Service::class, 'finance_service' );
+        $container->alias( Season_Service::class, 'season_service' );
+        $container->alias( Registration_Service::class, 'registration_service' );
+        $container->alias( Team_Service::class, 'team_service' );
+        $container->alias( Tournament_Service::class, 'tournament_service' );
 
         ( new Admin_Service_Provider( $app ) )->register( $container );
         ( new Admin_Screens_Service_Provider( $app ) )->register( $container );

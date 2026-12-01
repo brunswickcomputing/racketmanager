@@ -57,9 +57,9 @@ final class Admin_Match_Report_Test extends TestCase {
         self::assertSame( '', $output );
     }
 
-    public function test_admin_constructor_has_seven_parameters(): void {
+    public function test_admin_constructor_has_eight_parameters(): void {
         $reflection = new ReflectionMethod( Admin::class, '__construct' );
-        self::assertSame( 7, $reflection->getNumberOfParameters() );
+        self::assertSame( 8, $reflection->getNumberOfParameters() );
     }
 
     public function test_admin_forwards_add_meta_box_to_match_report(): void {

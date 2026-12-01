@@ -85,7 +85,8 @@ final class Admin_Test extends TestCase {
     public function test_get_instance_resolves_from_explicit_container(): void {
         $container = new Simple_Container();
         $admin     = new Admin( $container );
-        $container->set( 'admin', fn() => $admin );
+        $container->set( Admin::class, fn() => $admin );
+        $container->alias( 'admin', Admin::class );
         Admin::reset_instance();
 
         $resolved = Admin::get_instance( $container );
@@ -95,7 +96,8 @@ final class Admin_Test extends TestCase {
     public function test_get_instance_resolves_from_plugin_bootstrap_container_when_no_argument(): void {
         $container = new Simple_Container();
         $admin     = new Admin( $container );
-        $container->set( 'admin', fn() => $admin );
+        $container->set( Admin::class, fn() => $admin );
+        $container->alias( 'admin', Admin::class );
         Plugin_Bootstrap::set_container( $container );
         Admin::reset_instance();
 
@@ -106,7 +108,8 @@ final class Admin_Test extends TestCase {
     public function test_get_instance_resolves_from_racketmanager_argument_container(): void {
         $container = new Simple_Container();
         $admin     = new Admin( $container );
-        $container->set( 'admin', fn() => $admin );
+        $container->set( Admin::class, fn() => $admin );
+        $container->alias( 'admin', Admin::class );
 
         $app            = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
         $app->container = $container;
@@ -126,7 +129,8 @@ final class Admin_Test extends TestCase {
     public function test_get_instance_does_not_access_global_racketmanager_directly(): void {
         $container = new Simple_Container();
         $admin     = new Admin( $container );
-        $container->set( 'admin', fn() => $admin );
+        $container->set( Admin::class, fn() => $admin );
+        $container->alias( 'admin', Admin::class );
 
         $app            = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
         $app->container = $container;

@@ -10,8 +10,6 @@ use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
-use function __;
-use function str_starts_with;
 
 /**
  * Handles retrieval and preparation of partner details for an event entry request.

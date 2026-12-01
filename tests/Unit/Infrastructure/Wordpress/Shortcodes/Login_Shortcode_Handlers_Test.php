@@ -15,6 +15,7 @@ use Racketmanager\Application\Login\Queries\Get_Password_Reset_Form_Handler;
 use Racketmanager\Application\Login\Queries\Get_Password_Reset_Form_Query;
 use Racketmanager\Domain\Player\User;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Login\Login_Request_Parser;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Login_Shortcode_Adapter;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
@@ -267,7 +268,7 @@ class Login_Shortcode_Handlers_Test extends TestCase {
     }
 
     public function test_from_atts_normalizes_empty_action_override_to_get_action(): void {
-        $query = Get_Login_Form_Query::from_atts(
+        $query = Login_Request_Parser::login_form(
             atts: [],
             query_vars: [],
             get_params: [ 'action' => 'register' ],
@@ -278,7 +279,7 @@ class Login_Shortcode_Handlers_Test extends TestCase {
     }
 
     public function test_from_atts_normalizes_whitespace_action_override_to_get_action(): void {
-        $query = Get_Login_Form_Query::from_atts(
+        $query = Login_Request_Parser::login_form(
             atts: [],
             query_vars: [],
             get_params: [ 'action' => 'register' ],
@@ -289,7 +290,7 @@ class Login_Shortcode_Handlers_Test extends TestCase {
     }
 
     public function test_from_atts_preserves_explicit_action_override_over_get_action(): void {
-        $query = Get_Login_Form_Query::from_atts(
+        $query = Login_Request_Parser::login_form(
             atts: [],
             query_vars: [],
             get_params: [ 'action' => 'login' ],
@@ -300,7 +301,7 @@ class Login_Shortcode_Handlers_Test extends TestCase {
     }
 
     public function test_from_atts_sanitizes_action(): void {
-        $query = Get_Login_Form_Query::from_atts(
+        $query = Login_Request_Parser::login_form(
             atts: [],
             query_vars: [],
             get_params: [ 'action' => '<script>alert(1)</script>custom' ],
@@ -308,6 +309,27 @@ class Login_Shortcode_Handlers_Test extends TestCase {
         );
 
         $this->assertSame( 'alert(1)custom', $query->action );
+    }
+
+    public function test_from_atts_defaults_to_get_method_when_server_params_omits_method_even_if_post_global_set(): void {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        try {
+            $query = Login_Request_Parser::login_form(
+                atts: [],
+                query_vars: [],
+                server_params: []
+            );
+            $this->assertSame( 'GET', $query->request_method );
+
+            $post_query = Login_Request_Parser::login_form(
+                atts: [],
+                query_vars: [],
+                server_params: [ 'REQUEST_METHOD' => 'POST' ]
+            );
+            $this->assertSame( 'POST', $post_query->request_method );
+        } finally {
+            unset( $_SERVER['REQUEST_METHOD'] );
+        }
     }
 
     /**

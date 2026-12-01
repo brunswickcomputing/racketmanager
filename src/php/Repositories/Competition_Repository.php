@@ -21,10 +21,10 @@ use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
 use Racketmanager\Repositories\Support\Query_Builder;
-use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
 use wpdb;
 
 /**
@@ -41,9 +41,9 @@ class Competition_Repository implements Competition_Repository_Interface {
     private string $rubbers_table;
     private string $fixtures_table;
     private ?Closure $fixture_repository_resolver;
-    private ?Closure $fixture_relation_loader_resolver;
+    private ?Closure $league_repository_resolver;
     private ?Fixture_Repository_Interface $fixture_repository;
-    private ?Fixture_Relation_Loader $fixture_relation_loader = null;
+    private ?League_Repository_Interface $league_repository = null;
     private ?Closure $club_repository_resolver;
     private ?Closure $player_repository_resolver;
     private ?Closure $event_repository_resolver;
@@ -57,7 +57,7 @@ class Competition_Repository implements Competition_Repository_Interface {
      * Create a new Competition_Repository instance
      *
      * @param Fixture_Repository_Interface|Closure     $fixture_repository Fixture repository or resolver (avoids a construction cycle).
-     * @param Closure|null                             $fixture_relation_loader_resolver Lazily resolves the fixture relation loader.
+     * @param League_Repository_Interface|Closure|null $league_repository_resolver Lazily resolves the league repository used to hydrate league relations.
      * @param Closure|null                             $club_repository_resolver Lazily resolves the club repository used to hydrate team rows.
      * @param Closure|null                             $player_repository_resolver Lazily resolves the player repository used to hydrate player rows.
      * @param Closure|null                             $event_repository_resolver Lazily resolves the event repository used to hydrate event rows (avoids a construction cycle).
@@ -65,21 +65,22 @@ class Competition_Repository implements Competition_Repository_Interface {
      */
     public function __construct(
         Fixture_Repository_Interface|Closure $fixture_repository,
-        ?Closure $fixture_relation_loader_resolver = null,
+        League_Repository_Interface|Closure|null $league_repository_resolver = null,
         ?Closure $club_repository_resolver = null,
         ?Closure $player_repository_resolver = null,
         ?Closure $event_repository_resolver = null,
         Rubber_Repository_Interface|Closure|null $rubber_repository_resolver = null
     ) {
         global $wpdb;
-        $this->fixture_repository_resolver      = $fixture_repository instanceof Closure ? $fixture_repository : null;
-        $this->fixture_repository               = $fixture_repository instanceof Fixture_Repository_Interface ? $fixture_repository : null;
-        $this->fixture_relation_loader_resolver = $fixture_relation_loader_resolver;
-        $this->club_repository_resolver         = $club_repository_resolver;
-        $this->player_repository_resolver       = $player_repository_resolver;
-        $this->event_repository_resolver        = $event_repository_resolver;
-        $this->rubber_repository_resolver       = $rubber_repository_resolver instanceof Closure ? $rubber_repository_resolver : null;
-        $this->rubber_repository                = $rubber_repository_resolver instanceof Rubber_Repository_Interface ? $rubber_repository_resolver : null;
+        $this->fixture_repository_resolver = $fixture_repository instanceof Closure ? $fixture_repository : null;
+        $this->fixture_repository          = $fixture_repository instanceof Fixture_Repository_Interface ? $fixture_repository : null;
+        $this->league_repository_resolver  = $league_repository_resolver instanceof Closure ? $league_repository_resolver : null;
+        $this->league_repository           = $league_repository_resolver instanceof League_Repository_Interface ? $league_repository_resolver : null;
+        $this->club_repository_resolver    = $club_repository_resolver;
+        $this->player_repository_resolver  = $player_repository_resolver;
+        $this->event_repository_resolver   = $event_repository_resolver;
+        $this->rubber_repository_resolver  = $rubber_repository_resolver instanceof Closure ? $rubber_repository_resolver : null;
+        $this->rubber_repository           = $rubber_repository_resolver instanceof Rubber_Repository_Interface ? $rubber_repository_resolver : null;
         $this->wpdb                             = $wpdb;
         $this->table_name                       = $this->wpdb->prefix . 'racketmanager_competitions';
         $this->events_table                     = $this->wpdb->prefix . 'racketmanager_events';
@@ -761,22 +762,24 @@ class Competition_Repository implements Competition_Repository_Interface {
 
         $rows = $this->wpdb->get_results( $sql );
 
-        $fixture_repo    = $this->get_fixture_repository();
-        $relation_loader = $this->get_fixture_relation_loader();
-        if ( ! $relation_loader ) {
-            throw new LogicException( 'Competition match queries require a fixture relation loader.' );
-        }
-
-        $rubber_repo = $player_id ? $this->get_rubber_repository() : null;
+        $fixture_repo = $this->get_fixture_repository();
+        $league_repo  = $this->get_league_repository();
+        $rubber_repo  = $player_id ? $this->get_rubber_repository() : null;
 
         $fixtures = array_map(
-            function ( $row ) use ( $fixture_repo, $relation_loader, $rubber_repo, $player_id ): ?Fixture {
+            function ( $row ) use ( $fixture_repo, $league_repo, $rubber_repo, $player_id ): ?Fixture {
                 $fixture = $fixture_repo->find_by_id( (int) $row->id );
                 if ( ! $fixture ) {
                     return null;
                 }
 
-                $fixture = $relation_loader->load_league( $fixture );
+                if ( null === $fixture->get_league() && $fixture->get_league_id() && $league_repo ) {
+                    $league = $league_repo->find_by_id( (int) $fixture->get_league_id() );
+                    if ( $league ) {
+                        $fixture->set_league( $league );
+                    }
+                }
+
                 if ( $rubber_repo && $player_id ) {
                     $fixture->set_rubbers( $rubber_repo->find_by_fixture_id( (int) $fixture->get_id(), $player_id ) );
                 }
@@ -899,18 +902,18 @@ class Competition_Repository implements Competition_Repository_Interface {
     }
 
     /**
-     * Resolve the fixture relation loader lazily.
+     * Resolve the league repository lazily.
      *
-     * @return Fixture_Relation_Loader|null
+     * @return League_Repository_Interface|null
      */
-    private function get_fixture_relation_loader(): ?Fixture_Relation_Loader {
-        if ( null === $this->fixture_relation_loader && null !== $this->fixture_relation_loader_resolver ) {
-            $resolved = ( $this->fixture_relation_loader_resolver )();
-            if ( $resolved instanceof Fixture_Relation_Loader ) {
-                $this->fixture_relation_loader = $resolved;
+    private function get_league_repository(): ?League_Repository_Interface {
+        if ( null === $this->league_repository && null !== $this->league_repository_resolver ) {
+            $resolved = ( $this->league_repository_resolver )();
+            if ( $resolved instanceof League_Repository_Interface ) {
+                $this->league_repository = $resolved;
             }
         }
-        return $this->fixture_relation_loader;
+        return $this->league_repository;
     }
 
     /**

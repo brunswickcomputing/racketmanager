@@ -3,15 +3,12 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
-use Racketmanager\Application\Club\Commands\Club_Player_Request_Command;
-use Racketmanager\Application\Club\Commands\Club_Players_Remove_Command;
-use Racketmanager\Application\Club\Commands\Set_Club_Role_Command;
-use Racketmanager\Application\Club\Commands\Update_Club_Command;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Already_Registered_Exception;
 use Racketmanager\Exceptions\Registration_Not_Found_Exception;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Club\Club_Request_Parser;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Club_Role_Repository_Interface;
@@ -122,7 +119,7 @@ class Club_Ajax_Adapter {
             return $security_error;
         }
 
-        $command   = Update_Club_Command::from_post( $request );
+        $command   = Club_Request_Parser::update_club( $request );
         $validator = $this->create_validator();
         $validator = $validator->club( null !== $command->club_id ? (string) $command->club_id : null );
         $validator = $validator->address( $command->address );
@@ -176,7 +173,7 @@ class Club_Ajax_Adapter {
             return $security_error;
         }
 
-        $command   = Club_Player_Request_Command::from_post( $request, wp_get_current_user()->ID );
+        $command   = Club_Request_Parser::club_player_request( $request, wp_get_current_user()->ID );
         $validator = $this->create_validator();
         try {
             $response = $this->registration_service->register_player_to_club( $command->club_id, $command->user_id, $request );
@@ -217,7 +214,7 @@ class Club_Ajax_Adapter {
             return $security_error;
         }
 
-        $command = Club_Players_Remove_Command::from_post( $request, wp_get_current_user()->ID );
+        $command = Club_Request_Parser::club_players_remove( $request, wp_get_current_user()->ID );
         $deleted = 0;
         foreach ( $command->club_player_ids as $club_player_id ) {
             $this->registration_service->remove_registration( $club_player_id, $command->user_id );
@@ -267,7 +264,7 @@ class Club_Ajax_Adapter {
             return $security_error;
         }
 
-        $command   = Set_Club_Role_Command::from_post( $request );
+        $command   = Club_Request_Parser::set_club_role( $request );
         $validator = $this->create_validator();
         $validator = $validator->club( null !== $command->club_id ? (string) $command->club_id : null );
         $validator = $validator->club_role( $command->club_role_id );

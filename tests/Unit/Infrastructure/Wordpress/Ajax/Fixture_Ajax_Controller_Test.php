@@ -6,7 +6,6 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
-use Racketmanager\RacketManager;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
 class Fixture_Ajax_Controller_Test extends TestCase {
@@ -28,7 +27,7 @@ class Fixture_Ajax_Controller_Test extends TestCase {
         $_GET  = array( 'shared' => 'from_get', 'only_get' => 'get_val' );
         $_POST = array( 'shared' => 'from_post', 'only_post' => 'post_val' );
 
-        $controller = new Fixture_Ajax_Controller( $this->createStub( RacketManager::class ) );
+        $controller = new Fixture_Ajax_Controller( $this->createStub( Fixture_Ajax_Adapter::class ) );
 
         $this->assertSame(
             array( 'shared' => 'from_post', 'only_get' => 'get_val', 'only_post' => 'post_val' ),
@@ -58,7 +57,7 @@ class Fixture_Ajax_Controller_Test extends TestCase {
                 ->willReturn( new Response( array( 'msg' => 'ok' ), 200 ) );
         }
 
-        $controller = new Fixture_Ajax_Controller( $this->createStub( RacketManager::class ), $adapter );
+        $controller = new Fixture_Ajax_Controller( $adapter );
         $this->expectOutputString( str_repeat( '{"msg":"ok"}', 6 ) );
         $controller->update_fixture_result();
         $controller->set_fixture_status();

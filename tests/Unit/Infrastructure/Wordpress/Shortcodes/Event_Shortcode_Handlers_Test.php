@@ -8,6 +8,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Event\DTOs\Event_Partner_Result;
 use Racketmanager\Application\Event\Queries\Event_Allowlist_Guard;
+use Racketmanager\Infrastructure\Wordpress\Request\Event\Event_Request_Parser;
 use Racketmanager\Application\Event\Queries\Get_Event_Clubs_Handler;
 use Racketmanager\Application\Event\Queries\Get_Event_Clubs_Query;
 use Racketmanager\Application\Event\Queries\Get_Event_Draw_Handler;
@@ -968,9 +969,9 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         $fixture->method( 'get_league' )->willReturn( null );
         $fixture->method( 'get_title' )->willReturn( 'Match 1' );
         $event_repository = $this->event_repository_with_results( [ 'query_matches' => [ (object) [ 'id' => 1 ] ] ] );
-        $fixture_repository = $this->createStub( Fixture_Repository_Interface::class );
-        $fixture_repository->method( 'find_by_id_with_relations' )->willReturn( $fixture );
-        $handler = new Get_Event_Team_Matches_Handler( $comp_service, $this->event_query_service( $event_repository, fixture_repository: $fixture_repository ) );
+        $fixture_lookup = $this->createStub( \Racketmanager\Domain\Ports\Fixture_Lookup_Interface::class );
+        $fixture_lookup->method( 'find_by_id_with_relations' )->willReturn( $fixture );
+        $handler = new Get_Event_Team_Matches_Handler( $comp_service, $this->event_query_service( $event_repository, fixture_lookup: $fixture_lookup ) );
 
         // 1. Missing event id
         $vm_no_event = $handler->handle( new Get_Event_Team_Matches_Query() );
@@ -1106,7 +1107,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
     }
 
     public function test_partner_query_normalises_string_ids_and_handler_accepts_them(): void {
-        $query = Get_Event_Partner_Query::from_atts( [ 'id' => '5', 'partner_id' => '123', 'player_id' => '7', 'tournament_id' => '9' ] );
+        $query = Event_Request_Parser::event_partner( [ 'id' => '5', 'partner_id' => '123', 'player_id' => '7', 'tournament_id' => '9' ] );
         $this->assertSame( 123, $query->partner_id );
         $this->assertSame( 7, $query->player_id );
         $this->assertSame( 9, $query->tournament_id );
@@ -1392,19 +1393,19 @@ class Event_Shortcode_Handlers_Test extends TestCase {
     }
 
     public function test_event_query_preserves_routing_metadata_and_rejects_nonscalar_post_ids(): void {
-        $from_atts = Get_Event_Query::from_atts(
+        $from_atts = Event_Request_Parser::event(
             [ 'id' => 10, 'post_id' => 77, 'pagename' => 'x' ]
         );
         $this->assertSame( 77, $from_atts->post_id );
         $this->assertSame( 'x', $from_atts->pagename );
 
-        $from_query_vars = Get_Event_Query::from_atts(
+        $from_query_vars = Event_Request_Parser::event(
             [ 'id' => 10 ],
             [ 'pagename' => 'tournament/summer-open/event/mens-singles' ]
         );
         $this->assertSame( 'tournament/summer-open/event/mens-singles', $from_query_vars->pagename );
 
-        $invalid_routing = Get_Event_Query::from_atts(
+        $invalid_routing = Event_Request_Parser::event(
             [ 'id' => 10, 'post_id' => [ 77 ], 'pagename' => [ 'invalid' ] ]
         );
         $this->assertSame( '', $invalid_routing->post_id );
@@ -1436,7 +1437,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
             $competition_service = $this->createStub( Competition_Service::class );
             $competition_service->method( 'get_event_by_id' )->willReturn( $event );
             $handler = new Get_Event_Handler( $competition_service, $this->event_query_service() );
-            $query   = Get_Event_Query::from_atts(
+            $query   = Event_Request_Parser::event(
                 [ 'id' => 101, 'season' => '2026', 'post_id' => 77 ],
                 [ 'pagename' => 'tournament/summer-open/event/mens-singles' ]
             );

@@ -18,7 +18,7 @@ use Racketmanager\Domain\Fixture\Rubber;
 use Racketmanager\Domain\Fixture\Rubber_Factory;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Repository_Provider;
+use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
 use Racketmanager\Services\Fixture\Fixture_Permission_Service;
 use Racketmanager\Services\Fixture\Fixture_Detail_Service;
 use Racketmanager\Services\Fixture\Service_Provider;
@@ -39,7 +39,7 @@ class Fixture_Service implements Fixture_Service_Interface {
     private ?Fixture_Detail_Service $detail_service;
 
     public function __construct(
-        Repository_Provider $repository_provider,
+        Repository_Provider_Interface $repository_provider,
         Service_Provider $service_provider,
         ?Fixture_Permission_Service $permission_service = null,
         ?Fixture_Detail_Service $detail_service = null

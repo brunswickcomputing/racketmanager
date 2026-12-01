@@ -5,8 +5,8 @@ namespace Racketmanager\Services\Fixture;
 
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
 use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Repository_Provider;
 use Racketmanager\Services\Notification\Notification_Service;
 
 /**
@@ -20,7 +20,7 @@ class Fixture_Lifecycle_Service {
     private Notification_Service $notification_service;
 
     public function __construct(
-        Repository_Provider $repository_provider,
+        Repository_Provider_Interface $repository_provider,
         Fixture_Maintenance_Service $maintenance_service,
         Notification_Service $notification_service
     ) {

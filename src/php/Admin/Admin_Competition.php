@@ -72,7 +72,7 @@ final readonly class Admin_Competition {
         $flash_data = $flash['flash_data'] ?? array();
 
         /** @var Competition_Config_Admin_Controller $controller */
-        $controller = $this->container->get( 'competition_config_admin_controller' );
+        $controller = $this->container->get( Competition_Config_Admin_Controller::class );
         $this->complete_request( $controller->config_page( $_GET, $_POST, $flash_data ), Tournament_Competition_Config_Page_View_Model::class, 'admin/includes/competition-config' );
     }
 
@@ -86,7 +86,7 @@ final readonly class Admin_Competition {
         $flash_data = $flash['flash_data'] ?? array();
 
         /** @var Competition_Season_Modify_Admin_Controller $controller */
-        $controller = $this->container->get( 'competition_season_modify_admin_controller' );
+        $controller = $this->container->get( Competition_Season_Modify_Admin_Controller::class );
         $this->complete_request( $controller->season_modify_page( $_GET, $_POST, $flash_data ), Season_Modify_Page_View_Model::class, 'admin/includes/season-edit' );
     }
 }

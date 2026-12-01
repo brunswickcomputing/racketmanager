@@ -11,6 +11,7 @@ use Racketmanager\Application\Tournament\Commands\Submit_Tournament_Partner_Comm
 use Racketmanager\Application\Tournament\Commands\Submit_Tournament_Partner_Handler;
 use Racketmanager\Application\Tournament\Commands\Withdraw_Tournament_Entry_Command;
 use Racketmanager\Application\Tournament\Commands\Withdraw_Tournament_Entry_Handler;
+use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Parser;
 use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Exceptions\Stripe_API_Exception;
@@ -91,7 +92,7 @@ class Tournament_Ajax_Adapter {
         if ( ! $validator->error ) {
             $validator = $validator->logged_in_entry();
             if ( ! $validator->error ) {
-                $command = Submit_Tournament_Entry_Command::from_post( $request );
+                $command = Tournament_Request_Parser::submit_tournament_entry( $request );
                 $tournament = null;
                 if ( $command->tournament_id > 0 && $this->tournament_service ) {
                     try {
@@ -170,7 +171,7 @@ class Tournament_Ajax_Adapter {
         }
 
         if ( empty( $validator->error ) ) {
-            $command  = Submit_Tournament_Partner_Command::from_post( $request );
+            $command  = Tournament_Request_Parser::submit_tournament_partner( $request );
             $response = $this->submit_tournament_partner_handler->handle( $command );
             if ( ! is_wp_error( $response ) ) {
                 $return = array();
@@ -199,7 +200,7 @@ class Tournament_Ajax_Adapter {
             return $this->response_factory->create_raw_response( (string) $nonce_error->msg );
         }
 
-        $command = Withdraw_Tournament_Entry_Command::from_post( $request );
+        $command = Tournament_Request_Parser::withdraw_tournament_entry( $request );
         $modal   = isset( $request['modal'] ) ? sanitize_text_field( wp_unslash( $request['modal'] ) ) : null;
         $output  = tournament_withdrawal_modal(
             (int) $command->tournament_id,
@@ -222,7 +223,7 @@ class Tournament_Ajax_Adapter {
         }
 
         if ( empty( $validator->error ) ) {
-            $command = Withdraw_Tournament_Entry_Command::from_post( $request );
+            $command = Tournament_Request_Parser::withdraw_tournament_entry( $request );
             try {
                 $response = $this->withdraw_tournament_entry_handler->handle( $command );
                 if ( $response ) {
@@ -288,7 +289,7 @@ class Tournament_Ajax_Adapter {
     }
 
     public function tournament_payment_create( array $request = [] ): Response {
-        $command = Create_Tournament_Payment_Command::from_post( $request );
+        $command = Tournament_Request_Parser::create_tournament_payment( $request );
         try {
             $client_secret = $this->create_tournament_payment_handler->handle( $command );
 

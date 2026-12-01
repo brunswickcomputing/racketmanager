@@ -61,6 +61,12 @@ final class Layer_Rules_Test extends TestCase {
         yield 'application.no_presentation_imports' => [ 'application.no_presentation_imports', 'src/php/Application/Club/Handlers/H.php', $app . 'use Racketmanager\Presentation\Presenters\Club_Presenter;' . "\n" . 'class H {}', 'depends on Racketmanager\Presentation\Presenters\Club_Presenter' ];
         yield 'application.no_presentation_imports (fq new, no use)' => [ 'application.no_presentation_imports', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f() { return new \Racketmanager\Presentation\Presenters\Club_Presenter(); } }', 'depends on Racketmanager\Presentation\Presenters\Club_Presenter' ];
         yield 'application.no_presentation_imports (top-level Admin class)' => [ 'application.no_presentation_imports', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f( \Racketmanager\Admin $a ) {} }', 'depends on Racketmanager\Admin' ];
+        yield 'application.no_request_parsing (sanitize_*)' => [ 'application.no_request_parsing', 'src/php/Application/Club/Commands/C.php', $app . 'class C { function f( $p ) { return sanitize_text_field( $p ); } }', 'sanitize_text_field()' ];
+        yield 'application.no_request_parsing (wp_unslash)' => [ 'application.no_request_parsing', 'src/php/Application/Club/Commands/C.php', $app . 'class C { function f( $p ) { return wp_unslash( $p ); } }', 'wp_unslash()' ];
+        yield 'application.no_request_parsing (shortcode_atts)' => [ 'application.no_request_parsing', 'src/php/Application/Club/Queries/Q.php', $app . 'class Q { function f( $a ) { return shortcode_atts( [], $a ); } }', 'shortcode_atts()' ];
+        yield 'application.no_request_parsing (absint)' => [ 'application.no_request_parsing', 'src/php/Application/Club/Queries/Q.php', $app . 'class Q { function f( $v ) { return absint( $v ); } }', 'absint()' ];
+        yield 'application.no_request_parsing (wp_get_referer)' => [ 'application.no_request_parsing', 'src/php/Application/Club/Queries/Q.php', $app . 'class Q { function f() { return wp_get_referer(); } }', 'wp_get_referer()' ];
+        yield 'application.no_request_parsing (wp_strip_all_tags)' => [ 'application.no_request_parsing', 'src/php/Application/Club/Queries/Q.php', $app . 'class Q { function f( $s ) { return wp_strip_all_tags( $s ); } }', 'wp_strip_all_tags()' ];
 
         $svc = "<?php\nnamespace Racketmanager\\Services;\n";
         yield 'services.no_wpdb' => [ 'services.no_wpdb', 'src/php/Services/Team_Service.php', $svc . 'class Team_Service { function f() { global $wpdb; $wpdb->query( "x" ); } }', '$wpdb' ];
@@ -68,6 +74,8 @@ final class Layer_Rules_Test extends TestCase {
         yield 'services.no_global_racketmanager (Admin.php)' => [ 'services.no_global_racketmanager', 'src/php/Admin.php', "<?php\nnamespace Racketmanager;\n" . 'class Admin { function f() { global $racketmanager; } }', 'global $racketmanager' ];
         yield 'services.no_presentation_imports' => [ 'services.no_presentation_imports', 'src/php/Services/Team_Service.php', $svc . 'use Racketmanager\Admin\Admin_Display;' . "\n" . 'class Team_Service {}', 'depends on Racketmanager\Admin\Admin_Display' ];
         yield 'services.no_presentation_imports (fq static, no use)' => [ 'services.no_presentation_imports', 'src/php/Services/Team_Service.php', $svc . 'class Team_Service { function f() { return \Racketmanager\Presentation\Formatters\Slug_Formatter::format( "x" ); } }', 'depends on Racketmanager\Presentation\Formatters\Slug_Formatter' ];
+        yield 'services.no_concrete_repositories (use)' => [ 'services.no_concrete_repositories', 'src/php/Services/Team_Service.php', $svc . 'use Racketmanager\Repositories\Team_Repository;' . "\n" . 'class Team_Service { public function __construct( private Team_Repository $repository ) {} }', 'Racketmanager\Repositories\Team_Repository' ];
+        yield 'services.no_concrete_repositories (fq type, no use)' => [ 'services.no_concrete_repositories', 'src/php/Services/Team_Service.php', $svc . 'class Team_Service { public function __construct( private \Racketmanager\Repositories\Team_Repository $repository ) {} }', 'Racketmanager\Repositories\Team_Repository' ];
         yield 'repositories.no_service_imports' => [ 'repositories.no_service_imports', 'src/php/Repositories/User_Repository.php', "<?php\nnamespace Racketmanager\\Repositories;\n" . 'use Racketmanager\Services\Club_Service;' . "\n" . 'class User_Repository {}', 'depends on Racketmanager\Services\Club_Service' ];
         yield 'repositories.no_service_imports (fq type, no use)' => [ 'repositories.no_service_imports', 'src/php/Repositories/User_Repository.php', "<?php\nnamespace Racketmanager\\Repositories;\n" . 'class User_Repository { public function __construct( private \Racketmanager\Services\Club_Service $s ) {} }', 'depends on Racketmanager\Services\Club_Service' ];
 
@@ -85,6 +93,7 @@ final class Layer_Rules_Test extends TestCase {
         yield 'all.no_alias_class_references (instanceof)' => [ 'all.no_alias_class_references', 'functions.php', "<?php\nnamespace Racketmanager;\nfunction f( \$x ) { return \$x instanceof \\Racketmanager\\Domain\\Team; }", 'Racketmanager\Domain\Team' ];
         yield 'all.strict_types' => [ 'all.strict_types', 'src/php/Services/Team_Service.php', "<?php\nnamespace Racketmanager\\Services;\nclass Team_Service {}", 'missing declare(strict_types=1)' ];
         yield 'all.no_extract' => [ 'all.no_extract', 'src/php/Services/View/Php_View_Renderer.php', "<?php\nnamespace Racketmanager\\Services\\View;\n" . 'class R { function f( array $a ) { extract( $a ); } }', 'extract()' ];
+        yield 'all.no_literal_resolve_service' => [ 'all.no_literal_resolve_service', 'src/php/Services/Team_Service.php', $svc . 'class Team_Service { function f() { return $this->resolve_service( "literal_key" ); } }', "->resolve_service('literal_key')" ];
         yield 'templates.no_globals_or_db ($wpdb)' => [ 'templates.no_globals_or_db', 'templates/x.php', "<?php\nnamespace Racketmanager;\nglobal \$wpdb;", '$wpdb' ];
         yield 'templates.no_globals_or_db ($_GET)' => [ 'templates.no_globals_or_db', 'templates/x.php', "<?php\nnamespace Racketmanager;\necho \$_GET['tab'];", '$_GET' ];
         yield 'templates.no_global_racketmanager' => [ 'templates.no_global_racketmanager', 'templates/x.php', "<?php\nnamespace Racketmanager;\nglobal \$racketmanager;", 'global $racketmanager' ];
@@ -153,6 +162,8 @@ final class Layer_Rules_Test extends TestCase {
         yield 'application.no_presentation_imports allows Application and Domain' => [ 'application.no_presentation_imports', 'src/php/Application/Club/Handlers/H.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\nuse Racketmanager\\Application\\Club\\Queries\\Get_Club_Query;\nuse Racketmanager\\Domain\\Club\\Club;\nclass H { function f( Get_Club_Query \$q ): Club { return new Club(); } }" ];
         yield 'domain.no_outer_layer_imports allows Domain and Exceptions' => [ 'domain.no_outer_layer_imports', 'src/php/Domain/Club/Club.php', $ns . 'use Racketmanager\Domain\Team\Team; use Racketmanager\Exceptions\Not_Found_Exception; use Racketmanager\Domain\Ports\Clock_Interface;' . "\n" . 'class Club {}' ];
         yield 'application.no_concrete_repositories allows interfaces' => [ 'application.no_concrete_repositories', 'src/php/Application/Club/Handlers/H.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\nuse Racketmanager\\Repositories\\Interfaces\\Club_Repository_Interface;\nclass H { public function __construct( private Club_Repository_Interface \$r ) {} }" ];
+        yield 'services.no_concrete_repositories allows interfaces' => [ 'services.no_concrete_repositories', 'src/php/Services/Team_Service.php', "<?php\nnamespace Racketmanager\\Services;\nuse Racketmanager\\Repositories\\Interfaces\\Team_Repository_Interface;\nclass Team_Service { public function __construct( private Team_Repository_Interface \$repository ) {} }" ];
+        yield 'services.no_concrete_repositories excludes the DI composition root' => [ 'services.no_concrete_repositories', 'src/php/Services/Container/Providers/Team_Service_Provider.php', "<?php\nnamespace Racketmanager\\Services\\Container\\Providers;\nuse Racketmanager\\Repositories\\Team_Repository;\nclass Team_Service_Provider { public function register(): Team_Repository { return new Team_Repository(); } }" ];
         yield 'all.no_legacy_helper_calls ignores root \\seo_url and methods' => [ 'all.no_legacy_helper_calls', 'src/php/Services/X.php', "<?php\nnamespace Racketmanager\\Services;\nclass X { function f( \$o ) { return [ \\seo_url( 'x' ), \$o->get_league(), self::get_team() ]; } static function get_team() {} }" ];
         yield 'all.no_legacy_helper_calls does not apply to functions.php' => [ 'all.no_legacy_helper_calls', 'functions.php', "<?php\nnamespace Racketmanager;\nfunction get_league_team( \$id ) { return get_league( \$id ); }" ];
         yield 'all.no_get_instance_outside_bootstrap excludes the bootstrap' => [ 'all.no_get_instance_outside_bootstrap', 'src/php/Infrastructure/Wordpress/Bootstrap/Plugin_Bootstrap.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Wordpress\\Bootstrap;\nuse Racketmanager\\RacketManager;\nclass Plugin_Bootstrap { static function launch() { return RacketManager::get_instance(); } }" ];
@@ -170,6 +181,8 @@ final class Layer_Rules_Test extends TestCase {
         yield 'application.no_util_static ignores instance methods and other statics' => [ 'application.no_util_static', 'src/php/Application/Club/Handlers/H.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\nuse Racketmanager\\Domain\\Club\\Club_Factory;\nclass H { function f( \$util, \$row ) { return [ \$util->seo_url( 'x' ), Club_Factory::from_object( \$row ), self::seo_url() ]; } static function seo_url() {} }" ];
         yield 'application.no_global_wp ignores locals named like globals and other globals' => [ 'application.no_global_wp', 'src/php/Application/Club/Handlers/H.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\nclass H { function f( \$post ) { global \$wpdb; \$wp = 1; return [ \$post->ID, \$wp, \$GLOBALS['racketmanager'] ]; } }" ];
         yield 'application.no_global_wp does not apply to Infrastructure' => [ 'application.no_global_wp', 'src/php/Infrastructure/Wordpress/Request/Wp_Query_Vars.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Wordpress\\Request;\nclass Wp_Query_Vars { function f() { global \$wp; return \$wp->query_vars; } }" ];
+        yield 'application.no_request_parsing allows pure DTOs and handlers' => [ 'application.no_request_parsing', 'src/php/Application/Club/Commands/Update_Club_Command.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Commands;\nfinal readonly class Update_Club_Command { public function __construct( public ?int \$club_id = null, public ?string \$name = null ) {} }" ];
+        yield 'application.no_request_parsing does not apply to Infrastructure request parsers' => [ 'application.no_request_parsing', 'src/php/Infrastructure/Wordpress/Request/Club/Club_Request_Parser.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Wordpress\\Request\\Club;\nclass Club_Request_Parser { function f( \$p ) { return sanitize_text_field( wp_unslash( \$p ) ); } }" ];
         yield 'services.no_superglobals ignores strings, comments and locals' => [ 'services.no_superglobals', 'src/php/Services/Login.php', "<?php\nnamespace Racketmanager\\Services;\n/** \$_POST */ class Login { function f( array \$post, array \$request ) { \$s = '\$_GET'; return [ \$post['x'], \$request['y'], \$s ]; } }" ];
         yield 'services.no_superglobals does not apply to Infrastructure or Admin' => [ 'services.no_superglobals', 'src/php/Infrastructure/Wordpress/Request/Request_Parser.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Wordpress\\Request;\nclass Request_Parser { function f() { return \$_POST['x'] ?? \$_GET['y']; } }" ];
         yield 'services.no_wordpress_hooks ignores do_action/apply_filters and methods named add_action' => [ 'services.no_wordpress_hooks', 'src/php/Services/Team_Service.php', "<?php\nnamespace Racketmanager\\Services;\nclass Team_Service { function f( \$o ) { do_action( 'x' ); \$v = apply_filters( 'y', 1 ); \$o->add_action( 'z' ); return \$v; } }" ];
@@ -177,6 +190,8 @@ final class Layer_Rules_Test extends TestCase {
         yield 'all.no_fallback_construction ignores value objects, PHP/WP classes, ?: and plain new' => [ 'all.no_fallback_construction', 'src/php/Services/Team_Service.php', "<?php\nnamespace Racketmanager\\Services;\nuse DateTimeImmutable;\nuse Racketmanager\\Domain\\Value_Objects\\Money;\nuse Racketmanager\\Repositories\\Team_Repository;\nclass Team_Service { function f( \$a, \$b, \$c ) { return [ \$a ?? new DateTimeImmutable(), \$b ?? new Money( 0 ), \$c ?? new \\stdClass(), \$c ?: new Team_Repository(), new Team_Repository(), \$a ?? \$b ]; } }" ];
         yield 'all.no_fallback_construction excludes the container and bootstrap' => [ 'all.no_fallback_construction', 'src/php/Services/Container/Providers/League_Service_Provider.php', "<?php\nnamespace Racketmanager\\Services\\Container\\Providers;\nuse Racketmanager\\Repositories\\Team_Repository;\nclass P { function f( \$r ) { return \$r ?? new Team_Repository(); } }" ];
         yield 'all.no_literal_container_keys ignores ::class keys, non-container receivers and other methods' => [ 'all.no_literal_container_keys', 'src/php/Public/Shortcodes.php', "<?php\nnamespace Racketmanager\\Public;\nuse Racketmanager\\Services\\League_Service;\nclass Shortcodes { function f( \$c, \$request, \$container ) { \$c->get( League_Service::class ); \$container->set( League_Service::class, fn() => 1 ); \$this->container->has( League_Service::class ); \$request->get( 'id' ); \$this->settings->get( 'x' ); \$c->resolve( 'x' ); \$c->get( \$id ); } }" ];
+        yield 'all.no_literal_resolve_service ignores ::class tokens' => [ 'all.no_literal_resolve_service', 'src/php/Services/Team_Service.php', "<?php\nnamespace Racketmanager\\Services;\nclass Team_Service { function f() { return \$this->resolve_service( Foo::class ); } }" ];
+        yield 'all.no_literal_resolve_service ignores unrelated methods' => [ 'all.no_literal_resolve_service', 'src/php/Services/Team_Service.php', "<?php\nnamespace Racketmanager\\Services;\nclass Team_Service { function f() { return \$this->resolve( 'literal_key' ); } }" ];
         yield 'templates.require_vm accepts a template that uses $vm' => [ 'templates.require_vm', 'templates/league.php', "<?php\nnamespace Racketmanager;\n/** @var object \$vm */\necho esc_html( \$vm->title );" ];
         yield 'templates.require_vm does not apply to src' => [ 'templates.require_vm', 'src/php/Services/Team_Service.php', "<?php\nnamespace Racketmanager\\Services;\nclass Team_Service {}" ];
         yield 'templates.require_vm does not apply to static templates' => [ 'templates.require_vm', 'templates/includes/loading.php', "<?php\nnamespace Racketmanager;\n?><div class=\"loading\"></div>" ];
@@ -246,14 +261,19 @@ final class Layer_Rules_Test extends TestCase {
                 'domain.no_public_mutable_properties',
                 'application.no_wpdb',
                 'application.no_global_racketmanager',
+                'application.no_superglobals',
                 'application.no_concrete_repositories',
                 'application.no_presentation_imports',
                 'application.no_concrete_services',
                 'application.no_util_static',
                 'application.no_global_wp',
+                'application.no_request_parsing',
                 'services.no_wpdb',
                 'services.no_global_racketmanager',
                 'services.no_presentation_imports',
+                'services.no_concrete_repositories',
+                'repositories.no_service_imports',
+                'services.no_superglobals',
                 'services.no_wordpress_hooks',
                 'all.no_legacy_helper_calls',
                 'all.no_deprecated_helper_calls',
@@ -262,6 +282,7 @@ final class Layer_Rules_Test extends TestCase {
                 'all.strict_types',
                 'all.no_extract',
                 'all.no_fallback_construction',
+                'all.no_literal_resolve_service',
                 'templates.no_globals_or_db',
                 'templates.no_global_racketmanager',
                 'templates.no_legacy_helper_calls',
@@ -300,6 +321,25 @@ final class Layer_Rules_Test extends TestCase {
         $rule = Layer_Rules::get( 'services.no_presentation_imports' );
         self::assertFalse( $rule->applies_to( 'src/php/Services/Container/Container_Bootstrap.php' ) );
         self::assertTrue( $rule->applies_to( 'src/php/Services/Team_Service.php' ) );
+    }
+
+    public function test_services_no_concrete_repositories_is_scoped_to_services_and_excludes_composition_root(): void {
+        $rule = Layer_Rules::get( 'services.no_concrete_repositories' );
+        self::assertTrue( $rule->applies_to( 'src/php/Services/Team_Service.php' ) );
+        self::assertFalse( $rule->applies_to( 'src/php/Services/Container/Providers/Team_Service_Provider.php' ) );
+        self::assertFalse( $rule->applies_to( 'src/php/Repositories/Team_Repository.php' ) );
+    }
+
+    public function test_repositories_no_service_imports_flags_services_import_under_infrastructure_persistence(): void {
+        $rule       = Layer_Rules::get( 'repositories.no_service_imports' );
+        $evaluator  = new Rule_Evaluator();
+        $path       = 'src/php/Infrastructure/Persistence/Some_Persistence_Repository.php';
+        $code       = "<?php\nnamespace Racketmanager\\Infrastructure\\Persistence;\nuse Racketmanager\\Services\\Team_Service;\nclass Some_Persistence_Repository {}";
+        $file_obj   = Source_Scanner::scan_source( $code, $path );
+        $violations = $evaluator->evaluate( $rule, [ $path => $file_obj ] );
+
+        self::assertCount( 1, $violations );
+        self::assertStringContainsString( 'depends on Racketmanager\\Services\\Team_Service', $violations[0]->detail );
     }
 
     public function test_all_no_fallback_construction_excludes_container_and_bootstrap(): void {

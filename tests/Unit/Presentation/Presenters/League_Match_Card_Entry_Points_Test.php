@@ -172,11 +172,12 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         foreach ( $fixtures as $fixture ) {
             $fixture_by_id[ (int) $fixture->id ] = $fixture;
         }
-        $fixture_repository->method( 'find_by_id_with_relations' )->willReturnCallback(
+        $fixture_lookup = $this->createStub( \Racketmanager\Domain\Ports\Fixture_Lookup_Interface::class );
+        $fixture_lookup->method( 'find_by_id_with_relations' )->willReturnCallback(
             static fn( int|string $fixture_id ): ?Fixture => $fixture_by_id[ (int) $fixture_id ] ?? null
         );
 
-        return $this->event_query_service( $event_repository, $fixture_repository );
+        return $this->event_query_service( $event_repository, $fixture_repository, fixture_lookup: $fixture_lookup );
     }
 
     private function create_player( int $id, string $fullname ): Player {

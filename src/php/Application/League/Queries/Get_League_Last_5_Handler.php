@@ -6,9 +6,6 @@ namespace Racketmanager\Application\League\Queries;
 use Racketmanager\Application\League\DTOs\League_Last_5_Result;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
-use function __;
-use function is_array;
-use function is_object;
 
 /**
  * Query handler for [last-5] shortcode.

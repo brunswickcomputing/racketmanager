@@ -6,8 +6,6 @@ namespace Racketmanager\Application\General\Queries;
 use Racketmanager\Application\General\DTOs\Favourites_Result;
 use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
-use function __;
-use function is_object;
 
 class Get_Favourites_Handler {
     public function __construct(

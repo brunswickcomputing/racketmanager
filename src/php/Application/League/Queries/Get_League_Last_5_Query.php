@@ -3,8 +3,6 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\League\Queries;
 
-use function is_array;
-use function preg_replace;
 
 /**
  * Query for retrieving last 5 matches for [last-5].
@@ -24,16 +22,4 @@ final readonly class Get_League_Last_5_Query {
         $this->template  = preg_replace( '/[^A-Za-z0-9_-]/', '', $template ) ?: '';
     }
 
-    public static function from_atts( array|string $atts, ?int $default_league_id = null ): self {
-        $atts_array = is_array( $atts ) ? $atts : [];
-        $league_id  = isset( $atts_array['id'] ) ? (int) $atts_array['id'] : ( isset( $atts_array['league_id'] ) ? (int) $atts_array['league_id'] : $default_league_id );
-        $team_id    = isset( $atts_array['team_id'] ) ? (int) $atts_array['team_id'] : null;
-        $template   = isset( $atts_array['template'] ) ? (string) $atts_array['template'] : '';
-
-        return new self(
-            league_id: $league_id,
-            team_id: $team_id,
-            template: $template
-        );
-    }
 }

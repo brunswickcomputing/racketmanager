@@ -4,9 +4,12 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Ajax;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\RacketManager;
+use Racketmanager\Services\Container\Simple_Container;
+use Racketmanager\Services\Finance_Service;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
 class Finance_Ajax_Controller_Test extends TestCase {
@@ -50,6 +53,34 @@ class Finance_Ajax_Controller_Test extends TestCase {
         $controller = new Finance_Ajax_Controller( $this->createStub( RacketManager::class ), $adapter );
         $this->expectOutputString( '<div>po</div>' );
         $controller->show_purchase_order_modal();
+    }
+
+    public function test_get_adapter_returns_typed_adapter_registered_in_container(): void {
+        $adapter   = $this->createStub( Finance_Ajax_Adapter::class );
+        $container = new Simple_Container();
+        $container->set( Finance_Ajax_Adapter::class, fn() => $adapter );
+
+        $racketmanager            = $this->createStub( RacketManager::class );
+        $racketmanager->container = $container;
+
+        $this->assertSame( $adapter, $this->get_adapter( new Finance_Ajax_Controller( $racketmanager ) ) );
+    }
+
+    public function test_get_adapter_builds_fallback_from_typed_collaborators_without_autowiring_racketmanager(): void {
+        $container = new Simple_Container();
+        $container->set( Finance_Service::class, fn() => $this->createStub( Finance_Service::class ) );
+        $container->set( Shortcode_View_Presenter_Interface::class, fn() => $this->createStub( Shortcode_View_Presenter_Interface::class ) );
+
+        $racketmanager            = $this->createStub( RacketManager::class );
+        $racketmanager->container = $container;
+
+        $adapter = $this->get_adapter( new Finance_Ajax_Controller( $racketmanager ) );
+
+        $this->assertInstanceOf( Finance_Ajax_Adapter::class, $adapter );
+    }
+
+    private function get_adapter( Finance_Ajax_Controller $controller ): Finance_Ajax_Adapter {
+        return ( new \ReflectionMethod( Finance_Ajax_Controller::class, 'get_adapter' ) )->invoke( $controller );
     }
 
     public function test_set_purchase_order_passes_request_to_adapter(): void {

@@ -4,29 +4,21 @@ declare( strict_types=1 );
 namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 
 use Racketmanager\Application\General\Queries\Get_Alert_Handler;
-use Racketmanager\Application\General\Queries\Get_Alert_Query;
 use Racketmanager\Application\General\Queries\Get_Favourites_Handler;
-use Racketmanager\Application\General\Queries\Get_Favourites_Query;
 use Racketmanager\Application\General\Queries\Get_Invoice_Handler;
-use Racketmanager\Application\General\Queries\Get_Invoice_Query;
 use Racketmanager\Application\General\Queries\Get_Memberships_Handler;
-use Racketmanager\Application\General\Queries\Get_Memberships_Query;
 use Racketmanager\Application\General\Queries\Get_Player_Handler;
-use Racketmanager\Application\General\Queries\Get_Player_Query;
 use Racketmanager\Application\General\Queries\Get_Player_Search_Handler;
-use Racketmanager\Application\General\Queries\Get_Player_Search_Query;
 use Racketmanager\Application\General\Queries\Get_Players_Handler;
-use Racketmanager\Application\General\Queries\Get_Players_Query;
 use Racketmanager\Application\General\Queries\Get_Purchase_Order_Handler;
-use Racketmanager\Application\General\Queries\Get_Purchase_Order_Query;
 use Racketmanager\Application\General\Queries\Get_Team_Order_Handler;
-use Racketmanager\Application\General\Queries\Get_Team_Order_Query;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Invoice_Presenter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Player_Presenter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\General\General_Request_Parser;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\RacketManager;
 use function is_array;
@@ -87,7 +79,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
         $is_logged_in = $this->security_service ? $this->security_service->is_user_logged_in() : ( function_exists( 'is_user_logged_in' ) && is_user_logged_in() );
         $user_id      = $is_logged_in ? ( $this->security_service ? $this->security_service->get_current_user_id() : ( function_exists( 'get_current_user_id' ) ? get_current_user_id() : null ) ) : null;
 
-        $query = Get_Players_Query::from_atts(
+        $query = General_Request_Parser::players(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params(),
@@ -125,7 +117,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
      * @return string Rendered player view output, or an error view when the player cannot be found.
      */
     public function show_player( array|string $atts = [] ): string {
-        $query = Get_Player_Query::from_atts(
+        $query = General_Request_Parser::player(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params()
@@ -161,7 +153,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
         $is_logged_in = $this->security_service ? $this->security_service->is_user_logged_in() : ( function_exists( 'is_user_logged_in' ) && is_user_logged_in() );
         $user_id      = $is_logged_in ? ( $this->security_service ? $this->security_service->get_current_user_id() : ( function_exists( 'get_current_user_id' ) ? get_current_user_id() : null ) ) : null;
 
-        $query = Get_Favourites_Query::from_atts(
+        $query = General_Request_Parser::favourites(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params(),
@@ -190,7 +182,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
      * @return string Rendered invoice output or rendered error message.
      */
     public function show_invoice( array|string $atts = [] ): string {
-        $query = Get_Invoice_Query::from_atts(
+        $query = General_Request_Parser::invoice(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params()
@@ -237,7 +229,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
      * @return string Rendered purchase order modal output or rendered error message.
      */
     public function show_purchase_order( array|string $atts = [] ): string {
-        $query = Get_Purchase_Order_Query::from_atts(
+        $query = General_Request_Parser::purchase_order(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params()
@@ -277,7 +269,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
         $is_logged_in = $this->security_service ? $this->security_service->is_user_logged_in() : ( function_exists( 'is_user_logged_in' ) && is_user_logged_in() );
         $user_id      = $is_logged_in ? ( $this->security_service ? $this->security_service->get_current_user_id() : ( function_exists( 'get_current_user_id' ) ? get_current_user_id() : null ) ) : null;
 
-        $query = Get_Memberships_Query::from_atts(
+        $query = General_Request_Parser::memberships(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params(),
@@ -308,7 +300,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
      * @return string Rendered player search results output or rendered error message.
      */
     public function show_player_search( array|string $atts = [] ): string {
-        $query = Get_Player_Search_Query::from_atts(
+        $query = General_Request_Parser::player_search(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params()
@@ -336,7 +328,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
      * @return string Rendered team order output or rendered error message.
      */
     public function show_team_order( array|string $atts = [] ): string {
-        $query = Get_Team_Order_Query::from_atts(
+        $query = General_Request_Parser::team_order(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params()
@@ -373,7 +365,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
      * @return string Rendered alert output.
      */
     public function show_alert( array|string $atts = [] ): string {
-        $query = Get_Alert_Query::from_atts(
+        $query = General_Request_Parser::alert(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params()

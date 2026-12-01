@@ -9,6 +9,7 @@ use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\Events\Competition_Season_Cascaded_Event;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Competition_Request;
 use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
@@ -66,19 +67,7 @@ class Competition_Season_Service implements Competition_Season_Service_Interface
      * Season selected by the current request, if any.
      */
     private function get_request_season( Competition $competition ): ?string {
-        $competition_key = 'season_' . $competition->get_id();
-        $query_season    = $this->query_vars?->get( 'season' );
-        if ( ! empty( $_GET['season'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            $raw = $_GET['season']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        } elseif ( ! empty( $_GET[ $competition_key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            $raw = $_GET[ $competition_key ]; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        } elseif ( ! empty( $query_season ) ) {
-            return (string) $query_season;
-        } else {
-            return null;
-        }
-
-        return is_scalar( $raw ) ? htmlspecialchars( wp_strip_all_tags( wp_unslash( (string) $raw ) ) ) : null;
+        return Competition_Request::season( (int) $competition->get_id(), false, $this->query_vars );
     }
 
     /**

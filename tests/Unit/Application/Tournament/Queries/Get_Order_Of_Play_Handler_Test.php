@@ -11,6 +11,7 @@ use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Parser;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter;
 use Racketmanager\Presentation\Presenters\Order_Of_Play_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
@@ -66,7 +67,7 @@ class Get_Order_Of_Play_Handler_Test extends TestCase
 
     public function test_handle_returns_error_if_no_tournament_or_competition(): void
     {
-        $query = Get_Order_Of_Play_Query::from_atts([]);
+        $query = Tournament_Request_Parser::order_of_play([]);
         $result = $this->handler->handle($query);
         $this->assertTrue($result->is_error());
     }
@@ -77,7 +78,7 @@ class Get_Order_Of_Play_Handler_Test extends TestCase
             self::assertSame(123, $id);
             return null;
         });
-        $query = Get_Order_Of_Play_Query::from_atts(['competition_id' => 123]);
+        $query = Tournament_Request_Parser::order_of_play(['competition_id' => 123]);
         $result = $this->handler->handle($query);
         $this->assertTrue($result->is_error());
     }
@@ -89,7 +90,7 @@ class Get_Order_Of_Play_Handler_Test extends TestCase
             self::assertSame(123, $id);
             return $comp;
         });
-        $query = Get_Order_Of_Play_Query::from_atts(['competition_id' => 123]);
+        $query = Tournament_Request_Parser::order_of_play(['competition_id' => 123]);
         $result = $this->handler->handle($query);
         $this->assertTrue($result->is_error());
     }
@@ -105,7 +106,7 @@ class Get_Order_Of_Play_Handler_Test extends TestCase
             self::assertSame(123, $id);
             return $comp;
         });
-        $query = Get_Order_Of_Play_Query::from_atts(['competition_id' => 123, 'season' => '2026']);
+        $query = Tournament_Request_Parser::order_of_play(['competition_id' => 123, 'season' => '2026']);
         $result = $this->handler->handle($query);
         $this->assertTrue($result->is_error());
     }
@@ -131,7 +132,7 @@ class Get_Order_Of_Play_Handler_Test extends TestCase
         
         $this->fixture_repository->method('find_by_id')->willReturn($fixture);
         
-        $query = Get_Order_Of_Play_Query::from_atts(['id' => 1]);
+        $query = Tournament_Request_Parser::order_of_play(['id' => 1]);
         $result = $this->handler->handle($query);
         
         $this->assertFalse($result->is_error());
@@ -197,7 +198,7 @@ class Get_Order_Of_Play_Handler_Test extends TestCase
             return new Team_Details_DTO($team);
         });
 
-        $query = Get_Order_Of_Play_Query::from_atts(['id' => 1]);
+        $query = Tournament_Request_Parser::order_of_play(['id' => 1]);
         $result = $this->handler->handle($query);
 
         $this->assertFalse($result->is_error());
@@ -226,7 +227,7 @@ class Get_Order_Of_Play_Handler_Test extends TestCase
         $tournament->method('get_order_of_play')->willReturn([]);
         $this->tournament_service->method('get_tournament')->willReturn($tournament);
 
-        $query = Get_Order_Of_Play_Query::from_atts(['id' => 1]);
+        $query = Tournament_Request_Parser::order_of_play(['id' => 1]);
         $result = $this->handler->handle($query);
 
         $this->assertFalse($result->is_error());

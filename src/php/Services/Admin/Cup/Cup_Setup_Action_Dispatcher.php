@@ -10,7 +10,6 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Cup;
 
-use Racketmanager\Application\Tournament\Commands\Generate_Tournament_Bracket_Command;
 use Racketmanager\Application\Tournament\Commands\Generate_Tournament_Bracket_Handler;
 use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
 use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
@@ -19,6 +18,7 @@ use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Handler_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Parser;
 use Racketmanager\Services\Competition_Service;
 
 class Cup_Setup_Action_Dispatcher {
@@ -179,7 +179,7 @@ class Cup_Setup_Action_Dispatcher {
 
         $season = isset( $post['season'] ) ? sanitize_text_field( wp_unslash( strval( $post['season'] ) ) ) : ( isset( $query['season'] ) ? sanitize_text_field( wp_unslash( strval( $query['season'] ) ) ) : null );
 
-        $command = Generate_Tournament_Bracket_Command::from_post( $post, $league_id, 0, $season );
+        $command = Tournament_Request_Parser::generate_tournament_bracket( $post, $league_id, 0, $season );
         $handler = $this->generate_tournament_bracket_handler;
         return $handler->handle( $command );
     }

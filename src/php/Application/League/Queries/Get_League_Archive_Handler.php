@@ -9,10 +9,6 @@ use Racketmanager\Application\League\DTOs\League_Archive_Result;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Domain\Competition\Event;
-use function __;
-use function is_numeric;
-use function is_object;
-use function method_exists;
 
 /**
  * Query handler for [leaguearchive] shortcode.

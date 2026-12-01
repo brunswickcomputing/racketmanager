@@ -327,8 +327,9 @@ final class Event_Season_Persistence_Test extends TestCase {
 		$event_repo = $this->createStub( Event_Repository_Interface::class );
 		$event_repo->method( 'query_matches' )->willReturn( array( (object) array( 'id' => 101 ) ) );
 
-		$fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
-		$fixture_repo->expects( $this->once() )->method( 'find_by_id_with_relations' )->with( 101 )->willReturn( $fixture );
+		$fixture_repo = $this->createStub( Fixture_Repository_Interface::class );
+		$fixture_lookup = $this->createMock( \Racketmanager\Domain\Ports\Fixture_Lookup_Interface::class );
+		$fixture_lookup->expects( $this->once() )->method( 'find_by_id_with_relations' )->with( 101 )->willReturn( $fixture );
 
 		$rubber_repo = $this->createMock( Rubber_Repository_Interface::class );
 		$rubber_repo->expects( $this->once() )
@@ -336,7 +337,7 @@ final class Event_Season_Persistence_Test extends TestCase {
 			->with( 101, 777 )
 			->willReturn( array( $rubber ) );
 
-		$query_service = new Event_Query_Service( $event_repo, $fixture_repo, $rubber_repo );
+		$query_service = new Event_Query_Service( $event_repo, $fixture_repo, $rubber_repo, fixture_lookup: $fixture_lookup );
 		$matches = $query_service->get_matches( $event, array( 'player' => 777 ) );
 
 		$this->assertCount( 1, $matches );

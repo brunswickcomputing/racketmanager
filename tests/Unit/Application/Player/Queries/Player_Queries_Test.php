@@ -15,6 +15,7 @@ use Racketmanager\Application\Player\Queries\Search_Players_Handler;
 use Racketmanager\Application\Player\Queries\Search_Players_Query;
 use Racketmanager\Domain\DTO\Club\Club_Player_DTO;
 use Racketmanager\Domain\DTO\Player\Players_List_DTO;
+use Racketmanager\Infrastructure\Wordpress\Request\Player\Player_Request_Parser;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
@@ -29,15 +30,15 @@ final class Player_Queries_Test extends TestCase {
 
 	public function test_search_players_query_from_request(): void {
 		$request1 = [ 'search_string' => 'Roger' ];
-		$query1   = Search_Players_Query::from_request( $request1 );
+		$query1   = Player_Request_Parser::search_players( $request1 );
 		$this->assertSame( 'Roger', $query1->search_string );
 
 		$request2 = [ 'name' => 'Federer' ];
-		$query2   = Search_Players_Query::from_request( $request2 );
+		$query2   = Player_Request_Parser::search_players( $request2 );
 		$this->assertSame( 'Federer', $query2->search_string );
 
 		$request3 = [];
-		$query3   = Search_Players_Query::from_request( $request3 );
+		$query3   = Player_Request_Parser::search_players( $request3 );
 		$this->assertNull( $query3->search_string );
 	}
 
@@ -89,7 +90,7 @@ final class Player_Queries_Test extends TestCase {
 			'club'          => '15',
 		];
 
-		$query = Get_Player_Details_Query::from_request( $request );
+		$query = Player_Request_Parser::player_details( $request );
 		$this->assertSame( 'club', $query->type );
 		$this->assertSame( 'Murray', $query->name );
 		$this->assertSame( 'M', $query->gender );

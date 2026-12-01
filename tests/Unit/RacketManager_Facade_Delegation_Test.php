@@ -4,12 +4,17 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Fixture\Ports\Pending_Result_Orchestrator_Interface;
+use Racketmanager\Application\Mail\Ports\Mail_Filter_Service_Interface;
+use Racketmanager\Application\Ports\Page_Title_Service_Interface;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Hydration_DTO;
 use Racketmanager\Domain\DTO\Player\Player_Hydration_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Season\Season;
+use Racketmanager\Application\Fixture\Ports\Result_Reporting_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
+use Racketmanager\Infrastructure\Wordpress\Component\Component_Coordinator_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Shortcode_Registrar;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Loader;
@@ -59,7 +64,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
             ->with( [ 'season' => '2026' ] )
             ->willReturn( [ (object) [ 'team_id' => 1, 'points' => 10 ] ] );
 
-        $this->container->set( 'league_repository', fn() => $mock );
+        $this->container->set( League_Repository_Interface::class, fn() => $mock );
 
         $result = $this->facade->get_league_standings( [ 'season' => '2026' ] );
         $this->assertCount( 1, $result );
@@ -73,7 +78,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
             ->with( 7, 'id' )
             ->willReturn( Season::from_object( (object) [ 'id' => 7, 'name' => '2026' ] ) );
 
-        $this->container->set( 'season_repository', fn() => $mock );
+        $this->container->set( Season_Repository_Interface::class, fn() => $mock );
 
         $result = $this->facade->get_season( [ 'id' => 7 ] );
         $this->assertInstanceOf( stdClass::class, $result );
@@ -84,7 +89,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
     public function test_get_season_returns_false_when_id_and_name_do_not_match(): void {
         $mock = $this->createStub( Season_Repository_Interface::class );
         $mock->method( 'find_by_id' )->willReturn( Season::from_object( (object) [ 'id' => 7, 'name' => '2026' ] ) );
-        $this->container->set( 'season_repository', fn() => $mock );
+        $this->container->set( Season_Repository_Interface::class, fn() => $mock );
 
         $this->assertFalse( $this->facade->get_season( [ 'id' => 7, 'name' => '2025' ] ) );
         $this->assertFalse( $this->facade->get_season( [] ) );
@@ -97,7 +102,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
             ->with( [ 'player' => 10, 'team' => 2 ] )
             ->willReturn( true );
 
-        $this->container->set( 'club_repository', fn() => $mock );
+        $this->container->set( Club_Repository_Interface::class, fn() => $mock );
 
         $result = $this->facade->is_player_in_club( [ 'player' => 10, 'team' => 2 ] );
         $this->assertTrue( $result );
@@ -111,7 +116,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
             ->method( 'get_active_rubber_players' )
             ->willReturn( [ (object) [ 'id' => 101 ] ] );
 
-        $this->container->set( 'player_repository', fn() => $mock );
+        $this->container->set( Player_Repository_Interface::class, fn() => $mock );
 
         $result = $this->facade->get_all_players( [ 'active' => true ] );
         $this->assertCount( 1, $result );
@@ -125,7 +130,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
             ->with( [ 'name' => 'Jo' ] )
             ->willReturn( [ (object) [ 'id' => 5 ] ] );
         $mock->expects( $this->never() )->method( 'get_active_rubber_players' );
-        $this->container->set( 'player_repository', fn() => $mock );
+        $this->container->set( Player_Repository_Interface::class, fn() => $mock );
 
         $this->assertSame( 5, $this->facade->get_all_players( [ 'name' => 'Jo' ] )[0]->id );
     }
@@ -137,7 +142,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
             ->with( [ 'season' => '2026' ] )
             ->willReturn( [ (object) [ 'id' => 1 ] ] );
 
-        $this->container->set( 'results_checker_repository', fn() => $mock );
+        $this->container->set( Results_Checker_Repository_Interface::class, fn() => $mock );
 
         $result = $this->facade->get_result_warnings( [ 'season' => '2026' ] );
         $this->assertCount( 1, $result );
@@ -151,7 +156,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
             ->with( [ 'player' => 5 ] )
             ->willReturn( [ (object) [ 'id' => 20 ] ] );
 
-        $this->container->set( 'team_repository', fn() => $mock );
+        $this->container->set( Team_Repository_Interface::class, fn() => $mock );
 
         $result = $this->facade->get_teams( [ 'player' => 5 ] );
         $this->assertCount( 1, $result );
@@ -168,7 +173,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
             ->with( $input )
             ->willReturn( [ true, $player ] );
 
-        $this->container->set( 'player_validation_service', fn() => $mock );
+        $this->container->set( Player_Validation_Service::class, fn() => $mock );
 
         $result = $this->facade->validate_player( $input );
         $this->assertTrue( $result[0] );
@@ -191,7 +196,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
             $player_repository,
             new Player_Details_Validator( $player_repository )
         );
-        $this->container->set( 'player_validation_service', fn() => $validator_service );
+        $this->container->set( Player_Validation_Service::class, fn() => $validator_service );
 
         $result = $this->facade->validate_player();
         $this->assertTrue( $result[0] );
@@ -218,7 +223,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
             $player_repository,
             new Player_Details_Validator( $player_repository )
         );
-        $this->container->set( 'player_validation_service', fn() => $validator_service );
+        $this->container->set( Player_Validation_Service::class, fn() => $validator_service );
 
         $result = $this->facade->validate_player( [] );
         $this->assertFalse( $result[0] );
@@ -234,7 +239,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
             ->with( 'Initial Title', 'My Club Site' )
             ->willReturn( 'Dynamic Page Title - My Club Site' );
 
-        $this->container->set( 'page_title_service', fn() => $mock );
+        $this->container->set( Page_Title_Service_Interface::class, fn() => $mock );
 
         $result = $this->facade->set_page_title( 'Initial Title' );
         $this->assertSame( 'Dynamic Page Title - My Club Site', $result );
@@ -255,7 +260,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
             ->with( $payload )
             ->willReturn( $filtered );
 
-        $this->container->set( 'mail_filter_service', fn() => $mock );
+        $this->container->set( Mail_Filter_Service_Interface::class, fn() => $mock );
 
         $result = $this->facade->racketmanager_mail( $payload );
         $this->assertSame( $filtered, $result );
@@ -267,7 +272,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
             ->method( 'chase_pending_results' )
             ->with( 'league' );
 
-        $this->container->set( 'pending_result_orchestration_service', fn() => $mock );
+        $this->container->set( Pending_Result_Orchestrator_Interface::class, fn() => $mock );
 
         $this->facade->chase_pending_results( 'league' );
     }
@@ -278,7 +283,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
             ->method( 'chase_pending_approvals' )
             ->with( 'tournament' );
 
-        $this->container->set( 'pending_result_orchestration_service', fn() => $mock );
+        $this->container->set( Pending_Result_Orchestrator_Interface::class, fn() => $mock );
 
         $this->facade->chase_pending_approvals( 'tournament' );
     }
@@ -289,7 +294,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
             ->method( 'init_components' )
             ->with( $this->facade );
 
-        $this->container->set( 'component_coordinator', fn() => $mock );
+        $this->container->set( Component_Coordinator_Interface::class, fn() => $mock );
 
         $this->facade->init_components();
     }
@@ -300,7 +305,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
             ->method( 'handle_exports' )
             ->with( $this->facade );
 
-        $this->container->set( 'component_coordinator', fn() => $mock );
+        $this->container->set( Component_Coordinator_Interface::class, fn() => $mock );
 
         $this->facade->handle_exports();
     }
@@ -334,7 +339,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
             ->with( 42 )
             ->willReturn( $player );
 
-        $this->container->set( 'player_repository', fn() => $mock );
+        $this->container->set( Player_Repository_Interface::class, fn() => $mock );
 
         $result = $this->facade->get_player_name( 42 );
         $this->assertSame( 'Roger Federer', $result );
@@ -347,7 +352,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
             ->with( 999 )
             ->willReturn( null );
 
-        $this->container->set( 'player_repository', fn() => $mock );
+        $this->container->set( Player_Repository_Interface::class, fn() => $mock );
 
         $this->assertFalse( $this->facade->get_player_name( 999 ) );
     }
@@ -389,7 +394,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
             ->method( 'calculate_player_ratings' )
             ->with( 10 );
 
-        $this->container->set( 'player_service', fn() => $mock );
+        $this->container->set( Player_Service::class, fn() => $mock );
 
         $this->facade->calculate_player_ratings( 10 );
     }
@@ -407,8 +412,8 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
             ->method( 'report_result' )
             ->with( $fixture, 'league' );
 
-        $this->container->set( 'fixture_repository', fn() => $mock_fixture_repo );
-        $this->container->set( 'result_reporting_service', fn() => $mock_reporting );
+        $this->container->set( Fixture_Repository_Interface::class, fn() => $mock_fixture_repo );
+        $this->container->set( Result_Reporting_Service_Interface::class, fn() => $mock_reporting );
 
         $this->facade->report_fixture_result( 123, 'league' );
     }
@@ -431,26 +436,15 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
         $this->assertFalse( $this->facade->error );
     }
 
-    public function test_read_directory_scans_directory_for_php_files(): void {
-        $temp_dir = sys_get_temp_dir() . '/rm_test_' . uniqid();
-        mkdir( $temp_dir );
-        file_put_contents( $temp_dir . '/file1.php', '<?php' );
-        file_put_contents( $temp_dir . '/file2.txt', 'text' );
-
-        $files = $this->facade->read_directory( $temp_dir );
-        $this->assertArrayHasKey( 'file1.php', $files );
-        $this->assertArrayNotHasKey( 'file2.txt', $files );
-
-        unlink( $temp_dir . '/file1.php' );
-        unlink( $temp_dir . '/file2.txt' );
-        rmdir( $temp_dir );
+    public function test_read_directory_method_is_removed(): void {
+        $this->assertFalse( method_exists( $this->facade, 'read_directory' ), 'Method read_directory should have been removed from RacketManager' );
     }
 
     public function test_load_shortcodes_delegates_to_shortcode_registrar(): void {
         $mock = $this->createMock( Shortcode_Registrar::class );
         $mock->expects( $this->once() )->method( 'register' );
 
-        $this->container->set( 'shortcode_registrar', fn() => $mock );
+        $this->container->set( Shortcode_Registrar::class, fn() => $mock );
 
         $this->facade->load_shortcodes();
     }

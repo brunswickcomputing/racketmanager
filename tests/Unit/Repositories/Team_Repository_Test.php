@@ -459,7 +459,7 @@ final class Team_Repository_Test extends TestCase {
             )
         );
 
-		$fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+		$fixture_repo = $this->createMock( \Racketmanager\Domain\Ports\Fixture_Lookup_Interface::class );
 		$fixture_repo->expects( $this->once() )
 			->method( 'find_by_id_with_relations' )
 			->with( 250 )
@@ -488,7 +488,7 @@ final class Team_Repository_Test extends TestCase {
 			)
 		);
 
-		$fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+		$fixture_repo = $this->createMock( \Racketmanager\Domain\Ports\Fixture_Lookup_Interface::class );
 		$fixture_repo->expects( $this->exactly( 2 ) )
 			->method( 'find_by_id_with_relations' )
 			->with( 250 )
@@ -544,7 +544,7 @@ final class Team_Repository_Test extends TestCase {
 		wp_cache_delete( 12, 'teams' );
 
 		// Case B: Fixture repo returns null
-		$fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+		$fixture_repo = $this->createMock( \Racketmanager\Domain\Ports\Fixture_Lookup_Interface::class );
 		$fixture_repo->expects( $this->once() )
 			->method( 'find_by_id_with_relations' )
 			->with( 250 )
@@ -557,7 +557,7 @@ final class Team_Repository_Test extends TestCase {
 	}
 
 	public function test_find_by_id_breaks_recursive_fixture_team_cycle_gracefully(): void {
-		$fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+		$fixture_repo = $this->createMock( \Racketmanager\Domain\Ports\Fixture_Lookup_Interface::class );
 
 		$repo = new Team_Repository( $this->db, null, $fixture_repo );
 

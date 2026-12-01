@@ -4,9 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
 use Exception;
-use Racketmanager\Application\Competition\Commands\Submit_Cup_Entry_Command;
 use Racketmanager\Application\Competition\Commands\Submit_Cup_Entry_Handler;
-use Racketmanager\Application\Competition\Commands\Submit_League_Entry_Command;
+use Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Request_Parser;
 use Racketmanager\Application\Competition\Commands\Submit_League_Entry_Handler;
 use Racketmanager\Application\General\DTOs\Alert_Result;
 use Racketmanager\Application\General\DTOs\Player_Search_Result;
@@ -16,6 +15,7 @@ use Racketmanager\Application\Player\Queries\Get_Player_Details_Handler;
 use Racketmanager\Application\Player\Queries\Get_Player_Details_Query;
 use Racketmanager\Application\Player\Queries\Search_Players_Handler;
 use Racketmanager\Application\Player\Queries\Search_Players_Query;
+use Racketmanager\Infrastructure\Wordpress\Request\Player\Player_Request_Parser;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Duplicate_BTM_Exception;
 use Racketmanager\Exceptions\Duplicate_Email_Exception;
@@ -206,7 +206,7 @@ class Frontend_Ajax_Adapter {
 
         $return    = new stdClass();
         $validator = $this->create_validator();
-        $command   = Update_Player_Command::from_post( $request );
+        $command   = Player_Request_Parser::update_player( $request );
         try {
             $player = $this->update_player_handler->handle( $command );
             if ( is_wp_error( $player ) ) {
@@ -269,7 +269,7 @@ class Frontend_Ajax_Adapter {
         if ( ! is_user_logged_in() ) {
             $validator = $validator->logged_in_entry();
         } else {
-            $command = Submit_Cup_Entry_Command::from_post( $request );
+            $command = Competition_Request_Parser::submit_cup_entry( $request );
             try {
                 $response = $this->submit_cup_entry_handler->handle( $command );
                 if ( is_wp_error( $response ) ) {
@@ -308,7 +308,7 @@ class Frontend_Ajax_Adapter {
         if ( ! is_user_logged_in() ) {
             $validator = $validator->logged_in_entry();
         } else {
-            $command = Submit_League_Entry_Command::from_post( $request );
+            $command = Competition_Request_Parser::submit_league_entry( $request );
             try {
                 $response = $this->submit_league_entry_handler->handle( $command );
                 if ( is_wp_error( $response ) ) {
@@ -344,7 +344,7 @@ class Frontend_Ajax_Adapter {
             return $security_error;
         }
 
-        $query  = Search_Players_Query::from_request( $request );
+        $query  = Player_Request_Parser::search_players( $request );
         $result = $this->search_players_handler->handle( $query );
 
         if ( $result instanceof Player_Search_Result ) {
@@ -657,7 +657,7 @@ class Frontend_Ajax_Adapter {
             return $security_error;
         }
 
-        $query   = Get_Player_Details_Query::from_request( $request );
+        $query   = Player_Request_Parser::player_details( $request );
         $players = $this->get_player_details_handler->handle( $query );
         $encoded = wp_json_encode( $players );
 

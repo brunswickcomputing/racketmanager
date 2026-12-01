@@ -11,6 +11,7 @@ namespace Racketmanager\Admin\Controllers;
 
 use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Application\Admin\Ports\Championship_Finals_Presenter_Interface;
+use Racketmanager\Application\Admin\Ports\Tournament_Draw_Admin_Controller_Interface;
 use Racketmanager\Admin\View_Models\Tournament_Draw_Page_View_Model;
 use Racketmanager\Domain\DTO\Admin\Championship\Draw_Action_Request_DTO;
 use Racketmanager\Domain\Competition\League;
@@ -27,7 +28,7 @@ use Racketmanager\Services\League_Service;
 /**
  * Handles draw-page orchestration and tab selection.
  */
-readonly final class Tournament_Draw_Admin_Controller {
+readonly final class Tournament_Draw_Admin_Controller implements Tournament_Draw_Admin_Controller_Interface {
 
     public function __construct(
         private Tournament_Service $tournament_service,

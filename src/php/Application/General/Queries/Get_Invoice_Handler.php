@@ -8,12 +8,6 @@ use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
-use function __;
-use function htmlspecialchars_decode;
-use function is_object;
-use function method_exists;
-use function trim;
-use function wp_specialchars_decode;
 
 readonly class Get_Invoice_Handler {
     public function __construct(

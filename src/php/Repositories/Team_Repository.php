@@ -19,6 +19,7 @@ use Racketmanager\Domain\Team\Team_Naming;
 use Racketmanager\Domain\Team\Team_Placeholder_Ref;
 use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Repositories\Concerns\Wpdb_Transactions;
+use Racketmanager\Domain\Ports\Fixture_Lookup_Interface;
 use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
@@ -35,8 +36,8 @@ class Team_Repository implements Team_Repository_Interface {
     private ?string $table_name         = null;
     private ?string $team_players_table = null;
     private ?Player_Repository_Interface $player_repository;
-    private Fixture_Repository_Interface|Closure|null $fixture_repository;
-    private ?Fixture_Repository_Interface $resolved_fixture_repository = null;
+    private Fixture_Lookup_Interface|Closure|null $fixture_repository;
+    private ?Fixture_Lookup_Interface $resolved_fixture_repository = null;
 
     /**
      * @var array<int|string, bool>
@@ -48,14 +49,14 @@ class Team_Repository implements Team_Repository_Interface {
      *
      * @param object|null                               $wpdb WordPress database object. Falls back to the global database object when null.
      * @param Player_Repository_Interface|null          $player_repository Optional player repository dependency.
-     * @param Fixture_Repository_Interface|Closure|null $fixture_repository Optional fixture repository dependency or factory callback.
+     * @param Fixture_Lookup_Interface|Closure|null $fixture_repository Optional fixture lookup (with relations) or factory callback.
      *
      * @return void
      */
     public function __construct(
         ?object $wpdb = null,
         ?Player_Repository_Interface $player_repository = null,
-        Fixture_Repository_Interface|Closure|null $fixture_repository = null
+        Fixture_Lookup_Interface|Closure|null $fixture_repository = null
     ) {
         if ( null === $wpdb ) {
             global $wpdb;
@@ -73,9 +74,9 @@ class Team_Repository implements Team_Repository_Interface {
     /**
      * Retrieves the resolved fixture repository, resolving a configured factory callback when necessary.
      *
-     * @return Fixture_Repository_Interface|null Resolved fixture repository instance, or null when no repository is configured.
+     * @return Fixture_Lookup_Interface|null Resolved fixture lookup instance, or null when no repository is configured.
      */
-    private function get_fixture_repository(): ?Fixture_Repository_Interface {
+    private function get_fixture_repository(): ?Fixture_Lookup_Interface {
         if ( null === $this->resolved_fixture_repository && null !== $this->fixture_repository ) {
             $this->resolved_fixture_repository = $this->fixture_repository instanceof Closure
                 ? ( $this->fixture_repository )()

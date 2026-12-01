@@ -25,7 +25,7 @@ use wpdb;
  */
 class Player_Repository implements Player_Repository_Interface {
     const string META_KEY_GENDER = 'gender';
-    const string META_KEY_BTM    = 'btm';
+    const string META_KEY_BTM    = Player_Repository_Interface::META_KEY_BTM;
     const string META_KEY_YOB    = 'year_of_birth';
     private wpdb $wpdb;
 

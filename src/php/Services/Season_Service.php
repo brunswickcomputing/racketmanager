@@ -5,7 +5,7 @@ namespace Racketmanager\Services;
 
 use Racketmanager\Domain\Season\Season;
 use Racketmanager\Domain\Season\Season_Factory;
-use Racketmanager\Repositories\Season_Repository;
+use Racketmanager\Repositories\Interfaces\Season_Repository_Interface;
 use Racketmanager\Services\Validator\Validator;
 use WP_Error;
 
@@ -13,12 +13,12 @@ use WP_Error;
  * Season_Service
  */
 class Season_Service {
-    private Season_Repository $season_repository;
+    private Season_Repository_Interface $season_repository;
 
     /**
      * Constructor
      */
-    public function __construct( Season_Repository $season_repository ) {
+    public function __construct( Season_Repository_Interface $season_repository ) {
         $this->season_repository = $season_repository;
     }
 

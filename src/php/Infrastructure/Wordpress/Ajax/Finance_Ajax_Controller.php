@@ -12,12 +12,17 @@ namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 use JetBrains\PhpStorm\NoReturn;
 use Racketmanager\Application\Finance\Commands\Set_Purchase_Order_Handler;
 use Racketmanager\Application\General\Queries\Get_Purchase_Order_Handler;
+use Racketmanager\Application\Ports\Security_Service_Interface;
+use Racketmanager\Application\Ports\View_Renderer_Interface;
+use Racketmanager\Application\Ports\Template_Renderer_Interface;
 use Racketmanager\Infrastructure\Security\Security_Service;
+use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Response\Json_Response_Factory;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
+use Racketmanager\Services\Finance_Service;
 use Racketmanager\RacketManager;
 
 /**
@@ -64,24 +69,32 @@ class Finance_Ajax_Controller {
         }
 
         $c = $this->racketmanager->container;
-        if ( $c->has( 'finance_ajax_adapter' ) ) {
-            return $c->get( 'finance_ajax_adapter' );
+        if ( $c->has_definition( Finance_Ajax_Adapter::class ) ) {
+            return $c->get( Finance_Ajax_Adapter::class );
         }
 
-        $finance_service            = $c->get( 'finance_service' );
-        $set_purchase_order_handler = $c->has( 'set_purchase_order_handler' )
-            ? $c->get( 'set_purchase_order_handler' )
+        $finance_service            = $c->get( Finance_Service::class );
+        $set_purchase_order_handler = $c->has_definition( Set_Purchase_Order_Handler::class )
+            ? $c->get( Set_Purchase_Order_Handler::class )
             : new Set_Purchase_Order_Handler( $finance_service );
-        $get_purchase_order_handler = $c->has( 'get_purchase_order_handler' )
-            ? $c->get( 'get_purchase_order_handler' )
+        $get_purchase_order_handler = $c->has_definition( Get_Purchase_Order_Handler::class )
+            ? $c->get( Get_Purchase_Order_Handler::class )
             : new Get_Purchase_Order_Handler( $finance_service );
-        $view_presenter             = $c->has( 'shortcode_view_presenter' )
-            ? $c->get( 'shortcode_view_presenter' )
-            : new Shortcode_View_Presenter( $c->has( 'shortcode_template_renderer' ) ? $c->get( 'shortcode_template_renderer' ) : new Shortcode_Template_Renderer( $c->get( 'view_renderer' ), $c->get( Club_Presenter::class ), $c->get( Player_Presenter::class ) ) );
+        $view_presenter             = $c->has_definition( Shortcode_View_Presenter_Interface::class )
+            ? $c->get( Shortcode_View_Presenter_Interface::class )
+            : new Shortcode_View_Presenter(
+                $c->has_definition( Template_Renderer_Interface::class )
+                    ? $c->get( Template_Renderer_Interface::class )
+                    : new Shortcode_Template_Renderer(
+                        $c->get( View_Renderer_Interface::class ),
+                        $c->get( Club_Presenter::class ),
+                        $c->get( Player_Presenter::class )
+                    )
+            );
 
         return new Finance_Ajax_Adapter(
-            $c->has( 'security_service' ) ? $c->get( 'security_service' ) : new Security_Service(),
-            $c->has( 'json_response_factory' ) ? $c->get( 'json_response_factory' ) : new Json_Response_Factory(),
+            $c->has_definition( Security_Service_Interface::class ) ? $c->get( Security_Service_Interface::class ) : new Security_Service(),
+            $c->has_definition( Json_Response_Factory::class ) ? $c->get( Json_Response_Factory::class ) : new Json_Response_Factory(),
             $finance_service,
             $set_purchase_order_handler,
             $get_purchase_order_handler,

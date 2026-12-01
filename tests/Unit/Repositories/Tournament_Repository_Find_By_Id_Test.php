@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Repositories\Tournament_Repository;
-use Racketmanager\Services\Competition_Service;
+use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use wpdb;
@@ -60,15 +60,15 @@ final class Tournament_Repository_Find_By_Id_Test extends TestCase {
         wp_cache_set( 42, $cached_tournament, 'tournaments' );
 
         $competition  = Competition_Test_Factory::create( 12, 'Tournament', Competition_Type::TOURNAMENT );
-        $comp_service = $this->createMock( Competition_Service::class );
-        $comp_service->expects( $this->once() )
-            ->method( 'get_by_id' )
+        $competition_repository = $this->createMock( Competition_Repository_Interface::class );
+        $competition_repository->expects( $this->once() )
+            ->method( 'find_by_id' )
             ->with( 12 )
             ->willReturn( $competition );
 
         $repository = new Tournament_Repository(
             db: $wpdb,
-            competition_service: static fn() => $comp_service
+            competition_repository: $competition_repository
         );
 
         $result = $repository->find_by_id( 42 );
@@ -76,6 +76,41 @@ final class Tournament_Repository_Find_By_Id_Test extends TestCase {
         $this->assertInstanceOf( Tournament::class, $result );
         $this->assertSame( 42, $result->id );
         $this->assertSame( $competition, $result->get_competition() );
+    }
+
+    public function test_find_by_id_leaves_competition_null_when_competition_not_found(): void {
+        $wpdb = $this->createMock( wpdb::class );
+        $wpdb->prefix = 'wp_';
+        $wpdb->expects( $this->never() )->method( 'prepare' );
+        $wpdb->expects( $this->never() )->method( 'get_row' );
+
+        $cached_tournament = Tournament::from_object(
+            (object) [
+                'id'             => 43,
+                'name'           => 'Orphaned Tournament',
+                'competition_id' => 99,
+                'season'         => '2026',
+            ]
+        );
+
+        wp_cache_set( 43, $cached_tournament, 'tournaments' );
+
+        $competition_repository = $this->createMock( Competition_Repository_Interface::class );
+        $competition_repository->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( 99 )
+            ->willReturn( null );
+
+        $repository = new Tournament_Repository(
+            db: $wpdb,
+            competition_repository: $competition_repository
+        );
+
+        $result = $repository->find_by_id( 43 );
+
+        $this->assertInstanceOf( Tournament::class, $result );
+        $this->assertSame( 43, $result->id );
+        $this->assertNull( $result->get_competition() );
     }
 
     public function test_find_by_id_normalizes_numeric_string_cache_key_to_int(): void {

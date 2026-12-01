@@ -12,6 +12,7 @@ use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
 use Racketmanager\Repositories\Interfaces\Result_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
 use Racketmanager\Repositories\Interfaces\Results_Report_Repository_Interface;
@@ -51,6 +52,7 @@ class Repository_Provider_Test extends TestCase {
             club_repository: $club_repo
         );
 
+        $this->assertInstanceOf( Repository_Provider_Interface::class, $provider );
         $this->assertSame( $league_repo, $provider->get_league_repository() );
         $this->assertSame( $event_repo, $provider->get_event_repository() );
         $this->assertSame( $competition_repo, $provider->get_competition_repository() );

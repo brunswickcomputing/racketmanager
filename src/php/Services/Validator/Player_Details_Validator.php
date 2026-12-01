@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Validator;
 
+use Racketmanager\Infrastructure\Wordpress\Request\Request_Context;
 use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
 use stdClass;
 use WP_Error;
@@ -65,8 +66,7 @@ class Player_Details_Validator {
      * @return array{0: stdClass, 1: Validator}
      */
     public function build_player_and_validator( ?array $input = null ): array {
-        // phpcs:disable WordPress.Security.NonceVerification.Missing
-        $source        = $input ?? ( $_POST ?? [] );
+        $source        = $input ?? Request_Context::post();
         $player_id     = isset( $source['playerId'] ) ? intval( $source['playerId'] ) : null;
         $firstname     = isset( $source['firstname'] ) ? trim( sanitize_text_field( wp_unslash( $source['firstname'] ) ) ) : null;
         $surname       = isset( $source['surname'] ) ? trim( sanitize_text_field( wp_unslash( $source['surname'] ) ) ) : null;

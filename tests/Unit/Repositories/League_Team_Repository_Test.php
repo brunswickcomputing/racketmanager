@@ -11,7 +11,7 @@ use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Player\Player_Factory;
 use Racketmanager\Domain\Team\Team_Factory;
 use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Ports\Fixture_Lookup_Interface;
 use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
 use Racketmanager\Repositories\League_Team_Repository;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
@@ -496,7 +496,7 @@ class League_Team_Repository_Test extends TestCase {
             ]
         );
 
-        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo = $this->createMock( Fixture_Lookup_Interface::class );
         $fixture_repo->expects( $this->once() )
             ->method( 'find_by_id_with_relations' )
             ->with( 250 )
@@ -525,7 +525,7 @@ class League_Team_Repository_Test extends TestCase {
             ]
         );
 
-        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo = $this->createMock( Fixture_Lookup_Interface::class );
         $fixture_repo->expects( $this->exactly( 2 ) )
             ->method( 'find_by_id_with_relations' )
             ->with( 250 )
@@ -563,7 +563,7 @@ class League_Team_Repository_Test extends TestCase {
         $this->assertSame( 'Vainqueur de', $team->title );
 
         // Case B: Fixture repo returns null
-        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo = $this->createMock( Fixture_Lookup_Interface::class );
         $fixture_repo->expects( $this->once() )
             ->method( 'find_by_id_with_relations' )
             ->with( 250 )
@@ -595,7 +595,7 @@ class League_Team_Repository_Test extends TestCase {
     }
 
     public function test_hydrate_breaks_recursive_fixture_team_cycle_gracefully(): void {
-        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo = $this->createMock( Fixture_Lookup_Interface::class );
 
         $repo = new League_Team_Repository( $this->wpdb, null, null, $fixture_repo );
 

@@ -84,7 +84,7 @@ final class Public_Api_Test extends TestCase {
             ->willReturn( $user );
 
         $container = new Simple_Container();
-        $container->set( 'user_repository', $user_repo );
+        $container->set( User_Repository_Interface::class, $user_repo );
         Public_Api::init( $container );
 
         $result = Public_Api::get_user( 42 );
@@ -99,7 +99,7 @@ final class Public_Api_Test extends TestCase {
             ->willReturn( null );
 
         $container = new Simple_Container();
-        $container->set( 'user_repository', $user_repo );
+        $container->set( User_Repository_Interface::class, $user_repo );
         Public_Api::init( $container );
 
         $this->assertNull( Public_Api::get_user( 999 ) );
@@ -136,7 +136,7 @@ final class Public_Api_Test extends TestCase {
             ->willReturn( 3 );
 
         $container = new Simple_Container();
-        $container->set( 'message_repository', $msg_repo );
+        $container->set( Message_Repository_Interface::class, $msg_repo );
         Public_Api::init( $container );
 
         $this->assertSame( 3, Public_Api::get_unread_message_count( 15 ) );
@@ -157,7 +157,7 @@ final class Public_Api_Test extends TestCase {
             ->willReturn( $dummy_messages );
 
         $container = new Simple_Container();
-        $container->set( 'message_repository', $msg_repo );
+        $container->set( Message_Repository_Interface::class, $msg_repo );
         Public_Api::init( $container );
 
         $this->assertSame( $dummy_messages, Public_Api::get_messages( 15, [ 'status' => 'read' ] ) );

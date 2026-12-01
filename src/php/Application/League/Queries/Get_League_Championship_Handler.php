@@ -9,14 +9,6 @@ use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use stdClass;
-use function __;
-use function array_reverse;
-use function ceil;
-use function is_array;
-use function is_iterable;
-use function is_object;
-use function max;
-use function method_exists;
 
 /**
  * Handles league championship requests by loading the target league, applying the required season, and assembling finals data.

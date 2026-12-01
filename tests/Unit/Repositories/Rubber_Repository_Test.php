@@ -6,10 +6,18 @@ namespace Racketmanager\Tests\Unit\Repositories;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Domain\Club\Club;
+use Racketmanager\Domain\Club\Club_Player;
+use Racketmanager\Domain\DTO\Club\Club_Hydration_DTO;
 use Racketmanager\Domain\DTO\Club\Club_Player_DTO;
+use Racketmanager\Domain\DTO\Club\Club_Player_Hydration_DTO;
+use Racketmanager\Domain\DTO\Player\Player_Hydration_DTO;
 use Racketmanager\Domain\Fixture\Rubber;
+use Racketmanager\Domain\Player\Player;
+use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Registration_Repository_Interface;
 use Racketmanager\Repositories\Rubber_Repository;
-use Racketmanager\Services\Registration_Service;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use wpdb;
 
@@ -19,7 +27,9 @@ class Rubber_Repository_Test extends TestCase {
 
     private Rubber_Repository $repository;
     private $wpdb;
-    private $registration_service;
+    private $registration_repository;
+    private $player_repository;
+    private $club_repository;
 
     protected function setUp(): void {
         parent::setUp();
@@ -27,8 +37,14 @@ class Rubber_Repository_Test extends TestCase {
         $this->wpdb = $this->createMock( wpdb::class );
         $this->wpdb->prefix = 'wp_';
         $GLOBALS['wpdb'] = $this->wpdb;
-        $this->registration_service = $this->createMock( Registration_Service::class );
-        $this->repository = new Rubber_Repository( $this->registration_service );
+        $this->registration_repository = $this->createMock( Registration_Repository_Interface::class );
+        $this->player_repository       = $this->createMock( Player_Repository_Interface::class );
+        $this->club_repository         = $this->createMock( Club_Repository_Interface::class );
+        $this->repository              = new Rubber_Repository(
+            $this->registration_repository,
+            $this->player_repository,
+            $this->club_repository
+        );
     }
 
     protected function tearDown(): void {
@@ -279,26 +295,150 @@ class Rubber_Repository_Test extends TestCase {
                 return [];
             } );
 
-        $club_player_dto = $this->createMock( Club_Player_DTO::class );
-        $club_player_dto->user_id = 301;
-        $club_player_dto->registration_id = 501;
+        $registration = new Club_Player( new Club_Player_Hydration_DTO(
+            id: 501,
+            player_id: 301,
+            club_id: 201,
+            requested_user: 401,
+            created_user: 403,
+            removed_user: 402,
+        ) );
+        $player = new Player( new Player_Hydration_DTO(
+            id: 301,
+            display_name: 'John Doe',
+        ) );
+        $club = new Club( new Club_Hydration_DTO(
+            id: 201,
+            name: 'Westcliff Lawn',
+            shortcode: 'WLT',
+        ) );
+        $requester = new Player( new Player_Hydration_DTO(
+            id: 401,
+            display_name: 'Admin User',
+        ) );
+        $remover = new Player( new Player_Hydration_DTO(
+            id: 402,
+            display_name: 'Secretary User',
+        ) );
+        $approver = new Player( new Player_Hydration_DTO(
+            id: 403,
+            display_name: 'Approver User',
+        ) );
 
-        $this->registration_service->expects( $this->once() )
-            ->method( 'get_registration' )
+        $this->registration_repository->expects( $this->once() )
+            ->method( 'find' )
             ->with( 501 )
-            ->willReturn( $club_player_dto );
+            ->willReturn( $registration );
+
+        $this->player_repository->expects( $this->exactly( 4 ) )
+            ->method( 'find' )
+            ->willReturnCallback( function ( $id ) use ( $player, $requester, $remover, $approver ) {
+                if ( 301 === $id ) {
+                    return $player;
+                }
+                if ( 401 === $id ) {
+                    return $requester;
+                }
+                if ( 402 === $id ) {
+                    return $remover;
+                }
+                if ( 403 === $id ) {
+                    return $approver;
+                }
+                return null;
+            } );
+
+        $this->club_repository->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( 201 )
+            ->willReturn( $club );
 
         $players = $this->repository->find_players_by_rubber_id( 10 );
         $this->assertArrayHasKey( 'home', $players );
         $this->assertArrayHasKey( 1, $players['home'] );
 
-        $player = $players['home'][1];
-        $this->assertSame( 'is-ineligible', $player->class );
-        $this->assertSame( 'Unregistered player, Played above quota', $player->description );
-        $this->assertSame( 301, $player->user_id );
+        $player_dto = $players['home'][1];
+        $this->assertInstanceOf( Club_Player_DTO::class, $player_dto );
+        $this->assertSame( 'is-ineligible', $player_dto->class );
+        $this->assertSame( 'Unregistered player, Played above quota', $player_dto->description );
+        $this->assertSame( 301, $player_dto->user_id );
+        $this->assertSame( 501, $player_dto->registration_id );
+        $this->assertSame( 'Admin User', $player_dto->registered_by_user );
+        $this->assertSame( 'Approver User', $player_dto->approved_by_user );
+        $this->assertSame( 'Secretary User', $player_dto->removed_by_user );
     }
 
-    public function test_find_players_by_rubber_id_throws_logic_exception_when_registration_service_missing(): void {
+    public function test_find_players_by_rubber_id_skips_when_registration_missing(): void {
+        $player_row = (object) [
+            'id'             => 1,
+            'player_ref'     => 1,
+            'player_team'    => 'home',
+            'player_id'      => 301,
+            'club_player_id' => 501,
+        ];
+
+        $this->wpdb->expects( $this->atLeastOnce() )
+            ->method( 'prepare' )
+            ->willReturn( 'SELECT PLAYERS' );
+
+        $this->wpdb->expects( $this->once() )
+            ->method( 'get_results' )
+            ->with( 'SELECT PLAYERS' )
+            ->willReturn( [ $player_row ] );
+
+        $this->registration_repository->expects( $this->once() )
+            ->method( 'find' )
+            ->with( 501 )
+            ->willReturn( null );
+
+        $players = $this->repository->find_players_by_rubber_id( 10 );
+        $this->assertSame( [], $players );
+    }
+
+    public function test_find_players_by_rubber_id_skips_when_player_or_club_missing(): void {
+        $player_row = (object) [
+            'id'             => 1,
+            'player_ref'     => 1,
+            'player_team'    => 'home',
+            'player_id'      => 301,
+            'club_player_id' => 501,
+        ];
+
+        $this->wpdb->expects( $this->atLeastOnce() )
+            ->method( 'prepare' )
+            ->willReturn( 'SELECT PLAYERS' );
+
+        $this->wpdb->expects( $this->once() )
+            ->method( 'get_results' )
+            ->with( 'SELECT PLAYERS' )
+            ->willReturn( [ $player_row ] );
+
+        $registration = new Club_Player( new Club_Player_Hydration_DTO(
+            id: 501,
+            player_id: 301,
+            club_id: 201,
+        ) );
+
+        $this->registration_repository->expects( $this->once() )
+            ->method( 'find' )
+            ->with( 501 )
+            ->willReturn( $registration );
+
+        $this->player_repository->expects( $this->once() )
+            ->method( 'find' )
+            ->with( 301 )
+            ->willReturn( null );
+
+        $this->club_repository->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( 201 )
+            ->willReturn( new Club( new Club_Hydration_DTO( id: 201, name: 'Club' ) ) );
+
+        $players = $this->repository->find_players_by_rubber_id( 10 );
+        $this->assertSame( [], $players );
+    }
+
+    public function test_find_players_by_rubber_id_throws_logic_exception_when_collaborators_missing(): void {
         $repo_without_service = new Rubber_Repository( null );
 
         $player_row = (object) [
@@ -319,7 +459,7 @@ class Rubber_Repository_Test extends TestCase {
             ->willReturn( [ $player_row ] );
 
         $this->expectException( \LogicException::class );
-        $this->expectExceptionMessage( 'Registration_Service is required to hydrate rubber players.' );
+        $this->expectExceptionMessage( 'Registration, player, and club repository interfaces are required to hydrate rubber players.' );
 
         $repo_without_service->find_players_by_rubber_id( 10 );
     }
@@ -334,7 +474,7 @@ class Rubber_Repository_Test extends TestCase {
         ];
 
         $this->expectException( \LogicException::class );
-        $this->expectExceptionMessage( 'Registration_Service is required to save players by ID.' );
+        $this->expectExceptionMessage( 'Registration_Repository_Interface is required to save players by ID.' );
 
         $repo_without_service->save_players( 10, $players );
     }
@@ -343,14 +483,16 @@ class Rubber_Repository_Test extends TestCase {
         $GLOBALS['wp_stubs_cache_enabled'] = true;
         $GLOBALS['wp_stubs_cache']['rubbers']['10'] = 'cached_rubber';
 
-        $club_player_dto = $this->createMock( Club_Player_DTO::class );
-        $club_player_dto->user_id = 301;
-        $club_player_dto->registration_id = 501;
+        $registration = new Club_Player( new Club_Player_Hydration_DTO(
+            id: 501,
+            player_id: 301,
+            club_id: 201,
+        ) );
 
-        $this->registration_service->expects( $this->once() )
-            ->method( 'get_registration' )
+        $this->registration_repository->expects( $this->once() )
+            ->method( 'find' )
             ->with( 501 )
-            ->willReturn( $club_player_dto );
+            ->willReturn( $registration );
 
         $this->wpdb->expects( $this->once() )
             ->method( 'prepare' )
@@ -378,6 +520,25 @@ class Rubber_Repository_Test extends TestCase {
         $success = $this->repository->save_players( 10, $players );
         $this->assertTrue( $success );
         $this->assertArrayNotHasKey( '10', $GLOBALS['wp_stubs_cache']['rubbers'] ?? [] );
+    }
+
+    public function test_save_players_with_numeric_id_and_registration_missing_skips_insert(): void {
+        $this->registration_repository->expects( $this->once() )
+            ->method( 'find' )
+            ->with( 501 )
+            ->willReturn( null );
+
+        $this->wpdb->expects( $this->never() )
+            ->method( 'query' );
+
+        $players = [
+            'home' => [
+                1 => 501,
+            ],
+        ];
+
+        $success = $this->repository->save_players( 10, $players );
+        $this->assertTrue( $success );
     }
 
     public function test_delete_cascades_to_players_and_deletes_rubber_row(): void {

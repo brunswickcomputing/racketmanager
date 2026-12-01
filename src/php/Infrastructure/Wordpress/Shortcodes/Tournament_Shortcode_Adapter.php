@@ -15,31 +15,21 @@ use Racketmanager\Application\Tournament\DTOs\Tournament_Result;
 use Racketmanager\Application\Tournament\DTOs\Tournament_Winners_Result;
 use Racketmanager\Application\Tournament\DTOs\Tournament_Withdrawal_Result;
 use Racketmanager\Application\Tournament\Queries\Get_Latest_Tournament_Handler;
-use Racketmanager\Application\Tournament\Queries\Get_Latest_Tournament_Query;
 use Racketmanager\Application\Tournament\Queries\Get_Order_Of_Play_Handler;
-use Racketmanager\Application\Tournament\Queries\Get_Order_Of_Play_Query;
 use Racketmanager\Application\Tournament\Queries\Get_Tournament_Draws_Handler;
-use Racketmanager\Application\Tournament\Queries\Get_Tournament_Draws_Query;
 use Racketmanager\Application\Tournament\Queries\Get_Tournament_Events_Handler;
-use Racketmanager\Application\Tournament\Queries\Get_Tournament_Events_Query;
 use Racketmanager\Application\Tournament\Queries\Get_Tournament_Handler;
 use Racketmanager\Application\Tournament\Queries\Get_Tournament_Match_Handler;
-use Racketmanager\Application\Tournament\Queries\Get_Tournament_Match_Query;
 use Racketmanager\Application\Tournament\Queries\Get_Tournament_Matches_Handler;
-use Racketmanager\Application\Tournament\Queries\Get_Tournament_Matches_Query;
 use Racketmanager\Application\Tournament\Queries\Get_Tournament_Overview_Handler;
-use Racketmanager\Application\Tournament\Queries\Get_Tournament_Overview_Query;
 use Racketmanager\Application\Tournament\Queries\Get_Tournament_Players_Handler;
-use Racketmanager\Application\Tournament\Queries\Get_Tournament_Players_Query;
-use Racketmanager\Application\Tournament\Queries\Get_Tournament_Query;
 use Racketmanager\Application\Tournament\Queries\Get_Tournament_Winners_Handler;
-use Racketmanager\Application\Tournament\Queries\Get_Tournament_Winners_Query;
 use Racketmanager\Application\Tournament\Queries\Get_Tournament_Withdrawal_Handler;
-use Racketmanager\Application\Tournament\Queries\Get_Tournament_Withdrawal_Query;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Shared\Seo_Slug;
+use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Parser;
 use Racketmanager\Presentation\Presenters\Order_Of_Play_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
@@ -123,7 +113,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      * @return string Rendered tournament markup, or an empty string when no result or presenter is available.
      */
     public function show_tournament( array|string $atts = [] ): string {
-        $query = Get_Tournament_Query::from_atts(
+        $query = Tournament_Request_Parser::tournament(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params()
@@ -187,7 +177,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      * @return string Rendered tournament overview markup, or an empty string when no result or presenter is available.
      */
     public function show_tournament_overview( array|string $atts = [] ): string {
-        $query = Get_Tournament_Overview_Query::from_atts(
+        $query = Tournament_Request_Parser::tournament_overview(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params()
@@ -235,7 +225,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      * @return string Rendered tournament events markup, or an empty string when no result or presenter is available.
      */
     public function show_tournament_events( array|string $atts = [] ): string {
-        $query = Get_Tournament_Events_Query::from_atts(
+        $query = Tournament_Request_Parser::tournament_events(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params()
@@ -315,7 +305,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      * @return string Rendered draws markup, or an empty string when no result or presenter is available.
      */
     public function show_draws( array|string $atts = [] ): string {
-        $query = Get_Tournament_Draws_Query::from_atts(
+        $query = Tournament_Request_Parser::tournament_draws(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params()
@@ -460,7 +450,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      * @return string Rendered tournament players markup, or an empty string when no result or presenter is available.
      */
     public function show_tournament_players( array|string $atts = [] ): string {
-        $query = Get_Tournament_Players_Query::from_atts(
+        $query = Tournament_Request_Parser::tournament_players(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params()
@@ -543,7 +533,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      * @return string Rendered tournament winners markup, or an empty string when no result or presenter is available.
      */
     public function show_tournament_winners( array|string $atts = [] ): string {
-        $query = Get_Tournament_Winners_Query::from_atts(
+        $query = Tournament_Request_Parser::tournament_winners(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params()
@@ -591,7 +581,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      * @return string Rendered tournament matches markup, or an empty string when no result or presenter is available.
      */
     public function show_tournament_matches( array|string $atts = [] ): string {
-        $query = Get_Tournament_Matches_Query::from_atts(
+        $query = Tournament_Request_Parser::tournament_matches(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params()
@@ -653,7 +643,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      * @return string Rendered tournament match markup, or an empty string when no result or presenter is available.
      */
     public function show_tournament_match( array|string $atts = [] ): string {
-        $query = Get_Tournament_Match_Query::from_atts(
+        $query = Tournament_Request_Parser::tournament_match(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params(),
@@ -702,7 +692,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      * @return string Rendered order of play markup, or an empty string when no result or presenter is available.
      */
     public function show_order_of_play( array|string $atts = [] ): string {
-        $query = Get_Order_Of_Play_Query::from_atts(
+        $query = Tournament_Request_Parser::order_of_play(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params()
@@ -728,7 +718,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
             return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Competition not found', 'racketmanager' ) );
         }
 
-        $presenter = $this->order_of_play_presenter ?? $this->resolve_service( 'order_of_play_presenter' );
+        $presenter = $this->order_of_play_presenter;
         if ( ! $presenter instanceof Order_Of_Play_Presenter ) {
             return Shortcode_View_Model::for_error( __( 'Competition not found', 'racketmanager' ) );
         }
@@ -753,7 +743,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      * @return string Rendered latest tournament markup, or an empty string when unavailable.
      */
     public function show_latest_tournament( array|string $atts = [] ): string {
-        $query = Get_Latest_Tournament_Query::from_atts(
+        $query = Tournament_Request_Parser::latest_tournament(
             $this->normalize_atts( $atts ),
             $this->extract_query_vars(),
             $this->extract_get_params()
@@ -792,7 +782,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      * @return string Rendered withdrawal modal markup, or an empty string when unavailable.
      */
     public function show_tournament_withdrawal_modal( array|string $atts = [] ): string {
-        $query = Get_Tournament_Withdrawal_Query::from_atts(
+        $query = Tournament_Request_Parser::tournament_withdrawal(
             $this->normalize_atts( $atts )
         );
 
@@ -880,14 +870,4 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
         return is_array( $atts ) ? $atts : [];
     }
 
-    /**
-     * Resolves a service from the application container by its identifier.
-     *
-     * @param string $id Service identifier to retrieve from the container.
-     *
-     * @return mixed Resolved service, or null when the container is unavailable.
-     */
-    private function resolve_service( string $id ): mixed {
-        return $this->racketmanager?->container->get( $id );
-    }
 }

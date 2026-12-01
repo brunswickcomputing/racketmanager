@@ -13,7 +13,7 @@ use Racketmanager\Domain\Enums\Fixture_Status;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Scoring\Set_Score;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
-use Racketmanager\Repositories\Repository_Provider;
+use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
 use stdClass;
 
 /**
@@ -24,12 +24,12 @@ readonly class Result_Reporting_Service implements Result_Reporting_Service_Inte
     /**
      * Result_Reporting_Service constructor.
      *
-     * @param Repository_Provider $repository_provider The repository provider.
+     * @param Repository_Provider_Interface $repository_provider The repository provider.
      * @param Option_Gateway_Interface $option_gateway The option gateway.
      * @param string|null $site_name Optional site name override.
      */
     public function __construct(
-        private Repository_Provider $repository_provider,
+        private Repository_Provider_Interface $repository_provider,
         private Option_Gateway_Interface $option_gateway,
         private ?string $site_name = null
     ) {

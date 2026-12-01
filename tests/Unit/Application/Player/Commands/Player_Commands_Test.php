@@ -11,6 +11,7 @@ use Racketmanager\Application\Player\Commands\Update_Player_Command;
 use Racketmanager\Application\Player\Commands\Update_Player_Handler;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Exceptions\Duplicate_BTM_Exception;
+use Racketmanager\Infrastructure\Wordpress\Request\Player\Player_Request_Parser;
 use Racketmanager\Exceptions\Duplicate_Email_Exception;
 use Racketmanager\Exceptions\Player_Exists_Exception;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
@@ -38,7 +39,7 @@ final class Player_Commands_Test extends TestCase {
 			'page_referrer' => 'player-edit-page',
 		];
 
-		$command = Update_Player_Command::from_post( $post );
+  $command = Player_Request_Parser::update_player( $post );
 
 		$this->assertSame( 42, $command->player_id );
 		$this->assertSame( 'Jane', $command->first_name );
@@ -77,7 +78,7 @@ final class Player_Commands_Test extends TestCase {
 			'club_id'    => '3',
 		];
 
-		$command = Update_Player_Command::from_post( $post );
+  $command = Player_Request_Parser::update_player( $post );
 
 		$this->assertSame( 10, $command->player_id );
 		$this->assertSame( 'John', $command->first_name );
@@ -163,7 +164,7 @@ final class Player_Commands_Test extends TestCase {
 			'page_referrer' => 'add-player-page',
 		];
 
-		$command = Create_Player_Command::from_post( $post );
+  $command = Player_Request_Parser::create_player( $post );
 
 		$this->assertSame( 'Alice', $command->first_name );
 		$this->assertSame( 'Wonder', $command->last_name );
@@ -253,7 +254,7 @@ final class Player_Commands_Test extends TestCase {
 			'club'       => '8',
 		];
 
-		$command = Create_Player_Command::from_post( $post );
+  $command = Player_Request_Parser::create_player( $post );
 
 		$this->assertSame( 'Alice', $command->first_name );
 		$this->assertSame( 'Wonder', $command->last_name );
@@ -277,7 +278,7 @@ final class Player_Commands_Test extends TestCase {
 			'locked'        => '0',
 		];
 
-		$command = Create_Player_Command::from_post( $post );
+  $command = Player_Request_Parser::create_player( $post );
 
 		$this->assertNull( $command->first_name );
 		$this->assertNull( $command->last_name );

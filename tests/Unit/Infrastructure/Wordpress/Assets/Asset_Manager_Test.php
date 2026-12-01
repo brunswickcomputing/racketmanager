@@ -25,6 +25,7 @@ final class Asset_Manager_Test extends TestCase {
     }
 
     protected function tearDown(): void {
+        unset( $_GET['rm_manage'], $_GET['page'] );
         $this->restore_globals();
         parent::tearDown();
     }
@@ -182,6 +183,77 @@ final class Asset_Manager_Test extends TestCase {
         self::assertSame( 'screen', $GLOBALS['wp_stubs_enqueued_styles']['racketmanager']['media'] );
         self::assertSame( 'screen', $GLOBALS['wp_stubs_enqueued_styles']['racketmanager-modal']['media'] );
         self::assertSame( '10.0.0', $GLOBALS['wp_stubs_enqueued_styles']['racketmanager']['ver'] );
+    }
+
+    public function test_portal_request_requires_registered_query_var_not_get_param(): void {
+        $manager = new Asset_Manager( 'https://example.org/plugin/', sys_get_temp_dir(), '10.0.0' );
+        $_GET['rm_manage'] = '1';
+        $GLOBALS['query_vars']['rm_manage'] = '';
+
+        self::assertFalse( $manager->is_portal_request() );
+        $manager->load_frontend_styles();
+        self::assertArrayNotHasKey( 'racketmanager-bootstrap', $GLOBALS['wp_stubs_enqueued_styles'] );
+        self::assertSame( 'https://example.org/plugin/dist/css/style.css', $GLOBALS['wp_stubs_enqueued_styles']['racketmanager']['src'] );
+
+        $GLOBALS['query_vars']['rm_manage'] = '1';
+        self::assertTrue( $manager->is_portal_request() );
+    }
+
+    public function test_portal_styles_are_enqueued_only_once_with_admin_bootstrap_and_modal_css(): void {
+        $manager = new Asset_Manager( 'https://example.org/plugin/', sys_get_temp_dir(), '10.0.0' );
+        $GLOBALS['query_vars']['rm_manage'] = '1';
+
+        $manager->load_frontend_styles();
+        $styles = $GLOBALS['wp_stubs_enqueued_styles'];
+        $manager->load_portal_styles();
+
+        self::assertSame( $styles, $GLOBALS['wp_stubs_enqueued_styles'] );
+        self::assertSame( 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css', $styles['racketmanager-bootstrap']['src'] );
+        self::assertSame( 'https://example.org/plugin/dist/css/admin.css', $styles['racketmanager-admin']['src'] );
+        self::assertSame( 'https://example.org/plugin/dist/css/modal.css', $styles['racketmanager-modal']['src'] );
+        self::assertSame( 'https://example.org/plugin/dist/css/style.css', $styles['racketmanager']['src'] );
+        self::assertSame( 'print', $styles['racketmanager-print']['media'] );
+    }
+
+    public function test_portal_scripts_localize_config_before_module_without_output_or_admin_bundles(): void {
+        $manager = new Asset_Manager( 'https://example.org/plugin/', sys_get_temp_dir(), '10.0.0' );
+        $GLOBALS['query_vars']['rm_manage'] = '1';
+        $level = ob_get_level();
+        ob_start();
+        try {
+            $manager->load_frontend_scripts( 'EUR' );
+            $manager->load_portal_scripts( 'EUR' );
+            $output = ob_get_contents();
+        } finally {
+            while ( ob_get_level() > $level ) {
+                ob_end_clean();
+            }
+        }
+
+        self::assertSame( '', $output );
+        self::assertArrayHasKey( 'racketmanager-bootstrap', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        self::assertArrayHasKey( 'racketmanager-config', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        self::assertFalse( $GLOBALS['wp_stubs_registered_scripts']['racketmanager-config']['in_footer'] );
+        self::assertArrayHasKey( 'racketmanager-module', $GLOBALS['wp_stubs_enqueued_script_modules'] );
+        foreach ( array( 'ajax', 'functions', 'draggable', 'utils' ) as $bundle ) {
+            self::assertArrayNotHasKey( 'racketmanager-admin-' . $bundle, $GLOBALS['wp_stubs_enqueued_scripts'] );
+        }
+
+        $inline = $GLOBALS['wp_stubs_inline_scripts']['racketmanager-config'];
+        self::assertCount( 4, $inline );
+        self::assertStringContainsString( 'window.ajax_var', $inline[0]['data'] );
+        self::assertStringContainsString( 'admin-ajax.php', $inline[0]['data'] );
+        self::assertStringContainsString( 'ajax_nonce', $inline[0]['data'] );
+        self::assertStringContainsString( 'window.locale_var', $inline[1]['data'] );
+        self::assertStringContainsString( '"currency":"EUR"', $inline[1]['data'] );
+        self::assertStringContainsString( 'window.RacketManagerAjaxL10n = ', $inline[3]['data'] );
+        self::assertSame( 'after', $inline[3]['position'] );
+        $l10n = json_decode( substr( $inline[3]['data'], strlen( 'window.RacketManagerAjaxL10n = ' ), -1 ), true );
+        self::assertSame( admin_url( 'admin-ajax.php' ), $l10n['requestUrl'] );
+        self::assertSame( 'https://example.org/plugin/assets', $l10n['pluginUrl'] );
+        foreach ( array( 'manualPointRuleDescription', 'Edit', 'Post', 'Save', 'Cancel', 'pleaseWait', 'Delete', 'Yellow', 'Red', 'Yellow_Red', 'Insert', 'InsertPlayer', 'Revisions', 'Time', 'Options' ) as $key ) {
+            self::assertNotEmpty( $l10n[ $key ] );
+        }
     }
 
     public function test_load_admin_scripts_ignores_non_racketmanager_screens(): void {
@@ -436,7 +508,8 @@ final class Asset_Manager_Test extends TestCase {
     public function test_admin_resolves_asset_manager_from_container_when_property_not_set(): void {
         $custom_manager = new Asset_Manager( 'https://container.test/plugin/', '/tmp/container', '5.0.0' );
         $container = new Simple_Container();
-        $container->set( 'asset_manager', fn() => $custom_manager );
+        $container->set( Asset_Manager::class, fn() => $custom_manager );
+        $container->alias( 'asset_manager', Asset_Manager::class );
 
         $reflection = new ReflectionClass( Admin::class );
         /** @var Admin $admin */

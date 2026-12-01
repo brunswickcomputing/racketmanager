@@ -10,7 +10,6 @@ use Racketmanager\Application\Club\Queries\Get_Club_Invoices_Handler;
 use Racketmanager\Application\Club\Queries\Get_Club_Invoices_Query;
 use Racketmanager\Application\Club\Queries\Get_Club_Players_Handler;
 use Racketmanager\Application\Club\Queries\Get_Club_Players_Query;
-use Racketmanager\Application\Club\Queries\Get_Club_Query;
 use Racketmanager\Application\Club\Queries\Get_Club_Role_Modal_Handler;
 use Racketmanager\Application\Club\Queries\Get_Club_Role_Modal_Query;
 use Racketmanager\Application\Club\Queries\Get_Club_Roles_Handler;
@@ -19,6 +18,7 @@ use Racketmanager\Application\Event\Queries\Event_Allowlist_Guard;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
+use Racketmanager\Infrastructure\Wordpress\Request\Club\Club_Request_Parser;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Club_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
@@ -100,7 +100,7 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function show_club( array|string $atts = [] ): string {
         $query_vars = $this->query_vars?->all() ?? [];
-        $query      = Get_Club_Query::from_atts( $atts, $query_vars );
+        $query      = Club_Request_Parser::get_club( $atts, $query_vars );
 
         $result = $this->get_club_handler->handle( $query );
 

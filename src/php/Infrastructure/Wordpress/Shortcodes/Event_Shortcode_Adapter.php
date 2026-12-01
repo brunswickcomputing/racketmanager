@@ -16,31 +16,21 @@ use Racketmanager\Application\Event\DTOs\Event_Team_Matches_Result;
 use Racketmanager\Application\Event\DTOs\Event_Teams_Result;
 use Racketmanager\Application\Event\DTOs\Team_Order_Players_Result;
 use Racketmanager\Application\Event\Queries\Get_Event_Clubs_Handler;
-use Racketmanager\Application\Event\Queries\Get_Event_Clubs_Query;
 use Racketmanager\Application\Event\Queries\Get_Event_Draw_Handler;
-use Racketmanager\Application\Event\Queries\Get_Event_Draw_Query;
 use Racketmanager\Application\Event\Queries\Get_Event_Dropdown_Handler;
-use Racketmanager\Application\Event\Queries\Get_Event_Dropdown_Query;
 use Racketmanager\Application\Event\Queries\Get_Event_Handler;
 use Racketmanager\Application\Event\Queries\Get_Event_Matches_Handler;
-use Racketmanager\Application\Event\Queries\Get_Event_Matches_Query;
 use Racketmanager\Application\Event\Queries\Get_Event_Partner_Handler;
-use Racketmanager\Application\Event\Queries\Get_Event_Partner_Query;
 use Racketmanager\Application\Event\Queries\Get_Event_Players_Handler;
-use Racketmanager\Application\Event\Queries\Get_Event_Players_Query;
-use Racketmanager\Application\Event\Queries\Get_Event_Query;
 use Racketmanager\Application\Event\Queries\Get_Event_Standings_Handler;
-use Racketmanager\Application\Event\Queries\Get_Event_Standings_Query;
 use Racketmanager\Application\Event\Queries\Get_Event_Team_Matches_Handler;
-use Racketmanager\Application\Event\Queries\Get_Event_Team_Matches_Query;
 use Racketmanager\Application\Event\Queries\Get_Event_Teams_Handler;
-use Racketmanager\Application\Event\Queries\Get_Event_Teams_Query;
 use Racketmanager\Application\Event\Queries\Get_Team_Order_Players_Handler;
-use Racketmanager\Application\Event\Queries\Get_Team_Order_Players_Query;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Shared\Seo_Slug;
+use Racketmanager\Infrastructure\Wordpress\Request\Event\Event_Request_Parser;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
@@ -123,7 +113,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function show_event( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
-        $query      = Get_Event_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
+        $query      = Event_Request_Parser::event( $this->normalize_atts( $atts, $query_vars ), $query_vars );
 
         $result = $this->event_handler?->handle( $query );
         if ( ! $result ) {
@@ -146,7 +136,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function show_event_standings( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
-        $query      = Get_Event_Standings_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
+        $query      = Event_Request_Parser::event_standings( $this->normalize_atts( $atts, $query_vars ), $query_vars );
 
         $result = $this->standings_handler?->handle( $query );
         if ( ! $result ) {
@@ -169,7 +159,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function show_event_draw( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
-        $query      = Get_Event_Draw_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
+        $query      = Event_Request_Parser::event_draw( $this->normalize_atts( $atts, $query_vars ), $query_vars );
 
         $result = $this->draw_handler?->handle( $query );
         if ( ! $result ) {
@@ -192,7 +182,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function show_event_matches( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
-        $query      = Get_Event_Matches_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
+        $query      = Event_Request_Parser::event_matches( $this->normalize_atts( $atts, $query_vars ), $query_vars );
 
         $result = $this->matches_handler?->handle( $query );
         if ( ! $result ) {
@@ -215,7 +205,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function show_event_clubs( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
-        $query      = Get_Event_Clubs_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
+        $query      = Event_Request_Parser::event_clubs( $this->normalize_atts( $atts, $query_vars ), $query_vars );
 
         $result = $this->clubs_handler?->handle( $query );
         if ( ! $result ) {
@@ -238,7 +228,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function show_event_teams( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
-        $query      = Get_Event_Teams_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
+        $query      = Event_Request_Parser::event_teams( $this->normalize_atts( $atts, $query_vars ), $query_vars );
 
         $result = $this->teams_handler?->handle( $query );
         if ( ! $result ) {
@@ -261,7 +251,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function show_event_players( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
-        $query      = Get_Event_Players_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
+        $query      = Event_Request_Parser::event_players( $this->normalize_atts( $atts, $query_vars ), $query_vars );
 
         $result = $this->players_handler?->handle( $query );
         if ( ! $result ) {
@@ -284,7 +274,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function show_event_partner( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
-        $query      = Get_Event_Partner_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
+        $query      = Event_Request_Parser::event_partner( $this->normalize_atts( $atts, $query_vars ), $query_vars );
 
         $result = $this->partner_handler?->handle( $query );
         if ( ! $result ) {
@@ -307,7 +297,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function show_event_team_matches( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
-        $query      = Get_Event_Team_Matches_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
+        $query      = Event_Request_Parser::event_team_matches( $this->normalize_atts( $atts, $query_vars ), $query_vars );
 
         $result = $this->team_matches_handler?->handle( $query );
         if ( ! $result ) {
@@ -330,7 +320,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function show_team_order_players( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
-        $query      = Get_Team_Order_Players_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
+        $query      = Event_Request_Parser::team_order_players( $this->normalize_atts( $atts, $query_vars ), $query_vars );
 
         $result = $this->team_order_players_handler?->handle( $query );
         if ( ! $result ) {
@@ -353,7 +343,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function show_dropdown( array|string $atts = [] ): string {
         $query_vars = $this->extract_query_vars();
-        $query      = Get_Event_Dropdown_Query::from_atts( $this->normalize_atts( $atts, $query_vars ), $query_vars );
+        $query      = Event_Request_Parser::event_dropdown( $this->normalize_atts( $atts, $query_vars ), $query_vars );
 
         $result = $this->dropdown_handler?->handle( $query );
         if ( ! $result ) {

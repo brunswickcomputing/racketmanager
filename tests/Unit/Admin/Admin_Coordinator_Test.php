@@ -137,7 +137,8 @@ final class Admin_Coordinator_Test extends TestCase {
         $container = new Simple_Container();
         $router    = $this->create_router( $container, $app );
         $container->set( Admin_Page_Router::class, fn() => $router );
-        $container->set( 'admin', fn( Simple_Container $c ) => new Admin( $c, $app, $router, new Asset_Manager() ) );
+        $container->set( Admin::class, fn( Simple_Container $c ) => new Admin( $c, $app, $router, new Asset_Manager() ) );
+        $container->alias( 'admin', Admin::class );
 
         $admin1 = Admin::get_instance( $container, $app );
         $admin2 = Admin::get_instance();
@@ -151,7 +152,8 @@ final class Admin_Coordinator_Test extends TestCase {
         // With a fresh container, get_instance creates and caches a fresh admin instance
         $container2 = new Simple_Container();
         $container2->set( Admin_Page_Router::class, fn() => $router );
-        $container2->set( 'admin', fn( Simple_Container $c ) => new Admin( $c, $app, $router, new Asset_Manager() ) );
+        $container2->set( Admin::class, fn( Simple_Container $c ) => new Admin( $c, $app, $router, new Asset_Manager() ) );
+        $container2->alias( 'admin', Admin::class );
         $admin3 = Admin::get_instance( $container2, $app );
 
         self::assertInstanceOf( Admin::class, $admin3 );
@@ -329,7 +331,8 @@ final class Admin_Coordinator_Test extends TestCase {
     public function test_admin_registers_ajax_hooks_on_ajax_registry(): void {
         $container     = new Simple_Container();
         $registry      = new \Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry();
-        $container->set( 'ajax_registry', fn() => $registry );
+        $container->set( \Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry::class, fn() => $registry );
+        $container->alias( 'ajax_registry', \Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry::class );
 
         $ajax_controller = $this->createMock( Admin_Ajax_Controller::class );
         $ajax_controller->expects( self::once() )
@@ -397,7 +400,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $league_repository->method( 'find_names' )->willReturn( array( (object) array( 'id' => 42, 'name' => 'Division 1' ) ) );
 
         $container = new Simple_Container();
-        $container->set( 'league_repository', fn() => $league_repository );
+        $container->set( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class, fn() => $league_repository );
 
         $GLOBALS['post'] = (object) array( 'ID' => 5 );
 
@@ -503,11 +506,11 @@ final class Admin_Coordinator_Test extends TestCase {
         self::assertSame( $interface_repo, $prop->getValue( $admin ) );
     }
 
-    public function test_constructor_resolves_league_repository_from_container_key_fallback(): void {
+    public function test_constructor_resolves_league_repository_from_container_typed_binding(): void {
         $key_repo = $this->createStub( League_Repository_Interface::class );
 
         $container = new Simple_Container();
-        $container->set( 'league_repository', fn() => $key_repo );
+        $container->set( League_Repository_Interface::class, fn() => $key_repo );
 
         $admin = new Admin( container: $container );
 
@@ -533,9 +536,9 @@ final class Admin_Coordinator_Test extends TestCase {
         );
     }
 
-    public function test_constructor_throws_type_error_when_container_key_binding_is_invalid_type(): void {
+    public function test_constructor_throws_type_error_when_container_typed_binding_is_invalid_type(): void {
         $container = new Simple_Container();
-        $container->set( 'league_repository', fn() => new stdClass() );
+        $container->set( League_Repository_Interface::class, fn() => new stdClass() );
 
         $this->expectException( TypeError::class );
         self::assertInstanceOf(

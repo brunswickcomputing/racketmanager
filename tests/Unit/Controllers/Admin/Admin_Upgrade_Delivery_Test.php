@@ -60,7 +60,7 @@ final class Admin_Upgrade_Delivery_Test extends TestCase {
         );
 
         $this->container = new Simple_Container();
-        $this->container->set( 'club_service', $this->createStub( Club_Service::class ) );
+        $this->container->set( Club_Service::class, $this->createStub( Club_Service::class ) );
 
         $message_service = new Admin_Message_Service( $this->flash_store );
         $actions         = new Admin_Action_Adapter( $message_service, $this->redirector );

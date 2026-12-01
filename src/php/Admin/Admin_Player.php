@@ -74,7 +74,7 @@ final readonly class Admin_Player {
         $flash_data = $flash['flash_data'] ?? array();
 
         /** @var Player_Admin_Controller $controller */
-        $controller = $this->container->get( 'player_admin_controller' );
+        $controller = $this->container->get( Player_Admin_Controller::class );
         $this->complete_request(
             $controller->player_page( $_GET, $_POST, $flash_data ),
             Player_Page_View_Model::class,
@@ -90,7 +90,7 @@ final readonly class Admin_Player {
         $flash_data = $flash['flash_data'] ?? array();
 
         /** @var Player_Errors_Admin_Controller $controller */
-        $controller = $this->container->get( 'player_errors_admin_controller' );
+        $controller = $this->container->get( Player_Errors_Admin_Controller::class );
         $this->complete_request(
             $controller->player_errors_page( $_GET, $_POST, $flash_data ),
             Player_Errors_Page_View_Model::class,
@@ -106,7 +106,7 @@ final readonly class Admin_Player {
         $flash_data = $flash['flash_data'] ?? array();
 
         /** @var Player_Requests_Admin_Controller $controller */
-        $controller = $this->container->get( 'player_requests_admin_controller' );
+        $controller = $this->container->get( Player_Requests_Admin_Controller::class );
         $this->complete_request(
             $controller->player_requests_page( $_GET, $_POST, $flash_data ),
             Player_Requests_Page_View_Model::class,
@@ -122,7 +122,7 @@ final readonly class Admin_Player {
         $flash_data = $flash['flash_data'] ?? array();
 
         /** @var Players_Admin_Controller $controller */
-        $controller = $this->container->get( 'players_admin_controller' );
+        $controller = $this->container->get( Players_Admin_Controller::class );
         $this->complete_request(
             $controller->players_page( $_GET, $_POST, $flash_data ),
             Players_Page_View_Model::class,

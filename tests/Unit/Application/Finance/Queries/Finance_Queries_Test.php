@@ -10,6 +10,7 @@ use Racketmanager\Application\General\Queries\Get_Purchase_Order_Handler;
 use Racketmanager\Application\General\Queries\Get_Purchase_Order_Query;
 use Racketmanager\Domain\Finance\Invoice;
 use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
+use Racketmanager\Infrastructure\Wordpress\Request\General\General_Request_Parser;
 use Racketmanager\Services\Finance_Service;
 
 require_once dirname( __DIR__, 4 ) . '/wp-stubs.php';
@@ -24,7 +25,7 @@ final class Finance_Queries_Test extends TestCase {
 			'template'  => 'custom',
 		];
 
-		$query = Get_Purchase_Order_Query::from_request( $request );
+		$query = General_Request_Parser::purchase_order_from_request( $request );
 
 		$this->assertSame( 42, $query->id );
 		$this->assertSame( 'poModal', $query->modal );
@@ -34,12 +35,12 @@ final class Finance_Queries_Test extends TestCase {
 			'id'    => '77',
 			'modal' => 'dialog',
 		];
-		$alt_query   = Get_Purchase_Order_Query::from_request( $alt_request );
+		$alt_query   = General_Request_Parser::purchase_order_from_request( $alt_request );
 		$this->assertSame( 77, $alt_query->id );
 		$this->assertSame( 'dialog', $alt_query->modal );
 		$this->assertNull( $alt_query->template );
 
-		$empty_query = Get_Purchase_Order_Query::from_request( [] );
+		$empty_query = General_Request_Parser::purchase_order_from_request( [] );
 		$this->assertSame( 0, $empty_query->id );
 		$this->assertNull( $empty_query->modal );
 		$this->assertNull( $empty_query->template );
@@ -52,16 +53,16 @@ final class Finance_Queries_Test extends TestCase {
 			'template' => 'edit',
 		];
 
-		$query = Get_Purchase_Order_Query::from_atts( $atts );
+		$query = General_Request_Parser::purchase_order( $atts );
 
 		$this->assertSame( 55, $query->id );
 		$this->assertSame( 'poModal', $query->modal );
 		$this->assertSame( 'edit', $query->template );
 
-		$query_from_vars = Get_Purchase_Order_Query::from_atts( [], [ 'id' => '66' ] );
+		$query_from_vars = General_Request_Parser::purchase_order( [], [ 'id' => '66' ] );
 		$this->assertSame( 66, $query_from_vars->id );
 
-		$query_from_get = Get_Purchase_Order_Query::from_atts( [], [], [ 'id' => '77' ] );
+		$query_from_get = General_Request_Parser::purchase_order( [], [], [ 'id' => '77' ] );
 		$this->assertSame( 77, $query_from_get->id );
 	}
 

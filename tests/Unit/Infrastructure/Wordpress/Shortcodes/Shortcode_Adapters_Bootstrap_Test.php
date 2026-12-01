@@ -118,6 +118,7 @@ use Racketmanager\Infrastructure\Wordpress\Shortcodes\Club_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Competition_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Email_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Event_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Fixture_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Fixture_Shortcode_Controller;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\General_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\League_Shortcode_Adapter;
@@ -148,6 +149,7 @@ use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Tests\Helpers\Creates_Competition_Season_Service;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use ReflectionClass;
+use ReflectionProperty;
 use stdClass;
 
 class Shortcode_Adapters_Bootstrap_Test extends TestCase {
@@ -308,27 +310,48 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
 
     public function test_shortcode_registrar_definitions_match_expected_callbacks_and_forward_to_handlers(): void {
         $definitions = Shortcode_Registrar::SHORTCODE_DEFINITIONS;
-        $this->assertSame( self::EXPECTED_SHORTCODE_DEFINITIONS, $definitions, 'Shortcode tags and callbacks are part of the public API' );
+        $service_classes = [
+            'matches_shortcode_adapter'     => Matches_Shortcode_Adapter::class,
+            'general_shortcode_adapter'     => General_Shortcode_Adapter::class,
+            'club_shortcode_adapter'        => Club_Shortcode_Adapter::class,
+            'competition_shortcode_adapter' => Competition_Shortcode_Adapter::class,
+            'email_shortcode_adapter'       => Email_Shortcode_Adapter::class,
+            'event_shortcode_adapter'       => Event_Shortcode_Adapter::class,
+            'league_shortcode_adapter'      => League_Shortcode_Adapter::class,
+            'fixture_shortcode_controller'  => Fixture_Shortcode_Controller::class,
+            'login_shortcode_adapter'       => Login_Shortcode_Adapter::class,
+            'message_shortcode_adapter'     => Message_Shortcode_Adapter::class,
+            'tournament_shortcode_adapter'  => Tournament_Shortcode_Adapter::class,
+        ];
+        $expected_definitions = array_map(
+            static fn( array $definition ): array => [
+                $definition[0],
+                $service_classes[ $definition[1] ],
+                $definition[2],
+            ],
+            self::EXPECTED_SHORTCODE_DEFINITIONS
+        );
+        $this->assertSame( $expected_definitions, $definitions, 'Shortcode tags and callbacks are part of the public API' );
         $this->assertCount( 86, $definitions, 'Expected exactly 86 shortcode registrations' );
 
         $service_map = [
-            'general_shortcode_adapter'     => [ 'class' => General_Shortcode_Adapter::class, 'var' => 'general' ],
-            'club_shortcode_adapter'        => [ 'class' => Club_Shortcode_Adapter::class, 'var' => 'club' ],
-            'competition_shortcode_adapter' => [ 'class' => Competition_Shortcode_Adapter::class, 'var' => 'competition' ],
-            'email_shortcode_adapter'       => [ 'class' => Email_Shortcode_Adapter::class, 'var' => 'email' ],
-            'event_shortcode_adapter'       => [ 'class' => Event_Shortcode_Adapter::class, 'var' => 'event' ],
-            'league_shortcode_adapter'      => [ 'class' => League_Shortcode_Adapter::class, 'var' => 'league' ],
-            'matches_shortcode_adapter'     => [ 'class' => Matches_Shortcode_Adapter::class, 'var' => 'matches' ],
-            'login_shortcode_adapter'       => [ 'class' => Login_Shortcode_Adapter::class, 'var' => 'login' ],
-            'message_shortcode_adapter'     => [ 'class' => Message_Shortcode_Adapter::class, 'var' => 'message' ],
-            'tournament_shortcode_adapter'  => [ 'class' => Tournament_Shortcode_Adapter::class, 'var' => 'tournament' ],
-            'fixture_shortcode_controller'  => [ 'class' => Fixture_Shortcode_Controller::class, 'var' => 'fixture_controller' ],
+            General_Shortcode_Adapter::class     => [ 'class' => General_Shortcode_Adapter::class, 'var' => 'general' ],
+            Club_Shortcode_Adapter::class        => [ 'class' => Club_Shortcode_Adapter::class, 'var' => 'club' ],
+            Competition_Shortcode_Adapter::class => [ 'class' => Competition_Shortcode_Adapter::class, 'var' => 'competition' ],
+            Email_Shortcode_Adapter::class       => [ 'class' => Email_Shortcode_Adapter::class, 'var' => 'email' ],
+            Event_Shortcode_Adapter::class       => [ 'class' => Event_Shortcode_Adapter::class, 'var' => 'event' ],
+            League_Shortcode_Adapter::class      => [ 'class' => League_Shortcode_Adapter::class, 'var' => 'league' ],
+            Matches_Shortcode_Adapter::class     => [ 'class' => Matches_Shortcode_Adapter::class, 'var' => 'matches' ],
+            Login_Shortcode_Adapter::class       => [ 'class' => Login_Shortcode_Adapter::class, 'var' => 'login' ],
+            Message_Shortcode_Adapter::class     => [ 'class' => Message_Shortcode_Adapter::class, 'var' => 'message' ],
+            Tournament_Shortcode_Adapter::class  => [ 'class' => Tournament_Shortcode_Adapter::class, 'var' => 'tournament' ],
+            Fixture_Shortcode_Controller::class  => [ 'class' => Fixture_Shortcode_Controller::class, 'var' => 'fixture_controller' ],
         ];
 
-        foreach ( $definitions as [ $tag, $service_id, $method_name ] ) {
-            $this->assertArrayHasKey( $service_id, $service_map, "Unknown service {$service_id} for [{$tag}]" );
-            $adapter_class = $service_map[ $service_id ]['class'];
-            $var           = $service_map[ $service_id ]['var'];
+        foreach ( $definitions as [ $tag, $service_class, $method_name ] ) {
+            $this->assertArrayHasKey( $service_class, $service_map, "Unknown service {$service_class} for [{$tag}]" );
+            $adapter_class = $service_map[ $service_class ]['class'];
+            $var           = $service_map[ $service_class ]['var'];
 
             $this->assertTrue(
                 method_exists( $adapter_class, $method_name ),
@@ -370,26 +393,14 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         $container = new Simple_Container();
         $dummy_objects = [];
 
-        foreach ( [
-            'general_shortcode_adapter',
-            'club_shortcode_adapter',
-            'competition_shortcode_adapter',
-            'email_shortcode_adapter',
-            'event_shortcode_adapter',
-            'league_shortcode_adapter',
-            'matches_shortcode_adapter',
-            'login_shortcode_adapter',
-            'message_shortcode_adapter',
-            'tournament_shortcode_adapter',
-            'fixture_shortcode_controller',
-        ] as $service_id ) {
+        foreach ( array_unique( array_column( Shortcode_Registrar::SHORTCODE_DEFINITIONS, 1 ) ) as $service_class ) {
             $obj = new class {
                 public function __call( string $name, array $args ) {
                     return '';
                 }
             };
-            $dummy_objects[ $service_id ] = $obj;
-            $container->set( $service_id, fn() => $obj );
+            $dummy_objects[ $service_class ] = $obj;
+            $container->set( $service_class, fn() => $obj );
         }
 
         $GLOBALS['shortcode_tags']           = [];
@@ -402,9 +413,9 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         $this->assertCount( 86, $GLOBALS['shortcode_tags'] );
         $this->assertCount( 86, $GLOBALS['wp_stubs_added_shortcodes'] );
 
-        foreach ( Shortcode_Registrar::SHORTCODE_DEFINITIONS as [ $tag, $service_id, $method ] ) {
+        foreach ( Shortcode_Registrar::SHORTCODE_DEFINITIONS as [ $tag, $service_class, $method ] ) {
             $this->assertArrayHasKey( $tag, $GLOBALS['shortcode_tags'] );
-            $expected_callback = [ $dummy_objects[ $service_id ], $method ];
+            $expected_callback = [ $dummy_objects[ $service_class ], $method ];
             $this->assertSame( $expected_callback, $GLOBALS['shortcode_tags'][ $tag ] );
         }
 
@@ -413,7 +424,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         $init_actions = $GLOBALS['wp_stubs_added_actions']['init'];
         $has_login_translation = false;
         foreach ( $init_actions as $action ) {
-            if ( is_array( $action['callback'] ) && $action['callback'][0] === $dummy_objects['login_shortcode_adapter'] && $action['callback'][1] === 'load_translations' ) {
+            if ( is_array( $action['callback'] ) && $action['callback'][0] === $dummy_objects[ Login_Shortcode_Adapter::class ] && $action['callback'][1] === 'load_translations' ) {
                 $has_login_translation = true;
                 break;
             }
@@ -428,7 +439,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         $mock_registrar = $this->createMock( Shortcode_Registrar::class );
         $mock_registrar->expects( $this->once() )->method( 'register' );
 
-        $container->set( 'shortcode_registrar', fn() => $mock_registrar );
+        $container->set( Shortcode_Registrar::class, fn() => $mock_registrar );
         $racketmanager->container = $container;
 
         $racketmanager->load_shortcodes();
@@ -442,6 +453,11 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         $registrar = $container->get( 'shortcode_registrar' );
         $this->assertInstanceOf( Shortcode_Registrar::class, $registrar );
         $this->assertSame( $registrar, $container->get( Shortcode_Registrar::class ) );
+
+        $fixture_controller = $container->get( Fixture_Shortcode_Controller::class );
+        $fixture_adapter    = $container->get( Fixture_Shortcode_Adapter::class );
+        $adapter_property   = new ReflectionProperty( Fixture_Shortcode_Controller::class, 'adapter' );
+        $this->assertSame( $fixture_adapter, $adapter_property->getValue( $fixture_controller ) );
     }
 
     private function create_adapter_with_mock_handler( string $var, string $method_name, string $legacy_method, string $dummy_output ): object {

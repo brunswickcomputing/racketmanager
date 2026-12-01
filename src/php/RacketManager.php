@@ -10,21 +10,35 @@ declare( strict_types=1 );
 namespace Racketmanager;
 
 use NumberFormatter;
+use Racketmanager\Application\Fixture\Ports\Pending_Result_Orchestrator_Interface;
+use Racketmanager\Application\Fixture\Ports\Result_Reporting_Service_Interface;
+use Racketmanager\Application\Mail\Ports\Mail_Filter_Service_Interface;
+use Racketmanager\Application\Ports\Page_Title_Service_Interface;
+use Racketmanager\Exceptions\Plugin_Exception;
 use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
 use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
+use Racketmanager\Infrastructure\Wordpress\Component\Component_Coordinator_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Shortcode_Registrar;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Loader;
 use Racketmanager\Infrastructure\Wordpress\Widgets\Club_Widget;
+use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Season_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
 use Racketmanager\Services\Container\Container_Bootstrap;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Player_Service;
-use RuntimeException;
+use Racketmanager\Services\Validator\Player_Validation_Service;
 
 /**
  * Main class to implement RacketManager
  */
 class RacketManager {
-    protected static ?RacketManager $instance     = null;
+    protected static ?RacketManager $instance = null;
     /**
      * The array of templates that this plugin tracks.
      *
@@ -56,19 +70,19 @@ class RacketManager {
      */
     public array $options = [];
     /**
-     * Options service.
+     * @var Option_Service|null $option_service Options service.
      */
     public ?Option_Service $option_service = null;
     /**
-     * Asset manager.
+     * @var Asset_Manager|null $asset_manager Asset manager.
      */
     public ?Asset_Manager $asset_manager = null;
     /**
-     * Template loader.
+     * @var Template_Loader|null $template_loader Template loader.
      */
     public ?Template_Loader $template_loader = null;
     /**
-     * Plugin lifecycle bootstrap (hook registration and library loading).
+     * @var Plugin_Bootstrap|null $plugin_bootstrap Plugin lifecycle bootstrap (hook registration and library loading).
      */
     public ?Plugin_Bootstrap $plugin_bootstrap = null;
     /**
@@ -127,7 +141,7 @@ class RacketManager {
     public object $shortcodes_tournament;
     public object $rewrites;
     /**
-     * Simple dependency injection container.
+     * @var Simple_Container dependency injection container.
      */
     public Simple_Container $container;
 
@@ -139,12 +153,12 @@ class RacketManager {
     public function __construct() {
         if ( empty( $this->options ) ) {
             // Boot the dependency injection container and register services.
-            $this->container        = Container_Bootstrap::boot( $this );
-            $this->option_service   = $this->container->get( 'option_service' );
+            $this->container      = Container_Bootstrap::boot( $this );
+            $this->option_service = $this->container->get( Option_Service::class );
             $this->load_options();
-            $this->asset_manager    = $this->container->get( 'asset_manager' );
-            $this->template_loader  = $this->container->get( 'template_loader' );
-            $this->plugin_bootstrap = $this->container->get( 'plugin_bootstrap' );
+            $this->asset_manager    = $this->container->get( Asset_Manager::class );
+            $this->template_loader  = $this->container->get( Template_Loader::class );
+            $this->plugin_bootstrap = $this->container->get( Plugin_Bootstrap::class );
 
             // Load procedural libraries and register WordPress lifecycle / scheduled task hooks.
             $this->plugin_bootstrap->boot( $this );
@@ -158,13 +172,13 @@ class RacketManager {
      * @template T of object
      * @param string $service_id Container service ID.
      * @return T
-     * @throws RuntimeException If the container is not initialized or the service is not found.
+     * @throws Plugin_Exception If the container is not initialized or the service is not found.
      */
     public function resolve_service( string $service_id ): object {
-        if ( ! isset( $this->container ) || ! $this->container->has( $service_id ) ) {
-            throw new RuntimeException( sprintf( 'Service "%s" is not available in the container.', $service_id ) );
+        if ( ! isset( $this->container ) || ! $this->container->has_definition( $service_id ) ) {
+            // Translators: %s is the service ID.
+            throw new Plugin_Exception( esc_html( sprintf( __( 'Service "%s" is not available in the container.', 'racketmanager' ), $service_id ) ) );
         }
-
         return $this->container->get( $service_id );
     }
 
@@ -172,13 +186,21 @@ class RacketManager {
      * Lazily resolve the player service from the container.
      */
     private function get_player_service(): Player_Service {
-        return $this->container->get( 'player_service' );
+        return $this->container->get( Player_Service::class );
     }
 
+    /**
+     * Report fixture result.
+     *
+     * @param int    $fixture_id Fixture ID.
+     * @param string $competition_type Competition type.
+     *
+     * @return void
+     */
     public function report_fixture_result( int $fixture_id, string $competition_type ): void {
-        $fixture_repository = $this->container->get( 'fixture_repository' );
+        $fixture_repository = $this->container->get( Fixture_Repository_Interface::class );
         $fixture            = $fixture_repository->find_by_id( $fixture_id );
-        $reporting_service  = $this->container->get( 'result_reporting_service' );
+        $reporting_service  = $this->container->get( Result_Reporting_Service_Interface::class );
 
         if ( $fixture && $reporting_service ) {
             $reporting_service->report_result( $fixture, $competition_type );
@@ -190,7 +212,6 @@ class RacketManager {
      *
      * @return object|null A single instance of this class.
      * @since     1.0.0
-     *
      */
     public static function get_instance(): object|null {
 
@@ -209,7 +230,7 @@ class RacketManager {
      * @return string new title
      */
     public function set_page_title( string $title ): string {
-        return $this->resolve_service( 'page_title_service' )->build_title( $title, $this->site_name );
+        return $this->resolve_service( Page_Title_Service_Interface::class )->build_title( $title, $this->site_name );
     }
     /**
      * Chase pending results
@@ -219,7 +240,7 @@ class RacketManager {
      * @return void
      */
     public function chase_pending_results( string $competition = 'league' ): void {
-        $this->resolve_service( 'pending_result_orchestration_service' )->chase_pending_results( $competition );
+        $this->resolve_service( Pending_Result_Orchestrator_Interface::class )->chase_pending_results( $competition );
     }
 
     /**
@@ -230,7 +251,7 @@ class RacketManager {
      * @return void
      */
     public function chase_pending_approvals( string $competition = 'league' ): void {
-        $this->resolve_service( 'pending_result_orchestration_service' )->chase_pending_approvals( $competition );
+        $this->resolve_service( Pending_Result_Orchestrator_Interface::class )->chase_pending_approvals( $competition );
     }
     /**
      * Calculate player ratings
@@ -252,7 +273,7 @@ class RacketManager {
      * @return array
      */
     public function get_league_standings( array $args = array() ): array {
-        return $this->resolve_service( 'league_repository' )->get_league_standings( $args );
+        return $this->resolve_service( League_Repository_Interface::class )->get_league_standings( $args );
     }
     /**
      * Adds our templates
@@ -324,44 +345,20 @@ class RacketManager {
      * Initialise components
      */
     public function init_components(): void {
-        $this->resolve_service( 'component_coordinator' )->init_components( $this );
+        $this->resolve_service( Component_Coordinator_Interface::class )->init_components( $this );
     }
 
     /**
      * Handle export requests.
      */
     public function handle_exports(): void {
-        $this->resolve_service( 'component_coordinator' )->handle_exports( $this );
+        $this->resolve_service( Component_Coordinator_Interface::class )->handle_exports( $this );
     }
     /**
      * Load shortcodes
      */
     public function load_shortcodes(): void {
-        $this->container->get( 'shortcode_registrar' )->register();
-    }
-    /**
-     * Read files in the directory
-     *
-     * @param string $dir directory name.
-     *
-     * @return array
-     * @deprecated 10.0.0 Use native filesystem functions or Plugin_Bootstrap.
-     */
-    public function read_directory( string $dir ): array {
-        $files = array();
-
-        if ( file_exists( $dir ) ) {
-            $handle = opendir( $dir );
-            while ( false !== ( $file = readdir( $handle ) ) ) {
-                $file_info = pathinfo( $dir . '/' . $file );
-                $file_type = ( isset( $file_info['extension'] ) ) ? $file_info['extension'] : '';
-                if ( '.' !== $file && '..' !== $file && ! is_dir( $file ) && ! str_starts_with( $file, '.' ) && 'php' === $file_type ) {
-                    $files[ $file ] = $dir . '/' . $file;
-                }
-            }
-        }
-
-        return $files;
+        $this->container->get( Shortcode_Registrar::class )->register();
     }
 
     /**
@@ -369,7 +366,7 @@ class RacketManager {
      */
     private function load_options(): void {
         if ( ! isset( $this->option_service ) ) {
-            $this->option_service = $this->resolve_service( 'option_service' );
+            $this->option_service = $this->resolve_service( Option_Service::class );
         }
 
         $this->options     = $this->option_service->get_options();
@@ -390,10 +387,12 @@ class RacketManager {
     }
 
     /**
-     * Set options
+     * Set options for the specified type.
      *
-     * @param string $type
-     * @param array $options.
+     * @param string $type Option type.
+     * @param array  $options Options to set.
+     *
+     * @return void
      */
     public function set_options( string $type, array $options ): void {
         $this->option_service->set_options( $type, $options );
@@ -401,25 +400,26 @@ class RacketManager {
     }
 
     /**
-     * Update and persist the plugin options array in a single, centralised place.
-     * Use this instead of calling update_option('racketmanager', ...) directly.
+     * Update plugin options.
      *
-     * Usage:
-     *   global $racketmanager;
-     *   $options = $racketmanager->get_options();
-     *   // mutate $options as needed...
-     *   $racketmanager->update_plugin_options($options);
+     * @param array $options Plugin options to update.
+     *
+     * @return void
      */
-    public function update_plugin_options(array $options): void {
+    public function update_plugin_options( array $options ): void {
         $this->option_service->update_plugin_options( $options );
         $this->options = $this->option_service->get_options();
     }
 
     /**
-     * Resolve an asset URL, preferring a `.min` variant when not in debug and when it exists.
-     * Provide a plugin-relative path like `dist/js/racketmanager.js`.
+     * Resolve asset URL via Asset_Manager.
+     *
+     * @param string $relative_path Relative path to asset.
+     * @param bool   $prefer_min    Whether to prefer minified file.
+     *
+     * @return string
      */
-    protected function get_asset_url(string $relative_path, bool $prefer_min = true): string {
+    protected function get_asset_url( string $relative_path, bool $prefer_min = true ): string {
         return $this->asset_manager->get_asset_url( $relative_path, $prefer_min );
     }
 
@@ -455,7 +455,7 @@ class RacketManager {
      * @return array args
      */
     public function racketmanager_mail( array $args ): array {
-        return $this->resolve_service( 'mail_filter_service' )->filter_mail( $args );
+        return $this->resolve_service( Mail_Filter_Service_Interface::class )->filter_mail( $args );
     }
 
     /**
@@ -509,7 +509,7 @@ class RacketManager {
     /**
      * Set message
      *
-     * @param string $message message.
+     * @param string         $message message.
      * @param boolean|string $error triggers error message if true.
      */
     public function set_message( string $message, bool|string $error = false ): void {
@@ -542,7 +542,7 @@ class RacketManager {
         if ( ! $id && ! $name ) {
             return false;
         }
-        $repo   = $this->resolve_service( 'season_repository' );
+        $repo   = $this->resolve_service( Season_Repository_Interface::class );
         $season = $id ? $repo->find_by_id( (int) $id, 'id' ) : $repo->find_by_id( $name, 'name' );
         if ( ! $season ) {
             return false;
@@ -564,7 +564,7 @@ class RacketManager {
      * @return bool
      */
     public function is_player_in_club( array $args ): bool {
-        return $this->resolve_service( 'club_repository' )->is_player_in_club( $args );
+        return $this->resolve_service( Club_Repository_Interface::class )->is_player_in_club( $args );
     }
     /**
      * Get a list of players
@@ -574,7 +574,7 @@ class RacketManager {
      * @return array
      */
     public function get_all_players( array $args = array() ): array {
-        $repo = $this->resolve_service( 'player_repository' );
+        $repo = $this->resolve_service( Player_Repository_Interface::class );
         if ( ! empty( $args['active'] ) ) {
             return $repo->get_active_rubber_players();
         }
@@ -589,7 +589,7 @@ class RacketManager {
      * @return string | false
      */
     public function get_player_name( int $player_id ): false|string {
-        $player = $this->resolve_service( 'player_repository' )->find( $player_id );
+        $player = $this->resolve_service( Player_Repository_Interface::class )->find( $player_id );
         if ( ! $player ) {
             return false;
         }
@@ -609,7 +609,7 @@ class RacketManager {
      * User favourite
      *
      * @param string $type type of favourite.
-     * @param int $id id of favourite.
+     * @param int    $id id of favourite.
      *
      * @return boolean true/false
      */
@@ -634,7 +634,7 @@ class RacketManager {
      * @return array|int
      */
     public function get_result_warnings( array $args = array() ): array|int {
-        return $this->resolve_service( 'results_checker_repository' )->find_all( $args );
+        return $this->resolve_service( Results_Checker_Repository_Interface::class )->find_all( $args );
     }
 
     /**
@@ -644,7 +644,7 @@ class RacketManager {
      * @return array|int
      */
     public function get_teams( array $args = array() ): array|int {
-        return $this->resolve_service( 'team_repository' )->find_all( $args );
+        return $this->resolve_service( Team_Repository_Interface::class )->find_all( $args );
     }
 
     /**
@@ -654,7 +654,7 @@ class RacketManager {
      * @return array
      */
     public function validate_player( ?array $input = null ): array {
-        $service = $this->resolve_service( 'player_validation_service' );
+        $service = $this->resolve_service( Player_Validation_Service::class );
         return $service->validate_player_details( $input );
     }
 }

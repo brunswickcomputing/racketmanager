@@ -73,8 +73,8 @@ final class Sydney_Child_Header_Cart_Test extends TestCase {
             ->willReturn( 5 );
 
         $container = new Simple_Container();
-        $container->set( 'user_repository', $user_repo );
-        $container->set( 'message_repository', $message_repo );
+        $container->set( User_Repository_Interface::class, $user_repo );
+        $container->set( Message_Repository_Interface::class, $message_repo );
         Public_Api::init( $container );
 
         $GLOBALS['wp_stubs_is_user_logged_in']   = true;
@@ -115,8 +115,8 @@ final class Sydney_Child_Header_Cart_Test extends TestCase {
             ->willReturn( 0 );
 
         $container = new Simple_Container();
-        $container->set( 'user_repository', $user_repo );
-        $container->set( 'message_repository', $message_repo );
+        $container->set( User_Repository_Interface::class, $user_repo );
+        $container->set( Message_Repository_Interface::class, $message_repo );
         Public_Api::init( $container );
 
         $GLOBALS['wp_stubs_is_user_logged_in']   = true;
@@ -143,7 +143,7 @@ final class Sydney_Child_Header_Cart_Test extends TestCase {
             ->willReturn( null );
 
         $container = new Simple_Container();
-        $container->set( 'user_repository', $user_repo );
+        $container->set( User_Repository_Interface::class, $user_repo );
         Public_Api::init( $container );
 
         $GLOBALS['wp_stubs_is_user_logged_in']   = true;

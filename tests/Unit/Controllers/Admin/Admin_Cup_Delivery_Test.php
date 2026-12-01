@@ -1023,4 +1023,45 @@ final class Admin_Cup_Delivery_Test extends TestCase {
 
         $this->assertStringContainsString( 'Cup Event - config', $output );
     }
+
+    public function test_resolve_throws_logic_exception_when_dependency_is_missing(): void {
+        $message_service = new \Racketmanager\Services\Admin\Admin_Message_Service( new \Racketmanager\Admin\Flash\Admin_Flash_Message_Store() );
+        $actions         = new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter( $message_service, new \Racketmanager\Infrastructure\Wordpress\Admin\Wp_Admin_Redirector() );
+        $screens         = new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter(
+            new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ),
+            $message_service
+        );
+
+        $screen = new \Racketmanager\Admin\Admin_Cup(
+            message_service: $message_service,
+            actions: $actions,
+            screens: $screens,
+        );
+
+        $this->expectException( \LogicException::class );
+        $this->expectExceptionMessage( "Service 'Racketmanager\Admin\Controllers\Cup_Competitions_Admin_Controller' is not available." );
+
+        $screen->display_cups_page();
+    }
+
+    public function test_resolve_throws_logic_exception_when_closure_returns_wrong_type(): void {
+        $message_service = new \Racketmanager\Services\Admin\Admin_Message_Service( new \Racketmanager\Admin\Flash\Admin_Flash_Message_Store() );
+        $actions         = new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter( $message_service, new \Racketmanager\Infrastructure\Wordpress\Admin\Wp_Admin_Redirector() );
+        $screens         = new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter(
+            new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ),
+            $message_service
+        );
+
+        $screen = new \Racketmanager\Admin\Admin_Cup(
+            message_service: $message_service,
+            actions: $actions,
+            screens: $screens,
+            competitions_controller: fn() => new \stdClass(),
+        );
+
+        $this->expectException( \LogicException::class );
+        $this->expectExceptionMessage( "Service 'Racketmanager\Admin\Controllers\Cup_Competitions_Admin_Controller' is not available." );
+
+        $screen->display_cups_page();
+    }
 }

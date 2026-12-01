@@ -384,6 +384,44 @@ final class Championship_Factory_Test extends TestCase {
 		$this->assertSame( 'quarter', $this->factory()->create( $league, $this->settings() )->current_final );
 	}
 
+	public function test_empty_get_final_falls_back_to_default_first_round_key(): void {
+		$_GET['final'] = '';
+		$league        = $this->make_league( 1, 6 );
+
+		$this->assertSame( 'quarter', $this->factory()->create( $league, $this->settings() )->current_final );
+	}
+
+	public function test_wp_query_var_final_is_used_when_get_final_absent(): void {
+		$original_wp   = $GLOBALS['wp'] ?? null;
+		$GLOBALS['wp'] = (object) [ 'query_vars' => [ 'final' => 'semi' ] ]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		try {
+			$league = $this->make_league( 1, 6 );
+			$this->assertSame( 'semi', $this->factory()->create( $league, $this->settings() )->current_final );
+		} finally {
+			if ( null !== $original_wp ) {
+				$GLOBALS['wp'] = $original_wp; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			} else {
+				unset( $GLOBALS['wp'] );
+			}
+		}
+	}
+
+	public function test_get_final_takes_precedence_over_wp_query_var_final(): void {
+		$_GET['final'] = 'quarter';
+		$original_wp   = $GLOBALS['wp'] ?? null;
+		$GLOBALS['wp'] = (object) [ 'query_vars' => [ 'final' => 'semi' ] ]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		try {
+			$league = $this->make_league( 1, 6 );
+			$this->assertSame( 'quarter', $this->factory()->create( $league, $this->settings() )->current_final );
+		} finally {
+			if ( null !== $original_wp ) {
+				$GLOBALS['wp'] = $original_wp; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			} else {
+				unset( $GLOBALS['wp'] );
+			}
+		}
+	}
+
 	/**
 	 * Rebuild keys-by-round from the finals (Championship exposes keys through get_final_keys()).
 	 */

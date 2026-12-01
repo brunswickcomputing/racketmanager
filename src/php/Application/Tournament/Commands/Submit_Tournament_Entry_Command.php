@@ -43,32 +43,6 @@ readonly class Submit_Tournament_Entry_Command {
     ) {
     }
 
-    /**
-     * Build command from POST / request array.
-     *
-     * @param array<string, mixed> $post
-     * @return self
-     */
-    public static function from_post( array $post ): self {
-        $dto = new Tournament_Entry_Request_DTO( $post );
-
-        return new self(
-            tournament_id: $dto->tournament_id > 0 ? $dto->tournament_id : null,
-            player_id: $dto->player_id > 0 ? $dto->player_id : null,
-            club_id: $dto->club_id > 0 ? $dto->club_id : null,
-            season: $dto->season,
-            email: $dto->email,
-            phone: $dto->phone,
-            lta_number: $dto->lta_number,
-            competition_fee: $dto->competition_fee,
-            paid_amt: $dto->paid_amt,
-            total_cost: $dto->total_cost,
-            comments: $dto->comments,
-            acceptance: $dto->acceptance,
-            entries: $dto->entries,
-            missed_event_ids: $dto->missed_event_ids
-        );
-    }
 
     /**
      * Convert to Tournament_Entry_Request_DTO for downstream service consumption.

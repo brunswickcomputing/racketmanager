@@ -11,11 +11,6 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
-use function __;
-use function array_reverse;
-use function count;
-use function is_object;
-use function method_exists;
 
 /**
  * Handles requests for event match data and resolves the template used to render the result.

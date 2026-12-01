@@ -44,7 +44,7 @@ class Upgrade {
         $this->options       = $this->racketmanager->options;
         $this->installed     = $this->options['dbversion'] ?? null;
         $c                   = $this->racketmanager->container;
-        $this->club_service  = $c->get( 'club_service' );
+        $this->club_service  = $c->get( Club_Service::class );
     }
 
     /**

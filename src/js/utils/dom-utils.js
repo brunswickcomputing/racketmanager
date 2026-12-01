@@ -64,20 +64,14 @@ export function getDataAttr(el, key) {
  * @param {HTMLElement|Element|Document} [container=document] - The container that was injected or updated
  */
 export function dispatchContentLoaded(container = document) {
-    if (typeof document === 'undefined') return;
+    if (typeof document === 'undefined' || typeof CustomEvent !== 'function') return;
     const target = container || document;
-    try {
-        const event = new CustomEvent('rm:content-loaded', {
-            bubbles: true,
-            cancelable: false,
-            detail: { container: target },
-        });
-        target.dispatchEvent(event);
-    } catch (_) {
-        try {
-            const event = document.createEvent('CustomEvent');
-            event.initCustomEvent('rm:content-loaded', true, false, { container: target });
-            target.dispatchEvent(event);
-        } catch (_) {}
-    }
+    if (typeof target?.dispatchEvent !== 'function') return;
+
+    const event = new CustomEvent('rm:content-loaded', {
+        bubbles: true,
+        cancelable: false,
+        detail: { container: target },
+    });
+    target.dispatchEvent(event);
 }

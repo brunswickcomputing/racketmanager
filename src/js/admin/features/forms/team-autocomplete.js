@@ -120,7 +120,7 @@ export function attachNativeAutocomplete(input, {
         menu.style.maxHeight = '250px';
         menu.style.overflowY = 'auto';
         menu.style.width = '100%';
-        input.insertAdjacentElement('afterend', menu);
+        input.after(menu);
     }
 
     input.setAttribute('role', 'combobox');
@@ -332,15 +332,9 @@ export function attachNativeAutocomplete(input, {
         menu,
         closeMenu,
         selectItem,
-        renderItems,
-        handleInput,
         handleFocus,
         handleBlur,
         handleKeydown,
-        abortPending,
-        setValueOnFocus(val) {
-            valueOnFocus = val;
-        },
         source,
         onSelect,
         onClear,
@@ -360,7 +354,7 @@ export function attachNativeAutocomplete(input, {
 }
 
 /**
- * Initialize autocompletes on team players, captain, and match secretary inputs if present.
+ * Initialise autocompletes on team players, captain, and match secretary inputs if present.
  */
 export function initTeamAutocomplete() {
     if (typeof document === 'undefined') return;

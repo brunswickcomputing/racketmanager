@@ -59,9 +59,16 @@ export function getUserInputDisallowedList() {
  * @returns {number} Score from -1 to 5
  */
 export function calculatePasswordStrength(password, disallowedList = [], confirmPassword = '') {
-  const disallowed = Array.isArray(disallowedList)
-    ? disallowedList
-    : (disallowedList ? [String(disallowedList)] : []);
+  let disallowed;
+    if (disallowedList) {
+        disallowed = Array.isArray(disallowedList)
+            ? disallowedList
+            : [String(disallowedList)];
+    } else {
+        disallowed = Array.isArray(disallowedList)
+            ? disallowedList
+            : [];
+    }
 
   if (password !== confirmPassword && confirmPassword && confirmPassword.length > 0) {
     return 5;
@@ -93,9 +100,16 @@ export function meterPasswordStrength(pwdEl, confirmPwdEl, strengthStatusEl, sub
     }
   } catch (e) { console.error(e); }
 
-  const submitBtns = submitBtnEl
-    ? (submitBtnEl instanceof NodeList || Array.isArray(submitBtnEl) ? Array.from(submitBtnEl) : [submitBtnEl])
-    : [];
+  let submitBtns;
+    if (submitBtnEl instanceof NodeList || Array.isArray(submitBtnEl)) {
+        submitBtns = submitBtnEl
+            ? Array.from(submitBtnEl)
+            : [];
+    } else {
+        submitBtns = submitBtnEl
+            ? [submitBtnEl]
+            : [];
+    }
 
   // every time a letter is typed, reset the submit button and the strength meter status
   for (const btn of submitBtns) {
@@ -143,8 +157,8 @@ export function meterPasswordStrength(pwdEl, confirmPwdEl, strengthStatusEl, sub
     // Fail-safe: if password meter throws, fall back to default score 0 (weak) to keep submission disabled
   }
 
-  let statusClass = 'bad';
-  let statusText = t.bad;
+  let statusClass;
+  let statusText;
 
   // check the password strength
   switch (pwdStrength) {

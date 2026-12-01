@@ -466,16 +466,14 @@ export async function emailConstitution(e, eventId) {
             notify.className = 'message-success';
             fadeOutNotification(notify, 10000);
         }
-    } else {
-        if (notify) {
-            if (response.responseJSON) {
-                notify.textContent = response.responseJSON.data;
-            } else {
-                notify.textContent = response.statusText;
-            }
-            notify.style.display = '';
-            notify.className = 'message-error';
+    } else if (notify) {
+        if (response.responseJSON) {
+            notify.textContent = response.responseJSON.data;
+        } else {
+            notify.textContent = response.statusText;
         }
+        notify.style.display = '';
+        notify.className = 'message-error';
     }
 }
 
@@ -506,16 +504,14 @@ export async function notifyTeams(matchId) {
             notify.className = 'message-success';
             fadeOutNotification(notify, 10000);
         }
-    } else {
-        if (notify) {
-            if (response.responseJSON) {
-                notify.textContent = response.responseJSON.data;
-            } else {
-                notify.textContent = response.statusText;
-            }
-            notify.style.display = '';
-            notify.className = 'message-error';
+    } else if (notify) {
+        if (response.responseJSON) {
+            notify.textContent = response.responseJSON.data;
+        } else {
+            notify.textContent = response.statusText;
         }
+        notify.style.display = '';
+        notify.className = 'message-error';
     }
 }
 
@@ -545,16 +541,14 @@ export async function insertHomeStadium(team_id, i) {
         if (locationInput?.value === '') {
             locationInput.value = response.data?.data;
         }
-    } else {
-        if (feedback) {
-            if (response.responseJSON) {
-                feedback.innerHTML = response.responseJSON.data;
-            } else {
-                feedback.textContent = response.statusText;
-            }
-            feedback.style.display = '';
-            feedback.classList.add('message-error');
+    } else if (feedback) {
+        if (response.responseJSON) {
+            feedback.innerHTML = response.responseJSON.data;
+        } else {
+            feedback.textContent = response.statusText;
         }
+        feedback.style.display = '';
+        feedback.classList.add('message-error');
     }
 }
 

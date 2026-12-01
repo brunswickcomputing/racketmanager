@@ -165,9 +165,97 @@ function bindBfcachePageShow(form) {
  * @param {Event} event
  * @returns {Promise<boolean>}
  */
+/**
+ * Resolves the target form element from the event or document.
+ *
+ * @param {Event} event
+ * @returns {HTMLFormElement|null}
+ */
+function resolveForm(event) {
+    if (event?.currentTarget) {
+        return event.currentTarget;
+    }
+    if (event?.target?.tagName === 'FORM') {
+        return event.target;
+    }
+    return typeof document !== 'undefined' ? document.getElementById('teamPlayerFrm') : null;
+}
+
+/**
+ * Validates native HTML5 form constraints and triggers validation UI if invalid.
+ *
+ * @param {HTMLFormElement} form
+ * @returns {boolean}
+ */
+function checkFormValidity(form) {
+    if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+        if (typeof form.reportValidity === 'function') {
+            form.reportValidity();
+        }
+        return false;
+    }
+    return true;
+}
+
+/**
+ * Appends or updates a hidden input to preserve the submit button's name and value in legacy submits.
+ *
+ * @param {HTMLFormElement} form
+ * @param {HTMLElement|null} submitter
+ */
+function appendSubmitterField(form, submitter) {
+    if (!submitter?.name) {
+        return;
+    }
+    let hidden = form.querySelector(`input[type="hidden"][name="${submitter.name}"][data-rm-submitter]`);
+    if (!hidden) {
+        hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        hidden.name = submitter.name;
+        hidden.dataset.rmSubmitter = 'true';
+        form.appendChild(hidden);
+    }
+    hidden.value = submitter.value ?? '';
+}
+
+/**
+ * Dispatches form submission with fallback for browsers without requestSubmit support.
+ *
+ * @param {HTMLFormElement} form
+ * @param {HTMLElement|null} submitter
+ * @returns {boolean}
+ */
+function dispatchFormSubmit(form, submitter) {
+    form._bypassAsyncValidation = true;
+    try {
+        if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit(submitter || undefined);
+        } else {
+            appendSubmitterField(form, submitter);
+            if (typeof form.submit === 'function') {
+                form.submit();
+            } else if (typeof HTMLFormElement.prototype.submit === 'function') {
+                HTMLFormElement.prototype.submit.call(form);
+            }
+        }
+        return true;
+    } catch {
+        form._isSubmitting = false;
+        return false;
+    } finally {
+        form._bypassAsyncValidation = false;
+    }
+}
+
+/**
+ * Form submit handler with double-submit protection, async validation,
+ * and submitter button preservation.
+ *
+ * @param {Event} event
+ * @returns {Promise<boolean>}
+ */
 export async function handleTeamFormSubmit(event) {
-    const form = event?.currentTarget
-        || (event?.target?.tagName === 'FORM' ? event.target : (typeof document !== 'undefined' ? document.getElementById('teamPlayerFrm') : null));
+    const form = resolveForm(event);
     if (!form) {
         return false;
     }
@@ -187,60 +275,21 @@ export async function handleTeamFormSubmit(event) {
 
     bindBfcachePageShow(form);
 
-    const submitter = event?.submitter;
     let submitted = false;
-
     try {
         const isValid = await validateTeamPlayerForm(event);
-        if (isValid) {
-            if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
-                if (typeof form.reportValidity === 'function') {
-                    form.reportValidity();
-                }
-                return false;
-            }
-
-            form._bypassAsyncValidation = true;
-            try {
-                if (typeof form.requestSubmit === 'function') {
-                    form.requestSubmit(submitter || undefined);
-                    submitted = true;
-                } else {
-                    if (submitter && submitter.name) {
-                        let hidden = form.querySelector(`input[type="hidden"][name="${submitter.name}"][data-rm-submitter]`);
-                        if (!hidden) {
-                            hidden = document.createElement('input');
-                            hidden.type = 'hidden';
-                            hidden.name = submitter.name;
-                            hidden.setAttribute('data-rm-submitter', 'true');
-                            form.appendChild(hidden);
-                        }
-                        hidden.value = submitter.value ?? '';
-                    }
-                    if (typeof form.submit === 'function') {
-                        form.submit();
-                    } else if (typeof HTMLFormElement.prototype.submit === 'function') {
-                        HTMLFormElement.prototype.submit.call(form);
-                    }
-                    submitted = true;
-                }
-            } catch {
-                submitted = false;
-                form._isSubmitting = false;
-                return false;
-            } finally {
-                form._bypassAsyncValidation = false;
-            }
-            return true;
+        if (!isValid || !checkFormValidity(form)) {
+            return false;
         }
-        return false;
+
+        submitted = dispatchFormSubmit(form, event?.submitter);
+        return submitted;
     } finally {
         if (!submitted) {
             form._isSubmitting = false;
         }
     }
 }
-
 /**
  * Attach validation submit listener to #teamPlayerFrm.
  *

@@ -1,4 +1,4 @@
-import { handleCheckboxConditional, getDataAttr } from '../../../src/js/utils/dom-utils.js';
+import { handleCheckboxConditional, getDataAttr, dispatchContentLoaded } from '../../../src/js/utils/dom-utils.js';
 
 describe('dom-utils', () => {
     describe('handleCheckboxConditional', () => {
@@ -120,6 +120,82 @@ describe('dom-utils', () => {
         test('returns null when element has neither dataset nor matching attribute', () => {
             const el = document.createElement('div');
             expect(getDataAttr(el, 'action')).toBeNull();
+        });
+    });
+
+    describe('dispatchContentLoaded', () => {
+        test('dispatches rm:content-loaded event with target container in detail', () => {
+            const container = document.createElement('div');
+            document.body.appendChild(container);
+
+            let receivedEvent = null;
+            const handler = (e) => {
+                receivedEvent = e;
+            };
+
+            container.addEventListener('rm:content-loaded', handler);
+            dispatchContentLoaded(container);
+
+            expect(receivedEvent).not.toBeNull();
+            expect(receivedEvent.type).toBe('rm:content-loaded');
+            expect(receivedEvent.bubbles).toBe(true);
+            expect(receivedEvent.cancelable).toBe(false);
+            expect(receivedEvent.detail).toEqual({ container });
+
+            container.removeEventListener('rm:content-loaded', handler);
+            container.remove();
+        });
+
+        test('defaults to document when no container is passed', () => {
+            let receivedEvent = null;
+            const handler = (e) => {
+                receivedEvent = e;
+            };
+
+            document.addEventListener('rm:content-loaded', handler);
+            dispatchContentLoaded();
+
+            expect(receivedEvent).not.toBeNull();
+            expect(receivedEvent.detail).toEqual({ container: document });
+
+            document.removeEventListener('rm:content-loaded', handler);
+        });
+
+        test('event bubbles up to parent elements and document', () => {
+            const parent = document.createElement('div');
+            const child = document.createElement('div');
+            parent.appendChild(child);
+            document.body.appendChild(parent);
+
+            let parentNotified = false;
+            let documentNotified = false;
+
+            const parentHandler = (e) => {
+                if (e.detail?.container === child) {
+                    parentNotified = true;
+                }
+            };
+            const docHandler = (e) => {
+                if (e.detail?.container === child) {
+                    documentNotified = true;
+                }
+            };
+
+            parent.addEventListener('rm:content-loaded', parentHandler);
+            document.addEventListener('rm:content-loaded', docHandler);
+
+            dispatchContentLoaded(child);
+
+            expect(parentNotified).toBe(true);
+            expect(documentNotified).toBe(true);
+
+            parent.removeEventListener('rm:content-loaded', parentHandler);
+            document.removeEventListener('rm:content-loaded', docHandler);
+            parent.remove();
+        });
+
+        test('handles target without dispatchEvent gracefully', () => {
+            expect(() => dispatchContentLoaded({})).not.toThrow();
         });
     });
 });

@@ -1,16 +1,16 @@
 /**
  * Club Admin - Club Roles (Phase 8)
- * Modularizes legacy Racketmanager.clubRoleModal and Racketmanager.setClubRole
- * using delegated handlers and centralized AJAX/error utilities.
+ * Modularise legacy Racketmanager.clubRoleModal and Racketmanager.setClubRole
+ * using delegated handlers and centralised AJAX/error utilities.
  */
 
 import { getAjaxUrl, getAjaxNonce } from '../../../config/ajax-config.js';
 import { LOADING_MODAL } from '../../../config/constants.js';
 import { handleAjaxError } from '../../ajax/handle-ajax-error.js';
 import { safeAutocomplete } from '../../autocomplete/autocomplete-helpers.js';
-import { destroyAutocompletesInContainer } from '../../autocomplete/index.js';
+import { destroyAutocompletesInContainer } from '../../autocomplete';
 import { getPlayerDetails, setPlayerDetails } from '../../../utils/player-utils.js';
-import { showModal, hideModal } from '../../modals/modal-utils.js';
+import { showModal, hideModal } from '../../modals';
 import { dispatchContentLoaded } from '../../../utils/dom-utils.js';
 
 const ROLES_ERROR_FIELD = '#rolesResponse';
@@ -140,7 +140,7 @@ export async function setClubRole(link) {
   }
 }
 
-// Initialize user autocomplete for the Club Role modal
+// Initialise user autocomplete for the Club Role modal
 function initUserAutocomplete(context = document) {
   const target = context.querySelector('#userName');
   if (!target) return;
@@ -178,7 +178,7 @@ function handleClubAdminClick(e) {
   const roleTrigger = e.target.closest('.club-role, [data-action="open-club-role-modal"]');
   if (roleTrigger) {
     const clubRoleId = roleTrigger.dataset?.clubRoleId ||
-      roleTrigger.getAttribute('data-club-role-id');
+        roleTrigger.dataset.clubRoleId;
     return openClubRoleModal(e, clubRoleId);
   }
 
@@ -190,7 +190,7 @@ function handleClubAdminClick(e) {
 }
 
 /**
- * Initialize Club Admin (Roles) delegated handlers
+ * Initialise Club Admin (Roles) delegated handlers
  */
 export function initializeClubAdmin() {
   document.removeEventListener('click', handleClubAdminClick);

@@ -6,14 +6,21 @@ import { attachNativeAutocomplete } from './autocomplete-helpers.js';
 import { getPlayerDetails, setPlayerDetails } from '../../utils/player-utils.js';
 
 /**
- * Initialize user lookup autocomplete
+ * Initialise user lookup autocomplete
  *
  * @param {HTMLElement|Document|object} [context=document] - Context to search within (for AJAX-loaded content)
  */
 export function initializeUserLookup(context = document) {
-    const root = (context && typeof context.querySelectorAll === 'function')
-        ? context
-        : (context?.[0] || (typeof document !== 'undefined' ? document : null));
+    let root;
+    if (typeof document !== 'undefined') {
+        root = (context && typeof context.querySelectorAll === 'function')
+            ? context
+            : (context?.[0] || document);
+    } else {
+        root = (context && typeof context.querySelectorAll === 'function')
+            ? context
+            : (context?.[0] || null);
+    }
 
     if (!root || typeof root.querySelectorAll !== 'function') return;
 

@@ -26,9 +26,9 @@ export function resolveElements(target) {
     // jQuery or jQuery-like collection with length and indexed elements
     if (typeof target === 'object' && typeof target.length === 'number') {
         const arr = [];
-        for (let i = 0; i < target.length; i++) {
-            if (target[i] instanceof HTMLElement) {
-                arr.push(target[i]);
+        for (const element of target) {
+            if (element instanceof HTMLElement) {
+                arr.push(element);
             }
         }
         return arr;
@@ -101,7 +101,7 @@ export function attachNativeAutocomplete(input, {
         menu.style.maxHeight = '250px';
         menu.style.overflowY = 'auto';
         menu.style.width = '100%';
-        input.insertAdjacentElement('afterend', menu);
+        input.after(menu);
     }
 
     input.setAttribute('role', 'combobox');
@@ -349,7 +349,7 @@ export function attachNativeAutocomplete(input, {
                 document.removeEventListener('click', onDocClick);
             }
             if (menu.parentElement) {
-                menu.parentElement.removeChild(menu);
+                menu.remove();
             }
             delete input._autocompleteController;
         }

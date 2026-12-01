@@ -76,7 +76,11 @@ export async function getPlayerDetails(type, name, club = null, notifyField = nu
         if (response?.success) {
             try {
                 const results = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
-                return Array.isArray(results) ? results : (results ? [results] : []);
+                if (results) {
+                    return Array.isArray(results) ? results : [results];
+                } else {
+                    return Array.isArray(results) ? results : [];
+                }
             } catch (e) {
                 console.error('Error parsing player data:', e);
                 return [];

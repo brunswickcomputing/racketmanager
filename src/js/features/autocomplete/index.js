@@ -3,14 +3,14 @@
  * Autocomplete feature module index
  */
 
-import { whenAutocompleteReady, destroyAutocompletesInContainer } from './autocomplete-helpers.js';
-import { initializeMatchSecretaryLookup } from './match-secretary-lookup.js';
-import { initializeCaptainLookup } from './captain-lookup.js';
-import { initializeUserLookup } from './user-lookup.js';
-import { initializePartnerLookup } from './partner-lookup.js';
+import { whenAutocompleteReady,} from './autocomplete-helpers.js';
+import {initializeMatchSecretaryLookup} from './match-secretary-lookup.js';
+import {initializeCaptainLookup} from './captain-lookup.js';
+import {initializeUserLookup} from './user-lookup.js';
+import {initializePartnerLookup} from './partner-lookup.js';
 
 /**
- * Initialize all autocomplete features
+ * Initialise all autocomplete features
  *
  * @param {HTMLElement|Document|object} [context=document] - Context to search within (for AJAX-loaded content)
  */
@@ -23,11 +23,12 @@ export function initializeAutocomplete(context = document) {
     });
 }
 
-// Export individual initializers for targeted use
+// Export individual initialisers for targeted use
 export {
     initializeCaptainLookup,
     initializePartnerLookup,
     initializeUserLookup,
     initializeMatchSecretaryLookup,
-    destroyAutocompletesInContainer
+
 };
+export {destroyAutocompletesInContainer} from './autocomplete-helpers.js';

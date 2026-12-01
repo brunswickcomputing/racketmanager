@@ -14,7 +14,11 @@ import { logger, recordEvent } from '../../utils/logger.js';
 function resolveTarget(selector) {
     if (!selector || typeof document === 'undefined') return null;
     if (typeof selector !== 'string') {
-        return selector instanceof HTMLElement ? selector : (selector?.[0] instanceof HTMLElement ? selector[0] : null);
+        if (selector?.[0] instanceof HTMLElement) {
+            return selector instanceof HTMLElement ? selector : selector[0];
+        } else {
+            return selector instanceof HTMLElement ? selector : null;
+        }
     }
     if (selector.startsWith('#')) {
         const id = selector.slice(1);
@@ -47,29 +51,47 @@ export function extractData(response) {
  * @param {object} response
  * @returns {string}
  */
+const DEFAULT_ERROR_MESSAGE = 'Request failed';
+
+function isNonEmptyString(value) {
+    return typeof value === 'string' && value !== '';
+}
+
+function extractMessageProperty(target) {
+    if (!target || typeof target !== 'object') {
+        return null;
+    }
+    if (isNonEmptyString(target.msg)) {
+        return target.msg;
+    }
+    if (isNonEmptyString(target.message)) {
+        return target.message;
+    }
+    return null;
+}
+
 export function extractMessage(response) {
     const data = extractData(response);
-    if (data && typeof data === 'object') {
-        if (typeof data.msg === 'string' && data.msg !== '') return data.msg;
-        if (typeof data.message === 'string' && data.message !== '') return data.message;
-        if (data !== response) {
-            try {
-                return typeof data === 'string' ? data : JSON.stringify(data);
-            } catch (_) {
-                return response?.statusText || 'Request failed';
-            }
-        }
-    } else if (typeof data === 'string' && data !== '') {
+
+    if (isNonEmptyString(data)) {
         return data;
     }
 
-    if (typeof response?.msg === 'string' && response.msg !== '') return response.msg;
-    if (typeof response?.message === 'string' && response.message !== '') return response.message;
-    if (response?.statusText) return response.statusText;
+    const message = extractMessageProperty(data) || extractMessageProperty(response);
+    if (message) {
+        return message;
+    }
 
-    return 'Request failed';
+    if (data && typeof data === 'object' && data !== response) {
+        try {
+            return JSON.stringify(data);
+        } catch (_) {
+            return response?.statusText || DEFAULT_ERROR_MESSAGE;
+        }
+    }
+
+    return response?.statusText || DEFAULT_ERROR_MESSAGE;
 }
-
 /**
  * Apply field-level validation error classes and feedback text,
  * returning any messages that could not be displayed adjacent to fields.

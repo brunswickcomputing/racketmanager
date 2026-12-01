@@ -33,10 +33,29 @@ use Racketmanager\Services\Competition\Promotion_Relegation_Service;
 use Racketmanager\Services\League_Service;
 
 /**
- * Handles constitution mutations for the league admin screen (delete teams, save constitution, promote/relegate, add teams, generate matches).
+ * Dispatches league constitution form submissions to the appropriate command handler.
+ *
+ * The dispatcher inspects request data, validates authorisation for the requested
+ * operation, normalises input into command objects, and returns an action result
+ * describing the outcome. Unsupported or absent actions return an empty result.
  */
 final readonly class League_Constitution_Action_Dispatcher {
 
+    /**
+     * Constructs the league constitution handler with the required guards, repositories, and services.
+     *
+     * @param Action_Guard_Interface              $action_guard Guard used to authorize or validate actions.
+     * @param League_Team_Repository_Interface    $league_team_repository Repository for league team data.
+     * @param League_Service                      $league_service Service for league-related operations.
+     * @param Competition_League_Schedule_Service $league_schedule_service Service for competition league scheduling.
+     * @param League_Repository_Interface         $league_repository Repository for league data.
+     * @param Event_Repository_Interface          $event_repository Repository for event data.
+     * @param Team_Repository_Interface           $team_repository Repository for team data.
+     * @param Promotion_Relegation_Service        $promotion_relegation_service Service for promotion and relegation operations.
+     * @param League_Constitution_Handler         $commands Handler for league constitution commands.
+     *
+     * @return void
+     */
     public function __construct(
         private Action_Guard_Interface $action_guard,
         League_Team_Repository_Interface $league_team_repository,
@@ -51,11 +70,13 @@ final readonly class League_Constitution_Action_Dispatcher {
     }
 
     /**
-     * Handle
+     * Handles constitution-related form actions based on the submitted request data.
      *
-     * @param array<string, mixed> $query Typically $_GET.
-     * @param array<string, mixed> $post  Typically $_POST.
-     * @param object|null          $event Event domain entity/model.
+     * @param array<string, mixed> $query Request query parameters.
+     * @param array<string, mixed> $post Submitted form data.
+     * @param object|null          $event Optional event context for actions that require it.
+     *
+     * @return Action_Result_DTO Result of the handled action, or an empty result when no action matches.
      */
     public function handle( array $query, array $post, ?object $event = null ): Action_Result_DTO {
         if ( isset( $post['doActionConstitution'] ) && isset( $post['action'] ) && 'delete' === $post['action'] ) {
@@ -82,7 +103,11 @@ final readonly class League_Constitution_Action_Dispatcher {
     }
 
     /**
-     * @param array<string, mixed> $post
+     * Handles a request to delete teams from the constitution after validating permissions and input data.
+     *
+     * @param array $post Posted form data containing the latest season, table, team IDs, and league IDs.
+     *
+     * @return Action_Result_DTO Result of the delete operation or an error result when authorization or validation fails.
      */
     private function handle_delete_teams( array $post ): Action_Result_DTO {
         try {
@@ -101,7 +126,7 @@ final readonly class League_Constitution_Action_Dispatcher {
                 team_id: Input::column( $post, 'team_id' ),
                 league_id: Input::column( $post, 'league_id' ),
             );
-        } catch ( \InvalidArgumentException $e ) {
+        } catch ( InvalidArgumentException $e ) {
             return new Action_Result_DTO( message: $e->getMessage(), message_type: Admin_Message_Type::ERROR );
         }
 
@@ -109,7 +134,11 @@ final readonly class League_Constitution_Action_Dispatcher {
     }
 
     /**
-     * @param array<string, mixed> $post
+     * Handles a request to save the league constitution after validating permissions and input data.
+     *
+     * @param array $post Posted form data used to build the save league constitution command.
+     *
+     * @return Action_Result_DTO Result of the save operation, including any validation or authorization error message.
      */
     private function handle_save_constitution( array $post ): Action_Result_DTO {
         try {
@@ -141,8 +170,13 @@ final readonly class League_Constitution_Action_Dispatcher {
     }
 
     /**
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
+     * Handles promote and relegate request for league teams after validating permissions and request data.
+     *
+     * @param array       $query Query parameters used to resolve request context such as the event identifier.
+     * @param array       $post Posted form data containing league team promotion and relegation details.
+     * @param object|null $event Event context used when applying promotion and relegation changes.
+     *
+     * @return Action_Result_DTO Result of the promote and relegate action, including any success or error message.
      */
     private function handle_promote_relegate( array $query, array $post, ?object $event ): Action_Result_DTO {
         try {
@@ -166,7 +200,7 @@ final readonly class League_Constitution_Action_Dispatcher {
                 old_rank: Input::column( $post, 'old_rank' ),
                 status: Input::column( $post, 'status' ),
             );
-        } catch ( \InvalidArgumentException $e ) {
+        } catch ( InvalidArgumentException $e ) {
             return new Action_Result_DTO( message: $e->getMessage(), message_type: Admin_Message_Type::ERROR );
         }
 
@@ -174,7 +208,11 @@ final readonly class League_Constitution_Action_Dispatcher {
     }
 
     /**
-     * @param array<string, mixed> $post
+     * Handles a request to add teams to a league constitution.
+     *
+     * @param array $post Posted form data containing the league ID, season, and team values.
+     *
+     * @return Action_Result_DTO Result of the add-teams action, including any success or error message.
      */
     private function handle_add_teams( array $post ): Action_Result_DTO {
         try {
@@ -192,7 +230,7 @@ final readonly class League_Constitution_Action_Dispatcher {
                 season: Input::text( $post, 'season' ) ?? '',
                 team: Input::column( $post, 'team' ),
             );
-        } catch ( \InvalidArgumentException $e ) {
+        } catch ( InvalidArgumentException $e ) {
             return new Action_Result_DTO( message: $e->getMessage(), message_type: Admin_Message_Type::ERROR );
         }
 
@@ -200,8 +238,13 @@ final readonly class League_Constitution_Action_Dispatcher {
     }
 
     /**
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
+     * Handles the request to generate constitution matches after validating permissions and input data.
+     *
+     * @param array       $query Query parameters used to resolve request context such as the event identifier.
+     * @param array       $post Posted form data containing league team promotion and relegation details.
+     * @param object|null $event Event context used when applying promotion and relegation changes.
+     *
+     * @return Action_Result_DTO
      */
     private function handle_generate_matches( array $query, array $post, ?object $event ): Action_Result_DTO {
         try {
@@ -218,7 +261,7 @@ final readonly class League_Constitution_Action_Dispatcher {
                 event_id: Input::integer( $post, 'event_id' ) ?? Input::integer( $query, 'event_id' ),
                 latest_season: Input::integer( $post, 'latest_season' ),
             );
-        } catch ( \InvalidArgumentException $e ) {
+        } catch ( InvalidArgumentException $e ) {
             return new Action_Result_DTO( message: $e->getMessage(), message_type: Admin_Message_Type::ERROR );
         }
 

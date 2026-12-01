@@ -3,7 +3,29 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Admin\Commands;
 
+/**
+ * Command object for saving a league constitution update.
+ *
+ * Captures the requested constitution action, optional latest season context,
+ * JavaScript submission state, and the column-aligned constitution data needed
+ * to persist table, team, league, rank, status, and profile values.
+ */
 final readonly class Save_League_Constitution_Command {
+    /**
+     * Initialises the command configuration and validates column definitions.
+     *
+     * @param bool        $js_active Whether JavaScript-dependent behavior is active.
+     * @param string|null $latest_season The latest season identifier, or null when unavailable.
+     * @param string      $constitution_action The constitution action to perform.
+     * @param array       $table_id Table ID column configuration.
+     * @param array       $team_id Team ID column configuration.
+     * @param array       $league_id League ID column configuration.
+     * @param array       $rank Rank column configuration.
+     * @param array       $status Status column configuration.
+     * @param array       $profile Profile column configuration.
+     *
+     * @return void
+     */
     public function __construct(
         public bool $js_active,
         public ?string $latest_season,

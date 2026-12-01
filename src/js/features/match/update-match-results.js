@@ -40,69 +40,58 @@ function parsePayload(payload) {
   return { message, homePoints, awayPoints, winner, sets };
 }
 
+function setInputValue(selector, value) {
+    if (value !== null && value !== undefined) {
+        const el = document.querySelector(selector);
+        if (el) {
+            el.value = value;
+        }
+    }
+}
+
+function updateAlert(message) {
+    const alertEl = document.querySelector(ALERT_ID_DEFAULT);
+    if (alertEl) {
+        alertEl.setAttribute('role', alertEl.getAttribute('role') || 'alert');
+        alertEl.classList.remove('alert--warning', 'alert--danger');
+        alertEl.classList.add('alert--success');
+        alertEl.style.display = '';
+    }
+
+    const alertTextEl = document.querySelector(ALERT_TEXT_DEFAULT);
+    if (alertTextEl && message !== undefined) {
+        alertTextEl.innerHTML = message;
+    }
+}
+
+function updateWinner(winner) {
+    if (winner) {
+        const winnerEl = document.querySelector(`#match-status-${winner}`);
+        if (winnerEl) {
+            winnerEl.classList.add('winner');
+        }
+    }
+}
+
+function updateSetScores(sets) {
+    if (!sets || typeof sets !== 'object') {
+        return;
+    }
+
+    const entries = Array.isArray(sets) ? sets : Object.entries(sets);
+    for (const [setNo, teamScores] of entries) {
+        for (const [teamKey, val] of Object.entries(teamScores || {})) {
+            setInputValue(`#set_${setNo}_${teamKey}`, val);
+        }
+    }
+}
+
 function renderSuccessUI({ message, homePoints, awayPoints, winner, sets }) {
-  const alertEl = document.querySelector(ALERT_ID_DEFAULT);
-  const alertTextEl = document.querySelector(ALERT_TEXT_DEFAULT);
-
-  // Use an alert container if present (tournament/match pages)
-  if (alertEl) {
-    alertEl.setAttribute('role', alertEl.getAttribute('role') || 'alert');
-    alertEl.classList.remove('alert--warning', 'alert--danger');
-    alertEl.classList.add('alert--success');
-    alertEl.style.display = '';
-  }
-  if (alertTextEl) {
-    alertTextEl.innerHTML = message;
-  }
-
-  // Update points fields if present
-  if (homePoints !== null && homePoints !== undefined) {
-    const homePointsEl = document.querySelector('#home_points');
-    if (homePointsEl) {
-      homePointsEl.value = homePoints;
-    }
-  }
-  if (awayPoints !== null && awayPoints !== undefined) {
-    const awayPointsEl = document.querySelector('#away_points');
-    if (awayPointsEl) {
-      awayPointsEl.value = awayPoints;
-    }
-  }
-
-  // Mark match winner (singles context)
-  if (winner) {
-    const winnerEl = document.querySelector(`#match-status-${winner}`);
-    if (winnerEl) {
-      winnerEl.classList.add('winner');
-    }
-  }
-
-  // Update sets (supports [setNo, {player1,player2}] entries or object maps)
-  if (sets) {
-    // If sets is an array of entries [[setNo, teamScores], ...]
-    if (Array.isArray(sets)) {
-      for (const entry of sets) {
-        const setNo = entry[0];
-        const teamScores = entry[1] || {};
-        Object.entries(teamScores).forEach(([teamKey, val]) => {
-          const field = document.querySelector(`#set_${setNo}_${teamKey}`);
-          if (field) {
-            field.value = val;
-          }
-        });
-      }
-    } else if (typeof sets === 'object') {
-      // If sets is an object map {setNo: {player1, player2}}
-      Object.entries(sets).forEach(([setNo, teamScores]) => {
-        Object.entries(teamScores || {}).forEach(([teamKey, val]) => {
-          const field = document.querySelector(`#set_${setNo}_${teamKey}`);
-          if (field) {
-            field.value = val;
-          }
-        });
-      });
-    }
-  }
+    updateAlert(message);
+    setInputValue('#home_points', homePoints);
+    setInputValue('#away_points', awayPoints);
+    updateWinner(winner);
+    updateSetScores(sets);
 }
 
 /**

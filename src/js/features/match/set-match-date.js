@@ -96,76 +96,110 @@ function updateMatchDateUI(data, isTournament, link, matchId) {
   updateLeagueMatchDateUI(data, link, matchId);
 }
 
+const ACTION_SET_FIXTURE_DATE = 'racketmanager_set_fixture_date';
+const ALERT_MATCH_OPTIONS = '#matchOptionsAlert';
+const ALERT_MATCH_OPTIONS_TEXT = '#alertMatchOptionsResponse';
+const REQUEST_HEADERS = {
+    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+    'X-Requested-With': 'XMLHttpRequest',
+};
+
+/**
+ * Reset an alert element visual state and visibility.
+ * @param {HTMLElement|null} element
+ */
+function resetAlertElement(element) {
+    if (element) {
+        element.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+        element.style.display = 'none';
+    }
+}
+
+/**
+ * Reset UI alert messages and validation state before form submission.
+ * @param {HTMLElement|null} alert1El
+ * @param {HTMLElement|null} alertDateEl
+ */
+function resetFormFeedback(alert1El, alertDateEl) {
+    resetAlertElement(alert1El);
+    resetAlertElement(alertDateEl);
+    document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+
+    const updateStatusResponseEl = document.querySelector(UPDATE_STATUS_RESPONSE);
+    if (updateStatusResponseEl) {
+        if ('value' in updateStatusResponseEl) {
+            updateStatusResponseEl.value = '';
+        }
+        updateStatusResponseEl.style.display = 'none';
+    }
+}
+
+/**
+ * Build URLSearchParams from the form and set the action parameter.
+ * @param {HTMLFormElement} form
+ * @returns {URLSearchParams}
+ */
+function serializeMatchDateFormData(form) {
+    const params = new URLSearchParams(new FormData(form));
+    params.set('action', ACTION_SET_FIXTURE_DATE);
+    return params;
+}
+
+/**
+ * Handle AJAX error and ensure the date alert is made visible.
+ * @param {unknown} error
+ * @param {HTMLElement|null} alertDateEl
+ */
+function displayMatchDateError(error, alertDateEl) {
+    handleAjaxError(error, ALERT_DATE_TEXT, ALERT_DATE);
+    if (alertDateEl) {
+        alertDateEl.style.display = '';
+    }
+}
+
 /**
  * Submit match date form
  * @param {HTMLElement} link - Button inside the form
  * @param {boolean} isTournament - indicates tournament page variant
  */
 export async function setMatchDate(link, isTournament = false) {
-  if (!link?.form) {
-    return;
-  }
-
-  const alert1 = isTournament ? ALERT_MATCH : '#matchOptionsAlert';
-  const alert1Text = isTournament ? ALERT_MATCH_TEXT : '#alertMatchOptionsResponse';
-
-  const alert1El = document.querySelector(alert1);
-  if (alert1El) {
-    alert1El.classList.remove('alert--success', 'alert--warning', 'alert--danger');
-    alert1El.style.display = 'none';
-  }
-
-  const alertDateEl = document.querySelector(ALERT_DATE);
-  if (alertDateEl) {
-    alertDateEl.classList.remove('alert--success', 'alert--warning', 'alert--danger');
-    alertDateEl.style.display = 'none';
-  }
-
-  document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
-
-  const updateStatusResponseEl = document.querySelector(UPDATE_STATUS_RESPONSE);
-  if (updateStatusResponseEl) {
-    if ('value' in updateStatusResponseEl) updateStatusResponseEl.value = '';
-    updateStatusResponseEl.style.display = 'none';
-  }
-
-  const formData = new FormData(link.form);
-  const params = new URLSearchParams();
-  for (const [key, value] of formData.entries()) {
-    params.append(key, value);
-  }
-  params.set('action', 'racketmanager_set_fixture_date');
-
-  try {
-    const res = await fetchWithTelemetry(getAjaxUrl(), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-        'X-Requested-With': 'XMLHttpRequest',
-      },
-      body: params.toString(),
-    });
-
-    const data = await res.json().catch(() => null);
-
-    if (!res.ok || (data?.success === false)) {
-      handleAjaxError(data || { status: res.status, statusText: res.statusText }, ALERT_DATE_TEXT, ALERT_DATE);
-      if (alertDateEl) {
-        alertDateEl.style.display = '';
-      }
-    } else {
-      const payload = data?.data || {};
-      const matchId = payload.match_id;
-
-      renderMatchDateAlerts(payload, alert1, alert1Text);
-      updateMatchDateUI(payload, isTournament, link, matchId);
+    if (!link?.form) {
+        return;
     }
-  } catch (err) {
-    handleAjaxError(err, ALERT_DATE_TEXT, ALERT_DATE);
-    if (alertDateEl) {
-      alertDateEl.style.display = '';
+
+    const alert1 = isTournament ? ALERT_MATCH : ALERT_MATCH_OPTIONS;
+    const alert1Text = isTournament ? ALERT_MATCH_TEXT : ALERT_MATCH_OPTIONS_TEXT;
+
+    const alert1El = document.querySelector(alert1);
+    const alertDateEl = document.querySelector(ALERT_DATE);
+
+    resetFormFeedback(alert1El, alertDateEl);
+
+    const params = serializeMatchDateFormData(link.form);
+
+    try {
+        const res = await fetchWithTelemetry(getAjaxUrl(), {
+            method: 'POST',
+            headers: REQUEST_HEADERS,
+            body: params.toString(),
+        });
+
+        const data = await res.json().catch(() => null);
+
+        if (!res.ok || (data?.success === false)) {
+            const error = data || { status: res.status, statusText: res.statusText };
+            displayMatchDateError(error, alertDateEl);
+            return;
+        }
+
+        const payload = data?.data || {};
+        const matchId = payload.match_id;
+
+        renderMatchDateAlerts(payload, alert1, alert1Text);
+        updateMatchDateUI(payload, isTournament, link, matchId);
+    } catch (err) {
+        displayMatchDateError(err, alertDateEl);
     }
-  }
 }
 
 let setMatchDateInitialized = false;

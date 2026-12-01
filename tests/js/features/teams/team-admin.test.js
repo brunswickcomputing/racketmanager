@@ -3,7 +3,8 @@ import {
   teamEditModal,
   initializeTeamsAdmin,
 } from '../../../../src/js/features/teams/team-admin';
-import { initializeAutocomplete, destroyAutocompletesInContainer } from '../../../../src/js/features/autocomplete/index.js';
+import { initializeAutocomplete, destroyAutocompletesInContainer } from '../../../../src/js/features/autocomplete';
+import * as modalUtils from '../../../../src/js/features/modals/modal-utils.js';
 
 describe('Team Admin feature', () => {
   let container;
@@ -184,6 +185,66 @@ describe('Team Admin feature', () => {
       expect(document.getElementById('teamModal').innerHTML).toBe('<div>Team Edit Content</div>');
     });
 
+    it('hides loading modal asynchronously and disposes previous modal instance before rendering', async () => {
+      container.innerHTML = `
+        <div id="loadingModal"></div>
+        <div id="teamModal"></div>
+        <div id="rolesResponse">
+          <div id="rolesResponseText"></div>
+        </div>
+      `;
+
+      const showModalSpy = jest.spyOn(modalUtils, 'showModal');
+      const hideModalAsyncSpy = jest.spyOn(modalUtils, 'hideModalAsync').mockResolvedValue();
+      const disposeModalSpy = jest.spyOn(modalUtils, 'disposeModal');
+
+      global.fetch.mockResolvedValueOnce({
+        ok: true,
+        text: async () => '<div>Team Edit Content</div>',
+      });
+
+      await teamEditModal(null, 'team-1', 'event-2');
+
+      expect(showModalSpy).toHaveBeenCalledWith('#loadingModal');
+      expect(hideModalAsyncSpy).toHaveBeenCalledWith('#loadingModal');
+      expect(disposeModalSpy).toHaveBeenCalledWith(document.getElementById('teamModal'));
+      expect(showModalSpy).toHaveBeenCalledWith(document.getElementById('teamModal'));
+    });
+
+    it('ensures loading modal hide completes before team modal is shown during transition', async () => {
+      container.innerHTML = `
+        <div id="loadingModal"></div>
+        <div id="teamModal"></div>
+        <div id="rolesResponse">
+          <div id="rolesResponseText"></div>
+        </div>
+      `;
+
+      let hideFinished = false;
+      let showCalledAfterHide = false;
+
+      jest.spyOn(modalUtils, 'showModal').mockImplementation((modal) => {
+        if (modal === document.getElementById('teamModal')) {
+          showCalledAfterHide = hideFinished;
+        }
+      });
+
+      jest.spyOn(modalUtils, 'hideModalAsync').mockImplementation(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        hideFinished = true;
+      });
+
+      global.fetch.mockResolvedValueOnce({
+        ok: true,
+        text: async () => '<div>Team Edit Content</div>',
+      });
+
+      await teamEditModal(null, 'team-1', 'event-2');
+
+      expect(hideFinished).toBe(true);
+      expect(showCalledAfterHide).toBe(true);
+    });
+
     it('works when event is null or does not have preventDefault', async () => {
       container.innerHTML = `
         <div id="splashBlockModal"></div>
@@ -284,7 +345,7 @@ describe('Team Admin feature', () => {
         ok: false,
         status: 500,
         statusText: 'Server Error',
-        text: async () => '<html>Not JSON</html>',
+        text: async () => '<htm lang="en-gb">Not JSON</html>',
       });
 
       await teamEditModal(null, 'team-1', 'event-2');

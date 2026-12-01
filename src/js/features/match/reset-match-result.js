@@ -18,105 +18,138 @@ const ALERT_RESET = '#matchResetAlert';
 const ALERT_RESET_TEXT = '#alertMatchResetResponse';
 
 /**
+ * Reset visibility and state modifiers on an alert container
+ * @param {HTMLElement|null} alertEl
+ */
+function resetAlertElement(alertEl) {
+    if (alertEl) {
+        alertEl.style.display = 'none';
+        alertEl.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+    }
+}
+
+/**
+ * Handle and display AJAX error message and alert container
+ * @param {Object} error
+ * @param {HTMLElement|null} alertEl
+ * @param {string} textSelector
+ * @param {string} containerSelector
+ */
+function displayResetError(error, alertEl, textSelector, containerSelector) {
+    handleAjaxError(error, textSelector, containerSelector);
+    if (alertEl) {
+        alertEl.style.display = '';
+    }
+}
+
+/**
+ * Display success alert and update message text
+ * @param {HTMLElement|null} alertEl
+ * @param {HTMLElement|null} textEl
+ * @param {string} [message='']
+ */
+function displaySuccessAlert(alertEl, textEl, message = '') {
+    if (alertEl) {
+        alertEl.classList.add('alert--success');
+        alertEl.style.display = '';
+    }
+    if (textEl) {
+        textEl.innerHTML = message;
+    }
+}
+
+/**
+ * Safely hide a modal by selector
+ * @param {string|null} modalSelector
+ */
+function safelyHideModal(modalSelector) {
+    if (modalSelector) {
+        try {
+            hideModal(modalSelector);
+        } catch (e) {
+            console.error(e);
+        }
+    }
+}
+
+/**
+ * Reset visible candidate score input forms for a match
+ * @param {string|number|undefined} matchId
+ */
+function resetRelatedMatchForms(matchId) {
+    const candidateIds = [`form-match-${matchId}`, 'match-view', 'match'];
+    candidateIds.forEach((id) => {
+        if (document.getElementById(id)) {
+            resetMatchScoresByFormId(id);
+        }
+    });
+}
+
+/**
+ * Safely update browser URL state without throwing
+ * @param {string|undefined} linkUrl
+ */
+function updateBrowserUrl(linkUrl) {
+    if (linkUrl && history.replaceState) {
+        try {
+            history.replaceState('', document.title, linkUrl);
+        } catch (e) {
+            console.error(e);
+        }
+    }
+}
+
+/**
  * Submit reset match result
  * @param {HTMLElement} link - Button inside the form
  * @param {boolean} isTournament - indicates tournament page variant
  */
 export async function resetMatchResult(link, isTournament = false) {
-  if (!link?.form) return;
+    if (!link?.form) return;
 
-  const alert1 = isTournament ? ALERT_MATCH : ALERT_OPTIONS;
-  const alert1Text = isTournament ? ALERT_MATCH_TEXT : ALERT_OPTIONS_TEXT;
-  const alert2 = ALERT_RESET;
-  const alert2Text = ALERT_RESET_TEXT;
+    const resultAlertSelector = isTournament ? ALERT_MATCH : ALERT_OPTIONS;
+    const resultAlertTextSelector = isTournament ? ALERT_MATCH_TEXT : ALERT_OPTIONS_TEXT;
+    const errorAlertSelector = ALERT_RESET;
+    const errorAlertTextSelector = ALERT_RESET_TEXT;
 
-  const alert1El = document.querySelector(alert1);
-  const alert1TextEl = document.querySelector(alert1Text);
-  const alert2El = document.querySelector(alert2);
+    const resultAlertEl = document.querySelector(resultAlertSelector);
+    const resultAlertTextEl = document.querySelector(resultAlertTextSelector);
+    const errorAlertEl = document.querySelector(errorAlertSelector);
 
-  if (alert1El) {
-    alert1El.style.display = 'none';
-    alert1El.classList.remove('alert--success', 'alert--warning', 'alert--danger');
-  }
-  if (alert2El) {
-    alert2El.style.display = 'none';
-    alert2El.classList.remove('alert--success', 'alert--warning', 'alert--danger');
-  }
+    resetAlertElement(resultAlertEl);
+    resetAlertElement(errorAlertEl);
+    document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
 
-  document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+    const params = new URLSearchParams(new FormData(link.form));
+    params.set('action', 'racketmanager_reset_fixture_result');
 
-  const formData = new FormData(link.form);
-  const params = new URLSearchParams();
-  for (const [key, value] of formData.entries()) {
-    params.append(key, value);
-  }
-  params.set('action', 'racketmanager_reset_fixture_result');
+    try {
+        const res = await fetchWithTelemetry(getAjaxUrl(), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: params.toString(),
+        });
 
-  try {
-    const res = await fetchWithTelemetry(getAjaxUrl(), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-        'X-Requested-With': 'XMLHttpRequest',
-      },
-      body: params.toString(),
-    });
+        const data = await res.json().catch(() => null);
 
-    const data = await res.json().catch(() => null);
-
-    if (!res.ok || (data?.success === false)) {
-      handleAjaxError(data || { status: res.status, statusText: res.statusText }, alert2Text, alert2);
-      if (alert2El) {
-        alert2El.style.display = '';
-      }
-    } else {
-      const payload = data?.data || {};
-      const message = payload.msg;
-      const modalId = payload.modal ? `#${payload.modal}` : null;
-      const matchId = payload.match_id;
-
-      if (alert1El) {
-        alert1El.classList.add('alert--success');
-        alert1El.style.display = '';
-      }
-      if (alert1TextEl) {
-        alert1TextEl.innerHTML = message || '';
-      }
-
-      if (modalId) {
-        try {
-          hideModal(modalId);
-        } catch (e) {
-          console.error(e);
+        if (!res.ok || data?.success === false) {
+            const errorData = data || { status: res.status, statusText: res.statusText };
+            displayResetError(errorData, errorAlertEl, errorAlertTextSelector, errorAlertSelector);
+            return;
         }
-      }
 
-      // Refresh header
-        void matchHeader(matchId);
-
-      // Also reset any visible match score input forms, if present
-      const candidates = [`form-match-${matchId}`, 'match-view', 'match'];
-      candidates.forEach((id) => {
-        if (document.getElementById(id)) {
-          resetMatchScoresByFormId(id);
-        }
-      });
-
-      // Optional URL update
-      if (payload.link && history.replaceState) {
-        try {
-          history.replaceState('', document.title, payload.link);
-        } catch (e) {
-          console.error(e);
-        }
-      }
+        const payload = data?.data || {};
+        displaySuccessAlert(resultAlertEl, resultAlertTextEl, payload.msg);
+        safelyHideModal(payload.modal ? `#${payload.modal}` : null);
+        void matchHeader(payload.match_id);
+        resetRelatedMatchForms(payload.match_id);
+        updateBrowserUrl(payload.link);
+    } catch (err) {
+        displayResetError(err, errorAlertEl, errorAlertTextSelector, errorAlertSelector);
     }
-  } catch (err) {
-    handleAjaxError(err, alert2Text, alert2);
-    if (alert2El) {
-      alert2El.style.display = '';
-    }
-  }
 }
 
 let resetMatchResultInitialized = false;

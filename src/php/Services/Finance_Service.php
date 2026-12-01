@@ -918,7 +918,7 @@ class Finance_Service implements Finance_Service_Interface {
             throw new Invalid_Argument_Exception( esc_html( Finance_Message_Lookup::purchase_order_unchanged() ) );
         }
         $invoice->set_purchase_order( $purchase_order );
-        return $this->invoice_repository->save( $invoice );
+        return (bool) $this->invoice_repository->save( $invoice );
     }
 
     /**

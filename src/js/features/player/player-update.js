@@ -6,10 +6,56 @@ import { handleAjaxError } from '../ajax/handle-ajax-error.js';
  * Modularized version of legacy Racketmanager.updatePlayer
  */
 
+const SELECTORS = {
+    SUBMIT_BUTTON: '#updatePlayerSubmit',
+    ALERT_FIELD: '#playerUpdateResponse',
+    ALERT_TEXT_FIELD: '#playerUpdateResponseText',
+    INVALID_FIELDS: '.is-invalid',
+    INVALID_FEEDBACK: '.invalid-feedback',
+};
+
+const ALERT_CLASSES = ['alert--success', 'alert--warning', 'alert--danger'];
+const UPDATE_ACTION = 'racketmanager_update_player';
+
+/**
+ * Reset UI alert messages, response contents, and validation error states.
+ * @param {object} elements
+ * @param {HTMLElement|null} elements.submitButton
+ * @param {HTMLElement|null} elements.alertField
+ * @param {HTMLElement|null} elements.alertTextField
+ */
+function resetUi({ submitButton, alertField, alertTextField }) {
+    if (submitButton) submitButton.style.display = 'none';
+    if (alertField) {
+        alertField.classList.remove(...ALERT_CLASSES);
+        alertField.style.display = 'none';
+    }
+    if (alertTextField) alertTextField.innerHTML = '';
+    document.querySelectorAll(SELECTORS.INVALID_FIELDS).forEach((el) => el.classList.remove('is-invalid'));
+    document.querySelectorAll(SELECTORS.INVALID_FEEDBACK).forEach((el) => {
+        if ('value' in el) el.value = '';
+        el.textContent = '';
+    });
+}
+
+/**
+ * Render success response into the alert container.
+ * @param {object} [data]
+ * @param {object} elements
+ * @param {HTMLElement|null} elements.alertField
+ * @param {HTMLElement|null} elements.alertTextField
+ */
+function displaySuccess(data, { alertField, alertTextField }) {
+    const alertClass = data?.state ? `alert--${data.state}` : 'alert--success';
+    if (alertField) alertField.classList.add(alertClass);
+    if (alertTextField) alertTextField.innerHTML = data?.msg ?? '';
+}
+
 /**
  * Perform player update via AJAX.
  * @param {Event} [e] - click event
  * @param {HTMLElement} link - button inside a form; expects link.form.id
+ * @returns {Promise<boolean>}
  */
 export async function updatePlayer(e, link) {
     if (e && typeof e.preventDefault === 'function') e.preventDefault();
@@ -19,30 +65,16 @@ export async function updatePlayer(e, link) {
         return false;
     }
 
-    const formEl = link.form;
-    const formData = new FormData(formEl);
-    const params = new URLSearchParams();
-    for (const [key, value] of formData.entries()) {
-        params.append(key, value);
-    }
-    params.set('action', 'racketmanager_update_player');
+    const elements = {
+        submitButton: /** @type {HTMLElement|null} */ document.querySelector(SELECTORS.SUBMIT_BUTTON),
+        alertField: /** @type {HTMLElement|null} */ document.querySelector(SELECTORS.ALERT_FIELD),
+        alertTextField: /** @type {HTMLElement|null} */ document.querySelector(SELECTORS.ALERT_TEXT_FIELD),
+    };
 
-    const submitButton = document.querySelector('#updatePlayerSubmit');
-    const alertField = document.querySelector('#playerUpdateResponse');
-    const alertTextField = document.querySelector('#playerUpdateResponseText');
+    resetUi(elements);
 
-    // Reset UI
-    if (submitButton) submitButton.style.display = 'none';
-    if (alertField) {
-        alertField.classList.remove('alert--success', 'alert--warning', 'alert--danger');
-        alertField.style.display = 'none';
-    }
-    if (alertTextField) alertTextField.innerHTML = '';
-    document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
-    document.querySelectorAll('.invalid-feedback').forEach((el) => {
-        if ('value' in el) el.value = '';
-        el.textContent = '';
-    });
+    const params = new URLSearchParams(new FormData(link.form));
+    params.set('action', UPDATE_ACTION);
 
     try {
         const res = await fetch(getAjaxUrl(), {
@@ -57,18 +89,16 @@ export async function updatePlayer(e, link) {
         const response = await res.json().catch(() => null);
 
         if (!res.ok || (response?.success === false)) {
-            handleAjaxError(response || { status: res.status, statusText: res.statusText }, alertTextField, alertField);
+            const errorPayload = response || { status: res.status, statusText: res.statusText };
+            handleAjaxError(errorPayload, elements.alertTextField, elements.alertField);
         } else {
-            const data = response?.data || {};
-            const alertClass = data.state ? `alert--${data.state}` : 'alert--success';
-            if (alertField) alertField.classList.add(alertClass);
-            if (alertTextField) alertTextField.innerHTML = data.msg ?? '';
+            displaySuccess(response?.data, elements);
         }
     } catch (err) {
-        handleAjaxError(err, alertTextField, alertField);
+        handleAjaxError(err, elements.alertTextField, elements.alertField);
     } finally {
-        if (alertField) alertField.style.display = '';
-        if (submitButton) submitButton.style.display = '';
+        if (elements.alertField) elements.alertField.style.display = '';
+        if (elements.submitButton) elements.submitButton.style.display = '';
     }
 
     return false;

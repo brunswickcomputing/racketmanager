@@ -15,98 +15,132 @@ const ALERT_FIXTURE_SWITCH = '#switchFixtureAlert';
 const ALERT_FIXTURE_SWITCH_TEXT = '#alertSwitchFixtureResponse';
 
 /**
+ * Reset visibility and state modifiers on an alert container
+ * @param {HTMLElement|null} alertEl
+ */
+function resetAlertElement(alertEl) {
+    if (alertEl) {
+        alertEl.style.display = 'none';
+        alertEl.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+    }
+}
+
+/**
+ * Handle and display AJAX error message and alert container
+ * @param {Object} error
+ * @param {HTMLElement|null} alertEl
+ */
+function displaySwitchError(error, alertEl) {
+    handleAjaxError(error, ALERT_FIXTURE_SWITCH_TEXT, ALERT_FIXTURE_SWITCH);
+    if (alertEl) {
+        alertEl.style.display = '';
+    }
+}
+
+/**
+ * Display success alert and update message text
+ * @param {HTMLElement|null} alertEl
+ * @param {HTMLElement|null} textEl
+ * @param {string} [message='']
+ */
+function displaySuccessAlert(alertEl, textEl, message = '') {
+    if (alertEl) {
+        alertEl.classList.add('alert--success');
+        alertEl.style.display = '';
+    }
+    if (textEl) {
+        textEl.innerHTML = message;
+    }
+}
+
+/**
+ * Safely hide a modal by selector
+ * @param {string|null} modalSelector
+ */
+function safelyHideModal(modalSelector) {
+    if (modalSelector) {
+        try {
+            hideModal(modalSelector);
+        } catch (e) {
+            console.error(e);
+        }
+    }
+}
+
+/**
+ * Safely refresh match header
+ * @param {string|number|undefined} matchId
+ */
+async function safelyRefreshMatchHeader(matchId) {
+    try {
+        await matchHeader(matchId);
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+/**
+ * Safely update browser URL state without throwing
+ * @param {string|undefined} linkUrl
+ */
+function updateBrowserUrl(linkUrl) {
+    if (linkUrl && history.replaceState) {
+        try {
+            history.replaceState('', document.title, linkUrl);
+        } catch (e) {
+            console.error(e);
+        }
+    }
+}
+
+/**
  * Perform switch home/away request
  * @param {HTMLElement} link - clicked button inside the form
  */
 export async function switchHomeAway(link) {
-  if (!link?.form) return;
+    if (!link?.form) return;
 
-  const alertMatchOptionsEl = document.querySelector(ALERT_MATCH_OPTIONS);
-  const alertMatchOptionsTextEl = document.querySelector(ALERT_MATCH_OPTIONS_TEXT);
-  const alertFixtureSwitchEl = document.querySelector(ALERT_FIXTURE_SWITCH);
+    const alertMatchOptionsEl = document.querySelector(ALERT_MATCH_OPTIONS);
+    const alertMatchOptionsTextEl = document.querySelector(ALERT_MATCH_OPTIONS_TEXT);
+    const alertFixtureSwitchEl = document.querySelector(ALERT_FIXTURE_SWITCH);
 
-  // Reset alert states
-  if (alertMatchOptionsEl) {
-    alertMatchOptionsEl.style.display = 'none';
-    alertMatchOptionsEl.classList.remove('alert--success', 'alert--warning', 'alert--danger');
-  }
-  if (alertFixtureSwitchEl) {
-    alertFixtureSwitchEl.style.display = 'none';
-    alertFixtureSwitchEl.classList.remove('alert--success', 'alert--warning', 'alert--danger');
-  }
+    resetAlertElement(alertMatchOptionsEl);
+    resetAlertElement(alertFixtureSwitchEl);
+    document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
 
-  document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+    const params = new URLSearchParams(new FormData(link.form));
+    params.set('action', 'racketmanager_switch_home_away');
 
-  const formData = new FormData(link.form);
-  const params = new URLSearchParams();
-  for (const [key, value] of formData.entries()) {
-    params.append(key, value);
-  }
-  params.set('action', 'racketmanager_switch_home_away');
+    try {
+        const res = await fetchWithTelemetry(getAjaxUrl(), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: params.toString(),
+        });
 
-  try {
-    const res = await fetchWithTelemetry(getAjaxUrl(), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-        'X-Requested-With': 'XMLHttpRequest',
-      },
-      body: params.toString(),
-    });
+        const data = await res.json().catch(() => null);
 
-    const data = await res.json().catch(() => null);
-
-    if (!res.ok || (data?.success === false)) {
-      handleAjaxError(data || { status: res.status, statusText: res.statusText }, ALERT_FIXTURE_SWITCH_TEXT, ALERT_FIXTURE_SWITCH);
-      if (alertFixtureSwitchEl) {
-        alertFixtureSwitchEl.style.display = '';
-      }
-    } else {
-      const payload = data?.data || {};
-      const message = payload.msg || '';
-      const modal = payload.modal ? `#${payload.modal}` : null;
-      const matchId = payload.match_id || payload.matach_id; // tolerate legacy typo
-
-      // Show success
-      if (alertMatchOptionsEl) {
-        alertMatchOptionsEl.classList.add('alert--success');
-        alertMatchOptionsEl.style.display = '';
-      }
-      if (alertMatchOptionsTextEl) {
-        alertMatchOptionsTextEl.innerHTML = message;
-      }
-
-      // Hide modal
-      if (modal) {
-        try {
-          hideModal(modal);
-        } catch (e) {
-          console.error(e);
+        if (!res.ok || data?.success === false) {
+            const errorData = data || { status: res.status, statusText: res.statusText };
+            displaySwitchError(errorData, alertFixtureSwitchEl);
+            return;
         }
-      }
 
-      // Refresh header if possible
-      try {
-        await matchHeader(matchId);
-      } catch (e) {
-        console.error(e);
-      }
+        const payload = data?.data || {};
+        const message = payload.msg || '';
+        const modal = payload.modal ? `#${payload.modal}` : null;
+        const matchId = payload.match_id || payload.matach_id; // tolerate legacy typo
 
-      // Update URL if provided
-      if (payload.link && history.replaceState) {
-        try {
-          history.replaceState('', document.title, payload.link);
-        } catch (e) {
-          console.error(e);
-        }
-      }
+        displaySuccessAlert(alertMatchOptionsEl, alertMatchOptionsTextEl, message);
+        safelyHideModal(modal);
+        await safelyRefreshMatchHeader(matchId);
+        updateBrowserUrl(payload.link);
+    } catch (err) {
+        displaySwitchError(err, alertFixtureSwitchEl);
     }
-  } catch (err) {
-    handleAjaxError(err, ALERT_FIXTURE_SWITCH_TEXT, ALERT_FIXTURE_SWITCH);
-    if (alertFixtureSwitchEl) {
-      alertFixtureSwitchEl.style.display = '';
-    }
-  }
 }
 
 let switchHomeAwayInitialized = false;

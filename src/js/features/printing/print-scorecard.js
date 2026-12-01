@@ -113,6 +113,63 @@ function handlePrintError(response, notifyField) {
 }
 
 /**
+ * Reset feedback notification container
+ *
+ * @param {string} selector - Feedback element selector
+ */
+function resetFeedback(selector) {
+    const notifyEl = document.querySelector(selector);
+    if (notifyEl) {
+        notifyEl.style.display = 'none';
+        notifyEl.classList.remove('message-success', 'message-error');
+    }
+}
+
+/**
+ * Build URL-encoded parameters for match card request
+ *
+ * @param {number|string} matchId - Match ID to print
+ * @returns {URLSearchParams}
+ */
+function buildMatchCardParams(matchId) {
+    return new URLSearchParams({
+        action: 'racketmanager_match_card',
+        matchId: String(matchId),
+        security: getAjaxNonce(),
+    });
+}
+
+/**
+ * Parse fetch response to extract JSON or fallback text content
+ *
+ * @param {Response} response - Fetch response object
+ * @returns {Promise<{parsed: any, content: string}>}
+ */
+async function parseResponsePayload(response) {
+    let text = '';
+    let parsed = null;
+    if (typeof response.text === 'function') {
+        text = await response.text();
+        try {
+            parsed = JSON.parse(text);
+        } catch (_) {
+            // Raw HTML or non-JSON text response
+        }
+    } else if (typeof response.json === 'function') {
+        try {
+            parsed = await response.json();
+            text = typeof parsed === 'string' ? parsed : (parsed?.data || JSON.stringify(parsed));
+        } catch (_) {
+            // Just raw HTML or non-JSON text response
+            text = '';
+        }
+    }
+
+    const content = (parsed && typeof parsed === 'object' && parsed.data !== undefined) ? parsed.data : text;
+    return { parsed, content };
+}
+
+/**
  * Print scorecard for a match (AJAX-driven, mirrors legacy behaviour)
  *
  * @param {Event} e - Click event
@@ -120,24 +177,14 @@ function handlePrintError(response, notifyField) {
  * @returns {Promise<void>}
  */
 export async function printScoreCard(e, matchId) {
-    if (e && typeof e.preventDefault === 'function') {
-        e.preventDefault();
-    }
+    e?.preventDefault?.();
 
-    const notifyField = '#feedback-' + matchId;
-    const notifyEl = typeof notifyField === 'string' ? document.querySelector(notifyField) : notifyField;
-    if (notifyEl) {
-        notifyEl.style.display = 'none';
-        notifyEl.classList.remove('message-success', 'message-error');
-    }
+    const notifyField = `#feedback-${matchId}`;
+    resetFeedback(notifyField);
 
     const head = buildHead();
     const foot = '</body></html>';
-
-    const params = new URLSearchParams();
-    params.append('action', 'racketmanager_match_card');
-    params.append('matchId', String(matchId));
-    params.append('security', getAjaxNonce());
+    const params = buildMatchCardParams(matchId);
 
     try {
         const response = await fetch(getAjaxUrl(), {
@@ -148,28 +195,12 @@ export async function printScoreCard(e, matchId) {
             body: params.toString(),
         });
 
-        let text = '';
-        let parsed = null;
-        if (typeof response.text === 'function') {
-            text = await response.text();
-            try {
-                parsed = JSON.parse(text);
-            } catch (_) {
-                // Raw HTML or non-JSON text response
-            }
-        } else if (typeof response.json === 'function') {
-            try {
-                parsed = await response.json();
-                text = typeof parsed === 'string' ? parsed : (parsed?.data || JSON.stringify(parsed));
-            } catch (_) {
-                text = '';
-            }
-        }
+        const { parsed, content } = await parseResponsePayload(response);
 
         if (!response.ok) {
             handlePrintError({
                 statusText: response.statusText,
-                responseJSON: parsed && typeof parsed === 'object' ? parsed : null,
+                responseJSON: (parsed && typeof parsed === 'object') ? parsed : null,
             }, notifyField);
             return;
         }
@@ -179,7 +210,6 @@ export async function printScoreCard(e, matchId) {
             return;
         }
 
-        const content = (parsed && typeof parsed === 'object' && parsed.data !== undefined) ? parsed.data : text;
         handlePrintSuccess({ data: content }, head, foot, notifyField);
     } catch (err) {
         handlePrintError(err, notifyField);

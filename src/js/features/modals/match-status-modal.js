@@ -14,6 +14,97 @@ const HEADER_ALERT_ID = '#headerResponse';
 const HEADER_RESPONSE_TEXT_ID = '#headerResponseResponse';
 
 /**
+ * Match status request parameter builder.
+ *
+ * @param {number|string} matchId
+ * @returns {URLSearchParams}
+ */
+function buildMatchStatusParams(matchId) {
+    const matchStatus = document.getElementById('match_status')?.value || '';
+    return new URLSearchParams({
+        match_id: String(matchId),
+        modal: 'scoreStatusModal',
+        match_status: String(matchStatus),
+        action: 'racketmanager_match_status',
+        security: getAjaxNonce(),
+    });
+}
+
+/**
+ * Reset header error display.
+ */
+function resetHeaderError() {
+    const headerAlert = document.querySelector(HEADER_ALERT_ID);
+    if (headerAlert) {
+        headerAlert.style.display = 'none';
+    }
+}
+
+/**
+ * Display an error message in the header alert container.
+ *
+ * @param {string} message
+ */
+function displayHeaderError(message) {
+    const headerResponseText = document.querySelector(HEADER_RESPONSE_TEXT_ID);
+    if (headerResponseText) {
+        headerResponseText.textContent = message;
+    }
+    const headerAlert = document.querySelector(HEADER_ALERT_ID);
+    if (headerAlert) {
+        headerAlert.style.display = '';
+    }
+}
+
+/**
+ * Extract an error message from a fetch error or server response string.
+ *
+ * @param {Error|string} source
+ * @param {boolean} [isNetworkError=false]
+ * @returns {string}
+ */
+function extractErrorMessage(source, isNetworkError = false) {
+    const DEFAULT_ERROR = 'An error occurred';
+    const rawText = source instanceof Error ? source.message : source;
+    if (!rawText) return DEFAULT_ERROR;
+
+    try {
+        const parsed = JSON.parse(rawText);
+        return parsed?.message || parsed?.data?.message || (isNetworkError ? rawText : DEFAULT_ERROR);
+    } catch (_) {
+        // Return default error message if parsing fails
+        return isNetworkError ? rawText : DEFAULT_ERROR;
+    }
+}
+
+/**
+ * Clear modal content and dispose any previous Bootstrap modal instance.
+ *
+ * @param {HTMLElement|null} modalEl
+ */
+function resetModal(modalEl) {
+    if (!modalEl) return;
+    destroyAutocompletesInContainer(modalEl);
+    disposeModal(modalEl);
+    modalEl.innerHTML = '';
+}
+
+/**
+ * Populate and display the content modal, then dispatch content loaded event.
+ *
+ * @param {HTMLElement|null} modalEl
+ * @param {string} content
+ */
+function renderModalContent(modalEl, content) {
+    if (!modalEl) return;
+    destroyAutocompletesInContainer(modalEl);
+    modalEl.innerHTML = content;
+    modalEl.style.display = '';
+    showModal(SCORE_STATUS_MODAL);
+    dispatchContentLoaded(modalEl);
+}
+
+/**
  * Open the match status modal.
  * Mirrors legacy behaviour while using modular utilities and native fetch.
  *
@@ -25,41 +116,24 @@ export async function openMatchStatusModal(event, matchId) {
         event.preventDefault();
     }
 
-    // Show loading modal
     try {
         showModal(LOADING_MODAL);
-    } catch (e) { console.error(e); }
-
-    // Reset header error
-    const headerAlert = document.querySelector(HEADER_ALERT_ID);
-    if (headerAlert) {
-        headerAlert.style.display = 'none';
+    } catch (e) {
+        console.error(e);
     }
 
-    // Build parameters
-    const matchStatus = document.getElementById('match_status')?.value || '';
-    const params = new URLSearchParams({
-        match_id: String(matchId),
-        modal: 'scoreStatusModal',
-        match_status: String(matchStatus),
-        action: 'racketmanager_match_status',
-        security: getAjaxNonce(),
-    });
+    resetHeaderError();
 
-    // Clear modal content and dispose any previous instance
     const modalEl = document.querySelector(SCORE_STATUS_MODAL);
-    if (modalEl) {
-        destroyAutocompletesInContainer(modalEl);
-        disposeModal(modalEl);
-        modalEl.innerHTML = '';
-    }
+    resetModal(modalEl);
 
-    let res;
+    const params = buildMatchStatusParams(matchId);
+    let response;
     let responseText;
     let fetchError = null;
 
     try {
-        res = await fetch(getAjaxUrl(), {
+        response = await fetch(getAjaxUrl(), {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
@@ -67,64 +141,28 @@ export async function openMatchStatusModal(event, matchId) {
             },
             body: params.toString(),
         });
-
-        responseText = await res.text();
+        responseText = await response.text();
     } catch (error) {
         fetchError = error;
+    } finally {
+        try {
+            await hideModalAsync(LOADING_MODAL);
+        } catch (e) {
+            console.error(e);
+        }
     }
-
-    // ALWAYS hide loading modal before showing content modal or reporting error
-    try {
-        await hideModalAsync(LOADING_MODAL);
-    } catch (e) { console.error(e); }
 
     if (fetchError) {
-        let errorMsg = 'An error occurred';
-        if (fetchError?.message) {
-            try {
-                const parsed = JSON.parse(fetchError.message);
-                errorMsg = parsed?.message || fetchError.message;
-            } catch (_) {
-                errorMsg = fetchError.message;
-            }
-        }
-        const headerResponseText = document.querySelector(HEADER_RESPONSE_TEXT_ID);
-        if (headerResponseText) {
-            headerResponseText.textContent = errorMsg;
-        }
-        if (headerAlert) {
-            headerAlert.style.display = '';
-        }
+        displayHeaderError(extractErrorMessage(fetchError, true));
         return;
     }
 
-    if (!res.ok) {
-        let errorMsg = 'An error occurred';
-        try {
-            const parsed = JSON.parse(responseText);
-            if (parsed?.message) errorMsg = parsed.message;
-            else if (parsed?.data?.message) errorMsg = parsed.data.message;
-        } catch (_) {
-            // Non-JSON response text; fallback to default error message
-        }
-
-        const headerResponseText = document.querySelector(HEADER_RESPONSE_TEXT_ID);
-        if (headerResponseText) {
-            headerResponseText.textContent = errorMsg;
-        }
-        if (headerAlert) {
-            headerAlert.style.display = '';
-        }
+    if (!response.ok) {
+        displayHeaderError(extractErrorMessage(responseText, false));
         return;
     }
 
-    if (modalEl) {
-        destroyAutocompletesInContainer(modalEl);
-        modalEl.innerHTML = responseText;
-        modalEl.style.display = '';
-        showModal(SCORE_STATUS_MODAL);
-        dispatchContentLoaded(modalEl);
-    }
+    renderModalContent(modalEl, responseText);
 }
 
 function handleMatchStatusClick(e) {

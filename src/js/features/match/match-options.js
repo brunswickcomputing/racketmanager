@@ -19,97 +19,164 @@ const HEADER_ALERT = '#headerResponse';
 const HEADER_ALERT_TEXT = '#headerResponseResponse';
 
 /**
+ * Ensure match and score modals reside directly under 'document.body'
+ */
+function ensureModalsAttachedToBody() {
+    document.querySelectorAll('#matchModal, #scoreModal').forEach((modal) => {
+        if (modal.parentElement && modal.parentElement !== document.body) {
+            document.body.appendChild(modal);
+        }
+    });
+}
+
+/**
+ * Reset header alert visibility and content
+ * @param {HTMLElement|null} alertEl
+ * @param {HTMLElement|null} alertTextEl
+ */
+function resetHeaderAlert(alertEl, alertTextEl) {
+    if (alertEl) {
+        alertEl.style.display = 'none';
+    }
+    if (alertTextEl) {
+        alertTextEl.innerHTML = '';
+    }
+}
+
+/**
+ * Show error message in header alert element
+ * @param {HTMLElement|null} alertEl
+ * @param {HTMLElement|null} alertTextEl
+ * @param {string} message
+ */
+function showHeaderErrorMessage(alertEl, alertTextEl, message) {
+    if (alertTextEl) {
+        alertTextEl.innerHTML = message;
+    }
+    if (alertEl) {
+        alertEl.style.display = '';
+    }
+}
+
+/**
+ * Handle HTTP response error by parsing JSON message or delegating to handleAjaxError
+ * @param {Response} res
+ * @param {string} responseText
+ * @param {HTMLElement|null} alertEl
+ * @param {HTMLElement|null} alertTextEl
+ */
+function handleResponseError(res, responseText, alertEl, alertTextEl) {
+    try {
+        const data = JSON.parse(responseText);
+        const message = data.message || data.msg || 'An error occurred';
+        showHeaderErrorMessage(alertEl, alertTextEl, message);
+    } catch (_) {
+        // Use standard error handling
+        handleAjaxError(
+            { status: res.status, statusText: res.statusText, responseText },
+            HEADER_ALERT_TEXT,
+            HEADER_ALERT
+        );
+        if (alertEl) {
+            alertEl.style.display = '';
+        }
+    }
+}
+
+/**
+ * Populate and display match option modal with rendered content
+ * @param {HTMLElement} modalEl
+ * @param {string} content
+ */
+function renderModalContent(modalEl, content) {
+    destroyAutocompletesInContainer(modalEl);
+    disposeModal(modalEl);
+    modalEl.innerHTML = content;
+    dispatchContentLoaded(modalEl);
+    showModal(modalEl);
+}
+
+/**
+ * Build URLSearchParams payload for match option AJAX request
+ * @param {number|string} matchId
+ * @param {string} optionKey
+ * @returns {URLSearchParams}
+ */
+function buildMatchOptionParams(matchId, optionKey) {
+    const params = new URLSearchParams();
+    params.set('match_id', String(matchId));
+    params.set('modal', 'matchModal');
+    params.set('option', optionKey);
+    params.set('action', 'racketmanager_match_option');
+    params.set('security', getAjaxNonce());
+    return params;
+}
+
+/**
  * Open match options modal for a given match and option
- * @param {Event} event
+ * @param {Event} [event]
  * @param {number|string} matchId
  * @param {string} optionKey
  */
 export async function openMatchOptions(event, matchId, optionKey) {
-  if (event && typeof event.preventDefault === 'function') event.preventDefault();
-  if (!matchId || !optionKey) return;
-
-  // Show loading modal
-  showModal(LOADING_MODAL);
-
-  // Safeguard: ensure match and score modals are attached to body, not nested in #match-header
-  document.querySelectorAll('#matchModal, #scoreModal').forEach((modal) => {
-    if (modal.parentElement && modal.parentElement !== document.body) {
-      document.body.appendChild(modal);
+    if (event && typeof event.preventDefault === 'function') {
+        event.preventDefault();
     }
-  });
-
-  // Reset header error area
-  const headerAlert = document.querySelector(HEADER_ALERT);
-  const headerAlertText = document.querySelector(HEADER_ALERT_TEXT);
-  if (headerAlert) {
-    headerAlert.style.display = 'none';
-  }
-  if (headerAlertText) {
-    headerAlertText.innerHTML = '';
-  }
-
-  const modalEl = document.querySelector(MATCH_MODAL);
-  if (modalEl && 'value' in modalEl) {
-    modalEl.value = '';
-  }
-
-  const params = new URLSearchParams();
-  params.set('match_id', String(matchId));
-  params.set('modal', 'matchModal');
-  params.set('option', optionKey);
-  params.set('action', 'racketmanager_match_option');
-  params.set('security', getAjaxNonce());
-
-  let res;
-  let text = '';
-  let fetchError = null;
-
-  try {
-    res = await fetchWithTelemetry(getAjaxUrl(), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-        'X-Requested-With': 'XMLHttpRequest',
-      },
-      body: params.toString(),
-    });
-    text = await res.text();
-  } catch (err) {
-    fetchError = err;
-  }
-
-  // Ensure loading modal is fully dismissed before showing content or error
-  try {
-    await hideModalAsync(LOADING_MODAL);
-  } catch (_) {}
-
-  if (fetchError) {
-    handleAjaxError(fetchError, HEADER_ALERT_TEXT, HEADER_ALERT);
-    if (headerAlert) {
-      headerAlert.style.display = '';
+    if (!matchId || !optionKey) {
+        return;
     }
-    return;
-  }
 
-  if (!res.ok) {
+    showModal(LOADING_MODAL);
+    ensureModalsAttachedToBody();
+
+    const headerAlert = document.querySelector(HEADER_ALERT);
+    const headerAlertText = document.querySelector(HEADER_ALERT_TEXT);
+    resetHeaderAlert(headerAlert, headerAlertText);
+
+    const modalEl = document.querySelector(MATCH_MODAL);
+    if (modalEl && 'value' in modalEl) {
+        modalEl.value = '';
+    }
+
+    let res;
+    let text = '';
+    let fetchError = null;
+
     try {
-      const data = JSON.parse(text);
-      if (headerAlertText) {
-        headerAlertText.innerHTML = data.message || data.msg || 'An error occurred';
-      }
-    } catch (_) {
-      handleAjaxError({ status: res.status, statusText: res.statusText, responseText: text }, HEADER_ALERT_TEXT, HEADER_ALERT);
+        const params = buildMatchOptionParams(matchId, optionKey);
+        res = await fetchWithTelemetry(getAjaxUrl(), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: params.toString(),
+        });
+        text = await res.text();
+    } catch (err) {
+        fetchError = err;
+    } finally {
+        try {
+            await hideModalAsync(LOADING_MODAL);
+        } catch (_) {}
     }
-    if (headerAlert) {
-      headerAlert.style.display = '';
+
+    if (fetchError) {
+        handleAjaxError(fetchError, HEADER_ALERT_TEXT, HEADER_ALERT);
+        if (headerAlert) {
+            headerAlert.style.display = '';
+        }
+        return;
     }
-  } else if (modalEl) {
-      destroyAutocompletesInContainer(modalEl);
-      disposeModal(modalEl);
-      modalEl.innerHTML = text;
-      dispatchContentLoaded(modalEl);
-      showModal(modalEl);
-  }
+
+    if (!res.ok) {
+        handleResponseError(res, text, headerAlert, headerAlertText);
+        return;
+    }
+
+    if (modalEl) {
+        renderModalContent(modalEl, text);
+    }
 }
 
 let matchOptionsInitialized = false;

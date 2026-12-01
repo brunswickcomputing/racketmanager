@@ -122,111 +122,153 @@ function applyFieldErrors(errFields = [], errMsgs = []) {
 }
 
 /**
+ * Toggle button disabled state, CSS class, and busy flag
+ * @param {HTMLElement} button
+ * @param {boolean} isBusy
+ */
+function setButtonBusy(button, isBusy) {
+    button.disabled = isBusy;
+    button.dataset.busy = isBusy ? 'true' : 'false';
+    button.classList.toggle('disabled', isBusy);
+}
+
+/**
+ * Prepare UI for form submission by hiding alerts and showing loading indicator
+ * @param {Object} elements
+ */
+function prepareSubmissionUI({ alertEl, splashEl, rubbersEl }) {
+    if (alertEl) {
+        alertEl.style.display = 'none';
+        alertEl.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+    }
+    document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+    if (splashEl) {
+        splashEl.classList.remove('d-none');
+        splashEl.style.opacity = '1';
+        splashEl.style.display = '';
+    }
+    if (rubbersEl) {
+        rubbersEl.style.display = 'none';
+    }
+}
+
+/**
+ * Restore UI state after request completion
+ * @param {Object} elements
+ */
+function restoreSubmissionUI({ alertEl, splashEl, rubbersEl }) {
+    if (alertEl) {
+        alertEl.style.display = '';
+    }
+    if (splashEl) {
+        splashEl.style.opacity = '0';
+        splashEl.style.display = 'none';
+    }
+    if (rubbersEl) {
+        rubbersEl.style.display = '';
+    }
+}
+
+/**
+ * Serialize form data into URLSearchParams with an action parameter
+ * @param {HTMLFormElement} form
+ * @param {string} action
+ * @returns {URLSearchParams}
+ */
+function serializeFormData(form, action) {
+    const params = new URLSearchParams(new FormData(form));
+    params.set('action', action);
+    return params;
+}
+
+/**
+ * Safely refresh match header without breaking submission flow on failure
+ * @param {string} matchId
+ * @param {boolean} isMatchEdit
+ */
+async function refreshMatchHeader(matchId, isMatchEdit) {
+    try {
+        await matchHeader(matchId, isMatchEdit);
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+/**
+ * Render success response data to UI elements and update match state
+ * @param {Object} payload
+ * @param {Object} context
+ */
+async function handleSuccessResponse(payload, { matchId, isMatchEdit, alertEl, alertTextEl }) {
+    const message = payload.msg || '';
+    const status = payload.status || 'success';
+    const rubbers = payload.rubbers || {};
+    const warnings = payload.warnings || null;
+
+    if (alertEl) {
+        alertEl.classList.add(`alert--${status}`);
+    }
+    if (alertTextEl) {
+        alertTextEl.innerHTML = message;
+    }
+
+    populateRubberResults(rubbers);
+    applyFieldWarnings(warnings);
+    applyFieldErrors(payload.err_flds || [], payload.err_msgs || []);
+
+    await refreshMatchHeader(matchId, isMatchEdit);
+}
+
+/**
  * Update team (rubber) results
  * @param {HTMLElement} link - clicked button inside a form
  */
 export async function updateTeamResult(link) {
-  if (!link?.form) {
-    return;
-  }
-
-  // Guard against double-trigger: ignore if already processing
-  if (link.dataset.busy === 'true' || link.disabled) {
-    return;
-  }
-  link.dataset.busy = 'true';
-  link.disabled = true;
-  link.classList.add('disabled');
-
-  // Context
-  const matchId = document.querySelector('#current_match_id')?.value;
-  const match_edit = !!document.querySelector('#matchStatusButton');
-
-  const alertEl = document.querySelector(ALERT_FIELD);
-  const alertTextEl = document.querySelector(ALERT_TEXT);
-  const splashEl = document.querySelector(SPLASH);
-  const rubbersEl = document.querySelector(RUBBERS_CONTAINER);
-
-  // Prep UI
-  if (alertEl) {
-    alertEl.style.display = 'none';
-    alertEl.classList.remove('alert--success', 'alert--warning', 'alert--danger');
-  }
-  document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
-  if (splashEl) {
-    splashEl.classList.remove('d-none');
-    splashEl.style.opacity = '1';
-    splashEl.style.display = '';
-  }
-  if (rubbersEl) {
-    rubbersEl.style.display = 'none';
-  }
-
-  const formData = new FormData(link.form);
-  const params = new URLSearchParams();
-  for (const [key, value] of formData.entries()) {
-    params.append(key, value);
-  }
-  params.set('action', 'racketmanager_update_rubbers');
-
-  try {
-    const res = await fetchWithTelemetry(getAjaxUrl(), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-        'X-Requested-With': 'XMLHttpRequest',
-      },
-      body: params.toString(),
-    });
-
-    const data = await res.json().catch(() => null);
-
-    if (!res.ok || (data?.success === false)) {
-      handleAjaxError(data || { status: res.status, statusText: res.statusText }, ALERT_TEXT, ALERT_FIELD);
-    } else {
-      const payload = data?.data || {};
-      const message = payload.msg || '';
-      const status = payload.status || 'success';
-      const rubbers = payload.rubbers || {};
-      const warnings = payload.warnings || null;
-
-      // Apply alert
-      if (alertEl) {
-        alertEl.classList.add(`alert--${status}`);
-      }
-      if (alertTextEl) {
-        alertTextEl.innerHTML = message;
-      }
-
-      populateRubberResults(rubbers);
-      applyFieldWarnings(warnings);
-      applyFieldErrors(payload.err_flds || [], payload.err_msgs || []);
-
-      // Refresh header
-      try {
-        await matchHeader(matchId, match_edit);
-      } catch (e) {
-        console.error(e);
-      }
+    if (!link?.form) {
+        return;
     }
-  } catch (err) {
-    handleAjaxError(err, ALERT_TEXT, ALERT_FIELD);
-  } finally {
-    if (alertEl) {
-      alertEl.style.display = '';
+    if (link.dataset.busy === 'true' || link.disabled) {
+        return;
     }
-    if (splashEl) {
-      splashEl.style.opacity = '0';
-      splashEl.style.display = 'none';
+
+    setButtonBusy(link, true);
+
+    const context = {
+        matchId: document.querySelector('#current_match_id')?.value,
+        isMatchEdit: Boolean(document.querySelector('#matchStatusButton')),
+        alertEl: document.querySelector(ALERT_FIELD),
+        alertTextEl: document.querySelector(ALERT_TEXT),
+        splashEl: document.querySelector(SPLASH),
+        rubbersEl: document.querySelector(RUBBERS_CONTAINER),
+    };
+
+    prepareSubmissionUI(context);
+
+    const params = serializeFormData(link.form, 'racketmanager_update_rubbers');
+
+    try {
+        const res = await fetchWithTelemetry(getAjaxUrl(), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: params.toString(),
+        });
+
+        const data = await res.json().catch(() => null);
+
+        if (!res.ok || data?.success === false) {
+            handleAjaxError(data || { status: res.status, statusText: res.statusText }, ALERT_TEXT, ALERT_FIELD);
+        } else {
+            await handleSuccessResponse(data?.data || {}, context);
+        }
+    } catch (err) {
+        handleAjaxError(err, ALERT_TEXT, ALERT_FIELD);
+    } finally {
+        restoreSubmissionUI(context);
+        setButtonBusy(link, false);
     }
-    if (rubbersEl) {
-      rubbersEl.style.display = '';
-    }
-    // Re-enable the clicked button and clear busy flag
-    link.disabled = false;
-    link.classList.remove('disabled');
-    link.dataset.busy = 'false';
-  }
 }
 
 let updateTeamResultInitialized = false;

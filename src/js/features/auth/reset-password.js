@@ -15,7 +15,7 @@ const RESET_MODAL = '#resetPasswordModal';
 
 /**
  * Submit reset password using a form button inside the reset form
- * @param {HTMLElement|Event} btnOrEvent - button (with .form) or event
+ * @param {HTMLButtonElement|HTMLInputElement|HTMLElement|Event} [btnOrEvent] - button (with .form) or event
  */
 export async function submitResetPassword(btnOrEvent) {
     const event = btnOrEvent?.preventDefault ? btnOrEvent : null;
@@ -27,7 +27,9 @@ export async function submitResetPassword(btnOrEvent) {
         form = btnOrEvent.form;
     } else {
         // Fallback: try to find a visible reset form within the modal
-        form = document.querySelector(`${RESET_MODAL} form`) || document.querySelector('form#reset-password');
+        form = (typeof btnOrEvent?.closest === 'function' ? btnOrEvent.closest('form') : null)
+            || document.querySelector(`${RESET_MODAL} form`)
+            || document.querySelector('form#reset-password');
     }
     if (!form?.id) return;
 

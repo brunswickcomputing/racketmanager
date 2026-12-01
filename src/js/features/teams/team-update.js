@@ -6,47 +6,71 @@
 import { getAjaxUrl } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
 
+const ACTION_UPDATE_TEAM = 'racketmanager_update_team';
+
+const CAPTAIN_SUMMARY_FIELDS = [
+    { inputPrefix: 'captain', targetPrefix: 'captain-name' },
+    { inputPrefix: 'contactno', targetPrefix: 'captain-contact-no' },
+    { inputPrefix: 'contactemail', targetPrefix: 'captain-contact-email' },
+];
+
 /**
- * Update a team using the form values inside the clicked button's form
- * @param {HTMLElement} link - the clicked button inside the form
+ * Discover event and team ids from form inputs, supporting legacy index fallbacks.
+ * @param {HTMLFormElement} form
+ * @returns {{ event: string, team: string }}
  */
-export async function updateTeam(link) {
-    if (!link?.form?.id) return;
+function getEventAndTeamIds(form) {
+    const event = form.querySelector('#event_id')?.value || form[3]?.value;
+    const team = form.querySelector('#team_id')?.value || form[2]?.value;
+    return { event, team };
+}
 
-    // Discover event and team ids from hidden inputs (keeps parity with legacy UI selectors)
-    const event = link.form.querySelector('#event_id')?.value || link.form[3]?.value; // legacy index fallback
-    const team = link.form.querySelector('#team_id')?.value || link.form[2]?.value;
+/**
+ * Build UI selectors scoped to the current event and team.
+ * @param {string} event
+ * @param {string} team
+ * @returns {{ submitButton: string, alertField: string, alertTextField: string }}
+ */
+function getTeamUpdateSelectors(event, team) {
+    const suffix = `-${event}-${team}`;
+    return {
+        submitButton: `#teamUpdateSubmit${suffix}`,
+        alertField: `#teamUpdateResponse${suffix}`,
+        alertTextField: `#teamUpdateResponseText${suffix}`,
+    };
+}
 
-    // Submit button selector (hide during request, then show)
-    const submitButton = `#teamUpdateSubmit-${event}-${team}`;
-
-    // Alert containers per legacy
-    const alertField = `#teamUpdateResponse-${event}-${team}`;
-    const alertTextField = `#teamUpdateResponseText-${event}-${team}`;
-
-    const formData = new FormData(link.form);
-    const params = new URLSearchParams();
-    for (const [key, value] of formData.entries()) {
-        params.append(key, value);
-    }
+/**
+ * Serialize form data and ensure required team/event parameters and action are set.
+ * @param {HTMLFormElement} form
+ * @param {string} event
+ * @param {string} team
+ * @returns {URLSearchParams}
+ */
+function buildTeamUpdateParams(form, event, team) {
+    const params = new URLSearchParams(new FormData(form));
     if (event && !params.has('event_id')) {
         params.append('event_id', event);
     }
     if (team && !params.has('team_id')) {
         params.append('team_id', team);
     }
-    params.set('action', 'racketmanager_update_team');
+    params.set('action', ACTION_UPDATE_TEAM);
+    return params;
+}
 
-    // Prep UI
-    const submitBtnEl = document.querySelector(submitButton);
+/**
+ * Reset UI alert messages and clear previous validation error states.
+ * @param {HTMLElement|null} submitBtnEl
+ * @param {HTMLElement|null} alertEl
+ * @param {HTMLElement|null} alertTextEl
+ */
+function resetValidationAndAlerts(submitBtnEl, alertEl, alertTextEl) {
     if (submitBtnEl) submitBtnEl.style.display = 'none';
-
-    const alertEl = document.querySelector(alertField);
     if (alertEl) {
         alertEl.classList.remove('alert--success', 'alert--warning', 'alert--danger');
         alertEl.style.display = 'none';
     }
-    const alertTextEl = document.querySelector(alertTextField);
     if (alertTextEl) {
         alertTextEl.innerHTML = '';
     }
@@ -54,40 +78,68 @@ export async function updateTeam(link) {
     document.querySelectorAll('.invalid-feedback').forEach(el => {
         if ('value' in el) el.value = '';
     });
+}
+
+/**
+ * Execute HTTP POST to update team via WordPress AJAX endpoint.
+ * @param {URLSearchParams} params
+ * @returns {Promise<{ res: Response, data: any }>}
+ */
+async function sendTeamUpdateRequest(params) {
+    const res = await fetch(getAjaxUrl(), {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: params.toString(),
+    });
+    const data = await res.json().catch(() => null);
+    return { res, data };
+}
+
+/**
+ * Update captain and contact summary fields on the page.
+ * @param {string} event
+ * @param {string} team
+ */
+function updateCaptainSummary(event, team) {
+    CAPTAIN_SUMMARY_FIELDS.forEach(({ inputPrefix, targetPrefix }) => {
+        const inputEl = document.querySelector(`#${inputPrefix}-${event}-${team}`);
+        if (inputEl?.value) {
+            const targetEl = document.querySelector(`#${targetPrefix}-${event}-${team}`);
+            if (targetEl) {
+                targetEl.textContent = inputEl.value;
+            }
+        }
+    });
+}
+
+/**
+ * Update a team using the form values inside the clicked button's form
+ * @param {HTMLElement} link - the clicked button inside the form
+ */
+export async function updateTeam(link) {
+    const form = link?.form;
+    if (!form?.id) return;
+
+    const { event, team } = getEventAndTeamIds(form);
+    const { submitButton, alertField, alertTextField } = getTeamUpdateSelectors(event, team);
+
+    const submitBtnEl = document.querySelector(submitButton);
+    const alertEl = document.querySelector(alertField);
+    const alertTextEl = document.querySelector(alertTextField);
+
+    resetValidationAndAlerts(submitBtnEl, alertEl, alertTextEl);
+    const params = buildTeamUpdateParams(form, event, team);
 
     try {
-        const res = await fetch(getAjaxUrl(), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-                'X-Requested-With': 'XMLHttpRequest',
-            },
-            body: params.toString(),
-        });
-
-        const data = await res.json().catch(() => null);
+        const { res, data } = await sendTeamUpdateRequest(params);
 
         if (!res.ok || (data?.success === false)) {
             handleAjaxError(data || { status: res.status, statusText: res.statusText }, alertTextField, alertField);
         } else {
-            // Mirror legacy: update captain/contact summary fields if present
-            const captainNameField = `#captain-${event}-${team}`;
-            const captainNameEl = document.querySelector(captainNameField);
-            if (captainNameEl?.value) {
-                const teamCaptainNameEl = document.querySelector(`#captain-name-${event}-${team}`);
-                if (teamCaptainNameEl) teamCaptainNameEl.textContent = captainNameEl.value;
-            }
-            const captainContactNoEl = document.querySelector(`#contactno-${event}-${team}`);
-            if (captainContactNoEl?.value) {
-                const teamContactNoEl = document.querySelector(`#captain-contact-no-${event}-${team}`);
-                if (teamContactNoEl) teamContactNoEl.textContent = captainContactNoEl.value;
-            }
-            const captainContactEmailEl = document.querySelector(`#contactemail-${event}-${team}`);
-            if (captainContactEmailEl?.value) {
-                const teamContactEmailEl = document.querySelector(`#captain-contact-email-${event}-${team}`);
-                if (teamContactEmailEl) teamContactEmailEl.textContent = captainContactEmailEl.value;
-            }
-
+            updateCaptainSummary(event, team);
             if (alertEl) alertEl.classList.add('alert--success');
             if (alertTextEl) alertTextEl.innerHTML = data?.data ?? '';
         }

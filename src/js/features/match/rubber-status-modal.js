@@ -16,6 +16,130 @@ const SCORE_STATUS_MODAL = '#scoreStatusModal';
 const ERROR_ALERT = '#scoreStatusResponse';
 const ERROR_TEXT = '#scoreStatusResponseText';
 
+const MATCH_ALERT_SELECTOR = '#matchAlert';
+const MATCH_ALERT_RESPONSE_SELECTOR = '#matchAlertResponse';
+const DEFAULT_ERROR_MESSAGE = 'An error occurred';
+const RUBBER_STATUS_ACTION = 'racketmanager_match_rubber_status';
+const SCORE_STATUS_MODAL_NAME = 'scoreStatusModal';
+
+/**
+ * Resolves the trigger element from the event or current execution context.
+ * @param {Event} [event]
+ * @param {Object} [context]
+ * @returns {Element|null}
+ */
+function getTriggerElement(event, context) {
+    if (event?.target?.closest) {
+        return event.target.closest('[data-action="open-rubber-status-modal"]');
+    }
+    return event?.currentTarget || context || null;
+}
+
+/**
+ * Retrieves the current rubber score status from the DOM input.
+ * @param {string|number|undefined} rubberNumber
+ * @returns {string}
+ */
+function getRubberScoreStatus(rubberNumber) {
+    if (!rubberNumber) {
+        return '';
+    }
+    const scoreStatusInput = document.querySelector(`#match_status_${rubberNumber}`);
+    return scoreStatusInput ? scoreStatusInput.value : '';
+}
+
+/**
+ * Hides the match alert banner.
+ */
+function clearMatchAlert() {
+    const errorField = document.querySelector(MATCH_ALERT_SELECTOR);
+    if (errorField) {
+        errorField.style.display = 'none';
+    }
+}
+
+/**
+ * Displays an error message in the match alert banner.
+ * @param {string} [message]
+ */
+function showMatchAlert(message = DEFAULT_ERROR_MESSAGE) {
+    const errorResponseField = document.querySelector(MATCH_ALERT_RESPONSE_SELECTOR);
+    const errorField = document.querySelector(MATCH_ALERT_SELECTOR);
+    if (errorResponseField) {
+        errorResponseField.innerHTML = message;
+    }
+    if (errorField) {
+        errorField.style.display = '';
+    }
+}
+
+/**
+ * Constructs URLSearchParams payload for the rubber status modal AJAX request.
+ * @param {string|number|undefined} rubberId
+ * @param {string} scoreStatus
+ * @returns {URLSearchParams}
+ */
+function buildRubberStatusParams(rubberId, scoreStatus) {
+    const params = new URLSearchParams();
+    if (rubberId !== undefined) {
+        params.set('rubber_id', String(rubberId));
+    }
+    params.set('score_status', scoreStatus);
+    params.set('modal', SCORE_STATUS_MODAL_NAME);
+    params.set('action', RUBBER_STATUS_ACTION);
+    params.set('security', getAjaxNonce());
+    return params;
+}
+
+/**
+ * Dispatches the AJAX request to fetch rubber status modal content.
+ * @param {URLSearchParams} params
+ * @returns {Promise<{ ok: boolean, text: string }>}
+ */
+async function requestRubberStatusModal(params) {
+    const res = await fetchWithTelemetry(getAjaxUrl(), {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: params.toString(),
+    });
+    const text = await res.text();
+    return { ok: res.ok, text };
+}
+
+/**
+ * Safely extracts an error message from response text or falls back to default.
+ * @param {string} text
+ * @returns {string}
+ */
+function parseErrorMessage(text) {
+    try {
+        const data = JSON.parse(text);
+        return data.message || data.msg || DEFAULT_ERROR_MESSAGE;
+    } catch (_) {
+        // return default error message
+        return DEFAULT_ERROR_MESSAGE;
+    }
+}
+
+/**
+ * Populates and reveals the score status modal element.
+ * @param {HTMLElement|null} modalEl
+ * @param {string} htmlContent
+ */
+function updateAndShowModal(modalEl, htmlContent) {
+    if (!modalEl) {
+        return;
+    }
+    destroyAutocompletesInContainer(modalEl);
+    disposeModal(modalEl);
+    modalEl.innerHTML = htmlContent;
+    dispatchContentLoaded(modalEl);
+    showModal(modalEl);
+}
+
 /**
  * Open the rubber score status modal
  * @param {Event} event
@@ -25,49 +149,25 @@ export async function openRubberStatusModal(event) {
         event.preventDefault();
     }
 
-    const trigger = event?.target?.closest ? event.target.closest('[data-action="open-rubber-status-modal"]') : (event?.currentTarget || this);
+    const trigger = getTriggerElement(event, this);
     const rubberId = trigger?.dataset?.rubberId;
     const rubberNumber = trigger?.dataset?.rubberNumber;
 
     showModal(LOADING_MODAL);
+    clearMatchAlert();
 
-    const errorField = document.querySelector('#matchAlert');
-    const errorResponseField = document.querySelector('#matchAlertResponse');
-    if (errorField) {
-        errorField.style.display = 'none';
-    }
-
-    const scoreStatusInput = rubberNumber ? document.querySelector(`#match_status_${rubberNumber}`) : null;
-    const scoreStatus = scoreStatusInput ? scoreStatusInput.value : '';
-
+    const scoreStatus = getRubberScoreStatus(rubberNumber);
     const modalEl = document.querySelector(SCORE_STATUS_MODAL);
     if (modalEl && 'value' in modalEl) {
         modalEl.value = '';
     }
 
-    const params = new URLSearchParams();
-    if (rubberId !== undefined) {
-        params.set('rubber_id', String(rubberId));
-    }
-    params.set('score_status', scoreStatus);
-    params.set('modal', 'scoreStatusModal');
-    params.set('action', 'racketmanager_match_rubber_status');
-    params.set('security', getAjaxNonce());
-
-    let res;
-    let text = '';
+    const params = buildRubberStatusParams(rubberId, scoreStatus);
+    let fetchResult = null;
     let fetchError = null;
 
     try {
-        res = await fetchWithTelemetry(getAjaxUrl(), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-                'X-Requested-With': 'XMLHttpRequest',
-            },
-            body: params.toString(),
-        });
-        text = await res.text();
+        fetchResult = await requestRubberStatusModal(params);
     } catch (err) {
         fetchError = err;
     }
@@ -77,37 +177,97 @@ export async function openRubberStatusModal(event) {
         await hideModalAsync(LOADING_MODAL);
     } catch (_) {}
 
-    if (fetchError) {
-        if (errorResponseField) {
-            errorResponseField.innerHTML = 'An error occurred';
-        }
-        if (errorField) {
-            errorField.style.display = '';
-        }
+    if (fetchError || !fetchResult) {
+        showMatchAlert(DEFAULT_ERROR_MESSAGE);
         return;
     }
 
-    if (!res.ok) {
-        let msg = 'An error occurred';
-        try {
-            const data = JSON.parse(text);
-            msg = data.message || data.msg || msg;
-        } catch (_) {
-            // Non-JSON response text; fallback to default error message
-        }
-        if (errorResponseField) {
-            errorResponseField.innerHTML = msg;
-        }
-        if (errorField) {
-            errorField.style.display = '';
-        }
-    } else if (modalEl) {
-        destroyAutocompletesInContainer(modalEl);
-        disposeModal(modalEl);
-        modalEl.innerHTML = text;
-        dispatchContentLoaded(modalEl);
-        showModal(modalEl);
+    if (!fetchResult.ok) {
+        showMatchAlert(parseErrorMessage(fetchResult.text));
+    } else {
+        updateAndShowModal(modalEl, fetchResult.text);
     }
+}
+
+const ACTION_SET_RUBBER_STATUS = 'racketmanager_set_rubber_status';
+const SPLASH_BLOCK_RUBBER_SELECTOR = '#splashBlockRubber';
+const SELECTOR_INVALID = '.is-invalid';
+const CLASS_LOADING = 'is-loading';
+const CLASS_INVALID = 'is-invalid';
+
+const REQUEST_HEADERS = {
+    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+    'X-Requested-With': 'XMLHttpRequest',
+};
+
+/**
+ * Toggle loading state on the splash container.
+ * @param {Element|null} splashBlock
+ * @param {boolean} isLoading
+ */
+function toggleRubberLoading(splashBlock, isLoading) {
+    if (splashBlock) {
+        splashBlock.classList.toggle(CLASS_LOADING, isLoading);
+    }
+}
+
+/**
+ * Reset error and validation state in the modal UI.
+ * @param {HTMLElement|null} errorAlert
+ * @param {HTMLElement|null} errorText
+ */
+function resetRubberStatusFeedback(errorAlert, errorText) {
+    if (errorAlert) {
+        errorAlert.style.display = 'none';
+    }
+    if (errorText) {
+        errorText.innerHTML = '';
+    }
+    document.querySelectorAll(SELECTOR_INVALID).forEach((el) => el.classList.remove(CLASS_INVALID));
+}
+
+/**
+ * Build URLSearchParams payload for setting rubber status.
+ * @param {HTMLFormElement} form
+ * @returns {URLSearchParams}
+ */
+function serializeRubberStatusFormData(form) {
+    const params = new URLSearchParams(new FormData(form));
+    params.set('action', ACTION_SET_RUBBER_STATUS);
+    return params;
+}
+
+/**
+ * Display an error response in the modal feedback area.
+ * @param {unknown} error
+ * @param {HTMLElement|null} errorAlert
+ */
+function displayRubberStatusError(error, errorAlert) {
+    handleAjaxError(error, ERROR_TEXT, ERROR_ALERT);
+    if (errorAlert) {
+        errorAlert.style.display = '';
+    }
+}
+
+/**
+ * Update UI elements and dismiss modal after a successful rubber status save.
+ * @param {object} [payload={}]
+ */
+function applyRubberStatusSuccess(payload = {}) {
+    const { rubber_number: rubberNumber, score_status: scoreStatus, modal } = payload;
+    const statusMessages = Object.entries(payload.status_message || {});
+    const statusClasses = Object.entries(payload.status_class || {});
+
+    setRubberStatusMessages(rubberNumber, statusMessages);
+    setRubberStatusClasses(rubberNumber, statusClasses);
+
+    const matchStatusRef = document.querySelector(`#match_status_${rubberNumber}`);
+    if (matchStatusRef) {
+        matchStatusRef.value = scoreStatus;
+    }
+
+    const modalSelector = modal ? `#${modal}` : SCORE_STATUS_MODAL;
+    hideModal(modalSelector);
 }
 
 /**
@@ -117,69 +277,34 @@ export async function openRubberStatusModal(event) {
 export async function setRubberStatus(link) {
     if (!link?.form) return;
 
-    const splashBlock = document.querySelector('#splashBlockRubber');
-    if (splashBlock) {
-        splashBlock.classList.add('is-loading');
-    }
-
+    const splashBlock = document.querySelector(SPLASH_BLOCK_RUBBER_SELECTOR);
     const errorAlert = document.querySelector(ERROR_ALERT);
     const errorText = document.querySelector(ERROR_TEXT);
-    if (errorAlert) {
-        errorAlert.style.display = 'none';
-    }
-    if (errorText) {
-        errorText.innerHTML = '';
-    }
-    document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
 
-    const formData = new FormData(link.form);
-    const params = new URLSearchParams();
-    for (const [key, value] of formData.entries()) {
-        params.append(key, value);
-    }
-    params.set('action', 'racketmanager_set_rubber_status');
+    toggleRubberLoading(splashBlock, true);
+    resetRubberStatusFeedback(errorAlert, errorText);
+
+    const params = serializeRubberStatusFormData(link.form);
 
     try {
         const res = await fetchWithTelemetry(getAjaxUrl(), {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-                'X-Requested-With': 'XMLHttpRequest',
-            },
+            headers: REQUEST_HEADERS,
             body: params.toString(),
         });
 
         const data = await res.json().catch(() => null);
 
-        if (!res.ok || (data?.success === false)) {
-            handleAjaxError(data || { status: res.status, statusText: res.statusText }, ERROR_TEXT, ERROR_ALERT);
-            if (errorAlert) {
-                errorAlert.style.display = '';
-            }
+        if (!res.ok || data?.success === false) {
+            const error = data || { status: res.status, statusText: res.statusText };
+            displayRubberStatusError(error, errorAlert);
         } else {
-            const payload = data?.data || {};
-            const rubberNumber = payload.rubber_number;
-            const scoreStatus = payload.score_status;
-            const statusMessages = Object.entries(payload.status_message || {});
-            const statusClasses = Object.entries(payload.status_class || {});
-            setRubberStatusMessages(rubberNumber, statusMessages);
-            setRubberStatusClasses(rubberNumber, statusClasses);
-            const modal = payload.modal ? `#${payload.modal}` : SCORE_STATUS_MODAL;
-            const matchStatusRef = document.querySelector(`#match_status_${rubberNumber}`);
-            if (matchStatusRef) {
-                matchStatusRef.value = scoreStatus;
-            }
-            hideModal(modal);
+            applyRubberStatusSuccess(data?.data || {});
         }
     } catch (err) {
-        handleAjaxError(err, ERROR_TEXT, ERROR_ALERT);
-        if (errorAlert) {
-            errorAlert.style.display = '';
-        }
+        displayRubberStatusError(err, errorAlert);
     } finally {
-        if (splashBlock) {
-            splashBlock.classList.remove('is-loading');
-        }
+        toggleRubberLoading(splashBlock, false);
     }
 }
 

@@ -378,6 +378,150 @@ export function createAutocomplete(target, options = {}) {
     return controllers.length === 1 ? controllers[0] : controllers;
 }
 
+const DEFAULT_MIN_LENGTH = 2;
+
+/**
+ * Creates a synthetic jQuery-compatible event object.
+ *
+ * @param {string} type
+ * @param {HTMLElement} element
+ * @returns {object}
+ */
+function createLegacyEvent(type, element) {
+    return {
+        type,
+        target: element,
+        currentTarget: element,
+        preventDefault: () => {},
+    };
+}
+
+/**
+ * Adapts a legacy jQuery UI style source callback to the native autocomplete interface.
+ *
+ * @param {Function} sourceFn
+ * @param {HTMLElement} element
+ * @returns {Function}
+ */
+function adaptLegacySource(sourceFn, element) {
+    return (term) =>
+        new Promise((resolve) => {
+            let settled = false;
+            const handleResults = (results) => {
+                if (settled) return;
+                settled = true;
+                Promise.resolve(results)
+                    .then((items) => resolve(Array.isArray(items) ? items : []))
+                    .catch(() => resolve([]));
+            };
+
+            try {
+                const fakeContext = { element: [element], id: element.id };
+                const res = sourceFn.call(fakeContext, { term }, handleResults);
+                if (res && typeof res.then === 'function') {
+                    res.then((asyncRes) => {
+                        if (!settled && asyncRes !== undefined) {
+                            handleResults(asyncRes);
+                        }
+                    }).catch(() => resolve([]));
+                }
+            } catch {
+                resolve([]);
+            }
+        });
+}
+
+/**
+ * Resolves the source configuration for native autocomplete.
+ *
+ * @param {object} options
+ * @param {HTMLElement} element
+ * @returns {Function|Array|undefined}
+ */
+function adaptSource(options, element) {
+    const { source, onSelect, onClear, select, change } = options;
+    if (typeof source === 'function') {
+        const isExplicitNative = typeof onSelect === 'function' || typeof onClear === 'function';
+        const isExplicitLegacy = typeof select === 'function' || typeof change === 'function';
+
+        if (isExplicitNative || (!isExplicitLegacy && source.length < 2)) {
+            return source;
+        }
+        return adaptLegacySource(source, element);
+    }
+    return Array.isArray(source) ? source : undefined;
+}
+
+/**
+ * Adapts selection callback from legacy options or returns native onSelect.
+ *
+ * @param {object} options
+ * @param {HTMLElement} element
+ * @returns {Function|undefined}
+ */
+function adaptSelectCallback(options, element) {
+    if (typeof options.onSelect === 'function') {
+        return options.onSelect;
+    }
+    if (typeof options.select === 'function') {
+        return (item) => {
+            const fakeEvent = createLegacyEvent('autocompleteselect', element);
+            options.select.call(element, fakeEvent, { item });
+        };
+    }
+    return undefined;
+}
+
+/**
+ * Adapts clear/change callback from legacy options or returns native onClear.
+ *
+ * @param {object} options
+ * @param {HTMLElement} element
+ * @returns {Function|undefined}
+ */
+function adaptClearCallback(options, element) {
+    if (typeof options.onClear === 'function') {
+        return options.onClear;
+    }
+    if (typeof options.change === 'function') {
+        return () => {
+            const fakeEvent = createLegacyEvent('autocompletechange', element);
+            options.change.call(element, fakeEvent, { item: null });
+        };
+    }
+    return undefined;
+}
+
+/**
+ * Assembles native autocomplete configuration from input options for a specific element.
+ *
+ * @param {HTMLElement} element
+ * @param {object} options
+ * @returns {object}
+ */
+function buildNativeOptions(element, options) {
+    const nativeOptions = {
+        minLength: options.minLength ?? DEFAULT_MIN_LENGTH,
+    };
+
+    const source = adaptSource(options, element);
+    if (source !== undefined) {
+        nativeOptions.source = source;
+    }
+
+    const onSelect = adaptSelectCallback(options, element);
+    if (onSelect) {
+        nativeOptions.onSelect = onSelect;
+    }
+
+    const onClear = adaptClearCallback(options, element);
+    if (onClear) {
+        nativeOptions.onClear = onClear;
+    }
+
+    return nativeOptions;
+}
+
 /**
  * Backward-compatible safeAutocomplete wrapper using native controller.
  *
@@ -393,83 +537,7 @@ export function safeAutocomplete(selector, options = {}) {
 
     elements.forEach((el) => {
         el._autocompleteLegacyOptions = options;
-        const nativeOptions = {
-            minLength: options.minLength ?? 2,
-        };
-
-        const isExplicitNative = typeof options.onSelect === 'function' || typeof options.onClear === 'function';
-        const isExplicitLegacy = typeof options.select === 'function' || typeof options.change === 'function';
-
-        if (typeof options.source === 'function') {
-            if (isExplicitNative) {
-                nativeOptions.source = options.source;
-            } else if (isExplicitLegacy || options.source.length >= 2) {
-                // Legacy signature: function(request, response)
-                nativeOptions.source = (term, signal) => {
-                    return new Promise((resolve) => {
-                        let resolved = false;
-                        const handleResults = (results) => {
-                            if (resolved) return;
-                            resolved = true;
-                            if (results && typeof results?.then === 'function') {
-                                results.then((asyncRes) => {
-                                    resolve(Array.isArray(asyncRes) ? asyncRes : []);
-                                }).catch(() => resolve([]));
-                            } else {
-                                resolve(Array.isArray(results) ? results : []);
-                            }
-                        };
-
-                        try {
-                            const fakeThis = { element: [el], id: el.id };
-                            const res = options.source.call(fakeThis, { term }, handleResults);
-                            if (res && typeof res?.then === 'function') {
-                                res.then((asyncRes) => {
-                                    if (!resolved && asyncRes !== undefined) {
-                                        handleResults(asyncRes);
-                                    }
-                                }).catch(() => resolve([]));
-                            }
-                        } catch {
-                            resolve([]);
-                        }
-                    });
-                };
-            } else {
-                nativeOptions.source = options.source;
-            }
-        } else if (Array.isArray(options.source)) {
-            nativeOptions.source = options.source;
-        }
-
-        if (typeof options.onSelect === 'function') {
-            nativeOptions.onSelect = options.onSelect;
-        } else if (typeof options.select === 'function') {
-            nativeOptions.onSelect = (item) => {
-                const fakeEvent = {
-                    type: 'autocompleteselect',
-                    target: el,
-                    currentTarget: el,
-                    preventDefault: () => {},
-                };
-                options.select.call(el, fakeEvent, { item });
-            };
-        }
-
-        if (typeof options.onClear === 'function') {
-            nativeOptions.onClear = options.onClear;
-        } else if (typeof options.change === 'function') {
-            nativeOptions.onClear = () => {
-                const fakeEvent = {
-                    type: 'autocompletechange',
-                    target: el,
-                    currentTarget: el,
-                    preventDefault: () => {},
-                };
-                options.change.call(el, fakeEvent, { item: null });
-            };
-        }
-
+        const nativeOptions = buildNativeOptions(el, options);
         attachNativeAutocomplete(el, nativeOptions);
     });
 

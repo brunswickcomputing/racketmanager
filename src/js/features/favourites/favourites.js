@@ -4,71 +4,89 @@
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
 import { fetchWithTelemetry } from '../telemetry';
 
+const ACTION_ADD_FAVOURITE = 'racketmanager_add_favourite';
+const DEFAULT_ERROR_MESSAGE = 'Error updating favourite';
+const CLASS_IS_FAVOURITE = 'is-favourite';
+const CLASS_ICON_SELECTED = 'fav-icon-svg-selected';
+const CLASS_MESSAGE_ERROR = 'message-error';
+
+/**
+ * Update UI presentation for favourite toggle
+ * @param {HTMLElement} element
+ * @param {boolean} isFavourite
+ */
+function updateFavouriteUI(element, isFavourite) {
+    element.dataset.status = isFavourite ? '1' : '0';
+    element.dataset.bsOriginalTitle = isFavourite ? 'Remove favourite' : 'Add favourite';
+    element.classList.toggle(CLASS_IS_FAVOURITE, isFavourite);
+
+    const icon = element.querySelector('i');
+    if (icon) {
+        icon.classList.toggle(CLASS_ICON_SELECTED, isFavourite);
+    }
+}
+
+/**
+ * Render error notification message
+ * @param {HTMLElement|null} notifyEl
+ * @param {string} message
+ */
+function displayNotificationError(notifyEl, message) {
+    if (!notifyEl) return;
+    notifyEl.textContent = message;
+    notifyEl.style.display = '';
+    notifyEl.classList.add(CLASS_MESSAGE_ERROR);
+}
+
+/**
+ * Dispatch favourite update AJAX request
+ * @param {string} type
+ * @param {string} id
+ * @returns {Promise<Response>}
+ */
+async function sendFavouriteRequest(type, id) {
+    const params = new URLSearchParams({
+        type: String(type),
+        id: String(id),
+        action: ACTION_ADD_FAVOURITE,
+        security: getAjaxNonce(),
+    });
+
+    return fetchWithTelemetry(getAjaxUrl(), {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: params.toString(),
+    });
+}
+
 /**
  * Toggle favourite status for an element
  * @param {HTMLElement} element
  */
 export async function toggleFavourite(element) {
-    if (!element) return;
+    if (!element?.dataset) return;
 
-    const favouriteId = element.dataset?.favourite || element.dataset.favourite || '';
-    const favouriteType = element.dataset?.type || element.dataset.type || '';
-    const rawStatus = element.dataset?.status || element.dataset.status || '0';
-    const favouriteStatus = Number.parseInt(rawStatus, 10);
-    const notifyField = `#fav-msg-${favouriteId}`;
-    const notifyEl = document.querySelector(notifyField);
+    const favouriteId = element.dataset.favourite ?? '';
+    const favouriteType = element.dataset.type ?? '';
+    const currentStatus = Number.parseInt(element.dataset.status ?? '0', 10);
+    const notifyEl = document.querySelector(`#fav-msg-${favouriteId}`);
 
-    const icon = element.querySelector('i');
-
-    // Toggle UI state
-    if (favouriteStatus === 1) {
-        element.dataset.status = '0';
-        if (element.dataset) element.dataset.status = '0';
-        element.dataset.bsOriginalTitle = 'Add favourite';
-        element.classList.remove('is-favourite');
-        if (icon) icon.classList.remove('fav-icon-svg-selected');
-    } else {
-        element.dataset.status = '1';
-        if (element.dataset) element.dataset.status = '1';
-        element.dataset.bsOriginalTitle = 'Remove favourite';
-        element.classList.add('is-favourite');
-        if (icon) icon.classList.add('fav-icon-svg-selected');
-    }
-
-    // Build AJAX data
-    const params = new URLSearchParams({
-        type: String(favouriteType),
-        id: String(favouriteId),
-        action: 'racketmanager_add_favourite',
-        security: getAjaxNonce(),
-    });
+    const isNextFavourite = currentStatus !== 1;
+    updateFavouriteUI(element, isNextFavourite);
 
     try {
-        const res = await fetchWithTelemetry(getAjaxUrl(), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-                'X-Requested-With': 'XMLHttpRequest',
-            },
-            body: params.toString(),
-        });
-
+        const res = await sendFavouriteRequest(favouriteType, favouriteId);
         const response = await res.json().catch(() => null);
 
-        if (!res.ok || (response?.success === false)) {
-            const errorMsg = response?.data || res.statusText || 'Error updating favourite';
-            if (notifyEl) {
-                notifyEl.textContent = errorMsg;
-                notifyEl.style.display = '';
-                notifyEl.classList.add('message-error');
-            }
+        if (!res.ok || response?.success === false) {
+            const errorMsg = response?.data || res.statusText || DEFAULT_ERROR_MESSAGE;
+            displayNotificationError(notifyEl, errorMsg);
         }
     } catch (err) {
-        if (notifyEl) {
-            notifyEl.textContent = err?.message || 'Error updating favourite';
-            notifyEl.style.display = '';
-            notifyEl.classList.add('message-error');
-        }
+        displayNotificationError(notifyEl, err?.message || DEFAULT_ERROR_MESSAGE);
     }
 }
 

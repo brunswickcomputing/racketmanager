@@ -6,7 +6,7 @@
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
 import { handleAjaxError } from '../ajax/handle-ajax-error.js';
 import { LOADING_MODAL } from '../../config/constants.js';
-import { showModal, hideModal } from '../modals';
+import { showModal, hideModalAsync, disposeModal } from '../modals';
 import { initializeCaptainLookup, destroyAutocompletesInContainer } from '../autocomplete';
 import { dispatchContentLoaded } from '../../utils/dom-utils.js';
 import { fetchWithTelemetry } from '../telemetry';
@@ -75,69 +75,106 @@ export async function getEventTeamMatchDropdown(teamId) {
   }
 }
 
-export async function teamEditModal(event, teamId, eventId) {
-  if (event && typeof event.preventDefault === 'function') event.preventDefault();
-  const modal = '#teamModal';
-  const errorField = '#rolesResponse';
-  const errorResponseField = errorField + 'Text';
+const MODAL_SELECTOR = '#teamModal';
+const ERROR_CONTAINER_SELECTOR = '#rolesResponse';
+const ERROR_TEXT_SELECTOR = '#rolesResponseText';
 
-  try { showModal(LOADING_MODAL); } catch (e) { console.error(e); }
+function safeModalCall(action, target) {
+    try {
+        action(target);
+    } catch (error) {
+        console.error(error);
+    }
+}
 
-  const errorEl = document.querySelector(errorField);
-  if (errorEl) errorEl.style.display = 'none';
+function resetModalContainer(container) {
+    if (container) {
+        destroyAutocompletesInContainer(container);
+        disposeModal(container);
+        container.innerHTML = '';
+    }
+}
 
-  const modalEl = document.querySelector(modal);
-  if (modalEl) {
-    destroyAutocompletesInContainer(modalEl);
-    modalEl.innerHTML = '';
-  }
-
-  const params = new URLSearchParams({
-    teamId: String(teamId),
-    eventId: String(eventId),
-    modal: 'teamModal',
-    action: 'racketmanager_team_edit_modal',
-    security: getAjaxNonce(),
-  });
-
-  try {
-    const res = await fetchWithTelemetry(getAjaxUrl(), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-        'X-Requested-With': 'XMLHttpRequest',
-      },
-      body: params.toString(),
+function buildTeamEditParams(teamId, eventId) {
+    return new URLSearchParams({
+        teamId: String(teamId),
+        eventId: String(eventId),
+        modal: 'teamModal',
+        action: 'racketmanager_team_edit_modal',
+        security: getAjaxNonce(),
     });
+}
 
-    try { hideModal(LOADING_MODAL); } catch (e) { console.error(e); }
-
-    if (!res.ok) {
-      const errText = await res.text();
-      try {
+async function handleResponseError(res, errorTextSelector, errorContainerSelector) {
+    const errText = await res.text();
+    try {
         const data = JSON.parse(errText);
-        const errTextEl = document.querySelector(errorResponseField);
-        if (errTextEl) errTextEl.innerHTML = data.message || 'An error occurred';
-      } catch {
-        handleAjaxError({ status: res.status, statusText: res.statusText, responseText: errText }, errorResponseField, errorField);
-      }
-      if (errorEl) errorEl.style.display = '';
-      return;
+        const errTextEl = document.querySelector(errorTextSelector);
+        if (errTextEl) {
+            errTextEl.innerHTML = data.message || 'An error occurred';
+        }
+    } catch {
+        handleAjaxError(
+            { status: res.status, statusText: res.statusText, responseText: errText },
+            errorTextSelector,
+            errorContainerSelector
+        );
     }
+}
 
-    const html = await res.text();
-    if (modalEl) {
-      modalEl.innerHTML = html;
-      modalEl.style.display = '';
-      try { showModal(modalEl); } catch (e) { console.error(e); }
-      initializeCaptainLookup(modalEl);
-      dispatchContentLoaded(modalEl);
+function renderModalContent(modalEl, html) {
+    if (!modalEl) return;
+    modalEl.innerHTML = html;
+    modalEl.style.display = '';
+    safeModalCall(showModal, modalEl);
+    initializeCaptainLookup(modalEl);
+    dispatchContentLoaded(modalEl);
+}
+
+export async function teamEditModal(event, teamId, eventId) {
+    event?.preventDefault?.();
+
+    safeModalCall(showModal, LOADING_MODAL);
+
+    const errorEl = document.querySelector(ERROR_CONTAINER_SELECTOR);
+    if (errorEl) errorEl.style.display = 'none';
+
+    const modalEl = document.querySelector(MODAL_SELECTOR);
+    resetModalContainer(modalEl);
+
+    const params = buildTeamEditParams(teamId, eventId);
+
+    try {
+        let res;
+        try {
+            res = await fetchWithTelemetry(getAjaxUrl(), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: params.toString(),
+            });
+        } finally {
+            try {
+                await hideModalAsync(LOADING_MODAL);
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        if (!res.ok) {
+            await handleResponseError(res, ERROR_TEXT_SELECTOR, ERROR_CONTAINER_SELECTOR);
+            if (errorEl) errorEl.style.display = '';
+            return;
+        }
+
+        const html = await res.text();
+        renderModalContent(modalEl, html);
+    } catch (err) {
+        handleAjaxError(err, ERROR_TEXT_SELECTOR, ERROR_CONTAINER_SELECTOR);
+        if (errorEl) errorEl.style.display = '';
     }
-  } catch (err) {
-    try { hideModal(LOADING_MODAL); } catch (e) { console.error(e); }
-    handleAjaxError(err, errorResponseField, errorField);
-    if (errorEl) errorEl.style.display = '';
-  }
 }
 
 function handleTeamAdminChange(e) {

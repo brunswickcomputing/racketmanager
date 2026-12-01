@@ -6,150 +6,273 @@
 import { handleAjaxError, initializeAjaxError } from '../ajax/handle-ajax-error.js';
 import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
 
+const SELECTORS = {
+    messageDisplay: '#messageDetailDisplay',
+    messageSummary: (id) => `#message-summary-${id}`,
+    messageDetail: '#message_detail',
+    errorAlert: '#messagesAlert',
+    errorAlertResponse: '#messagesAlertResponse',
+    readMessages: '#read-messages',
+    unreadMessages: '#unread-messages',
+    selectedItems: '.selected',
+};
+
+const CLASSES = {
+    loading: 'is-loading',
+    selected: 'selected',
+    read: 'read',
+    unread: 'unread',
+    deleted: 'deleted', // added
+    alerts: ['alert--success', 'alert--warning', 'alert--danger'],
+};
+
+const ACTION_GET_MESSAGE = 'racketmanager_get_message';
+const ACTION_DELETE_MESSAGE = 'racketmanager_delete_message';
+const CONFIRM_DELETE_MESSAGE = 'Are you sure you want to delete this message?';
+
+/**
+ * Adjust counter element text value by a numeric delta
+ * @param {string} selector
+ * @param {number} delta
+ */
+function adjustCounter(selector, delta) {
+    const el = document.querySelector(selector);
+    if (!el) return;
+    const current = Number.parseInt(el.textContent || '0', 10) || 0;
+    el.textContent = String(current + delta);
+}
+
+/**
+ * Deselect previous selection and mark target message as selected and read
+ * @param {number|string} messageId
+ */
+function selectMessageItem(messageId) {
+    document.querySelectorAll(SELECTORS.selectedItems).forEach((el) => {
+        el.classList.remove(CLASSES.selected);
+    });
+
+    const messageRef = document.querySelector(SELECTORS.messageSummary(messageId));
+    if (messageRef) {
+        messageRef.classList.add(CLASSES.selected, CLASSES.read);
+        messageRef.classList.remove(CLASSES.unread);
+    }
+}
+
+/**
+ * Reset and hide the notification field
+ * @param {HTMLElement|null} notifyField
+ */
+function resetNotificationField(notifyField) {
+    if (!notifyField) return;
+    notifyField.classList.remove(...CLASSES.alerts);
+    if ('value' in notifyField) notifyField.value = '';
+    notifyField.innerHTML = '';
+    notifyField.style.display = 'none';
+}
+
+/**
+ * Render error in alert container
+ * @param {object|Error} error
+ * @param {HTMLElement|null} errorField
+ * @param {string} responseSelector
+ */
+function displayMessageError(error, errorField, responseSelector) {
+    handleAjaxError(error, responseSelector, errorField);
+    if (errorField) {
+        errorField.style.display = '';
+    }
+}
+
+/**
+ * Request message data from WordPress AJAX endpoint
+ * @param {number|string} messageId
+ * @returns {Promise<{res: Response, response: object|null}>}
+ */
+async function fetchMessage(messageId) {
+    const params = new URLSearchParams({
+        message_id: String(messageId),
+        action: ACTION_GET_MESSAGE,
+        security: getAjaxNonce(),
+    });
+
+    const res = await fetch(getAjaxUrl(), {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: params.toString(),
+    });
+
+    const response = await res.json().catch(() => null);
+    return { res, response };
+}
+
 /**
  * Fetch and display a single message
  * @param {Event} [event]
  * @param {number|string} messageId
  */
 export async function getMessage(event, messageId) {
-    if (event && typeof event.preventDefault === 'function') {
-        event.preventDefault();
-    }
-    const messageDisplay = document.querySelector('#messageDetailDisplay');
-    if (messageDisplay) messageDisplay.classList.add('is-loading');
+    event?.preventDefault?.();
 
-    document.querySelectorAll('.selected').forEach((el) => el.classList.remove('selected'));
+    const messageDisplay = document.querySelector(SELECTORS.messageDisplay);
+    if (messageDisplay) messageDisplay.classList.add(CLASSES.loading);
 
-    const messageRef = document.querySelector(`#message-summary-${messageId}`);
-    if (messageRef) {
-        messageRef.classList.add('selected', 'read');
-        messageRef.classList.remove('unread');
-    }
+    selectMessageItem(messageId);
 
-    const notifyField = document.querySelector('#message_detail');
-    if (notifyField) {
-        notifyField.classList.remove('alert--success', 'alert--warning', 'alert--danger');
-        if ('value' in notifyField) notifyField.value = '';
-        notifyField.innerHTML = '';
-        notifyField.style.display = 'none';
-    }
+    const notifyField = document.querySelector(SELECTORS.messageDetail);
+    resetNotificationField(notifyField);
 
-    const errorField = document.querySelector('#messagesAlert');
-    const errorResponse = '#messagesAlertResponse';
+    const errorField = document.querySelector(SELECTORS.errorAlert);
     if (errorField) errorField.style.display = 'none';
 
+    try {
+        const { res, response } = await fetchMessage(messageId);
+
+        if (!res.ok || response?.success === false) {
+            const errorData = response || { status: res.status, statusText: res.statusText };
+            displayMessageError(errorData, errorField, SELECTORS.errorAlertResponse);
+            return;
+        }
+
+        const data = response?.data || {};
+        if (notifyField) {
+            notifyField.innerHTML = data.output ?? '';
+            notifyField.style.display = '';
+        }
+
+        if (String(data.status) === '1') {
+            adjustCounter(SELECTORS.readMessages, 1);
+            adjustCounter(SELECTORS.unreadMessages, -1);
+        }
+    } catch (err) {
+        displayMessageError(err, errorField, SELECTORS.errorAlertResponse);
+    } finally {
+        if (messageDisplay) messageDisplay.classList.remove(CLASSES.loading);
+    }
+}
+/**
+ * Send request to delete a message via WordPress AJAX endpoint
+ * @param {number|string} messageId
+ * @returns {Promise<{res: Response, response: object|null}>}
+ */
+async function requestDeleteMessage(messageId) {
     const params = new URLSearchParams({
         message_id: String(messageId),
-        action: 'racketmanager_get_message',
+        action: ACTION_DELETE_MESSAGE,
         security: getAjaxNonce(),
     });
 
-    try {
-        const res = await fetch(getAjaxUrl(), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-                'X-Requested-With': 'XMLHttpRequest',
-            },
-            body: params.toString(),
-        });
+    const res = await fetch(getAjaxUrl(), {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: params.toString(),
+    });
 
-        const response = await res.json().catch(() => null);
-
-        if (!res.ok || (response?.success === false)) {
-            handleAjaxError(response || { status: res.status, statusText: res.statusText }, errorResponse, errorField);
-            if (errorField) errorField.style.display = '';
-        } else {
-            const data = response?.data || {};
-            if (notifyField) {
-                notifyField.innerHTML = data.output ?? '';
-            }
-            if (String(data.status) === '1') {
-                const readMessagesEl = document.querySelector('#read-messages');
-                if (readMessagesEl) {
-                    const count = (Number.parseInt(readMessagesEl.textContent || '0', 10) || 0) + 1;
-                    readMessagesEl.textContent = String(count);
-                }
-                const unreadMessagesEl = document.querySelector('#unread-messages');
-                if (unreadMessagesEl) {
-                    const count = (Number.parseInt(unreadMessagesEl.textContent || '0', 10) || 0) - 1;
-                    unreadMessagesEl.textContent = String(count);
-                }
-            }
-            if (notifyField) notifyField.style.display = '';
-        }
-    } catch (err) {
-        handleAjaxError(err, errorResponse, errorField);
-        if (errorField) errorField.style.display = '';
-    } finally {
-        if (messageDisplay) messageDisplay.classList.remove('is-loading');
-    }
+    const response = await res.json().catch(() => null);
+    return { res, response };
 }
-
 /**
  * Delete a single message
  * @param {Event} [event]
  * @param {number|string} messageId
  */
 export async function deleteMessage(event, messageId) {
-    if (event && typeof event.preventDefault === 'function') {
-        event.preventDefault();
-    }
-    if (confirm('Are you sure you want to delete this message?') !== true) {
+    event?.preventDefault?.();
+
+    if (!confirm(CONFIRM_DELETE_MESSAGE)) {
         return;
     }
 
-    document.querySelectorAll('.selected').forEach((el) => el.classList.remove('selected'));
+    clearSelection();
 
-    const messageRef = document.querySelector(`#message-summary-${messageId}`);
-    if (messageRef) messageRef.classList.add('deleted');
-
-    const notifyField = document.querySelector('#message_detail');
-    if (notifyField) {
-        notifyField.classList.remove('message-error');
-        if ('value' in notifyField) notifyField.value = '';
-        notifyField.innerHTML = '';
-        notifyField.style.display = 'none';
+    const messageRef = document.querySelector(SELECTORS.messageSummary(messageId));
+    if (messageRef) {
+        messageRef.classList.add(CLASSES.deleted);
     }
 
-    const errorField = document.querySelector('#messagesAlert');
-    const errorResponse = '#messagesAlertResponse';
-    if (errorField) errorField.style.display = 'none';
+    const notifyField = document.querySelector(SELECTORS.messageDetail);
+    resetNotificationField(notifyField);
 
-    const params = new URLSearchParams({
-        message_id: String(messageId),
-        action: 'racketmanager_delete_message',
-        security: getAjaxNonce(),
-    });
+    const errorField = document.querySelector(SELECTORS.errorAlert);
+    if (errorField) {
+        errorField.style.display = 'none';
+    }
 
     try {
-        const res = await fetch(getAjaxUrl(), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-                'X-Requested-With': 'XMLHttpRequest',
-            },
-            body: params.toString(),
-        });
+        const { res, response } = await requestDeleteMessage(messageId);
 
-        const response = await res.json().catch(() => null);
+        if (!res.ok || response?.success === false) {
+            const errorData = response || { status: res.status, statusText: res.statusText };
+            displayMessageError(errorData, errorField, SELECTORS.errorAlertResponse);
+            return;
+        }
 
-        if (!res.ok || (response?.success === false)) {
-            handleAjaxError(response || { status: res.status, statusText: res.statusText }, errorResponse, errorField);
-            if (errorField) errorField.style.display = '';
-        } else {
-            const data = response?.data || {};
-            if (data.success !== false && messageRef) {
-                messageRef.style.display = 'none';
-            }
-            if (notifyField) {
-                notifyField.innerHTML = data.output ?? '';
-                notifyField.style.display = '';
-            }
+        const data = response?.data || {};
+        if (data.success !== false && messageRef) {
+            messageRef.style.display = 'none';
+        }
+        if (notifyField) {
+            notifyField.innerHTML = data.output ?? '';
+            notifyField.style.display = '';
         }
     } catch (err) {
-        handleAjaxError(err, errorResponse, errorField);
-        if (errorField) errorField.style.display = '';
+        displayMessageError(err, errorField, SELECTORS.errorAlertResponse);
+    }
+}
+const ACTION_DELETE_MESSAGES = 'racketmanager_delete_messages';
+const CONFIRM_DELETE_MESSAGES = 'Are you sure you want to delete these messages?';
+
+/**
+ * Deselect all currently selected message items
+ */
+function clearSelection() {
+    document.querySelectorAll(SELECTORS.selectedItems).forEach((el) => {
+        el.classList.remove(CLASSES.selected);
+    });
+}
+
+/**
+ * Dispatch AJAX request to delete multiple messages
+ * @param {HTMLFormElement|null} formEl
+ * @returns {Promise<{res: Response, response: object|null}>}
+ */
+async function requestDeleteMessages(formEl) {
+    const params = formEl ? new URLSearchParams(new FormData(formEl)) : new URLSearchParams();
+    params.set('action', ACTION_DELETE_MESSAGES);
+    if (!params.has('security')) {
+        params.set('security', getAjaxNonce());
+    }
+
+    const res = await fetch(getAjaxUrl(), {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: params.toString(),
+    });
+
+    const response = await res.json().catch(() => null);
+    return { res, response };
+}
+
+/**
+ * Hide deleted message elements and reset category message count
+ * @param {string} [type]
+ */
+function updateMessageViewOnBulkDelete(type) {
+    if (!type) return;
+    document.querySelectorAll(`.${type}`).forEach((el) => {
+        el.style.display = 'none';
+    });
+    const messageCountEl = document.querySelector(`#${type}-messages`);
+    if (messageCountEl) {
+        messageCountEl.textContent = '0';
     }
 }
 
@@ -159,74 +282,42 @@ export async function deleteMessage(event, messageId) {
  * @param {HTMLAnchorElement|HTMLButtonElement} link - element inside a form
  */
 export async function deleteMessages(event, link) {
-    if (event && typeof event.preventDefault === 'function') {
-        event.preventDefault();
-    }
-    if (confirm('Are you sure you want to delete these messages?') !== true) {
+    event?.preventDefault?.();
+
+    if (!confirm(CONFIRM_DELETE_MESSAGES)) {
         return;
     }
 
-    const formEl = link?.form;
-    const params = new URLSearchParams();
-    if (formEl) {
-        const formData = new FormData(formEl);
-        for (const [k, v] of formData.entries()) {
-            params.append(k, v);
-        }
-    }
-    params.set('action', 'racketmanager_delete_messages');
-    if (!params.has('security')) {
-        params.set('security', getAjaxNonce());
-    }
+    clearSelection();
 
-    document.querySelectorAll('.selected').forEach((el) => el.classList.remove('selected'));
+    const notifyField = document.querySelector(SELECTORS.messageDetail);
+    resetNotificationField(notifyField);
 
-    const notifyField = document.querySelector('#message_detail');
-    const errorField = document.querySelector('#messagesAlert');
-    const errorResponse = '#messagesAlertResponse';
-
-    if (errorField) errorField.style.display = 'none';
-    if (notifyField) {
-        notifyField.classList.remove('message-error');
-        if ('value' in notifyField) notifyField.value = '';
-        notifyField.innerHTML = '';
-        notifyField.style.display = 'none';
+    const errorField = document.querySelector(SELECTORS.errorAlert);
+    if (errorField) {
+        errorField.style.display = 'none';
     }
 
     try {
-        const res = await fetch(getAjaxUrl(), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-                'X-Requested-With': 'XMLHttpRequest',
-            },
-            body: params.toString(),
-        });
+        const { res, response } = await requestDeleteMessages(link?.form);
 
-        const response = await res.json().catch(() => null);
+        if (!res.ok || response?.success === false) {
+            const errorData = response || { status: res.status, statusText: res.statusText };
+            displayMessageError(errorData, errorField, SELECTORS.errorAlertResponse);
+            return;
+        }
 
-        if (!res.ok || (response?.success === false)) {
-            handleAjaxError(response || { status: res.status, statusText: res.statusText }, errorResponse, errorField);
-            if (errorField) errorField.style.display = '';
-        } else {
-            const data = response?.data || {};
-            if (data.success !== false) {
-                if (data.type) {
-                    document.querySelectorAll(`.${data.type}`).forEach((el) => {
-                        el.style.display = 'none';
-                    });
-                    const messageCountEl = document.querySelector(`#${data.type}-messages`);
-                    if (messageCountEl) messageCountEl.textContent = '0';
-                }
-            }
-            if (notifyField) {
-                notifyField.innerHTML = data.output ?? '';
-                notifyField.style.display = '';
-            }
+        const data = response?.data || {};
+        if (data.success !== false) {
+            updateMessageViewOnBulkDelete(data.type);
+        }
+
+        if (notifyField) {
+            notifyField.innerHTML = data.output ?? '';
+            notifyField.style.display = '';
         }
     } catch (err) {
-        handleAjaxError(err, errorResponse, errorField);
-        if (errorField) errorField.style.display = '';
+        displayMessageError(err, errorField, SELECTORS.errorAlertResponse);
     }
 }
 

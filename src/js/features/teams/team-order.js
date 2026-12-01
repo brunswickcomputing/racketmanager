@@ -18,157 +18,221 @@ const ALERT_FIELD = '#teamOrderAlert';
 const ALERT_TEXT = '#teamOrderAlertResponse';
 
 /**
- * Load the team order players list after club/event selection
+ * Fetches the team order players HTML from the server.
+ *
+ * @param {string} eventId
+ * @param {string} clubId
+ * @returns {Promise<string>}
  */
-export async function showTeamOrderPlayers(event) {
-  if (event && typeof event.preventDefault === 'function') {
-    event.preventDefault();
-  }
+async function fetchTeamOrderPlayers(eventId, clubId) {
+    const params = new URLSearchParams({
+        eventId: String(eventId),
+        clubId: String(clubId),
+        action: 'racketmanager_show_team_order_players',
+        security: getAjaxNonce(),
+    });
 
-  const alertField = document.querySelector(ALERT_FIELD);
-  if (alertField) alertField.style.display = 'none';
-
-  const eventId = document.querySelector(SELECT_EVENT)?.value;
-  const clubId = document.querySelector(SELECT_CLUB)?.value;
-
-  if (!clubId || !eventId) {
-    return; // need both to proceed
-  }
-
-  const rubbersEl = document.querySelector(TEAM_ORDER_RUBBERS);
-  const containerEl = document.querySelector(TEAM_ORDER_CONTAINER);
-
-  if (rubbersEl) rubbersEl.style.display = 'none';
-  if (containerEl) containerEl.classList.add('is-loading');
-
-  const params = new URLSearchParams({
-    eventId: String(eventId),
-    clubId: String(clubId),
-    action: 'racketmanager_show_team_order_players',
-    security: getAjaxNonce(),
-  });
-
-  try {
     const res = await fetch(getAjaxUrl(), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-        'X-Requested-With': 'XMLHttpRequest',
-      },
-      body: params.toString(),
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: params.toString(),
     });
 
     if (!res.ok) {
-      let errPayload;
-      try {
-        errPayload = await res.json();
-      } catch (_) {
-        errPayload = { status: res.status, statusText: res.statusText };
-      }
-      handleAjaxError(errPayload, ALERT_TEXT, ALERT_FIELD);
-      if (alertField) alertField.style.display = '';
-      return;
+        throw await res.json().catch(() => ({
+            status: res.status,
+            statusText: res.statusText,
+        }));
     }
 
-    const html = await res.text();
-    if (rubbersEl) {
-      destroyAutocompletesInContainer(rubbersEl);
-      rubbersEl.innerHTML = html;
-      rubbersEl.style.display = '';
-      dispatchContentLoaded(rubbersEl);
-    }
-  } catch (err) {
+    return res.text();
+}
+
+/**
+ * Updates the rubbers container with new HTML and re-initialises plugins.
+ *
+ * @param {HTMLElement|null} rubbersEl
+ * @param {string} html
+ */
+function updateRubbersContainer(rubbersEl, html) {
+    if (!rubbersEl) return;
+    destroyAutocompletesInContainer(rubbersEl);
+    rubbersEl.innerHTML = html;
+    rubbersEl.style.display = '';
+    dispatchContentLoaded(rubbersEl);
+}
+
+/**
+ * Displays an AJAX error message in the alert field.
+ *
+ * @param {unknown} err
+ * @param {HTMLElement|null} alertField
+ */
+function displayAlertError(err, alertField) {
     handleAjaxError(err, ALERT_TEXT, ALERT_FIELD);
-    if (alertField) alertField.style.display = '';
-  } finally {
-    if (rubbersEl) rubbersEl.style.display = '';
-    if (containerEl) containerEl.classList.remove('is-loading');
-  }
+    if (alertField) {
+        alertField.style.display = '';
+    }
+}
+
+/**
+ * Load the team order players list after club/event selection
+ *
+ * @param {Event} [event]
+ */
+export async function showTeamOrderPlayers(event) {
+    event?.preventDefault?.();
+
+    const alertField = document.querySelector(ALERT_FIELD);
+    if (alertField) {
+        alertField.style.display = 'none';
+    }
+
+    const eventId = document.querySelector(SELECT_EVENT)?.value;
+    const clubId = document.querySelector(SELECT_CLUB)?.value;
+    if (!clubId || !eventId) {
+        return; // need both to proceed
+    }
+
+    const rubbersEl = document.querySelector(TEAM_ORDER_RUBBERS);
+    const containerEl = document.querySelector(TEAM_ORDER_CONTAINER);
+
+    if (rubbersEl) rubbersEl.style.display = 'none';
+    if (containerEl) containerEl.classList.add('is-loading');
+
+    try {
+        const html = await fetchTeamOrderPlayers(eventId, clubId);
+        updateRubbersContainer(rubbersEl, html);
+    } catch (err) {
+        displayAlertError(err, alertField);
+    } finally {
+        if (rubbersEl) rubbersEl.style.display = '';
+        if (containerEl) containerEl.classList.remove('is-loading');
+    }
+}
+
+/**
+ * Resets existing validation highlights, alert messages, and alert styling.
+ *
+ * @param {HTMLElement|null} alertField
+ * @param {HTMLElement|null} alertText
+ */
+function resetValidationState(alertField, alertText) {
+    document.querySelectorAll('.winner, .loser, .is-invalid').forEach((el) => {
+        el.classList.remove('winner', 'loser', 'is-invalid');
+    });
+    if (alertField) {
+        alertField.style.display = 'none';
+        alertField.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+    }
+    if (alertText) {
+        alertText.innerHTML = '';
+    }
+}
+
+/**
+ * Sends team order validation request to the server.
+ *
+ * @param {HTMLFormElement} form
+ * @param {string} setTeam
+ * @returns {Promise<Response>}
+ */
+async function postTeamOrderValidation(form, setTeam) {
+    const formData = new FormData(form);
+    formData.append('action', 'racketmanager_validate_team_order');
+    formData.append('security', getAjaxNonce());
+    formData.append('setTeam', setTeam || '');
+
+    return fetch(getAjaxUrl(), {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: new URLSearchParams(formData).toString(),
+    });
+}
+
+/**
+ * Updates DOM fields with validated rubber status and WTN values.
+ *
+ * @param {Record<string, { status?: string, status_class?: string, wtn?: string }>} [rubbers={}]
+ */
+function applyRubberUpdates(rubbers = {}) {
+    Object.values(rubbers).forEach((rubber, index) => {
+        const rubberNo = index + 1;
+        const { status, status_class: statusClass, wtn } = rubber;
+
+        const statusField = document.querySelector(`#match-status-${rubberNo}`);
+        if (statusField) {
+            if (statusClass) statusField.classList.add(statusClass);
+            statusField.value = status ?? '';
+        }
+
+        const wtnField = document.querySelector(`#wtn_${rubberNo}`);
+        if (wtnField) {
+            if (statusClass) wtnField.classList.add(statusClass);
+            wtnField.value = wtn ?? '';
+        }
+    });
+}
+
+/**
+ * Renders the outcome alert message with appropriate success/danger styling.
+ *
+ * @param {HTMLElement|null} alertField
+ * @param {HTMLElement|null} alertText
+ * @param {boolean} valid
+ * @param {string} [msg='']
+ */
+function renderValidationAlert(alertField, alertText, valid, msg = '') {
+    if (alertText) alertText.innerHTML = msg;
+    if (alertField) {
+        alertField.classList.add(valid ? 'alert--success' : 'alert--danger');
+        alertField.style.display = '';
+    }
 }
 
 /**
  * Validate (and optionally set) team order
+ *
  * @param {HTMLElement} link - clicked button inside team order form
- * @param {string} setTeam - optional flag indicating set operation
+ * @param {string} [setTeam=''] - optional flag indicating set operation
  */
 export async function validateTeamOrder(link, setTeam = '') {
-  if (!link?.form) return;
+    if (!link?.form) return;
 
-  const containerEl = document.querySelector(TEAM_ORDER_CONTAINER);
-  const rubbersEl = document.querySelector(TEAM_ORDER_RUBBERS);
-  const alertField = document.querySelector(ALERT_FIELD);
-  const alertText = document.querySelector(ALERT_TEXT);
+    const containerEl = document.querySelector(TEAM_ORDER_CONTAINER);
+    const rubbersEl = document.querySelector(TEAM_ORDER_RUBBERS);
+    const alertField = document.querySelector(ALERT_FIELD);
+    const alertText = document.querySelector(ALERT_TEXT);
 
-  if (containerEl) containerEl.classList.add('is-loading');
-  if (rubbersEl) rubbersEl.style.display = 'none';
-  document.querySelectorAll('.winner').forEach((el) => el.classList.remove('winner'));
-  document.querySelectorAll('.loser').forEach((el) => el.classList.remove('loser'));
-  document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+    if (containerEl) containerEl.classList.add('is-loading');
+    if (rubbersEl) rubbersEl.style.display = 'none';
 
-  if (alertField) {
-    alertField.style.display = 'none';
-    alertField.classList.remove('alert--success', 'alert--warning', 'alert--danger');
-  }
-  if (alertText) alertText.innerHTML = '';
+    resetValidationState(alertField, alertText);
 
-  const formData = new FormData(link.form);
-  formData.append('action', 'racketmanager_validate_team_order');
-  formData.append('security', getAjaxNonce());
-  formData.append('setTeam', setTeam || '');
-  const body = new URLSearchParams(formData).toString();
+    try {
+        const res = await postTeamOrderValidation(link.form, setTeam);
+        const response = await res.json().catch(() => null);
 
-  try {
-    const res = await fetch(getAjaxUrl(), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-        'X-Requested-With': 'XMLHttpRequest',
-      },
-      body,
-    });
+        if (!res.ok || !response) {
+            displayAlertError(response || { status: res.status, statusText: res.statusText }, alertField);
+            return;
+        }
 
-    const response = await res.json().catch(() => null);
-    if (!res.ok || !response) {
-      handleAjaxError(response || { status: res.status, statusText: res.statusText }, ALERT_TEXT, ALERT_FIELD);
-      if (alertField) alertField.style.display = '';
-      return;
+        const data = response?.data || {};
+        applyRubberUpdates(data.rubbers);
+        renderValidationAlert(alertField, alertText, !!data.valid, data.msg || '');
+    } catch (err) {
+        displayAlertError(err, alertField);
+    } finally {
+        if (rubbersEl) rubbersEl.style.display = '';
+        if (containerEl) containerEl.classList.remove('is-loading');
     }
-
-    const data = response?.data ? response.data : {};
-    const updatedRubbers = data.rubbers || {};
-    let rubberNo = 1;
-    for (let r in updatedRubbers) {
-      if (!Object.hasOwn(updatedRubbers, r)) continue;
-      const rubber = updatedRubbers[r];
-      const status = rubber['status'];
-      const statusClass = rubber['status_class'];
-      const statusField = document.querySelector('#match-status-' + rubberNo);
-      if (statusField) {
-        if (statusClass) statusField.classList.add(statusClass);
-        statusField.value = status ?? '';
-      }
-      const wtnField = document.querySelector('#wtn_' + rubberNo);
-      if (wtnField) {
-        if (statusClass) wtnField.classList.add(statusClass);
-        wtnField.value = rubber['wtn'] ?? '';
-      }
-      rubberNo++;
-    }
-    const msg = data.msg || '';
-    if (alertText) alertText.innerHTML = msg;
-    const valid = !!data.valid;
-    const alertClass = valid ? 'alert--success' : 'alert--danger';
-    if (alertField) {
-      alertField.classList.add(alertClass);
-      alertField.style.display = '';
-    }
-  } catch (err) {
-    handleAjaxError(err, ALERT_TEXT, ALERT_FIELD);
-    if (alertField) alertField.style.display = '';
-  } finally {
-    if (rubbersEl) rubbersEl.style.display = '';
-    if (containerEl) containerEl.classList.remove('is-loading');
-  }
 }
 
 function handleTeamOrderChange(e) {

@@ -19,41 +19,97 @@ export function initializeHasModalCheckboxes() {
     document.addEventListener('click', handleHasModalClick);
 }
 
-function checkToggle(target, event) {
+/**
+ * Toggles the loading state indicator on the event details container.
+ *
+ * @param {boolean} isLoading
+ */
+function setEventDetailsLoading(isLoading) {
     const liEventDetails = document.getElementById('liEventDetails');
-    if (liEventDetails) liEventDetails.classList.add('is-loading');
+    if (liEventDetails) {
+        liEventDetails.classList.toggle('is-loading', isLoading);
+    }
+}
 
-    const isCheckbox = target.getAttribute('type') === 'checkbox';
-    const hasAriaControls = target.getAttribute('aria-controls');
-    const inputIsChecked = target.checked;
+/**
+ * Clears partner ID and name input fields for a given event ID.
+ *
+ * @param {string} eventId
+ */
+function clearPartnerFields(eventId) {
+    const partnerIdEl = document.getElementById(`partnerId-${eventId}`);
+    if (partnerIdEl) {
+        partnerIdEl.value = '';
+    }
+    const partnerNameEl = document.getElementById(`partnerName-${eventId}`);
+    if (partnerNameEl) {
+        partnerNameEl.innerHTML = '';
+    }
+}
+
+/**
+ * Handles doubles checkbox toggling: updates conditional visibility and
+ * either opens the partner modal or clears partner details and event price.
+ *
+ * @param {HTMLInputElement} target
+ * @param {Event|null} event
+ * @param {string} eventId
+ * @param {HTMLElement} controlledEl
+ */
+function handleDoublesToggle(target, event, eventId, controlledEl) {
+    const isChecked = target.checked;
+    controlledEl.classList.toggle('form-checkboxes__conditional--hidden', !isChecked);
+
+    if (isChecked) {
+        void openPartnerModal(event, eventId);
+        return;
+    }
+
+    clearPartnerFields(eventId);
+    clearEventPrice(eventId);
+    setEventDetailsLoading(false);
+}
+
+/**
+ * Handles singles checkbox toggling by updating event pricing.
+ *
+ * @param {boolean} isChecked
+ * @param {string} eventId
+ */
+function handleSinglesToggle(isChecked, eventId) {
+    if (isChecked) {
+        setEventPrice(eventId);
+    } else {
+        clearEventPrice(eventId);
+    }
+    setEventDetailsLoading(false);
+}
+
+/**
+ * Coordinates event checkbox state changes for singles and doubles events.
+ *
+ * @param {HTMLInputElement} target
+ * @param {Event|null} [event=null]
+ */
+function checkToggle(target, event = null) {
+    setEventDetailsLoading(true);
+
+    const isCheckbox = target?.getAttribute('type') === 'checkbox';
+    const controlsId = target?.getAttribute('aria-controls');
+
+    if (!isCheckbox || !controlsId) {
+        setEventDetailsLoading(false);
+        return;
+    }
+
     const eventId = target.id.substring(6);
+    const controlledEl = document.getElementById(controlsId);
 
-    if (isCheckbox && hasAriaControls) {
-        const target2 = document.getElementById(hasAriaControls);
-        if (target2?.classList.contains('is-doubles')) {
-            target2.classList.toggle('form-checkboxes__conditional--hidden', !inputIsChecked);
-            if (inputIsChecked) {
-                // Open Partner modal using modular function (no globals)
-                void openPartnerModal(event, eventId);
-            } else {
-                const partnerIdEl = document.getElementById(`partnerId-${eventId}`);
-                if (partnerIdEl) partnerIdEl.value = '';
-                const partnerNameEl = document.getElementById(`partnerName-${eventId}`);
-                if (partnerNameEl) partnerNameEl.innerHTML = '';
-                // Update pricing using modular pricing
-                clearEventPrice(eventId);
-                if (liEventDetails) liEventDetails.classList.remove('is-loading');
-            }
-        } else {
-            // Singles – update pricing using modular helpers
-            if (inputIsChecked) {
-                setEventPrice(eventId);
-            } else {
-                clearEventPrice(eventId);
-            }
-            if (liEventDetails) liEventDetails.classList.remove('is-loading');
-        }
-    } else if (liEventDetails) liEventDetails.classList.remove('is-loading');
+    if (controlledEl?.classList.contains('is-doubles')) {
+        handleDoublesToggle(target, event, eventId, controlledEl);
+    } else {
+        handleSinglesToggle(target.checked, eventId);
+    }
 }
 
 // Export for use in partner-lookup

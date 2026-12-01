@@ -1,9 +1,9 @@
 /**
  * Tests for admin/draggable.js entrypoint.
  */
-import { initMatchDraggable } from '../../../src/js/admin/features/draggable/match-draggable.js';
+import { initMatchDraggable } from '../../../src/js/features/tournaments/match-draggable.js';
 
-jest.mock('../../../src/js/admin/features/draggable/match-draggable.js', () => ({
+jest.mock('../../../src/js/features/tournaments/match-draggable.js', () => ({
   initMatchDraggable: jest.fn(),
 }));
 

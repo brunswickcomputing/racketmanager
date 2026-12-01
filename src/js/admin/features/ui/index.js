@@ -10,4 +10,4 @@ export {
     updateRowRanks,
     initMiscellaneousUI,
     initAdminUI,
-} from './admin-ui.js';
+} from '../../../features/ui/admin-ui.js';

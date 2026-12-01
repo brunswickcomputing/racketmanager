@@ -10,7 +10,7 @@ import {
   dragLeave,
   drop,
   restoreMatchSchedule,
-} from '../../../src/js/admin/features/draggable/match-draggable.js';
+} from '../../../src/js/features/tournaments/match-draggable.js';
 
 describe('Admin feature: match-draggable', () => {
   let container;

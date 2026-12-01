@@ -26,21 +26,12 @@ function setNotification(notifyField, message, isError = true) {
 }
 
 /**
- * Get player details via AJAX
+ * Build URL search parameters for player lookup request.
  *
- * @param {string} type - Lookup type ('name' or 'btm')
- * @param {string} name - Search term
- * @param {number|string|null} [club=null] - Club ID
- * @param {string|HTMLElement|null} [notifyField=null] - Notification field selector
- * @param {string|null} [partnerGender=null] - Partner gender filter
- * @param {AbortSignal|null} [signal=null] - Optional AbortSignal
- * @returns {Promise<Array>} Player results
+ * @param {object} params
+ * @returns {URLSearchParams}
  */
-export async function getPlayerDetails(type, name, club = null, notifyField = null, partnerGender = null, signal = null) {
-    if (typeof window === 'undefined' || typeof fetch !== 'function') {
-        return [];
-    }
-
+function buildPlayerSearchParams({ type, name, club, partnerGender }) {
     const params = new URLSearchParams();
     params.append('action', 'racketmanager_get_player_details');
     params.append('security', getAjaxNonce());
@@ -52,6 +43,53 @@ export async function getPlayerDetails(type, name, club = null, notifyField = nu
     if (partnerGender !== null && partnerGender !== undefined && partnerGender !== '') {
         params.append('partnerGender', String(partnerGender));
     }
+    return params;
+}
+
+/**
+ * Parse player response payload safely.
+ *
+ * @param {*} data
+ * @returns {Array}
+ */
+function parsePlayerResponseData(data) {
+    if (!data) return [];
+    try {
+        const results = typeof data === 'string' ? JSON.parse(data) : data;
+        if (!results) {
+            return [];
+        }
+        return Array.isArray(results) ? results : [results];
+    } catch (e) {
+        console.error('Error parsing player data:', e);
+        return [];
+    }
+}
+
+/**
+ * Get player details via AJAX
+ *
+ * @param {string} type - Lookup type ('name' or 'btm')
+ * @param {string} name - Search term
+ * @param {number|string|null} [club=null] - Club ID
+ * @param {string|HTMLElement|null} [notifyField=null] - Notification field selector
+ * @param {string|null} [partnerGender=null] - Partner gender filter
+ * @param {AbortSignal|null} [signal=null] - Optional AbortSignal
+ * @returns {Promise<Array>} Player results
+ */
+export async function getPlayerDetails(
+    type,
+    name,
+    club = null,
+    notifyField = null,
+    partnerGender = null,
+    signal = null
+) {
+    if (typeof window === 'undefined' || typeof fetch !== 'function') {
+        return [];
+    }
+
+    const params = buildPlayerSearchParams({ type, name, club, partnerGender });
 
     try {
         const fetchOptions = {
@@ -74,17 +112,7 @@ export async function getPlayerDetails(type, name, club = null, notifyField = nu
 
         const response = await res.json();
         if (response?.success) {
-            try {
-                const results = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
-                if (results) {
-                    return Array.isArray(results) ? results : [results];
-                } else {
-                    return Array.isArray(results) ? results : [];
-                }
-            } catch (e) {
-                console.error('Error parsing player data:', e);
-                return [];
-            }
+            return parsePlayerResponseData(response.data);
         }
 
         setNotification(notifyField, response?.data || 'Error fetching player details', true);

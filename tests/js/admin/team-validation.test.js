@@ -9,7 +9,7 @@ import {
   checkRequiredPlayers,
   checkClubSelected,
   displayValidationErrorMessage,
-} from '../../../src/js/admin/features/forms/team-validation.js';
+} from '../../../src/js/features/teams/team-validation.js';
 
 describe('Admin feature: team-validation', () => {
   let container;

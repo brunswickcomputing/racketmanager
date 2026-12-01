@@ -14,7 +14,7 @@ import {
   updateRowRanks,
   initMiscellaneousUI,
   initAdminUI,
-} from '../../../src/js/admin/features/ui/admin-ui.js';
+} from '../../../src/js/features/ui/admin-ui.js';
 
 describe('Admin UI in Node environment (SSR / non-DOM guards)', () => {
   it('handles undefined window and document safely across all UI methods', async () => {

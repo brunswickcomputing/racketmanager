@@ -4,8 +4,24 @@
 import {
   getPlayerDetails,
   attachNativeAutocomplete,
+  safeAutocomplete,
+  whenAutocompleteReady,
   initTeamAutocomplete,
-} from '../../../src/js/admin/features/forms/team-autocomplete.js';
+  handlePlayer1Select,
+  handlePlayer1Clear,
+  handlePlayer2Select,
+  handlePlayer2Clear,
+  handleCaptainSelect,
+  handleCaptainClear,
+  handleSecretarySelect,
+  handleSecretaryClear,
+} from '../../../src/js/features/teams/team-autocomplete.js';
+import { getPlayerDetails as sharedGetPlayerDetails } from '../../../src/js/utils/player-utils.js';
+import {
+  attachNativeAutocomplete as sharedAttachNative,
+  safeAutocomplete as sharedSafeAutocomplete,
+  whenAutocompleteReady as sharedWhenReady,
+} from '../../../src/js/features/autocomplete/autocomplete-helpers.js';
 
 describe('Admin feature: team-autocomplete', () => {
   let container;
@@ -47,10 +63,24 @@ describe('Admin feature: team-autocomplete', () => {
     jest.clearAllMocks();
   });
 
+  describe('helper reuse and legacy exports', () => {
+    it('provides getPlayerDetails wrapper that delegates to player-utils with error notification', async () => {
+      mockFetchSuccess([{ playerId: 1, value: 'Test' }]);
+      const result = await getPlayerDetails('name', 'Test');
+      expect(result).toEqual([{ playerId: 1, value: 'Test' }]);
+    });
+
+    it('re-exports shared autocomplete helpers from autocomplete-helpers', () => {
+      expect(attachNativeAutocomplete).toBe(sharedAttachNative);
+      expect(safeAutocomplete).toBe(sharedSafeAutocomplete);
+      expect(whenAutocompleteReady).toBe(sharedWhenReady);
+    });
+  });
+
   describe('getPlayerDetails', () => {
     it('posts name, club, nonce and action via fetch asynchronously', async () => {
       mockFetchSuccess([]);
-      await getPlayerDetails('Smith', 4);
+      await getPlayerDetails('name', 'Smith', 4);
 
       expect(mockFetch).toHaveBeenCalledTimes(1);
       const [url, opts] = mockFetch.mock.calls[0];
@@ -68,7 +98,7 @@ describe('Admin feature: team-autocomplete', () => {
 
     it('defaults club to omitted when not supplied or null', async () => {
       mockFetchSuccess([]);
-      await getPlayerDetails('Smith');
+      await getPlayerDetails('name', 'Smith');
 
       const body = new URLSearchParams(mockFetch.mock.calls[0][1].body);
       expect(body.get('club')).toBeNull();
@@ -76,26 +106,29 @@ describe('Admin feature: team-autocomplete', () => {
 
     it('parses JSON string payloads into an array', async () => {
       mockFetchSuccess('[{"value":"Jo Bloggs","playerId":7}]');
-      const result = await getPlayerDetails('Jo');
+      const result = await getPlayerDetails('name', 'Jo');
       expect(result).toEqual([{ value: 'Jo Bloggs', playerId: 7 }]);
     });
 
     it('returns object payloads unchanged', async () => {
       mockFetchSuccess([{ value: 'Sam Smith', playerId: 8 }]);
-      const result = await getPlayerDetails('Sam');
+      const result = await getPlayerDetails('name', 'Sam');
       expect(result).toEqual([{ value: 'Sam Smith', playerId: 8 }]);
     });
 
-    it('returns the raw value when a JSON string cannot be parsed', async () => {
+    it('returns empty array when a JSON string cannot be parsed', async () => {
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
       mockFetchSuccess('not json');
-      const result = await getPlayerDetails('Bad');
-      expect(result).toBe('not json');
+      const result = await getPlayerDetails('name', 'Bad');
+      expect(result).toEqual([]);
+      expect(consoleSpy).toHaveBeenCalledWith('Error parsing player data:', expect.any(Error));
+      consoleSpy.mockRestore();
     });
 
-    it('returns null when fetch is undefined', async () => {
+    it('returns empty array when fetch is undefined', async () => {
       delete global.fetch;
-      const result = await getPlayerDetails('Smith');
-      expect(result).toBeNull();
+      const result = await getPlayerDetails('name', 'Smith');
+      expect(result).toEqual([]);
     });
 
     it('handles response when data or data.data is undefined', async () => {
@@ -103,39 +136,48 @@ describe('Admin feature: team-autocomplete', () => {
         ok: true,
         json: async () => ({}),
       });
-      const result = await getPlayerDetails('Smith');
-      expect(result).toBeNull();
+      const result = await getPlayerDetails('name', 'Smith');
+      expect(result).toEqual([]);
     });
 
-    it('alerts and returns null on HTTP error response', async () => {
+    it('handles HTTP error response, alerts, and returns empty array', async () => {
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
       mockFetchError(500);
-      const result = await getPlayerDetails('Smith');
-      expect(result).toBeNull();
+      const result = await getPlayerDetails('name', 'Smith');
+      expect(result).toEqual([]);
       expect(window.alert).toHaveBeenCalledWith('Ajax error on getting player');
+      expect(consoleSpy).toHaveBeenCalledWith('Player lookup error:', undefined);
+      consoleSpy.mockRestore();
     });
 
-    it('alerts and returns null on network rejection', async () => {
+    it('handles network rejection, alerts, and returns empty array', async () => {
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
       mockFetch.mockRejectedValue(new Error('Network failure'));
-      const result = await getPlayerDetails('Smith');
-      expect(result).toBeNull();
+      const result = await getPlayerDetails('name', 'Smith');
+      expect(result).toEqual([]);
       expect(window.alert).toHaveBeenCalledWith('Ajax error on getting player');
+      expect(consoleSpy).toHaveBeenCalledWith('Player lookup error:', 'Network failure');
+      consoleSpy.mockRestore();
     });
 
-    it('handles AbortError quietly without alert', async () => {
+    it('does not alert when a successful lookup returns no matches', async () => {
+      mockFetchSuccess('[]');
+      const result = await getPlayerDetails('name', 'Nobody');
+      expect(result).toEqual([]);
+      expect(window.alert).not.toHaveBeenCalled();
+    });
+
+    it('handles AbortError quietly without alert or error log', async () => {
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
       const abortError = new Error('Aborted');
       abortError.name = 'AbortError';
       mockFetch.mockRejectedValue(abortError);
 
-      const result = await getPlayerDetails('Smith');
-      expect(result).toBeNull();
+      const result = await getPlayerDetails('name', 'Smith');
+      expect(result).toEqual([]);
       expect(window.alert).not.toHaveBeenCalled();
-    });
-
-    it('does not throw when alert is not a function on request error', async () => {
-      delete window.alert;
-      mockFetchError(500);
-      const result = await getPlayerDetails('Smith');
-      expect(result).toBeNull();
+      expect(consoleSpy).not.toHaveBeenCalled();
+      consoleSpy.mockRestore();
     });
   });
 
@@ -512,10 +554,14 @@ describe('Admin feature: team-autocomplete', () => {
       initTeamAutocomplete();
 
       mockFetchSuccess([]);
-      const ctrl = controllerFor('#teamPlayer1');
-      await ctrl.source('Jo');
+      const input = container.querySelector('#teamPlayer1');
+      input.value = 'Jo';
+      input.dispatchEvent(new Event('input'));
+      await Promise.resolve();
+      await Promise.resolve();
 
       const body = new URLSearchParams(mockFetch.mock.calls[0][1].body);
+      expect(body.get('type')).toBe('name');
       expect(body.get('name')).toBe('Jo');
       expect(body.get('club')).toBeNull();
     });
@@ -617,46 +663,95 @@ describe('Admin feature: team-autocomplete', () => {
       expect(container.querySelector('#team').value).toBe('');
     });
 
-    it('captain lookup searches within the selected club from #clubId', async () => {
-      container.innerHTML = `<input id="captain"><input id="clubId" value="3">`;
-      initTeamAutocomplete();
-
-      mockFetchSuccess([]);
-      const ctrl = controllerFor('#captain');
-      await ctrl.source('Jo');
-
-      const body = new URLSearchParams(mockFetch.mock.calls[0][1].body);
-      expect(body.get('name')).toBe('Jo');
-      expect(body.get('club')).toBe('3');
-      expect(body.get('action')).toBe('racketmanager_get_player_details');
-    });
-
-    it('captain selection sets captain fields', () => {
+    it('teamPlayer1 lookup queries player details, selects via menu item click, and populates player 1 and captain fields', async () => {
       container.innerHTML = `
-        <input id="captain"><input id="captainId"><input id="contactno"><input id="contactemail">
+        <input id="teamPlayer1"><input id="teamPlayerId1"><input id="clubId">
+        <input id="captain"><input id="captainId"><input id="contactno"><input id="contactemail"><input id="team">
       `;
       initTeamAutocomplete();
 
-      const ctrl = controllerFor('#captain');
-      ctrl.selectItem({ playerId: 9, value: 'Ann Lee', contactno: '0777', user_email: 'ann@example.com' });
+      mockFetchSuccess([{
+        playerId: 7,
+        club_id: 3,
+        value: 'Jo Bloggs',
+        contactno: '0123456789',
+        user_email: 'jo@example.com',
+      }]);
 
-      expect(container.querySelector('#captain').value).toBe('Ann Lee');
+      const input = container.querySelector('#teamPlayer1');
+      input.value = 'Jo';
+      input.dispatchEvent(new Event('input'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      const body = new URLSearchParams(mockFetch.mock.calls[0][1].body);
+      expect(body.get('type')).toBe('name');
+      expect(body.get('name')).toBe('Jo');
+      expect(body.get('club')).toBeNull();
+
+      const menu = container.querySelector('#teamPlayer1-dropdown');
+      expect(menu).not.toBeNull();
+      expect(menu.classList.contains('show')).toBe(true);
+      expect(menu.children).toHaveLength(1);
+
+      // Select via menu item click
+      menu.children[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+      expect(input.value).toBe('Jo Bloggs');
+      expect(container.querySelector('#teamPlayerId1').value).toBe('7');
+      expect(container.querySelector('#clubId').value).toBe('3');
+      expect(container.querySelector('#captain').value).toBe('Jo Bloggs');
+      expect(container.querySelector('#captainId').value).toBe('7');
+      expect(container.querySelector('#contactno').value).toBe('0123456789');
+      expect(container.querySelector('#contactemail').value).toBe('jo@example.com');
+      expect(container.querySelector('#team').value).toBe('Jo Bloggs');
+      expect(menu.classList.contains('show')).toBe(false);
+    });
+
+    it('captain lookup queries within selected club, selects via menu item click, and clears on blur with unmatched text', async () => {
+      container.innerHTML = `
+        <input id="captain"><input id="captainId"><input id="clubId" value="3">
+        <input id="contactno"><input id="contactemail">
+      `;
+      initTeamAutocomplete();
+
+      mockFetchSuccess([{
+        playerId: 9,
+        value: 'Ann Lee',
+        contactno: '0777',
+        user_email: 'ann@example.com',
+      }]);
+
+      const input = container.querySelector('#captain');
+      input.value = 'Ann';
+      input.dispatchEvent(new Event('input'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      const body = new URLSearchParams(mockFetch.mock.calls[0][1].body);
+      expect(body.get('type')).toBe('name');
+      expect(body.get('name')).toBe('Ann');
+      expect(body.get('club')).toBe('3');
+      expect(body.get('action')).toBe('racketmanager_get_player_details');
+
+      const menu = container.querySelector('#captain-dropdown');
+      expect(menu).not.toBeNull();
+      expect(menu.classList.contains('show')).toBe(true);
+      expect(menu.children).toHaveLength(1);
+
+      // Select via menu item click
+      menu.children[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+      expect(input.value).toBe('Ann Lee');
       expect(container.querySelector('#captainId').value).toBe('9');
       expect(container.querySelector('#contactno').value).toBe('0777');
       expect(container.querySelector('#contactemail').value).toBe('ann@example.com');
-    });
+      expect(menu.classList.contains('show')).toBe(false);
 
-    it('captain blur when empty clears captain fields', () => {
-      container.innerHTML = `
-        <input id="captain" value="Cap"><input id="captainId" value="18"><input id="contactno" value="0999"><input id="contactemail" value="cap@example.com">
-      `;
-      initTeamAutocomplete();
-
-      const input = container.querySelector('#captain');
-      input.value = '';
+      // Blur with unmatched text clears captain fields
+      input.dispatchEvent(new Event('focus'));
+      input.value = 'Different Name';
       input.dispatchEvent(new Event('blur'));
 
-      expect(container.querySelector('#captain').value).toBe('');
+      expect(input.value).toBe('');
       expect(container.querySelector('#captainId').value).toBe('');
       expect(container.querySelector('#contactno').value).toBe('');
       expect(container.querySelector('#contactemail').value).toBe('');
@@ -667,49 +762,57 @@ describe('Admin feature: team-autocomplete', () => {
       initTeamAutocomplete();
 
       mockFetchSuccess([]);
-      const ctrl = controllerFor('#captain');
-      await ctrl.source('Cap');
+      const input = container.querySelector('#captain');
+      input.value = 'Cap';
+      input.dispatchEvent(new Event('input'));
+      await Promise.resolve();
+      await Promise.resolve();
 
       const body = new URLSearchParams(mockFetch.mock.calls[0][1].body);
       expect(body.get('club')).toBeNull();
     });
 
-    it('match secretary lookup uses the club_id field and populates on select', async () => {
+    it('match secretary lookup queries with club_id, selects via menu item click, and clears on blur with unmatched text', async () => {
       container.innerHTML = `
         <input id="match_secretary_name"><input id="club_id" value="9">
         <input id="match_secretary"><input id="match_secretary_contact_no"><input id="match_secretary_email">
       `;
       initTeamAutocomplete();
 
-      mockFetchSuccess([{ value: 'Ann Lee', playerId: 5 }]);
-      const ctrl = controllerFor('#match_secretary_name');
-      const results = await ctrl.source('Ann');
-
-      const body = new URLSearchParams(mockFetch.mock.calls[0][1].body);
-      expect(body.get('club')).toBe('9');
-      expect(results).toEqual([{ value: 'Ann Lee', playerId: 5 }]);
-
-      ctrl.selectItem({
-        value: 'Ann Lee',
+      mockFetchSuccess([{
+        value: 'Sam Jones',
         playerId: 5,
         contactno: '0777',
-        user_email: 'ann@example.com',
-      });
-
-      expect(container.querySelector('#match_secretary_name').value).toBe('Ann Lee');
-      expect(container.querySelector('#match_secretary').value).toBe('5');
-      expect(container.querySelector('#match_secretary_contact_no').value).toBe('0777');
-      expect(container.querySelector('#match_secretary_email').value).toBe('ann@example.com');
-    });
-
-    it('match secretary blur when empty clears secretary fields', () => {
-      container.innerHTML = `
-        <input id="match_secretary_name" value="Sec"><input id="match_secretary" value="31"><input id="match_secretary_contact_no" value="0444"><input id="match_secretary_email" value="sec@example.com">
-      `;
-      initTeamAutocomplete();
+        user_email: 'sam@example.com',
+      }]);
 
       const input = container.querySelector('#match_secretary_name');
-      input.value = '';
+      input.value = 'Sam';
+      input.dispatchEvent(new Event('input'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      const body = new URLSearchParams(mockFetch.mock.calls[0][1].body);
+      expect(body.get('type')).toBe('name');
+      expect(body.get('name')).toBe('Sam');
+      expect(body.get('club')).toBe('9');
+
+      const menu = container.querySelector('#match_secretary_name-dropdown');
+      expect(menu).not.toBeNull();
+      expect(menu.classList.contains('show')).toBe(true);
+      expect(menu.children).toHaveLength(1);
+
+      // Select via menu item click
+      menu.children[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+      expect(input.value).toBe('Sam Jones');
+      expect(container.querySelector('#match_secretary').value).toBe('5');
+      expect(container.querySelector('#match_secretary_contact_no').value).toBe('0777');
+      expect(container.querySelector('#match_secretary_email').value).toBe('sam@example.com');
+      expect(menu.classList.contains('show')).toBe(false);
+
+      // Blur with unmatched text clears secretary fields
+      input.dispatchEvent(new Event('focus'));
+      input.value = 'Different Sec';
       input.dispatchEvent(new Event('blur'));
 
       expect(input.value).toBe('');
@@ -723,8 +826,11 @@ describe('Admin feature: team-autocomplete', () => {
       initTeamAutocomplete();
 
       mockFetchSuccess([]);
-      const ctrl = controllerFor('#match_secretary_name');
-      await ctrl.source('Sec');
+      const input = container.querySelector('#match_secretary_name');
+      input.value = 'Sec';
+      input.dispatchEvent(new Event('input'));
+      await Promise.resolve();
+      await Promise.resolve();
 
       const body = new URLSearchParams(mockFetch.mock.calls[0][1].body);
       expect(body.get('club')).toBeNull();
@@ -735,8 +841,11 @@ describe('Admin feature: team-autocomplete', () => {
       initTeamAutocomplete();
 
       mockFetchSuccess([]);
-      const ctrl = controllerFor('#teamPlayer2');
-      await ctrl.source('Bob');
+      const input = container.querySelector('#teamPlayer2');
+      input.value = 'Bob';
+      input.dispatchEvent(new Event('input'));
+      await Promise.resolve();
+      await Promise.resolve();
 
       const body = new URLSearchParams(mockFetch.mock.calls[0][1].body);
       expect(body.get('name')).toBe('Bob');
@@ -834,6 +943,105 @@ describe('Admin feature: team-autocomplete', () => {
       expect(container.querySelector('#captainId').value).toBe('');
       expect(container.querySelector('#contactno').value).toBe('');
       expect(container.querySelector('#contactemail').value).toBe('');
+    });
+  });
+
+  describe('selection and clear handler subroutines', () => {
+    beforeEach(() => {
+      container.innerHTML = `
+        <input id="teamPlayer1">
+        <input id="teamPlayerId1">
+        <input id="teamPlayer2">
+        <input id="teamPlayerId2">
+        <input id="clubId">
+        <input id="captain">
+        <input id="captainId">
+        <input id="contactno">
+        <input id="contactemail">
+        <input id="team">
+        <input id="match_secretary">
+        <input id="match_secretary_name">
+        <input id="match_secretary_contact_no">
+        <input id="match_secretary_email">
+      `;
+    });
+
+    it('handlePlayer1Select and handlePlayer1Clear populate and reset player 1 and team fields', () => {
+      handlePlayer1Select({
+        playerId: '10',
+        club_id: '5',
+        value: 'Jane Doe',
+        contactno: '0123456789',
+        user_email: 'jane@example.com',
+      });
+
+      expect(container.querySelector('#teamPlayerId1').value).toBe('10');
+      expect(container.querySelector('#clubId').value).toBe('5');
+      expect(container.querySelector('#captain').value).toBe('Jane Doe');
+      expect(container.querySelector('#captainId').value).toBe('10');
+      expect(container.querySelector('#contactno').value).toBe('0123456789');
+      expect(container.querySelector('#contactemail').value).toBe('jane@example.com');
+      expect(container.querySelector('#captain').dataset.selectedLabel).toBe('Jane Doe');
+
+      handlePlayer1Clear();
+
+      expect(container.querySelector('#teamPlayerId1').value).toBe('');
+      expect(container.querySelector('#clubId').value).toBe('');
+      expect(container.querySelector('#captain').value).toBe('');
+      expect(container.querySelector('#captainId').value).toBe('');
+      expect(container.querySelector('#contactno').value).toBe('');
+      expect(container.querySelector('#contactemail').value).toBe('');
+      expect(container.querySelector('#team').value).toBe('');
+      expect(container.querySelector('#captain').dataset.selectedLabel).toBeUndefined();
+    });
+
+    it('handlePlayer2Select and handlePlayer2Clear update partner and team name', () => {
+      container.querySelector('#teamPlayer1').value = 'Jane Doe';
+      handlePlayer2Select({ value: 'John Smith', playerId: '11' });
+
+      expect(container.querySelector('#teamPlayerId2').value).toBe('11');
+      expect(container.querySelector('#team').value).toBe('Jane Doe / John Smith');
+
+      handlePlayer2Clear();
+
+      expect(container.querySelector('#teamPlayerId2').value).toBe('');
+      expect(container.querySelector('#team').value).toBe('');
+    });
+
+    it('handleCaptainSelect and handleCaptainClear manage captain contact fields', () => {
+      handleCaptainSelect({
+        playerId: '20',
+        contactno: '0987654321',
+        user_email: 'cap@example.com',
+      });
+
+      expect(container.querySelector('#captainId').value).toBe('20');
+      expect(container.querySelector('#contactno').value).toBe('0987654321');
+      expect(container.querySelector('#contactemail').value).toBe('cap@example.com');
+
+      handleCaptainClear();
+
+      expect(container.querySelector('#captainId').value).toBe('');
+      expect(container.querySelector('#contactno').value).toBe('');
+      expect(container.querySelector('#contactemail').value).toBe('');
+    });
+
+    it('handleSecretarySelect and handleSecretaryClear manage match secretary contact fields', () => {
+      handleSecretarySelect({
+        playerId: '30',
+        contactno: '0555666777',
+        user_email: 'sec@example.com',
+      });
+
+      expect(container.querySelector('#match_secretary').value).toBe('30');
+      expect(container.querySelector('#match_secretary_contact_no').value).toBe('0555666777');
+      expect(container.querySelector('#match_secretary_email').value).toBe('sec@example.com');
+
+      handleSecretaryClear();
+
+      expect(container.querySelector('#match_secretary').value).toBe('');
+      expect(container.querySelector('#match_secretary_contact_no').value).toBe('');
+      expect(container.querySelector('#match_secretary_email').value).toBe('');
     });
   });
 });

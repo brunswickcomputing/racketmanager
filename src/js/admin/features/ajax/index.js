@@ -14,4 +14,4 @@ export {
     setMatchDate,
     setMatchDayPopUp,
     saveAddPoints,
-} from './admin-ajax.js';
+} from '../../../features/admin/admin-ajax.js';

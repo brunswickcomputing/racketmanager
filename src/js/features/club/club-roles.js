@@ -4,20 +4,64 @@
  * using delegated handlers and centralised AJAX/error utilities.
  */
 
-import { getAjaxUrl, getAjaxNonce } from '../../../config/ajax-config.js';
-import { LOADING_MODAL } from '../../../config/constants.js';
-import { handleAjaxError } from '../../ajax/handle-ajax-error.js';
-import { safeAutocomplete } from '../../autocomplete/autocomplete-helpers.js';
-import { destroyAutocompletesInContainer } from '../../autocomplete';
-import { getPlayerDetails, setPlayerDetails } from '../../../utils/player-utils.js';
-import { showModal, hideModal } from '../../modals';
-import { dispatchContentLoaded } from '../../../utils/dom-utils.js';
+import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
+import { LOADING_MODAL } from '../../config/constants.js';
+import { handleAjaxError } from '../ajax/handle-ajax-error.js';
+import { safeAutocomplete } from '../autocomplete/autocomplete-helpers.js';
+import { destroyAutocompletesInContainer } from '../autocomplete';
+import { getPlayerDetails, setPlayerDetails } from '../../utils/player-utils.js';
+import { showModal, hideModal } from '../modals';
+import { dispatchContentLoaded } from '../../utils/dom-utils.js';
 
 const ROLES_ERROR_FIELD = '#rolesResponse';
 const ROLES_ERROR_TEXT = '#rolesResponseText';
 const CLUB_ROLE_MODAL = '#clubRoleModal';
 const CLUB_ROLE_ALERT = '#clubRoleResponse';
 const CLUB_ROLE_ALERT_TEXT = '#clubRoleResponseText';
+
+function safeShowLoadingModal() {
+  try { showModal(LOADING_MODAL); } catch (e) { console.error(e); }
+}
+
+function safeHideLoadingModal() {
+  try { hideModal(LOADING_MODAL); } catch (e) { console.error(e); }
+}
+
+function resetRoleModalState() {
+  const rolesError = document.querySelector(ROLES_ERROR_FIELD);
+  if (rolesError) rolesError.style.display = 'none';
+
+  const modalEl = document.querySelector(CLUB_ROLE_MODAL);
+  if (modalEl) {
+    destroyAutocompletesInContainer(modalEl);
+    modalEl.innerHTML = '';
+  }
+}
+
+async function handleRoleModalError(res) {
+  const errText = await res.text();
+  try {
+    const data = JSON.parse(errText);
+    const rolesText = document.querySelector(ROLES_ERROR_TEXT);
+    if (rolesText) rolesText.innerHTML = data.message || 'An error occurred';
+  } catch {
+    handleAjaxError({ status: res.status, statusText: res.statusText, responseText: errText }, ROLES_ERROR_TEXT, ROLES_ERROR_FIELD);
+  }
+  const rolesError = document.querySelector(ROLES_ERROR_FIELD);
+  if (rolesError) rolesError.style.display = '';
+}
+
+function renderRoleModal(html) {
+  const modalEl = document.querySelector(CLUB_ROLE_MODAL);
+  if (!modalEl) return;
+
+  destroyAutocompletesInContainer(modalEl);
+  modalEl.innerHTML = html;
+  modalEl.style.display = '';
+  try { showModal(modalEl); } catch (e) { console.error(e); }
+  try { initUserAutocomplete(modalEl); } catch (e) { console.error(e); }
+  dispatchContentLoaded(modalEl);
+}
 
 /**
  * Open the Club Role modal
@@ -28,17 +72,8 @@ export async function openClubRoleModal(event, clubRoleId) {
   if (event && typeof event.preventDefault === 'function') event.preventDefault();
   if (!clubRoleId) return;
 
-  try { showModal(LOADING_MODAL); } catch (e) { console.error(e); }
-
-  // Reset page-level error field
-  const rolesError = document.querySelector(ROLES_ERROR_FIELD);
-  if (rolesError) rolesError.style.display = 'none';
-
-  const modalEl = document.querySelector(CLUB_ROLE_MODAL);
-  if (modalEl) {
-    destroyAutocompletesInContainer(modalEl);
-    modalEl.innerHTML = '';
-  }
+  safeShowLoadingModal();
+  resetRoleModalState();
 
   const params = new URLSearchParams({
     clubRoleId: String(clubRoleId),
@@ -57,33 +92,19 @@ export async function openClubRoleModal(event, clubRoleId) {
       body: params.toString(),
     });
 
-    try { hideModal(LOADING_MODAL); } catch (e) { console.error(e); }
+    safeHideLoadingModal();
 
     if (!res.ok) {
-      const errText = await res.text();
-      try {
-        const data = JSON.parse(errText);
-        const rolesText = document.querySelector(ROLES_ERROR_TEXT);
-        if (rolesText) rolesText.innerHTML = data.message || 'An error occurred';
-      } catch {
-        handleAjaxError({ status: res.status, statusText: res.statusText, responseText: errText }, ROLES_ERROR_TEXT, ROLES_ERROR_FIELD);
-      }
-      if (rolesError) rolesError.style.display = '';
+      await handleRoleModalError(res);
       return;
     }
 
     const html = await res.text();
-    if (modalEl) {
-      destroyAutocompletesInContainer(modalEl);
-      modalEl.innerHTML = html;
-      modalEl.style.display = '';
-      try { showModal(modalEl); } catch (e) { console.error(e); }
-      try { initUserAutocomplete(modalEl); } catch (e) { console.error(e); }
-      dispatchContentLoaded(modalEl);
-    }
+    renderRoleModal(html);
   } catch (err) {
-    try { hideModal(LOADING_MODAL); } catch (e) { console.error(e); }
+    safeHideLoadingModal();
     handleAjaxError(err, ROLES_ERROR_TEXT, ROLES_ERROR_FIELD);
+    const rolesError = document.querySelector(ROLES_ERROR_FIELD);
     if (rolesError) rolesError.style.display = '';
   }
 }
@@ -140,37 +161,63 @@ export async function setClubRole(link) {
   }
 }
 
-// Initialise user autocomplete for the Club Role modal
-function initUserAutocomplete(context = document) {
+/**
+ * Populate role modal form fields on user selection.
+ *
+ * @param {object|null} item
+ */
+function populateUserRoleFields(item) {
+  if (!item) return;
+  if (item.value === 'null') {
+    item.value = '';
+  }
+  const nameEl = document.querySelector('#userName');
+  if (nameEl) nameEl.value = item.value || '';
+  const idEl = document.querySelector('#userId');
+  if (idEl) idEl.value = item.playerId || '';
+  const contactNoEl = document.querySelector('#contactno');
+  if (contactNoEl) contactNoEl.value = item.contactno || '';
+  const emailEl = document.querySelector('#contactemail');
+  if (emailEl) emailEl.value = item.user_email || '';
+}
+
+/**
+ * Clear role modal form fields on input change/reset.
+ *
+ * @param {object|null} ui
+ */
+function clearUserRoleFields(ui) {
+  setPlayerDetails(ui, '#userName', '#userId', '#contactno', '#contactemail');
+}
+
+/**
+ * Handle user autocomplete lookup for role modal.
+ *
+ * @param {object} request
+ * @param {Function} response
+ */
+async function handleUserRoleLookup(request, response) {
+  const clubEl = document.querySelector('#clubId');
+  const club = clubEl ? clubEl.value : '';
+  const notifyField = '#userFeedback';
+  const results = await getPlayerDetails('name', request.term, club, notifyField);
+  response(results);
+}
+
+/**
+ * Initialise user autocomplete for the Club Role modal
+ *
+ * @param {HTMLElement|Document} [context=document]
+ */
+export function initUserAutocomplete(context = document) {
   const target = context.querySelector('#userName');
   if (!target) return;
 
   safeAutocomplete(target, {
     minLength: 2,
-    source: async function(request, response) {
-      const clubEl = document.querySelector('#clubId');
-      const club = clubEl ? clubEl.value : '';
-      const notifyField = '#userFeedback';
-      const results = await getPlayerDetails('name', request.term, club, notifyField);
-      response(results);
-    },
-    select: function(_event, ui) {
-      if (ui?.item) {
-        if (ui.item.value === 'null') ui.item.value = '';
-        const nameEl = document.querySelector('#userName');
-        if (nameEl) nameEl.value = ui.item.value || '';
-        const idEl = document.querySelector('#userId');
-        if (idEl) idEl.value = ui.item.playerId || '';
-        const contactNoEl = document.querySelector('#contactno');
-        if (contactNoEl) contactNoEl.value = ui.item.contactno || '';
-        const emailEl = document.querySelector('#contactemail');
-        if (emailEl) emailEl.value = ui.item.user_email || '';
-      }
-    },
-    change: function(_event, ui) {
-      // If cleared or invalid, clear all related fields
-      setPlayerDetails(ui, '#userName', '#userId', '#contactno', '#contactemail');
-    }
+    source: handleUserRoleLookup,
+    select: (_event, ui) => populateUserRoleFields(ui?.item),
+    change: (_event, ui) => clearUserRoleFields(ui),
   });
 }
 

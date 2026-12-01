@@ -2,9 +2,9 @@
  * @jest-environment jsdom
  */
 
-import { openClubRoleModal, setClubRole, initializeClubAdmin } from '../../../../src/js/features/club/admin/club-roles.js';
+import { openClubRoleModal, setClubRole, initializeClubAdmin, initUserAutocomplete } from '../../../../src/js/features/club/club-roles.js';
 
-describe('features/club/admin/club-roles', () => {
+describe('features/club/club-roles', () => {
     let originalFetch;
 
     beforeEach(() => {
@@ -392,6 +392,140 @@ describe('features/club/admin/club-roles', () => {
             // Click data-action="set-club-role"
             document.getElementById('setClubRoleAction').click();
             expect(global.fetch).toHaveBeenCalledTimes(4);
+        });
+    });
+
+    describe('initUserAutocomplete', () => {
+        test('returns early if target #userName is absent', () => {
+            document.body.innerHTML = '<div>No user name input</div>';
+            expect(() => initUserAutocomplete()).not.toThrow();
+        });
+
+        test('binds safeAutocomplete to #userName and sets up source, select, and change', async () => {
+            document.body.innerHTML = `
+                <input id="clubId" value="77" />
+                <input id="userName" />
+                <input id="userId" />
+                <input id="contactno" />
+                <input id="contactemail" />
+                <div id="userFeedback"></div>
+            `;
+
+            initUserAutocomplete();
+
+            const userInput = document.getElementById('userName');
+            const opts = userInput._autocompleteLegacyOptions;
+            expect(opts).toBeDefined();
+            expect(opts.minLength).toBe(2);
+
+            // Test lookup via source
+            global.fetch.mockResolvedValueOnce({
+                ok: true,
+                json: async () => ({
+                    success: true,
+                    data: [{ value: 'Test Player', playerId: '55' }]
+                })
+            });
+
+            const responseCallback = jest.fn();
+            await opts.source({ term: 'Test' }, responseCallback);
+
+            expect(global.fetch).toHaveBeenCalledWith('/wp-admin/admin-ajax.php', expect.objectContaining({
+                method: 'POST',
+                body: expect.stringContaining('action=racketmanager_get_player_details'),
+            }));
+            expect(responseCallback).toHaveBeenCalledWith([{ value: 'Test Player', playerId: '55' }]);
+
+            // Test select callback populates fields
+            opts.select({}, {
+                item: {
+                    value: 'Test Player',
+                    playerId: '55',
+                    contactno: '0111222333',
+                    user_email: 'test@example.com'
+                }
+            });
+
+            expect(document.getElementById('userName').value).toBe('Test Player');
+            expect(document.getElementById('userId').value).toBe('55');
+            expect(document.getElementById('contactno').value).toBe('0111222333');
+            expect(document.getElementById('contactemail').value).toBe('test@example.com');
+
+            // Test change callback clears fields on clear
+            opts.change({}, { item: null });
+
+            expect(document.getElementById('userName').value).toBe('');
+            expect(document.getElementById('userId').value).toBe('');
+            expect(document.getElementById('contactno').value).toBe('');
+            expect(document.getElementById('contactemail').value).toBe('');
+        });
+
+        test('maps typing, option click selection, and blur clearing through native autocomplete integration', async () => {
+            document.body.innerHTML = `
+                <input id="clubId" value="77" />
+                <div id="clubRoleModal">
+                    <input id="userName" />
+                    <input id="userId" />
+                    <input id="contactno" />
+                    <input id="contactemail" />
+                    <div id="userFeedback"></div>
+                </div>
+            `;
+
+            initUserAutocomplete(document.getElementById('clubRoleModal'));
+
+            // 1. types into #userName and sends fetch with club=77
+            global.fetch.mockResolvedValueOnce({
+                ok: true,
+                json: async () => ({
+                    success: true,
+                    data: [{
+                        value: 'Sarah Connor',
+                        playerId: '77',
+                        contactno: '07123987654',
+                        user_email: 'sarah@example.com'
+                    }]
+                })
+            });
+
+            const userInput = document.getElementById('userName');
+            userInput.value = 'Sarah';
+            userInput.dispatchEvent(new Event('input'));
+            await new Promise((resolve) => setTimeout(resolve, 0));
+
+            // Check fetch body includes club=77
+            expect(global.fetch).toHaveBeenCalledWith('/wp-admin/admin-ajax.php', expect.objectContaining({
+                method: 'POST',
+                body: expect.stringContaining('action=racketmanager_get_player_details')
+            }));
+            const lastCallBody = global.fetch.mock.calls[global.fetch.mock.calls.length - 1][1].body;
+            expect(lastCallBody).toContain('club=77');
+            expect(lastCallBody).toContain('name=Sarah');
+
+            // Check menu rendered and click option
+            const menu = document.getElementById('userName-dropdown');
+            expect(menu).not.toBeNull();
+            expect(menu.classList.contains('show')).toBe(true);
+            expect(menu.children).toHaveLength(1);
+
+            menu.children[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+            // Check all 4 fields are populated
+            expect(document.getElementById('userName').value).toBe('Sarah Connor');
+            expect(document.getElementById('userId').value).toBe('77');
+            expect(document.getElementById('contactno').value).toBe('07123987654');
+            expect(document.getElementById('contactemail').value).toBe('sarah@example.com');
+            expect(menu.classList.contains('show')).toBe(false);
+
+            // Blur with unmatched text clears the 4 fields
+            userInput.dispatchEvent(new Event('focus'));
+            userInput.value = 'Unmatched Name';
+            userInput.dispatchEvent(new Event('blur'));
+
+            expect(document.getElementById('userName').value).toBe('');
+            expect(document.getElementById('userId').value).toBe('');
+            expect(document.getElementById('contactno').value).toBe('');
+            expect(document.getElementById('contactemail').value).toBe('');
         });
     });
 });

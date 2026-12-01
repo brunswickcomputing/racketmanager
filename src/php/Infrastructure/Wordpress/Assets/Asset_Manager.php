@@ -18,6 +18,8 @@ class Asset_Manager {
     private ?string $base_url;
     private ?string $base_path;
     private ?string $version;
+    private bool $portal_styles_loaded  = false;
+    private bool $portal_scripts_loaded = false;
 
     /**
      * Constructor
@@ -65,6 +67,73 @@ class Asset_Manager {
      * @param string $currency_code Currency code for JavaScript localisation.
      */
     public function load_frontend_scripts( string $currency_code = 'GBP' ): void {
+        if ( $this->is_portal_request() ) {
+            $this->load_portal_scripts( $currency_code );
+            return;
+        }
+
+        $this->enqueue_core_frontend_scripts( $currency_code );
+        $this->print_legacy_frontend_l10n();
+    }
+
+    /**
+     * Whether WordPress has routed this request to a management portal page.
+     */
+    public function is_portal_request(): bool {
+        return (bool) get_query_var( 'rm_manage' );
+    }
+
+    /**
+     * Enqueue portal scripts and attach localisation to the head config script.
+     *
+     * @param string $currency_code Currency code for JavaScript localisation.
+     */
+    public function load_portal_scripts( string $currency_code = 'GBP' ): void {
+        if ( ! $this->is_portal_request() || $this->portal_scripts_loaded ) {
+            return;
+        }
+
+        $this->portal_scripts_loaded = true;
+        wp_register_script( 'racketmanager-bootstrap', 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js', array(), $this->get_version(), false );
+        wp_enqueue_script( 'racketmanager-bootstrap' );
+        $this->enqueue_core_frontend_scripts( $currency_code );
+        wp_add_inline_script( 'racketmanager-config', 'window.RacketManagerAjaxL10n = ' . wp_json_encode( $this->get_portal_l10n_data() ) . ';' );
+    }
+
+    /**
+     * Administrative localisation required by management templates on the frontend.
+     *
+     * @return array<string, string>
+     */
+    private function get_portal_l10n_data(): array {
+        return array(
+            'blogUrl'                    => function_exists( 'get_bloginfo' ) ? get_bloginfo( 'wpurl' ) : home_url(),
+            'requestUrl'                 => admin_url( 'admin-ajax.php' ),
+            'pluginUrl'                  => rtrim( $this->get_base_url(), '/' ) . '/assets',
+            'manualPointRuleDescription' => __( 'Order: win, win overtime, tie, loss, loss overtime', 'racketmanager' ),
+            'Edit'                       => __( 'Edit', 'racketmanager' ),
+            'Post'                       => __( 'Post', 'racketmanager' ),
+            'Save'                       => __( 'Save', 'racketmanager' ),
+            'Cancel'                     => __( 'Cancel', 'racketmanager' ),
+            'pleaseWait'                 => __( 'Please wait...', 'racketmanager' ),
+            'Delete'                     => __( 'Delete', 'racketmanager' ),
+            'Yellow'                     => __( 'Yellow', 'racketmanager' ),
+            'Red'                        => __( 'Red', 'racketmanager' ),
+            'Yellow_Red'                 => __( 'Yellow/Red', 'racketmanager' ),
+            'Insert'                     => __( 'Insert', 'racketmanager' ),
+            'InsertPlayer'               => __( 'Insert Player', 'racketmanager' ),
+            'Revisions'                  => __( 'Page Revisions', 'racketmanager' ),
+            'Time'                       => __( 'Insert time', 'racketmanager' ),
+            'Options'                    => __( 'Options', 'racketmanager' ),
+        );
+    }
+
+    /**
+     * Shared frontend configuration printed by WordPress ahead of the module.
+     *
+     * @param string $currency_code Currency code for JavaScript localisation.
+     */
+    private function enqueue_core_frontend_scripts( string $currency_code ): void {
         $javascript_locale = str_replace( '_', '-', function_exists( 'get_locale' ) ? get_locale() : 'en_US' );
         $module_handle     = 'racketmanager-module';
         $module_src        = $this->get_asset_url( 'dist/js/racketmanager.js' );
@@ -114,6 +183,12 @@ class Asset_Manager {
             'mismatch' => __( 'They are completely different, come on!', 'racketmanager' ),
         );
         wp_add_inline_script( 'racketmanager-config', 'window.pwsL10n = ' . wp_json_encode( $pws_l10n ) . ';' );
+    }
+
+    /**
+     * Retain the legacy localisation output on ordinary frontend requests.
+     */
+    private function print_legacy_frontend_l10n(): void {
         ?>
     <script type="text/javascript">
     //<![CDATA[
@@ -140,6 +215,11 @@ class Asset_Manager {
      * Enqueue and register frontend styles.
      */
     public function load_frontend_styles(): void {
+        if ( $this->is_portal_request() ) {
+            $this->load_portal_styles();
+            return;
+        }
+
         $version = $this->get_version();
 
         wp_enqueue_style( 'racketmanager-print', $this->get_asset_url( 'dist/css/print.css' ), false, $version, 'print' );
@@ -148,13 +228,31 @@ class Asset_Manager {
     }
 
     /**
+     * Enqueue administrative styles only for routed portal requests.
+     */
+    public function load_portal_styles(): void {
+        if ( ! $this->is_portal_request() || $this->portal_styles_loaded ) {
+            return;
+        }
+
+        $this->portal_styles_loaded = true;
+        $version                    = $this->get_version();
+        wp_enqueue_style( 'racketmanager-bootstrap', 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css', false, $version, 'screen' );
+        wp_enqueue_style( 'racketmanager-admin', $this->get_asset_url( 'dist/css/admin.css' ), false, $version, 'screen' );
+        wp_enqueue_style( 'racketmanager-modal', $this->get_asset_url( 'dist/css/modal.css' ), false, $version, 'screen' );
+        wp_enqueue_style( 'racketmanager', $this->get_asset_url( 'dist/css/style.css' ), false, $version, 'screen' );
+        wp_enqueue_style( 'racketmanager-print', $this->get_asset_url( 'dist/css/print.css' ), false, $version, 'print' );
+    }
+
+    /**
      * Enqueue and register admin scripts, widgets, and localisation.
      *
      * @param ?string $hook Optional current admin page hook.
      */
     public function load_admin_scripts( ?string $hook = null ): void {
+        unset( $hook );
         $screen       = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-        $page         = ( isset( $_GET['page'] ) && is_string( $_GET['page'] ) ) ? sanitize_text_field( $_GET['page'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $page         = ( isset( $_GET['page'] ) && is_string( $_GET['page'] ) ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         $is_rm_page   = ( '' !== $page && str_starts_with( $page, 'racketmanager' ) );
         $is_post_edit = $screen && in_array( $screen->base ?? '', array( 'post', 'post-new', 'post.php', 'post-new.php' ), true );
 

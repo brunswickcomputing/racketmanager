@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
-import { registerAdminActions, setIframeHeight } from '../../../src/js/admin/admin-actions.js';
+import { registerAdminActions, setIframeHeight } from '../../../src/js/features/admin/admin-actions.js';
 import '../../../src/js/admin/utils.js';
 
 describe('Admin utils: Racketmanager.checkAll and setShortcode', () => {

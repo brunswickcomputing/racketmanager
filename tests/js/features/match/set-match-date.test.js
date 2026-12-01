@@ -328,4 +328,24 @@ describe('setMatchDate', () => {
     expect(document.getElementById('matchAlert').classList.contains('alert--success')).toBe(false);
     expect(matchHeader).toHaveBeenCalledWith(789);
   });
+
+  test('initializeSetMatchDate does not intercept clicks on input elements with data-action="set-match-date"', async () => {
+    document.body.innerHTML += `
+      <form id="adminMatchForm">
+        <input type="date" id="adminDateInput" data-action="set-match-date" value="2026-10-15">
+      </form>
+    `;
+
+    global.fetch = jest.fn();
+    initializeSetMatchDate();
+
+    const input = document.getElementById('adminDateInput');
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    input.dispatchEvent(event);
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
 });

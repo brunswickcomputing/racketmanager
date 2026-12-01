@@ -10,7 +10,7 @@ import {
   handleDropdownChange,
   registerDropdownCascades,
   _resetDropdownRequests,
-} from '../../../src/js/admin/features/dropdowns/dropdown-cascade.js';
+} from '../../../src/js/features/dropdowns/dropdown-cascade.js';
 
 describe('Admin feature: dropdown-cascade requests', () => {
   let container;

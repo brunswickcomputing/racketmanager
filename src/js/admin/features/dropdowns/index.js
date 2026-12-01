@@ -4,4 +4,4 @@ export {
     getSeasonDropdown,
     getMatchDropdown,
     registerDropdownCascades,
-} from './dropdown-cascade.js';
+} from '../../../features/dropdowns/dropdown-cascade.js';

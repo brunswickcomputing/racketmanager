@@ -2,14 +2,14 @@
  * @jest-environment node
  */
 
-import { getPlayerDetails, initTeamAutocomplete } from '../../../src/js/admin/features/forms/team-autocomplete.js';
-import { validateTeamPlayerForm } from '../../../src/js/admin/features/forms/team-validation.js';
+import { getPlayerDetails, initTeamAutocomplete } from '../../../src/js/features/teams/team-autocomplete.js';
+import { validateTeamPlayerForm } from '../../../src/js/features/teams/team-validation.js';
 
 describe('Admin team forms in Node environment (SSR / non-DOM guards)', () => {
   describe('team-autocomplete in Node', () => {
-    it('getPlayerDetails returns null when window is undefined', async () => {
+    it('getPlayerDetails returns empty array when window is undefined', async () => {
       expect(typeof window).toBe('undefined');
-      await expect(getPlayerDetails('Smith')).resolves.toBeNull();
+      await expect(getPlayerDetails('name', 'Smith')).resolves.toEqual([]);
     });
 
     it('initTeamAutocomplete returns early when document is undefined', () => {

@@ -7,4 +7,4 @@ export {
     drop,
     restoreMatchSchedule,
     initMatchDraggable,
-} from './match-draggable.js';
+} from '../../../features/tournaments/match-draggable.js';

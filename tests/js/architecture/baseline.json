@@ -1,6 +1,1 @@
-{
-    "js.window_global_assignment": {
-        "src/js/config/constants.js|window.RACKETMANAGER_DISABLE_LEGACY": 1,
-        "src/js/config/constants.js|window.Racketmanager": 1
-    }
-}
+{}

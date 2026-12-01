@@ -161,6 +161,12 @@ describe('player-utils', () => {
             expect(results).toEqual([]);
             expect(document.getElementById('notify').style.display).toBe('none');
         });
+
+        test('returns empty array when window or fetch is not available', async () => {
+            delete global.fetch;
+            const results = await getPlayerDetails('name', 'John');
+            expect(results).toEqual([]);
+        });
     });
 
     describe('setPlayerDetails', () => {

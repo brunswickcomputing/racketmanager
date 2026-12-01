@@ -8,7 +8,7 @@ import {
   getSeasonDropdown,
   getMatchDropdown,
   registerDropdownCascades,
-} from '../../../src/js/admin/features/dropdowns/dropdown-cascade.js';
+} from '../../../src/js/features/dropdowns/dropdown-cascade.js';
 
 describe('Dropdown cascade in Node environment (SSR / non-window guards)', () => {
   it('safely handles non-window execution when window is undefined', () => {

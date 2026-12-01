@@ -172,8 +172,8 @@ let setMatchDateInitialized = false;
 
 function handleSetMatchDateClick(e) {
   if (!e?.target || typeof e.target.closest !== 'function') return;
-  const link = e.target.closest('[data-action="set-match-date"]');
-  if (!link) return;
+  const link = e.target.closest('button[data-action="set-match-date"], a[data-action="set-match-date"], [data-action="set-match-date"]:not(input)');
+  if (!link || link.tagName === 'INPUT') return;
   if (typeof e.preventDefault === 'function') {
     e.preventDefault();
   }

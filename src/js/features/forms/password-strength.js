@@ -1,49 +1,47 @@
 // password-strength.js
-// Native password-strength meter supporting zxcvbn and standard localized strings without jQuery.
+// Native password-strength meter supporting zxcvbn and standard localised strings without jQuery.
+
+const USER_INPUT_FIELDS = [
+    'user_login',
+    'first_name',
+    'last_name',
+    'nickname',
+    'display_name',
+    'email',
+    'url',
+    'description',
+    'weblog_title',
+    'admin_email',
+];
+
+const MIN_WORD_LENGTH = 4;
 
 /**
- * Builds an array of words that should be penalized.
+ * Builds an array of words that should be penalised.
  * Based on user input fields and page metadata (matching WordPress core semantics).
  *
  * @returns {string[]} Array of disallowed words
  */
 export function getUserInputDisallowedList() {
-  const rawValues = [];
-  if (typeof document !== 'undefined') {
-    if (document.title) rawValues.push(document.title);
-    if (document.URL) rawValues.push(document.URL);
-    const userInputFields = [
-      'user_login',
-      'first_name',
-      'last_name',
-      'nickname',
-      'display_name',
-      'email',
-      'url',
-      'description',
-      'weblog_title',
-      'admin_email',
+    if (typeof document === 'undefined') {
+        return [];
+    }
+
+    const rawValues = [
+        document.title,
+        document.URL,
+        ...USER_INPUT_FIELDS.flatMap((id) => {
+            const field = document.getElementById(id);
+            return field ? [field.defaultValue, field.value] : [];
+        }),
     ];
-    for (const fieldId of userInputFields) {
-      const field = document.getElementById(fieldId);
-      if (field) {
-        if (field.defaultValue) rawValues.push(field.defaultValue);
-        if (field.value) rawValues.push(field.value);
-      }
-    }
-  }
 
-  let disallowedList = [];
-  for (const raw of rawValues) {
-    if (raw) {
-      const words = raw.replace(/\W/g, ' ').split(/\s+/);
-      disallowedList = disallowedList.concat(words);
-    }
-  }
+    const words = rawValues
+        .filter(Boolean)
+        .flatMap((raw) => raw.replace(/\W/g, ' ').split(/\s+/))
+        .filter((word) => word.length >= MIN_WORD_LENGTH);
 
-  return disallowedList.filter((value, index, self) => {
-    return value && value.length >= 4 && self.indexOf(value) === index;
-  });
+    return [...new Set(words)];
 }
 
 /**
@@ -86,119 +84,124 @@ export function calculatePasswordStrength(password, disallowedList = [], confirm
   }
 }
 
+const DEFAULT_PWS_L10N = Object.freeze({
+    empty: 'Empty',
+    short: 'Too short',
+    bad: 'Bad',
+    good: 'Good',
+    strong: 'Strong',
+    mismatch: 'Mismatch'
+});
+
+const STRENGTH_CLASSES = ['empty', 'short', 'bad', 'good', 'strong'];
+
+function normalizeElements(elements) {
+    if (!elements) {
+        return [];
+    }
+    if (elements instanceof NodeList || Array.isArray(elements)) {
+        return Array.from(elements);
+    }
+    return [elements];
+}
+
+function setButtonsDisabled(buttons, disabled) {
+    for (const btn of buttons) {
+        if (btn) {
+            btn.disabled = disabled;
+            if (disabled) {
+                btn.setAttribute('disabled', 'disabled');
+            } else {
+                btn.removeAttribute('disabled');
+            }
+        }
+    }
+}
+
+function getDisallowedWords(blacklistedWords) {
+    let words = Array.isArray(blacklistedWords) ? [...blacklistedWords] : [];
+    try {
+        if (globalThis.wp?.passwordStrength && typeof wp.passwordStrength.userInputDisallowedList === 'function') {
+            words = words.concat(wp.passwordStrength.userInputDisallowedList());
+        } else {
+            words = words.concat(getUserInputDisallowedList());
+        }
+    } catch (e) {
+        console.error(e);
+    }
+    return words;
+}
+
+function calculateScore(pwd, words, confirmPwd) {
+    try {
+        if (globalThis.wp?.passwordStrength && typeof wp.passwordStrength.meter === 'function') {
+            return wp.passwordStrength.meter(pwd, words, confirmPwd);
+        }
+        return calculatePasswordStrength(pwd, words, confirmPwd);
+    } catch (error_) {
+        // Fall back to score 0 (weak/invalid) if password strength calculation fails.
+        return 0;
+    }
+}
+
+function getStatusDetails(score, l10n) {
+    switch (score) {
+        case 3:
+            return { statusClass: 'good', statusText: l10n.good };
+        case 4:
+            return { statusClass: 'strong', statusText: l10n.strong };
+        case 5:
+            return { statusClass: 'short', statusText: l10n.mismatch };
+        case 2:
+        default:
+            return { statusClass: 'bad', statusText: l10n.bad };
+    }
+}
+
+function updateStrengthStatusUI(element, statusClass, statusText) {
+    if (!element) {
+        return;
+    }
+    element.classList.remove(...STRENGTH_CLASSES);
+    if (statusClass) {
+        element.classList.add(statusClass);
+    }
+    if (statusText !== undefined) {
+        element.innerHTML = statusText;
+    }
+}
+
 export function meterPasswordStrength(pwdEl, confirmPwdEl, strengthStatusEl, submitBtnEl, blacklistedWords) {
-  const pwd = pwdEl?.value || '';
-  const confirmPwd = confirmPwdEl?.value || '';
+    const pwd = pwdEl?.value || '';
+    const confirmPwd = confirmPwdEl?.value || '';
+    const submitBtns = normalizeElements(submitBtnEl);
+    const l10n = globalThis.pwsL10n || DEFAULT_PWS_L10N;
 
-  // extend the blacklisted words array with those from the site data
-  let words = Array.isArray(blacklistedWords) ? [...blacklistedWords] : [];
-  try {
-    if (globalThis.wp && wp.passwordStrength && typeof wp.passwordStrength.userInputDisallowedList === 'function') {
-      words = words.concat(wp.passwordStrength.userInputDisallowedList());
-    } else {
-      words = words.concat(getUserInputDisallowedList());
-    }
-  } catch (e) { console.error(e); }
+    setButtonsDisabled(submitBtns, true);
+    updateStrengthStatusUI(strengthStatusEl);
 
-  let submitBtns;
-    if (submitBtnEl instanceof NodeList || Array.isArray(submitBtnEl)) {
-        submitBtns = submitBtnEl
-            ? Array.from(submitBtnEl)
-            : [];
-    } else {
-        submitBtns = submitBtnEl
-            ? [submitBtnEl]
-            : [];
+    const passwordStrengthContainer = document.querySelector('#password-strength');
+    if (passwordStrengthContainer) {
+        passwordStrengthContainer.style.display = '';
     }
 
-  // every time a letter is typed, reset the submit button and the strength meter status
-  for (const btn of submitBtns) {
-    if (btn) {
-      btn.disabled = true;
-      btn.setAttribute('disabled', 'disabled');
+    if (!pwd) {
+        updateStrengthStatusUI(strengthStatusEl, 'empty', l10n.empty);
+        return 0;
     }
-  }
 
-  if (strengthStatusEl) {
-    strengthStatusEl.classList.remove('empty', 'short', 'bad', 'good', 'strong');
-  }
+    const words = getDisallowedWords(blacklistedWords);
+    const pwdStrength = calculateScore(pwd, words, confirmPwd);
+    const { statusClass, statusText } = getStatusDetails(pwdStrength, l10n);
 
-  const passwordStrengthContainer = document.querySelector('#password-strength');
-  if (passwordStrengthContainer) {
-    passwordStrengthContainer.style.display = '';
-  }
+    updateStrengthStatusUI(strengthStatusEl, statusClass, statusText);
 
-  const t = (globalThis.pwsL10n || {
-    empty: "Empty",
-    short: "Too short",
-    bad: "Bad",
-    good: "Good",
-    strong: "Strong",
-    mismatch: "Mismatch"
-  });
-
-  if (!pwd) {
-    if (strengthStatusEl) {
-      strengthStatusEl.classList.add('empty');
-      strengthStatusEl.innerHTML = t.empty;
+    const isPasswordAcceptable = (pwdStrength === 3 || pwdStrength === 4) && confirmPwd.trim() !== '';
+    if (isPasswordAcceptable) {
+        setButtonsDisabled(submitBtns, false);
     }
-    return 0;
-  }
 
-  // calculate the password strength
-  let pwdStrength = 0;
-  try {
-    if (globalThis.wp && wp.passwordStrength && typeof wp.passwordStrength.meter === 'function') {
-      pwdStrength = wp.passwordStrength.meter(pwd, words, confirmPwd);
-    } else {
-      pwdStrength = calculatePasswordStrength(pwd, words, confirmPwd);
-    }
-  } catch (_) {
-    // Fail-safe: if password meter throws, fall back to default score 0 (weak) to keep submission disabled
-  }
-
-  let statusClass;
-  let statusText;
-
-  // check the password strength
-  switch (pwdStrength) {
-    case 2:
-      statusClass = 'bad';
-      statusText = t.bad;
-      break;
-    case 3:
-      statusClass = 'good';
-      statusText = t.good;
-      break;
-    case 4:
-      statusClass = 'strong';
-      statusText = t.strong;
-      break;
-    case 5:
-      statusClass = 'short';
-      statusText = t.mismatch;
-      break;
-    default:
-      statusClass = 'bad';
-      statusText = t.bad;
-  }
-
-  if (strengthStatusEl) {
-    strengthStatusEl.classList.add(statusClass);
-    strengthStatusEl.innerHTML = statusText;
-  }
-
-  // set the status of the submit button
-  if ((4 === pwdStrength || 3 === pwdStrength) && '' !== (confirmPwd || '').trim()) {
-    for (const btn of submitBtns) {
-      if (btn) {
-        btn.disabled = false;
-        btn.removeAttribute('disabled');
-      }
-    }
-  }
-
-  return pwdStrength;
+    return pwdStrength;
 }
 
 function handlePasswordKeyup(e) {

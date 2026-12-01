@@ -104,7 +104,7 @@ jest.mock('../../src/js/features/payments/payment-complete.js', () => ({
 jest.mock('../../src/js/features/entry/entry-request.js', () => ({
     initializeEntryRequest: jest.fn()
 }));
-jest.mock('../../src/js/features/club/admin/club-roles.js', () => ({
+jest.mock('../../src/js/features/club/club-roles.js', () => ({
     initializeClubAdmin: jest.fn()
 }));
 jest.mock('../../src/js/features/match/match-options.js', () => ({
@@ -139,6 +139,27 @@ jest.mock('../../src/js/features/widgets/widget-carousel.js', () => ({
 }));
 jest.mock('../../src/js/features/match/set-calculator.js', () => ({
     initializeSetCalculator: jest.fn()
+}));
+jest.mock('../../src/js/features/admin/admin-actions.js', () => ({
+    initializeAdminActions: jest.fn()
+}));
+jest.mock('../../src/js/features/dropdowns/dropdown-cascade.js', () => ({
+    initializeDropdownCascades: jest.fn()
+}));
+jest.mock('../../src/js/features/teams/team-validation.js', () => ({
+    initializeTeamValidation: jest.fn()
+}));
+jest.mock('../../src/js/features/teams/team-autocomplete.js', () => ({
+    initializeTeamAutocomplete: jest.fn()
+}));
+jest.mock('../../src/js/features/ui/admin-ui.js', () => ({
+    initializeAdminUI: jest.fn()
+}));
+jest.mock('../../src/js/features/tournaments/match-draggable.js', () => ({
+    initializeMatchDraggable: jest.fn()
+}));
+jest.mock('../../src/js/features/admin/admin-bridge.js', () => ({
+    registerAdminBridge: jest.fn()
 }));
 
 import { initializeTooltips } from '../../src/js/features/ui/tooltips.js';
@@ -175,7 +196,7 @@ import { initializeTournamentWithdrawal } from '../../src/js/features/withdrawal
 import { initializeTournamentCheckout } from '../../src/js/features/payments/payment-checkout.js';
 import { initializeStripePaymentComplete } from '../../src/js/features/payments/payment-complete.js';
 import { initializeEntryRequest } from '../../src/js/features/entry/entry-request.js';
-import { initializeClubAdmin } from '../../src/js/features/club/admin/club-roles.js';
+import { initializeClubAdmin } from '../../src/js/features/club/club-roles.js';
 import { initializeMatchOptions } from '../../src/js/features/match/match-options.js';
 import { initializeUpdateMatchResults } from '../../src/js/features/match/update-match-results.js';
 import { initializeSetMatchDate } from '../../src/js/features/match/set-match-date.js';
@@ -187,6 +208,13 @@ import { initializeClubPlayerRequest } from '../../src/js/features/club/club-pla
 import { initializeClubPlayerRemove } from '../../src/js/features/club/club-player-remove.js';
 import { initializeWidgetCarousel } from '../../src/js/features/widgets/widget-carousel.js';
 import { initializeSetCalculator } from '../../src/js/features/match/set-calculator.js';
+import { initializeAdminActions } from '../../src/js/features/admin/admin-actions.js';
+import { initializeDropdownCascades } from '../../src/js/features/dropdowns/dropdown-cascade.js';
+import { initializeTeamValidation } from '../../src/js/features/teams/team-validation.js';
+import { initializeTeamAutocomplete } from '../../src/js/features/teams/team-autocomplete.js';
+import { initializeAdminUI } from '../../src/js/features/ui/admin-ui.js';
+import { initializeMatchDraggable } from '../../src/js/features/tournaments/match-draggable.js';
+import { registerAdminBridge } from '../../src/js/features/admin/admin-bridge.js';
 describe('RacketManager Main Entry Point (index.js)', () => {
     let warnSpy;
     let originalJQuery;
@@ -207,6 +235,7 @@ describe('RacketManager Main Entry Point (index.js)', () => {
         if (document._rmContentLoadedListener) document.removeEventListener('rm:content-loaded', document._rmContentLoadedListener);
         delete document._rmReadyListener;
         delete document._rmContentLoadedListener;
+        document.body.innerHTML = '';
     });
 
     function loadAndExecuteIndex() {
@@ -297,6 +326,15 @@ describe('RacketManager Main Entry Point (index.js)', () => {
 
         // Check Widgets
         expect(initializeWidgetCarousel).toHaveBeenCalledTimes(1);
+
+        // Check Administrative & Bridge features (guarded)
+        expect(registerAdminBridge).toHaveBeenCalledTimes(1);
+        expect(initializeAdminActions).not.toHaveBeenCalled();
+        expect(initializeDropdownCascades).not.toHaveBeenCalled();
+        expect(initializeTeamValidation).not.toHaveBeenCalled();
+        expect(initializeTeamAutocomplete).not.toHaveBeenCalled();
+        expect(initializeAdminUI).not.toHaveBeenCalled();
+        expect(initializeMatchDraggable).not.toHaveBeenCalled();
     });
 
     test('re-initializes injected markup on native rm:content-loaded event without jQuery', () => {
@@ -335,6 +373,7 @@ describe('RacketManager Main Entry Point (index.js)', () => {
         expect(initializeClubPlayerRemove).toHaveBeenCalledTimes(1);
         expect(initializeWidgetCarousel).toHaveBeenCalledTimes(1);
         expect(initializeSetCalculator).toHaveBeenCalledTimes(1);
+        expect(registerAdminBridge).toHaveBeenCalledTimes(1);
 
         // Check that one-time ready initializers are NOT called on fragment load
         expect(initializeAcceptanceCheckbox).not.toHaveBeenCalled();
@@ -362,6 +401,75 @@ describe('RacketManager Main Entry Point (index.js)', () => {
         expect(initializeResetMatchScores).not.toHaveBeenCalled();
         expect(initializeSwitchHomeAway).not.toHaveBeenCalled();
         expect(initializeTeamMatchResult).not.toHaveBeenCalled();
+        container.remove();
+    });
+
+    test('initializes guarded administrative features when matching selectors exist in document', () => {
+        const adminContainer = document.createElement('div');
+        adminContainer.innerHTML = `
+            <button data-action="test-action">Action</button>
+            <select data-action="get-event-dropdown"></select>
+            <form id="teamPlayerFrm"><input type="submit"></form>
+            <input id="teamPlayer1">
+            <table class="sortable"><tbody><tr><td>1</td></tr></tbody></table>
+            <div class="finals-match" id="match-1"></div>
+        `;
+        document.body.appendChild(adminContainer);
+
+        loadAndExecuteIndex();
+
+        expect(registerAdminBridge).toHaveBeenCalledTimes(1);
+        expect(initializeAdminActions).toHaveBeenCalledWith(document);
+        expect(initializeDropdownCascades).toHaveBeenCalledWith(document);
+        expect(initializeTeamValidation).toHaveBeenCalledWith(document);
+        expect(initializeTeamAutocomplete).toHaveBeenCalledTimes(1);
+        expect(initializeAdminUI).toHaveBeenCalledWith(document);
+        expect(initializeMatchDraggable).toHaveBeenCalledWith(document);
+
+        adminContainer.remove();
+    });
+
+    test('initializes administrative features when inside portal shell', () => {
+        const portalShell = document.createElement('div');
+        portalShell.className = 'racketmanager-portal-shell';
+        document.body.appendChild(portalShell);
+
+        loadAndExecuteIndex();
+
+        expect(registerAdminBridge).toHaveBeenCalledTimes(1);
+        expect(initializeAdminActions).toHaveBeenCalledWith(document);
+        expect(initializeDropdownCascades).toHaveBeenCalledWith(document);
+        expect(initializeAdminUI).toHaveBeenCalledWith(document);
+
+        portalShell.remove();
+    });
+
+    test('re-initializes administrative features in dynamic container on rm:content-loaded', () => {
+        loadAndExecuteIndex();
+        jest.clearAllMocks();
+
+        const container = document.createElement('div');
+        container.innerHTML = `
+            <button data-action="notify-teams">Notify</button>
+            <select data-action="get-league-dropdown"></select>
+            <form id="teamPlayerFrm"></form>
+            <input id="captain">
+            <div class="finals-match"></div>
+        `;
+        document.body.appendChild(container);
+
+        container.dispatchEvent(new CustomEvent('rm:content-loaded', {
+            bubbles: true,
+            detail: { container },
+        }));
+
+        expect(registerAdminBridge).toHaveBeenCalledTimes(1);
+        expect(initializeAdminActions).toHaveBeenCalledWith(document);
+        expect(initializeDropdownCascades).toHaveBeenCalledWith(document);
+        expect(initializeTeamValidation).toHaveBeenCalledWith(container);
+        expect(initializeTeamAutocomplete).toHaveBeenCalledTimes(1);
+        expect(initializeMatchDraggable).toHaveBeenCalledWith(container);
+
         container.remove();
     });
 });

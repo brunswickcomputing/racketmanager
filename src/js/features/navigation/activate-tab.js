@@ -1,8 +1,34 @@
 /**
  * Activate Tab (Login/Register) - Modularized from legacy activaTab
  * - Provides a simple helper to show a Bootstrap tab/pill by id
- * - Initializes automatically on elements that declare data-action="activate-tab"
+ * - Initialises automatically on elements that declare data-action="activate-tab"
  */
+
+/**
+ * Switch matching tab buttons across nav styles (navbar, tabs, pills) by tab target id.
+ *
+ * @param {string} tab
+ */
+export function activaTab(tab) {
+  if (!tab || typeof document === 'undefined') {
+    return;
+  }
+  const selector = `.navbar-nav button[data-bs-target="#${tab}"], .nav-tabs button[data-bs-target="#${tab}"], .nav-pills button[data-bs-target="#${tab}"]`;
+  const buttons = document.querySelectorAll(selector);
+  const bs = typeof window !== 'undefined' ? window.bootstrap : null;
+
+  buttons.forEach((btn) => {
+    if (bs?.Tab) {
+      if (typeof bs.Tab.getOrCreateInstance === 'function') {
+        bs.Tab.getOrCreateInstance(btn).show();
+      } else if (typeof bs.Tab === 'function') {
+        new bs.Tab(btn).show();
+      }
+    } else if (typeof btn.click === 'function') {
+      btn.click();
+    }
+  });
+}
 
 /**
  * Activate a tab or pill by its id (without the leading #)
@@ -42,7 +68,7 @@ export function activateTab(tabId) {
 }
 
 /**
- * Initialize: scan for elements with data-action="activate-tab" and activate the given tab
+ * Initialise: scan for elements with data-action="activate-tab" and activate the given tab
  */
 export function initializeActivateTab() {
   try {

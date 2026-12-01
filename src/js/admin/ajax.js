@@ -11,7 +11,7 @@ import {
     getSeasonDropdown,
     getMatchDropdown,
     registerDropdownCascades,
-} from './features/dropdowns/index.js';
+} from '../features/dropdowns/dropdown-cascade.js';
 
 import {
     getImportOption,
@@ -29,7 +29,7 @@ import {
     setMatchDate,
     setMatchDayPopUp,
     saveAddPoints,
-} from './features/ajax/index.js';
+} from '../features/admin/admin-ajax.js';
 
 window.Racketmanager = window.Racketmanager || {};
 const Racketmanager = window.Racketmanager;

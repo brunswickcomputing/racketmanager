@@ -339,6 +339,7 @@ export function attachNativeAutocomplete(input, {
         input,
         menu,
         close: closeMenu,
+        selectItem,
         destroy: () => {
             abortPending();
             input.removeEventListener('input', handleInput);

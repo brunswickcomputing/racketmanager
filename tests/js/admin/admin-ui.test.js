@@ -14,7 +14,7 @@ import {
   updateRowRanks,
   initMiscellaneousUI,
   initAdminUI,
-} from '../../../src/js/admin/features/ui/admin-ui.js';
+} from '../../../src/js/features/ui/admin-ui.js';
 
 describe('Admin feature: admin-ui', () => {
   const originalScrollTo = window.scrollTo;

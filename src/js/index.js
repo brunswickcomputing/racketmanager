@@ -37,7 +37,7 @@ import { initializeTournamentWithdrawal } from './features/withdrawals/tournamen
 import { initializeTournamentCheckout } from './features/payments/payment-checkout.js';
 import { initializeStripePaymentComplete } from './features/payments/payment-complete.js';
 import { initializeEntryRequest } from './features/entry/entry-request.js';
-import { initializeClubAdmin } from './features/club/admin/club-roles.js';
+import { initializeClubAdmin } from './features/club/club-roles.js';
 import { initializeMatchOptions } from './features/match/match-options.js';
 import { initializeUpdateMatchResults } from './features/match/update-match-results.js';
 import { initializeSetMatchDate } from './features/match/set-match-date.js';
@@ -49,11 +49,95 @@ import { initializeClubPlayerRequest } from './features/club/club-player-request
 import { initializeClubPlayerRemove } from './features/club/club-player-remove.js';
 import { initializeWidgetCarousel } from './features/widgets/widget-carousel.js';
 import { initializeSetCalculator } from './features/match/set-calculator.js';
+import { initializeAdminActions } from './features/admin/admin-actions.js';
+import { initializeDropdownCascades } from './features/dropdowns/dropdown-cascade.js';
+import { initializeTeamValidation } from './features/teams/team-validation.js';
+import { initializeTeamAutocomplete } from './features/teams/team-autocomplete.js';
+import { initializeAdminUI } from './features/ui/admin-ui.js';
+import { initializeMatchDraggable } from './features/tournaments/match-draggable.js';
+import { registerAdminBridge } from './features/admin/admin-bridge.js';
+
+function hasAdminPortalShell(root) {
+    if (!root || typeof root.querySelector !== 'function') {
+        return false;
+    }
+    return Boolean(root.querySelector('.racketmanager-portal-shell, .rm-portal-wrapper'));
+}
+
+function shouldInitAdminActions(root) {
+    if (hasAdminPortalShell(root)) {
+        return true;
+    }
+    return Boolean(root.querySelector('[data-action]'));
+}
+
+function shouldInitDropdownCascades(root) {
+    if (hasAdminPortalShell(root)) {
+        return true;
+    }
+    return Boolean(root.querySelector(
+        '[data-action="get-event-dropdown"], [data-action="get-league-dropdown"], [data-action="get-season-dropdown"], [data-action="get-match-dropdown"], #events, #leagues, #seasons, #matches'
+    ));
+}
+
+function shouldInitTeamValidation(root) {
+    return Boolean(root.querySelector('#teamPlayerFrm'));
+}
+
+function shouldInitTeamAutocomplete(root) {
+    return Boolean(root.querySelector('#teamPlayer1, #teamPlayer2, #captain, #match_secretary_name'));
+}
+
+function shouldInitAdminUI(root) {
+    if (hasAdminPortalShell(root)) {
+        return true;
+    }
+    return Boolean(root.querySelector('table.sortable, tbody.sortable, .standings-table, .go-top, input.rank-input, #teams-filter'));
+}
+
+function shouldInitMatchDraggable(root) {
+    return Boolean(root.querySelector('.finals-match, .tournament-match, .matchId'));
+}
+
+/**
+ * Initialise administrative features when matching DOM elements or the portal shell exist.
+ *
+ * @param {Document|HTMLElement} [context=document]
+ */
+export function initializeAdminFeatures(context = document) {
+    if (!context || typeof context.querySelector !== 'function') {
+        return;
+    }
+
+    const doc = context.ownerDocument || (context.nodeType === 9 ? context : document);
+
+    if (shouldInitAdminActions(context)) {
+        initializeAdminActions(doc);
+    }
+    if (shouldInitDropdownCascades(context)) {
+        initializeDropdownCascades(doc);
+    }
+    if (shouldInitTeamValidation(context)) {
+        initializeTeamValidation(context);
+    }
+    if (shouldInitTeamAutocomplete(context)) {
+        initializeTeamAutocomplete();
+    }
+    if (shouldInitAdminUI(context)) {
+        initializeAdminUI(context);
+    }
+    if (shouldInitMatchDraggable(context)) {
+        initializeMatchDraggable(context);
+    }
+}
 
 /**
  * Initialise all submodules on document ready
  */
 export function init() {
+    // Populate Racketmanager contracts bridge early before feature initialisation
+    registerAdminBridge();
+
     // Global AJAX error handler
     initializeAjaxError();
 
@@ -164,6 +248,9 @@ export function init() {
 
     // Widgets
     initializeWidgetCarousel();
+
+    // Administrative & Management Portal features (selector guarded)
+    initializeAdminFeatures(document);
 }
 
 /**
@@ -207,6 +294,10 @@ export function onContentLoaded(container = document) {
     initializeWidgetCarousel();
     // Ensure SetCalculator globals are available after dynamic injections
     initializeSetCalculator();
+
+    // Administrative features for injected portal fragments
+    registerAdminBridge();
+    initializeAdminFeatures(context);
 }
 
 function handleContentLoaded(event) {

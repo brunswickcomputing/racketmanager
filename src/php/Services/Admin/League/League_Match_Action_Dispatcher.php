@@ -179,7 +179,7 @@ final readonly class League_Match_Action_Dispatcher {
                 away_team: Input::column( $post, 'away_team' ),
                 host: Input::column( $post, 'host' ),
                 location: Input::column( $post, 'location' ),
-                myDatePicker: Input::column( $post, 'myDatePicker' ),
+                date_picker: Input::column( $post, 'date_picker' ),
                 begin_hour: Input::column( $post, 'begin_hour' ),
                 begin_minutes: Input::column( $post, 'begin_minutes' ),
                 year: 'add' === $mode ? [] : Input::column( $post, 'year' ),

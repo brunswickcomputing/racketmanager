@@ -155,13 +155,13 @@ final readonly class League_Match_Handler {
         try {
             foreach ( $matches as $i => $match_id ) {
                 if ( isset( $command->away_team[ $i ] ) && isset( $command->home_team[ $i ] ) && $command->away_team[ $i ] !== $command->home_team[ $i ] ) {
-                    $index         = isset( $command->myDatePicker[ $i ] ) ? $i : 0;
+                    $index         = isset( $command->date_picker[ $i ] ) ? $i : 0;
                     $begin_hour    = isset( $command->begin_hour[ $i ] ) ? intval( $command->begin_hour[ $i ] ) : 0;
                     $begin_minutes = isset( $command->begin_minutes[ $i ] ) ? intval( $command->begin_minutes[ $i ] ) : 0;
                     $time          = sprintf( '%02d:%02d:00', $begin_hour, $begin_minutes );
 
-                    if ( isset( $command->myDatePicker[ $index ] ) ) {
-                        $date_raw     = $command->myDatePicker[ $index ];
+                    if ( isset( $command->date_picker[ $index ] ) ) {
+                        $date_raw     = $command->date_picker[ $index ];
                         $trimmed_date = trim( $date_raw );
                         if ( '' === $trimmed_date ) {
                             --$num_matches;
@@ -246,8 +246,8 @@ final readonly class League_Match_Handler {
                 $begin_minutes = isset( $command->begin_minutes[ $i ] ) ? intval( $command->begin_minutes[ $i ] ) : 0;
                 $time          = sprintf( '%02d:%02d:00', $begin_hour, $begin_minutes );
 
-                if ( isset( $command->myDatePicker[ $i ] ) ) {
-                    $date_raw     = $command->myDatePicker[ $i ];
+                if ( isset( $command->date_picker[ $i ] ) ) {
+                    $date_raw     = $command->date_picker[ $i ];
                     $trimmed_date = trim( $date_raw );
                     $date         = '' !== $trimmed_date ? $trimmed_date . ' ' . $time : '';
                 } else {

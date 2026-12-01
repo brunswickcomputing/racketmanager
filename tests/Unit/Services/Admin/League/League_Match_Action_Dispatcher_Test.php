@@ -157,7 +157,7 @@ final class League_Match_Action_Dispatcher_Test extends TestCase {
                 'match'         => array( 0 => '1', 1 => '2' ),
                 'home_team'     => array( 0 => 'Team A', 1 => 'Team C' ),
                 'away_team'     => array( 0 => 'Team B', 1 => 'Team D' ),
-                'myDatePicker'  => array( 0 => '2026-05-01', 1 => '2026-05-08' ),
+                'date_picker'  => array( 0 => '2026-05-01', 1 => '2026-05-08' ),
                 'begin_hour'    => array( 0 => '10', 1 => '11' ),
                 'begin_minutes' => array( 0 => '30', 1 => '00' ),
                 'match_day'     => array( 0 => '1', 1 => '2' ),
@@ -183,7 +183,7 @@ final class League_Match_Action_Dispatcher_Test extends TestCase {
                 'match' => array( 0, 1 ),
                 'home_team' => array( '1', '3' ),
                 'away_team' => array( '2', '4' ),
-                'myDatePicker' => array( '2026-05-15', '2026-02-31' ),
+                'date_picker' => array( '2026-05-15', '2026-02-31' ),
                 'begin_hour' => array( '19', '18' ),
                 'begin_minutes' => array( '30', '00' ),
             ),
@@ -208,7 +208,7 @@ final class League_Match_Action_Dispatcher_Test extends TestCase {
                 'match' => array( 0, 1 ),
                 'home_team' => array( '1', '3' ),
                 'away_team' => array( '2', '4' ),
-                'myDatePicker' => array( '2026-05-15', '' ),
+                'date_picker' => array( '2026-05-15', '' ),
             ),
             $league
         );
@@ -248,7 +248,7 @@ final class League_Match_Action_Dispatcher_Test extends TestCase {
                 'match'         => array( 0 => '55' ),
                 'home_team'     => array( 0 => 'Team Home' ),
                 'away_team'     => array( 0 => 'Team Away' ),
-                'myDatePicker'  => array( 0 => '2026-06-01' ),
+                'date_picker'  => array( 0 => '2026-06-01' ),
                 'begin_hour'    => array( 0 => '14' ),
                 'begin_minutes' => array( 0 => '00' ),
                 'match_day'     => array( 0 => '3' ),
@@ -279,7 +279,7 @@ final class League_Match_Action_Dispatcher_Test extends TestCase {
                 'updateLeague' => 'match',
                 'mode' => 'edit',
                 'match' => array( 55, 56 ),
-                'myDatePicker' => array( '2026-06-01', 'invalid-date' ),
+                'date_picker' => array( '2026-06-01', 'invalid-date' ),
                 'begin_hour' => array( '18', '18' ),
                 'begin_minutes' => array( '30', '30' ),
             ),
@@ -302,7 +302,7 @@ final class League_Match_Action_Dispatcher_Test extends TestCase {
         $fixture_service->expects( self::once() )->method( 'update_match' );
         $result = $this->create_dispatcher( fixture_repo: $fixture_repo, fixture_service: $fixture_service )->handle(
             array( 'league_id' => '5' ),
-            array( 'updateLeague' => 'match', 'mode' => 'edit', 'match' => array( 55 ), 'myDatePicker' => array( '' ) ),
+            array( 'updateLeague' => 'match', 'mode' => 'edit', 'match' => array( 55 ), 'date_picker' => array( '' ) ),
             $league
         );
 
@@ -371,7 +371,7 @@ final class League_Match_Action_Dispatcher_Test extends TestCase {
                 'match'         => array( 0 => '56' ),
                 'home_team'     => array( 0 => 'Team Home' ),
                 'away_team'     => array( 0 => 'Team Away' ),
-                'myDatePicker'  => array( 0 => '2026-06-01' ),
+                'date_picker'  => array( 0 => '2026-06-01' ),
                 'begin_hour'    => array( 0 => '00' ),
                 'begin_minutes' => array( 0 => '00' ),
                 'match_day'     => array( 0 => '3' ),
@@ -507,7 +507,7 @@ final class League_Match_Action_Dispatcher_Test extends TestCase {
                 'match'        => array( 0 ),
                 'home_team'    => array( '1' ),
                 'away_team'    => array( '2' ),
-                'myDatePicker' => array( '2026-02-31' ),
+                'date_picker' => array( '2026-02-31' ),
                 'begin_hour'   => array( '19' ),
                 'begin_minutes' => array( '30' ),
             ),
@@ -549,7 +549,7 @@ final class League_Match_Action_Dispatcher_Test extends TestCase {
                 'updateLeague' => 'match',
                 'mode'         => 'edit',
                 'match'        => array( 12 ),
-                'myDatePicker' => array( 'invalid-date' ),
+                'date_picker' => array( 'invalid-date' ),
                 'begin_hour'   => array( '19' ),
                 'begin_minutes' => array( '30' ),
             ),

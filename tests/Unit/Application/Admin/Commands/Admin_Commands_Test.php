@@ -120,7 +120,7 @@ final class Admin_Commands_Test extends TestCase {
             $this->createStub( Action_Guard_Interface::class ),
             new League_Match_Handler( $this->createStub( Fixture_Repository_Interface::class ), $this->createStub( Fixture_Maintenance_Service::class ), $manager, $this->createStub( Fixture_Service::class ), $this->createStub( League_Query_Service::class ) )
         );
-        $result = $dispatcher->handle( [], [ 'updateLeague' => 'results', 'matches' => [ '7' ], 'season' => '2026', 'home_points' => [ 7 => '0.0' ], 'away_points' => [ 7 => '' ], 'custom' => [ 7 => [ 'sets' => '2' ] ], 'myDatePicker' => 'unused' ], $league );
+        $result = $dispatcher->handle( [], [ 'updateLeague' => 'results', 'matches' => [ '7' ], 'season' => '2026', 'home_points' => [ 7 => '0.0' ], 'away_points' => [ 7 => '' ], 'custom' => [ 7 => [ 'sets' => '2' ] ], 'date_picker' => 'unused' ], $league );
         self::assertSame( 'Updated Results of 1 matches', $result->message );
         self::assertSame( 'matches', $result->tab_override );
     }
@@ -210,7 +210,7 @@ final class Admin_Commands_Test extends TestCase {
         );
         $result = $dispatcher->handle( [], [
             'updateLeague' => 'match', 'mode' => 'add', 'match' => [ 0 ], 'league_id' => '5', 'season' => '2026',
-            'home_team' => [ '10' ], 'away_team' => [ '20' ], 'myDatePicker' => [ '2026-06-01' ],
+            'home_team' => [ '10' ], 'away_team' => [ '20' ], 'date_picker' => [ '2026-06-01' ],
             'begin_hour' => [ '19' ], 'begin_minutes' => [ '30' ], 'location' => [ "<b>O\\'Brien</b>" ],
             'year' => [ [ 'ignored' ] ],
         ], $this->createStub( League::class ) );
@@ -329,7 +329,7 @@ final class Admin_Commands_Test extends TestCase {
             away_team: [ '20' ],
             host: [ null ],
             location: [ 'Court 1' ],
-            myDatePicker: [ '2026-06-01' ],
+	        date_picker: [ '2026-06-01' ],
             begin_hour: [ '19' ],
             begin_minutes: [ '30' ],
             year: [],
@@ -377,7 +377,7 @@ final class Admin_Commands_Test extends TestCase {
             away_team: [ '20' ],
             host: [ null ],
             location: [ 'Court 2' ],
-            myDatePicker: [ '2026-06-01' ],
+	        date_picker: [ '2026-06-01' ],
             begin_hour: [ '18' ],
             begin_minutes: [ '00' ],
             year: [],

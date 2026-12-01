@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\League;
 
+use InvalidArgumentException;
 use Racketmanager\Services\Admin\Admin_Command_Input as Input;
 use Racketmanager\Application\Admin\Commands\League_Constitution_Handler;
 use Racketmanager\Application\Admin\Commands\Delete_Constitution_Teams_Command;
@@ -34,7 +35,7 @@ use Racketmanager\Services\League_Service;
 /**
  * Handles constitution mutations for the league admin screen (delete teams, save constitution, promote/relegate, add teams, generate matches).
  */
-readonly final class League_Constitution_Action_Dispatcher {
+final readonly class League_Constitution_Action_Dispatcher {
 
     public function __construct(
         private Action_Guard_Interface $action_guard,
@@ -50,9 +51,11 @@ readonly final class League_Constitution_Action_Dispatcher {
     }
 
     /**
-     * @param array<string, mixed> $query Typically $_GET
-     * @param array<string, mixed> $post  Typically $_POST
-     * @param object|null          $event Event domain entity/model
+     * Handle
+     *
+     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $post  Typically $_POST.
+     * @param object|null          $event Event domain entity/model.
      */
     public function handle( array $query, array $post, ?object $event = null ): Action_Result_DTO {
         if ( isset( $post['doActionConstitution'] ) && isset( $post['action'] ) && 'delete' === $post['action'] ) {
@@ -122,7 +125,7 @@ readonly final class League_Constitution_Action_Dispatcher {
             $command = new Save_League_Constitution_Command(
                 js_active: 1 === Input::integer( $post, 'js-active' ),
                 latest_season: Input::text( $post, 'latest_season' ),
-                constitutionAction: Input::text( $post, 'constitutionAction' ) ?? '',
+                constitution_action: Input::text( $post, 'constitutionAction' ) ?? '',
                 table_id: Input::column( $post, 'table_id' ),
                 team_id: Input::column( $post, 'team_id' ),
                 league_id: Input::column( $post, 'league_id' ),
@@ -130,7 +133,7 @@ readonly final class League_Constitution_Action_Dispatcher {
                 status: Input::column( $post, 'status' ),
                 profile: Input::column( $post, 'profile' ),
             );
-        } catch ( \InvalidArgumentException $e ) {
+        } catch ( InvalidArgumentException $e ) {
             return new Action_Result_DTO( message: $e->getMessage(), message_type: Admin_Message_Type::ERROR );
         }
 

@@ -74,7 +74,7 @@ final readonly class League_Constitution_Handler {
         $rank                = 0;
         $updates             = 0;
         $latest_season       = isset( $command->latest_season ) ? $command->latest_season : null;
-        $constitution_action = isset( $command->constitutionAction ) ? $command->constitutionAction : '';
+        $constitution_action = isset( $command->constitution_action ) ? $command->constitution_action : '';
 
         foreach ( $table_ids as $table_id ) {
             $team      = $command->team_id[ $table_id ] ?? null;

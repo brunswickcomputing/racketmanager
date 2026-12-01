@@ -7,7 +7,7 @@ final readonly class Save_League_Constitution_Command {
     public function __construct(
         public bool $js_active,
         public ?string $latest_season,
-        public string $constitutionAction,
+        public string $constitution_action,
         public array $table_id,
         public array $team_id,
         public array $league_id,

@@ -1,5 +1,7 @@
 # DDD / Hexagonal Architecture Audit — RacketManager (November 2026)
 
+> **Superseded (2026-12-01).** This report is the historical record of the November 2026 audit and its second tier of architectural debt (N1–N12, D1–D4). **For current architectural-debt tracking use [`ddd-architecture-audit-2026-12.md`](ddd-architecture-audit-2026-12.md)**, which documents the December 2026 modernization (superglobal isolation, repository port decoupling, deprecation purges, container FQCN migration, Application DTO immutability, request parsers, and template tag modernization), the enlarged guardrail catalogue (40 PHP rules / 3 Jest rules, 39 strict / 1 ratchet), and the v11.0/v12.0 roadmap. The N/D numbering below is frozen; figures here are as of 2026-11-30 and are not updated further.
+
 **Date:** 2026-11-03
 **Plugin version:** 10.0.0 (`racketmanager.php`, `Requires PHP: 8.4`)
 **Toolchain:** PHP 8.4.27 · PHPUnit 13.4.2 · nikic/php-parser 5.9.0 · Jest 30.4 · esbuild

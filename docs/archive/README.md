@@ -14,8 +14,9 @@ The following canonical documents remain active at the top level of `docs/`:
 |---|---|
 | [`architecture.md`](../architecture.md) | Canonical architectural specification, layer boundaries, and Hexagonal design. |
 | [`public-api.md`](../public-api.md) | Stable public API reference for third-party consumers and extensions. |
-| [`ddd-architecture-audit-2026-11.md`](../ddd-architecture-audit-2026-11.md) | Active dated architecture audit, ratchet metrics, and technical debt backlog. |
-| [`ddd-architecture-audit-2026-10.md`](../ddd-architecture-audit-2026-10.md) | Previous dated architecture audit (October 2026), superseded as the active baseline by the 2026-11 audit. |
+| [`ddd-architecture-audit-2026-12.md`](../ddd-architecture-audit-2026-12.md) | Active dated architecture audit, ratchet metrics, and technical debt backlog. |
+| [`ddd-architecture-audit-2026-11.md`](../ddd-architecture-audit-2026-11.md) | Previous dated architecture audit (November 2026), superseded as active baseline by the 2026-12 audit. |
+| [`ddd-architecture-audit-2026-10.md`](../ddd-architecture-audit-2026-10.md) | Previous dated architecture audit (October 2026), superseded as active baseline by the 2026-11 and 2026-12 audits. |
 | [`ci-cd.md`](../ci-cd.md) | CI/CD pipeline, automation workflows, and test execution standards. |
 | [`controller-architecture.md`](../controller-architecture.md) | Controller patterns, request dispatching, and PRG/flash workflows. |
 | [`database-schematic.md`](../database-schematic.md) | Database schema reference and table relationships. |

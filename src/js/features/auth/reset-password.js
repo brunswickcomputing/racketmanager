@@ -14,43 +14,81 @@ const RESET_ALERT_TEXT = '#resetAlertResponse';
 const RESET_MODAL = '#resetPasswordModal';
 
 /**
+ * Resolves the form element from the trigger button, event, or DOM fallback.
+ * @param {HTMLButtonElement|HTMLInputElement|HTMLElement|Event} [btnOrEvent]
+ * @returns {HTMLFormElement|null}
+ */
+function resolveResetForm(btnOrEvent) {
+    if (btnOrEvent?.form) {
+        return btnOrEvent.form;
+    }
+    return (typeof btnOrEvent?.closest === 'function' ? btnOrEvent.closest('form') : null)
+        || document.querySelector(`${RESET_MODAL} form`)
+        || document.querySelector('form#reset-password');
+}
+
+/**
+ * Resets alert UI elements and clears contextual alert classes.
+ * @param {Element|null} alertEl
+ */
+function clearAlert(alertEl) {
+    if (alertEl) {
+        alertEl.style.display = 'none';
+        alertEl.classList.remove('alert--success', 'alert--warning', 'alert--danger');
+    }
+}
+
+/**
+ * Handles presenting an AJAX or network error in the reset alert.
+ * @param {unknown} error
+ * @param {Element|null} resetAlert
+ */
+function showResetError(error, resetAlert) {
+    handleAjaxError(error, RESET_ALERT_TEXT, RESET_ALERT);
+    if (resetAlert) {
+        resetAlert.style.display = '';
+    }
+}
+
+/**
+ * Displays success feedback in the login alert and closes the reset modal.
+ * @param {string} message
+ * @param {Element|null} loginAlert
+ * @param {Element|null} loginAlertText
+ */
+function showResetSuccess(message, loginAlert, loginAlertText) {
+    if (loginAlert) {
+        loginAlert.style.display = '';
+        loginAlert.classList.add('alert--success');
+    }
+    if (loginAlertText) {
+        loginAlertText.innerHTML = message;
+    }
+    hideModal(RESET_MODAL);
+}
+
+/**
  * Submit reset password using a form button inside the reset form
  * @param {HTMLButtonElement|HTMLInputElement|HTMLElement|Event} [btnOrEvent] - button (with .form) or event
  */
 export async function submitResetPassword(btnOrEvent) {
-    const event = btnOrEvent?.preventDefault ? btnOrEvent : null;
-    if (event) event.preventDefault();
+    btnOrEvent?.preventDefault?.();
 
-    // Derive form element
-    let form;
-    if (btnOrEvent?.form) {
-        form = btnOrEvent.form;
-    } else {
-        // Fallback: try to find a visible reset form within the modal
-        form = (typeof btnOrEvent?.closest === 'function' ? btnOrEvent.closest('form') : null)
-            || document.querySelector(`${RESET_MODAL} form`)
-            || document.querySelector('form#reset-password');
-    }
+    const form = resolveResetForm(btnOrEvent);
     if (!form?.id) return;
 
     const loginAlert = document.querySelector(LOGIN_ALERT);
     const loginAlertText = document.querySelector(LOGIN_ALERT_TEXT);
     const resetAlert = document.querySelector(RESET_ALERT);
 
-    if (loginAlert) {
-        loginAlert.style.display = 'none';
-        loginAlert.classList.remove('alert--success', 'alert--warning', 'alert--danger');
-    }
-    if (resetAlert) {
-        resetAlert.style.display = 'none';
-        resetAlert.classList.remove('alert--success', 'alert--warning', 'alert--danger');
-    }
+    clearAlert(loginAlert);
+    clearAlert(resetAlert);
+
     document.querySelectorAll('.is-invalid').forEach((el) => {
         el.classList.remove('is-invalid');
     });
 
-    const formData = new FormData(form);
-    const params = new URLSearchParams(formData);
+    const params = new URLSearchParams(new FormData(form));
     params.set('action', 'racketmanager_reset_password');
 
     try {
@@ -63,28 +101,15 @@ export async function submitResetPassword(btnOrEvent) {
         });
 
         const json = await res.json().catch(() => null);
-        if (!res.ok || (json?.success === false)) {
-            handleAjaxError(json || { status: res.status, statusText: res.statusText }, RESET_ALERT_TEXT, RESET_ALERT);
-            if (resetAlert) {
-                resetAlert.style.display = '';
-            }
+        if (!res.ok || json?.success === false) {
+            showResetError(json || { status: res.status, statusText: res.statusText }, resetAlert);
             return;
         }
 
         const message = json?.data?.[0] ?? json?.data?.msg ?? '';
-        if (loginAlert) {
-            loginAlert.style.display = '';
-            loginAlert.classList.add('alert--success');
-        }
-        if (loginAlertText) {
-            loginAlertText.innerHTML = message;
-        }
-        hideModal(RESET_MODAL);
+        showResetSuccess(message, loginAlert, loginAlertText);
     } catch (err) {
-        handleAjaxError(err, RESET_ALERT_TEXT, RESET_ALERT);
-        if (resetAlert) {
-            resetAlert.style.display = '';
-        }
+        showResetError(err, resetAlert);
     }
 }
 

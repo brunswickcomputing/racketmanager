@@ -8,16 +8,38 @@ use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
 use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
 use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
 
+/**
+ * Handles bulk moderation requests for result checker entries.
+ *
+ * Coordinates result checker lookup, approval, handling, and deletion. Returns an
+ * action result describing whether the requested operation succeeded, partially
+ * succeeded with missing entries, or failed because no selected entries were found.
+ */
 final readonly class Results_Checker_Handler {
+    /**
+     * Initialises the results checker dependencies.
+     *
+     * @param Results_Checker_Manager_Interface    $results_checker_manager Manager used to handle results checker operations.
+     * @param Results_Checker_Repository_Interface $results_checker_repository Repository used to access results checker data.
+     *
+     * @return void
+     */
     public function __construct(
         private Results_Checker_Manager_Interface $results_checker_manager,
         private Results_Checker_Repository_Interface $results_checker_repository,
     ) {
     }
 
+    /**
+     * Handles moderation actions for selected result checks and returns the action outcome.
+     *
+     * @param Moderate_Results_Checker_Command $command Command containing the selected result check IDs and requested action.
+     *
+     * @return Action_Result_DTO Result describing the moderation outcome and message type.
+     */
     public function handle( Moderate_Results_Checker_Command $command ): Action_Result_DTO {
-        $selected_ids = $command->resultsChecker;
-        $action = $command->action;
+        $selected_ids    = $command->results_checker;
+        $action          = $command->action;
         $processed_count = 0;
         $not_found_count = 0;
 
@@ -31,7 +53,7 @@ final readonly class Results_Checker_Handler {
                     $this->results_checker_manager->handle( $result_check );
                     ++$processed_count;
                 } elseif ( 'delete' === $action ) {
-                    $this->results_checker_repository->delete( (int) $result_check->id );
+                    $this->results_checker_repository->delete( $result_check->id );
                     ++$processed_count;
                 }
             } else {

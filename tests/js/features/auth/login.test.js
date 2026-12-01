@@ -86,6 +86,36 @@ describe('features/auth/login', () => {
         expect(document.getElementById('login').style.opacity).toBe('1');
     });
 
+    test('displays fallback statusText when response fails without json payload', async () => {
+        global.fetch.mockResolvedValueOnce({
+            ok: false,
+            statusText: 'Internal Server Error',
+            json: async () => {
+                throw new Error('Invalid JSON');
+            }
+        });
+
+        await submitLogin();
+
+        const alertEl = document.getElementById('loginAlert');
+        const alertText = document.getElementById('loginAlertResponse');
+        expect(alertEl.style.display).not.toBe('none');
+        expect(alertText.textContent).toContain('Internal Server Error');
+        expect(document.getElementById('login').style.opacity).toBe('1');
+    });
+
+    test('displays error message when fetch network request fails', async () => {
+        global.fetch.mockRejectedValueOnce(new Error('Network connection failed'));
+
+        await submitLogin();
+
+        const alertEl = document.getElementById('loginAlert');
+        const alertText = document.getElementById('loginAlertResponse');
+        expect(alertEl.style.display).not.toBe('none');
+        expect(alertText.textContent).toContain('Network connection failed');
+        expect(document.getElementById('login').style.opacity).toBe('1');
+    });
+
     test('delegated click initializes login submission', async () => {
         global.fetch.mockResolvedValueOnce({
             ok: true,

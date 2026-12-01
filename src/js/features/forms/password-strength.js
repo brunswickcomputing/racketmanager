@@ -174,10 +174,10 @@ function updateStrengthStatusUI(element, statusClass, statusText) {
 export function meterPasswordStrength(pwdEl, confirmPwdEl, strengthStatusEl, submitBtnEl, blacklistedWords) {
     const pwd = pwdEl?.value || '';
     const confirmPwd = confirmPwdEl?.value || '';
-    const submitBtns = normalizeElements(submitBtnEl);
+    const submitButtons = normalizeElements(submitBtnEl);
     const l10n = globalThis.pwsL10n || DEFAULT_PWS_L10N;
 
-    setButtonsDisabled(submitBtns, true);
+    setButtonsDisabled(submitButtons, true);
     updateStrengthStatusUI(strengthStatusEl);
 
     const passwordStrengthContainer = document.querySelector('#password-strength');
@@ -198,7 +198,7 @@ export function meterPasswordStrength(pwdEl, confirmPwdEl, strengthStatusEl, sub
 
     const isPasswordAcceptable = (pwdStrength === 3 || pwdStrength === 4) && confirmPwd.trim() !== '';
     if (isPasswordAcceptable) {
-        setButtonsDisabled(submitBtns, false);
+        setButtonsDisabled(submitButtons, false);
     }
 
     return pwdStrength;
@@ -212,7 +212,7 @@ function handlePasswordKeyup(e) {
   const pwdEl = document.querySelector('#password');
   const confirmPwdEl = document.querySelector('#rePassword');
   const strengthStatusEl = document.querySelector('#password-strength');
-  const submitBtns = target.form
+  const submitButtons = target.form
     ? target.form.querySelectorAll('input[type="submit"], button[type="submit"]')
     : document.querySelectorAll('input[type="submit"], button[type="submit"]');
   const userLogin = document.querySelector('#user_login')?.value || '';
@@ -221,7 +221,7 @@ function handlePasswordKeyup(e) {
     pwdEl,
     confirmPwdEl,
     strengthStatusEl,
-    submitBtns,
+    submitButtons,
     ['admin', 'happy', 'hello', '1234', userLogin]
   );
 }

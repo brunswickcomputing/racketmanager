@@ -187,9 +187,7 @@ export function initializeWidgetCarousel() {
     next,
     prev,
     goTo,
-    startAutoplay,
-    stopAutoplay,
-    destroy: () => {
+      destroy: () => {
       stopAutoplay();
       container.removeEventListener('mouseenter', handleMouseEnter);
       container.removeEventListener('mouseleave', handleMouseLeave);

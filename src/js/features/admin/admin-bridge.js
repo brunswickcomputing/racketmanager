@@ -79,5 +79,3 @@ export function registerAdminBridge() {
 if (typeof window !== 'undefined') {
     registerAdminBridge();
 }
-
-export { registerAdminBridge as initializeAdminBridge };

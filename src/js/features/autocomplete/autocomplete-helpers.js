@@ -361,7 +361,7 @@ export function attachNativeAutocomplete(input, {
 }
 
 /**
- * Initialize native autocomplete on one or more elements.
+ * Initialise native autocomplete on one or more elements.
  *
  * @param {string|HTMLElement|NodeList|Array} target
  * @param {object} options

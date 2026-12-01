@@ -4,8 +4,8 @@
  * @module features/dropdowns/dropdown-cascade
  */
 
-import { getAjaxUrl, getAjaxNonce } from '../../config/ajax-config.js';
-import { getDataAttr } from '../../utils/dom-utils.js';
+import {getAjaxNonce, getAjaxUrl} from '../../config/ajax-config.js';
+import {getDataAttr} from '../../utils/dom-utils.js';
 
 const DROPDOWN_ACTION_MAP = Object.freeze(Object.assign(Object.create(null), {
     'get-event-dropdown': 'getEventDropdown',
@@ -95,8 +95,7 @@ function buildDropdownSearchParams(postData) {
 
 function renderDropdownResponseError(notifyEl, res, json) {
     if (!notifyEl) return;
-    const fallback = res.statusText || 'Error';
-    let errorText = fallback;
+    let errorText = res.statusText || 'Error';
     if (json?.data !== undefined) {
         errorText = json.data;
     }

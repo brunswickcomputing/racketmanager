@@ -56,6 +56,13 @@ export async function submitLogin(eventOrButton) {
     formData.append('pwd', userPass);
     formData.append('redirect_to', redirectURL);
 
+    const showError = (error) => {
+        handleAjaxError(error, alertTextField, alertField);
+        if (alertEl) {
+            alertEl.style.display = '';
+        }
+    };
+
     try {
         const res = await fetch(getAjaxUrl(), {
             method: 'POST',
@@ -67,21 +74,15 @@ export async function submitLogin(eventOrButton) {
 
         const json = await res.json().catch(() => null);
         if (!res.ok || (json?.success === false)) {
-            const err = new Error(json?.data?.msg || json?.data || res.statusText || 'Login failed');
-            err.response = json || { statusText: res.statusText };
-            err.responseJSON = json;
-            err.statusText = res.statusText;
-            throw err;
+            showError(json || { status: res.status, statusText: res.statusText });
+            return;
         }
 
         if (json?.data) {
             loginNavigator.redirect(json.data);
         }
     } catch (err) {
-        handleAjaxError(err.responseJSON || err.response || err, alertTextField, alertField);
-        if (alertEl) {
-            alertEl.style.display = '';
-        }
+        showError(err.responseJSON || err.response || err);
     } finally {
         if (notifyEl) {
             notifyEl.style.opacity = '1';

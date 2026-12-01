@@ -9,7 +9,7 @@ import { handleAjaxError } from '../ajax/handle-ajax-error.js';
 /**
  * Perform club update via AJAX.
  * @param {Event} [e] - click event
- * @param {HTMLElement} link - button inside a form; expects link.form
+ * @param {HTMLElement} link - button inside a form; expects 'link.form'
  */
 export async function updateClub(e, link) {
     if (e && typeof e.preventDefault === 'function') e.preventDefault();

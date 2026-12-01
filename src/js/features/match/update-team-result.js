@@ -242,7 +242,7 @@ function handleTeamResultClick(e) {
 }
 
 /**
- * Initialize delegated handlers for team result updates
+ * Initialise delegated handlers for team result updates
  * Supports both the new data-action and the legacy #updateRubberResults id.
  */
 export function initializeTeamMatchResult() {

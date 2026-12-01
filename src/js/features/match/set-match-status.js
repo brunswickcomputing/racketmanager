@@ -1,6 +1,6 @@
 /**
  * Set Match Status - Modularized
- * Mirrors legacy Racketmanager.setMatchStatus behavior using architecture guidelines.
+ * Mirrors legacy Racketmanager.setMatchStatus behaviour using architecture guidelines.
  */
 
 import { getAjaxUrl } from '../../config/ajax-config.js';
@@ -65,7 +65,7 @@ function hideStatusModal(modalId) {
 
 /**
  * Core implementation for setting match status.
- * Accepts the same "link" element passed from inline onclick, where link.form is the form.
+ * Accepts the same "link" element passed from inline onclick, where 'link.form' is the form.
  * @param {HTMLElement} link
  */
 export async function setMatchStatus(link) {
@@ -161,8 +161,8 @@ function handleSetMatchStatusClick(e) {
 }
 
 /**
- * Initialize feature: attach delegated handler.
- * Expose initializer on a neutral global namespace for templates to call directly.
+ * Initialise feature: attach delegated handler.
+ * Expose initialiser on a neutral global namespace for templates to call directly.
  */
 export function initializeSetMatchStatus() {
     if (!setMatchStatusInitialized && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {

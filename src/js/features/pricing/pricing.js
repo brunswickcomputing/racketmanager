@@ -87,7 +87,7 @@ export function updateTotalPrice() {
 }
 
 /**
- * Initialize pricing feature. Optionally recompute totals on load.
+ * Initialise pricing feature. Optionally recompute totals on load.
  */
 export function initializePricing() {
   // Recompute total once on startup to reflect any pre-populated values

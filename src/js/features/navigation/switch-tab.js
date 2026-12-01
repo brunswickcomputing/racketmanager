@@ -46,7 +46,7 @@ function handleSwitchTabClick(e) {
 }
 
 /**
- * Initialize delegated handler for switch-tab
+ * Initialise delegated handler for switch-tab
  */
 export function initializeSwitchTab() {
   document.removeEventListener('click', handleSwitchTabClick);

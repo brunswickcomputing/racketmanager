@@ -113,7 +113,7 @@ function handlePrintError(response, notifyField) {
 }
 
 /**
- * Print score card for a match (AJAX-driven, mirrors legacy behavior)
+ * Print scorecard for a match (AJAX-driven, mirrors legacy behaviour)
  *
  * @param {Event} e - Click event
  * @param {number|string} matchId - Match ID to print

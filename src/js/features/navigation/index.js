@@ -1,7 +1,7 @@
 
 /**
  * Navigation feature module index
- * Coordinates all navigation sub-modules
+ * Coordinates all navigation submodules
  */
 
 import { initializeArchiveNavigation } from './archive-navigation.js';
@@ -11,7 +11,7 @@ import { initializeDailyMatches } from './daily-matches.js';
 import { initializeMatchDay } from './match-day.js';
 import { initializeMatchViewer } from './match-viewer.js';
 
-// Export individual initializers
+// Export individual initialisers
 export { initializeMatchViewer, attachMatchViewEventListeners } from './match-viewer.js';
 
 export function initializeNavigation() {

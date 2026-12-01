@@ -8,7 +8,7 @@ import { handleAjaxError } from '../ajax/handle-ajax-error.js';
 
 /**
  * Perform account update via AJAX.
- * Mirrors legacy behavior used by templates (form-member-account.php).
+ * Mirrors legacy behaviour used by templates (form-member-account.php).
  *
  * @param {Event} e - The event from the click/submit handler.
  * @param {HTMLElement} link - The triggering element; expected to have a form property.
@@ -66,23 +66,19 @@ export async function accountUpdate(e, link) {
 
         const json = await res.json().catch(() => null);
         if (!res.ok || (json?.success === false)) {
-            const err = new Error(json?.data?.msg || json?.data || res.statusText || 'Account update failed');
-            err.response = json || { statusText: res.statusText };
-            err.responseJSON = json;
-            err.statusText = res.statusText;
-            throw err;
-        }
-
-        const data = json.data;
-        const msg = data?.msg || '';
-        if (alertResponseEl) {
-            alertResponseEl.innerHTML = msg;
-        }
-        if (data?.class && alertEl) {
-            alertEl.classList.add('alert--' + data.class);
+            handleAjaxError(json || { status: res.status, statusText: res.statusText }, alertResponseField, alertField);
+        } else {
+            const data = json.data;
+            const msg = data?.msg || '';
+            if (alertResponseEl) {
+                alertResponseEl.innerHTML = msg;
+            }
+            if (data?.class && alertEl) {
+                alertEl.classList.add('alert--' + data.class);
+            }
         }
     } catch (err) {
-        handleAjaxError(err.responseJSON || err.response || err, alertResponseField, alertField);
+        handleAjaxError(err, alertResponseField, alertField);
     } finally {
         if (alertEl) {
             alertEl.style.display = '';
@@ -104,7 +100,7 @@ function handleAccountButtonClick(e) {
 }
 
 /**
- * Initialize feature: expose accountUpdate on global Racketmanager for templates relying on it.
+ * Initialise feature: expose accountUpdate on global Racketmanager for templates relying on it.
  */
 export function initializeAccountUpdate() {
     document.removeEventListener('click', handleAccountButtonClick);

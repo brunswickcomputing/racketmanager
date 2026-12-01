@@ -79,6 +79,18 @@ describe('features/auth/reset-password', () => {
         expect(resetAlertText.textContent).toContain('User does not exist');
     });
 
+    test('displays error alert on network failure', async () => {
+        global.fetch.mockRejectedValueOnce(new Error('Network error'));
+
+        const btn = document.querySelector('[data-action="reset-password"]');
+        await submitResetPassword(btn);
+
+        const resetAlert = document.getElementById('resetAlert');
+        const resetAlertText = document.getElementById('resetAlertResponse');
+        expect(resetAlert.style.display).not.toBe('none');
+        expect(resetAlertText.textContent).toContain('Network error');
+    });
+
     test('delegated click triggers reset password', async () => {
         global.fetch.mockResolvedValueOnce({
             ok: true,

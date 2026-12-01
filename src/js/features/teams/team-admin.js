@@ -9,7 +9,7 @@ import { LOADING_MODAL } from '../../config/constants.js';
 import { showModal, hideModal } from '../modals';
 import { initializeCaptainLookup, destroyAutocompletesInContainer } from '../autocomplete';
 import { dispatchContentLoaded } from '../../utils/dom-utils.js';
-import { fetchWithTelemetry } from '../telemetry/index.js';
+import { fetchWithTelemetry } from '../telemetry';
 
 const TEAM_SELECT = '#teamId';
 const MATCHES_CONTAINER = '#matches';

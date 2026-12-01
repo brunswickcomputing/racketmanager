@@ -62,11 +62,11 @@ export async function submitResetPassword(btnOrEvent) {
 
         const json = await res.json().catch(() => null);
         if (!res.ok || (json?.success === false)) {
-            const err = new Error(json?.data?.[0] || json?.data?.msg || json?.data || res.statusText || 'Password reset failed');
-            err.response = json || { statusText: res.statusText };
-            err.responseJSON = json;
-            err.statusText = res.statusText;
-            throw err;
+            handleAjaxError(json || { status: res.status, statusText: res.statusText }, RESET_ALERT_TEXT, RESET_ALERT);
+            if (resetAlert) {
+                resetAlert.style.display = '';
+            }
+            return;
         }
 
         const message = json?.data?.[0] ?? json?.data?.msg ?? '';
@@ -79,7 +79,7 @@ export async function submitResetPassword(btnOrEvent) {
         }
         hideModal(RESET_MODAL);
     } catch (err) {
-        handleAjaxError(err.responseJSON || err.response || err, RESET_ALERT_TEXT, RESET_ALERT);
+        handleAjaxError(err, RESET_ALERT_TEXT, RESET_ALERT);
         if (resetAlert) {
             resetAlert.style.display = '';
         }

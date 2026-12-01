@@ -16,7 +16,7 @@ const PO_RESPONSE_TEXT_ID = '#POUpdateResponseText';
  * Submit purchase order form via native fetch
  *
  * @param {Event} e
- * @param {HTMLButtonElement|HTMLAnchorElement} link - element inside a form (uses link.form)
+ * @param {HTMLButtonElement|HTMLAnchorElement} link - element inside a form (uses 'link.form')
  */
 export async function setPurchaseOrder(e, link) {
     if (e && typeof e.preventDefault === 'function') {

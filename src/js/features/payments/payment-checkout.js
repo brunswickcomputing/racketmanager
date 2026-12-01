@@ -6,7 +6,7 @@ import { createPaymentRequest } from './stripe-api.js';
 
 let stripe = null;
 let elements = null;
-let initialized = false; // avoid double-binding on re-initialization
+let initialized = false; // avoid double-binding on re-initialisation
 
 export function initializeTournamentCheckout() {
   // Only run on pages that contain the checkout button or payment form

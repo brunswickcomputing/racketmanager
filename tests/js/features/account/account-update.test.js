@@ -83,6 +83,19 @@ describe('features/account/account-update', () => {
         expect(document.getElementById('accountUpdateModule').classList.contains('is-loading')).toBe(false);
     });
 
+    test('handles network failure (fetch reject) and shows alert', async () => {
+        global.fetch.mockRejectedValueOnce(new Error('Network disconnected'));
+
+        const btn = document.getElementById('memberAccountButton');
+        await accountUpdate(null, btn);
+
+        const alertEl = document.getElementById('userAlert');
+        const alertResponseEl = document.getElementById('userAlertResponse');
+        expect(alertEl.style.display).not.toBe('none');
+        expect(alertResponseEl.textContent).toContain('Network disconnected');
+        expect(document.getElementById('accountUpdateModule').classList.contains('is-loading')).toBe(false);
+    });
+
     test('delegated click on #memberAccountButton triggers accountUpdate', async () => {
         global.fetch.mockResolvedValueOnce({
             ok: true,

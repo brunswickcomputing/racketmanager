@@ -96,9 +96,9 @@ export function invokeRacketmanagerMethod(method, ...args) {
 }
 
 export function handleCheckAllAction(el) {
-  var form = null;
-  var targetId = el.dataset?.target || null;
-  if (targetId) {
+    let form = null;
+    const targetId = el.dataset?.target || null;
+    if (targetId) {
     form = document.getElementById(targetId);
   }
   if (!form) {
@@ -110,8 +110,8 @@ export function handleCheckAllAction(el) {
 }
 
 export function handleNotifyTeamsAction(el) {
-  var matchId = el.dataset?.matchId ?? null;
-  invokeRacketmanagerMethod('notifyTeams', matchId);
+    const matchId = el.dataset?.matchId ?? null;
+    invokeRacketmanagerMethod('notifyTeams', matchId);
 }
 
 export function handleSetNumMatchDaysClickAction(el) {
@@ -133,41 +133,41 @@ const CLICK_ACTION_MAP = Object.freeze(Object.assign(Object.create(null), {
  * @param {Event} e
  */
 function handleClick(e) {
-  var target = e.target;
-  var el = target && typeof target.closest === 'function' ? target.closest('[data-action]') : null;
-  if (!el) {
+    const target = e.target;
+    const el = target && typeof target.closest === 'function' ? target.closest('[data-action]') : null;
+    if (!el) {
     return;
   }
 
-  var action = getDataAttr(el, 'action');
-  if (!action) {
+    const action = getDataAttr(el, 'action');
+    if (!action) {
     return;
   }
 
-  var handler = CLICK_ACTION_MAP[action];
-  if (handler) {
+    const handler = CLICK_ACTION_MAP[action];
+    if (handler) {
     handler(el);
   }
 }
 
 export function handleSetMatchDateAction(el) {
-  var idx = Number(el.dataset?.index ?? 0);
-  var maxFixtures = Number(el.dataset?.maxFixtures ?? 0);
-  var mode = el.dataset?.mode || '';
-  invokeRacketmanagerMethod('setMatchDate', el.value, idx, maxFixtures, mode);
+    const idx = Number(el.dataset?.index ?? 0);
+    const maxFixtures = Number(el.dataset?.maxFixtures ?? 0);
+    const mode = el.dataset?.mode || '';
+    invokeRacketmanagerMethod('setMatchDate', el.value, idx, maxFixtures, mode);
 }
 
 export function handleSetMatchDayPopUpAction(el) {
-  var popIdx = Number(el.dataset?.index ?? 0);
-  var popMaxFixtures = Number(el.dataset?.maxFixtures ?? 0);
-  var popMode = el.dataset?.mode || '';
+    let popIdx = Number(el.dataset?.index ?? 0);
+    let popMaxFixtures = Number(el.dataset?.maxFixtures ?? 0);
+    let popMode = el.dataset?.mode || '';
   invokeRacketmanagerMethod('setMatchDayPopUp', el.value, popIdx, popMaxFixtures, popMode);
 }
 
 export function handleInsertHomeStadiumAction(el) {
-  var stadiumIdx = Number(el.dataset?.index ?? 0);
-  var homeTeamInput = document.getElementById('home_team_' + stadiumIdx);
-  var teamId = homeTeamInput ? homeTeamInput.value : el.value;
+    let stadiumIdx = Number(el.dataset?.index ?? 0);
+    let homeTeamInput = document.getElementById('home_team_' + stadiumIdx);
+    let teamId = homeTeamInput ? homeTeamInput.value : el.value;
   invokeRacketmanagerMethod('insertHomeStadium', teamId, stadiumIdx);
 }
 
@@ -202,24 +202,24 @@ const CHANGE_ACTION_HANDLERS = Object.freeze(Object.assign(Object.create(null), 
  * @param {Event} e
  */
 function handleChange(e) {
-  var target = e.target;
-  var el = target && typeof target.closest === 'function' ? target.closest('[data-action]') : null;
+    let target = e.target;
+    let el = target && typeof target.closest === 'function' ? target.closest('[data-action]') : null;
   if (!el) {
     return;
   }
 
-  var action = getDataAttr(el, 'action');
+    let action = getDataAttr(el, 'action');
   if (!action) {
     return;
   }
 
-  var zeroArgMethod = CHANGE_ZERO_ARG_ACTIONS[action];
+    let zeroArgMethod = CHANGE_ZERO_ARG_ACTIONS[action];
   if (zeroArgMethod) {
     invokeRacketmanagerMethod(zeroArgMethod);
     return;
   }
 
-  var handler = CHANGE_ACTION_HANDLERS[action];
+    let handler = CHANGE_ACTION_HANDLERS[action];
   if (handler) {
     handler(el);
   }
@@ -231,13 +231,15 @@ function handleChange(e) {
  * @param {Event} e
  */
 function handleFocusOut(e) {
-  var target = e.target;
-  var el = target && typeof target.closest === 'function' ? target.closest('[data-action]') : null;
-  if (!el) return;
+    let target = e.target;
+    let el = target && typeof target.closest === 'function' ? target.closest('[data-action]') : null;
+  if (!el) {
+    return;
+  }
 
-  var action = getDataAttr(el, 'action');
+    let action = getDataAttr(el, 'action');
   if (action === 'save-add-points') {
-    var tableId = el.dataset?.tableId ?? null;
+      let tableId = el.dataset?.tableId ?? null;
     if (window.Racketmanager && typeof window.Racketmanager.saveAddPoints === 'function') {
       window.Racketmanager.saveAddPoints(el.value, tableId);
     }
@@ -246,8 +248,8 @@ function handleFocusOut(e) {
 
 function getDocHeight(doc) {
   doc = doc || document;
-  var body = doc.body;
-  var html = doc.documentElement;
+    let body = doc.body;
+    let html = doc.documentElement;
   return Math.max(
     body ? body.scrollHeight : 0,
     body ? body.offsetHeight : 0,
@@ -263,14 +265,14 @@ function getDocHeight(doc) {
  * @param {string|HTMLIFrameElement} id
  */
 export function setIframeHeight(id) {
-  var ifrm = typeof id === 'string' ? document.getElementById(id) : id;
-  if (!ifrm) return;
-  const doc = ifrm.contentDocument || ifrm.contentWindow?.document || null;
+    const iframe = typeof id === 'string' ? document.getElementById(id) : id;
+    if (!iframe) return;
+  const doc = iframe.contentDocument || iframe.contentWindow?.document || null;
   if (!doc) return;
-  ifrm.style.visibility = 'hidden';
-  ifrm.style.height = '10px';
-  ifrm.style.height = getDocHeight(doc) + 4 + 'px';
-  ifrm.style.visibility = 'visible';
+  iframe.style.visibility = 'hidden';
+  iframe.style.height = '10px';
+  iframe.style.height = getDocHeight(doc) + 4 + 'px';
+  iframe.style.visibility = 'visible';
 }
 
 /**
@@ -279,8 +281,8 @@ export function setIframeHeight(id) {
  * @param {Event} e
  */
 function handleLoad(e) {
-  var target = e.target;
-  var el = (target && typeof target.closest === 'function') ? target.closest('[data-action="set-iframe-height"]') : null;
+    let target = e.target;
+    let el = (target && typeof target.closest === 'function') ? target.closest('[data-action="set-iframe-height"]') : null;
   if (!el && getDataAttr(target, 'action') === 'set-iframe-height') {
     el = target;
   }

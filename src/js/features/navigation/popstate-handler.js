@@ -7,8 +7,7 @@ function handlePopstate(event) {
     if (event.state) {
         const pageContentTab = document.querySelector('#pageContentTab');
         if (pageContentTab) {
-            const html = typeof event.state === 'string' ? event.state : (event.state.html || '');
-            pageContentTab.innerHTML = html;
+            pageContentTab.innerHTML = typeof event.state === 'string' ? event.state : (event.state.html || '');
         }
     }
 }

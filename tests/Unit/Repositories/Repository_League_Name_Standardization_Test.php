@@ -8,7 +8,7 @@ use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Repositories\Competition_Repository;
 use Racketmanager\Repositories\Event_Repository;
 use Racketmanager\Repositories\Fixture_Find_All_Query;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Repositories\League_Repository;
 use Racketmanager\Repositories\Player_Repository;
 use Racketmanager\Repositories\Tournament_Repository;

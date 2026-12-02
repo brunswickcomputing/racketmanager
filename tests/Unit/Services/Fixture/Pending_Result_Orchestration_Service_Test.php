@@ -7,7 +7,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Services\Fixture\Fixture_Maintenance_Service;
 use Racketmanager\Services\Fixture\Pending_Result_Orchestration_Service;
 

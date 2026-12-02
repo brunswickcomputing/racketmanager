@@ -12,8 +12,9 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Result\Result;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Services\Championship_Manager;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\League_Service;
@@ -250,6 +251,95 @@ class Championship_Manager_Test extends TestCase {
         );
 
         $this->assertSame( 1, $count );
+    }
+
+    public function test_update_final_results_stops_on_database_operation_exception_calls_proceed_for_prior_successes_and_rethrows(): void {
+        $settings     = new Championship_Settings();
+        $championship = new Championship(
+            league_id: 10,
+            is_consolation: false,
+            settings: $settings,
+            num_advance: 4,
+            num_rounds: 2,
+            num_teams: 4,
+            num_teams_first_round: 4,
+            num_seeds: 0,
+            keys_by_round: array( 1 => 'semi', 2 => 'final' ),
+            finals_by_key: array(
+                'semi'  => array( 'key' => 'semi', 'name' => 'Semi Final' ),
+                'final' => array( 'key' => 'final', 'name' => 'Final' ),
+            ),
+            final_teams_by_round: array(),
+            current_final: 'semi'
+        );
+
+        $fixture1 = Fixture_Factory::from_object( (object) [ 'id' => 101, 'home_team' => '1', 'away_team' => '2' ] );
+        $fixture2 = Fixture_Factory::from_object( (object) [ 'id' => 102, 'home_team' => '3', 'away_team' => '4' ] );
+        $fixture3 = Fixture_Factory::from_object( (object) [ 'id' => 103, 'home_team' => '5', 'away_team' => '6' ] );
+
+        $this->fixture_repository->method( 'find_by_id' )
+            ->willReturnMap( [
+                [ 101, $fixture1 ],
+                [ 102, $fixture2 ],
+                [ 103, $fixture3 ],
+            ] );
+
+        $this->result_service->expects( $this->exactly( 2 ) )
+            ->method( 'apply_to_fixture' )
+            ->willReturnCallback( function ( $fixture, $result ) {
+                if ( 101 === $fixture->get_id() ) {
+                    return;
+                }
+                throw new Database_Operation_Exception( 'DB failure on fixture 102' );
+            } );
+
+        $league = $this->createMock( League::class );
+        $league->method( 'get_id' )->willReturn( 10 );
+        $league->method( 'get_season' )->willReturn( '2026' );
+
+        $league_service = $this->createMock( League_Service::class );
+        $league_service->expects( $this->once() )
+            ->method( 'get_league' )
+            ->with( 10 )
+            ->willReturn( $league );
+
+        $next_fixture = Fixture_Factory::from_object( (object) [ 'id' => 201, 'home_team' => 'Winner Semi 1', 'away_team' => 'Winner Semi 2' ] );
+
+        $this->fixture_repository->expects( $this->exactly( 2 ) )
+            ->method( 'find_by_league_and_final' )
+            ->willReturnCallback( function ( $league_id, $season, $final_key ) use ( $next_fixture, $fixture1 ) {
+                if ( 'final' === $final_key ) {
+                    return [ $next_fixture ];
+                }
+                if ( 'semi' === $final_key ) {
+                    return [ $fixture1 ];
+                }
+                return [];
+            } );
+
+        $manager = new Championship_Manager(
+            $this->result_service,
+            $this->fixture_repository,
+            $league_service,
+            $this->createStub( Event_Repository_Interface::class ),
+            $this->createStub( League_Query_Service::class ),
+            $this->notification_service
+        );
+
+        try {
+            $manager->update_final_results(
+                $championship,
+                [ 101, 102, 103 ],
+                [ 101 => 6, 102 => 6, 103 => 6 ],
+                [ 101 => 3, 102 => 3, 103 => 3 ],
+                [],
+                1
+            );
+            $this->fail( 'Expected Database_Operation_Exception was not thrown' );
+        } catch ( Database_Operation_Exception $e ) {
+            $this->assertSame( 'DB failure on fixture 102', $e->getMessage() );
+            $this->assertSame( 1, $e->processed_count );
+        }
     }
 
     public function test_proceed_uses_injected_league_service_and_find_by_league_and_final(): void {

@@ -19,13 +19,13 @@ use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Shortcode_Registrar;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Loader;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Season_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
+use Racketmanager\Domain\Season\Ports\Season_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Mail\Mail_Filter_Service;
 use Racketmanager\Services\Player_Service;
@@ -312,9 +312,9 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
 
     public function test_resolve_service_returns_container_instance_when_registered(): void {
         $stub = $this->createStub( League_Repository_Interface::class );
-        $this->container->set( 'league_repository', fn() => $stub );
+        $this->container->set( League_Repository_Interface::class, fn() => $stub );
 
-        $resolved = $this->facade->resolve_service( 'league_repository' );
+        $resolved = $this->facade->resolve_service( League_Repository_Interface::class );
         $this->assertSame( $stub, $resolved );
     }
 
@@ -327,8 +327,8 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
     public function test_resolve_service_throws_exception_when_container_not_set(): void {
         $facade_without_container = ( new \ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
         $this->expectException( \RuntimeException::class );
-        $this->expectExceptionMessage( 'Service "league_repository" is not available in the container.' );
-        $facade_without_container->resolve_service( 'league_repository' );
+        $this->expectExceptionMessage( sprintf( 'Service "%s" is not available in the container.', League_Repository_Interface::class ) );
+        $facade_without_container->resolve_service( League_Repository_Interface::class );
     }
 
     public function test_get_player_name_delegates_to_player_repository(): void {

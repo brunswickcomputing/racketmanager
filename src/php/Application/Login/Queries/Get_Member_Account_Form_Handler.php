@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Login\Queries;
 
 use Racketmanager\Application\Login\DTOs\Member_Account_Form_Result;
-use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Application\Common\Email_Opt_In_Lookup;
 use function __;
 

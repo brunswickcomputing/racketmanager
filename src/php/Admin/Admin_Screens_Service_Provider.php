@@ -80,14 +80,14 @@ use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Services\Admin\Event\Event_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Import_Action_Dispatcher_Interface;
@@ -207,13 +207,10 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
         // Flash message store.
         $container->set( Admin_Flash_Message_Store::class, fn(): Flash_Message_Store_Interface => new Admin_Flash_Message_Store() );
         $container->set( Flash_Message_Store_Interface::class, fn( Simple_Container $c ): Flash_Message_Store_Interface => $c->get( Admin_Flash_Message_Store::class ) );
-        $container->alias( 'admin_flash_message_store', Admin_Flash_Message_Store::class );
 
         // Admin Presenters.
         $container->set( Admin_Date_Presenter::class, fn() => new Admin_Date_Presenter() );
-        $container->alias( 'admin_date_presenter', Admin_Date_Presenter::class );
         $container->set( Admin_Entry_Link_Presenter::class, fn() => new Admin_Entry_Link_Presenter() );
-        $container->alias( 'admin_entry_link_presenter', Admin_Entry_Link_Presenter::class );
 
         $container->set(
             Admin_League_Matches_Presenter::class,
@@ -221,7 +218,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Admin_Date_Presenter::class )
             )
         );
-        $container->alias( 'admin_league_matches_presenter', Admin_League_Matches_Presenter::class );
 
         $container->set(
             Admin_Championship_Finals_Presenter::class,
@@ -230,7 +226,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
             )
         );
         $container->set( Championship_Finals_Presenter_Interface::class, fn( Simple_Container $c ) => $c->get( Admin_Championship_Finals_Presenter::class ) );
-        $container->alias( 'admin_championship_finals_presenter', Admin_Championship_Finals_Presenter::class );
 
         $container->set(
             Admin_Results_Match_Presenter::class,
@@ -239,7 +234,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( League_Repository_Interface::class )
             )
         );
-        $container->alias( 'admin_results_match_presenter', Admin_Results_Match_Presenter::class );
 
         $container->set(
             Admin_Competition_Page_Presenter::class,
@@ -250,7 +244,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Finance_Service::class )
             )
         );
-        $container->alias( 'admin_competition_page_presenter', Admin_Competition_Page_Presenter::class );
 
         $container->set(
             Admin_Plan_Presenter::class,
@@ -260,10 +253,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Fixture_Relation_Loader::class ),
             )
         );
-        $container->alias( 'admin_plan_presenter', Admin_Plan_Presenter::class );
 
         $container->set( Admin_League_Schedule_Presenter::class, fn() => new Admin_League_Schedule_Presenter() );
-        $container->alias( 'admin_league_schedule_presenter', Admin_League_Schedule_Presenter::class );
     }
 
     /**
@@ -282,7 +273,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Admin_Competition_Page_Presenter::class )
             )
         );
-        $container->alias( 'competition_config_admin_controller', Competition_Config_Admin_Controller::class );
 
         $container->set(
             Competition_Season_Modify_Admin_Controller::class,
@@ -293,7 +283,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Admin_Competition_Page_Presenter::class )
             )
         );
-        $container->alias( 'competition_season_modify_admin_controller', Competition_Season_Modify_Admin_Controller::class );
 
         $container->set(
             Clubs_Admin_Controller::class,
@@ -303,7 +292,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'clubs_admin_controller', Clubs_Admin_Controller::class );
 
         $container->set(
             Club_Admin_Controller::class,
@@ -313,7 +301,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'club_admin_controller', Club_Admin_Controller::class );
 
         $container->set(
             Club_Players_Admin_Controller::class,
@@ -324,7 +311,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'club_players_admin_controller', Club_Players_Admin_Controller::class );
 
         $container->set(
             Club_Teams_Admin_Controller::class,
@@ -335,7 +321,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'club_teams_admin_controller', Club_Teams_Admin_Controller::class );
 
         $container->set(
             Club_Team_Admin_Controller::class,
@@ -348,7 +333,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'club_team_admin_controller', Club_Team_Admin_Controller::class );
 
         $container->set(
             Club_Roles_Admin_Controller::class,
@@ -359,7 +343,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'club_roles_admin_controller', Club_Roles_Admin_Controller::class );
     }
 
     /**
@@ -379,7 +362,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Invoice_Presenter::class )
             )
         );
-        $container->alias( 'finances_charges_admin_controller', Finances_Charges_Admin_Controller::class );
 
         $container->set(
             Finances_Home_Admin_Controller::class,
@@ -387,7 +369,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Finances_Charges_Admin_Controller::class )
             )
         );
-        $container->alias( 'finances_home_admin_controller', Finances_Home_Admin_Controller::class );
 
         $container->set(
             Finances_Invoices_Admin_Controller::class,
@@ -399,7 +380,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Invoice_Presenter::class )
             )
         );
-        $container->alias( 'finances_invoices_admin_controller', Finances_Invoices_Admin_Controller::class );
 
         $container->set(
             Finances_Charge_Admin_Controller::class,
@@ -412,7 +392,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Invoice_Presenter::class )
             )
         );
-        $container->alias( 'finances_charge_admin_controller', Finances_Charge_Admin_Controller::class );
 
         $container->set(
             Finances_Invoice_Admin_Controller::class,
@@ -423,7 +402,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Invoice_Presenter::class )
             )
         );
-        $container->alias( 'finances_invoice_admin_controller', Finances_Invoice_Admin_Controller::class );
 
         $container->set(
             Player_Admin_Controller::class,
@@ -434,7 +412,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'player_admin_controller', Player_Admin_Controller::class );
 
         $container->set(
             Player_Errors_Admin_Controller::class,
@@ -444,7 +421,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'player_errors_admin_controller', Player_Errors_Admin_Controller::class );
 
         $container->set(
             Player_Requests_Admin_Controller::class,
@@ -455,7 +431,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'player_requests_admin_controller', Player_Requests_Admin_Controller::class );
 
         $container->set(
             Players_Admin_Controller::class,
@@ -465,7 +440,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'players_admin_controller', Players_Admin_Controller::class );
     }
 
     /**
@@ -482,7 +456,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Index_Action_Dispatcher_Interface::class )
             )
         );
-        $container->alias( 'cup_competitions_admin_controller', Cup_Competitions_Admin_Controller::class );
 
         $container->set(
             Cup_Overview_Admin_Controller::class,
@@ -495,7 +468,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'cup_overview_admin_controller', Cup_Overview_Admin_Controller::class );
 
         $container->set(
             Cup_Setup_Admin_Controller::class,
@@ -505,7 +477,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Cup_Setup_Action_Dispatcher::class )
             )
         );
-        $container->alias( 'cup_setup_admin_controller', Cup_Setup_Admin_Controller::class );
 
         $container->set(
             Cup_Setup_Event_Admin_Controller::class,
@@ -517,7 +488,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Cup_Setup_Action_Dispatcher::class )
             )
         );
-        $container->alias( 'cup_setup_event_admin_controller', Cup_Setup_Event_Admin_Controller::class );
 
         $container->set(
             Cup_Draw_Admin_Controller::class,
@@ -531,7 +501,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'cup_draw_admin_controller', Cup_Draw_Admin_Controller::class );
 
         $container->set(
             Cup_Matches_Admin_Controller::class,
@@ -543,7 +512,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'cup_matches_admin_controller', Cup_Matches_Admin_Controller::class );
 
         $container->set(
             Cup_Match_Admin_Controller::class,
@@ -556,7 +524,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'cup_match_admin_controller', Cup_Match_Admin_Controller::class );
 
         $container->set(
             Cup_Plan_Admin_Controller::class,
@@ -568,7 +535,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'cup_plan_admin_controller', Cup_Plan_Admin_Controller::class );
     }
 
     /**
@@ -595,7 +561,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Index_Action_Dispatcher_Interface::class )
             )
         );
-        $container->alias( 'league_competitions_admin_controller', League_Competitions_Admin_Controller::class );
 
         $container->set(
             League_Overview_Admin_Controller::class,
@@ -606,7 +571,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( League_Contact_Action_Dispatcher::class )
             )
         );
-        $container->alias( 'league_overview_admin_controller', League_Overview_Admin_Controller::class );
 
         $container->set(
             League_Setup_Admin_Controller::class,
@@ -616,7 +580,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( League_Setup_Action_Dispatcher::class )
             )
         );
-        $container->alias( 'league_setup_admin_controller', League_Setup_Admin_Controller::class );
 
         $container->set(
             League_Setup_Event_Admin_Controller::class,
@@ -626,7 +589,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Event_Setup_Action_Dispatcher::class )
             )
         );
-        $container->alias( 'league_setup_event_admin_controller', League_Setup_Event_Admin_Controller::class );
 
         $container->set(
             League_Event_Admin_Controller::class,
@@ -639,7 +601,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( League_Event_Action_Dispatcher::class )
             )
         );
-        $container->alias( 'league_event_admin_controller', League_Event_Admin_Controller::class );
 
         $container->set(
             League_Constitution_Admin_Controller::class,
@@ -652,7 +613,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( League_Constitution_Action_Dispatcher::class )
             )
         );
-        $container->alias( 'league_constitution_admin_controller', League_Constitution_Admin_Controller::class );
 
         $container->set(
             League_Schedule_Admin_Controller::class,
@@ -664,7 +624,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'league_schedule_admin_controller', League_Schedule_Admin_Controller::class );
     }
 
     /**
@@ -681,7 +640,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'league_matches_admin_controller', League_Matches_Admin_Controller::class );
 
         $container->set(
             League_Match_Admin_Controller::class,
@@ -693,7 +651,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'league_match_admin_controller', League_Match_Admin_Controller::class );
 
         $container->set(
             League_Standings_Admin_Controller::class,
@@ -711,7 +668,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'league_standings_admin_controller', League_Standings_Admin_Controller::class );
 
         $container->set(
             League_Team_Admin_Service::class,
@@ -721,7 +677,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Team_Repository_Interface::class )
             )
         );
-        $container->alias( 'league_team_admin_service', League_Team_Admin_Service::class );
 
         $container->set(
             Teams_Admin_Controller::class,
@@ -732,7 +687,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'teams_admin_controller', Teams_Admin_Controller::class );
 
         $container->set(
             Contact_Admin_Controller::class,
@@ -745,7 +699,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'contact_admin_controller', Contact_Admin_Controller::class );
 
         $container->set(
             Competition_Seasons_Admin_Controller::class,
@@ -755,7 +708,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'competition_seasons_admin_controller', Competition_Seasons_Admin_Controller::class );
     }
 
     /**
@@ -785,7 +737,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'tournament_admin_controller', Tournament_Admin_Controller::class );
 
         $container->set(
             Tournament_Tournaments_Admin_Controller::class,
@@ -796,7 +747,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'tournament_tournaments_admin_controller', Tournament_Tournaments_Admin_Controller::class );
 
         $container->set(
             Tournament_Competitions_Admin_Controller::class,
@@ -806,7 +756,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Index_Action_Dispatcher_Interface::class )
             )
         );
-        $container->alias( 'tournament_competitions_admin_controller', Tournament_Competitions_Admin_Controller::class );
 
         $container->set(
             Tournament_Overview_Admin_Controller::class,
@@ -817,7 +766,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Admin_Entry_Link_Presenter::class )
             )
         );
-        $container->alias( 'tournament_overview_admin_controller', Tournament_Overview_Admin_Controller::class );
 
         $container->set(
             Tournament_Setup_Admin_Controller::class,
@@ -826,7 +774,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'tournament_setup_admin_controller', Tournament_Setup_Admin_Controller::class );
 
         $container->set(
             Tournament_Competition_Config_Admin_Controller::class,
@@ -837,7 +784,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'tournament_competition_config_admin_controller', Tournament_Competition_Config_Admin_Controller::class );
 
         $container->set(
             Tournament_Plan_Admin_Controller::class,
@@ -847,7 +793,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Admin_Plan_Presenter::class ),
             )
         );
-        $container->alias( 'tournament_plan_admin_controller', Tournament_Plan_Admin_Controller::class );
 
         $container->set(
             Tournament_Event_Config_Admin_Controller::class,
@@ -860,7 +805,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
             )
         );
 
-        $container->alias( 'tournament_event_config_admin_controller', Tournament_Event_Config_Admin_Controller::class );
 
         $container->set(
             Tournament_Team_Admin_Controller::class,
@@ -873,7 +817,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( League_Query_Service::class )
             )
         );
-        $container->alias( 'tournament_team_admin_controller', Tournament_Team_Admin_Controller::class );
 
         $container->set(
             Tournament_Setup_Event_Admin_Controller::class,
@@ -885,9 +828,7 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( League_Query_Service::class )
             )
         );
-        $container->alias( 'tournament_setup_event_admin_controller', Tournament_Setup_Event_Admin_Controller::class );
 
-        $container->alias( 'tournament_contact_admin_controller', Contact_Admin_Controller::class );
     }
 
     /**
@@ -904,7 +845,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'tournament_information_admin_controller', Tournament_Information_Admin_Controller::class );
 
         $container->set(
             Tournament_Fixtures_Admin_Controller::class,
@@ -914,7 +854,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Action_Guard_Interface::class )
             )
         );
-        $container->alias( 'tournament_fixtures_admin_controller', Tournament_Fixtures_Admin_Controller::class );
 
         $container->set(
             Tournament_Draw_Admin_Controller::class,
@@ -926,7 +865,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Championship_Finals_Presenter_Interface::class )
             )
         );
-        $container->alias( 'tournament_draw_admin_controller', Tournament_Draw_Admin_Controller::class );
         $container->alias( Tournament_Draw_Admin_Controller_Interface::class, Tournament_Draw_Admin_Controller::class );
     }
 
@@ -984,16 +922,12 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Admin_Screen_Presenter::class )
             )
         );
-        $container->alias( 'admin_competition_screen', Admin_Competition::class );
 
         $this->register_standard_screen( $container, Admin_Club::class );
-        $container->alias( 'admin_club_screen', Admin_Club::class );
 
         $this->register_standard_screen( $container, Admin_Finances::class );
-        $container->alias( 'admin_finances_screen', Admin_Finances::class );
 
         $this->register_standard_screen( $container, Admin_Player::class );
-        $container->alias( 'admin_player_screen', Admin_Player::class );
 
         $container->set(
             Admin_Event::class,
@@ -1003,7 +937,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Admin_Screen_Presenter::class )
             )
         );
-        $container->alias( 'admin_event_screen', Admin_Event::class );
 
         $container->set(
             Admin_League::class,
@@ -1029,7 +962,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 fn() => $c->get( Admin_Event::class ),
             )
         );
-        $container->alias( 'admin_league_screen', Admin_League::class );
 
         $container->set(
             Admin_Cup::class,
@@ -1053,7 +985,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 fn() => $c->get( Admin_Event::class ),
             )
         );
-        $container->alias( 'admin_cup_screen', Admin_Cup::class );
 
         $container->set(
             Admin_Tournament::class,
@@ -1078,7 +1009,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 fn() => $c->get( Tournament_Information_Admin_Controller::class ),
             )
         );
-        $container->alias( 'admin_tournament_screen', Admin_Tournament::class );
 
         $this->register_standard_screen( $container, Admin_Upgrade::class );
         $this->register_standard_screen( $container, Admin_Season::class );
@@ -1232,6 +1162,5 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 );
             }
         );
-        $container->alias( 'admin', Admin::class );
     }
 }

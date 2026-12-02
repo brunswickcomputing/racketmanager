@@ -23,8 +23,8 @@ use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Services\Competition_Entry_Service;
 use Racketmanager\Services\Finance_Service;
 use Racketmanager\Services\Tournament_Service;
-use Racketmanager\Services\Validator\Validator_Entry_Form;
-use Racketmanager\Services\Validator\Validator_Tournament;
+use Racketmanager\Application\Tournament\Validators\Tournament_Entry_Input_Validator;
+use Racketmanager\Application\Tournament\Validators\Tournament_Input_Validator;
 use stdClass;
 use function intval;
 use function is_array;
@@ -81,17 +81,16 @@ class Tournament_Ajax_Adapter {
     }
 
     public function tournament_entry_request( array $request = [] ): Response {
-        $validator = new Validator_Entry_Form();
+        $validator = new Tournament_Entry_Input_Validator();
         $nonce_error = $this->verify_nonce_details( self::NONCE_FIELD, 'racketmanager_tournament-entry', $request );
         if ( $nonce_error ) {
-            $validator->error  = true;
-            $validator->status = $nonce_error->status;
-            $validator->msg    = $nonce_error->msg;
+            $validator->add_error( 'nonce', $nonce_error->msg, $nonce_error->status );
+            $validator->set_message( $nonce_error->msg );
         }
 
-        if ( ! $validator->error ) {
+        if ( ! $validator->has_errors() ) {
             $validator = $validator->logged_in_entry();
-            if ( ! $validator->error ) {
+            if ( ! $validator->has_errors() ) {
                 $command = Tournament_Request_Parser::submit_tournament_entry( $request );
                 $tournament = null;
                 if ( $command->tournament_id > 0 && $this->tournament_service ) {
@@ -102,26 +101,20 @@ class Tournament_Ajax_Adapter {
                     }
                 }
                 if ( ! $tournament ) {
-                    $validator->error    = true;
-                    $validator->status   = 404;
-                    $validator->err_flds = [ 'tournament' ];
-                    $validator->err_msgs = [ __( 'Tournament not found', 'racketmanager' ) ];
-                    $validator->msg      = __( 'Errors in tournament entry form', 'racketmanager' );
+                    $validator->add_error( 'tournament', __( 'Tournament not found', 'racketmanager' ), 404 );
+                    $validator->set_message( __( 'Errors in tournament entry form', 'racketmanager' ) );
                 } else {
                     $submitted_event_ids = array_keys( $command->entries );
                     $unavailable_events  = $this->tournament_service
                         ? $this->tournament_service->get_unavailable_entry_events( $tournament, $submitted_event_ids )
                         : $submitted_event_ids;
                     if ( ! empty( $unavailable_events ) ) {
-                        $validator->error    = true;
-                        $validator->status   = 422;
-                        $validator->err_flds = [ 'event' ];
-                        $validator->err_msgs = [ __( 'Event is not open for entry in this tournament', 'racketmanager' ) ];
-                        $validator->msg      = __( 'Errors in tournament entry form', 'racketmanager' );
+                        $validator->add_error( 'event', __( 'Event is not open for entry in this tournament', 'racketmanager' ), 422 );
+                        $validator->set_message( __( 'Errors in tournament entry form', 'racketmanager' ) );
                     }
                 }
 
-                if ( ! $validator->error ) {
+                if ( ! $validator->has_errors() ) {
                     try {
                         $response = $this->submit_tournament_entry_handler->handle( $command );
                         if ( ! is_wp_error( $response ) ) {
@@ -130,24 +123,19 @@ class Tournament_Ajax_Adapter {
 
                             return $this->response_factory->create_success_response( $return );
                         }
-                        $validator->error    = true;
-                        $validator->err_flds = $response->get_error_codes();
-                        $validator->err_msgs = array_map(
-                            static fn( $code ) => $response->get_error_message( $code ),
-                            $validator->err_flds
-                        );
                         $error_data = $response->get_error_data();
-                        if ( is_array( $error_data ) && isset( $error_data['status'] ) ) {
-                            $validator->status = (int) $error_data['status'];
+                        $status     = ( is_array( $error_data ) && isset( $error_data['status'] ) ) ? (int) $error_data['status'] : 400;
+                        foreach ( $response->get_error_codes() as $code ) {
+                            $validator->add_error( $code, $response->get_error_message( $code ), $status );
                         }
-                        $err_msg             = $response->get_error_message( 'tournament' );
+                        $err_msg = $response->get_error_message( 'tournament' );
                         if ( empty( $err_msg ) ) {
-                            $validator->msg = __( 'Errors in tournament entry form', 'racketmanager' );
+                            $validator->set_message( __( 'Errors in tournament entry form', 'racketmanager' ) );
                         } else {
-                            $validator->msg = $err_msg;
+                            $validator->set_message( $err_msg );
                         }
                     } catch ( Tournament_Not_Found_Exception ) {
-                        $validator->error = true;
+                        $validator->add_error( 'tournament', __( 'Tournament not found', 'racketmanager' ), 404 );
                     }
                 }
             }
@@ -162,36 +150,37 @@ class Tournament_Ajax_Adapter {
     }
 
     public function validate_partner( array $request = [] ): Response {
-        $validator   = new Validator_Tournament();
         $nonce_error = $this->verify_nonce_details( self::NONCE_FIELD, 'racketmanager_team-partner', $request );
         if ( $nonce_error ) {
-            $validator->error  = true;
-            $validator->status = $nonce_error->status;
-            $validator->msg    = $nonce_error->msg;
+            return $this->response_factory->create_error_response( $nonce_error, $nonce_error->status );
         }
 
-        if ( empty( $validator->error ) ) {
-            $command  = Tournament_Request_Parser::submit_tournament_partner( $request );
-            $response = $this->submit_tournament_partner_handler->handle( $command );
-            if ( ! is_wp_error( $response ) ) {
-                $return = array();
-                array_push( $return, $command->modal, $command->partner_id, $command->partner_name, $command->event_id );
+        $command  = Tournament_Request_Parser::submit_tournament_partner( $request );
+        $response = $this->submit_tournament_partner_handler->handle( $command );
+        if ( ! is_wp_error( $response ) ) {
+            $return = array();
+            array_push( $return, $command->modal, $command->partner_id, $command->partner_name, $command->event_id );
 
-                return $this->response_factory->create_success_response( $return );
-            }
-            $validator->error    = true;
-            $validator->err_flds = $response->get_error_codes();
-            $validator->err_msgs = $response->get_error_messages();
-            $error_data          = $response->get_error_data();
-            if ( is_array( $error_data ) && isset( $error_data['status'] ) ) {
-                $validator->status = (int) $error_data['status'];
-            }
+            return $this->response_factory->create_success_response( $return );
         }
-        if ( empty( $validator->status ) ) {
-            $validator->status = 400;
+        $validator = Tournament_Input_Validator::from_errors(
+            $response->get_error_codes(),
+            $response->get_error_messages(),
+            (int) ( $response->get_error_data()['status'] ?? 400 )
+        );
+
+        if ( empty( $validator->get_status() ) ) {
+            $status = 400;
+        } else {
+            $status = $validator->get_status();
         }
 
-        return $this->response_factory->create_error_response( $validator, $validator->status );
+        $return = $validator->get_details();
+        if ( empty( $return->msg ) ) {
+            $return->msg = $validator->get_first_error_message() ?: __( 'Errors in partnership request', 'racketmanager' );
+        }
+
+        return $this->response_factory->create_error_response( $return, $status );
     }
 
     public function tournament_withdrawal( array $request = [] ): Response {
@@ -214,33 +203,29 @@ class Tournament_Ajax_Adapter {
     }
 
     public function confirm_tournament_withdrawal( array $request = [] ): Response {
-        $validator   = new Validator_Tournament();
         $nonce_error = $this->verify_nonce_details( self::DEFAULT_NONCE_FIELD, self::DEFAULT_NONCE_ACTION, $request );
         if ( $nonce_error ) {
-            $validator->error  = true;
-            $validator->status = $nonce_error->status;
-            $validator->msg    = $nonce_error->msg;
+            return $this->response_factory->create_error_response( $nonce_error, $nonce_error->status );
         }
 
-        if ( empty( $validator->error ) ) {
-            $command = Tournament_Request_Parser::withdraw_tournament_entry( $request );
-            try {
-                $response = $this->withdraw_tournament_entry_handler->handle( $command );
-                if ( $response ) {
-                    $output = __( 'Tournament withdrawal successful and refund will be issued when tournament starts', 'racketmanager' );
-                } else {
-                    $output = __( 'Tournament withdrawal successful', 'racketmanager' );
-                }
+        $command = Tournament_Request_Parser::withdraw_tournament_entry( $request );
+        try {
+            $response = $this->withdraw_tournament_entry_handler->handle( $command );
+            $output   = $response
+                ? __( 'Tournament withdrawal successful and refund will be issued when tournament starts', 'racketmanager' )
+                : __( 'Tournament withdrawal successful', 'racketmanager' );
 
-                return $this->response_factory->create_success_response( $output );
-            } catch ( Tournament_Not_Found_Exception | Player_Not_Found_Exception $e ) {
-                $validator->set_errors( 'tournament', $e->getMessage(), 404 );
-            }
+            return $this->response_factory->create_success_response( $output );
+        } catch ( Tournament_Not_Found_Exception | Player_Not_Found_Exception $e ) {
+            $validator = Tournament_Input_Validator::from_errors( ['tournament'], [ $e->getMessage() ], 404 );
         }
 
-        $details = $validator->get_details();
+        $return = $validator->get_details();
+        if ( empty( $return->msg ) ) {
+            $return->msg = $validator->get_first_error_message() ?: __( 'Errors in withdrawal request', 'racketmanager' );
+        }
 
-        return $this->response_factory->create_error_response( $details, $validator->status );
+        return $this->response_factory->create_error_response( $return, $validator->get_status() ?: 400 );
     }
 
     public function team_partner( array $request = [] ): Response {

@@ -13,7 +13,7 @@ use Racketmanager\Application\League\Queries\Get_League_Standings_Query;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\League_Service;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 use Racketmanager\Tests\Helpers\Creates_Event_Query_Service;

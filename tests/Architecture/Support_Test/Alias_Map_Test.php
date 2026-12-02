@@ -24,7 +24,8 @@ final class Alias_Map_Test extends TestCase {
         self::assertSame( 'Racketmanager\Domain\Player\User', $map['Racketmanager\Domain\User'] );
         self::assertSame( 'Racketmanager\Domain\Club\Club', $map['Racketmanager\Domain\Club'] );
         self::assertSame( 'Racketmanager\Application\Club\Commands\Update_Club_Command', $map['Racketmanager\Domain\DTO\Club\Update_Club_Command'] );
-        self::assertSame( 'Racketmanager\Presentation\View\Shortcode_Template_Renderer', $map['Racketmanager\Services\View\Shortcode_Template_Renderer'] );
+        self::assertSame( 'Racketmanager\Domain\DTO\Export\Export_Criteria', $map['Racketmanager\Services\Export\DTO\Export_Criteria'] );
+        self::assertSame( 'Racketmanager\Domain\DTO\Export\Export_Criteria', $map['Racketmanager\Application\Export\DTO\Export_Criteria'] );
         self::assertSame( 'Racketmanager\Application\Mail\Mailer_Interface', $map['Racketmanager\Gateways\Mail\Mailer_Interface'] );
         self::assertSame( 'Racketmanager\Application\Export\Ports\Data_Exporter_Interface', $map['Racketmanager\Services\Contracts\Data_Exporter_Interface'] );
         self::assertFalse( class_exists( 'Racketmanager\Domain\Nonexistent_Alias_Probe', false ) );

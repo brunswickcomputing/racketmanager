@@ -5,10 +5,11 @@ namespace Racketmanager\Services\Validator;
 
 use Racketmanager\Application\Club\Ports\Club_Validator_Factory_Interface;
 use Racketmanager\Application\Club\Ports\Club_Validator_Interface;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Club_Role_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
+use Racketmanager\Application\Club\Validators\Club_Input_Validator;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 
 /**
  * Club validator factory.
@@ -36,13 +37,11 @@ final readonly class Club_Validator_Factory implements Club_Validator_Factory_In
      * @return Club_Validator_Interface The club validator.
      */
     public function create(): Club_Validator_Interface {
-        return new Club_Validator_Adapter(
-            new Validator_Club(
-                club_role_repository: $this->club_role_repository,
-                player_repository: $this->player_repository,
-                user_repository: $this->user_repository,
-                club_repository: $this->club_repository,
-            )
+        return new Club_Input_Validator(
+            club_role_repository: $this->club_role_repository,
+            player_repository: $this->player_repository,
+            user_repository: $this->user_repository,
+            club_repository: $this->club_repository,
         );
     }
 }

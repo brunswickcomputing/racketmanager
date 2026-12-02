@@ -15,7 +15,7 @@ use Racketmanager\Domain\Player\Player;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Club_Repository;
-use Racketmanager\Repositories\Interfaces\Registration_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Registration_Repository_Interface;
 use Racketmanager\Repositories\Player_Repository;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Registration_Service;

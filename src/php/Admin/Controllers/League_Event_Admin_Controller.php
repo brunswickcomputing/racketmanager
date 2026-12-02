@@ -16,7 +16,7 @@ use Racketmanager\Admin\View_Models\League_Event_Page_View_Model;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Services\Admin\League\League_Event_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;

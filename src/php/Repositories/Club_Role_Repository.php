@@ -13,8 +13,8 @@ namespace Racketmanager\Repositories;
 use Racketmanager\Application\Club\Club_Role_Lookup;
 use Racketmanager\Domain\Club\Club_Role;
 use Racketmanager\Domain\Club\Club_Role_Factory;
-use Racketmanager\Repositories\Interfaces\Club_Role_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Repositories\Support\Query_Builder;
 use wpdb;
 

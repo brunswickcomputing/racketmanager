@@ -8,10 +8,10 @@ use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Result\Results_Checker;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Presentation\View_Models\Results_Checker_View_Model;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Fixture\Fixture_Detail_Service;
 
 /**

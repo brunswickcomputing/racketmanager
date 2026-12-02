@@ -1133,10 +1133,11 @@ readonly class Fixture_Presenter {
                 $p1 = null;
                 $p2 = null;
                 $tb = null;
-                if ( $set_score instanceof Set_Score ) {
-                    $p1 = $set_score->get_home_games();
-                    $p2 = $set_score->get_away_games();
-                    $tb = $set_score->get_home_tiebreak() ?? $set_score->get_away_tiebreak() ?? '';
+                $score = Set_Score::from( $set_score );
+                if ( $score instanceof Set_Score ) {
+                    $p1 = $score->get_home_games();
+                    $p2 = $score->get_away_games();
+                    $tb = $score->get_home_tiebreak() ?? $score->get_away_tiebreak() ?? '';
                 } elseif ( is_array( $set_score ) ) {
                     $p1 = $set_score['player1'] ?? '';
                     $p2 = $set_score['player2'] ?? '';

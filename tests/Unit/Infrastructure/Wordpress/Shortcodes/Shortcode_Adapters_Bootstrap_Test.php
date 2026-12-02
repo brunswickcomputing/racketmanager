@@ -130,7 +130,7 @@ use Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapt
 use Racketmanager\Presentation\Presenters\Email_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Services\View\Php_View_Renderer;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Services\Competition_Entry_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Container\Container_Bootstrap;
@@ -447,10 +447,9 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
 
     public function test_container_bootstrap_registers_shortcode_registrar(): void {
         $container = Container_Bootstrap::boot();
-        $this->assertTrue( $container->has( 'shortcode_registrar' ) );
         $this->assertTrue( $container->has( Shortcode_Registrar::class ) );
 
-        $registrar = $container->get( 'shortcode_registrar' );
+        $registrar = $container->get( Shortcode_Registrar::class );
         $this->assertInstanceOf( Shortcode_Registrar::class, $registrar );
         $this->assertSame( $registrar, $container->get( Shortcode_Registrar::class ) );
 

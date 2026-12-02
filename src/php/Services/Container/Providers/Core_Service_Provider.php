@@ -6,6 +6,7 @@ namespace Racketmanager\Services\Container\Providers;
 use Racketmanager\Application\Finance\Commands\Set_Purchase_Order_Handler;
 use Racketmanager\Application\Finance\Commands\Update_Payment_Handler;
 use Racketmanager\Application\Finance\Listeners\Invoice_Issued_Listener;
+use Racketmanager\Application\Player\Ports\Player_Roster_Policy_Interface;
 use Racketmanager\Domain\Finance\Events\Invoice_Issued_Event;
 use Racketmanager\Application\General\Queries\Get_Alert_Handler;
 use Racketmanager\Application\General\Queries\Get_Favourites_Handler;
@@ -45,29 +46,23 @@ use Racketmanager\Infrastructure\Gateways\Payment\Stripe_Payment_Gateway;
 use Racketmanager\Infrastructure\Gateways\Rating\Lta_Wtn_Gateway_Adapter;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Repositories\Charge_Repository;
-use Racketmanager\Repositories\Interfaces\Charge_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Invoice_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Message_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
-use Racketmanager\Repositories\Interfaces\Result_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Results_Report_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Season_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Tournament_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
+use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Domain\Communication\Ports\Message_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Season\Ports\Season_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
+use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Repositories\Invoice_Repository;
 use Racketmanager\Repositories\League_Repository;
 use Racketmanager\Repositories\Message_Repository;
-use Racketmanager\Repositories\Repository_Provider;
 use Racketmanager\Repositories\Season_Repository;
 use Racketmanager\Repositories\User_Repository;
 use Racketmanager\Infrastructure\Security\Security_Service;
@@ -164,50 +159,40 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
 
         $container->set( Domain_Event_Dispatcher_Interface::class, fn(): Domain_Event_Dispatcher_Interface => new Simple_Domain_Event_Dispatcher() );
         $container->alias( Simple_Domain_Event_Dispatcher::class, Domain_Event_Dispatcher_Interface::class );
-        $container->alias( 'domain_event_dispatcher', Domain_Event_Dispatcher_Interface::class );
 
         $container->set( Rating_Gateway_Interface::class, fn(): Rating_Gateway_Interface => new Lta_Wtn_Gateway_Adapter() );
         $container->alias( Lta_Wtn_Gateway_Adapter::class, Rating_Gateway_Interface::class );
 
         $container->set( Mailer_Interface::class, fn(): Mailer_Interface => new Wp_Mailer() );
         $container->alias( Wp_Mailer::class, Mailer_Interface::class );
-        $container->alias( 'mailer', Mailer_Interface::class );
 
         $container->set( Clock_Interface::class, fn(): Clock_Interface => new Wordpress_Clock() );
         $container->alias( Wordpress_Clock::class, Clock_Interface::class );
-        $container->alias( 'clock', Clock_Interface::class );
 
         $container->set( Option_Gateway_Interface::class, fn(): Option_Gateway_Interface => new Wp_Option_Gateway() );
         $container->alias( Wp_Option_Gateway::class, Option_Gateway_Interface::class );
-        $container->alias( 'option_gateway', Option_Gateway_Interface::class );
 
         $container->set( Query_Vars_Interface::class, fn(): Query_Vars_Interface => new Wp_Query_Vars() );
         $container->alias( Wp_Query_Vars::class, Query_Vars_Interface::class );
 
         $container->set( Option_Service::class, fn( Simple_Container $c ): Option_Service => $app?->option_service ?? new Option_Service( $c->get( Option_Gateway_Interface::class ) ) );
-        $container->alias( 'option_service', Option_Service::class );
+        $container->alias( Player_Roster_Policy_Interface::class, Option_Service::class );
 
         $container->set( Asset_Manager::class, fn(): Asset_Manager => $app?->asset_manager ?? new Asset_Manager() );
-        $container->alias( 'asset_manager', Asset_Manager::class );
 
         $container->set( Template_Loader::class, fn(): Template_Loader => $app?->template_loader ?? new Template_Loader() );
-        $container->alias( 'template_loader', Template_Loader::class );
 
         $container->set( Plugin_Bootstrap::class, fn( Simple_Container $c ): Plugin_Bootstrap => new Plugin_Bootstrap( $c ) );
-        $container->alias( 'plugin_bootstrap', Plugin_Bootstrap::class );
 
         $container->set( Shortcode_Registrar::class, fn( Simple_Container $c ): Shortcode_Registrar => new Shortcode_Registrar( $c ) );
-        $container->alias( 'shortcode_registrar', Shortcode_Registrar::class );
 
         $container->set( Rewrite_Rules::class, fn(): Rewrite_Rules => new Rewrite_Rules() );
 
         $container->set( Payment_Gateway_Interface::class, fn( Simple_Container $c ): Payment_Gateway_Interface => new Stripe_Payment_Gateway( $c->get( Option_Service::class )->get_options( 'billing' ) ?? [] ) );
         $container->alias( Stripe_Payment_Gateway::class, Payment_Gateway_Interface::class );
-        $container->alias( 'payment_gateway', Payment_Gateway_Interface::class );
 
         $container->set( User_Favourites_Gateway_Interface::class, fn( Simple_Container $c ): User_Favourites_Gateway_Interface => new Wp_User_Favourites_Gateway( $c->get( Security_Service_Interface::class ) ) );
         $container->alias( Wp_User_Favourites_Gateway::class, User_Favourites_Gateway_Interface::class );
-        $container->alias( 'user_favourites_gateway', User_Favourites_Gateway_Interface::class );
     }
 
     /**
@@ -219,30 +204,23 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $app = $this->app;
 
         $container->set( RacketManager::class, fn(): ?RacketManager => $app );
-        $container->alias( 'racketmanager_app', RacketManager::class );
 
         $container->set( Settings_Service_Interface::class, fn( Simple_Container $c ): Settings_Service_Interface => new Settings_Service( $c->get( Option_Service::class )->get_options(), $c->get( Option_Gateway_Interface::class ) ) );
         $container->alias( Settings_Service::class, Settings_Service_Interface::class );
-        $container->alias( 'settings_service', Settings_Service_Interface::class );
 
         $container->set( Security_Service_Interface::class, fn(): Security_Service_Interface => new Security_Service() );
         $container->alias( Security_Service::class, Security_Service_Interface::class );
-        $container->alias( 'security_service', Security_Service_Interface::class );
 
         $container->set( Json_Response_Factory_Interface::class, fn(): Json_Response_Factory_Interface => new Json_Response_Factory() );
         $container->alias( Json_Response_Factory::class, Json_Response_Factory_Interface::class );
-        $container->alias( 'json_response_factory', Json_Response_Factory_Interface::class );
 
         $container->set( Ajax_Registry::class, fn(): Ajax_Registry => new Ajax_Registry() );
-        $container->alias( 'ajax_registry', Ajax_Registry::class );
 
         $container->set( View_Renderer_Interface::class, fn(): View_Renderer_Interface => new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ) );
         $container->alias( Php_View_Renderer::class, View_Renderer_Interface::class );
-        $container->alias( 'view_renderer', View_Renderer_Interface::class );
 
         $container->set( Page_Title_Service_Interface::class, fn( Simple_Container $c ): Page_Title_Service_Interface => new Page_Title_Service( $app?->site_name, $c->get( Query_Vars_Interface::class ) ) );
         $container->alias( Page_Title_Service::class, Page_Title_Service_Interface::class );
-        $container->alias( 'page_title_service', Page_Title_Service_Interface::class );
 
         $container->set(
             Auth_Service::class,
@@ -278,7 +256,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
 
         $container->set( Mail_Filter_Service_Interface::class, fn( Simple_Container $c ): Mail_Filter_Service_Interface => new Mail_Filter_Service( $c->get( Message_Repository_Interface::class ) ) );
         $container->alias( Mail_Filter_Service::class, Mail_Filter_Service_Interface::class );
-        $container->alias( 'mail_filter_service', Mail_Filter_Service_Interface::class );
 
         $container->set(
             Component_Coordinator_Interface::class,
@@ -288,7 +265,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             )
         );
         $container->alias( Component_Coordinator::class, Component_Coordinator_Interface::class );
-        $container->alias( 'component_coordinator', Component_Coordinator_Interface::class );
     }
 
     /**
@@ -299,15 +275,15 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
     private function register_repositories( Simple_Container $container ): void {
         $container->set( Season_Repository_Interface::class, fn(): Season_Repository_Interface => new Season_Repository() );
         $container->alias( Season_Repository::class, Season_Repository_Interface::class );
-        $container->alias( 'season_repository', Season_Repository_Interface::class );
+        $container->alias( \Racketmanager\Repositories\Interfaces\Season_Repository_Interface::class, Season_Repository_Interface::class );
 
         $container->set( Charge_Repository_Interface::class, fn(): Charge_Repository_Interface => new Charge_Repository() );
         $container->alias( Charge_Repository::class, Charge_Repository_Interface::class );
-        $container->alias( 'charge_repository', Charge_Repository_Interface::class );
+        $container->alias( \Racketmanager\Repositories\Interfaces\Charge_Repository_Interface::class, Charge_Repository_Interface::class );
 
         $container->set( Invoice_Repository_Interface::class, fn(): Invoice_Repository_Interface => new Invoice_Repository() );
         $container->alias( Invoice_Repository::class, Invoice_Repository_Interface::class );
-        $container->alias( 'invoice_repository', Invoice_Repository_Interface::class );
+        $container->alias( \Racketmanager\Repositories\Interfaces\Invoice_Repository_Interface::class, Invoice_Repository_Interface::class );
 
         $container->set(
             User_Repository_Interface::class,
@@ -320,31 +296,11 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             )
         );
         $container->alias( User_Repository::class, User_Repository_Interface::class );
-        $container->alias( 'user_repository', User_Repository_Interface::class );
+        $container->alias( \Racketmanager\Repositories\Interfaces\User_Repository_Interface::class, User_Repository_Interface::class );
 
         $container->set( Message_Repository_Interface::class, fn(): Message_Repository_Interface => new Message_Repository() );
         $container->alias( Message_Repository::class, Message_Repository_Interface::class );
-        $container->alias( 'message_repository', Message_Repository_Interface::class );
-
-        $container->set(
-            Repository_Provider_Interface::class,
-            fn( Simple_Container $c ): Repository_Provider_Interface => new Repository_Provider(
-                $c->get( League_Repository_Interface::class ),
-                $c->get( Event_Repository_Interface::class ),
-                $c->get( Competition_Repository_Interface::class ),
-                $c->get( League_Team_Repository_Interface::class ),
-                $c->get( Team_Repository_Interface::class ),
-                $c->get( Player_Repository_Interface::class ),
-                $c->get( Rubber_Repository_Interface::class ),
-                $c->get( Results_Checker_Repository_Interface::class ),
-                $c->get( Results_Report_Repository_Interface::class ),
-                $c->get( Result_Repository_Interface::class ),
-                $c->get( Fixture_Repository_Interface::class ),
-                $c->get( Club_Repository_Interface::class )
-            )
-        );
-        $container->alias( Repository_Provider::class, Repository_Provider_Interface::class );
-        $container->alias( 'repository_provider', Repository_Provider_Interface::class );
+        $container->alias( \Racketmanager\Repositories\Interfaces\Message_Repository_Interface::class, Message_Repository_Interface::class );
     }
 
     /**
@@ -361,7 +317,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 $c->get( Season_Repository_Interface::class )
             )
         );
-        $container->alias( 'season_service', Season_Service::class );
 
         $container->set(
             Finance_Service_Interface::class,
@@ -380,7 +335,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             )
         );
         $container->alias( Finance_Service::class, Finance_Service_Interface::class );
-        $container->alias( 'finance_service', Finance_Service_Interface::class );
 
         $container->set(
             Invoice_Issued_Listener::class,
@@ -416,12 +370,16 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         );
 
         $container->set( Notify_Service::class, fn( Simple_Container $c ): Notify_Service => new Notify_Service( $app, $c->get( Mailer_Interface::class ) ) );
-        $container->alias( 'notify_service', Notify_Service::class );
 
         $container->set(
             Notification_Service::class,
             fn( Simple_Container $c ): Notification_Service => new Notification_Service(
-                $c->get( Repository_Provider_Interface::class ),
+                $c->get( League_Repository_Interface::class ),
+                $c->get( League_Team_Repository_Interface::class ),
+                $c->get( Team_Repository_Interface::class ),
+                $c->get( Player_Repository_Interface::class ),
+                $c->get( Club_Repository_Interface::class ),
+                $c->get( Event_Repository_Interface::class ),
                 $c->get( Settings_Service::class ),
                 $c->get( Notification_Presenter_Interface::class ),
                 $c->get( View_Renderer_Interface::class ),
@@ -432,7 +390,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 fn() => $c->get( League_Query_Service::class )
             )
         );
-        $container->alias( 'notification_service', Notification_Service::class );
 
         $container->set(
             Data_Exporter_Interface::class,
@@ -444,7 +401,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             )
         );
         $container->alias( Export_Service::class, Data_Exporter_Interface::class );
-        $container->alias( 'exporter', Data_Exporter_Interface::class );
 
         $container->set(
             Rest_Controller_Adapter::class,
@@ -454,7 +410,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 $c->get( Competition_Service::class )
             )
         );
-        $container->alias( 'rest_controller_adapter', Rest_Controller_Adapter::class );
 
         $container->set(
             Export_Delivery_Adapter::class,
@@ -462,8 +417,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 $c->get( RacketManager::class )
             )
         );
-        $container->alias( 'export_delivery_adapter', Export_Delivery_Adapter::class );
-        $container->alias( 'export_admin_controller', Export_Delivery_Adapter::class );
     }
 
     /**
@@ -484,10 +437,8 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 $c->get( Option_Service::class )
             )
         );
-        $container->alias( 'account_ajax_adapter', Account_Ajax_Adapter::class );
 
         $container->set( Account_Ajax_Controller::class, fn( Simple_Container $c ): Account_Ajax_Controller => new Account_Ajax_Controller( $app, $c->get( Account_Ajax_Adapter::class ) ) );
-        $container->alias( 'account_ajax_controller', Account_Ajax_Controller::class );
 
         $container->set(
             Set_Purchase_Order_Handler::class,
@@ -495,7 +446,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 $c->get( Finance_Service_Interface::class )
             )
         );
-        $container->alias( 'set_purchase_order_handler', Set_Purchase_Order_Handler::class );
 
         $container->set(
             Finance_Ajax_Adapter::class,
@@ -508,10 +458,8 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 view_presenter: $c->get( Shortcode_View_Presenter_Interface::class )
             )
         );
-        $container->alias( 'finance_ajax_adapter', Finance_Ajax_Adapter::class );
 
         $container->set( Finance_Ajax_Controller::class, fn( Simple_Container $c ): Finance_Ajax_Controller => new Finance_Ajax_Controller( $app, $c->get( Finance_Ajax_Adapter::class ) ) );
-        $container->alias( 'finance_ajax_controller', Finance_Ajax_Controller::class );
     }
 
     /**
@@ -536,19 +484,14 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 competition_repository: $c->get( Competition_Repository_Interface::class )
             )
         );
-        $container->alias( 'email_shortcode_adapter', Email_Shortcode_Adapter::class );
 
         $container->set( Get_Login_Form_Handler::class, fn( Simple_Container $c ): Get_Login_Form_Handler => new Get_Login_Form_Handler( $c->get( Option_Gateway_Interface::class ), $c->get( Settings_Service_Interface::class ) ) );
-        $container->alias( 'get_login_form_handler', Get_Login_Form_Handler::class );
 
         $container->set( Get_Password_Lost_Form_Handler::class, fn(): Get_Password_Lost_Form_Handler => new Get_Password_Lost_Form_Handler() );
-        $container->alias( 'get_password_lost_form_handler', Get_Password_Lost_Form_Handler::class );
 
         $container->set( Get_Password_Reset_Form_Handler::class, fn(): Get_Password_Reset_Form_Handler => new Get_Password_Reset_Form_Handler() );
-        $container->alias( 'get_password_reset_form_handler', Get_Password_Reset_Form_Handler::class );
 
         $container->set( Get_Member_Account_Form_Handler::class, fn( Simple_Container $c ): Get_Member_Account_Form_Handler => new Get_Member_Account_Form_Handler( $c->get( User_Repository_Interface::class ) ) );
-        $container->alias( 'get_member_account_form_handler', Get_Member_Account_Form_Handler::class );
 
         $container->set(
             Login_Shortcode_Adapter::class,
@@ -564,13 +507,10 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 query_vars: $c->get( Query_Vars_Interface::class )
             )
         );
-        $container->alias( 'login_shortcode_adapter', Login_Shortcode_Adapter::class );
 
         $container->set( Get_Messages_Handler::class, fn( Simple_Container $c ): Get_Messages_Handler => new Get_Messages_Handler( $c->get( User_Repository_Interface::class ), $c->get( Message_Repository_Interface::class ) ) );
-        $container->alias( 'get_messages_handler', Get_Messages_Handler::class );
 
         $container->set( Get_Message_Handler::class, fn( Simple_Container $c ): Get_Message_Handler => new Get_Message_Handler( $c->get( Message_Repository_Interface::class ) ) );
-        $container->alias( 'get_message_handler', Get_Message_Handler::class );
 
         $container->set(
             Message_Shortcode_Adapter::class,
@@ -585,7 +525,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 query_vars: $c->get( Query_Vars_Interface::class )
             )
         );
-        $container->alias( 'message_shortcode_adapter', Message_Shortcode_Adapter::class );
 
         $container->set(
             Get_Favourites_Handler::class,
@@ -594,7 +533,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 $c->get( Club_Repository_Interface::class )
             )
         );
-        $container->alias( 'get_favourites_handler', Get_Favourites_Handler::class );
 
         $container->set(
             Get_Invoice_Handler::class,
@@ -604,7 +542,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 $c->get( Option_Gateway_Interface::class )
             )
         );
-        $container->alias( 'get_invoice_handler', Get_Invoice_Handler::class );
 
         $container->set(
             Get_Purchase_Order_Handler::class,
@@ -612,7 +549,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 $c->get( Finance_Service_Interface::class )
             )
         );
-        $container->alias( 'get_purchase_order_handler', Get_Purchase_Order_Handler::class );
 
         $container->set(
             Get_Memberships_Handler::class,
@@ -621,10 +557,8 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 $c->get( Registration_Service_Interface::class )
             )
         );
-        $container->alias( 'get_memberships_handler', Get_Memberships_Handler::class );
 
         $container->set( Get_Alert_Handler::class, fn(): Get_Alert_Handler => new Get_Alert_Handler() );
-        $container->alias( 'get_alert_handler', Get_Alert_Handler::class );
 
         $container->set(
             General_Shortcode_Adapter::class,
@@ -647,6 +581,5 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 query_vars: $c->get( Query_Vars_Interface::class )
             )
         );
-        $container->alias( 'general_shortcode_adapter', General_Shortcode_Adapter::class );
     }
 }

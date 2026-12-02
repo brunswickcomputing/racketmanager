@@ -12,7 +12,7 @@ use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Enums\Fixture\Fixture_Update_Status;
 use Racketmanager\Domain\Result\Result;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Competition\Knockout_Progression_Service;
 use Racketmanager\Services\Result\Result_Reporting_Service;
 use Racketmanager\Services\Standings\Standings_Service;

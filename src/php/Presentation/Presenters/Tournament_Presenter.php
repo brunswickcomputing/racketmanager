@@ -1144,17 +1144,27 @@ readonly class Tournament_Presenter {
             $tb         = '';
             $set_winner = null;
 
-            if ( $set instanceof Set_Score ) {
-                $p1         = (string) $set->get_home_games();
-                $p2         = (string) $set->get_away_games();
-                $tb         = (string) ( $set->get_home_tiebreak() ?? $set->get_away_tiebreak() ?? '' );
-                $outcome    = $set->winner_outcome();
+            $score = Set_Score::from( $set );
+            if ( $score instanceof Set_Score ) {
+                $p1         = (string) $score->get_home_games();
+                $p2         = (string) $score->get_away_games();
+                $tb         = (string) ( $score->get_home_tiebreak() ?? $score->get_away_tiebreak() ?? '' );
+                $outcome    = $score->winner_outcome();
                 $set_winner = Match_Outcome::HOME === $outcome ? 'player1' : ( Match_Outcome::AWAY === $outcome ? 'player2' : null );
             } elseif ( is_array( $set ) ) {
                 $p1         = isset( $set['player1'] ) ? (string) $set['player1'] : '';
                 $p2         = isset( $set['player2'] ) ? (string) $set['player2'] : '';
                 $tb         = isset( $set['tiebreak'] ) ? (string) $set['tiebreak'] : '';
                 $set_winner = $set['winner'] ?? null;
+            }
+
+            if ( is_array( $set ) ) {
+                if ( isset( $set['winner'] ) ) {
+                    $set_winner = $set['winner'];
+                }
+                if ( '' === $tb && isset( $set['tiebreak'] ) ) {
+                    $tb = (string) $set['tiebreak'];
+                }
             }
 
             if ( '' !== $p1 && '' !== $p2 ) {

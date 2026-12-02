@@ -9,7 +9,7 @@ use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Query_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use stdClass;
 use Throwable;
 

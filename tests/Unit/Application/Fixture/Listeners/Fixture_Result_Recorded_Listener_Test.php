@@ -10,7 +10,7 @@ use Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Infrastructure\Events\Simple_Domain_Event_Dispatcher;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 
 /**
  * @covers \Racketmanager\Application\Fixture\Listeners\Fixture_Result_Recorded_Listener

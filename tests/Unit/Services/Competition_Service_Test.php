@@ -13,13 +13,13 @@ use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Championship_Rounds_Request_DTO;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Season_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Domain\Season\Ports\Season_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use stdClass;
@@ -282,6 +282,30 @@ class Competition_Service_Test extends TestCase {
 
         $result = $this->service->get_players_for_competition_query( $competition, $args );
         $this->assertSame( [ 301, 302 ], $result );
+    }
+
+    public function test_set_plan_config_returns_field_coded_validation_errors(): void {
+        $competition = Competition_Test_Factory::create(
+            id: 10,
+            seasons: Competition_Test_Factory::season_map( '2026' )
+        );
+        $this->competition_repository->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( 10 )
+            ->willReturn( $competition );
+
+        $result = $this->service->set_plan_config( 10, 2026, null, 0, null );
+
+        self::assertInstanceOf( \WP_Error::class, $result );
+        self::assertSame( [ 'start_time', 'numCourtsAvailable', 'timeIncrement' ], $result->get_error_codes() );
+        self::assertSame(
+            [
+                'Start time must be specified',
+                'You must specify the number of courts available',
+                'Time increment must be specified',
+            ],
+            $result->get_error_messages()
+        );
     }
 
     private function make_event( int $id, string $name = 'Men Doubles', int $competition_id = 10, array $seasons = [ '2026' => [ 'name' => '2026' ] ] ): \Racketmanager\Domain\Competition\Event {

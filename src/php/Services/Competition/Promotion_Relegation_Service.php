@@ -6,10 +6,10 @@ namespace Racketmanager\Services\Competition;
 use Racketmanager\Application\League\Ports\Promotion_Relegation_Service_Interface;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 
 /**
  * Service for handling promotion and relegation workflows across leagues in an event.

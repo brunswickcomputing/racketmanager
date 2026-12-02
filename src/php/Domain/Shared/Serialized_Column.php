@@ -124,6 +124,9 @@ final class Serialized_Column {
             return $value;
         }
         if ( is_object( $value ) ) {
+            if ( $value instanceof \__PHP_Incomplete_Class ) {
+                return $value;
+            }
             foreach ( get_object_vars( $value ) as $property => $item ) {
                 $value->$property = self::unslash( $item );
             }

@@ -7,6 +7,18 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Hydration_DTO;
 use InvalidArgumentException;
 
+class Fixture_Hydration_DTO_Test_Legacy_Obj {
+	public string $player1 = '6';
+	public string $winner  = 'player1';
+}
+
+class Fixture_Hydration_DTO_Test_Custom_Obj {
+	public array $sets;
+	public function __construct( \Racketmanager\Domain\Scoring\Set_Score $score ) {
+		$this->sets = array( 1 => $score );
+	}
+}
+
 final class Fixture_Hydration_DTO_Test extends TestCase {
 	public function test_from_object_casts_db_shaped_row(): void {
 		$row = (object) array(
@@ -379,5 +391,98 @@ final class Fixture_Hydration_DTO_Test extends TestCase {
 		);
 
 		$this->assertSame( '14:15', $dto->start_time );
+	}
+
+	public function test_from_object_normalizes_serialized_incomplete_class_sets(): void {
+		$score      = new \Racketmanager\Domain\Scoring\Set_Score( 6, 4, 7, 5 );
+		$incomplete = unserialize( serialize( $score ), array( 'allowed_classes' => false ) );
+		$this->assertInstanceOf( '__PHP_Incomplete_Class', $incomplete );
+
+		$dummy = new Fixture_Hydration_DTO_Test_Legacy_Obj();
+		$dummy_incomplete = unserialize( serialize( $dummy ), array( 'allowed_classes' => false ) );
+		$this->assertInstanceOf( '__PHP_Incomplete_Class', $dummy_incomplete );
+
+		$custom_payload = serialize(
+			array(
+				'sets' => array(
+					1 => $incomplete,
+					2 => array( 'player1' => '6', 'player2' => '2', 'winner' => 'player1' ),
+					3 => $dummy_incomplete,
+				),
+			)
+		);
+
+		$dto = Fixture_Hydration_DTO::from_object(
+			(object) array(
+				'id'     => 1,
+				'custom' => $custom_payload,
+			)
+		);
+
+		$this->assertIsArray( $dto->custom );
+		$this->assertIsArray( $dto->custom['sets'] );
+
+		// Set 1 should be normalized from incomplete class to canonical Set_Score
+		$this->assertInstanceOf( \Racketmanager\Domain\Scoring\Set_Score::class, $dto->custom['sets'][1] );
+		$this->assertSame( 6, $dto->custom['sets'][1]->get_home_games() );
+		$this->assertSame( 4, $dto->custom['sets'][1]->get_away_games() );
+		$this->assertSame( 7, $dto->custom['sets'][1]->get_home_tiebreak() );
+		$this->assertSame( 5, $dto->custom['sets'][1]->get_away_tiebreak() );
+		$this->assertSame( 6, $dto->custom['sets'][1]['player1'] );
+		$this->assertSame( 4, $dto->custom['sets'][1]['player2'] );
+
+		// Set 2 was already an array and should remain unchanged
+		$this->assertIsArray( $dto->custom['sets'][2] );
+		$this->assertSame( '6', $dto->custom['sets'][2]['player1'] );
+		$this->assertSame( '2', $dto->custom['sets'][2]['player2'] );
+		$this->assertSame( 'player1', $dto->custom['sets'][2]['winner'] );
+
+		// Set 3 (partial incomplete class) becomes minimal legacy array
+		$this->assertIsArray( $dto->custom['sets'][3] );
+		$this->assertSame( '6', $dto->custom['sets'][3]['player1'] );
+		$this->assertSame( 'player1', $dto->custom['sets'][3]['winner'] );
+		$this->assertArrayNotHasKey( '__PHP_Incomplete_Class_Name', $dto->custom['sets'][3] );
+	}
+
+	public function test_from_object_preserves_stdclass_sets(): void {
+		$std          = new \stdClass();
+		$std->player1 = '7';
+		$std->player2 = '5';
+		$std->winner  = 'player1';
+
+		$dto = Fixture_Hydration_DTO::from_object(
+			(object) array(
+				'id'     => 1,
+				'custom' => array(
+					'sets' => array(
+						1 => $std,
+					),
+				),
+			)
+		);
+
+		$this->assertIsArray( $dto->custom );
+		$this->assertInstanceOf( \stdClass::class, $dto->custom['sets'][1] );
+		$this->assertSame( '7', $dto->custom['sets'][1]->player1 );
+		$this->assertSame( '5', $dto->custom['sets'][1]->player2 );
+		$this->assertSame( 'player1', $dto->custom['sets'][1]->winner );
+	}
+
+	public function test_from_object_handles_custom_itself_as_serialized_object(): void {
+		$score      = new \Racketmanager\Domain\Scoring\Set_Score( 6, 2 );
+		$custom_obj = new Fixture_Hydration_DTO_Test_Custom_Obj( $score );
+
+		$dto = Fixture_Hydration_DTO::from_object(
+			(object) array(
+				'id'     => 1,
+				'custom' => serialize( $custom_obj ),
+			)
+		);
+
+		$this->assertIsArray( $dto->custom );
+		$this->assertArrayHasKey( 'sets', $dto->custom );
+		$this->assertInstanceOf( \Racketmanager\Domain\Scoring\Set_Score::class, $dto->custom['sets'][1] );
+		$this->assertSame( 6, $dto->custom['sets'][1]->get_home_games() );
+		$this->assertSame( 2, $dto->custom['sets'][1]->get_away_games() );
 	}
 }

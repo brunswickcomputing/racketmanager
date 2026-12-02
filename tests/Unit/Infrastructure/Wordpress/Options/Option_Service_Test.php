@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Options;
 
+use Racketmanager\Application\Ports\Settings_Service_Interface;
+use Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
@@ -170,10 +172,9 @@ final class Option_Service_Test extends TestCase {
     public function test_container_wiring_and_resolution(): void {
         $container = Container_Bootstrap::boot();
 
-        self::assertTrue( $container->has( 'option_service' ) );
         self::assertTrue( $container->has( Option_Service::class ) );
 
-        $service1 = $container->get( 'option_service' );
+        $service1 = $container->get( Option_Service::class );
         $service2 = $container->get( Option_Service::class );
 
         self::assertInstanceOf( Option_Service::class, $service1 );
@@ -202,11 +203,10 @@ final class Option_Service_Test extends TestCase {
 
         $container = Container_Bootstrap::boot( $app );
 
-        self::assertSame( $option_service, $container->get( 'option_service' ) );
         self::assertSame( $option_service, $container->get( Option_Service::class ) );
-        self::assertSame( $options_data, $container->get( 'settings_service' )->get_all_options() );
+        self::assertSame( $options_data, $container->get( Settings_Service_Interface::class )->get_all_options() );
 
-        $payment_gateway = $container->get( 'payment_gateway' );
+        $payment_gateway = $container->get( Payment_Gateway_Interface::class );
         self::assertInstanceOf( Stripe_Payment_Gateway::class, $payment_gateway );
         $billing_options = new \ReflectionProperty( Stripe_Payment_Gateway::class, 'billing_options' );
         self::assertSame( $options_data['billing'], $billing_options->getValue( $payment_gateway ) );

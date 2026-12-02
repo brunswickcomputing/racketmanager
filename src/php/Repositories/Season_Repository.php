@@ -12,7 +12,7 @@ namespace Racketmanager\Repositories;
 
 use Racketmanager\Domain\Season\Season;
 use Racketmanager\Domain\Season\Season_Factory;
-use Racketmanager\Repositories\Interfaces\Season_Repository_Interface;
+use Racketmanager\Domain\Season\Ports\Season_Repository_Interface;
 use wpdb;
 
 /**

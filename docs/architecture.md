@@ -856,7 +856,7 @@ The project has undergone several key refactorings to improve maintainability, r
 
 #### 3. Container Bootstrap
 - **Modular Service Registration**: The `Container_Bootstrap::register_services` method was refactored into focused sub-methods (`register_core_services`, `register_fixture_services`, `register_result_services`) to adhere to line length limits (under 150 lines) and improve readability.
-- **Provider Refactoring**: Extracted repetitive instantiation of `Repository_Provider` and `Fixture_Service_Provider` into helper methods to streamline dependency registration.
+- **Provider Refactoring (Historical)**: Previously used `Repository_Provider` and `Fixture_Service_Provider` as service-locator bags; these were decommissioned in December 2026 in favor of explicit typed constructor-based dependency injection.
 - **Circular Dependency Resolution**: Refactored `Fixture_Service`, `Fixture_Permission_Service`, and `Fixture_Detail_Service` to use explicit constructor-based dependency injection. This broke infinite recursion loops in the service container caused by indirect circular lookups via the `Fixture_Service_Provider`.
 
 ---

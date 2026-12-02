@@ -3,6 +3,21 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Helpers;
 
+use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
+use Racketmanager\Application\Club\Ports\Team_Service_Interface;
+use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\League\Ports\Standings_Service_Interface;
+use Racketmanager\Admin\Controllers\Tournament_Draw_Admin_Controller;
+use Racketmanager\Application\Fixture\Ports\Fixture_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
+use Racketmanager\Admin\Admin_Player;
+use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use PHPUnit\Framework\MockObject\Exception;
 use Racketmanager\Admin\Admin_Screens_Service_Provider;
 use Racketmanager\Admin\Flash\Admin_Flash_Message_Store;
@@ -45,15 +60,24 @@ use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
 use Racketmanager\Presentation\Presenters\Results_Checker_Presenter;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Club_Repository_Interface as Legacy_Club_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Event_Repository_Interface as Legacy_Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface as Legacy_Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\League_Repository_Interface as Legacy_League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface as Legacy_League_Team_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Player_Repository_Interface as Legacy_Player_Repository_Interface;
+use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface as Legacy_Results_Checker_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface as Legacy_Rubber_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Team_Repository_Interface as Legacy_Team_Repository_Interface;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
 use Racketmanager\Services\Admin\Club\Club_Action_Dispatcher;
@@ -183,89 +207,114 @@ trait Creates_Admin_Delivery_Container {
         $action_adapter       = $services['admin_action_adapter'] ?? new Admin_Action_Adapter( $message_service, $redirector_instance );
         $screen_presenter     = $services['admin_screen_presenter'] ?? new Admin_Screen_Presenter( $renderer_instance, $message_service );
 
-        $container->set( 'view_renderer', fn() => $renderer_instance );
-        $container->set( 'club_service', fn() => $club_service );
-        $container->set( 'player_service', fn() => $player_service );
-        $container->set( 'registration_service', fn() => $registration_service );
-        $container->set( 'team_service', fn() => $team_service );
-        $container->set( 'league_service', fn() => $league_service );
-        $container->set( 'standings_service', fn() => $standings_service );
-        $container->set( 'competition_service', fn() => $competition_service );
-        $container->set( 'finance_service', fn() => $finance_service );
-        $container->set( 'season_service', fn() => $season_service );
-        $container->set( 'tournament_service', fn() => $tournament_service );
-        $container->set( 'fixture_service', fn() => $fixture_service );
-        $container->set( 'fixture_detail_service', fn() => $fixture_detail_serv );
-        $container->set( 'fixture_maintenance_service', fn() => $fixture_maintenance );
-        $container->set( 'fixture_repository', fn() => $fixture_repository );
-        $container->set( 'event_repository', fn() => $event_repo );
-        $container->set( 'admin_league_schedule_presenter', fn() => $services['admin_league_schedule_presenter'] ?? new Admin_League_Schedule_Presenter() );
-        $container->set( 'admin_date_presenter', fn() => $services['admin_date_presenter'] ?? new Admin_Date_Presenter() );
-        $container->set( 'admin_league_matches_presenter', fn( Simple_Container $c ) => $services['admin_league_matches_presenter'] ?? new Admin_League_Matches_Presenter( $c->get( 'admin_date_presenter' ) ) );
-        $container->set( 'admin_championship_finals_presenter', fn( Simple_Container $c ) => $services['admin_championship_finals_presenter'] ?? new Admin_Championship_Finals_Presenter( $c->get( 'admin_date_presenter' ) ) );
-        $container->set( 'player_repository', fn() => $player_repo );
-        $container->set( 'fixture_relation_loader', fn() => $fixture_relation_ldr );
-        $container->set(
-            'admin_plan_presenter',
-            fn( Simple_Container $c ) => $services['admin_plan_presenter'] ?? new Admin_Plan_Presenter(
-                $c->get( 'fixture_detail_service' ),
-                $c->get( 'player_repository' ),
-                $c->get( 'fixture_relation_loader' ),
-            )
-        );
-        $container->set( 'admin_entry_link_presenter', fn() => $services['admin_entry_link_presenter'] ?? new Admin_Entry_Link_Presenter() );
-        $container->set( 'league_team_repository', fn() => $league_team_repo );
-        $container->set( 'league_repository', fn() => $league_repo );
-        $container->set( 'team_repository', fn() => $team_repo );
-        $container->set( 'club_repository', fn() => $club_repo );
-        $container->set(
-            'league_query_service',
-            fn( Simple_Container $c ) => $services['league_query_service'] ?? new League_Query_Service(
-                $c->get( 'league_repository' ),
-                fn() => $c->get( 'fixture_repository' ),
-                fn() => $services['rubber_repository'] ?? $this->createStub( Rubber_Repository_Interface::class ),
-                fn() => $services['team_repository'] ?? $this->createStub( Team_Repository_Interface::class ),
-                fn() => $c->get( 'league_team_repository' ),
-                fn() => $services['club_repository'] ?? $this->createStub( Club_Repository_Interface::class ),
-                fn() => $services['player_repository'] ?? $this->createStub( Player_Repository_Interface::class ),
-                fn() => $services['fixture_lookup'] ?? new Fixture_Relation_Lookup( $c->get( 'fixture_repository' ), $c->get( 'fixture_relation_loader' ) ),
-            )
-        );
-        $container->set(
-            'event_query_service',
-            fn( Simple_Container $c ) => $services['event_query_service'] ?? new Event_Query_Service(
-                $c->get( 'event_repository' ),
-                fn() => $c->get( 'fixture_repository' ),
-                fn() => $services['rubber_repository'] ?? $this->createStub( Rubber_Repository_Interface::class ),
-                fn() => $c->get( 'league_repository' ),
-                fn() => $services['team_repository'] ?? $this->createStub( Team_Repository_Interface::class ),
-                fn() => $services['club_repository'] ?? $this->createStub( Club_Repository_Interface::class ),
-                fn() => $services['player_repository'] ?? $this->createStub( Player_Repository_Interface::class ),
-                fn() => $services['fixture_lookup'] ?? new Fixture_Relation_Lookup( $c->get( 'fixture_repository' ), $c->get( 'fixture_relation_loader' ) ),
-            )
-        );
-        $container->set( 'score_validation_service', fn() => $score_validation );
-        $container->set( 'fixture_result_manager', fn() => $fixture_result_mgr );
+        $container->set( View_Renderer_Interface::class, fn() => $renderer_instance );
+        $container->set( Club_Service_Interface::class, fn() => $club_service );
+        $container->set( Player_Service_Interface::class, fn() => $player_service );
+        $container->set( Registration_Service_Interface::class, fn() => $registration_service );
+        $container->set( Team_Service_Interface::class, fn() => $team_service );
+        $container->set( League_Service_Interface::class, fn() => $league_service );
+        $container->set( Standings_Service_Interface::class, fn() => $standings_service );
+        $container->set( Competition_Service_Interface::class, fn() => $competition_service );
+        $container->set( Finance_Service_Interface::class, fn() => $finance_service );
+        $container->set( Season_Service::class, fn() => $season_service );
+        $container->set( Tournament_Service_Interface::class, fn() => $tournament_service );
+        $container->set( Fixture_Service_Interface::class, fn() => $fixture_service );
+        $container->set( Fixture_Detail_Service_Interface::class, fn() => $fixture_detail_serv );
+        $container->set( Fixture_Maintenance_Service_Interface::class, fn() => $fixture_maintenance );
+                $container->alias( Legacy_Repository_Interface::class, Repository_Interface::class );
+        $container->alias( Legacy_Club_Repository_Interface::class, Club_Repository_Interface::class );
+        $container->alias( Legacy_Club_Role_Repository_Interface::class, Club_Role_Repository_Interface::class );
+        $container->alias( Legacy_Registration_Repository_Interface::class, Registration_Repository_Interface::class );
+        $container->alias( Legacy_Competition_Repository_Interface::class, Competition_Repository_Interface::class );
+        $container->alias( Legacy_Event_Repository_Interface::class, Event_Repository_Interface::class );
+        $container->alias( Legacy_League_Repository_Interface::class, League_Repository_Interface::class );
+        $container->alias( Legacy_League_Team_Repository_Interface::class, League_Team_Repository_Interface::class );
+        $container->alias( Legacy_Fixture_Repository_Interface::class, Fixture_Repository_Interface::class );
+        $container->alias( Legacy_Rubber_Repository_Interface::class, Rubber_Repository_Interface::class );
+        $container->alias( Legacy_Charge_Repository_Interface::class, Charge_Repository_Interface::class );
+        $container->alias( Legacy_Invoice_Repository_Interface::class, Invoice_Repository_Interface::class );
+        $container->alias( Legacy_Message_Repository_Interface::class, Message_Repository_Interface::class );
+        $container->alias( Legacy_Results_Report_Repository_Interface::class, Results_Report_Repository_Interface::class );
+        $container->alias( Legacy_Player_Repository_Interface::class, Player_Repository_Interface::class );
+        $container->alias( Legacy_Player_Error_Repository_Interface::class, Player_Error_Repository_Interface::class );
+        $container->alias( Legacy_Player_Statistics_Repository_Interface::class, Player_Statistics_Repository_Interface::class );
+        $container->alias( Legacy_User_Repository_Interface::class, User_Repository_Interface::class );
+        $container->alias( Legacy_Result_Repository_Interface::class, Result_Repository_Interface::class );
+        $container->alias( Legacy_Results_Checker_Repository_Interface::class, Results_Checker_Repository_Interface::class );
+        $container->alias( Legacy_Season_Repository_Interface::class, Season_Repository_Interface::class );
+        $container->alias( Legacy_Team_Repository_Interface::class, Team_Repository_Interface::class );
+        $container->alias( Legacy_Tournament_Repository_Interface::class, Tournament_Repository_Interface::class );
+        $container->alias( Legacy_Tournament_Entry_Repository_Interface::class, Tournament_Entry_Repository_Interface::class );
 
-        $container->set( 'admin_message_service', fn() => $message_service );
-        $container->set( 'admin_action_adapter', fn() => $action_adapter );
-        $container->set( 'admin_screen_presenter', fn() => $screen_presenter );
-        $container->set( 'action_guard', fn() => $guard_instance );
-        $container->set( 'admin_competition_page_presenter', fn() => $services['admin_competition_page_presenter'] ?? new Admin_Competition_Page_Presenter( $competition_service, $club_service, $season_service, $finance_service ) );
+        $container->set( Fixture_Repository_Interface::class, fn() => $fixture_repository );
+        $container->set( Event_Repository_Interface::class, fn() => $event_repo );
+        $container->set( Admin_League_Schedule_Presenter::class, fn() => $services['admin_league_schedule_presenter'] ?? new Admin_League_Schedule_Presenter() );
+        $container->set( Admin_Date_Presenter::class, fn() => $services['admin_date_presenter'] ?? new Admin_Date_Presenter() );
+        $container->set( Admin_League_Matches_Presenter::class, fn( Simple_Container $c ) => $services['admin_league_matches_presenter'] ?? new Admin_League_Matches_Presenter( $c->get( Admin_Date_Presenter::class ) ) );
+        $container->set( Admin_Championship_Finals_Presenter::class, fn( Simple_Container $c ) => $services['admin_championship_finals_presenter'] ?? new Admin_Championship_Finals_Presenter( $c->get( Admin_Date_Presenter::class ) ) );
+        $container->set( Player_Repository_Interface::class, fn() => $player_repo );
+        $container->set( Fixture_Relation_Loader::class, fn() => $fixture_relation_ldr );
+        $container->set(
+            Admin_Plan_Presenter::class,
+            fn( Simple_Container $c ) => $services['admin_plan_presenter'] ?? new Admin_Plan_Presenter(
+                $c->get( Fixture_Detail_Service_Interface::class ),
+                $c->get( Player_Repository_Interface::class ),
+                $c->get( Fixture_Relation_Loader::class ),
+            )
+        );
+        $container->set( Admin_Entry_Link_Presenter::class, fn() => $services['admin_entry_link_presenter'] ?? new Admin_Entry_Link_Presenter() );
+        $container->set( League_Team_Repository_Interface::class, fn() => $league_team_repo );
+        $container->set( League_Repository_Interface::class, fn() => $league_repo );
+        $container->set( Team_Repository_Interface::class, fn() => $team_repo );
+        $container->set( Club_Repository_Interface::class, fn() => $club_repo );
+        $container->set(
+            League_Query_Service_Interface::class,
+            fn( Simple_Container $c ) => $services['league_query_service'] ?? new League_Query_Service(
+                $c->get( League_Repository_Interface::class ),
+                fn() => $c->get( Fixture_Repository_Interface::class ),
+                fn() => $services['rubber_repository'] ?? $this->createStub( Rubber_Repository_Interface::class ),
+                fn() => $services['team_repository'] ?? $this->createStub( Team_Repository_Interface::class ),
+                fn() => $c->get( League_Team_Repository_Interface::class ),
+                fn() => $services['club_repository'] ?? $this->createStub( Club_Repository_Interface::class ),
+                fn() => $services['player_repository'] ?? $this->createStub( Player_Repository_Interface::class ),
+                fn() => $services['fixture_lookup'] ?? new Fixture_Relation_Lookup( $c->get( Fixture_Repository_Interface::class ), $c->get( Fixture_Relation_Loader::class ) ),
+            )
+        );
+        $container->set(
+            Event_Query_Service_Interface::class,
+            fn( Simple_Container $c ) => $services['event_query_service'] ?? new Event_Query_Service(
+                $c->get( Event_Repository_Interface::class ),
+                fn() => $c->get( Fixture_Repository_Interface::class ),
+                fn() => $services['rubber_repository'] ?? $this->createStub( Rubber_Repository_Interface::class ),
+                fn() => $c->get( League_Repository_Interface::class ),
+                fn() => $services['team_repository'] ?? $this->createStub( Team_Repository_Interface::class ),
+                fn() => $services['club_repository'] ?? $this->createStub( Club_Repository_Interface::class ),
+                fn() => $services['player_repository'] ?? $this->createStub( Player_Repository_Interface::class ),
+                fn() => $services['fixture_lookup'] ?? new Fixture_Relation_Lookup( $c->get( Fixture_Repository_Interface::class ), $c->get( Fixture_Relation_Loader::class ) ),
+            )
+        );
+        $container->set( Score_Validation_Service::class, fn() => $score_validation );
+        $container->set( Fixture_Result_Manager_Interface::class, fn() => $fixture_result_mgr );
+
+        $container->set( Admin_Message_Service::class, fn() => $message_service );
+        $container->set( Admin_Action_Adapter::class, fn() => $action_adapter );
+        $container->set( Admin_Screen_Presenter::class, fn() => $screen_presenter );
+        $container->set( Action_Guard_Interface::class, fn() => $guard_instance );
+        $container->set( Admin_Competition_Page_Presenter::class, fn() => $services['admin_competition_page_presenter'] ?? new Admin_Competition_Page_Presenter( $competition_service, $club_service, $season_service, $finance_service ) );
         if ( ! array_key_exists( 'admin_results_match_presenter', $services ) || false !== $services['admin_results_match_presenter'] ) {
-            $container->set( 'admin_results_match_presenter', fn() => $services['admin_results_match_presenter'] ?? new Admin_Results_Match_Presenter( new Admin_Date_Presenter(), $this->createStub( League_Repository_Interface::class ) ) );
+            $container->set( Admin_Results_Match_Presenter::class, fn() => $services['admin_results_match_presenter'] ?? new Admin_Results_Match_Presenter( new Admin_Date_Presenter(), $this->createStub( League_Repository_Interface::class ) ) );
         }
 
-        $container->set( 'league_contact_action_dispatcher', fn() => $services['league_contact_action_dispatcher'] ?? new League_Contact_Action_Dispatcher( $league_service, $competition_service, $guard_instance, $services['competition_notification_service'] ?? $this->createStub( Competition_Notification_Service::class ) ) );
-        $container->set( 'league_setup_action_dispatcher', fn() => $services['league_setup_action_dispatcher'] ?? new League_Setup_Action_Dispatcher( $competition_service, $guard_instance, $event_repo, $services['league_setup_handler'] ?? new League_Setup_Handler( $competition_service, $event_repo ) ) );
-        $container->set( 'event_setup_action_dispatcher', fn() => $services['event_setup_action_dispatcher'] ?? new Event_Setup_Action_Dispatcher( $competition_service, $guard_instance, $event_repo ) );
-        $container->set( 'season_delete_action_dispatcher', fn() => $services['season_delete_action_dispatcher'] ?? new Season_Delete_Action_Dispatcher( $competition_service, $guard_instance ) );
-        $container->set( 'league_team_action_dispatcher', fn( Simple_Container $c ) => $services['league_team_action_dispatcher'] ?? new League_Team_Action_Dispatcher( $league_service, $guard_instance, $standings_service, team_repository: $c->get( 'team_repository' ) ) );
-        $container->set( 'league_match_action_dispatcher', fn( Simple_Container $c ) => $services['league_match_action_dispatcher'] ?? new League_Match_Action_Dispatcher( $guard_instance, commands: $services['league_match_handler'] ?? new League_Match_Handler( $fixture_repository, $fixture_maintenance, $fixture_result_mgr, $fixture_service, $c->get( 'league_query_service' ) ), league_repository: $league_repo ) );
-        $container->set( 'league_constitution_action_dispatcher', fn() => $services['league_constitution_action_dispatcher'] ?? new League_Constitution_Action_Dispatcher( $guard_instance, $league_team_repo, $league_service, $services['competition_league_schedule_service'] ?? $this->createStub( \Racketmanager\Services\Competition\League_Schedule_Service::class ), $league_repo, $event_repo, $services['team_repository'] ?? $this->createStub( Team_Repository_Interface::class ), $services['promotion_relegation_service'] ?? $this->createStub( Promotion_Relegation_Service::class ), commands: $services['league_constitution_handler'] ?? new League_Constitution_Handler( $league_team_repo, $league_service, $services['competition_league_schedule_service'] ?? $this->createStub( \Racketmanager\Services\Competition\League_Schedule_Service::class ), $league_repo, $event_repo, $services['team_repository'] ?? $this->createStub( Team_Repository_Interface::class ), $services['promotion_relegation_service'] ?? $this->createStub( Promotion_Relegation_Service::class ) ) ) );
-        $container->set( 'league_event_action_dispatcher', fn( Simple_Container $c ) => $services['league_event_action_dispatcher'] ?? new League_Event_Action_Dispatcher( $league_service, $guard_instance, $c->get( 'league_query_service' ) ) );
+        $container->set( League_Contact_Action_Dispatcher::class, fn() => $services['league_contact_action_dispatcher'] ?? new League_Contact_Action_Dispatcher( $league_service, $competition_service, $guard_instance, $services['competition_notification_service'] ?? $this->createStub( Competition_Notification_Service::class ) ) );
+        $container->set( League_Setup_Action_Dispatcher::class, fn() => $services['league_setup_action_dispatcher'] ?? new League_Setup_Action_Dispatcher( $competition_service, $guard_instance, $event_repo, $services['league_setup_handler'] ?? new League_Setup_Handler( $competition_service, $event_repo ) ) );
+        $container->set( Event_Setup_Action_Dispatcher::class, fn() => $services['event_setup_action_dispatcher'] ?? new Event_Setup_Action_Dispatcher( $competition_service, $guard_instance, $event_repo ) );
+        $container->set( Season_Delete_Action_Dispatcher::class, fn() => $services['season_delete_action_dispatcher'] ?? new Season_Delete_Action_Dispatcher( $competition_service, $guard_instance ) );
+        $container->set( League_Team_Action_Dispatcher::class, fn( Simple_Container $c ) => $services['league_team_action_dispatcher'] ?? new League_Team_Action_Dispatcher( $league_service, $guard_instance, $standings_service, team_repository: $c->get( Team_Repository_Interface::class ) ) );
+        $container->set( League_Match_Action_Dispatcher::class, fn( Simple_Container $c ) => $services['league_match_action_dispatcher'] ?? new League_Match_Action_Dispatcher( $guard_instance, commands: $services['league_match_handler'] ?? new League_Match_Handler( $fixture_repository, $fixture_maintenance, $fixture_result_mgr, $fixture_service, $c->get( League_Query_Service_Interface::class ) ), league_repository: $league_repo ) );
+        $container->set( League_Constitution_Action_Dispatcher::class, fn() => $services['league_constitution_action_dispatcher'] ?? new League_Constitution_Action_Dispatcher( $guard_instance, $league_team_repo, $league_service, $services['competition_league_schedule_service'] ?? $this->createStub( \Racketmanager\Services\Competition\League_Schedule_Service::class ), $league_repo, $event_repo, $services['team_repository'] ?? $this->createStub( Team_Repository_Interface::class ), $services['promotion_relegation_service'] ?? $this->createStub( Promotion_Relegation_Service::class ), commands: $services['league_constitution_handler'] ?? new League_Constitution_Handler( $league_team_repo, $league_service, $services['competition_league_schedule_service'] ?? $this->createStub( \Racketmanager\Services\Competition\League_Schedule_Service::class ), $league_repo, $event_repo, $services['team_repository'] ?? $this->createStub( Team_Repository_Interface::class ), $services['promotion_relegation_service'] ?? $this->createStub( Promotion_Relegation_Service::class ) ) ) );
+        $container->set( League_Event_Action_Dispatcher::class, fn( Simple_Container $c ) => $services['league_event_action_dispatcher'] ?? new League_Event_Action_Dispatcher( $league_service, $guard_instance, $c->get( League_Query_Service_Interface::class ) ) );
         $container->set(
-            'league_schedule_action_dispatcher',
+            League_Schedule_Action_Dispatcher::class,
             fn( Simple_Container $c ) => $services['league_schedule_action_dispatcher'] ?? new League_Schedule_Action_Dispatcher(
                 $services['league_schedule_service'] ?? new League_Schedule_Service(
                     $fixture_maintenance,
@@ -274,41 +323,41 @@ trait Creates_Admin_Delivery_Container {
                     $league_repo,
                     $league_team_repo,
                     $services['event_query_service'] ?? $this->createStub( Event_Query_Service::class ),
-                    $c->get( 'league_query_service' )
+                    $c->get( League_Query_Service_Interface::class )
                 ),
                 $guard_instance
             )
         );
 
-        $container->set( 'club_action_dispatcher', fn() => $services['club_action_dispatcher'] ?? new Club_Action_Dispatcher( $guard_instance, $services['club_handler'] ?? new Club_Handler( $club_service, $player_service ) ) );
-        $container->set( 'club_player_action_dispatcher', fn() => $services['club_player_action_dispatcher'] ?? new Club_Player_Action_Dispatcher( $registration_service, $player_service, $guard_instance, $services['club_player_handler'] ?? new Club_Player_Handler( $registration_service, $player_service ) ) );
-        $container->set( 'club_team_action_dispatcher', fn() => $services['club_team_action_dispatcher'] ?? new Club_Team_Action_Dispatcher( $club_service, $team_service, $guard_instance, $services['club_team_handler'] ?? new Club_Team_Handler( $club_service, $team_service ) ) );
-        $container->set( 'club_role_action_dispatcher', fn() => $services['club_role_action_dispatcher'] ?? new Club_Role_Action_Dispatcher( $club_service, $guard_instance, $services['club_role_handler'] ?? new Club_Role_Handler( $club_service ) ) );
-        $container->set( 'season_action_dispatcher', fn() => $services['season_action_dispatcher'] ?? new Season_Action_Dispatcher( $season_service, $guard_instance ) );
+        $container->set( Club_Action_Dispatcher::class, fn() => $services['club_action_dispatcher'] ?? new Club_Action_Dispatcher( $guard_instance, $services['club_handler'] ?? new Club_Handler( $club_service, $player_service ) ) );
+        $container->set( Club_Player_Action_Dispatcher::class, fn() => $services['club_player_action_dispatcher'] ?? new Club_Player_Action_Dispatcher( $registration_service, $player_service, $guard_instance, $services['club_player_handler'] ?? new Club_Player_Handler( $registration_service, $player_service ) ) );
+        $container->set( Club_Team_Action_Dispatcher::class, fn() => $services['club_team_action_dispatcher'] ?? new Club_Team_Action_Dispatcher( $club_service, $team_service, $guard_instance, $services['club_team_handler'] ?? new Club_Team_Handler( $club_service, $team_service ) ) );
+        $container->set( Club_Role_Action_Dispatcher::class, fn() => $services['club_role_action_dispatcher'] ?? new Club_Role_Action_Dispatcher( $club_service, $guard_instance, $services['club_role_handler'] ?? new Club_Role_Handler( $club_service ) ) );
+        $container->set( Season_Action_Dispatcher::class, fn() => $services['season_action_dispatcher'] ?? new Season_Action_Dispatcher( $season_service, $guard_instance ) );
 
         $competition_season_service = $services['competition_season_service'] ?? new Competition_Season_Service( $league_team_repo, $this->createStub( Club_Repository_Interface::class ), $event_repo, $league_repo );
-        $container->set( 'competition_season_service', fn() => $competition_season_service );
+        $container->set( Competition_Season_Service_Interface::class, fn() => $competition_season_service );
         $validator_factory          = $services['competition_config_validator_factory'] ?? new Competition_Config_Validator_Factory( $competition_service );
         $container->set( Competition_Config_Validator_Factory_Interface::class, fn() => $validator_factory );
         $container->alias( Competition_Config_Validator_Factory::class, Competition_Config_Validator_Factory_Interface::class );
 
-        $container->set( 'competition_season_handler', fn() => $services['competition_season_handler'] ?? new Competition_Season_Handler( $competition_service, $finance_service, $competition_season_service, $event_repo, $validator_factory ) );
-        $container->set( 'competition_action_dispatcher', fn() => $services['competition_action_dispatcher'] ?? new Competition_Action_Dispatcher( $competition_service, $guard_instance, $event_repo, $services['competition_handler'] ?? new Competition_Handler( $competition_service, $event_repo ) ) );
-        $container->set( 'competition_season_action_dispatcher', fn( Simple_Container $c ) => $services['competition_season_action_dispatcher'] ?? new Competition_Season_Action_Dispatcher( $competition_service, $finance_service, $guard_instance, $competition_season_service, $event_repo, commands: $c->get( 'competition_season_handler' ) ) );
-        $container->set( 'event_action_dispatcher', fn( Simple_Container $c ) => $services['event_action_dispatcher'] ?? new Event_Action_Dispatcher( $competition_service, $services['competition_season_service'] ?? $this->createStub( Competition_Season_Service::class ), $guard_instance, $services['event_repository'] ?? $this->createStub( Event_Repository_Interface::class ), $league_service, $services['event_query_service'] ?? $c->get( Event_Query_Service_Interface::class ) ) );
-        $container->set( 'finance_charge_action_dispatcher', fn() => $services['finance_charge_action_dispatcher'] ?? new Finance_Charge_Action_Dispatcher( $finance_service, $guard_instance, $services['generate_charge_invoices_handler'] ?? new Generate_Charge_Invoices_Handler( $finance_service ) ) );
-        $container->set( 'finance_invoice_action_dispatcher', fn() => $services['finance_invoice_action_dispatcher'] ?? new Finance_Invoice_Action_Dispatcher( $finance_service, $guard_instance, $services['action_invoice_handler'] ?? new Action_Invoice_Handler( $finance_service ) ) );
-        $container->set( 'player_action_dispatcher', fn() => $services['player_action_dispatcher'] ?? new Player_Action_Dispatcher( $player_service, $guard_instance, $services['update_player_handler'] ?? new Update_Player_Handler( $player_service ), $services['create_player_handler'] ?? new Create_Player_Handler( $player_service ) ) );
-        $container->set( 'player_error_action_dispatcher', fn() => $services['player_error_action_dispatcher'] ?? new Player_Error_Action_Dispatcher( $player_service, $guard_instance ) );
-        $container->set( 'player_request_action_dispatcher', fn() => $services['player_request_action_dispatcher'] ?? new Player_Request_Action_Dispatcher( $registration_service, $guard_instance ) );
+        $container->set( Competition_Season_Handler::class, fn() => $services['competition_season_handler'] ?? new Competition_Season_Handler( $competition_service, $finance_service, $competition_season_service, $event_repo, $validator_factory ) );
+        $container->set( Competition_Action_Dispatcher::class, fn() => $services['competition_action_dispatcher'] ?? new Competition_Action_Dispatcher( $competition_service, $guard_instance, $event_repo, $services['competition_handler'] ?? new Competition_Handler( $competition_service, $event_repo ) ) );
+        $container->set( Competition_Season_Action_Dispatcher::class, fn( Simple_Container $c ) => $services['competition_season_action_dispatcher'] ?? new Competition_Season_Action_Dispatcher( $competition_service, $finance_service, $guard_instance, $competition_season_service, $event_repo, commands: $c->get( Competition_Season_Handler::class ) ) );
+        $container->set( Event_Action_Dispatcher::class, fn( Simple_Container $c ) => $services['event_action_dispatcher'] ?? new Event_Action_Dispatcher( $competition_service, $services['competition_season_service'] ?? $this->createStub( Competition_Season_Service::class ), $guard_instance, $services['event_repository'] ?? $this->createStub( Event_Repository_Interface::class ), $league_service, $services['event_query_service'] ?? $c->get( Event_Query_Service_Interface::class ) ) );
+        $container->set( Finance_Charge_Action_Dispatcher::class, fn() => $services['finance_charge_action_dispatcher'] ?? new Finance_Charge_Action_Dispatcher( $finance_service, $guard_instance, $services['generate_charge_invoices_handler'] ?? new Generate_Charge_Invoices_Handler( $finance_service ) ) );
+        $container->set( Finance_Invoice_Action_Dispatcher::class, fn() => $services['finance_invoice_action_dispatcher'] ?? new Finance_Invoice_Action_Dispatcher( $finance_service, $guard_instance, $services['action_invoice_handler'] ?? new Action_Invoice_Handler( $finance_service ) ) );
+        $container->set( Player_Action_Dispatcher::class, fn() => $services['player_action_dispatcher'] ?? new Player_Action_Dispatcher( $player_service, $guard_instance, $services['update_player_handler'] ?? new Update_Player_Handler( $player_service ), $services['create_player_handler'] ?? new Create_Player_Handler( $player_service ) ) );
+        $container->set( Player_Error_Action_Dispatcher::class, fn() => $services['player_error_action_dispatcher'] ?? new Player_Error_Action_Dispatcher( $player_service, $guard_instance ) );
+        $container->set( Player_Request_Action_Dispatcher::class, fn() => $services['player_request_action_dispatcher'] ?? new Player_Request_Action_Dispatcher( $registration_service, $guard_instance ) );
 
         $draw_action_handler = $services['draw_action_handler'] ?? $this->createStub( Draw_Action_Handler_Interface::class );
-        $container->set( 'cup_setup_action_dispatcher', fn() => $services['cup_setup_action_dispatcher'] ?? new Cup_Setup_Action_Dispatcher( $competition_service, $draw_action_handler, $guard_instance, $services['generate_tournament_bracket_handler'] ?? new Generate_Tournament_Bracket_Handler( $draw_action_handler ) ) );
-        $container->set( 'cup_plan_action_dispatcher', fn() => $services['cup_plan_action_dispatcher'] ?? new Cup_Plan_Action_Dispatcher( $competition_service, $guard_instance ) );
-        $container->set( 'draw_action_dispatcher', fn() => $services['draw_action_dispatcher'] ?? new Draw_Action_Dispatcher( $draw_action_handler, $guard_instance, $services['generate_tournament_bracket_handler'] ?? new Generate_Tournament_Bracket_Handler( $draw_action_handler ) ) );
+        $container->set( Cup_Setup_Action_Dispatcher::class, fn() => $services['cup_setup_action_dispatcher'] ?? new Cup_Setup_Action_Dispatcher( $competition_service, $draw_action_handler, $guard_instance, $services['generate_tournament_bracket_handler'] ?? new Generate_Tournament_Bracket_Handler( $draw_action_handler ) ) );
+        $container->set( Cup_Plan_Action_Dispatcher::class, fn() => $services['cup_plan_action_dispatcher'] ?? new Cup_Plan_Action_Dispatcher( $competition_service, $guard_instance ) );
+        $container->set( Draw_Action_Dispatcher::class, fn() => $services['draw_action_dispatcher'] ?? new Draw_Action_Dispatcher( $draw_action_handler, $guard_instance, $services['generate_tournament_bracket_handler'] ?? new Generate_Tournament_Bracket_Handler( $draw_action_handler ) ) );
 
         $container->set(
-            'tournament_contact_action_dispatcher',
+            Tournament_Contact_Action_Dispatcher::class,
             fn() => $services['tournament_contact_action_dispatcher'] ?? new Tournament_Contact_Action_Dispatcher(
                 $tournament_service,
                 $guard_instance
@@ -316,7 +365,7 @@ trait Creates_Admin_Delivery_Container {
         );
 
         $container->set(
-            'import_action_dispatcher',
+            Import_Action_Dispatcher::class,
             fn( Simple_Container $c ) => $services['import_action_dispatcher'] ?? new Import_Action_Dispatcher(
                 $guard_instance,
                 $this->createStub( Fixture_Service::class ),
@@ -324,124 +373,82 @@ trait Creates_Admin_Delivery_Container {
                 $registration_service,
                 $league_team_repo,
                 $standings_service,
-                $c->get( 'league_query_service' ),
+                $c->get( League_Query_Service_Interface::class ),
                 $team_service,
                 $league_repo
             )
         );
-        $container->set( 'index_action_dispatcher', fn() => $services['index_action_dispatcher'] ?? new Index_Action_Dispatcher( $competition_service, $guard_instance ) );
+        $container->set( Index_Action_Dispatcher::class, fn() => $services['index_action_dispatcher'] ?? new Index_Action_Dispatcher( $competition_service, $guard_instance ) );
         $option_service = $services['option_service'] ?? $this->createStub( Option_Service::class );
-        $container->set( 'option_service', fn() => $option_service );
-        $container->set( 'options_action_dispatcher', fn() => $services['options_action_dispatcher'] ?? new Options_Action_Dispatcher( $guard_instance, $option_service ) );
+        $container->set( Option_Service::class, fn() => $option_service );
+        $container->set( Options_Action_Dispatcher::class, fn() => $services['options_action_dispatcher'] ?? new Options_Action_Dispatcher( $guard_instance, $option_service ) );
         $results_checker_mgr  = $services['results_checker_manager'] ?? $this->createStub( Results_Checker_Manager::class );
         $results_checker_repo = $services['results_checker_repository'] ?? $this->createStub( Results_Checker_Repository_Interface::class );
-        $container->set( 'results_checker_repository', fn() => $results_checker_repo );
-        $container->set( 'results_checker_action_dispatcher', fn() => $services['results_checker_action_dispatcher'] ?? new Results_Checker_Action_Dispatcher( $results_checker_mgr, $results_checker_repo, $guard_instance, $services['results_checker_handler'] ?? new Results_Checker_Handler( $results_checker_mgr, $results_checker_repo ) ) );
+        $container->set( Results_Checker_Repository_Interface::class, fn() => $results_checker_repo );
+        $container->set( Results_Checker_Action_Dispatcher::class, fn() => $services['results_checker_action_dispatcher'] ?? new Results_Checker_Action_Dispatcher( $results_checker_mgr, $results_checker_repo, $guard_instance, $services['results_checker_handler'] ?? new Results_Checker_Handler( $results_checker_mgr, $results_checker_repo ) ) );
         $app = $services['app'] ?? null;
         if ( null === $app ) {
             $app            = $this->createStub( RacketManager::class );
             $app->container = $container;
         }
         new Admin_Screens_Service_Provider( $app )->register( $container );
-        if ( array_key_exists( 'admin_results_match_presenter', $services ) && false === $services['admin_results_match_presenter'] ) {
-            $container->remove( 'admin_results_match_presenter' );
-        }
         if ( isset( $services['admin_player_screen'] ) ) {
-            $container->set( 'admin_player_screen', fn() => $services['admin_player_screen'] );
+            $container->set( Admin_Player::class, fn() => $services['admin_player_screen'] );
         }
         if ( ! array_key_exists( 'results_checker_presenter', $services ) || false !== $services['results_checker_presenter'] ) {
-            $container->set( 'results_checker_presenter', fn() => $services['results_checker_presenter'] ?? $this->createStub( Results_Checker_Presenter::class ) );
+            $container->set( Results_Checker_Presenter::class, fn() => $services['results_checker_presenter'] ?? $this->createStub( Results_Checker_Presenter::class ) );
         }
         $container->set( Invoice_Presenter::class, fn() => $services['invoice_presenter'] ?? new Invoice_Presenter() );
 
-        $container->alias( Fixture_Repository_Interface::class, 'fixture_repository' );
-        $container->alias( League_Repository_Interface::class, 'league_repository' );
-        $container->alias( League_Team_Repository_Interface::class, 'league_team_repository' );
-        $container->alias( Team_Repository_Interface::class, 'team_repository' );
-        $container->alias( Club_Repository_Interface::class, 'club_repository' );
-        $container->alias( Event_Repository_Interface::class, 'event_repository' );
-        $container->alias( Results_Checker_Repository_Interface::class, 'results_checker_repository' );
-        $container->alias( Admin_Action_Adapter::class, 'admin_action_adapter' );
-        $container->alias( Admin_Screen_Presenter::class, 'admin_screen_presenter' );
-        $container->alias( Admin_Message_Service::class, 'admin_message_service' );
-        $container->alias( Action_Guard_Interface::class, 'action_guard' );
-        $container->alias( Season_Service::class, 'season_service' );
-        $container->alias( Season_Action_Dispatcher::class, 'season_action_dispatcher' );
-        $container->alias( View_Renderer_Interface::class, 'view_renderer' );
-        $container->alias( Results_Checker_Presenter::class, 'results_checker_presenter' );
-        $container->alias( Results_Checker_Action_Dispatcher_Interface::class, 'results_checker_action_dispatcher' );
-        $container->alias( Import_Action_Dispatcher_Interface::class, 'import_action_dispatcher' );
-        $container->alias( Options_Action_Dispatcher_Interface::class, 'options_action_dispatcher' );
-        $container->alias( Club_Service::class, 'club_service' );
-        $container->alias( Competition_Service::class, 'competition_service' );
-        $container->alias( League_Service::class, 'league_service' );
-        $container->alias( Option_Service::class, 'option_service' );
-        $container->alias( Finance_Service_Interface::class, 'finance_service' );
-        $container->alias( Tournament_Service_Interface::class, 'tournament_service' );
-        $container->alias( Tournament_Service::class, 'tournament_service' );
-        $container->alias( Competition_Season_Service::class, 'competition_season_service' );
-        $container->alias( Index_Action_Dispatcher_Interface::class, 'index_action_dispatcher' );
-        $container->alias( Event_Action_Dispatcher::class, 'event_action_dispatcher' );
-        $container->alias( Event_Query_Service_Interface::class, 'event_query_service' );
-        $container->alias( Event_Setup_Action_Dispatcher::class, 'event_setup_action_dispatcher' );
-        $container->alias( Finance_Service::class, 'finance_service' );
-        $container->alias( Team_Service::class, 'team_service' );
-        $container->alias( Registration_Service::class, 'registration_service' );
-        $container->alias( League_Query_Service::class, 'league_query_service' );
-        $container->alias( Fixture_Detail_Service::class, 'fixture_detail_service' );
-        $container->alias( Player_Repository_Interface::class, 'player_repository' );
+        $container->alias( Results_Checker_Action_Dispatcher_Interface::class, Results_Checker_Action_Dispatcher::class );
+        $container->alias( Import_Action_Dispatcher_Interface::class, Import_Action_Dispatcher::class );
+        $container->alias( Options_Action_Dispatcher_Interface::class, Options_Action_Dispatcher::class );
+        $container->alias( Club_Service::class, Club_Service_Interface::class );
+        $container->alias( Competition_Service::class, Competition_Service_Interface::class );
+        $container->alias( League_Service::class, League_Service_Interface::class );
+        $container->alias( Tournament_Service::class, Tournament_Service_Interface::class );
+        $container->alias( Competition_Season_Service::class, Competition_Season_Service_Interface::class );
+        $container->alias( Index_Action_Dispatcher_Interface::class, Index_Action_Dispatcher::class );
+        $container->alias( Finance_Service::class, Finance_Service_Interface::class );
+        $container->alias( Team_Service::class, Team_Service_Interface::class );
+        $container->alias( Registration_Service::class, Registration_Service_Interface::class );
+        $container->alias( League_Query_Service::class, League_Query_Service_Interface::class );
+        $container->alias( Fixture_Detail_Service::class, Fixture_Detail_Service_Interface::class );
         $container->set( Fixture_Relation_Loader::class, fn() => $fixture_relation_ldr );
-        $container->alias( Competition_Action_Dispatcher::class, 'competition_action_dispatcher' );
-        $container->alias( Competition_Season_Action_Dispatcher::class, 'competition_season_action_dispatcher' );
-        $container->alias( Finance_Charge_Action_Dispatcher::class, 'finance_charge_action_dispatcher' );
-        $container->alias( Finance_Invoice_Action_Dispatcher::class, 'finance_invoice_action_dispatcher' );
-        $container->alias( Player_Service::class, 'player_service' );
-        $container->alias( Player_Action_Dispatcher::class, 'player_action_dispatcher' );
-        $container->alias( Player_Error_Action_Dispatcher::class, 'player_error_action_dispatcher' );
-        $container->alias( Player_Request_Action_Dispatcher::class, 'player_request_action_dispatcher' );
-        $container->alias( League_Constitution_Action_Dispatcher::class, 'league_constitution_action_dispatcher' );
-        $container->alias( League_Contact_Action_Dispatcher::class, 'league_contact_action_dispatcher' );
-        $container->alias( League_Event_Action_Dispatcher::class, 'league_event_action_dispatcher' );
-        $container->alias( League_Match_Action_Dispatcher::class, 'league_match_action_dispatcher' );
-        $container->alias( League_Schedule_Action_Dispatcher::class, 'league_schedule_action_dispatcher' );
-        $container->alias( League_Setup_Action_Dispatcher::class, 'league_setup_action_dispatcher' );
-        $container->alias( League_Team_Action_Dispatcher::class, 'league_team_action_dispatcher' );
-        $container->alias( Season_Delete_Action_Dispatcher::class, 'season_delete_action_dispatcher' );
-        $container->alias( Tournament_Contact_Action_Dispatcher::class, 'tournament_contact_action_dispatcher' );
-        $container->alias( Standings_Service::class, 'standings_service' );
-        $container->alias( League_Team_Repository_Interface::class, 'league_team_repository' );
-        $container->alias( Cup_Setup_Action_Dispatcher::class, 'cup_setup_action_dispatcher' );
-        $container->alias( Cup_Plan_Action_Dispatcher::class, 'cup_plan_action_dispatcher' );
-        $container->alias( Draw_Action_Dispatcher::class, 'draw_action_dispatcher' );
-        $container->alias( \Racketmanager\Application\Admin\Ports\Tournament_Draw_Admin_Controller_Interface::class, 'tournament_draw_admin_controller' );
+        $container->alias( Player_Service::class, Player_Service_Interface::class );
+        $container->alias( Standings_Service::class, Standings_Service_Interface::class );
+        $container->alias( \Racketmanager\Application\Admin\Ports\Tournament_Draw_Admin_Controller_Interface::class, Tournament_Draw_Admin_Controller::class );
         if ( array_key_exists( 'admin_results_match_presenter', $services ) && false === $services['admin_results_match_presenter'] ) {
-            $container->remove( 'admin_results_match_presenter' );
             $container->remove( Admin_Results_Match_Presenter::class );
         }
         if ( array_key_exists( 'results_checker_presenter', $services ) && false === $services['results_checker_presenter'] ) {
-            $container->remove( 'results_checker_presenter' );
             $container->remove( Results_Checker_Presenter::class );
         }
         if ( array_key_exists( 'admin_screen_presenter', $services ) && false === $services['admin_screen_presenter'] ) {
-            $container->remove( 'admin_screen_presenter' );
             $container->remove( Admin_Screen_Presenter::class );
         }
         if ( array_key_exists( 'results_checker_action_dispatcher', $services ) && false === $services['results_checker_action_dispatcher'] ) {
-            $container->remove( 'results_checker_action_dispatcher' );
             $container->remove( Results_Checker_Action_Dispatcher_Interface::class );
         }
         if ( array_key_exists( 'import_action_dispatcher', $services ) && false === $services['import_action_dispatcher'] ) {
-            $container->remove( 'import_action_dispatcher' );
             $container->remove( Import_Action_Dispatcher_Interface::class );
         }
         if ( array_key_exists( 'index_action_dispatcher', $services ) && false === $services['index_action_dispatcher'] ) {
-            $container->remove( 'index_action_dispatcher' );
             $container->remove( Index_Action_Dispatcher_Interface::class );
         }
 
         foreach ( $services as $id => $service ) {
-            if ( is_string( $id ) && is_object( $service ) ) {
+            if ( ! is_string( $id ) || ! is_object( $service ) ) {
+                continue;
+            }
+            if ( class_exists( $id ) || interface_exists( $id ) ) {
                 $container->set( $id, fn() => $service );
+            }
+            $types = array_merge( array( $service::class ), array_values( class_parents( $service ) ), array_values( class_implements( $service ) ) );
+            foreach ( $types as $type ) {
+                if ( $container->has_definition( $type ) ) {
+                    $container->set( $type, fn() => $service );
+                }
             }
         }
 

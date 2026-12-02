@@ -8,7 +8,7 @@ use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Settings;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Repositories\Event_Repository;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Repositories\Tournament_Repository;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;

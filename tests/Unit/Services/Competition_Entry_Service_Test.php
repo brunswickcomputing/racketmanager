@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Services;
 
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -42,8 +44,8 @@ use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Repositories\Club_Repository;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Repositories\League_Repository;
 use Racketmanager\Repositories\League_Team_Repository;
 use Racketmanager\Repositories\Team_Repository;
@@ -138,16 +140,16 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->finance_service = $this->createMock( Finance_Service::class );
 
         $container = new Simple_Container();
-        $container->set( 'competition_service', $this->competition_service );
-        $container->set( 'event_repository', $this->event_repository );
-        $container->set( 'player_service', $this->player_service );
+        $container->set( Competition_Service_Interface::class, $this->competition_service );
+        $container->set( Event_Repository_Interface::class, $this->event_repository );
+        $container->set( Player_Service_Interface::class, $this->player_service );
         $this->validator_players = [];
         $player_repository       = $this->createStub( Player_Repository_Interface::class );
         $this->player_repository = $player_repository;
         $player_repository->method( 'find' )->willReturnCallback(
             fn( $value, string $search_term = 'id' ): ?Player => $this->validator_players[ $search_term ][ $value ] ?? null
         );
-        $container->set( 'player_repository', $player_repository );
+        $container->set( Player_Repository_Interface::class, $player_repository );
         $this->plugin->container = $container;
         $GLOBALS['racketmanager'] = $this->plugin;
 

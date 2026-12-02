@@ -19,7 +19,7 @@ use Racketmanager\Infrastructure\Wordpress\Request\Player\Player_Request_Parser;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Registration_Service;
 

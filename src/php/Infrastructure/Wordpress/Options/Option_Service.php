@@ -10,22 +10,29 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Options;
 
+use Racketmanager\Application\Player\Ports\Player_Roster_Policy_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
-use Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway;
 
 /**
  * Service for managing WordPress plugin options and standard site configuration.
  */
-class Option_Service {
+class Option_Service implements Player_Roster_Policy_Interface {
 
     private Option_Gateway_Interface $option_gateway;
-    private array $options = [];
+    private array $options      = [];
     private string $date_format = 'Y-m-d';
     private string $time_format = 'H:i';
-    private string $site_name = '';
+    private string $site_name   = '';
     private string $admin_email = '';
-    private string $site_url = '';
+    private string $site_url    = '';
 
+    /**
+     * Initialises the instance with the provided option gateway and loads options.
+     *
+     * @param Option_Gateway_Interface $option_gateway The option gateway instance.
+     *
+     * @return void
+     */
     public function __construct( Option_Gateway_Interface $option_gateway ) {
         $this->option_gateway = $option_gateway;
         $this->load_options();
@@ -35,7 +42,7 @@ class Option_Service {
      * Load options from the gateway into memory.
      */
     public function load_options(): void {
-        $raw_options = $this->option_gateway->get_option( 'racketmanager', [] );
+        $raw_options   = $this->option_gateway->get_option( 'racketmanager', [] );
         $this->options = is_array( $raw_options ) ? $raw_options : [];
 
         $raw_date_format   = $this->option_gateway->get_option( 'date_format', 'Y-m-d' );
@@ -57,7 +64,6 @@ class Option_Service {
 
         $raw_site_url   = $this->option_gateway->get_option( 'siteurl', '' );
         $this->site_url = is_scalar( $raw_site_url ) ? (string) $raw_site_url : '';
-
     }
 
     /**
@@ -78,11 +84,12 @@ class Option_Service {
      * Get a specific top-level option or fallback default.
      *
      * @param string $key Top-level key.
-     * @param mixed  $default Default value if key is not found.
+     * @param mixed  $default_value Default value if key is not found.
+     *
      * @return mixed
      */
-    public function get_option( string $key, mixed $default = null ): mixed {
-        return $this->options[ $key ] ?? $default;
+    public function get_option( string $key, mixed $default_value = null ): mixed {
+        return $this->options[ $key ] ?? $default_value;
     }
 
     /**
@@ -108,22 +115,47 @@ class Option_Service {
         return $this->option_gateway->update_option( 'racketmanager', $this->options );
     }
 
+    /**
+     * Retrieves the configured date format.
+     *
+     * @return string The configured date format.
+     */
     public function get_date_format(): string {
         return $this->date_format;
     }
 
+    /**
+     * Retrieves the configured time format.
+     *
+     * @return string The configured time format.
+     */
     public function get_time_format(): string {
         return $this->time_format;
     }
 
+    /**
+     * Retrieves the site name.
+     *
+     * @return string The site name.
+     */
     public function get_site_name(): string {
         return $this->site_name;
     }
 
+    /**
+     * Retrieves the administrator email address.
+     *
+     * @return string The administrator email address.
+     */
     public function get_admin_email(): string {
         return $this->admin_email;
     }
 
+    /**
+     * Retrieves the site URL.
+     *
+     * @return string The site URL.
+     */
     public function get_site_url(): string {
         return $this->site_url;
     }
@@ -151,6 +183,11 @@ class Option_Service {
         return is_array( $rosters ) && ! empty( $rosters['btm'] );
     }
 
+    /**
+     * Retrieves the option gateway instance.
+     *
+     * @return Option_Gateway_Interface The option gateway instance.
+     */
     public function get_gateway(): Option_Gateway_Interface {
         return $this->option_gateway;
     }

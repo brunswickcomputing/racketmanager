@@ -32,7 +32,7 @@ use Racketmanager\Presentation\View_Models\Team_Matches_Group_View_Model;
 use Racketmanager\Presentation\View_Models\Team_Row_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Match_Card_View_Model;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Fixture\Fixture_Link_Service;

@@ -425,10 +425,9 @@ final class Asset_Manager_Test extends TestCase {
     public function test_container_wiring_and_resolution(): void {
         $container = Container_Bootstrap::boot();
 
-        self::assertTrue( $container->has( 'asset_manager' ) );
         self::assertTrue( $container->has( Asset_Manager::class ) );
 
-        $asset_mgr1 = $container->get( 'asset_manager' );
+        $asset_mgr1 = $container->get( Asset_Manager::class );
         $asset_mgr2 = $container->get( Asset_Manager::class );
 
         self::assertInstanceOf( Asset_Manager::class, $asset_mgr1 );
@@ -445,7 +444,6 @@ final class Asset_Manager_Test extends TestCase {
 
         $container = Container_Bootstrap::boot( $app );
 
-        self::assertSame( $custom_manager, $container->get( 'asset_manager' ) );
         self::assertSame( $custom_manager, $container->get( Asset_Manager::class ) );
     }
 
@@ -509,7 +507,6 @@ final class Asset_Manager_Test extends TestCase {
         $custom_manager = new Asset_Manager( 'https://container.test/plugin/', '/tmp/container', '5.0.0' );
         $container = new Simple_Container();
         $container->set( Asset_Manager::class, fn() => $custom_manager );
-        $container->alias( 'asset_manager', Asset_Manager::class );
 
         $reflection = new ReflectionClass( Admin::class );
         /** @var Admin $admin */

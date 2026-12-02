@@ -10,8 +10,8 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Repositories\Fixture_Repository;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use wpdb;
 

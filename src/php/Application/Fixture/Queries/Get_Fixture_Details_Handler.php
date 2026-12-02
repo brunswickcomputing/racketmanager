@@ -5,7 +5,7 @@ namespace Racketmanager\Application\Fixture\Queries;
 
 use Racketmanager\Application\Fixture\DTOs\Fixture_Details_DTO;
 use Racketmanager\Application\Fixture\Services\Fixture_Details_Assembler;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 
 /**
  * Handles retrieval of detailed fixture information for a fixture details query.

@@ -6,8 +6,8 @@ namespace Racketmanager\Application\Matches\Queries;
 use Racketmanager\Application\Matches\DTOs\Match_List_Result;
 use Racketmanager\Application\Matches\Ports\Fixture_Listing_Finder_Interface;
 use Racketmanager\Domain\Competition\Competition_Type;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 
 /**
  * Handles the [latest_results] query.

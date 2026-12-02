@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Message\Queries;
 
 use Racketmanager\Application\Message\DTOs\Message_Detail_Result;
-use Racketmanager\Repositories\Interfaces\Message_Repository_Interface;
+use Racketmanager\Domain\Communication\Ports\Message_Repository_Interface;
 use function __;
 use function is_object;
 

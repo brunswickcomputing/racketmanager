@@ -28,7 +28,7 @@ use Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapt
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Presentation\View_Models\League_Standings_View_Model;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Competition_Entry_Service;

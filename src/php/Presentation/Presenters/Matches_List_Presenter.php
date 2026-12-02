@@ -8,7 +8,7 @@ use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Exceptions\Template_Not_Found_Exception;
 use Racketmanager\Presentation\View_Models\Matches_List_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Match_Card_View_Model;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Fixture\Fixture_Link_Service;
 use Racketmanager\Services\Fixture\Fixture_Permission_Service;

@@ -4,9 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Services\Fixture;
 
 use Racketmanager\Domain\Fixture\Fixture;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Services\Notification\Notification_Service;
 
 /**
@@ -14,20 +13,11 @@ use Racketmanager\Services\Notification\Notification_Service;
  */
 class Fixture_Lifecycle_Service {
 
-    private Fixture_Repository_Interface $fixture_repository;
-    private Rubber_Repository_Interface $rubber_repository;
-    private Fixture_Maintenance_Service $maintenance_service;
-    private Notification_Service $notification_service;
-
     public function __construct(
-        Repository_Provider_Interface $repository_provider,
-        Fixture_Maintenance_Service $maintenance_service,
-        Notification_Service $notification_service
+        private readonly Rubber_Repository_Interface $rubber_repository,
+        private readonly Fixture_Maintenance_Service $maintenance_service,
+        private readonly Notification_Service $notification_service
     ) {
-        $this->fixture_repository   = $repository_provider->get_fixture_repository();
-        $this->rubber_repository    = $repository_provider->get_rubber_repository();
-        $this->maintenance_service  = $maintenance_service;
-        $this->notification_service = $notification_service;
     }
 
     /**

@@ -27,8 +27,8 @@ use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Presentation\View_Models\Order_Of_Play_Match_View_Model;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Fixture\Fixture_Detail_Service;
 use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
@@ -883,7 +883,7 @@ class Admin_Plan_Templates_Test extends TestCase {
         $racketmanager->container = $container;
         $GLOBALS['racketmanager'] = $racketmanager;
 
-        $admin_league = $container->get( 'admin_league_screen' );
+        $admin_league = $container->get( Admin_League::class );
 
         $GLOBALS['wp_stubs_current_user_can'] = true;
         $_GET['competition_id']               = $competition_id;

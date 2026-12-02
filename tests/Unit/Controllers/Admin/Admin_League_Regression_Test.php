@@ -3,6 +3,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Admin\Controllers\League_Standings_Admin_Controller;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Admin_League;
@@ -10,7 +14,7 @@ use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Enums\Team_Profile;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Container\Simple_Container;
@@ -60,7 +64,7 @@ final class Admin_League_Regression_Test extends TestCase {
 	}
 
 	private function screen(): Admin_League {
-		return $this->container->get( 'admin_league_screen' );
+		return $this->container->get( Admin_League::class );
 	}
 
 	protected function tearDown(): void {
@@ -70,25 +74,25 @@ final class Admin_League_Regression_Test extends TestCase {
 	}
 
 	public function test_every_league_view_resolves_its_controller_from_the_container(): void {
-		$this->assertInstanceOf( Admin_League::class, $this->container->get( 'admin_league_screen' ) );
+		$this->assertInstanceOf( Admin_League::class, $this->container->get( Admin_League::class ) );
 		foreach (
 			array(
-				'league_competitions_admin_controller'  => \Racketmanager\Admin\Controllers\League_Competitions_Admin_Controller::class,
-				'league_overview_admin_controller'      => \Racketmanager\Admin\Controllers\League_Overview_Admin_Controller::class,
-				'league_setup_admin_controller'         => \Racketmanager\Admin\Controllers\League_Setup_Admin_Controller::class,
-				'league_setup_event_admin_controller'   => \Racketmanager\Admin\Controllers\League_Setup_Event_Admin_Controller::class,
-				'league_event_admin_controller'         => \Racketmanager\Admin\Controllers\League_Event_Admin_Controller::class,
-				'league_constitution_admin_controller'  => \Racketmanager\Admin\Controllers\League_Constitution_Admin_Controller::class,
-				'league_standings_admin_controller'     => \Racketmanager\Admin\Controllers\League_Standings_Admin_Controller::class,
-				'league_matches_admin_controller'       => \Racketmanager\Admin\Controllers\League_Matches_Admin_Controller::class,
-				'league_match_admin_controller'         => \Racketmanager\Admin\Controllers\League_Match_Admin_Controller::class,
-				'league_schedule_admin_controller'      => \Racketmanager\Admin\Controllers\League_Schedule_Admin_Controller::class,
-				'teams_admin_controller'                => \Racketmanager\Admin\Controllers\Teams_Admin_Controller::class,
-				'contact_admin_controller'              => \Racketmanager\Admin\Controllers\Contact_Admin_Controller::class,
-				'competition_seasons_admin_controller'  => \Racketmanager\Admin\Controllers\Competition_Seasons_Admin_Controller::class,
-			) as $id => $class
+				\Racketmanager\Admin\Controllers\League_Competitions_Admin_Controller::class,
+				\Racketmanager\Admin\Controllers\League_Overview_Admin_Controller::class,
+				\Racketmanager\Admin\Controllers\League_Setup_Admin_Controller::class,
+				\Racketmanager\Admin\Controllers\League_Setup_Event_Admin_Controller::class,
+				\Racketmanager\Admin\Controllers\League_Event_Admin_Controller::class,
+				\Racketmanager\Admin\Controllers\League_Constitution_Admin_Controller::class,
+				\Racketmanager\Admin\Controllers\League_Standings_Admin_Controller::class,
+				\Racketmanager\Admin\Controllers\League_Matches_Admin_Controller::class,
+				\Racketmanager\Admin\Controllers\League_Match_Admin_Controller::class,
+				\Racketmanager\Admin\Controllers\League_Schedule_Admin_Controller::class,
+				\Racketmanager\Admin\Controllers\Teams_Admin_Controller::class,
+				\Racketmanager\Admin\Controllers\Contact_Admin_Controller::class,
+				\Racketmanager\Admin\Controllers\Competition_Seasons_Admin_Controller::class,
+			) as $class
 		) {
-			$this->assertInstanceOf( $class, $this->container->get( $id ), $id );
+			$this->assertInstanceOf( $class, $this->container->get( $class ), $class );
 		}
 	}
 
@@ -107,9 +111,9 @@ final class Admin_League_Regression_Test extends TestCase {
 			->method( 'get_crosstable_field' )
 			->willReturnCallback( static fn( $l, int $team_id, int $opponent_id ): string => $team_id === $opponent_id ? '&nbsp;' : "{$team_id}v{$opponent_id}" );
 
-		$this->container->set( 'league_team_repository', fn() => $league_team_repository );
-		$this->container->set( 'league_query_service', fn() => $league_query_service );
-		$screen = $this->container->get( 'league_standings_admin_controller' );
+		$this->container->set( League_Team_Repository_Interface::class, fn() => $league_team_repository );
+		$this->container->set( League_Query_Service_Interface::class, fn() => $league_query_service );
+		$screen = $this->container->get( League_Standings_Admin_Controller::class );
 
 		$hydrate = new \ReflectionMethod( $screen, 'hydrate_crosstable_teams' );
 		$teams   = $hydrate->invoke( $screen, array( $already_entity, $raw_row, 'not-a-team' ) );
@@ -158,7 +162,7 @@ final class Admin_League_Regression_Test extends TestCase {
 
 		$league_team_repository = $this->createMock( \Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface::class );
 		$league_team_repository->expects( self::once() )->method( 'hydrate' )->with( $raw_leigh )->willReturn( $leigh );
-		$this->container->set( 'league_team_repository', fn() => $league_team_repository );
+		$this->container->set( League_Team_Repository_Interface::class, fn() => $league_team_repository );
 
 		$league_query_service = $this->createMock( League_Query_Service::class );
         $league_query_service->method( 'get_league_teams' )->willReturnCallback(
@@ -174,7 +178,7 @@ final class Admin_League_Regression_Test extends TestCase {
 			->with( $league, self::anything(), self::anything() )
 			->willReturnCallback( static fn( $l, int $team_id, int $opponent_id ): string => $team_id === $opponent_id ? '&nbsp;' : "{$team_id}v{$opponent_id}" );
 
-		$this->container->set( 'league_query_service', fn() => $league_query_service );
+		$this->container->set( League_Query_Service_Interface::class, fn() => $league_query_service );
 
 		ob_start();
 		try {
@@ -217,7 +221,7 @@ final class Admin_League_Regression_Test extends TestCase {
 		$GLOBALS['wp_stubs_leagues'][43] = $league;
 
 		$league_team_repository = $this->createMock( \Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface::class );
-		$this->container->set( 'league_team_repository', fn() => $league_team_repository );
+		$this->container->set( League_Team_Repository_Interface::class, fn() => $league_team_repository );
 
 		$pagination = '<nav class="pagination-links"><a class="page-numbers" href="?match_paged=2">2</a></nav>';
 		$view_state = new \Racketmanager\Application\League\DTOs\League_View_State(
@@ -230,7 +234,7 @@ final class Admin_League_Regression_Test extends TestCase {
 		$league_query_service->method( 'get_league_teams' )->willReturn( array() );
 		$league_query_service->method( 'get_matches' )->willReturn( array() );
 		$league_query_service->method( 'set_num_matches' )->willReturn( $view_state );
-		$this->container->set( 'league_query_service', fn() => $league_query_service );
+		$this->container->set( League_Query_Service_Interface::class, fn() => $league_query_service );
 
 		ob_start();
 		try {
@@ -286,7 +290,7 @@ final class Admin_League_Regression_Test extends TestCase {
 		$event_repository = $this->createMock( Event_Repository_Interface::class );
 		$event_repository->expects( self::atLeastOnce() )->method( 'find_by_id' )->with( 10 )->willReturn( $event );
 
-		$this->container->set( 'event_repository', fn() => $event_repository );
+		$this->container->set( Event_Repository_Interface::class, fn() => $event_repository );
 		$_GET         = array( 'event_id' => '10', 'season' => '2026' );
 
 		ob_start();
@@ -337,7 +341,7 @@ final class Admin_League_Regression_Test extends TestCase {
 		$event_repository = $this->createMock( Event_Repository_Interface::class );
 		$event_repository->expects( self::once() )->method( 'find_by_id' )->with( 10 )->willReturn( $event );
 
-		$this->container->set( 'event_repository', fn() => $event_repository );
+		$this->container->set( Event_Repository_Interface::class, fn() => $event_repository );
 		$_GET         = array( 'event_id' => '10', 'season' => '2026' );
 
 		ob_start();
@@ -379,8 +383,8 @@ final class Admin_League_Regression_Test extends TestCase {
 			)
 			->willReturn( array() );
 
-		$this->container->set( 'event_repository', fn() => $event_repository );
-		$this->container->set( 'event_query_service', fn() => $event_query_service );
+		$this->container->set( Event_Repository_Interface::class, fn() => $event_repository );
+		$this->container->set( Event_Query_Service_Interface::class, fn() => $event_query_service );
 		$_GET         = array( 'event_id' => '10', 'season' => '2026' );
 
 		ob_start();

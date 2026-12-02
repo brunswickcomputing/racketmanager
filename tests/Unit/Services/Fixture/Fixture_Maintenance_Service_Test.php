@@ -9,17 +9,15 @@ use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Result\Results_Checker;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Results_Report_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
+use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
+use Racketmanager\Domain\Communication\Ports\Results_Report_Repository_Interface;
 use Racketmanager\Domain\Communication\Results_Report;
-use Racketmanager\Repositories\Repository_Provider;
 use Racketmanager\Services\Fixture\Fixture_Maintenance_Service;
 use Racketmanager\Services\Fixture\Fixture_Result_Manager;
-use Racketmanager\Services\Fixture\Service_Provider;
 use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Update_Response;
@@ -38,8 +36,6 @@ class Fixture_Maintenance_Service_Test extends TestCase {
     private $notification_service;
     private $settings_service;
     private $fixture_result_manager;
-    private $service_provider;
-    private $repository_provider;
     private Fixture_Maintenance_Service $service;
 
     protected function setUp(): void {
@@ -53,21 +49,13 @@ class Fixture_Maintenance_Service_Test extends TestCase {
         $this->settings_service = $this->createStub( Settings_Service::class );
         $this->fixture_result_manager = $this->createStub( Fixture_Result_Manager::class );
 
-        $this->service_provider = $this->createStub( Service_Provider::class );
-        $this->service_provider->method( 'get_notification_service' )->willReturn( $this->notification_service );
-        $this->service_provider->method( 'get_settings_service' )->willReturn( $this->settings_service );
-
-        $this->repository_provider = $this->createStub( Repository_Provider::class );
-        $this->repository_provider->method( 'get_fixture_repository' )->willReturn( $this->fixture_repository );
-        $this->repository_provider->method( 'get_league_repository' )->willReturn( $this->league_repository );
-        $this->repository_provider->method( 'get_club_repository' )->willReturn( $this->club_repository );
-        $this->repository_provider->method( 'get_team_repository' )->willReturn( $this->team_repository );
-        $this->repository_provider->method( 'get_results_checker_repository' )->willReturn( $this->results_checker_repository );
-        $this->repository_provider->method( 'get_results_report_repository' )->willReturn( $this->results_report_repository );
-
         $this->service = new Fixture_Maintenance_Service(
-            $this->service_provider,
-            $this->repository_provider,
+            $this->fixture_repository,
+            $this->league_repository,
+            $this->results_checker_repository,
+            $this->results_report_repository,
+            $this->notification_service,
+            $this->settings_service,
             $this->fixture_result_manager
         );
     }

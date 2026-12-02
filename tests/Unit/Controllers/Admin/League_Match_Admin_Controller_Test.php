@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
+use Racketmanager\Admin\Controllers\League_Match_Admin_Controller;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\View_Models\Tournament_Fixtures_Page_View_Model;
@@ -13,8 +14,8 @@ use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Exceptions\Fixture_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\League_Service;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
@@ -84,7 +85,7 @@ final class League_Match_Admin_Controller_Test extends TestCase {
     }
 
     public function test_capability_failure(): void {
-        $controller = $this->resolve_controller( 'league_match_admin_controller' );
+        $controller = $this->resolve_controller( League_Match_Admin_Controller::class );
         $this->deny_capability( 'edit_matches' );
 
         $this->expectException( Invalid_Status_Exception::class );
@@ -92,7 +93,7 @@ final class League_Match_Admin_Controller_Test extends TestCase {
     }
 
     public function test_missing_league_throws(): void {
-        $controller = $this->resolve_controller( 'league_match_admin_controller' );
+        $controller = $this->resolve_controller( League_Match_Admin_Controller::class );
 
         $this->expectException( League_Not_Found_Exception::class );
         $controller->match_page( array( 'league_id' => '999' ), array() );
@@ -102,7 +103,7 @@ final class League_Match_Admin_Controller_Test extends TestCase {
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( self::once() )->method( 'find_by_id' )->with( 123 )->willReturn( null );
 
-        $controller = $this->resolve_controller( 'league_match_admin_controller', array( 'fixture_repository' => $fixture_repo ) );
+        $controller = $this->resolve_controller( League_Match_Admin_Controller::class, array( 'fixture_repository' => $fixture_repo ) );
 
         $this->expectException( Fixture_Not_Found_Exception::class );
         $controller->match_page( array( 'edit' => '123' ), array() );
@@ -123,7 +124,7 @@ final class League_Match_Admin_Controller_Test extends TestCase {
         $league_service->method( 'get_league' )->willReturn( $league );
 
         $controller = $this->resolve_controller(
-            'league_match_admin_controller',
+            League_Match_Admin_Controller::class,
             array(
                 'fixture_repository' => $fixture_repo,
                 'league_service'     => $league_service,
@@ -151,7 +152,7 @@ final class League_Match_Admin_Controller_Test extends TestCase {
             ->willReturn( array( (object) array( 'id' => 777 ) ) );
 
         $controller = $this->resolve_controller(
-            'league_match_admin_controller',
+            League_Match_Admin_Controller::class,
             array(
                 'league_service'       => $league_service,
                 'league_query_service' => $league_query_service,
@@ -173,7 +174,7 @@ final class League_Match_Admin_Controller_Test extends TestCase {
         $league_service->method( 'get_league' )->willReturn( $league );
 
         $controller = $this->resolve_controller(
-            'league_match_admin_controller',
+            League_Match_Admin_Controller::class,
             array(
                 'league_service' => $league_service,
             )
@@ -193,7 +194,7 @@ final class League_Match_Admin_Controller_Test extends TestCase {
         $league_service->method( 'get_league' )->willReturn( $league );
 
         $controller = $this->resolve_controller(
-            'league_match_admin_controller',
+            League_Match_Admin_Controller::class,
             array(
                 'league_service' => $league_service,
             )
@@ -217,7 +218,7 @@ final class League_Match_Admin_Controller_Test extends TestCase {
         );
 
         $controller = $this->resolve_controller(
-            'league_match_admin_controller',
+            League_Match_Admin_Controller::class,
             array(
                 'league_service'       => $league_service,
                 'league_query_service' => $league_query_service,

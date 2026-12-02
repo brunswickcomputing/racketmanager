@@ -12,7 +12,7 @@ namespace Racketmanager\Repositories;
 
 use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Domain\Finance\Charge_Factory;
-use Racketmanager\Repositories\Interfaces\Charge_Repository_Interface;
+use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
 use Racketmanager\Domain\DTO\Finance\Charge_Details_DTO;
 use Racketmanager\Domain\DTO\Finance\Charges_With_Totals_DTO;
 use Racketmanager\Repositories\Support\Query_Builder;

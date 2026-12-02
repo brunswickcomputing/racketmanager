@@ -9,15 +9,15 @@ use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
 use Racketmanager\Domain\Enums\Club_Role;
 use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Club_Role_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 
 class Fixture_Details_Assembler {
     private League_Repository_Interface $league_repository;

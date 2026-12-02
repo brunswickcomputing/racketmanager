@@ -3,8 +3,9 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Validator;
 
+use Racketmanager\Application\Player\Validators\Player_Input_Validator;
 use Racketmanager\Infrastructure\Wordpress\Request\Request_Context;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use stdClass;
 use WP_Error;
 
@@ -31,8 +32,9 @@ class Player_Details_Validator {
         [ $player, $validator ] = $this->build_player_and_validator( $request );
 
         if ( ! empty( $validator->error ) ) {
-            $validator->err->add_data( $player, 'player' );
-            return $validator->err;
+            $err = $this->create_wp_error_from_validator( $validator );
+            $err->add_data( $player, 'player' );
+            return $err;
         }
 
         return $player;
@@ -63,7 +65,7 @@ class Player_Details_Validator {
      * An absent or empty contact number is left as null.
      *
      * @param array|null $input
-     * @return array{0: stdClass, 1: Validator}
+     * @return array{0: stdClass, 1: Player_Input_Validator}
      */
     public function build_player_and_validator( ?array $input = null ): array {
         $source        = $input ?? Request_Context::post();
@@ -77,7 +79,7 @@ class Player_Details_Validator {
         $locked        = isset( $source['locked'] );
         $year_of_birth = empty( $source['year_of_birth'] ) ? null : intval( $source['year_of_birth'] );
 
-        $validator     = new Validator( player_repository: $this->player_repository );
+        $validator     = new Player_Input_Validator( player_repository: $this->player_repository );
         $validator     = $validator->first_name( $firstname );
         $validator     = $validator->surname( $surname );
         $validator     = $validator->gender( $gender );
@@ -108,5 +110,21 @@ class Player_Details_Validator {
         $player->year_of_birth = $year_of_birth;
 
         return [ $player, $validator ];
+    }
+
+    private function create_wp_error_from_validator( Player_Input_Validator $validator ): WP_Error {
+        $wp_error = new WP_Error();
+        $fields   = $validator->get_error_fields();
+        $messages = $validator->get_error_messages();
+        $statuses = $validator->get_error_statuses();
+        foreach ( $fields as $index => $field ) {
+            $wp_error->add(
+                $field,
+                $messages[ $index ] ?? '',
+                [ 'status' => $statuses[ $index ] ?? $validator->get_status() ]
+            );
+        }
+
+        return $wp_error;
     }
 }

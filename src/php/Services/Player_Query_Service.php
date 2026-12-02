@@ -27,11 +27,11 @@ use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Ports\Fixture_Lookup_Interface;
 use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
 use Racketmanager\Domain\Player\Player;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Statistics_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Statistics_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 
 /**
  * Service for querying player matches, competitions, and raw match statistics.

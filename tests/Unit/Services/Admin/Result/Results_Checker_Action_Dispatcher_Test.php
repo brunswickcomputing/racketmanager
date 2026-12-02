@@ -16,7 +16,7 @@ use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
 use Racketmanager\Domain\DTO\Result\Results_Checker_Data;
 use Racketmanager\Domain\Result\Results_Checker;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
+use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 use Racketmanager\Services\Admin\Result\Results_Checker_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Result\Results_Checker_Manager;

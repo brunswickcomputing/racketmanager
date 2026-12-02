@@ -5,7 +5,7 @@ namespace Racketmanager\Tests\Helpers;
 
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Type;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 
 /**
  * Builds real Competition aggregates for tests.

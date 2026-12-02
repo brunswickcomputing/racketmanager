@@ -11,11 +11,11 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Factory;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Shared\Date_Util;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
 use Racketmanager\Services\Fixture_Service;
 use Racketmanager\Application\Common\Match_Day_Lookup;
-use Racketmanager\Services\Schedule_Round_Robin;
+use Racketmanager\Domain\Competition\Scheduling\Round_Robin_Scheduler;
 use RuntimeException;
 use stdClass;
 
@@ -28,9 +28,9 @@ class League_Schedule_Service implements League_Schedule_Service_Interface {
      */
     private ?Fixture_Service $fixture_service;
     /**
-     * @var Schedule_Round_Robin Round-robin schedule data or configuration.
+     * @var Round_Robin_Scheduler Round-robin schedule data or configuration.
      */
-    private Schedule_Round_Robin $schedule_round_robin;
+    private Round_Robin_Scheduler $schedule_round_robin;
     /**
      * @var League_Repository_Interface|null League repository instance.
      */
@@ -40,7 +40,7 @@ class League_Schedule_Service implements League_Schedule_Service_Interface {
      * Initialise the schedule service with optional dependencies.
      *
      * @param Fixture_Service|null                          $fixture_service Fixture service instance.
-     * @param Schedule_Round_Robin|null                     $schedule_round_robin Round-robin schedule data or configuration.
+     * @param Round_Robin_Scheduler|null                    $schedule_round_robin Round-robin schedule data or configuration.
      * @param League_Repository_Interface|null              $league_repository League repository instance.
      * @param Event_Query_Service|null                      $event_query_service Event query service instance.
      * @param League_Query_Service|Closure|null             $league_query_service League query service instance.
@@ -50,14 +50,14 @@ class League_Schedule_Service implements League_Schedule_Service_Interface {
      */
     public function __construct(
         ?Fixture_Service $fixture_service = null,
-        ?Schedule_Round_Robin $schedule_round_robin = null,
+        ?Round_Robin_Scheduler $schedule_round_robin = null,
         ?League_Repository_Interface $league_repository = null,
         private readonly ?Event_Query_Service $event_query_service = null,
         private League_Query_Service|Closure|null $league_query_service = null,
         private League_Team_Repository_Interface|Closure|null $league_team_repository = null,
     ) {
         $this->fixture_service      = $fixture_service;
-        $this->schedule_round_robin = $schedule_round_robin ?? new Schedule_Round_Robin();
+        $this->schedule_round_robin = $schedule_round_robin ?? new Round_Robin_Scheduler();
         $this->league_repository    = $league_repository;
     }
 

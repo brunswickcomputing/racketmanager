@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
+use Racketmanager\Admin\Controllers\Cup_Setup_Event_Admin_Controller;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
@@ -16,7 +17,7 @@ use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Handler_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
@@ -29,7 +30,7 @@ final class Cup_Setup_Event_Admin_Controller_Test extends TestCase {
     use Resolves_Cup_Admin_Controllers;
 
     public function test_capability_failure(): void {
-        $controller = $this->resolve_controller( 'cup_setup_event_admin_controller' );
+        $controller = $this->resolve_controller( Cup_Setup_Event_Admin_Controller::class );
         $this->deny_capability( 'edit_matches' );
 
         $this->expectException( Invalid_Status_Exception::class );
@@ -37,7 +38,7 @@ final class Cup_Setup_Event_Admin_Controller_Test extends TestCase {
     }
 
     public function test_missing_league_throws(): void {
-        $controller = $this->resolve_controller( 'cup_setup_event_admin_controller' );
+        $controller = $this->resolve_controller( Cup_Setup_Event_Admin_Controller::class );
 
         $this->expectException( League_Not_Found_Exception::class );
         $controller->setup_event_page( array( 'competition_id' => '1', 'season' => '2026' ), array() );
@@ -47,7 +48,7 @@ final class Cup_Setup_Event_Admin_Controller_Test extends TestCase {
         $league_repo = $this->createMock( League_Repository_Interface::class );
         $league_repo->method( 'find_by_id' )->willReturn( null );
 
-        $controller = $this->resolve_controller( 'cup_setup_event_admin_controller', array( 'league_repository' => $league_repo ) );
+        $controller = $this->resolve_controller( Cup_Setup_Event_Admin_Controller::class, array( 'league_repository' => $league_repo ) );
 
         $this->expectException( League_Not_Found_Exception::class );
         $controller->setup_event_page( array( 'league' => '99', 'competition_id' => '1', 'season' => '2026' ), array() );
@@ -65,7 +66,7 @@ final class Cup_Setup_Event_Admin_Controller_Test extends TestCase {
         $comp_service = $this->createMock( Competition_Service::class );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
 
-        $controller = $this->resolve_controller( 'cup_setup_event_admin_controller', array(
+        $controller = $this->resolve_controller( Cup_Setup_Event_Admin_Controller::class, array(
             'league_repository'   => $league_repo,
             'competition_service' => $comp_service,
         ) );
@@ -90,7 +91,7 @@ final class Cup_Setup_Event_Admin_Controller_Test extends TestCase {
         $comp_service = $this->createMock( Competition_Service::class );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
 
-        $controller = $this->resolve_controller( 'cup_setup_event_admin_controller', array(
+        $controller = $this->resolve_controller( Cup_Setup_Event_Admin_Controller::class, array(
             'league_repository'   => $league_repo,
             'competition_service' => $comp_service,
         ) );
@@ -115,7 +116,7 @@ final class Cup_Setup_Event_Admin_Controller_Test extends TestCase {
         $comp_service = $this->createMock( Competition_Service::class );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
 
-        $controller = $this->resolve_controller( 'cup_setup_event_admin_controller', array(
+        $controller = $this->resolve_controller( Cup_Setup_Event_Admin_Controller::class, array(
             'league_repository'   => $league_repo,
             'competition_service' => $comp_service,
         ) );
@@ -149,7 +150,7 @@ final class Cup_Setup_Event_Admin_Controller_Test extends TestCase {
         $comp_service = $this->createMock( Competition_Service::class );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
 
-        $controller = $this->resolve_controller( 'cup_setup_event_admin_controller', array(
+        $controller = $this->resolve_controller( Cup_Setup_Event_Admin_Controller::class, array(
             'league_repository'   => $league_repo,
             'competition_service' => $comp_service,
         ) );
@@ -183,7 +184,7 @@ final class Cup_Setup_Event_Admin_Controller_Test extends TestCase {
         $comp_service = $this->createMock( Competition_Service::class );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
 
-        $controller = $this->resolve_controller( 'cup_setup_event_admin_controller', array(
+        $controller = $this->resolve_controller( Cup_Setup_Event_Admin_Controller::class, array(
             'league_repository'   => $league_repo,
             'competition_service' => $comp_service,
         ) );
@@ -219,7 +220,7 @@ final class Cup_Setup_Event_Admin_Controller_Test extends TestCase {
         $comp_service = $this->createMock( Competition_Service::class );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
 
-        $controller = $this->resolve_controller( 'cup_setup_event_admin_controller', array(
+        $controller = $this->resolve_controller( Cup_Setup_Event_Admin_Controller::class, array(
             'league_repository'   => $league_repo,
             'competition_service' => $comp_service,
         ) );
@@ -242,7 +243,7 @@ final class Cup_Setup_Event_Admin_Controller_Test extends TestCase {
                 flash_data: array( 'status' => 'ok' )
             ) );
 
-        $controller = $this->resolve_controller( 'cup_setup_event_admin_controller', array(
+        $controller = $this->resolve_controller( Cup_Setup_Event_Admin_Controller::class, array(
             'draw_action_handler' => $draw_handler,
         ) );
 

@@ -18,10 +18,10 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Controller;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Club_Role_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Registration_Service;
 use Racketmanager\Tests\Helpers\Club_Test_Factory;
@@ -58,7 +58,7 @@ class Club_Ajax_Adapter_Test extends TestCase {
     }
 
     /**
-     * Validator_Club receives its club / player repositories from the adapter.
+     * Club input validator receives its club / player repositories from the adapter.
      */
     private function install_validator_container(): void {
         $this->club_repository = $this->createStub( Club_Repository_Interface::class );
@@ -185,6 +185,7 @@ class Club_Ajax_Adapter_Test extends TestCase {
         $response = $this->adapter->club_player_request( $request );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertSame( 'Player registered', $response->get_content()->msg );
+        $this->assertSame( 'success', $response->get_content()->status );
     }
 
     public function test_club_player_request_service_error(): void {
@@ -199,6 +200,10 @@ class Club_Ajax_Adapter_Test extends TestCase {
         $data     = $response->get_content();
         $this->assertSame( 401, $response->get_status_code() );
         $this->assertSame( 'Error in player registration', $data->msg );
+        $this->assertTrue( $data->error );
+        $this->assertSame( 401, $data->status );
+        $this->assertSame( array( 'already' ), $data->err_flds );
+        $this->assertSame( array( 'Already registered' ), $data->err_msgs );
     }
 
     public function test_club_player_request_not_found_exception(): void {
@@ -212,6 +217,8 @@ class Club_Ajax_Adapter_Test extends TestCase {
         $response = $this->adapter->club_player_request( $request );
         $this->assertSame( 401, $response->get_status_code() );
         $this->assertSame( 'Club missing', $response->get_content()->msg );
+        $this->assertTrue( $response->get_content()->error );
+        $this->assertSame( 401, $response->get_content()->status );
     }
 
     public function test_club_player_remove_success(): void {

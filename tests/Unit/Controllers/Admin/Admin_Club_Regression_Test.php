@@ -79,7 +79,7 @@ final class Admin_Club_Regression_Test extends TestCase {
 		$this->plugin             = $this->createStub( RacketManager::class );
 		$this->plugin->container  = $this->container;
 		$GLOBALS['racketmanager'] = $this->plugin;
-		$this->screen             = $this->container->get( 'admin_club_screen' );
+		$this->screen             = $this->container->get( Admin_Club::class );
 		$this->warnings           = array();
 
 		set_error_handler(

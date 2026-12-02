@@ -29,13 +29,14 @@ use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
 use Racketmanager\Domain\DTO\Result\Results_Checker_Data;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Result\Results_Checker;
+use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Admin\League\League_Constitution_Action_Dispatcher;
 use Racketmanager\Services\Admin\League\League_Match_Action_Dispatcher;
 use Racketmanager\Services\Admin\League\League_Setup_Action_Dispatcher;
@@ -296,6 +297,64 @@ final class Admin_Commands_Test extends TestCase {
         $result = $handler->handle_update_results( $command, $league );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
         self::assertSame( 'Updated Results of 1 matches', $result->message );
+        self::assertSame( 'matches', $result->tab_override );
+    }
+
+    public function test_direct_league_match_handler_maps_database_operation_exception_to_error_dto(): void {
+        $league = $this->createStub( League::class );
+        $result_manager = $this->createMock( Fixture_Result_Manager_Interface::class );
+        $result_manager->expects( self::once() )
+            ->method( 'update_match_results' )
+            ->willThrowException( new Database_Operation_Exception( 'DB error occurred' ) );
+
+        $handler = new League_Match_Handler(
+            $this->createStub( Fixture_Repository_Interface::class ),
+            $this->createStub( Fixture_Maintenance_Service_Interface::class ),
+            $result_manager,
+            $this->createStub( Fixture_Service_Interface::class ),
+            $this->createStub( League_Query_Service::class )
+        );
+
+        $command = new Update_League_Results_Command(
+            season: '2026',
+            matches: [ '7' ],
+            home_points: [ 7 => '3' ],
+            away_points: [ 7 => '1' ],
+            custom: [ 7 => [ 'sets' => '2' ] ]
+        );
+
+        $result = $handler->handle_update_results( $command, $league );
+        self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+        self::assertSame( 'Error saving results: DB error occurred', $result->message );
+        self::assertSame( 'matches', $result->tab_override );
+    }
+
+    public function test_direct_league_match_handler_maps_database_operation_exception_with_partial_count(): void {
+        $league = $this->createStub( League::class );
+        $result_manager = $this->createMock( Fixture_Result_Manager_Interface::class );
+        $result_manager->expects( self::once() )
+            ->method( 'update_match_results' )
+            ->willThrowException( new Database_Operation_Exception( 'DB error on second match', 0, null, 2 ) );
+
+        $handler = new League_Match_Handler(
+            $this->createStub( Fixture_Repository_Interface::class ),
+            $this->createStub( Fixture_Maintenance_Service_Interface::class ),
+            $result_manager,
+            $this->createStub( Fixture_Service_Interface::class ),
+            $this->createStub( League_Query_Service::class )
+        );
+
+        $command = new Update_League_Results_Command(
+            season: '2026',
+            matches: [ '7', '8', '9' ],
+            home_points: [ 7 => '3', 8 => '3', 9 => '3' ],
+            away_points: [ 7 => '1', 8 => '1', 9 => '1' ],
+            custom: []
+        );
+
+        $result = $handler->handle_update_results( $command, $league );
+        self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+        self::assertSame( 'Updated 2 matches before error: DB error on second match', $result->message );
         self::assertSame( 'matches', $result->tab_override );
     }
 

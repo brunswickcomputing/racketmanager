@@ -143,8 +143,7 @@ readonly final class Tournament_Setup_Event_Admin_Controller {
             match_dates: is_array( $match_dates ) ? $match_dates : array(),
             match_count: is_numeric( $match_count ) ? intval( $match_count ) : null,
             league: $league,
-            errors: new Error_Bag(),
-            validator: null
+            errors: new Error_Bag()
         );
 
         return array(

@@ -6,9 +6,8 @@ namespace Racketmanager\Tests\Unit\Services\Fixture;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Fixture\Fixture;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Repository_Provider;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Services\Fixture\Fixture_Lifecycle_Service;
 use Racketmanager\Services\Fixture\Fixture_Maintenance_Service;
 use Racketmanager\Services\Notification\Notification_Service;
@@ -16,7 +15,6 @@ use Racketmanager\Services\Notification\Notification_Service;
 #[AllowMockObjectsWithoutExpectations]
 class Fixture_Lifecycle_Service_Test extends TestCase {
 
-    private $repository_provider;
     private $fixture_repository;
     private $rubber_repository;
     private $maintenance_service;
@@ -77,13 +75,9 @@ class Fixture_Lifecycle_Service_Test extends TestCase {
 
         $this->fixture_repository   = $this->createMock( Fixture_Repository_Interface::class );
         $this->rubber_repository    = $this->createMock( Rubber_Repository_Interface::class );
-        $this->repository_provider  = $this->createMock( Repository_Provider::class );
         $this->maintenance_service  = $this->createMock( Fixture_Maintenance_Service::class );
         $this->notification_service = $this->createMock( Notification_Service::class );
 
-        $this->repository_provider->method( 'get_fixture_repository' )->willReturn( $this->fixture_repository );
-        $this->repository_provider->method( 'get_rubber_repository' )->willReturn( $this->rubber_repository );
-
-        $this->service = new Fixture_Lifecycle_Service( $this->repository_provider, $this->maintenance_service, $this->notification_service );
+        $this->service = new Fixture_Lifecycle_Service( $this->rubber_repository, $this->maintenance_service, $this->notification_service, $this->fixture_repository );
     }
 }

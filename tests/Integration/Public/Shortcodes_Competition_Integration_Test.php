@@ -142,7 +142,7 @@ class Shortcodes_Competition_Integration_Test extends TestCase {
             racketmanager: $this->plugin
         );
 
-        $this->container->set( 'competition_shortcode_adapter', fn() => $this->adapter );
+        $this->container->set( Competition_Shortcode_Adapter::class, fn() => $this->adapter );
     }
 
     protected function tearDown(): void {

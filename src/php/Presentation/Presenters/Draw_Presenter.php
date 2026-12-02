@@ -510,6 +510,13 @@ class Draw_Presenter {
                 tiebreak: $tiebreak
             );
         }
+        if ( is_object( $set ) ) {
+            $score = Set_Score::from( $set );
+            if ( $score instanceof Set_Score ) {
+                return self::present_set( $score, $side, $is_rubber );
+            }
+            return null;
+        }
         if ( ! is_array( $set ) ) {
             return null;
         }

@@ -6,7 +6,7 @@ namespace Racketmanager\Application\Tournament\Queries;
 use Racketmanager\Application\Tournament\DTOs\Order_Of_Play_Result;
 use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use function __;
 
 class Get_Order_Of_Play_Handler {

@@ -11,6 +11,10 @@ declare( strict_types=1 );
 namespace Racketmanager\Infrastructure\Wordpress\Bootstrap;
 
 use Racketmanager\Admin;
+use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 use Racketmanager\Public_Api;
 use Racketmanager\RacketManager;
 use Racketmanager\Services\Container\Simple_Container;
@@ -63,14 +67,14 @@ final class Plugin_Bootstrap {
      * Format: [ hook, service id, method, priority, accepted_args ].
      */
     public const array SERVICE_TASK_HOOKS = [
-        [ 'rm_calculate_tournament_ratings', 'tournament_service', 'calculate_player_team_rating_for_tournament', 1, 1 ],
-        [ 'rm_calculate_team_ratings', 'competition_service', 'calculate_team_ratings', 10, 3 ],
-        [ 'rm_notify_team_entry_open', 'competition_entry_service', 'notify_team_entry_open', 10, 2 ],
-        [ 'rm_notify_team_entry_reminder', 'competition_entry_service', 'notify_team_entry_reminder', 10, 2 ],
-        [ 'rm_notify_tournament_entry_open', 'competition_entry_service', 'notify_tournament_entry_open', 10, 1 ],
-        [ 'rm_notify_tournament_entry_reminder', 'competition_entry_service', 'notify_tournament_entry_open_reminder', 10, 1 ],
-        [ 'rm_notify_tournament_finalists', 'tournament_service', 'notify_finalists_for_tournament', 10, 1 ],
-        [ 'rm_send_invoices', 'finance_service', 'send_invoices_for_charge', 10, 1 ],
+        [ 'rm_calculate_tournament_ratings', Tournament_Service_Interface::class, 'calculate_player_team_rating_for_tournament', 1, 1 ],
+        [ 'rm_calculate_team_ratings', Competition_Service_Interface::class, 'calculate_team_ratings', 10, 3 ],
+        [ 'rm_notify_team_entry_open', Competition_Entry_Service_Interface::class, 'notify_team_entry_open', 10, 2 ],
+        [ 'rm_notify_team_entry_reminder', Competition_Entry_Service_Interface::class, 'notify_team_entry_reminder', 10, 2 ],
+        [ 'rm_notify_tournament_entry_open', Competition_Entry_Service_Interface::class, 'notify_tournament_entry_open', 10, 1 ],
+        [ 'rm_notify_tournament_entry_reminder', Competition_Entry_Service_Interface::class, 'notify_tournament_entry_open_reminder', 10, 1 ],
+        [ 'rm_notify_tournament_finalists', Tournament_Service_Interface::class, 'notify_finalists_for_tournament', 10, 1 ],
+        [ 'rm_send_invoices', Finance_Service_Interface::class, 'send_invoices_for_charge', 10, 1 ],
     ];
 
     private static ?Simple_Container $container_instance = null;

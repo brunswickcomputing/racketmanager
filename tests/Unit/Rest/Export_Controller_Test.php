@@ -10,8 +10,9 @@ namespace Racketmanager\Tests\Unit\Rest {
     use PHPUnit\Framework\MockObject\MockObject;
     use PHPUnit\Framework\TestCase;
     use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
-use Racketmanager\Application\Export\DTO\Export_Criteria;
-use Racketmanager\Application\Export\Ports\Data_Exporter_Interface;
+    use Racketmanager\Application\Export\Ports\Data_Exporter_Interface;
+    use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+    use Racketmanager\Domain\DTO\Export\Export_Criteria;
     use Racketmanager\RacketManager;
     use Racketmanager\Rest\Export_Controller;
     use Racketmanager\Services\Export\Export_Service;
@@ -54,11 +55,11 @@ use Racketmanager\Application\Export\Ports\Data_Exporter_Interface;
         }
 
         public function test_fallback_adapter_receives_the_container_league_repository(): void {
-            $league_repository = $this->createStub( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class );
+            $league_repository = $this->createStub( League_Repository_Interface::class );
 
             $container = new Simple_Container();
             $container->set( Data_Exporter_Interface::class, fn() => $this->exporter );
-            $container->set( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class, fn() => $league_repository );
+            $container->set( League_Repository_Interface::class, fn() => $league_repository );
 
             $plugin            = $this->createStub( RacketManager::class );
             $plugin->container = $container;

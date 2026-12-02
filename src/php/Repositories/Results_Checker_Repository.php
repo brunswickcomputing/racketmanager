@@ -12,7 +12,7 @@ namespace Racketmanager\Repositories;
 
 use Racketmanager\Domain\Result\Results_Checker;
 use Racketmanager\Domain\Result\Results_Checker_Factory;
-use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
+use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 use wpdb;
 
 /**

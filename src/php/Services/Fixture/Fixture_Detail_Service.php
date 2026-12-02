@@ -4,7 +4,10 @@ declare( strict_types=1 );
 namespace Racketmanager\Services\Fixture;
 
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
+use Racketmanager\Domain\Competition\Competition;
+use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
+use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Details_DTO;
 use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
@@ -13,11 +16,10 @@ use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Exceptions\Fixture_Not_Found_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Team_Service;
 use Throwable;
@@ -25,39 +27,41 @@ use Throwable;
 /**
  * Service to handle retrieval of fixture details and context.
  */
-class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
+readonly class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
 
-    private Fixture_Repository_Interface $fixture_repository;
-    private League_Repository_Interface $league_repository;
-    private Team_Repository_Interface $team_repository;
-    private Rubber_Repository_Interface $rubber_repository;
-    private Competition_Service $competition_service;
-    private Team_Service $team_service;
-    private Fixture_Permission_Service $permission_service;
-    private Fixture_Link_Service $link_service;
-
+    /**
+     * Initialise the fixture service with required repositories and supporting services.
+     *
+     * @param Fixture_Repository_Interface $fixture_repository Fixture repository.
+     * @param League_Repository_Interface  $league_repository League repository.
+     * @param Team_Repository_Interface    $team_repository Team repository.
+     * @param Rubber_Repository_Interface  $rubber_repository Rubber repository.
+     * @param Competition_Service          $competition_service Competition service.
+     * @param Team_Service                 $team_service Team service.
+     * @param Fixture_Permission_Service   $permission_service Fixture permission service.
+     * @param Fixture_Link_Service         $link_service Fixture link service.
+     *
+     * @return void
+     */
     public function __construct(
-        Repository_Provider_Interface $repository_provider,
-        Competition_Service $competition_service,
-        Team_Service $team_service,
-        Fixture_Permission_Service $permission_service,
-        Fixture_Link_Service $link_service
+        private Fixture_Repository_Interface $fixture_repository,
+        private League_Repository_Interface $league_repository,
+        private Team_Repository_Interface $team_repository,
+        private Rubber_Repository_Interface $rubber_repository,
+        private Competition_Service $competition_service,
+        private Team_Service $team_service,
+        private Fixture_Permission_Service $permission_service,
+        private Fixture_Link_Service $link_service
     ) {
-        $this->fixture_repository  = $repository_provider->get_fixture_repository();
-        $this->league_repository   = $repository_provider->get_league_repository();
-        $this->team_repository     = $repository_provider->get_team_repository();
-        $this->rubber_repository   = $repository_provider->get_rubber_repository();
-        $this->competition_service = $competition_service;
-        $this->team_service        = $team_service;
-        $this->permission_service  = $permission_service;
-        $this->link_service        = $link_service;
     }
 
     /**
-     * @param int|null $player_id
-     * @param int|null $tournament_id
+     * Get tournament fixtures for a player with fixture details included.
      *
-     * @return Fixture_Details_DTO[]
+     * @param int|null $player_id Player ID to filter fixtures by.
+     * @param int|null $tournament_id Tournament ID to filter fixtures by.
+     *
+     * @return array Tournament fixture details for the player.
      */
     public function get_fixtures_for_player_for_tournament( ?int $player_id, ?int $tournament_id ): array {
         $fixtures = $this->fixture_repository->find_fixtures_for_player_by_tournament( $player_id, $tournament_id );
@@ -65,6 +69,16 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
         return array_map( fn( $fixture ) => $this->get_tournament_fixture_with_details( $fixture ), $fixtures );
     }
 
+    /**
+     * Get a fixture with related competition, team, display, permission, and status details.
+     *
+     * @param int|Fixture|null $fixture_id Fixture ID or entity.
+     * @param bool             $is_tournament Whether to resolve tournament placeholder titles.
+     * @param int|null         $rubber_player_id Optional player ID used to filter fixture rubbers.
+     *
+     * @return Fixture_Details_DTO|null Fixture details DTO, or null when the fixture cannot be resolved.
+     * @throws Fixture_Not_Found_Exception When the fixture cannot be resolved.
+     */
     public function get_fixture_with_details( int|Fixture|null $fixture_id, bool $is_tournament = false, ?int $rubber_player_id = null ): ?Fixture_Details_DTO {
         try {
             $fixture = $this->get_fixture_entity( $fixture_id );
@@ -91,14 +105,18 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
             $fixture_title = $this->generate_fixture_title( $home_team, $away_team, $prev_home_fixture_title, $prev_away_fixture_title );
 
         } catch ( Fixture_Not_Found_Exception | League_Not_Found_Exception | Event_Not_Found_Exception | Competition_Not_Found_Exception $e ) {
-            throw new Fixture_Not_Found_Exception( $e->getMessage() );
+            throw new Fixture_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
 
         return new Fixture_Details_DTO( $fixture, $league, $event, $competition, $home_team, $away_team, $prev_home_fixture_title, $prev_away_fixture_title, $is_update_allowed, $link, $score_display, $status_flags, $fixture_title );
     }
 
     /**
-     * Get fixture entity from ID or instance.
+     * Resolve a fixture entity from a fixture ID or existing entity.
+     *
+     * @param int|Fixture|null $fixture_id Fixture ID, fixture entity, or null.
+     *
+     * @return Fixture|null Fixture entity when found, or null when unavailable.
      */
     private function get_fixture_entity( int|Fixture|null $fixture_id ): ?Fixture {
         if ( $fixture_id instanceof Fixture ) {
@@ -109,7 +127,13 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
     }
 
     /**
-     * Get league, event, and competition context.
+     * Get the league, event, and competition context for a league.
+     *
+     * @param int $league_id League ID.
+     *
+     * @return array{0: League, 1: Event, 2: Competition}
+     *
+     * @throws League_Not_Found_Exception If the league cannot be found.
      */
     private function get_competition_context( int $league_id ): array {
         $league = $this->league_repository->find_by_id( $league_id );
@@ -123,7 +147,13 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
     }
 
     /**
-     * Get team details for a fixture team.
+     * Get team details for a fixture team identifier.
+     *
+     * @param string|int|null $team_id Team ID or placeholder identifier.
+     * @param object          $league League object used to resolve withdrawal status.
+     * @param string          $season Season identifier.
+     *
+     * @return Team_Details_DTO|null Team details DTO, or null when no team identifier is provided.
      */
     private function get_team_details_for_fixture( string|int|null $team_id, object $league, string $season ): ?Team_Details_DTO {
         if ( empty( $team_id ) ) {
@@ -135,7 +165,11 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
             : $this->team_service->derive_team_details( (string) $team_id );
 
         if ( $dto && is_numeric( $team_id ) ) {
-            $league_id = isset( $league->id ) ? (int) $league->id : ( method_exists( $league, 'get_id' ) ? (int) $league->get_id() : 0 );
+            if ( method_exists( $league, 'get_id' ) ) {
+                $league_id = isset( $league->id ) ? (int) $league->id : ( (int) $league->get_id() );
+            } else {
+                $league_id = isset( $league->id ) ? (int) $league->id : ( 0 );
+            }
             if ( $league_id > 0 ) {
                 $status            = $this->league_repository->get_status( $league_id, $season, (int) $team_id );
                 $dto->is_withdrawn = ( 'W' === $status );
@@ -146,7 +180,13 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
     }
 
     /**
-     * Resolve tournament placeholder titles.
+     * Resolve prior fixture titles for non-numeric tournament team placeholders.
+     *
+     * @param Fixture $fixture Fixture containing home and away team values.
+     * @param object  $league League context used to resolve placeholder titles.
+     * @param bool    $is_tournament Whether the fixture belongs to a tournament.
+     *
+     * @return array{0: string|null, 1: string|null}
      */
     private function resolve_tournament_placeholders( Fixture $fixture, object $league, bool $is_tournament ): array {
         $prev_home_fixture_title = null;
@@ -165,12 +205,26 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
         return [ $prev_home_fixture_title, $prev_away_fixture_title ];
     }
 
+    /**
+     * Get detailed fixture data for a tournament fixture.
+     *
+     * @param int|Fixture|null $fixture_id Fixture ID or entity.
+     *
+     * @return Fixture_Details_DTO|null Fixture details, or null when the fixture cannot be found.
+     */
     public function get_tournament_fixture_with_details( int|Fixture|null $fixture_id ): ?Fixture_Details_DTO {
         return $this->get_fixture_with_details( $fixture_id, true );
     }
 
     /**
-     * Resolve placeholder title for fixtures
+     * Resolve a display title for a placeholder team reference.
+     *
+     * @param string      $team_ref Placeholder team reference.
+     * @param string      $season Season identifier.
+     * @param object      $league League object used to resolve final placeholder data.
+     * @param string|null $fixture_final Fixture final marker, or null when not a final fixture.
+     *
+     * @return string|null Resolved placeholder title, or null when the reference is invalid.
      */
     public function resolve_placeholder_title( string $team_ref, string $season, object $league, ?string $fixture_final = null ): ?string {
         $team  = explode( '_', $team_ref );
@@ -187,7 +241,11 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
     }
 
     /**
-     * Build a standard placeholder title (Winner/Loser Round Fixture).
+     * Build a localised placeholder title for a standard winner or loser reference.
+     *
+     * @param array $team Placeholder team data containing type, round identifier, and optional fixture number.
+     *
+     * @return string Localized placeholder title.
      */
     private function build_standard_placeholder_title( array $team ): string {
         $type = match ( $team[0] ) {
@@ -203,7 +261,13 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
     }
 
     /**
-     * Resolve the placeholder title for a final round.
+     * Resolve the placeholder title for a final-round team entry.
+     *
+     * @param array  $team Team placeholder data.
+     * @param string $season Season identifier.
+     * @param object $league League entity.
+     *
+     * @return string|null Resolved placeholder title, or null when it cannot be resolved.
      */
     private function resolve_final_placeholder_title( array $team, string $season, object $league ): ?string {
         $leg           = $this->resolve_home_away_leg( $league, $season );
@@ -216,7 +280,12 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
     }
 
     /**
-     * Resolve home/away second-leg indicator for a season.
+     * Resolve the configured home-and-away leg count for a league season.
+     *
+     * @param object $league League object expected to provide season configuration.
+     * @param string $season Season identifier used to look up configuration.
+     *
+     * @return int|null Number of legs when home-and-away is enabled, or null when unavailable.
      */
     private function resolve_home_away_leg( object $league, string $season ): ?int {
         if ( ! method_exists( $league, 'get_seasons' ) ) {
@@ -231,7 +300,14 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
     }
 
     /**
-     * Resolve a placeholder title from a specific previous fixture.
+     * Resolve a placeholder team name from a referenced previous fixture.
+     *
+     * @param array  $team Team placeholder data containing the previous fixture reference.
+     * @param string $season Season identifier used to resolve team names or placeholders.
+     * @param object $league League object used to resolve team names or placeholders.
+     * @param array  $prev_fixtures Previous fixture objects available for placeholder resolution.
+     *
+     * @return string|null Formatted previous fixture matchup, or null when the reference cannot be resolved.
      */
     private function resolve_placeholder_from_previous_fixture( array $team, string $season, object $league, array $prev_fixtures ): ?string {
         $fixture_ref  = (int) ( $team[2] ?? 1 ) - 1;
@@ -248,11 +324,12 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
     }
 
     /**
-     * Resolve previous fixture entity for a placeholder reference (leg-aware).
+     * Get the previous fixture referenced by a placeholder team value.
      *
-     * @param Fixture         $fixture
-     * @param string|int|null $team_ref
-     * @return Fixture|null
+     * @param Fixture         $fixture Current fixture used to resolve league and season context.
+     * @param string|int|null $team_ref Placeholder team reference containing the target final and optional index.
+     *
+     * @return Fixture|null Previous fixture when it can be resolved, or null otherwise.
      */
     public function get_previous_fixture( Fixture $fixture, string|int|null $team_ref ): ?Fixture {
         if ( empty( $team_ref ) || is_numeric( $team_ref ) || ! str_contains( (string) $team_ref, '_' ) ) {
@@ -296,6 +373,7 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
      * Collect player IDs for a fixture, walking ancestor placeholder rounds.
      *
      * @param int|Fixture|Fixture_Details_DTO|null $fixture_id_or_entity Fixture ID, entity, or DTO.
+     *
      * @return int[]
      */
     public function collect_fixture_player_ids( int|Fixture|Fixture_Details_DTO|null $fixture_id_or_entity ): array {
@@ -307,11 +385,13 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
     }
 
     /**
-     * Recursively collect player IDs, guarding against cycles.
+     * Recursively collect player IDs from a fixture and any referenced previous fixtures.
      *
-     * @param mixed            $fixture_id_or_entity
-     * @param int[]            $player_ids
-     * @param array<int, bool> $visited
+     * @param mixed $fixture_id_or_entity Fixture identifier, entity, DTO, or supported fixture reference.
+     * @param array $player_ids Accumulated player IDs, passed by reference.
+     * @param array $visited Fixture IDs already processed, used to prevent repeated traversal.
+     *
+     * @return void
      */
     private function collect_fixture_player_ids_recursive( mixed $fixture_id_or_entity, array &$player_ids, array &$visited ): void {
         $details = $this->get_fixture_details_safe( $fixture_id_or_entity );
@@ -352,7 +432,11 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
     }
 
     /**
-     * Safely resolve fixture details, falling back to the entity or repository.
+     * Safely resolve fixture details or a fixture entity from a mixed fixture reference.
+     *
+     * @param mixed $fixture_id_or_entity Fixture ID, fixture entity, DTO, or falsy value.
+     *
+     * @return Fixture_Details_DTO|Fixture|null Resolved fixture details, fixture entity, or null when unavailable.
      */
     private function get_fixture_details_safe( mixed $fixture_id_or_entity ): Fixture_Details_DTO|Fixture|null {
         if ( ! $fixture_id_or_entity ) {
@@ -368,6 +452,7 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
                 return $details;
             }
         } catch ( Throwable ) {
+            return null;
         }
 
         if ( $fixture_id_or_entity instanceof Fixture ) {
@@ -382,10 +467,12 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
     }
 
     /**
-     * Append player IDs from home/away team details onto the collector.
+     * Append player IDs from home and away teams in fixture details.
      *
-     * @param mixed $details
-     * @param int[] $player_ids
+     * @param mixed $details Fixture details, DTO, or object containing team data.
+     * @param int[] $player_ids Player ID list to append to.
+     *
+     * @return void
      */
     private function append_team_player_ids( mixed $details, array &$player_ids ): void {
         $teams = array();
@@ -434,14 +521,14 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
     }
 
     /**
-     * Get team name or resolve recursively if placeholder.
+     * Get a team name by ID or resolve a placeholder title.
      *
-     * @param mixed       $team_id team id.
-     * @param string      $season season.
-     * @param object      $league league.
-     * @param string|null $final_round final round.
+     * @param mixed       $team_id Team ID or placeholder value.
+     * @param string      $season Season identifier.
+     * @param object      $league League context used to resolve placeholders.
+     * @param string|null $final_round Final round identifier, or null if unavailable.
      *
-     * @return string
+     * @return string Team name, resolved placeholder title, or fallback unknown label.
      */
     public function get_team_name_or_placeholder( mixed $team_id, string $season, object $league, ?string $final_round ): string {
         if ( is_numeric( $team_id ) ) {
@@ -453,7 +540,12 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
     }
 
     /**
-     * Generate the score display for a fixture.
+     * Generate the display text for a fixture score.
+     *
+     * @param Fixture $fixture Fixture used to determine the score display.
+     * @param object  $event Event context containing scoring format details.
+     *
+     * @return string|null Score display text, or null when no score is available.
      */
     private function generate_score_display( Fixture $fixture, object $event ): ?string {
         if ( $this->is_fixture_walkover( $fixture, $event ) ) {
@@ -471,7 +563,12 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
     }
 
     /**
-     * Check if a fixture is a walkover.
+     * Determine whether a fixture should be treated as a walkover.
+     *
+     * @param Fixture $fixture Fixture to evaluate.
+     * @param object  $event Event context providing rubber configuration.
+     *
+     * @return bool True if the fixture is a walkover, otherwise false.
      */
     private function is_fixture_walkover( Fixture $fixture, object $event ): bool {
         if ( $fixture->is_walkover() ) {
@@ -486,7 +583,11 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
     }
 
     /**
-     * Format set scores for a fixture.
+     * Format the fixture score as set-by-set results, falling back to overall points or walkover text.
+     *
+     * @param Fixture $fixture Fixture to format scores for.
+     *
+     * @return string Formatted set scores, walkover label, or overall points score.
      */
     private function format_set_scores( Fixture $fixture ): string {
         $custom = $fixture->get_custom();
@@ -497,9 +598,14 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
 
         $set_scores = array();
         foreach ( $sets as $set ) {
-            if ( $set instanceof Set_Score ) {
-                $set_scores[] = sprintf( '%d-%d', $set->get_home_games(), $set->get_away_games() );
-            } elseif ( isset( $set['player1'], $set['player2'] ) && '' !== $set['player1'] && '' !== $set['player2'] ) {
+            $score = Set_Score::from( $set );
+            if ( $score instanceof Set_Score ) {
+                if ( null !== $score->get_home_games() && null !== $score->get_away_games() ) {
+                    $set_scores[] = sprintf( '%d-%d', $score->get_home_games(), $score->get_away_games() );
+                } elseif ( null !== $score->get_home_tiebreak() && null !== $score->get_away_tiebreak() ) {
+                    $set_scores[] = sprintf( '[%d-%d]', $score->get_home_tiebreak(), $score->get_away_tiebreak() );
+                }
+            } elseif ( is_array( $set ) && isset( $set['player1'], $set['player2'] ) && is_scalar( $set['player1'] ) && is_scalar( $set['player2'] ) && '' !== (string) $set['player1'] && '' !== (string) $set['player2'] ) {
                 $set_scores[] = sprintf( '%s-%s', $set['player1'], $set['player2'] );
             }
         }
@@ -508,7 +614,11 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
     }
 
     /**
-     * Generate status flags for a fixture.
+     * Generate status flags describing the fixture state.
+     *
+     * @param Fixture $fixture Fixture to inspect.
+     *
+     * @return string[]
      */
     private function generate_status_flags( Fixture $fixture ): array {
         $flags = array();
@@ -535,7 +645,14 @@ class Fixture_Detail_Service implements Fixture_Detail_Service_Interface {
     }
 
     /**
-     * Generate fixture title for a fixture.
+     * Generate a fixture title from team names or previous placeholder titles.
+     *
+     * @param object|null $home_team Home team wrapper object.
+     * @param object|null $away_team Away team wrapper object.
+     * @param string|null $prev_home_title Previous home team title to use when no home team is available.
+     * @param string|null $prev_away_title Previous away team title to use when no away team is available.
+     *
+     * @return string Fixture title.
      */
     private function generate_fixture_title( ?object $home_team, ?object $away_team, ?string $prev_home_title, ?string $prev_away_title ): string {
         $home = $home_team ? $home_team->team->get_name() : ( $prev_home_title ?? __( 'Unknown', 'racketmanager' ) );

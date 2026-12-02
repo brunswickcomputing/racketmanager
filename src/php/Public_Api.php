@@ -14,8 +14,8 @@ use Racketmanager\Domain\Communication\Message;
 use Racketmanager\Domain\Player\User;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
-use Racketmanager\Repositories\Interfaces\Message_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
+use Racketmanager\Domain\Communication\Ports\Message_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Services\Container\Simple_Container;
 
 /**

@@ -1,27 +1,13 @@
 <?php
 declare( strict_types=1 );
-/**
- * Club_Repository_Interface interface
- *
- * @author Paul Moffat
- * @package RacketManager
- * @subpackage Repositories
- */
 
 namespace Racketmanager\Repositories\Interfaces;
 
-use Racketmanager\Domain\Club\Club;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface as Canonical_Club_Repository_Interface;
 
 /**
- * Interface to implement the Club repository
+ * @deprecated 11.0.0 Use \Racketmanager\Domain\Club\Ports\Club_Repository_Interface instead.
  */
-interface Club_Repository_Interface extends Repository_Interface {
-    public function save( object $entity ): bool|int;
-    public function find_by_id( null|int|string $id, string $search_term = 'id' ): ?Club;
-    public function get_teams( array $args = array() ): array|int;
-    public function find_all( array $args = array() ): array|int;
-    public function delete( int $id ): bool;
-    public function find_clubs_by_competition_and_season( int $competition_id, string $season, int $min_fixtures ): array;
-    public function find_clubs_not_entered( int $competition_id, string $season ): array;
-    public function is_player_in_club( array $args = array() ): bool;
+if ( ! interface_exists( Club_Repository_Interface::class, false ) ) {
+    class_alias( Canonical_Club_Repository_Interface::class, Club_Repository_Interface::class );
 }

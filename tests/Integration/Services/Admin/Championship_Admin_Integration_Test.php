@@ -15,10 +15,11 @@ use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Tournament\Championship_Settings;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Exceptions\Database_Operation_Exception;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Admin\Championship_Admin_Service;
 use Racketmanager\Services\Championship_Manager;
 use Racketmanager\Services\Competition\League_Query_Service;
@@ -834,5 +835,236 @@ class Championship_Admin_Integration_Test extends TestCase {
 
         self::assertSame( '601', $fixture->get_home_team() );
         self::assertSame( '602', $fixture->get_away_team() );
+    }
+
+    public function test_update_final_results_catches_database_operation_exception_and_returns_error_dto_with_partial_count(): void {
+        $championship = new Championship(
+            123,
+            false,
+            new Championship_Settings(),
+            1,
+            1,
+            2,
+            2,
+            0,
+            array( 1 => 'final' ),
+            array( 'final' => array() ),
+            array(),
+            'final'
+        );
+
+        $league = new stdClass();
+        $league->id = 123;
+        $league->championship = $championship;
+
+        $league_service = $this->createMock( League_Service::class );
+        $league_service->expects( $this->once() )->method( 'get_league' )->with( 123 )->willReturn( $league );
+
+        $fixture1 = Fixture_Factory::from_object( (object) [ 'id' => 88, 'home_team' => '201', 'away_team' => '202' ] );
+        $fixture2 = Fixture_Factory::from_object( (object) [ 'id' => 89, 'home_team' => '203', 'away_team' => '204' ] );
+
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo->method( 'find_by_id' )->willReturnMap( [
+            [ 88, $fixture1 ],
+            [ 89, $fixture2 ],
+        ] );
+
+        $result_service = $this->createMock( Result_Service::class );
+        $result_service->expects( $this->exactly( 2 ) )
+            ->method( 'apply_to_fixture' )
+            ->willReturnCallback( function ( $fixture ) use ( $fixture1 ) {
+                if ( $fixture === $fixture1 ) {
+                    return;
+                }
+                throw new Database_Operation_Exception( 'Simulated write failure', 0, null, 1 );
+            } );
+
+        $championship_manager = new Championship_Manager(
+            $result_service,
+            $fixture_repo,
+            $league_service,
+            $this->createStub( Event_Repository_Interface::class ),
+            $this->createStub( League_Query_Service::class )
+        );
+
+        $admin_service = $this->create_admin_service(
+            league_service: $league_service,
+            fixture_repository: $fixture_repo,
+            championship_manager: $championship_manager
+        );
+
+        $dto = $this->create_draw_dto(
+            league_id: 123,
+            season: 2026,
+            post: [
+                'fixtures'    => [ 88, 89 ],
+                'home_points' => [ 88 => 4, 89 => 5 ],
+                'away_points' => [ 88 => 2, 89 => 1 ],
+                'round'       => 1,
+            ]
+        );
+
+        $result = $admin_service->update_final_results( $dto );
+
+        self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+        self::assertStringContainsString( 'Updated 1 fixtures before error: Simulated write failure', $result->message );
+    }
+
+    public function test_update_final_results_catches_database_operation_exception_and_returns_error_dto_with_zero_count(): void {
+        $championship = new Championship(
+            123,
+            false,
+            new Championship_Settings(),
+            1,
+            1,
+            2,
+            2,
+            0,
+            array( 1 => 'final' ),
+            array( 'final' => array() ),
+            array(),
+            'final'
+        );
+
+        $league = new stdClass();
+        $league->id = 123;
+        $league->championship = $championship;
+
+        $league_service = $this->createMock( League_Service::class );
+        $league_service->expects( $this->once() )->method( 'get_league' )->with( 123 )->willReturn( $league );
+
+        $fixture1 = Fixture_Factory::from_object( (object) [ 'id' => 88, 'home_team' => '201', 'away_team' => '202' ] );
+
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 88 )->willReturn( $fixture1 );
+
+        $result_service = $this->createMock( Result_Service::class );
+        $result_service->expects( $this->once() )
+            ->method( 'apply_to_fixture' )
+            ->willThrowException( new Database_Operation_Exception( 'Direct write error', 0, null, 0 ) );
+
+        $championship_manager = new Championship_Manager(
+            $result_service,
+            $fixture_repo,
+            $league_service,
+            $this->createStub( Event_Repository_Interface::class ),
+            $this->createStub( League_Query_Service::class )
+        );
+
+        $admin_service = $this->create_admin_service(
+            league_service: $league_service,
+            fixture_repository: $fixture_repo,
+            championship_manager: $championship_manager
+        );
+
+        $dto = $this->create_draw_dto(
+            league_id: 123,
+            season: 2026,
+            post: [
+                'fixtures'    => [ 88 ],
+                'home_points' => [ 88 => 4 ],
+                'away_points' => [ 88 => 2 ],
+                'round'       => 1,
+            ]
+        );
+
+        $result = $admin_service->update_final_results( $dto );
+
+        self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+        self::assertStringContainsString( 'Error saving results: Direct write error', $result->message );
+    }
+
+    public function test_start_finals_catches_database_operation_exception_and_returns_error_dto(): void {
+        $championship = new Championship(
+            123,
+            false,
+            new Championship_Settings(),
+            1,
+            1,
+            2,
+            2,
+            0,
+            array( 1 => 'final' ),
+            array( 'final' => array() ),
+            array(),
+            'final'
+        );
+
+        $league = new stdClass();
+        $league->id = 123;
+        $league->championship = $championship;
+        $league->event = (object) [
+            'current_season' => [
+                'home_away' => false,
+            ],
+        ];
+
+        $league_service = $this->createMock( League_Service::class );
+        $league_service->method( 'get_league' )->willReturn( $league );
+
+        $fixture = Fixture_Factory::from_object(
+            (object) [
+                'id'        => 88,
+                'home_team' => '1_',
+                'away_team' => '2_',
+            ]
+        );
+
+        $fixture_repository = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repository->method( 'find_by_league_and_final' )->willReturn( [ $fixture ] );
+        $fixture_repository->expects( $this->atLeastOnce() )->method( 'find_by_id' )->with( 88 )->willReturn( $fixture );
+
+        $league_query_service = $this->createMock( League_Query_Service::class );
+        $league_query_service->method( 'get_league_teams' )->willReturnCallback(
+            function ( $l, array $args ) {
+                $rank = (string) ( $args['rank'] ?? '' );
+                if ( '1' === $rank ) {
+                    return [ (object) [ 'id' => 201 ] ];
+                }
+                if ( '2' === $rank ) {
+                    return [ (object) [ 'id' => 202 ] ];
+                }
+                return [];
+            }
+        );
+        $league_query_service->method( 'get_team_dtls' )->willReturnCallback(
+            fn( $l, int $id ) => (object) [ 'id' => $id, 'title' => 'Team ' . $id ]
+        );
+
+        $result_service = $this->createMock( Result_Service::class );
+        $result_service->method( 'apply_to_fixture' )
+            ->willThrowException( new Database_Operation_Exception( 'Failed updating round 1' ) );
+
+        $championship_manager = new Championship_Manager(
+            $result_service,
+            $fixture_repository,
+            $league_service,
+            $this->createStub( Event_Repository_Interface::class ),
+            $league_query_service
+        );
+
+        $admin_service = new Championship_Admin_Service(
+            $league_service,
+            $this->createStub( Fixture_Service::class ),
+            $this->createStub( Tournament_Service::class ),
+            $this->createStub( League_Team_Repository_Interface::class ),
+            $this->createStub( Team_Repository_Interface::class ),
+            $fixture_repository,
+            $championship_manager,
+            $this->createStub( Event_Repository_Interface::class ),
+            $league_query_service
+        );
+
+        $dto = $this->create_draw_dto(
+            league_id: 123,
+            season: 2026,
+            post: []
+        );
+
+        $result = $admin_service->start_finals( $dto );
+
+        self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+        self::assertStringContainsString( 'Failed updating round 1', $result->message );
+        self::assertSame( 'preliminary', $result->tab_override );
     }
 }

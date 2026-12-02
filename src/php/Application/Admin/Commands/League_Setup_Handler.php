@@ -9,7 +9,7 @@ use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
 use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 
 /**
  * Handles league setup tasks that update season configuration and derived league data.

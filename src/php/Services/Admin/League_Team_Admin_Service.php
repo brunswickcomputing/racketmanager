@@ -16,7 +16,7 @@ use InvalidArgumentException;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Team_Service;
 use RuntimeException;

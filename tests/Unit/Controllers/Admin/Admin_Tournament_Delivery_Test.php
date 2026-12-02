@@ -191,7 +191,7 @@ final class Admin_Tournament_Delivery_Test extends TestCase {
         $vm         = ( new ReflectionClass( Tournament_Draw_Page_View_Model::class ) )->newInstanceWithoutConstructor();
         $controller = $this->createStub( Admin_Draw_Controller_Mock_Interface::class );
         $controller->method( 'draw_page' )->willReturn( array( 'view_model' => $vm, 'redirect' => 'https://example.test/admin.php' ) );
-        $this->container->set( 'tournament_draw_admin_controller', $controller );
+        $this->container->set( Tournament_Draw_Admin_Controller_Interface::class, $controller );
 
         $this->redirector->expects( self::never() )->method( 'redirect' );
         $this->renderer->expects( self::once() )->method( 'render' )->with( 'admin/tournament/draw', $vm );
@@ -205,7 +205,7 @@ final class Admin_Tournament_Delivery_Test extends TestCase {
         $vm         = ( new ReflectionClass( Tournament_Draw_Page_View_Model::class ) )->newInstanceWithoutConstructor();
         $controller = $this->createStub( Admin_Draw_Controller_Mock_Interface::class );
         $controller->method( 'draw_page' )->willReturn( array( 'view_model' => $vm, 'redirect' => 'https://example.test/admin.php', 'message' => 'Draw saved' ) );
-        $this->container->set( 'tournament_draw_admin_controller', $controller );
+        $this->container->set( Tournament_Draw_Admin_Controller_Interface::class, $controller );
 
         $this->flash_store->expects( self::once() )->method( 'set' )->with( 'Draw saved', false );
         $this->redirector->expects( self::once() )->method( 'redirect' )->with( 'https://example.test/admin.php' );

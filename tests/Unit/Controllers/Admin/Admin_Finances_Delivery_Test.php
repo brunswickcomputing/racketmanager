@@ -75,7 +75,7 @@ final class Admin_Finances_Delivery_Test extends TestCase {
         $racketmanager->container = $container;
         $GLOBALS['racketmanager'] = $racketmanager;
 
-        $this->screen = $container->get( 'admin_finances_screen' );
+        $this->screen = $container->get( Admin_Finances::class );
     }
 
     protected function tearDown(): void {

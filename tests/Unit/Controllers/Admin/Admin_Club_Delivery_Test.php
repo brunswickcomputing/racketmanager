@@ -3,9 +3,13 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
+use Racketmanager\Services\Admin\Admin_Message_Service;
+use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Admin_Club;
+use Racketmanager\Admin\Admin_Player;
 use Racketmanager\Admin\Flash\Admin_Flash_Message_Store;
 use Racketmanager\Admin\View_Models\Player_Page_View_Model;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
@@ -69,7 +73,7 @@ final class Admin_Club_Delivery_Test extends TestCase {
         $racketmanager            = $this->createStub( RacketManager::class );
         $racketmanager->container = $this->container;
 
-        $this->screen = $this->container->get( 'admin_club_screen' );
+        $this->screen = $this->container->get( Admin_Club::class );
     }
 
     protected function tearDown(): void {
@@ -78,7 +82,7 @@ final class Admin_Club_Delivery_Test extends TestCase {
     }
 
     public function test_player_screen_resolves_with_an_application_instance(): void {
-        self::assertInstanceOf( \Racketmanager\Admin\Admin_Player::class, $this->container->get( 'admin_player_screen' ) );
+        self::assertInstanceOf( Admin_Player::class, $this->container->get( Admin_Player::class ) );
     }
 
     public function test_display_player_page_delegates_to_player_screen_and_renders_view_model(): void {
@@ -275,9 +279,9 @@ final class Admin_Club_Delivery_Test extends TestCase {
             ->willReturn( array( $club1, $club2 ) );
 
         $renderer = new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
-        $this->container->set( 'admin_screen_presenter', fn( $c ) => new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter( $renderer, $c->get( 'admin_message_service' ) ) );
-        $this->container->set( 'admin_club_screen', fn( $c ) => new Admin_Club( $c, $c->get( 'admin_message_service' ), $c->get( 'admin_action_adapter' ), $c->get( 'admin_screen_presenter' ) ) );
-        $this->screen = $this->container->get( 'admin_club_screen' );
+        $this->container->set( Admin_Screen_Presenter::class, fn( $c ) => new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter( $renderer, $c->get( Admin_Message_Service::class ) ) );
+        $this->container->set( Admin_Club::class, fn( $c ) => new Admin_Club( $c, $c->get( Admin_Message_Service::class ), $c->get( Admin_Action_Adapter::class ), $c->get( Admin_Screen_Presenter::class ) ) );
+        $this->screen = $this->container->get( Admin_Club::class );
 
         $warnings = array();
         set_error_handler(

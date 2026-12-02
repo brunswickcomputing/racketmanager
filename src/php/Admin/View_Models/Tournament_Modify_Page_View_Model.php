@@ -9,8 +9,6 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Admin\View_Models;
 
-use Racketmanager\Services\Validator\Validator_Tournament;
-
 final readonly class Tournament_Modify_Page_View_Model {
 
     public function __construct(
@@ -22,8 +20,9 @@ final readonly class Tournament_Modify_Page_View_Model {
         public array $clubs,
         public array $competitions,
         public array $seasons,
-        public Validator_Tournament $validator,
         public array $form_values = array(),
+        public array $err_flds = array(),
+        public array $err_msgs = array(),
     ) {
     }
 
@@ -42,8 +41,9 @@ final readonly class Tournament_Modify_Page_View_Model {
             'clubs'        => $this->clubs,
             'competitions' => $this->competitions,
             'seasons'      => $this->seasons,
-            'validator'    => $this->validator,
             'form_values'  => $this->form_values,
+            'err_flds'     => $this->err_flds,
+            'err_msgs'     => $this->err_msgs,
         );
     }
 }

@@ -475,8 +475,10 @@ $match                    = $fixture;
                         <?php
                         $sets = $fixture->custom['sets'] ?? null;
                         for ( $i = 1; $i <= $league->num_sets; $i++ ) {
-                            $set = ! empty( $sets[ $i ] ) ? $sets[ $i ] : array();
-                            if ( $set instanceof Set_Score ) {
+                            $set   = ! empty( $sets[ $i ] ) ? $sets[ $i ] : array();
+                            $score = Set_Score::from( $set );
+                            if ( $score instanceof Set_Score ) {
+                                $set           = $score;
                                 $player1_games = $set->get_home_games();
                                 $player2_games = $set->get_away_games();
                                 if ( $player1_games > $player2_games ) {
@@ -486,7 +488,7 @@ $match                    = $fixture;
                                 } else {
                                     $winner_set = null;
                                 }
-                            } elseif ( isset( $set['player1'] ) && isset( $set['player2'] ) ) {
+                            } elseif ( is_array( $set ) && isset( $set['player1'], $set['player2'] ) ) {
                                 if ( $set['player1'] > $set['player2'] ) {
                                     $winner_set = 'player1';
                                 } elseif ( $set['player1'] < $set['player2'] ) {
@@ -527,7 +529,7 @@ $match                    = $fixture;
                                                 $val = '';
                                                 if ( $set instanceof Set_Score ) {
                                                     $val = 'player1' === $opponent ? $set->get_home_games() : $set->get_away_games();
-                                                } elseif ( isset( $set[ $opponent ] ) ) {
+                                                } elseif ( is_array( $set ) && isset( $set[ $opponent ] ) ) {
                                                     $val = $set[ $opponent ];
                                                 }
                                                 if ( $match_editable ) {
@@ -549,7 +551,7 @@ $match                    = $fixture;
                                                     $tb = null;
                                                     if ( $set instanceof Set_Score ) {
                                                         $tb = 'player1' === $opponent ? $set->get_home_tiebreak() : $set->get_away_tiebreak();
-                                                    } elseif ( isset( $set['tiebreak'] ) ) {
+                                                    } elseif ( is_array( $set ) && isset( $set['tiebreak'] ) ) {
                                                         $tb = $set['tiebreak'];
                                                     }
                                                     if ( ! empty( $tb ) && ! empty( $winner_class ) ) {
@@ -572,7 +574,7 @@ $match                    = $fixture;
                                         $tb = '';
                                         if ( $set instanceof Set_Score ) {
                                             $tb = $set->get_home_tiebreak() ?? $set->get_away_tiebreak() ?? '';
-                                        } elseif ( isset( $set['tiebreak'] ) ) {
+                                        } elseif ( is_array( $set ) && isset( $set['tiebreak'] ) ) {
                                             $tb = $set['tiebreak'];
                                         }
                                         ?>

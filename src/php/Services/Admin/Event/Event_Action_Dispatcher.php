@@ -17,13 +17,13 @@ use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Validators\Competition_Config_Input_Validator;
 use Racketmanager\Services\Competition\Competition_Season_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\League_Service;
-use Racketmanager\Services\Validator\Validator_Config;
 use stdClass;
 
 /**
@@ -404,7 +404,7 @@ readonly final class Event_Action_Dispatcher {
      * @return object
      */
     private function handle_config_update( object $config, object $competition, bool $new = false ): object {
-        $validator = new Validator_Config();
+        $validator = new Competition_Config_Input_Validator();
         $validator = $validator->name( $config->name );
         $validator = $validator->type( $config->type );
         $validator = $validator->age_limit( $config->age_limit );
@@ -424,14 +424,8 @@ readonly final class Event_Action_Dispatcher {
         if ( $new && ! empty( $config->name ) ) {
             $comp_id = ( method_exists( $competition, 'get_id' ) ? $competition->get_id() : null ) ?: ( $competition->id ?? null );
             if ( $comp_id ) {
-                $events = $this->competition_service->get_events_for_competition( (int) $comp_id );
-                foreach ( $events as $event ) {
-                    if ( is_object( $event ) && isset( $event->name ) && $event->name === $config->name ) {
-                        $validator->set_errors( 'name', __( 'Event already exists', 'racketmanager' ) );
-                        $validator->msg = __( 'Event already exists', 'racketmanager' );
-                        break;
-                    }
-                }
+                $events    = $this->competition_service->get_events_for_competition( (int) $comp_id );
+                $validator = $validator->event_name_unique( $config->name, $events );
             }
         }
 

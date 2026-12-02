@@ -5,8 +5,7 @@ namespace Racketmanager\Services;
 
 use Racketmanager\Domain\Season\Season;
 use Racketmanager\Domain\Season\Season_Factory;
-use Racketmanager\Repositories\Interfaces\Season_Repository_Interface;
-use Racketmanager\Services\Validator\Validator;
+use Racketmanager\Domain\Season\Ports\Season_Repository_Interface;
 use WP_Error;
 
 /**
@@ -35,23 +34,13 @@ class Season_Service {
      * @return bool|int|WP_Error
      */
     public function create_season( ?string $season_name ): bool|int|WP_Error {
-        $validator   = new Validator();
         $error_field = 'seasonName';
         if ( empty( $season_name ) ) {
-            $error_message = __( 'Season must be specified', 'racketmanager' );
-            $validator->set_errors( $error_field, $error_message );
-        } else {
-            $season_exists = $this->get_season_by_name( $season_name );
-            if ( $season_exists ) {
-                $error_message = __( 'Season already exists', 'racketmanager' );
-                $validator->set_errors( $error_field, $error_message );
-            }
+            return new WP_Error( $error_field, __( 'Season must be specified', 'racketmanager' ) );
         }
-        if ( ! empty( $validator->error ) ) {
-            foreach ( $validator->err_flds as $index => $error_field ) {
-                $validator->err->add( $error_field, $validator->err_msgs[ $index ] ?? __( 'Invalid season', 'racketmanager' ) );
-            }
-            return $validator->err;
+        $season_exists = $this->get_season_by_name( $season_name );
+        if ( $season_exists ) {
+            return new WP_Error( $error_field, __( 'Season already exists', 'racketmanager' ) );
         }
         $season = Season_Factory::from_array( array( 'name' => $season_name ) );
         return $this->season_repository->save( $season );

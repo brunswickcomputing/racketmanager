@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
+use Racketmanager\Admin\Controllers\League_Matches_Admin_Controller;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\View_Models\League_Matches_Page_View_Model;
@@ -11,7 +12,7 @@ use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\Resolves_League_Admin_Controllers;
 
@@ -31,7 +32,7 @@ final class League_Matches_Admin_Controller_Test extends TestCase {
     }
 
     public function test_capability_failure(): void {
-        $controller = $this->resolve_controller( 'league_matches_admin_controller' );
+        $controller = $this->resolve_controller( League_Matches_Admin_Controller::class );
         $this->deny_capability( 'edit_leagues' );
 
         $this->expectException( Invalid_Status_Exception::class );
@@ -39,28 +40,28 @@ final class League_Matches_Admin_Controller_Test extends TestCase {
     }
 
     public function test_missing_event_id_throws(): void {
-        $controller = $this->resolve_controller( 'league_matches_admin_controller' );
+        $controller = $this->resolve_controller( League_Matches_Admin_Controller::class );
 
         $this->expectException( Event_Not_Found_Exception::class );
         $controller->matches_page( array(), array() );
     }
 
     public function test_event_without_seasons_throws(): void {
-        $controller = $this->resolve_controller( 'league_matches_admin_controller', array( 'event_repository' => $this->repository_with_event( array() ) ) );
+        $controller = $this->resolve_controller( League_Matches_Admin_Controller::class, array( 'event_repository' => $this->repository_with_event( array() ) ) );
 
         $this->expectException( Season_Not_Found_Exception::class );
         $controller->matches_page( array( 'event_id' => '10' ), array() );
     }
 
     public function test_season_not_belonging_to_the_event_throws(): void {
-        $controller = $this->resolve_controller( 'league_matches_admin_controller', array( 'event_repository' => $this->repository_with_event() ) );
+        $controller = $this->resolve_controller( League_Matches_Admin_Controller::class, array( 'event_repository' => $this->repository_with_event() ) );
 
         $this->expectException( Season_Not_Found_Exception::class );
         $controller->matches_page( array( 'event_id' => '10', 'season' => '1999' ), array() );
     }
 
     public function test_get_without_season_falls_back_to_the_first_event_season_without_warnings(): void {
-        $controller = $this->resolve_controller( 'league_matches_admin_controller', array( 'event_repository' => $this->repository_with_event() ) );
+        $controller = $this->resolve_controller( League_Matches_Admin_Controller::class, array( 'event_repository' => $this->repository_with_event() ) );
 
         $warnings = array();
         set_error_handler(

@@ -20,16 +20,15 @@ if ( $vm ) {
     $tournament  = $vm->tournament;
     $season      = $vm->season;
     $league      = $vm->league;
-    $validator   = $vm->validator;
-    $errors      = $vm->errors;
+    $errors      = $vm->errors; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
     $rounds      = $vm->rounds;
 } else {
-    $rounds      = $rounds ?? ( $vars['rounds'] ?? array() );
+    $rounds = $rounds ?? ( $vars['rounds'] ?? array() );
 }
 
 // Safety: ensure $errors always exists.
 if ( ! isset( $errors ) || ! ( $errors instanceof Error_Bag ) ) {
-    $errors = new Error_Bag();
+    $errors = new Error_Bag(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 }
 
 /** @var array  $match_dates */
@@ -59,11 +58,51 @@ if ( empty( $league ) ) {
             <?php
             if ( empty( $league ) ) {
                 ?>
-                <a href="<?php echo esc_url( manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a> &raquo; <a href="<?php echo esc_url( manage_url( 'tournaments', 'tournament', [ 'tournament' => (string) $tournament->id, 'season' => (string) $tournament->season ] ) ); ?>"><?php echo esc_html( $tournament->name ); ?></a> &raquo; <?php esc_html_e( 'Setup', 'racketmanager' ); ?>
+                <a href="<?php echo esc_url( manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a> &raquo; <a href="
+                <?php
+                echo esc_url(
+                    manage_url(
+                        'tournaments',
+                        'tournament',
+                        [
+                            'tournament' => (string) $tournament->id,
+                            'season'     => (string) $tournament->season,
+                        ]
+                    )
+                );
+                ?>
+                            "><?php echo esc_html( $tournament->name ); ?></a> &raquo; <?php esc_html_e( 'Setup', 'racketmanager' ); ?>
                 <?php
             } else {
                 ?>
-                <a href="<?php echo esc_url( manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a> &raquo; <a href="<?php echo esc_url( manage_url( 'tournaments', 'tournament', [ 'tournament' => (string) $tournament->id, 'season' => (string) $tournament->season ] ) ); ?>"><?php echo esc_html( $tournament->name ); ?></a>  &raquo; <a href="<?php echo esc_url( manage_url( 'tournaments', 'draw', [ 'tournament' => (string) $tournament->id, 'season' => (string) $tournament->season, 'league' => (string) $league->id ] ) ); ?>"><?php echo esc_html( $league->name ?? $league->title ?? '' ); ?></a> &raquo; <?php esc_html_e( 'Event Setup', 'racketmanager' ); ?>
+                <a href="<?php echo esc_url( manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a> &raquo; <a href="
+                <?php
+                echo esc_url(
+                    manage_url(
+                        'tournaments',
+                        'tournament',
+                        [
+                            'tournament' => (string) $tournament->id,
+                            'season'     => (string) $tournament->season,
+                        ]
+                    )
+                );
+                ?>
+                            "><?php echo esc_html( $tournament->name ); ?></a>  &raquo; <a href="
+                <?php
+                echo esc_url(
+                    manage_url(
+                        'tournaments',
+                        'draw',
+                        [
+                            'tournament' => (string) $tournament->id,
+                            'season'     => (string) $tournament->season,
+                            'league'     => (string) $league->id,
+                        ]
+                    )
+                );
+                ?>
+"><?php echo esc_html( $league->name ?? $league->title ?? '' ); ?></a> &raquo; <?php esc_html_e( 'Event Setup', 'racketmanager' ); ?>
                 <?php
             }
             ?>
@@ -88,7 +127,7 @@ if ( empty( $league ) ) {
     <?php
     $setup_action_args = [
         'tournament' => (string) $tournament->id,
-        'season'     => (string) $season,
+        'season'     => $season,
     ];
     if ( ! empty( $league ) ) {
         $setup_action_args['league'] = (string) $league->id;
@@ -128,7 +167,7 @@ if ( empty( $league ) ) {
             } else {
                 $round_date = '';
             }
-            $field_id = 'rounds-' . $round . '-match_date';
+            $field_id   = 'rounds-' . $round . '-match_date';
             $is_invalid = $errors->has( $field_id );
             ?>
             <div class="row mb-3">
@@ -168,7 +207,20 @@ if ( empty( $league ) ) {
     <?php
     if ( empty( $league ) ) {
         ?>
-        <form method="post" action="<?php echo esc_url( manage_url( 'tournaments', 'setup-event', [ 'tournament' => (string) $tournament->id, 'season' => (string) $season ] ) ); ?>" class="mb-3">
+        <form method="post" action="
+        <?php
+        echo esc_url(
+            manage_url(
+                'tournaments',
+                'setup-event',
+                [
+                    'tournament' => (string) $tournament->id,
+                    'season'     => $season,
+                ]
+            )
+        );
+        ?>
+                                    " class="mb-3">
             <?php wp_nonce_field( 'racketmanager_calculate_ratings', 'racketmanager_nonce' ); ?>
             <input type="hidden" name="season" value="<?php echo esc_attr( $season ); ?>" />
             <input type="hidden" name="tournament_id" value="<?php echo esc_attr( $tournament->id ); ?>" />

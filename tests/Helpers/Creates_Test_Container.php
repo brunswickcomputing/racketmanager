@@ -3,6 +3,15 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Helpers;
 
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
+use Racketmanager\Application\Club\Ports\Team_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\Event;
@@ -10,8 +19,10 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface as Legacy_Competition_Repository_Interface;
+use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface as Legacy_Fixture_Repository_Interface;
 use Racketmanager\Repositories\League_Repository;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Entry_Service;
@@ -47,20 +58,20 @@ trait Creates_Test_Container {
             static fn( $id ) => $team_dtos[ (int) $id ] ?? null
         );
 
-        $container->set( 'competition_service', fn() => $this->createStub( Competition_Service::class ) );
-        $container->set( 'club_service', fn() => $this->createStub( Club_Service::class ) );
-        $container->set( 'finance_service', fn() => $this->createStub( Finance_Service::class ) );
-        $container->alias( \Racketmanager\Application\Ports\Finance_Service_Interface::class, 'finance_service' );
-        $container->set( 'player_service', fn() => $this->createStub( Player_Service::class ) );
-        $container->set( 'registration_service', fn() => $this->createStub( Registration_Service::class ) );
-        $container->set( 'team_service', fn() => $team_service );
-        $container->set( 'tournament_service', fn() => $this->createStub( Tournament_Service::class ) );
-        $container->alias( Tournament_Service_Interface::class, 'tournament_service' );
-        $container->set( 'competition_entry_service', fn() => $this->createStub( Competition_Entry_Service::class ) );
-        $container->set( 'fixture_service', fn() => $this->createStub( Fixture_Service::class ) );
-        $container->set( 'fixture_detail_service', fn() => $this->createStub( Fixture_Detail_Service::class ) );
-        $container->set( 'competition_repository', fn() => $this->createStub( Competition_Repository_Interface::class ) );
-        $container->set( 'fixture_repository', fn() => $this->createStub( Fixture_Repository_Interface::class ) );
+        $container->set( Competition_Service_Interface::class, fn() => $this->createStub( Competition_Service::class ) );
+        $container->set( Club_Service_Interface::class, fn() => $this->createStub( Club_Service::class ) );
+        $container->set( Finance_Service_Interface::class, fn() => $this->createStub( Finance_Service::class ) );
+        $container->set( Player_Service_Interface::class, fn() => $this->createStub( Player_Service::class ) );
+        $container->set( Registration_Service_Interface::class, fn() => $this->createStub( Registration_Service::class ) );
+        $container->set( Team_Service_Interface::class, fn() => $team_service );
+        $container->set( Tournament_Service_Interface::class, fn() => $this->createStub( Tournament_Service::class ) );
+        $container->set( Competition_Entry_Service_Interface::class, fn() => $this->createStub( Competition_Entry_Service::class ) );
+        $container->set( Fixture_Service_Interface::class, fn() => $this->createStub( Fixture_Service::class ) );
+        $container->set( Fixture_Detail_Service_Interface::class, fn() => $this->createStub( Fixture_Detail_Service::class ) );
+        $container->set( Competition_Repository_Interface::class, fn() => $this->createStub( Competition_Repository_Interface::class ) );
+        $container->alias( Legacy_Competition_Repository_Interface::class, Competition_Repository_Interface::class );
+        $container->set( Fixture_Repository_Interface::class, fn() => $this->createStub( Fixture_Repository_Interface::class ) );
+        $container->alias( Legacy_Fixture_Repository_Interface::class, Fixture_Repository_Interface::class );
 
         return $container;
     }
@@ -86,7 +97,7 @@ trait Creates_Test_Container {
         $league_repo->method( 'find_by_id' )->willReturn( $league_mock );
         $comp_service->method( 'get_league_repository' )->willReturn( $league_repo );
 
-        $container->set( 'competition_service', fn() => $comp_service );
+        $container->set( Competition_Service_Interface::class, fn() => $comp_service );
     }
 
     protected function create_container_with_services( array $services = [] ): Simple_Container {

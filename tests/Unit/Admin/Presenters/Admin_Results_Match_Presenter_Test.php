@@ -6,7 +6,7 @@ namespace Racketmanager\Tests\Unit\Admin\Presenters;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Presenters\Admin_Date_Presenter;
 use Racketmanager\Admin\Presenters\Admin_Results_Match_Presenter;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use stdClass;
 

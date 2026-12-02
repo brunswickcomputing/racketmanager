@@ -12,7 +12,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Services\Fixture;
 
 use Racketmanager\Domain\Ports\Fixture_Lookup_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 
 /**
  * Fixture lookup that returns fixtures with their league and team relations attached.

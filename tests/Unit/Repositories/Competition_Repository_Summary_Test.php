@@ -6,7 +6,7 @@ namespace Racketmanager\Tests\Unit\Repositories;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\DTO\Competition\Competition_Summary_DTO;
 use Racketmanager\Repositories\Competition_Repository;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use wpdb;
 

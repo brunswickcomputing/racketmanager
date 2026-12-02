@@ -15,12 +15,11 @@ use Racketmanager\Domain\Competition\Competition_Settings;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Repository_Provider;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Result\Result_Reporting_Service;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
@@ -135,17 +134,16 @@ class Result_Reporting_Service_Integration_Test extends TestCase {
 			[ 20, $away_team ],
 		] );
 
-		$repository_provider = new Repository_Provider(
+		$option_gateway = $this->createStub( Option_Gateway_Interface::class );
+		$option_gateway->method( 'get_option' )->willReturn( 'Integration Site' );
+		$service = new Result_Reporting_Service(
 			league_repository: $league_repo,
 			event_repository: $event_repo,
 			competition_repository: $competition_repo,
+			rubber_repository: $rubber_repo,
 			team_repository: $team_repo,
-			rubber_repository: $rubber_repo
+			option_gateway: $option_gateway
 		);
-
-		$option_gateway = $this->createStub( Option_Gateway_Interface::class );
-		$option_gateway->method( 'get_option' )->willReturn( 'Integration Site' );
-		$service = new Result_Reporting_Service( $repository_provider, $option_gateway );
 		$result = $service->report_result( $fixture );
 
 		$this->assertEquals( 'INT-COMP', $result->code );

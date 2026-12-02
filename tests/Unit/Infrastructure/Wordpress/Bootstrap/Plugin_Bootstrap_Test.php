@@ -3,6 +3,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Bootstrap;
 
+use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
@@ -28,10 +32,10 @@ final class Plugin_Bootstrap_Test extends TestCase {
     use Manages_Wordpress_Globals;
 
     private const array SERVICE_CLASSES = [
-        'tournament_service'        => Tournament_Service::class,
-        'competition_service'       => Competition_Service::class,
-        'competition_entry_service' => Competition_Entry_Service::class,
-        'finance_service'           => Finance_Service::class,
+        Tournament_Service_Interface::class        => Tournament_Service::class,
+        Competition_Service_Interface::class       => Competition_Service::class,
+        Competition_Entry_Service_Interface::class => Competition_Entry_Service::class,
+        Finance_Service_Interface::class           => Finance_Service::class,
     ];
 
     private string $temp_dir = '';
@@ -73,11 +77,22 @@ final class Plugin_Bootstrap_Test extends TestCase {
     public function test_container_wiring_and_resolution(): void {
         $container = Container_Bootstrap::boot();
 
-        self::assertTrue( $container->has( 'plugin_bootstrap' ) );
         self::assertTrue( $container->has( Plugin_Bootstrap::class ) );
-        $bootstrap = $container->get( 'plugin_bootstrap' );
+        self::assertFalse( $container->has_definition( 'plugin_bootstrap' ) );
+        $bootstrap = $container->get( Plugin_Bootstrap::class );
         self::assertInstanceOf( Plugin_Bootstrap::class, $bootstrap );
         self::assertSame( $bootstrap, $container->get( Plugin_Bootstrap::class ) );
+    }
+
+    public function test_bootstrapped_container_defines_every_service_task_hook_id(): void {
+        $container = Container_Bootstrap::boot();
+
+        foreach ( Plugin_Bootstrap::SERVICE_TASK_HOOKS as [ , $service_id ] ) {
+            self::assertTrue(
+                $container->has_definition( $service_id ),
+                sprintf( 'Service task hook ID "%s" must have a container definition.', $service_id )
+            );
+        }
     }
 
     public function test_hook_definitions_match_legacy_racketmanager_constructor_wiring(): void {
@@ -101,14 +116,14 @@ final class Plugin_Bootstrap_Test extends TestCase {
             [ 'action', 'rm_confirmationPending', [ $app, 'chase_pending_approvals' ], 1, 1 ],
             [ 'action', 'rm_calculate_player_ratings', [ $app, 'calculate_player_ratings' ], 1, 1 ],
             [ 'action', 'racketmanager_report_fixture_result', [ $app, 'report_fixture_result' ], 10, 2 ],
-            [ 'action', 'rm_calculate_tournament_ratings', [ $services['tournament_service'], 'calculate_player_team_rating_for_tournament' ], 1, 1 ],
-            [ 'action', 'rm_calculate_team_ratings', [ $services['competition_service'], 'calculate_team_ratings' ], 10, 3 ],
-            [ 'action', 'rm_notify_team_entry_open', [ $services['competition_entry_service'], 'notify_team_entry_open' ], 10, 2 ],
-            [ 'action', 'rm_notify_team_entry_reminder', [ $services['competition_entry_service'], 'notify_team_entry_reminder' ], 10, 2 ],
-            [ 'action', 'rm_notify_tournament_entry_open', [ $services['competition_entry_service'], 'notify_tournament_entry_open' ], 10, 1 ],
-            [ 'action', 'rm_notify_tournament_entry_reminder', [ $services['competition_entry_service'], 'notify_tournament_entry_open_reminder' ], 10, 1 ],
-            [ 'action', 'rm_notify_tournament_finalists', [ $services['tournament_service'], 'notify_finalists_for_tournament' ], 10, 1 ],
-            [ 'action', 'rm_send_invoices', [ $services['finance_service'], 'send_invoices_for_charge' ], 10, 1 ],
+            [ 'action', 'rm_calculate_tournament_ratings', [ $services[ Tournament_Service_Interface::class ], 'calculate_player_team_rating_for_tournament' ], 1, 1 ],
+            [ 'action', 'rm_calculate_team_ratings', [ $services[ Competition_Service_Interface::class ], 'calculate_team_ratings' ], 10, 3 ],
+            [ 'action', 'rm_notify_team_entry_open', [ $services[ Competition_Entry_Service_Interface::class ], 'notify_team_entry_open' ], 10, 2 ],
+            [ 'action', 'rm_notify_team_entry_reminder', [ $services[ Competition_Entry_Service_Interface::class ], 'notify_team_entry_reminder' ], 10, 2 ],
+            [ 'action', 'rm_notify_tournament_entry_open', [ $services[ Competition_Entry_Service_Interface::class ], 'notify_tournament_entry_open' ], 10, 1 ],
+            [ 'action', 'rm_notify_tournament_entry_reminder', [ $services[ Competition_Entry_Service_Interface::class ], 'notify_tournament_entry_open_reminder' ], 10, 1 ],
+            [ 'action', 'rm_notify_tournament_finalists', [ $services[ Tournament_Service_Interface::class ], 'notify_finalists_for_tournament' ], 10, 1 ],
+            [ 'action', 'rm_send_invoices', [ $services[ Finance_Service_Interface::class ], 'send_invoices_for_charge' ], 10, 1 ],
         ];
 
         $actual = array_map(
@@ -149,9 +164,9 @@ final class Plugin_Bootstrap_Test extends TestCase {
         self::assertArrayNotHasKey( 'init', $filters, 'Actions must not be registered as filters' );
 
         $team_ratings = $actions['rm_calculate_team_ratings'][0];
-        self::assertSame( $services['competition_service'], $team_ratings['callback'][0] );
+        self::assertSame( $services[ Competition_Service_Interface::class ], $team_ratings['callback'][0] );
         self::assertSame( [ 10, 3 ], [ $team_ratings['priority'], $team_ratings['accepted_args'] ] );
-        self::assertSame( $services['finance_service'], $actions['rm_send_invoices'][0]['callback'][0] );
+        self::assertSame( $services[ Finance_Service_Interface::class ], $actions['rm_send_invoices'][0]['callback'][0] );
         self::assertSame( [ $app, 'report_fixture_result' ], $actions['racketmanager_report_fixture_result'][0]['callback'] );
         self::assertSame( 2, $actions['racketmanager_report_fixture_result'][0]['accepted_args'] );
 
@@ -192,7 +207,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
         $container = new Simple_Container();
         $resolved  = 0;
         $container->set(
-            'finance_service',
+            Finance_Service_Interface::class,
             function () use ( &$resolved ): stdClass {
                 ++$resolved;
                 return new stdClass();
@@ -207,7 +222,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
 
         $bootstrap->register_hooks( $app );
         self::assertSame( 1, $resolved );
-        self::assertSame( $container->get( 'finance_service' ), $GLOBALS['wp_stubs_added_actions']['rm_send_invoices'][0]['callback'][0] );
+        self::assertSame( $container->get( Finance_Service_Interface::class ), $GLOBALS['wp_stubs_added_actions']['rm_send_invoices'][0]['callback'][0] );
     }
 
     public function test_app_hook_callbacks_are_public_racketmanager_methods_accepting_declared_args(): void {

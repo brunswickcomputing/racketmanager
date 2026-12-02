@@ -24,19 +24,18 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Adapter;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Presentation\Presenters\Fixture_Presenter;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Result_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Results_Report_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Repositories\Repository_Provider;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Result\Ports\Result_Repository_Interface;
+use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
+use Racketmanager\Domain\Communication\Ports\Results_Report_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Competition\Knockout_Progression_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interface;
@@ -723,6 +722,47 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
     }
 
     #[AllowMockObjectsWithoutExpectations]
+    public function test_header_and_team_match_invalid_nonce_blocks_handler_and_returns_403(): void {
+        $post_header = [
+            'security' => 'invalid-header-token',
+            'match_id' => 123,
+        ];
+        $post_team   = [
+            'racketmanager_nonce' => 'invalid-team-token',
+            'match_id'            => 123,
+        ];
+
+        $security_service = $this->createMock( Security_Service_Interface::class );
+        $security_service->expects( $this->exactly( 2 ) )
+            ->method( 'verify_nonce' )
+            ->willReturnMap( [
+                [ 'invalid-header-token', 'ajax-nonce', false ],
+                [ 'invalid-team-token', 'rubbers-match', false ],
+            ] );
+
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo->expects( $this->never() )->method( 'find_by_id' );
+
+        $result_manager = $this->createMock( Fixture_Result_Manager_Interface::class );
+        $result_manager->expects( $this->never() )->method( 'handle_team_result_update' );
+        $result_manager->expects( $this->never() )->method( 'handle_team_result_confirmation' );
+
+        $adapter = $this->make_adapter( [
+            'security_service'       => $security_service,
+            'fixture_repository'     => $fixture_repo,
+            'fixture_result_manager' => $result_manager,
+        ] );
+
+        $header_response = $adapter->update_fixture_header( $post_header );
+        $team_response   = $adapter->update_team_match( $post_team );
+
+        foreach ( [ $header_response, $team_response ] as $response ) {
+            $this->assertSame( 403, $response->get_status_code() );
+            $this->assertStringContainsString( 'expired or is invalid', $response->get_content()->msg );
+        }
+    }
+
+    #[AllowMockObjectsWithoutExpectations]
     public function test_set_match_date_success(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
         $GLOBALS['wp_stubs_wp_verify_nonce_return'] = true;
@@ -1225,6 +1265,95 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
         $this->assertSame( 400, $response->get_status_code() );
         $data = $response->get_content();
         $this->assertContains( 'Either confirm or challenge result', $data->err_msgs );
+    }
+
+    #[AllowMockObjectsWithoutExpectations]
+    public function test_update_fixture_result_handles_database_operation_exception(): void {
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $post = [
+            'racketmanager_nonce' => 'valid',
+            'current_match_id'    => 123,
+        ];
+
+        $fixture = $this->createMock( Fixture::class );
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo->method( 'find_by_id' )->willReturn( $fixture );
+
+        $result_manager = $this->createMock( Fixture_Result_Manager_Interface::class );
+        $result_manager->method( 'handle_fixture_result_update' )
+            ->willThrowException( new \Racketmanager\Exceptions\Database_Operation_Exception( 'Save failed' ) );
+
+        $this->adapter = $this->make_adapter( [
+            'fixture_repository'     => $fixture_repo,
+            'fixture_result_manager' => $result_manager,
+        ] );
+
+        $response = $this->adapter->update_fixture_result( $post );
+        $this->assertSame( 500, $response->get_status_code() );
+        $data = $response->get_content();
+        $this->assertSame( 'Save failed', $data['msg'] );
+    }
+
+    #[AllowMockObjectsWithoutExpectations]
+    public function test_reset_fixture_result_handles_database_operation_exception(): void {
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $post = [
+            'racketmanager_nonce' => 'valid',
+            'match_id'            => 123,
+        ];
+
+        $fixture = $this->createMock( Fixture::class );
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo->method( 'find_by_id' )->willReturn( $fixture );
+
+        $result_manager = $this->createMock( Fixture_Result_Manager_Interface::class );
+        $result_manager->method( 'reset_result' )
+            ->willThrowException( new \Racketmanager\Exceptions\Database_Operation_Exception( 'Reset failed' ) );
+
+        $this->adapter = $this->make_adapter( [
+            'fixture_repository'     => $fixture_repo,
+            'fixture_result_manager' => $result_manager,
+        ] );
+
+        $response = $this->adapter->reset_fixture_result( $post );
+        $this->assertSame( 500, $response->get_status_code() );
+        $data = $response->get_content();
+        $this->assertSame( 'Reset failed', $data['msg'] );
+    }
+
+    #[AllowMockObjectsWithoutExpectations]
+    public function test_update_team_match_confirm_handles_database_operation_exception(): void {
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $post = [
+            'racketmanager_nonce' => 'valid',
+            'updateRubber'        => 'confirm',
+            'current_match_id'    => 123,
+            'resultConfirm'       => 'A',
+        ];
+
+        $fixture = $this->createMock( Fixture::class );
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo->method( 'find_by_id' )->willReturn( $fixture );
+
+        $result_manager = $this->createMock( Fixture_Result_Manager_Interface::class );
+        $result_manager->method( 'handle_team_result_confirmation' )
+            ->willReturn( new Team_Result_Response( [
+                'error'    => true,
+                'status'   => 500,
+                'msg'      => 'Database write failed',
+                'err_msgs' => [ 'Database write failed' ],
+            ] ) );
+
+        $this->adapter = $this->make_adapter( [
+            'fixture_repository'     => $fixture_repo,
+            'fixture_result_manager' => $result_manager,
+        ] );
+
+        $response = $this->adapter->update_team_match( $post );
+        $this->assertSame( 500, $response->get_status_code() );
+        $data = $response->get_content();
+        $this->assertSame( 'Database write failed', $data->msg );
+        $this->assertTrue( $data->error );
     }
 
     #[AllowMockObjectsWithoutExpectations]

@@ -20,15 +20,16 @@ use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Fixture\Fixture_Time_Parser;
 use Racketmanager\Domain\Team\Team_Factory;
+use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Handler_Interface;
 use Racketmanager\Application\Admin\Ports\Tournament_Overview_Action_Handler_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Championship_Manager;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Fixture_Service;
@@ -470,12 +471,26 @@ readonly final class Championship_Admin_Service implements Draw_Action_Handler_I
             return $this->result_league_not_found();
         }
 
-        $updates = $this->start_final_rounds( $league );
-        if ( $updates ) {
-            return new Action_Result_DTO( __( 'First round started', 'racketmanager' ), Admin_Message_Type::SUCCESS );
-        }
+        try {
+            $updates = $this->start_final_rounds( $league );
+            if ( $updates ) {
+                return new Action_Result_DTO( __( 'First round started', 'racketmanager' ), Admin_Message_Type::SUCCESS );
+            }
 
-        return new Action_Result_DTO( __( 'First round not started', 'racketmanager' ), Admin_Message_Type::ERROR, 'preliminary' );
+            return new Action_Result_DTO( __( 'First round not started', 'racketmanager' ), Admin_Message_Type::ERROR, 'preliminary' );
+        } catch ( Database_Operation_Exception $e ) {
+            $message = $e->processed_count > 0
+                /* translators: 1: Number of updated fixtures, 2: Error message. */
+                ? sprintf( __( 'Updated %1$d fixtures before error: %2$s', 'racketmanager' ), $e->processed_count, $e->getMessage() )
+                /* translators: %s: Error message. */
+                : sprintf( __( 'Error starting finals: %s', 'racketmanager' ), $e->getMessage() );
+
+            return new Action_Result_DTO(
+                $message,
+                Admin_Message_Type::ERROR,
+                'preliminary'
+            );
+        }
     }
 
     private function start_final_rounds( object $league ): bool {
@@ -612,12 +627,25 @@ readonly final class Championship_Admin_Service implements Draw_Action_Handler_I
         $round       = isset( $post['round'] ) ? intval( $post['round'] ) : null;
 
         $championship_manager = $this->get_championship_manager();
-        $num_updated = $championship_manager->update_final_results( $league->championship, $fixtures, $home_points, $away_points, $custom, $round );
+        try {
+            $num_updated = $championship_manager->update_final_results( $league->championship, $fixtures, $home_points, $away_points, $custom, $round );
 
-        return new Action_Result_DTO(
-            sprintf( __( 'Updated Results of %d fixtures', 'racketmanager' ), $num_updated ),
-            Admin_Message_Type::SUCCESS
-        );
+            return new Action_Result_DTO(
+                sprintf( __( 'Updated Results of %d fixtures', 'racketmanager' ), $num_updated ),
+                Admin_Message_Type::SUCCESS
+            );
+        } catch ( Database_Operation_Exception $e ) {
+            $message = $e->processed_count > 0
+                /* translators: 1: Number of updated fixtures, 2: Error message. */
+                ? sprintf( __( 'Updated %1$d fixtures before error: %2$s', 'racketmanager' ), $e->processed_count, $e->getMessage() )
+                /* translators: %s: Error message. */
+                : sprintf( __( 'Error saving results: %s', 'racketmanager' ), $e->getMessage() );
+
+            return new Action_Result_DTO(
+                $message,
+                Admin_Message_Type::ERROR
+            );
+        }
     }
 
     public function set_championship_fixtures( Draw_Action_Request_DTO $dto ): Action_Result_DTO {

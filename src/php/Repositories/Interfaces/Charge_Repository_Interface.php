@@ -3,35 +3,11 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories\Interfaces;
 
-use Racketmanager\Domain\Finance\Charge;
+use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface as Canonical_Charge_Repository_Interface;
 
 /**
- * Interface for Charge_Repository.
+ * @deprecated 11.0.0 Use \Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface instead.
  */
-interface Charge_Repository_Interface extends Repository_Interface {
-    /**
-     * Save a charge.
-     *
-     * @param object $entity
-     *
-     * @return int|bool
-     */
-    public function save( object $entity ): int|bool;
-
-    /**
-     * Find a charge by ID.
-     *
-     * @param int|string|null $id
-     *
-     * @return Charge|null
-     */
-    public function find_by_id( int|string|null $id ): ?Charge;
-
-    /**
-     * Find charges by criteria.
-     *
-     * @param array $criteria
-     * @return array
-     */
-    public function find_by( array $criteria ): array;
+if ( ! interface_exists( Charge_Repository_Interface::class, false ) ) {
+    class_alias( Canonical_Charge_Repository_Interface::class, Charge_Repository_Interface::class );
 }

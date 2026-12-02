@@ -404,7 +404,7 @@ final class Layer_Rules {
             new Layer_Rule(
                 'domain.no_wpdb',
                 'Domain code must not touch $wpdb',
-                'Persistence belongs in Repositories/; inject a Repositories\Interfaces\* port (audit §4, L7).',
+                'Persistence belongs in Repositories/; inject a Domain bounded-context port (audit §4, L7).',
                 [ self::DOMAIN ],
                 Rule_Kind::FORBIDDEN_VARIABLE,
                 [ 'wpdb' ],
@@ -489,7 +489,7 @@ final class Layer_Rules {
             new Layer_Rule(
                 'application.no_wpdb',
                 'Application code must not touch $wpdb',
-                'Persistence belongs in Repositories/; inject a Repositories\Interfaces\* port (audit L7).',
+                'Persistence belongs in Repositories/; inject a Domain bounded-context port (audit L7).',
                 [ self::APPLICATION ],
                 Rule_Kind::FORBIDDEN_VARIABLE,
                 [ 'wpdb' ],
@@ -515,8 +515,8 @@ final class Layer_Rules {
             ),
             new Layer_Rule(
                 'application.no_concrete_repositories',
-                'Application code must depend on Repositories\Interfaces\*, never on concrete repositories',
-                'Type-hint the Repositories\Interfaces\* port and bind the implementation in a *_Service_Provider (audit §4).',
+                'Application code must depend on Domain repository ports, never on concrete repositories',
+                'Type-hint the Domain repository port and bind the implementation in a *_Service_Provider (audit §4).',
                 [ self::APPLICATION ],
                 Rule_Kind::FORBIDDEN_CLASS_REFERENCE,
                 [ '/^Racketmanager\\\\Repositories\\\\(?!Interfaces\\\\)/i' ],
@@ -578,7 +578,7 @@ final class Layer_Rules {
             new Layer_Rule(
                 'services.no_wpdb',
                 'Services must not run raw $wpdb queries',
-                'Persistence belongs in Repositories/; inject a Repositories\Interfaces\* port (e.g. Player_Statistics_Repository_Interface) or add a transaction-owning repository method such as Team_Repository::save_with_players() (audit L7, P2-6 done).',
+                'Persistence belongs in Repositories/; inject a Domain repository port (e.g. Player_Statistics_Repository_Interface) or add a transaction-owning repository method such as Team_Repository::save_with_players() (audit L7, P2-6 done).',
                 [ self::SERVICES ],
                 Rule_Kind::FORBIDDEN_VARIABLE,
                 [ 'wpdb' ],
@@ -606,8 +606,8 @@ final class Layer_Rules {
             ),
             new Layer_Rule(
                 'services.no_concrete_repositories',
-                'Services code must depend on Repositories\Interfaces\*, never on concrete repositories',
-                'Type-hint the Repositories\Interfaces\* port and bind the implementation in a *_Service_Provider (audit §4).',
+                'Services code must depend on Domain repository ports, never on concrete repositories',
+                'Type-hint the Domain repository port and bind the implementation in a *_Service_Provider (audit §4).',
                 [ self::SERVICES ],
                 Rule_Kind::FORBIDDEN_CLASS_REFERENCE,
                 [ '/^Racketmanager\\\\Repositories\\\\(?!Interfaces\\\\)/i' ],
@@ -652,7 +652,7 @@ final class Layer_Rules {
             new Layer_Rule(
                 'all.no_legacy_helper_calls',
                 'Layered code and template-tags.php must not call retired root helper functions (get_league, get_event, get_team, get_club, get_player, get_league_team, get_user, get_message, seo_url, un_seo_url, get_*_repository_for_helpers, get_*_query_service)',
-                'Use Public_Api, the Repositories\Interfaces\* ports, *_Query_Service, or Domain\Shared\Seo_Slug; helpers were retired in v11.0 (audit L6, P2-7, Item 17 done).',
+                'Use Public_Api, the Domain repository ports, *_Query_Service, or Domain\Shared\Seo_Slug; helpers were retired in v11.0 (audit L6, P2-7, Item 17 done).',
                 [ self::SRC, self::TEMPLATE_TAGS ],
                 Rule_Kind::FORBIDDEN_FUNCTION_CALL,
                 self::LEGACY_HELPERS,
@@ -665,6 +665,18 @@ final class Layer_Rules {
                 [ self::SRC, self::TEMPLATES, self::TEMPLATE_TAGS ],
                 Rule_Kind::FORBIDDEN_FUNCTION_CALL,
                 self::DEPRECATED_HELPERS,
+                Rule_Mode::STRICT
+            ),
+            new Layer_Rule(
+                'all.no_deprecated_template_includes',
+                'No code may include the deprecated root-level match templates removed in v11.0',
+                'Use the current application views; the deprecated root-level match templates were removed in v11.0.',
+                [],
+                Rule_Kind::FORBIDDEN_INCLUDE,
+                [
+                    '/(?:^|\/)templates\/match(?:-list|-teams|-teams-result)?\.php$/',
+                    '/^\/?match(?:-list|-teams|-teams-result)?\.php$/',
+                ],
                 Rule_Mode::STRICT
             ),
             new Layer_Rule(
@@ -682,12 +694,13 @@ final class Layer_Rules {
             ),
             new Layer_Rule(
                 'all.no_alias_class_references',
-                'No code may reference a retired class alias from Alias_Map::RETIRED_ALIASES or Alias_Map::RETIRED_VIEW_MODEL_ALIASES',
-                'Reference the canonical PSR-4 target class listed in Alias_Map::RETIRED_ALIASES or Alias_Map::RETIRED_VIEW_MODEL_ALIASES; aliases are removed in v11.0 (audit §6.1).',
+                'No code may reference a retired or transitional class alias outside its compatibility shim',
+                'Reference the canonical PSR-4 target class listed in Alias_Map; compatibility aliases are only retained in their documented shims (audit §6.1).',
                 [ self::SRC, self::TEMPLATES, 'functions.php', self::TEMPLATE_TAGS ],
                 Rule_Kind::FORBIDDEN_CLASS_REFERENCE,
                 Alias_Map::alias_names(),
-                Rule_Mode::STRICT
+                Rule_Mode::STRICT,
+                [ self::SRC . 'Application/Export/DTO/Export_Criteria.php' ]
             ),
             new Layer_Rule(
                 'all.strict_types',
@@ -727,7 +740,7 @@ final class Layer_Rules {
                     'receivers' => self::CONTAINER_RECEIVERS,
                     'methods'   => self::CONTAINER_METHODS,
                 ],
-                Rule_Mode::RATCHET
+                Rule_Mode::STRICT
             ),
             new Layer_Rule(
                 'all.no_literal_resolve_service',

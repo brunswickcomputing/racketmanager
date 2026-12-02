@@ -8,21 +8,23 @@ use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Result_Update_Request;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Update_Response;
+use Racketmanager\Domain\Enums\Fixture\Fixture_Update_Status;
 use Racketmanager\Domain\Enums\Team_Profile;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Team\Team;
+use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Exceptions\Team_Has_Matches_Exception;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Competition\Competition_Notification_Service;
 use Racketmanager\Services\Fixture\Fixture_Result_Manager;
 use Racketmanager\Services\League_Service;
@@ -697,6 +699,167 @@ class League_Service_Test extends TestCase {
 
         $standings_service->expects( self::never() )
             ->method( 'update_standings' );
+
+        $service->withdraw_team( 8, 70, '2026' );
+    }
+
+    public function test_withdraw_team_regular_league_stops_on_database_operation_exception_refreshes_standings_and_aborts_withdrawal(): void {
+        $fixture_repo           = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_result_manager = $this->createMock( Fixture_Result_Manager::class );
+        $standings_service      = $this->createMock( Standings_Service::class );
+        $notification_service   = $this->createMock( Competition_Notification_Service::class );
+
+        $service = new League_Service(
+            $this->createMock( RacketManager::class ),
+            $this->league_repository,
+            $this->event_repository,
+            $this->league_team_repository,
+            $this->team_repository,
+            $fixture_repo,
+            $fixture_result_manager,
+            $standings_service,
+            null,
+            $notification_service
+        );
+
+        $league = $this->createMock( League::class );
+        League_Test_Factory::set_property( $league, 'id', 5 );
+        League_Test_Factory::set_property( $league, 'is_championship', false );
+        $league->method( 'get_id' )->willReturn( 5 );
+
+        $this->league_repository->expects( self::atLeastOnce() )
+            ->method( 'find_by_id' )
+            ->with( 5 )
+            ->willReturn( $league );
+
+        $this->league_repository->expects( self::once() )
+            ->method( 'query_matches' )
+            ->willReturn( array(
+                (object) array( 'id' => 401 ),
+                (object) array( 'id' => 402 ),
+                (object) array( 'id' => 403 ),
+            ) );
+
+        $fixture1 = $this->createMock( Fixture::class );
+        $fixture1->method( 'get_status' )->willReturn( null );
+        $fixture1->method( 'get_home_team' )->willReturn( '50' );
+        $fixture1->method( 'get_away_team' )->willReturn( '60' );
+
+        $fixture2 = $this->createMock( Fixture::class );
+        $fixture2->method( 'get_status' )->willReturn( null );
+        $fixture2->method( 'get_home_team' )->willReturn( '50' );
+        $fixture2->method( 'get_away_team' )->willReturn( '70' );
+
+        $fixture_repo->expects( self::exactly( 2 ) )
+            ->method( 'find_by_id' )
+            ->willReturnMap( array(
+                array( 401, $fixture1 ),
+                array( 402, $fixture2 ),
+            ) );
+
+        $db_exception = new Database_Operation_Exception( 'Simulated confirm failure' );
+
+        $fixture_result_manager->expects( self::exactly( 2 ) )
+            ->method( 'confirm_result' )
+            ->willReturnCallback( function ( $fixture ) use ( $fixture1, $db_exception ) {
+                if ( $fixture === $fixture1 ) {
+                    return new Fixture_Update_Response( array( Fixture_Update_Status::SAVED ) );
+                }
+                throw $db_exception;
+            } );
+
+        $standings_service->expects( self::once() )
+            ->method( 'update_standings' )
+            ->with( $league, '2026' );
+
+        $this->league_repository->expects( self::never() )
+            ->method( 'withdraw_team' );
+
+        $notification_service->expects( self::never() )
+            ->method( 'notify_withdrawn_team' );
+
+        $this->expectException( Database_Operation_Exception::class );
+        $this->expectExceptionMessage( 'Simulated confirm failure' );
+
+        $service->withdraw_team( 5, 50, '2026' );
+    }
+
+    public function test_withdraw_team_championship_league_stops_on_database_operation_exception_and_aborts_withdrawal(): void {
+        $fixture_repo           = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_result_manager = $this->createMock( Fixture_Result_Manager::class );
+        $standings_service      = $this->createMock( Standings_Service::class );
+        $notification_service   = $this->createMock( Notification_Service::class );
+
+        $service = new League_Service(
+            $this->createMock( RacketManager::class ),
+            $this->league_repository,
+            $this->event_repository,
+            $this->league_team_repository,
+            $this->team_repository,
+            $fixture_repo,
+            $fixture_result_manager,
+            $standings_service,
+            $notification_service
+        );
+
+        $league = $this->createMock( League::class );
+        League_Test_Factory::set_property( $league, 'id', 8 );
+        League_Test_Factory::set_property( $league, 'is_championship', true );
+        $league->method( 'get_id' )->willReturn( 8 );
+
+        $this->league_repository->expects( self::atLeastOnce() )
+            ->method( 'find_by_id' )
+            ->with( 8 )
+            ->willReturn( $league );
+
+        $this->league_repository->expects( self::once() )
+            ->method( 'query_matches' )
+            ->willReturn( array(
+                (object) array( 'id' => 501 ),
+                (object) array( 'id' => 502 ),
+                (object) array( 'id' => 503 ),
+            ) );
+
+        $fixture1 = $this->createMock( Fixture::class );
+        $fixture1->method( 'get_status' )->willReturn( null );
+        $fixture1->method( 'get_home_team' )->willReturn( '70' );
+        $fixture1->method( 'get_leg' )->willReturn( 2 );
+        $fixture1->method( 'get_id' )->willReturn( 501 );
+        $fixture1->method( 'get_confirmed' )->willReturn( 'confirmed' );
+
+        $fixture2 = $this->createMock( Fixture::class );
+        $fixture2->method( 'get_status' )->willReturn( null );
+        $fixture2->method( 'get_home_team' )->willReturn( '70' );
+        $fixture2->method( 'get_leg' )->willReturn( 2 );
+        $fixture2->method( 'get_id' )->willReturn( 502 );
+        $fixture2->method( 'get_confirmed' )->willReturn( 'confirmed' );
+
+        $fixture_repo->expects( self::exactly( 2 ) )
+            ->method( 'find_by_id' )
+            ->willReturnMap( array(
+                array( 501, $fixture1 ),
+                array( 502, $fixture2 ),
+            ) );
+
+        $db_exception = new Database_Operation_Exception( 'Simulated championship update failure' );
+
+        $fixture_result_manager->expects( self::exactly( 2 ) )
+            ->method( 'handle_fixture_result_update' )
+            ->willReturnCallback( function ( $fixture ) use ( $fixture1, $db_exception ) {
+                if ( $fixture === $fixture1 ) {
+                    return new Fixture_Update_Response( array( Fixture_Update_Status::SAVED ) );
+                }
+                throw $db_exception;
+            } );
+
+        $standings_service->expects( self::never() )
+            ->method( 'update_standings' );
+
+        $this->league_repository->expects( self::never() )
+            ->method( 'withdraw_team' );
+
+        $this->expectException( Database_Operation_Exception::class );
+        $this->expectExceptionMessage( 'Simulated championship update failure' );
 
         $service->withdraw_team( 8, 70, '2026' );
     }

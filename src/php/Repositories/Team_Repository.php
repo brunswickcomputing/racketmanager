@@ -20,9 +20,9 @@ use Racketmanager\Domain\Team\Team_Placeholder_Ref;
 use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Repositories\Concerns\Wpdb_Transactions;
 use Racketmanager\Domain\Ports\Fixture_Lookup_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Repositories\Support\Query_Builder;
 use Throwable;
 

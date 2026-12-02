@@ -3,14 +3,17 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Rest;
 
+use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
+use Racketmanager\Application\Ports\Finance_Service_Interface;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Export\Ports\Data_Exporter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Rest\Rest_Routes;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Service;
@@ -40,9 +43,9 @@ final class Rest_Routes_Test extends TestCase {
         $container->set( Competition_Service::class, fn() => $this->createStub( Competition_Service::class ) );
         $container->set( Club_Service::class, fn() => $this->createStub( Club_Service::class ) );
         $container->set( Season_Service::class, fn() => $this->createStub( Season_Service::class ) );
-        $container->set( 'player_service', fn() => $this->createStub( Player_Service::class ) );
-        $container->set( 'registration_service', fn() => $this->createStub( Registration_Service::class ) );
-        $container->set( 'finance_service', fn() => $this->createStub( Finance_Service::class ) );
+        $container->set( Player_Service_Interface::class, fn() => $this->createStub( Player_Service::class ) );
+        $container->set( Registration_Service_Interface::class, fn() => $this->createStub( Registration_Service::class ) );
+        $container->set( Finance_Service_Interface::class, fn() => $this->createStub( Finance_Service::class ) );
         $container->set( Rest_Controller_Adapter::class, fn() => $this->createStub( Rest_Controller_Adapter::class ) );
         $container->set( Data_Exporter_Interface::class, fn() => $this->createStub( Export_Service::class ) );
         $event_repository = $this->createStub( Event_Repository_Interface::class );

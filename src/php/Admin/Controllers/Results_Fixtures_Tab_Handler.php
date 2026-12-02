@@ -14,7 +14,7 @@ namespace Racketmanager\Admin\Controllers;
 use Racketmanager\Admin\Presenters\Admin_Results_Match_Presenter;
 use Racketmanager\Admin\View_Models\Admin_Results_Match_View_Model;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 
 /**
  * Class Results_Fixtures_Tab_Handler

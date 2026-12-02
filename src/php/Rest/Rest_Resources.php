@@ -26,16 +26,15 @@ use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Season_Service;
-use Racketmanager\Services\Validator\Validator;
 use Stripe\Event;
 use Stripe\Exception\SignatureVerificationException;
 use Stripe\Stripe;
@@ -271,6 +270,27 @@ class Rest_Resources extends WP_REST_Controller {
     }
 
     /**
+     * Validate that season is present in the list of seasons.
+     *
+     * @param string|null $season  Season identifier.
+     * @param array|null  $seasons List of seasons.
+     *
+     * @return string|null Error message if invalid, null if valid.
+     */
+    private function validate_season_presence( ?string $season, ?array $seasons ): ?string {
+        if ( empty( $season ) ) {
+            return __( 'Season is required', 'racketmanager' );
+        }
+        if ( empty( $seasons ) ) {
+            return __( 'No seasons found', 'racketmanager' );
+        }
+        if ( empty( $seasons[ $season ] ) ) {
+            return __( 'Season not found', 'racketmanager' );
+        }
+        return null;
+    }
+
+    /**
      * Register the routes for the objects of the controller.
      */
     public function register_routes(): void {
@@ -391,28 +411,28 @@ class Rest_Resources extends WP_REST_Controller {
         $competition_name = $query->competition;
         $event_name       = $query->event;
         $league_name      = $query->league;
-        $validator        = new Validator(
-            competition_service: $this->competition_service,
-            club_service: $this->club_service,
-            event_repository: $this->event_repository,
-            league_repository: $this->league_repository
-        );
+        $error_message    = null;
+
         if ( $competition_name ) {
             $competition_name = Seo_Slug::decode( $competition_name );
             try {
                 $events = $this->competition_service?->get_events_for_competition( $competition_name, null !== $season && '' !== $season ? (int) $season : null ) ?? array();
             } catch ( Competition_Not_Found_Exception $e ) {
-                $validator->error      = true;
-                $validator->err_msgs[] = $e;
+                $error_message = $e->getMessage();
             }
         } elseif ( $event_name ) {
             $event_name = Seo_Slug::decode( $event_name );
-            $validator  = $validator->event( $event_name );
-            if ( empty( $validator->error ) ) {
+            if ( empty( $event_name ) ) {
+                $error_message = __( 'Event id not found', 'racketmanager' );
+            } else {
                 $event = $this->resolve_event( $event_name, 'name' );
-                if ( $event ) {
-                    $validator = $validator->season_set( $season, $event->get_seasons() );
-                    if ( empty( $validator->error ) ) {
+                if ( ! $event ) {
+                    $error_message = __( 'Event not found', 'racketmanager' );
+                } else {
+                    $season_error = $this->validate_season_presence( $season, $event->get_seasons() );
+                    if ( $season_error ) {
+                        $error_message = $season_error;
+                    } else {
                         $events[] = $event;
                     }
                 }
@@ -425,13 +445,10 @@ class Rest_Resources extends WP_REST_Controller {
                 $events[]  = $league->event;
             }
         } else {
-            $validator->error      = true;
-            $validator->err_msgs[] = __( 'The standings grouping is missing', 'racketmanager' );
+            $error_message = __( 'The standings grouping is missing', 'racketmanager' );
         }
-        if ( ! empty( $validator->error ) ) {
-            $return = $validator->get_details();
-            $msg    = $return->err_msgs[0];
-            return new WP_Error( 'rest_invalid_param', esc_html( (string) $msg ), array( 'status' => 400 ) );
+        if ( null !== $error_message ) {
+            return new WP_Error( 'rest_invalid_param', esc_html( (string) $error_message ), array( 'status' => 400 ) );
         }
         $data = array();
         foreach ( $events as $event ) {
@@ -511,44 +528,53 @@ class Rest_Resources extends WP_REST_Controller {
         $competition_name = $query->competition;
         $event_name       = $query->event;
         $league_name      = $query->league;
-        $validator        = new Validator(
-            competition_service: $this->competition_service,
-            club_service: $this->club_service,
-            event_repository: $this->event_repository,
-            league_repository: $this->league_repository
-        );
+        $error_message    = null;
+
         if ( $competition_name ) {
             $competition_name = Seo_Slug::decode( $competition_name );
-            $validator        = $validator->competition( $competition_name );
-            if ( empty( $validator->error ) ) {
-                $competition = $this->competition_service?->get_competition( $competition_name, 'name' );
-                if ( $competition ) {
-                    $validator = $validator->season_set( $season, $competition->get_seasons() );
-                    if ( empty( $validator->error ) ) {
+            if ( empty( $competition_name ) ) {
+                $error_message = __( 'Competition not specified', 'racketmanager' );
+            } else {
+                $competition = null;
+                if ( $this->competition_service ) {
+                    try {
+                        $competition = is_numeric( $competition_name )
+                            ? $this->competition_service->get_by_id( (int) $competition_name )
+                            : $this->competition_service->get_competition( (string) $competition_name, 'name' );
+                    } catch ( Competition_Not_Found_Exception | UnexpectedValueException | LogicException ) {
+                        $competition = null;
+                    }
+                }
+                if ( ! $competition ) {
+                    $error_message = __( 'Competition not found', 'racketmanager' );
+                } else {
+                    $season_error = $this->validate_season_presence( $season, $competition->get_seasons() );
+                    if ( $season_error ) {
+                        $error_message = $season_error;
+                    } else {
                         $match_args['competition_id'] = $competition->id;
                         if ( null === $this->fixture_repository ) {
                             throw new LogicException( 'The fixture repository is not registered.' );
                         }
                         $matches = $this->fixture_repository->find_all( $match_args );
                     }
-                } else {
-                    $validator->error      = true;
-                    $validator->err_msgs[] = __( 'Competition not found', 'racketmanager' );
                 }
             }
         } elseif ( $event_name ) {
             $event_name = Seo_Slug::decode( $event_name );
-            $validator  = $validator->event( $event_name );
-            if ( empty( $validator->error ) ) {
+            if ( empty( $event_name ) ) {
+                $error_message = __( 'Event id not found', 'racketmanager' );
+            } else {
                 $event = $this->resolve_event( $event_name, 'name' );
-                if ( $event ) {
-                    $validator = $validator->season_set( $season, $event->get_seasons() );
-                    if ( empty( $validator->error ) ) {
+                if ( ! $event ) {
+                    $error_message = __( 'Event not found', 'racketmanager' );
+                } else {
+                    $season_error = $this->validate_season_presence( $season, $event->get_seasons() );
+                    if ( $season_error ) {
+                        $error_message = $season_error;
+                    } else {
                         $matches = $this->event_query()->get_matches( $event, $match_args );
                     }
-                } else {
-                    $validator->error      = true;
-                    $validator->err_msgs[] = __( 'Event not found', 'racketmanager' );
                 }
             }
         } elseif ( $league_name ) {
@@ -557,17 +583,13 @@ class Rest_Resources extends WP_REST_Controller {
             if ( $league ) {
                 $matches = $this->league_query()->get_matches( $league, $match_args );
             } else {
-                $validator->error      = true;
-                $validator->err_msgs[] = __( 'League not found', 'racketmanager' );
+                $error_message = __( 'League not found', 'racketmanager' );
             }
         } else {
-            $validator->error      = true;
-            $validator->err_msgs[] = __( 'The matches grouping is missing', 'racketmanager' );
+            $error_message = __( 'The matches grouping is missing', 'racketmanager' );
         }
-        if ( ! empty( $validator->error ) ) {
-            $return = $validator->get_details();
-            $msg    = $return->err_msgs[0];
-            return new WP_Error( 'rest_invalid_param', esc_html( (string) $msg ), array( 'status' => 400 ) );
+        if ( null !== $error_message ) {
+            return new WP_Error( 'rest_invalid_param', esc_html( (string) $error_message ), array( 'status' => 400 ) );
         }
         $data = array();
         if ( is_array( $matches ) ) {

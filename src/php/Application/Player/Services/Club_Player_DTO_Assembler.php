@@ -12,8 +12,8 @@ namespace Racketmanager\Application\Player\Services;
 
 use Racketmanager\Domain\Club\Club_Player;
 use Racketmanager\Domain\DTO\Club\Club_Player_DTO;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 
 /**
  * Single source of truth for projecting a club player registration into a Club_Player_DTO.

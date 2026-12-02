@@ -3,6 +3,9 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Domain\Tournament;
 
+use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Type;
@@ -12,7 +15,7 @@ use Racketmanager\Domain\Tournament\Tournament_Factory;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Tournament_Repository;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Services\Container\Container_Bootstrap;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
@@ -187,11 +190,11 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 		$app->date_format = 'Y-m-d';
 
 		$container = Container_Bootstrap::boot( $app );
-		$this->assertTrue( $container->has( 'tournament_repository' ) );
-		$this->assertTrue( $container->has( 'competition_service' ) );
-		$this->assertTrue( $container->has( 'option_gateway' ) );
+		$this->assertTrue( $container->has( Tournament_Repository_Interface::class ) );
+		$this->assertTrue( $container->has( Competition_Service_Interface::class ) );
+		$this->assertTrue( $container->has( Option_Gateway_Interface::class ) );
 
-		$repo = $container->get( 'tournament_repository' );
+		$repo = $container->get( Tournament_Repository_Interface::class );
 		$this->assertInstanceOf( Tournament_Repository::class, $repo );
 	}
 

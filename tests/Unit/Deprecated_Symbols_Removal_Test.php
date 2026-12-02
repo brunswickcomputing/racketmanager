@@ -46,6 +46,44 @@ final class Deprecated_Symbols_Removal_Test extends TestCase {
         );
     }
 
+    public function test_monolithic_validator_hierarchy_is_removed_in_favor_of_typed_input_validators(): void {
+        $legacy = array(
+            'Validator',
+            'Validator_Club',
+            'Validator_Config',
+            'Validator_Entry_Form',
+            'Validator_Finance',
+            'Validator_Fixture',
+            'Validator_Plan',
+            'Validator_Tournament',
+        );
+        foreach ( $legacy as $short_name ) {
+            $this->assertFalse(
+                class_exists( 'Racketmanager\Services\Validator\\' . $short_name ),
+                $short_name . ' must be removed in favor of typed Application input validators.'
+            );
+            $this->assertFileDoesNotExist(
+                dirname( __DIR__, 2 ) . '/src/php/Services/Validator/' . $short_name . '.php',
+                $short_name . '.php must not exist.'
+            );
+        }
+
+        $replacements = array(
+            \Racketmanager\Application\Club\Validators\Club_Input_Validator::class,
+            \Racketmanager\Application\Competition\Validators\Competition_Config_Input_Validator::class,
+            \Racketmanager\Application\Competition\Validators\Competition_Entry_Input_Validator::class,
+            \Racketmanager\Application\Competition\Validators\Plan_Input_Validator::class,
+            \Racketmanager\Application\Finance\Validators\Finance_Input_Validator::class,
+            \Racketmanager\Application\Fixture\Validators\Fixture_Result_Input_Validator::class,
+            \Racketmanager\Application\Player\Validators\Player_Input_Validator::class,
+            \Racketmanager\Application\Tournament\Validators\Tournament_Input_Validator::class,
+            \Racketmanager\Application\Tournament\Validators\Tournament_Entry_Input_Validator::class,
+        );
+        foreach ( $replacements as $class_name ) {
+            $this->assertTrue( class_exists( $class_name ), $class_name . ' must exist.' );
+        }
+    }
+
     public function test_rest_controller_adapter_resolve_league_title_is_removed(): void {
         $this->assertFalse(
             method_exists( Rest_Controller_Adapter::class, 'resolve_league_title' ),
@@ -83,6 +121,14 @@ final class Deprecated_Symbols_Removal_Test extends TestCase {
         );
     }
 
+    public function test_deprecated_orphan_templates_are_removed(): void {
+        $templates_dir = dirname( __DIR__, 2 ) . '/templates';
+
+        foreach ( [ 'match.php', 'match-list.php', 'match-teams.php', 'match-teams-result.php' ] as $template ) {
+            $this->assertFileDoesNotExist( $templates_dir . '/' . $template, "Deprecated template {$template} must be removed." );
+        }
+    }
+
     public function test_login_command_sanitizes_redirect_url_with_esc_url_raw(): void {
         $post = [
             'log'         => 'alice',
@@ -107,22 +153,30 @@ final class Deprecated_Symbols_Removal_Test extends TestCase {
         $this->assertSame( 'http://example.test/page%20with%20spaces%20&%20quotes', $dirty_command->redirect_to );
     }
 
-    public function test_fixture_service_provider_obsolete_alias_keys_are_removed(): void {
-        $container = new Simple_Container();
-        $provider  = new Fixture_Service_Provider();
-        $provider->register( $container );
+    public function test_service_locator_bags_are_removed(): void {
+        $this->assertFalse(
+            class_exists( 'Racketmanager\Repositories\Repository_Provider' ),
+            'Repository_Provider service locator bag must be removed.'
+        );
+        $this->assertFalse(
+            interface_exists( 'Racketmanager\Repositories\Interfaces\Repository_Provider_Interface' ),
+            'Repository_Provider_Interface service locator bag interface must be removed.'
+        );
+        $this->assertFalse(
+            class_exists( 'Racketmanager\Services\Fixture\Service_Provider' ),
+            'Fixture Service_Provider service locator bag must be removed.'
+        );
+        $this->assertFalse(
+            class_exists( 'Racketmanager\Services\Validator\Validator_Fixture' ),
+            'Deprecated Validator_Fixture class must be removed.'
+        );
+    }
 
-        $this->assertFalse(
-            $container->has( 'application_fixture_detail_service' ),
-            'application_fixture_detail_service container alias key must be removed.'
-        );
-        $this->assertFalse(
-            $container->has( 'domain_fixture_detail_service' ),
-            'domain_fixture_detail_service container alias key must be removed.'
-        );
-        $this->assertTrue(
-            $container->has( 'fixture_details_assembler' ),
-            'fixture_details_assembler container alias key must still be registered.'
-        );
+    public function test_fixture_detail_service_alias_keys_are_not_registered(): void {
+        $container = new Simple_Container();
+        ( new Fixture_Service_Provider() )->register( $container );
+
+        $this->assertFalse( $container->has( 'application_fixture_detail_service' ) );
+        $this->assertFalse( $container->has( 'domain_fixture_detail_service' ) );
     }
 }

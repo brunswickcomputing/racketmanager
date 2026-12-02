@@ -16,7 +16,7 @@ use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Domain\Tournament\Championship;
 use Racketmanager\Domain\Tournament\Championship_Settings;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition_Request;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Competition\League_Query_Service;
 
 final class Championship_Factory {

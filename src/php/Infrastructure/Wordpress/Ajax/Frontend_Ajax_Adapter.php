@@ -17,6 +17,7 @@ use Racketmanager\Application\Player\Queries\Search_Players_Handler;
 use Racketmanager\Application\Player\Queries\Search_Players_Query;
 use Racketmanager\Infrastructure\Wordpress\Request\Player\Player_Request_Parser;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Exceptions\Duplicate_BTM_Exception;
 use Racketmanager\Exceptions\Duplicate_Email_Exception;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
@@ -31,12 +32,12 @@ use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Infrastructure\Security\Target_Season_Validator;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Entry_Service;
 use Racketmanager\Services\Competition_Service;
@@ -44,8 +45,8 @@ use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Registration_Service;
 use Racketmanager\Services\Team_Service;
 use Racketmanager\Services\Tournament_Service;
-use Racketmanager\Services\Validator\Validator;
-use Racketmanager\Services\Validator\Validator_Entry_Form;
+use Racketmanager\Application\Competition\Validators\Competition_Entry_Input_Validator;
+use Racketmanager\Application\Player\Validators\Player_Input_Validator;
 use stdClass;
 use function is_user_logged_in;
 use function Racketmanager\event_team_match_dropdown;
@@ -87,29 +88,17 @@ class Frontend_Ajax_Adapter {
     ) {
     }
 
-    private function create_validator(): Validator {
-        return new Validator(
-            competition_service: $this->competition_service,
-            club_service: $this->club_service,
-            player_service: $this->player_service,
-            registration_service: $this->registration_service,
+    private function create_competition_entry_validator(): Competition_Entry_Input_Validator {
+        return new Competition_Entry_Input_Validator(
             team_repository: $this->team_repository,
             player_repository: $this->player_repository,
             event_repository: $this->event_repository,
-            league_repository: $this->league_repository
         );
     }
 
-    private function create_entry_validator(): Validator_Entry_Form {
-        return new Validator_Entry_Form(
-            competition_service: $this->competition_service,
-            club_service: $this->club_service,
-            player_service: $this->player_service,
-            registration_service: $this->registration_service,
-            team_repository: $this->team_repository,
+    private function create_player_input_validator(): Player_Input_Validator {
+        return new Player_Input_Validator(
             player_repository: $this->player_repository,
-            event_repository: $this->event_repository,
-            league_repository: $this->league_repository
         );
     }
 
@@ -145,7 +134,7 @@ class Frontend_Ajax_Adapter {
             return $security_error;
         }
 
-        $validator = $this->create_validator();
+        $validator = $this->create_competition_entry_validator();
         $event_id  = empty( $request['event_id'] ) ? null : (int) $request['event_id'];
         $team_id   = empty( $request['team_id'] ) ? null : (int) $request['team_id'];
         $validator = $validator->event( $event_id );
@@ -174,7 +163,7 @@ class Frontend_Ajax_Adapter {
 
                 return $this->response_factory->create_success_response( $msg );
             } catch ( Event_Not_Found_Exception|Team_Not_Found_Exception ) {
-                $validator->error = true;
+                $validator->mark_error( __( 'Unable to update team', 'racketmanager' ) );
             }
         }
 
@@ -205,15 +194,13 @@ class Frontend_Ajax_Adapter {
         }
 
         $return    = new stdClass();
-        $validator = $this->create_validator();
+        $validator = $this->create_player_input_validator();
         $command   = Player_Request_Parser::update_player( $request );
         try {
             $player = $this->update_player_handler->handle( $command );
             if ( is_wp_error( $player ) ) {
-                $validator->error    = true;
-                $validator->err_flds = $player->get_error_codes();
-                $validator->err_msgs = $player->get_error_messages();
-                $validator->msg      = __( 'Error with player details', 'racketmanager' );
+                $validator->import_errors( $player->get_error_codes(), $player->get_error_messages() );
+                $validator->mark_error( __( 'Error with player details', 'racketmanager' ) );
             } else {
                 $return->msg = __( 'Player updated', 'racketmanager' );
 
@@ -225,8 +212,7 @@ class Frontend_Ajax_Adapter {
 
             return $this->response_factory->create_success_response( $return );
         } catch ( Player_Not_Found_Exception|Duplicate_Email_Exception|Duplicate_BTM_Exception|Exception $e ) {
-            $validator->error = true;
-            $validator->msg   = $e->getMessage();
+            $validator->mark_error( $e->getMessage() );
         }
 
         $return = $validator->get_details();
@@ -251,9 +237,9 @@ class Frontend_Ajax_Adapter {
 
             return $this->response_factory->create_success_response( $return );
         } catch ( Event_Not_Found_Exception|Team_Not_Found_Exception $e ) {
-            $validator      = $this->create_validator();
-            $validator->msg = $e->getMessage();
-            $return         = $validator->get_details();
+            $validator = $this->create_competition_entry_validator();
+            $validator->mark_error( $e->getMessage() );
+            $return    = $validator->get_details();
 
             return $this->response_factory->create_error_response( $return, (int) $return->status );
         }
@@ -265,7 +251,7 @@ class Frontend_Ajax_Adapter {
             return $security_error;
         }
 
-        $validator = $this->create_entry_validator();
+        $validator = $this->create_competition_entry_validator();
         if ( ! is_user_logged_in() ) {
             $validator = $validator->logged_in_entry();
         } else {
@@ -273,17 +259,15 @@ class Frontend_Ajax_Adapter {
             try {
                 $response = $this->submit_cup_entry_handler->handle( $command );
                 if ( is_wp_error( $response ) ) {
-                    $validator->error    = true;
-                    $validator->err_flds = $response->get_error_codes();
-                    $validator->err_msgs = $response->get_error_messages();
-                    $validator->msg      = __( 'Errors in cup entry form', 'racketmanager' );
+                    $validator->import_errors( $response->get_error_codes(), $response->get_error_messages() );
+                    $validator->mark_error( __( 'Errors in cup entry form', 'racketmanager' ) );
                 } else {
                     $msg = __( 'Cup entry complete', 'racketmanager' );
 
                     return $this->response_factory->create_success_response( $msg );
                 }
             } catch ( Competition_Not_Found_Exception ) {
-                $validator->error = true;
+                $validator->mark_error();
             }
             $return = $validator->get_details();
 
@@ -304,7 +288,7 @@ class Frontend_Ajax_Adapter {
             return $security_error;
         }
 
-        $validator = $this->create_entry_validator();
+        $validator = $this->create_competition_entry_validator();
         if ( ! is_user_logged_in() ) {
             $validator = $validator->logged_in_entry();
         } else {
@@ -312,18 +296,15 @@ class Frontend_Ajax_Adapter {
             try {
                 $response = $this->submit_league_entry_handler->handle( $command );
                 if ( is_wp_error( $response ) ) {
-                    $validator->error    = true;
-                    $validator->err_flds = $response->get_error_codes();
-                    $validator->err_msgs = $response->get_error_messages();
-                    $validator->msg      = __( 'Errors in league entry form', 'racketmanager' );
+                    $validator->import_errors( $response->get_error_codes(), $response->get_error_messages() );
+                    $validator->mark_error( __( 'Errors in league entry form', 'racketmanager' ) );
                 } else {
                     $msg = __( 'League entry complete', 'racketmanager' );
 
                     return $this->response_factory->create_success_response( $msg );
                 }
             } catch ( Competition_Not_Found_Exception $e ) {
-                $validator->msg   = $e->getMessage();
-                $validator->error = true;
+                $validator->mark_error( $e->getMessage() );
             }
             $return = $validator->get_details();
 
@@ -472,7 +453,7 @@ class Frontend_Ajax_Adapter {
             return $security_error;
         }
 
-        $validator = $this->create_validator();
+        $validator = $this->create_competition_entry_validator();
         $event_id  = isset( $request['eventId'] ) ? (int) $request['eventId'] : null;
         $team_id   = isset( $request['teamId'] ) ? (int) $request['teamId'] : null;
         $match_id  = isset( $request['matchId'] ) ? (int) $request['matchId'] : null;
@@ -483,16 +464,10 @@ class Frontend_Ajax_Adapter {
             try {
                 $event = $this->competition_service->get_event_by_id( $event_id );
             } catch ( Event_Not_Found_Exception $e ) {
-                $validator->error      = true;
-                $validator->err_msgs[] = $e->getMessage();
-                $validator->err_flds[] = 'event_id';
-                $validator->status     = 404;
+                $validator->set_errors( 'event_id', $e->getMessage(), 404 );
             }
         } else {
-            $validator->error      = true;
-            $validator->err_msgs[] = __( 'Event id not supplied', 'racketmanager' );
-            $validator->err_flds[] = 'event_id';
-            $validator->status     = 404;
+            $validator->set_errors( 'event_id', __( 'Event id not supplied', 'racketmanager' ), 404 );
         }
 
         if ( empty( $validator->error ) ) {
@@ -518,25 +493,16 @@ class Frontend_Ajax_Adapter {
                             $player       = $this->registration_service->get_registration( (int) $player_id );
                             $player_found = in_array( $player_id, $match_players, true );
                             if ( $player_found ) {
-                                $validator->error      = true;
-                                $validator->err_msgs[] = __( 'Player already selected', 'racketmanager' );
-                                $validator->err_flds[] = 'players_' . $rubber->num . '_' . $player_ref;
-                                $validator->status     = 400;
+                                $validator->set_errors( 'players_' . $rubber->num . '_' . $player_ref, __( 'Player already selected', 'racketmanager' ) );
                             } else {
                                 $team_wtn       += empty( $player->wtn[ $match_type ] ) ? 40.9 : $player->wtn[ $match_type ];
                                 $match_players[] = $player_id;
                             }
                         } catch ( Registration_Not_Found_Exception $e ) {
-                            $validator->error      = true;
-                            $validator->err_msgs[] = $e->getMessage();
-                            $validator->err_flds[] = 'players_' . $rubber->num . '_' . $player_ref;
-                            $validator->status     = 400;
+                            $validator->set_errors( 'players_' . $rubber->num . '_' . $player_ref, $e->getMessage() );
                         }
                     } else {
-                        $validator->error      = true;
-                        $validator->err_msgs[] = __( 'Player not selected', 'racketmanager' );
-                        $validator->err_flds[] = 'players_' . $rubber->num . '_' . $player_ref;
-                        $validator->status     = 400;
+                        $validator->set_errors( 'players_' . $rubber->num . '_' . $player_ref, __( 'Player not selected', 'racketmanager' ) );
                     }
                 }
                 $rubber->wtn = round( $team_wtn, 1 );
@@ -559,14 +525,39 @@ class Frontend_Ajax_Adapter {
                             }
                             if ( $opponent ) {
                                 $match_rubbers = $this->rubber_repository->find_by_fixture_id( (int) $match->get_id() );
-                                foreach ( $match_rubbers as $match_rubber ) {
-                                    $rubber = $rubbers[ $match_rubber->rubber_number ] ?? null;
-                                    if ( $rubber ) {
-                                        $rubber_players[ $opponent ] = $rubber->players;
-                                        $this->rubber_repository->save_players( (int) $match_rubber->get_id(), $rubber_players );
-                                        $match_rubber->set_players( $rubber_players );
-                                        $updates = true;
+                                $match->set_rubbers( $match_rubbers );
+                                try {
+                                    foreach ( $match_rubbers as $match_rubber ) {
+                                        $rubber = $rubbers[ $match_rubber->rubber_number ] ?? null;
+                                        if ( $rubber ) {
+                                            $rubber_players              = $match_rubber->get_players();
+                                            $rubber_players[ $opponent ] = $rubber->players;
+                                            $match->assign_rubber_players( $match_rubber, $rubber_players );
+                                            $updates = true;
+                                        }
                                     }
+                                    if ( $updates ) {
+                                        $saved = $this->fixture_repository->save_with_rubbers( $match );
+                                        if ( false === $saved ) {
+                                            $return        = new stdClass();
+                                            $return->msg   = __( 'Unable to set team players', 'racketmanager' );
+                                            $return->error = true;
+
+                                            return $this->response_factory->create_error_response( $return, 500 );
+                                        }
+                                    }
+                                } catch ( \DomainException $e ) {
+                                    $return        = new stdClass();
+                                    $return->msg   = $e->getMessage();
+                                    $return->error = true;
+
+                                    return $this->response_factory->create_error_response( $return, 422 );
+                                } catch ( Database_Operation_Exception $e ) {
+                                    $return        = new stdClass();
+                                    $return->msg   = __( 'Unable to set team players', 'racketmanager' );
+                                    $return->error = true;
+
+                                    return $this->response_factory->create_error_response( $return, 500 );
                                 }
                             }
                         }
@@ -587,7 +578,7 @@ class Frontend_Ajax_Adapter {
         }
 
         if ( empty( $validator->msg ) ) {
-            $validator->msg = __( 'Unable to validate match', 'racketmanager' );
+            $validator->set_message( __( 'Unable to validate match', 'racketmanager' ) );
         }
 
         return $this->response_factory->create_error_response( $validator, (int) $validator->status );

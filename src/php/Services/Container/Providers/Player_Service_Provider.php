@@ -21,24 +21,25 @@ use Racketmanager\Application\Player\Queries\Search_Players_Handler;
 use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 use Racketmanager\Domain\Ports\Rating_Gateway_Interface;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Club_Role_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Error_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Statistics_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Error_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Statistics_Repository_Interface;
+use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Repositories\Player_Error_Repository;
 use Racketmanager\Repositories\Player_Repository;
 use Racketmanager\Repositories\Player_Statistics_Repository;
-use Racketmanager\Repositories\Interfaces\Registration_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Registration_Repository_Interface;
 use Racketmanager\Services\Container\Simple_Container;
+use Racketmanager\Services\Fixture\Fixture_Relation_Lookup;
 use Racketmanager\Services\Player_Query_Service;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Player_Stats_Service;
@@ -73,15 +74,15 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
         // Repositories.
         $container->set( Player_Repository_Interface::class, fn(): Player_Repository_Interface => new Player_Repository() );
         $container->alias( Player_Repository::class, Player_Repository_Interface::class );
-        $container->alias( 'player_repository', Player_Repository_Interface::class );
+        $container->alias( \Racketmanager\Repositories\Interfaces\Player_Repository_Interface::class, Player_Repository_Interface::class );
 
         $container->set( Player_Error_Repository_Interface::class, fn(): Player_Error_Repository_Interface => new Player_Error_Repository() );
         $container->alias( Player_Error_Repository::class, Player_Error_Repository_Interface::class );
-        $container->alias( 'player_error_repository', Player_Error_Repository_Interface::class );
+        $container->alias( \Racketmanager\Repositories\Interfaces\Player_Error_Repository_Interface::class, Player_Error_Repository_Interface::class );
 
         $container->set( Player_Statistics_Repository_Interface::class, fn(): Player_Statistics_Repository_Interface => new Player_Statistics_Repository() );
         $container->alias( Player_Statistics_Repository::class, Player_Statistics_Repository_Interface::class );
-        $container->alias( 'player_statistics_repository', Player_Statistics_Repository_Interface::class );
+        $container->alias( \Racketmanager\Repositories\Interfaces\Player_Statistics_Repository_Interface::class, Player_Statistics_Repository_Interface::class );
 
         // Services.
         $container->set(
@@ -95,11 +96,10 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
                 fn() => $c->get( Event_Query_Service_Interface::class ),
                 fn() => $c->get( League_Query_Service_Interface::class ),
                 $c->get( Fixture_Relation_Loader::class ),
-                fn() => $c->get( \Racketmanager\Services\Fixture\Fixture_Relation_Lookup::class )
+                fn() => $c->get( Fixture_Relation_Lookup::class )
             )
         );
         $container->alias( Player_Query_Service::class, Player_Query_Service_Interface::class );
-        $container->alias( 'player_query_service', Player_Query_Service_Interface::class );
 
         $container->set(
             Player_Stats_Service_Interface::class,
@@ -108,7 +108,6 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
             )
         );
         $container->alias( Player_Stats_Service::class, Player_Stats_Service_Interface::class );
-        $container->alias( 'player_stats_service', Player_Stats_Service_Interface::class );
 
         $container->set(
             Player_Details_Validator::class,
@@ -116,7 +115,6 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
                 $c->get( Player_Repository_Interface::class )
             )
         );
-        $container->alias( 'player_details_validator', Player_Details_Validator::class );
 
         $container->set(
             Player_Service_Interface::class,
@@ -134,7 +132,6 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
             )
         );
         $container->alias( Player_Service::class, Player_Service_Interface::class );
-        $container->alias( 'player_service', Player_Service_Interface::class );
 
         $container->set(
             Player_Validation_Service::class,
@@ -146,7 +143,6 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
                 $c->get( Player_Details_Validator::class )
             )
         );
-        $container->alias( 'player_validation_service', Player_Validation_Service::class );
 
         // Query Handlers.
         $container->set(
@@ -156,7 +152,6 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
                 $c->get( User_Repository_Interface::class )
             )
         );
-        $container->alias( 'get_players_handler', Get_Players_Handler::class );
 
         $container->set(
             Get_Player_Handler::class,
@@ -168,7 +163,6 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
                 $c->get( Tournament_Service_Interface::class )
             )
         );
-        $container->alias( 'get_player_handler', Get_Player_Handler::class );
 
         $container->set(
             Get_Player_Search_Handler::class,
@@ -176,7 +170,6 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
                 $c->get( Player_Repository_Interface::class )
             )
         );
-        $container->alias( 'get_player_search_handler', Get_Player_Search_Handler::class );
 
         // Application Command Handlers.
         $container->set(
@@ -185,7 +178,6 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
                 $c->get( Player_Service_Interface::class )
             )
         );
-        $container->alias( 'update_player_handler', Update_Player_Handler::class );
 
         $container->set(
             Create_Player_Handler::class,
@@ -193,7 +185,6 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
                 $c->get( Player_Service_Interface::class )
             )
         );
-        $container->alias( 'create_player_handler', Create_Player_Handler::class );
 
         // Application Query Handlers.
         $container->set(
@@ -202,7 +193,6 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
                 $c->get( Player_Repository_Interface::class )
             )
         );
-        $container->alias( 'get_player_details_handler', Get_Player_Details_Handler::class );
 
         $container->set(
             Search_Players_Handler::class,
@@ -211,6 +201,5 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
                 alert_handler: $c->get( Get_Alert_Handler::class )
             )
         );
-        $container->alias( 'search_players_handler', Search_Players_Handler::class );
     }
 }

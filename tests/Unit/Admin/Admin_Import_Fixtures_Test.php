@@ -3,13 +3,14 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Admin;
 
+use Racketmanager\Application\Fixture\Ports\Fixture_Service_Interface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
 use Racketmanager\Domain\Fixture\Fixture;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
 use Racketmanager\Services\Admin\Import\Import_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Fixture_Service;
@@ -44,7 +45,7 @@ class Admin_Import_Fixtures_Test extends TestCase {
         $this->league_team_repository = $this->createMock( League_Team_Repository_Interface::class );
 
         $this->container = new Simple_Container();
-        $this->container->set( 'fixture_service', fn() => $this->fixture_service );
+        $this->container->set( Fixture_Service_Interface::class, fn() => $this->fixture_service );
 
         $this->team_service = $this->createMock( Team_Service::class );
         $this->team_service->method( 'get_team_id' )

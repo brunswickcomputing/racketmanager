@@ -107,4 +107,27 @@ final class Rubber_Hydration_DTO_Test extends TestCase {
 
         $this->assertEquals( Rubber_Hydration_DTO::from_object( (object) $data ), Rubber_Hydration_DTO::from_array( $data ) );
     }
+
+    public function test_from_object_normalizes_incomplete_class_sets(): void {
+        $score      = new \Racketmanager\Domain\Scoring\Set_Score( 6, 3, 7, 2 );
+        $incomplete = unserialize( serialize( $score ), [ 'allowed_classes' => false ] );
+        $this->assertInstanceOf( '__PHP_Incomplete_Class', $incomplete );
+
+        $dto = Rubber_Hydration_DTO::from_object(
+            (object) [
+                'id'       => 1,
+                'match_id' => 2,
+                'custom'   => serialize( [ 'sets' => [ 1 => $incomplete ] ] ),
+            ]
+        );
+
+        $this->assertIsArray( $dto->sets );
+        $this->assertInstanceOf( \Racketmanager\Domain\Scoring\Set_Score::class, $dto->sets[1] );
+        $this->assertSame( 6, $dto->sets[1]->get_home_games() );
+        $this->assertSame( 3, $dto->sets[1]->get_away_games() );
+        $this->assertSame( 7, $dto->sets[1]->get_home_tiebreak() );
+        $this->assertSame( 2, $dto->sets[1]->get_away_tiebreak() );
+        $this->assertSame( 6, $dto->sets[1]['player1'] );
+        $this->assertSame( 3, $dto->sets[1]['player2'] );
+    }
 }

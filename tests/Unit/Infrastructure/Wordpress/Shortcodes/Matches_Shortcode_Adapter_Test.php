@@ -3,6 +3,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Shortcodes;
 
+use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 use Racketmanager\Application\Matches\Queries\Get_Daily_Matches_Handler;
@@ -33,9 +37,9 @@ use Racketmanager\Presentation\Presenters\Matches_List_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Services\Fixture_Service;
 use Racketmanager\Services\Fixture\Fixture_Permission_Service;
 use Racketmanager\Services\View\Php_View_Renderer;
@@ -472,26 +476,26 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
         if ( null !== $can_update ) {
             $permission_service = $this->createStub( Fixture_Permission_Service::class );
             $permission_service->method( 'is_update_allowed' )->willReturn( (object) [ 'user_can_update' => $can_update ] );
-            $container->set( 'fixture_permission_service', fn() => $permission_service );
+            $container->set( Fixture_Permission_Service_Interface::class, fn() => $permission_service );
         }
 
-        $competition_service = $container->get( 'competition_service' );
-        $team_service        = $container->get( 'team_service' );
+        $competition_service = $container->get( Competition_Service_Interface::class );
+        $team_service        = $container->get( Team_Service_Interface::class );
         $tournament_presenter = new Tournament_Presenter( team_match_row_presenter: $this->create_team_match_row_presenter( $can_update ) );
-        $container->set( 'tournament_presenter', fn() => $tournament_presenter );
+        $container->set( Tournament_Presenter::class, fn() => $tournament_presenter );
 
         $fixture_repository = $this->createStub( Fixture_Repository_Interface::class );
         $fixture_repository->method( 'find_all' )->willReturnCallback( static function ( array $args ) use ( &$calls, $fixtures ) {
             $calls[] = $args;
             return $fixtures;
         } );
-        $container->set( 'fixture_repository', fn() => $fixture_repository );
+        $container->set( Fixture_Repository_Interface::class, fn() => $fixture_repository );
 
         $fixture_service = $this->createStub( Fixture_Service::class );
         $fixture_service->method( 'get_matches' )->willReturnCallback( static function ( array $args ) use ( $fixture_repository ) {
             return $fixture_repository->find_all( $args );
         } );
-        $container->set( 'fixture_service', fn() => $fixture_service );
+        $container->set( Fixture_Service_Interface::class, fn() => $fixture_service );
 
         $app = $this->createStub( RacketManager::class );
         $app->container   = $container;

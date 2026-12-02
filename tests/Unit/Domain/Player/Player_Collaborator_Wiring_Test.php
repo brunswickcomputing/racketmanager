@@ -3,6 +3,9 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Domain\Player;
 
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Application\Player\Ports\Player_Query_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\DTO\Player\Player_Hydration_DTO;
 use Racketmanager\Domain\Player\Player;
@@ -150,14 +153,14 @@ final class Player_Collaborator_Wiring_Test extends TestCase {
 		$app->site_name = 'Test Site';
 
 		$container = Container_Bootstrap::boot( $app );
-		$this->assertTrue( $container->has( 'player_repository' ) );
-		$this->assertTrue( $container->has( 'player_query_service' ) );
-		$this->assertTrue( $container->has( 'player_stats_service' ) );
+		$this->assertTrue( $container->has( Player_Repository_Interface::class ) );
+		$this->assertTrue( $container->has( Player_Query_Service_Interface::class ) );
+		$this->assertTrue( $container->has( Player_Stats_Service_Interface::class ) );
 
-		$repo = $container->get( 'player_repository' );
+		$repo = $container->get( Player_Repository_Interface::class );
 		$this->assertInstanceOf( Player_Repository::class, $repo );
 
-		$this->assertInstanceOf( Player_Query_Service::class, $container->get( 'player_query_service' ) );
-		$this->assertInstanceOf( Player_Stats_Service::class, $container->get( 'player_stats_service' ) );
+		$this->assertInstanceOf( Player_Query_Service::class, $container->get( Player_Query_Service_Interface::class ) );
+		$this->assertInstanceOf( Player_Stats_Service::class, $container->get( Player_Stats_Service_Interface::class ) );
 	}
 }

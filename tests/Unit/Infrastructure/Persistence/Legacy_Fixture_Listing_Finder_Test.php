@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Infrastructure\Persistence\Legacy_Fixture_Listing_Finder;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 
 class Legacy_Fixture_Listing_Finder_Test extends TestCase {
 

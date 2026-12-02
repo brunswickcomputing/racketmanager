@@ -115,8 +115,8 @@ final class Set_Score_Test extends TestCase {
         $this->assertSame( '6-6(5)', $s6->format() );
     }
 
-    public function test_legacy_result_factory_compatibility(): void {
-        $result = \Racketmanager\Services\Result_Factory::from_array(
+    public function test_result_factory_from_array_with_sets(): void {
+        $result = \Racketmanager\Domain\Result\Result_Factory::from_array(
             [
                 'sets' => [
                     [
@@ -188,5 +188,74 @@ final class Set_Score_Test extends TestCase {
         $json = $score->jsonSerialize();
         $this->assertSame( 6, $json['home'] );
         $this->assertSame( 4, $json['away'] );
+    }
+
+    public function test_from_returns_same_instance(): void {
+        $score = new Set_Score( 6, 4 );
+        $this->assertSame( $score, Set_Score::from( $score ) );
+    }
+
+    public function test_from_handles_strings(): void {
+        $score = Set_Score::from( '7-6(5)' );
+        $this->assertInstanceOf( Set_Score::class, $score );
+        $this->assertSame( 7, $score->get_home_games() );
+        $this->assertSame( 6, $score->get_away_games() );
+        $this->assertSame( 5, $score->get_home_tiebreak() );
+
+        $this->assertNull( Set_Score::from( 'invalid-string' ) );
+        $this->assertNull( Set_Score::from( '' ) );
+    }
+
+    public function test_from_handles_arrays(): void {
+        $score1 = Set_Score::from( [ 'player1' => '6', 'player2' => '4' ] );
+        $this->assertInstanceOf( Set_Score::class, $score1 );
+        $this->assertSame( 6, $score1->get_home_games() );
+        $this->assertSame( 4, $score1->get_away_games() );
+
+        $score2 = Set_Score::from( [ 'home' => 7, 'away' => 6, 'tiebreak' => 5 ] );
+        $this->assertInstanceOf( Set_Score::class, $score2 );
+        $this->assertSame( 7, $score2->get_home_games() );
+        $this->assertSame( 6, $score2->get_away_games() );
+        $this->assertSame( 5, $score2->get_home_tiebreak() );
+
+        $score3 = Set_Score::from( [ 'player1' => '6', 'player2' => '7', 'tiebreak' => 4 ] );
+        $this->assertInstanceOf( Set_Score::class, $score3 );
+        $this->assertSame( 6, $score3->get_home_games() );
+        $this->assertSame( 7, $score3->get_away_games() );
+        $this->assertSame( 4, $score3->get_away_tiebreak() );
+    }
+
+    public function test_from_handles_stdclass(): void {
+        $obj          = new \stdClass();
+        $obj->player1 = '6';
+        $obj->player2 = '3';
+        $score        = Set_Score::from( $obj );
+
+        $this->assertInstanceOf( Set_Score::class, $score );
+        $this->assertSame( 6, $score->get_home_games() );
+        $this->assertSame( 3, $score->get_away_games() );
+    }
+
+    public function test_from_handles_php_incomplete_class(): void {
+        $original = new Set_Score( 6, 4, 7, 5 );
+        $serialized = serialize( $original );
+
+        // Unserialize without allowing classes simulates __PHP_Incomplete_Class
+        $incomplete = unserialize( $serialized, [ 'allowed_classes' => false ] );
+        $this->assertInstanceOf( \__PHP_Incomplete_Class::class, $incomplete );
+
+        $score = Set_Score::from( $incomplete );
+        $this->assertInstanceOf( Set_Score::class, $score );
+        $this->assertSame( 6, $score->get_home_games() );
+        $this->assertSame( 4, $score->get_away_games() );
+        $this->assertSame( 7, $score->get_home_tiebreak() );
+        $this->assertSame( 5, $score->get_away_tiebreak() );
+    }
+
+    public function test_from_returns_null_for_empty_or_invalid_data(): void {
+        $this->assertNull( Set_Score::from( [] ) );
+        $this->assertNull( Set_Score::from( [ 'player1' => '', 'player2' => '' ] ) );
+        $this->assertNull( Set_Score::from( 123 ) );
+        $this->assertNull( Set_Score::from( null ) );
     }
 }

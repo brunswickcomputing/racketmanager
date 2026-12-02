@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Services\Container;
 
+use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Account\Ports\User_Favourites_Gateway_Interface;
 use Racketmanager\Application\Export\Ports\Data_Exporter_Interface;
@@ -64,14 +65,13 @@ use Racketmanager\Infrastructure\Wordpress\Templates\Template_Loader;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Charge_Repository;
-use Racketmanager\Repositories\Interfaces\Charge_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Invoice_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Message_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Season_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
+use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
+use Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface;
+use Racketmanager\Domain\Communication\Ports\Message_Repository_Interface;
+use Racketmanager\Domain\Season\Ports\Season_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Repositories\Invoice_Repository;
 use Racketmanager\Repositories\Message_Repository;
-use Racketmanager\Repositories\Repository_Provider;
 use Racketmanager\Repositories\Season_Repository;
 use Racketmanager\Repositories\User_Repository;
 use Racketmanager\Services\Container\Providers\Core_Service_Provider;
@@ -133,15 +133,15 @@ class Core_Service_ProviderTest extends TestCase {
         $null_container = new Simple_Container();
         $null_provider->register( $null_container );
 
-        $this->assertTrue( $null_container->has( 'racketmanager_app' ) );
-        $this->assertTrue( $null_container->has_definition( 'racketmanager_app' ) );
+        $this->assertTrue( $null_container->has( RacketManager::class ) );
+        $this->assertTrue( $null_container->has_definition( RacketManager::class ) );
 
         $app_provider  = new Core_Service_Provider( $this->app );
         $app_container = new Simple_Container();
         $app_provider->register( $app_container );
 
-        $this->assertTrue( $app_container->has( 'racketmanager_app' ) );
-        $this->assertSame( $this->app, $app_container->get( 'racketmanager_app' ) );
+        $this->assertTrue( $app_container->has( RacketManager::class ) );
+        $this->assertSame( $this->app, $app_container->get( RacketManager::class ) );
     }
 
     public function test_get_racketmanager_app_when_null_throws_type_error(): void {
@@ -150,11 +150,10 @@ class Core_Service_ProviderTest extends TestCase {
         $null_provider->register( $null_container );
 
         $this->expectException( TypeError::class );
-        $null_container->get( 'racketmanager_app' );
+        $null_container->get( RacketManager::class );
     }
 
-    public function test_registers_gateways_and_infrastructure_keys_and_aliases(): void {
-        $this->assertTrue( $this->container->has( 'domain_event_dispatcher' ) );
+    public function test_registers_gateways_and_infrastructure_by_canonical_ids(): void {
         $this->assertTrue( $this->container->has( Domain_Event_Dispatcher_Interface::class ) );
         $this->assertTrue( $this->container->has( Simple_Domain_Event_Dispatcher::class ) );
 
@@ -163,73 +162,57 @@ class Core_Service_ProviderTest extends TestCase {
         $this->assertTrue( $this->container->has( Lta_Wtn_Gateway_Adapter::class ) );
         $this->assertFalse( $this->container->has( 'wtn_api_client' ) );
 
-        $this->assertTrue( $this->container->has( 'mailer' ) );
         $this->assertTrue( $this->container->has( Mailer_Interface::class ) );
         $this->assertTrue( $this->container->has( Wp_Mailer::class ) );
 
-        $this->assertTrue( $this->container->has( 'clock' ) );
         $this->assertTrue( $this->container->has( Clock_Interface::class ) );
         $this->assertTrue( $this->container->has( Wordpress_Clock::class ) );
 
-        $this->assertTrue( $this->container->has( 'option_gateway' ) );
         $this->assertTrue( $this->container->has( Option_Gateway_Interface::class ) );
         $this->assertTrue( $this->container->has( Wp_Option_Gateway::class ) );
 
-        $this->assertTrue( $this->container->has( 'option_service' ) );
         $this->assertTrue( $this->container->has( Option_Service::class ) );
 
-        $this->assertTrue( $this->container->has( 'asset_manager' ) );
         $this->assertTrue( $this->container->has( Asset_Manager::class ) );
 
-        $this->assertTrue( $this->container->has( 'template_loader' ) );
         $this->assertTrue( $this->container->has( Template_Loader::class ) );
 
-        $this->assertTrue( $this->container->has( 'plugin_bootstrap' ) );
         $this->assertTrue( $this->container->has( Plugin_Bootstrap::class ) );
 
-        $this->assertTrue( $this->container->has( 'shortcode_registrar' ) );
         $this->assertTrue( $this->container->has( Shortcode_Registrar::class ) );
 
         $this->assertTrue( $this->container->has( Rewrite_Rules::class ) );
         $this->assertInstanceOf( Rewrite_Rules::class, $this->container->get( Rewrite_Rules::class ) );
 
-        $this->assertTrue( $this->container->has( 'payment_gateway' ) );
         $this->assertTrue( $this->container->has( Payment_Gateway_Interface::class ) );
         $this->assertTrue( $this->container->has( Stripe_Payment_Gateway::class ) );
 
-        $this->assertTrue( $this->container->has( 'user_favourites_gateway' ) );
         $this->assertTrue( $this->container->has( User_Favourites_Gateway_Interface::class ) );
         $this->assertTrue( $this->container->has( Wp_User_Favourites_Gateway::class ) );
     }
 
-    public function test_registers_core_services_keys_and_aliases(): void {
-        $this->assertTrue( $this->container->has( 'racketmanager_app' ) );
+    public function test_registers_core_services_by_canonical_ids(): void {
+        $this->assertTrue( $this->container->has( RacketManager::class ) );
 
-        $this->assertTrue( $this->container->has( 'settings_service' ) );
         $this->assertTrue( $this->container->has( Settings_Service_Interface::class ) );
         $this->assertTrue( $this->container->has( Settings_Service::class ) );
 
-        $this->assertTrue( $this->container->has( 'security_service' ) );
         $this->assertTrue( $this->container->has( Security_Service_Interface::class ) );
         $this->assertTrue( $this->container->has( Security_Service::class ) );
 
-        $this->assertTrue( $this->container->has( 'json_response_factory' ) );
+        $this->assertTrue( $this->container->has( Json_Response_Factory_Interface::class ) );
         $this->assertTrue( $this->container->has( Json_Response_Factory::class ) );
 
-        $this->assertTrue( $this->container->has( 'ajax_registry' ) );
         $this->assertTrue( $this->container->has( Ajax_Registry::class ) );
 
-        $this->assertTrue( $this->container->has( 'view_renderer' ) );
         $this->assertTrue( $this->container->has( View_Renderer_Interface::class ) );
         $this->assertTrue( $this->container->has( Php_View_Renderer::class ) );
 
-        $this->assertTrue( $this->container->has( 'page_title_service' ) );
-        $this->assertTrue( $this->container->has( Page_Title_Service::class ) );
         $this->assertTrue( $this->container->has( Page_Title_Service_Interface::class ) );
+        $this->assertTrue( $this->container->has( Page_Title_Service::class ) );
 
         $renderer = $this->createStub( Template_Renderer_Interface::class );
         $this->container->set( Template_Renderer_Interface::class, $renderer );
-        $this->container->alias( 'shortcode_template_renderer', Template_Renderer_Interface::class );
         $this->assertTrue( $this->container->has( Auth_Service::class ) );
         $this->assertInstanceOf( Auth_Service::class, $this->container->get( Auth_Service::class ) );
         $this->assertTrue( $this->container->has( Password_Reset_Action_Adapter::class ) );
@@ -239,13 +222,11 @@ class Core_Service_ProviderTest extends TestCase {
         $this->assertTrue( $this->container->has( Login_Action_Adapter::class ) );
         $this->assertInstanceOf( Login_Action_Adapter::class, $this->container->get( Login_Action_Adapter::class ) );
 
-        $this->assertTrue( $this->container->has( 'mail_filter_service' ) );
-        $this->assertTrue( $this->container->has( Mail_Filter_Service::class ) );
         $this->assertTrue( $this->container->has( Mail_Filter_Service_Interface::class ) );
+        $this->assertTrue( $this->container->has( Mail_Filter_Service::class ) );
 
-        $this->assertTrue( $this->container->has( 'component_coordinator' ) );
-        $this->assertTrue( $this->container->has( Component_Coordinator::class ) );
         $this->assertTrue( $this->container->has( Component_Coordinator_Interface::class ) );
+        $this->assertTrue( $this->container->has( Component_Coordinator::class ) );
     }
 
     public function test_login_adapter_receives_shared_subadapters_and_registers_twenty_hooks_once(): void {
@@ -254,7 +235,6 @@ class Core_Service_ProviderTest extends TestCase {
 
         $renderer = $this->createStub( Template_Renderer_Interface::class );
         $this->container->set( Template_Renderer_Interface::class, $renderer );
-        $this->container->alias( 'shortcode_template_renderer', Template_Renderer_Interface::class );
 
         $pw_adapter    = $this->container->get( Password_Reset_Action_Adapter::class );
         $email_adapter = $this->container->get( Auth_Email_Filter_Adapter::class );
@@ -292,145 +272,109 @@ class Core_Service_ProviderTest extends TestCase {
         $this->assertSame( 8, $filter_count_after );
     }
 
-    public function test_registers_repository_keys_and_aliases(): void {
-        $this->assertTrue( $this->container->has( 'season_repository' ) );
+    public function test_registers_repository_services_by_canonical_ids(): void {
         $this->assertTrue( $this->container->has( Season_Repository_Interface::class ) );
         $this->assertTrue( $this->container->has( Season_Repository::class ) );
 
-        $this->assertTrue( $this->container->has( 'charge_repository' ) );
         $this->assertTrue( $this->container->has( Charge_Repository_Interface::class ) );
         $this->assertTrue( $this->container->has( Charge_Repository::class ) );
 
-        $this->assertTrue( $this->container->has( 'invoice_repository' ) );
         $this->assertTrue( $this->container->has( Invoice_Repository_Interface::class ) );
         $this->assertTrue( $this->container->has( Invoice_Repository::class ) );
 
-        $this->assertTrue( $this->container->has( 'user_repository' ) );
         $this->assertTrue( $this->container->has( User_Repository_Interface::class ) );
         $this->assertTrue( $this->container->has( User_Repository::class ) );
 
-        $this->assertTrue( $this->container->has( 'message_repository' ) );
         $this->assertTrue( $this->container->has( Message_Repository_Interface::class ) );
         $this->assertTrue( $this->container->has( Message_Repository::class ) );
 
-        $this->assertTrue( $this->container->has( 'repository_provider' ) );
-        $this->assertTrue( $this->container->has( Repository_Provider::class ) );
     }
 
-    public function test_registers_services_and_exports_keys_and_aliases(): void {
-        $this->assertTrue( $this->container->has( 'season_service' ) );
+    public function test_registers_services_and_exports_by_canonical_ids(): void {
         $this->assertTrue( $this->container->has( Season_Service::class ) );
 
-        $this->assertTrue( $this->container->has( 'finance_service' ) );
         $this->assertTrue( $this->container->has( Finance_Service_Interface::class ) );
         $this->assertTrue( $this->container->has( Finance_Service::class ) );
 
-        $this->assertTrue( $this->container->has( 'notify_service' ) );
         $this->assertTrue( $this->container->has( Notify_Service::class ) );
 
-        $this->assertTrue( $this->container->has( 'notification_service' ) );
         $this->assertTrue( $this->container->has( Notification_Service::class ) );
 
-        $this->assertTrue( $this->container->has( 'exporter' ) );
         $this->assertTrue( $this->container->has( Data_Exporter_Interface::class ) );
         $this->assertTrue( $this->container->has( Export_Service::class ) );
 
-        $this->assertTrue( $this->container->has( 'rest_controller_adapter' ) );
         $this->assertTrue( $this->container->has( Rest_Controller_Adapter::class ) );
 
-        $this->assertTrue( $this->container->has( 'export_delivery_adapter' ) );
         $this->assertTrue( $this->container->has( Export_Delivery_Adapter::class ) );
-
-        $this->assertTrue( $this->container->has( 'export_admin_controller' ) );
     }
 
-    public function test_registers_ajax_controllers_keys_and_aliases(): void {
-        $this->assertTrue( $this->container->has( 'account_ajax_adapter' ) );
+    public function test_registers_ajax_controllers_by_canonical_ids(): void {
         $this->assertTrue( $this->container->has( Account_Ajax_Adapter::class ) );
 
-        $this->assertTrue( $this->container->has( 'account_ajax_controller' ) );
         $this->assertTrue( $this->container->has( Account_Ajax_Controller::class ) );
 
-        $this->assertTrue( $this->container->has( 'set_purchase_order_handler' ) );
         $this->assertTrue( $this->container->has( Set_Purchase_Order_Handler::class ) );
 
-        $this->assertTrue( $this->container->has( 'finance_ajax_adapter' ) );
         $this->assertTrue( $this->container->has( Finance_Ajax_Adapter::class ) );
 
-        $this->assertTrue( $this->container->has( 'finance_ajax_controller' ) );
         $this->assertTrue( $this->container->has( Finance_Ajax_Controller::class ) );
     }
 
-    public function test_registers_shortcodes_and_handlers_keys_and_aliases(): void {
-        $this->assertTrue( $this->container->has( 'email_shortcode_adapter' ) );
+    public function test_registers_shortcodes_and_handlers_by_canonical_ids(): void {
         $this->assertTrue( $this->container->has( Email_Shortcode_Adapter::class ) );
 
-        $this->assertTrue( $this->container->has( 'get_login_form_handler' ) );
         $this->assertTrue( $this->container->has( Get_Login_Form_Handler::class ) );
-        $this->assertTrue( $this->container->has( 'get_password_lost_form_handler' ) );
         $this->assertTrue( $this->container->has( Get_Password_Lost_Form_Handler::class ) );
-        $this->assertTrue( $this->container->has( 'get_password_reset_form_handler' ) );
         $this->assertTrue( $this->container->has( Get_Password_Reset_Form_Handler::class ) );
-        $this->assertTrue( $this->container->has( 'get_member_account_form_handler' ) );
         $this->assertTrue( $this->container->has( Get_Member_Account_Form_Handler::class ) );
 
-        $this->assertTrue( $this->container->has( 'login_shortcode_adapter' ) );
         $this->assertTrue( $this->container->has( Login_Shortcode_Adapter::class ) );
 
-        $this->assertTrue( $this->container->has( 'get_messages_handler' ) );
         $this->assertTrue( $this->container->has( Get_Messages_Handler::class ) );
-        $this->assertTrue( $this->container->has( 'get_message_handler' ) );
         $this->assertTrue( $this->container->has( Get_Message_Handler::class ) );
 
-        $this->assertTrue( $this->container->has( 'message_shortcode_adapter' ) );
         $this->assertTrue( $this->container->has( Message_Shortcode_Adapter::class ) );
 
-        $this->assertTrue( $this->container->has( 'get_favourites_handler' ) );
         $this->assertTrue( $this->container->has( Get_Favourites_Handler::class ) );
-        $this->assertTrue( $this->container->has( 'get_invoice_handler' ) );
         $this->assertTrue( $this->container->has( Get_Invoice_Handler::class ) );
-        $this->assertTrue( $this->container->has( 'get_purchase_order_handler' ) );
         $this->assertTrue( $this->container->has( Get_Purchase_Order_Handler::class ) );
-        $this->assertTrue( $this->container->has( 'get_memberships_handler' ) );
         $this->assertTrue( $this->container->has( Get_Memberships_Handler::class ) );
-        $this->assertTrue( $this->container->has( 'get_alert_handler' ) );
         $this->assertTrue( $this->container->has( Get_Alert_Handler::class ) );
 
-        $this->assertTrue( $this->container->has( 'general_shortcode_adapter' ) );
         $this->assertTrue( $this->container->has( General_Shortcode_Adapter::class ) );
     }
 
     public function test_resolves_standalone_infrastructure_services(): void {
-        $this->assertInstanceOf( Wordpress_Clock::class, $this->container->get( 'clock' ) );
-        $this->assertInstanceOf( Simple_Domain_Event_Dispatcher::class, $this->container->get( 'domain_event_dispatcher' ) );
-        $this->assertInstanceOf( Wp_Mailer::class, $this->container->get( 'mailer' ) );
-        $this->assertInstanceOf( Wp_Option_Gateway::class, $this->container->get( 'option_gateway' ) );
-        $this->assertInstanceOf( Security_Service::class, $this->container->get( 'security_service' ) );
-        $this->assertInstanceOf( Json_Response_Factory::class, $this->container->get( 'json_response_factory' ) );
-        $this->assertInstanceOf( Ajax_Registry::class, $this->container->get( 'ajax_registry' ) );
-        $this->assertInstanceOf( Php_View_Renderer::class, $this->container->get( 'view_renderer' ) );
+        $this->assertInstanceOf( Wordpress_Clock::class, $this->container->get( Clock_Interface::class ) );
+        $this->assertInstanceOf( Simple_Domain_Event_Dispatcher::class, $this->container->get( Domain_Event_Dispatcher_Interface::class ) );
+        $this->assertInstanceOf( Wp_Mailer::class, $this->container->get( Mailer_Interface::class ) );
+        $this->assertInstanceOf( Wp_Option_Gateway::class, $this->container->get( Option_Gateway_Interface::class ) );
+        $this->assertInstanceOf( Security_Service::class, $this->container->get( Security_Service_Interface::class ) );
+        $this->assertInstanceOf( Json_Response_Factory::class, $this->container->get( Json_Response_Factory_Interface::class ) );
+        $this->assertInstanceOf( Ajax_Registry::class, $this->container->get( Ajax_Registry::class ) );
+        $this->assertInstanceOf( Php_View_Renderer::class, $this->container->get( View_Renderer_Interface::class ) );
         $this->assertInstanceOf( Lta_Wtn_Gateway_Adapter::class, $this->container->get( Rating_Gateway_Interface::class ) );
     }
 
     public function test_resolves_standalone_repositories(): void {
-        $this->assertInstanceOf( Season_Repository::class, $this->container->get( 'season_repository' ) );
-        $this->assertInstanceOf( Charge_Repository::class, $this->container->get( 'charge_repository' ) );
-        $this->assertInstanceOf( Invoice_Repository::class, $this->container->get( 'invoice_repository' ) );
-        $this->assertInstanceOf( Message_Repository::class, $this->container->get( 'message_repository' ) );
+        $this->assertInstanceOf( Season_Repository::class, $this->container->get( Season_Repository_Interface::class ) );
+        $this->assertInstanceOf( Charge_Repository::class, $this->container->get( Charge_Repository_Interface::class ) );
+        $this->assertInstanceOf( Invoice_Repository::class, $this->container->get( Invoice_Repository_Interface::class ) );
+        $this->assertInstanceOf( Message_Repository::class, $this->container->get( Message_Repository_Interface::class ) );
     }
 
     public function test_resolves_standalone_query_handlers(): void {
-        $this->assertInstanceOf( Get_Password_Lost_Form_Handler::class, $this->container->get( 'get_password_lost_form_handler' ) );
-        $this->assertInstanceOf( Get_Password_Reset_Form_Handler::class, $this->container->get( 'get_password_reset_form_handler' ) );
-        $this->assertInstanceOf( Get_Alert_Handler::class, $this->container->get( 'get_alert_handler' ) );
+        $this->assertInstanceOf( Get_Password_Lost_Form_Handler::class, $this->container->get( Get_Password_Lost_Form_Handler::class ) );
+        $this->assertInstanceOf( Get_Password_Reset_Form_Handler::class, $this->container->get( Get_Password_Reset_Form_Handler::class ) );
+        $this->assertInstanceOf( Get_Alert_Handler::class, $this->container->get( Get_Alert_Handler::class ) );
     }
 
-    public function test_interface_and_class_aliases_resolve_consistently(): void {
-        $clock = $this->container->get( 'clock' );
+    public function test_interface_and_class_identifiers_resolve_to_shared_instances(): void {
+        $clock = $this->container->get( Clock_Interface::class );
         $this->assertSame( $clock, $this->container->get( Clock_Interface::class ) );
         $this->assertSame( $clock, $this->container->get( Wordpress_Clock::class ) );
 
-        $dispatcher = $this->container->get( 'domain_event_dispatcher' );
+        $dispatcher = $this->container->get( Domain_Event_Dispatcher_Interface::class );
         $this->assertSame( $dispatcher, $this->container->get( Domain_Event_Dispatcher_Interface::class ) );
         $this->assertSame( $dispatcher, $this->container->get( Simple_Domain_Event_Dispatcher::class ) );
 
@@ -439,85 +383,80 @@ class Core_Service_ProviderTest extends TestCase {
         $this->assertSame( $rating, $this->container->get( Lta_Wtn_Gateway_Adapter::class ) );
         $this->assertFalse( $this->container->has( 'wtn_api_client' ) );
 
-        $mailer = $this->container->get( 'mailer' );
+        $mailer = $this->container->get( Mailer_Interface::class );
         $this->assertSame( $mailer, $this->container->get( Mailer_Interface::class ) );
         $this->assertSame( $mailer, $this->container->get( Wp_Mailer::class ) );
 
-        $option_gateway = $this->container->get( 'option_gateway' );
+        $option_gateway = $this->container->get( Option_Gateway_Interface::class );
         $this->assertSame( $option_gateway, $this->container->get( Option_Gateway_Interface::class ) );
         $this->assertSame( $option_gateway, $this->container->get( Wp_Option_Gateway::class ) );
 
-        $payment = $this->container->get( 'payment_gateway' );
+        $payment = $this->container->get( Payment_Gateway_Interface::class );
         $this->assertSame( $payment, $this->container->get( Payment_Gateway_Interface::class ) );
         $this->assertSame( $payment, $this->container->get( Stripe_Payment_Gateway::class ) );
 
-        $favourites = $this->container->get( 'user_favourites_gateway' );
+        $favourites = $this->container->get( User_Favourites_Gateway_Interface::class );
         $this->assertSame( $favourites, $this->container->get( User_Favourites_Gateway_Interface::class ) );
         $this->assertSame( $favourites, $this->container->get( Wp_User_Favourites_Gateway::class ) );
 
-        $this->assertSame( $this->container->get( 'plugin_bootstrap' ), $this->container->get( Plugin_Bootstrap::class ) );
-        $this->assertSame( $this->container->get( 'shortcode_registrar' ), $this->container->get( Shortcode_Registrar::class ) );
-
-        $security = $this->container->get( 'security_service' );
+        $security = $this->container->get( Security_Service_Interface::class );
         $this->assertSame( $security, $this->container->get( Security_Service_Interface::class ) );
         $this->assertSame( $security, $this->container->get( Security_Service::class ) );
 
-        $this->assertSame( $this->container->get( 'json_response_factory' ), $this->container->get( Json_Response_Factory::class ) );
-        $this->assertSame( $this->container->get( 'ajax_registry' ), $this->container->get( Ajax_Registry::class ) );
+        $this->assertSame( $this->container->get( Json_Response_Factory_Interface::class ), $this->container->get( Json_Response_Factory::class ) );
 
-        $view_renderer = $this->container->get( 'view_renderer' );
+        $view_renderer = $this->container->get( View_Renderer_Interface::class );
         $this->assertSame( $view_renderer, $this->container->get( View_Renderer_Interface::class ) );
         $this->assertSame( $view_renderer, $this->container->get( Php_View_Renderer::class ) );
 
-        $season_repo = $this->container->get( 'season_repository' );
+        $season_repo = $this->container->get( Season_Repository_Interface::class );
         $this->assertSame( $season_repo, $this->container->get( Season_Repository_Interface::class ) );
         $this->assertSame( $season_repo, $this->container->get( Season_Repository::class ) );
 
-        $charge_repo = $this->container->get( 'charge_repository' );
+        $charge_repo = $this->container->get( Charge_Repository_Interface::class );
         $this->assertSame( $charge_repo, $this->container->get( Charge_Repository_Interface::class ) );
         $this->assertSame( $charge_repo, $this->container->get( Charge_Repository::class ) );
 
-        $invoice_repo = $this->container->get( 'invoice_repository' );
+        $invoice_repo = $this->container->get( Invoice_Repository_Interface::class );
         $this->assertSame( $invoice_repo, $this->container->get( Invoice_Repository_Interface::class ) );
         $this->assertSame( $invoice_repo, $this->container->get( Invoice_Repository::class ) );
 
-        $message_repo = $this->container->get( 'message_repository' );
+        $message_repo = $this->container->get( Message_Repository_Interface::class );
         $this->assertSame( $message_repo, $this->container->get( Message_Repository_Interface::class ) );
         $this->assertSame( $message_repo, $this->container->get( Message_Repository::class ) );
 
-        $page_title = $this->container->get( 'page_title_service' );
+        $page_title = $this->container->get( Page_Title_Service_Interface::class );
         $this->assertSame( $page_title, $this->container->get( Page_Title_Service::class ) );
         $this->assertSame( $page_title, $this->container->get( Page_Title_Service_Interface::class ) );
 
-        $app_service = $this->container->get( 'racketmanager_app' );
+        $app_service = $this->container->get( RacketManager::class );
         $this->assertSame( $app_service, $this->container->get( RacketManager::class ) );
 
-        $settings = $this->container->get( 'settings_service' );
+        $settings = $this->container->get( Settings_Service_Interface::class );
         $this->assertSame( $settings, $this->container->get( Settings_Service_Interface::class ) );
         $this->assertSame( $settings, $this->container->get( Settings_Service::class ) );
 
-        $mail_filter = $this->container->get( 'mail_filter_service' );
+        $mail_filter = $this->container->get( Mail_Filter_Service_Interface::class );
         $this->assertSame( $mail_filter, $this->container->get( Mail_Filter_Service_Interface::class ) );
         $this->assertSame( $mail_filter, $this->container->get( Mail_Filter_Service::class ) );
 
-        $coordinator = $this->container->get( 'component_coordinator' );
+        $coordinator = $this->container->get( Component_Coordinator_Interface::class );
         $this->assertSame( $coordinator, $this->container->get( Component_Coordinator_Interface::class ) );
         $this->assertSame( $coordinator, $this->container->get( Component_Coordinator::class ) );
 
-        $season_service = $this->container->get( 'season_service' );
+        $season_service = $this->container->get( Season_Service::class );
         $this->assertSame( $season_service, $this->container->get( Season_Service::class ) );
 
-        $notify_service = $this->container->get( 'notify_service' );
+        $notify_service = $this->container->get( Notify_Service::class );
         $this->assertSame( $notify_service, $this->container->get( Notify_Service::class ) );
 
-        $export_delivery = $this->container->get( 'export_delivery_adapter' );
+        $export_delivery = $this->container->get( Export_Delivery_Adapter::class );
         $this->assertSame( $export_delivery, $this->container->get( Export_Delivery_Adapter::class ) );
-        $this->assertSame( $export_delivery, $this->container->get( 'export_admin_controller' ) );
 
-        $account_adapter = $this->container->get( 'account_ajax_adapter' );
+        $account_adapter = $this->container->get( Account_Ajax_Adapter::class );
         $this->assertSame( $account_adapter, $this->container->get( Account_Ajax_Adapter::class ) );
 
-        $account_controller = $this->container->get( 'account_ajax_controller' );
+        $account_controller = $this->container->get( Account_Ajax_Controller::class );
         $this->assertSame( $account_controller, $this->container->get( Account_Ajax_Controller::class ) );
 
         $finance_stub = $this->createStub( Finance_Service::class );
@@ -527,40 +466,40 @@ class Core_Service_ProviderTest extends TestCase {
         $view_presenter_stub = $this->createStub( Shortcode_View_Presenter::class );
         $this->container->set( Shortcode_View_Presenter_Interface::class, $view_presenter_stub );
 
-        $set_po = $this->container->get( 'set_purchase_order_handler' );
+        $set_po = $this->container->get( Set_Purchase_Order_Handler::class );
         $this->assertSame( $set_po, $this->container->get( Set_Purchase_Order_Handler::class ) );
 
-        $get_po = $this->container->get( 'get_purchase_order_handler' );
+        $get_po = $this->container->get( Get_Purchase_Order_Handler::class );
         $this->assertSame( $get_po, $this->container->get( Get_Purchase_Order_Handler::class ) );
 
-        $finance_adapter = $this->container->get( 'finance_ajax_adapter' );
+        $finance_adapter = $this->container->get( Finance_Ajax_Adapter::class );
         $this->assertSame( $finance_adapter, $this->container->get( Finance_Ajax_Adapter::class ) );
 
-        $finance_controller = $this->container->get( 'finance_ajax_controller' );
+        $finance_controller = $this->container->get( Finance_Ajax_Controller::class );
         $this->assertSame( $finance_controller, $this->container->get( Finance_Ajax_Controller::class ) );
 
-        $login_form = $this->container->get( 'get_login_form_handler' );
+        $login_form = $this->container->get( Get_Login_Form_Handler::class );
         $this->assertSame( $login_form, $this->container->get( Get_Login_Form_Handler::class ) );
 
-        $pw_lost = $this->container->get( 'get_password_lost_form_handler' );
+        $pw_lost = $this->container->get( Get_Password_Lost_Form_Handler::class );
         $this->assertSame( $pw_lost, $this->container->get( Get_Password_Lost_Form_Handler::class ) );
 
-        $pw_reset = $this->container->get( 'get_password_reset_form_handler' );
+        $pw_reset = $this->container->get( Get_Password_Reset_Form_Handler::class );
         $this->assertSame( $pw_reset, $this->container->get( Get_Password_Reset_Form_Handler::class ) );
 
-        $member_account = $this->container->get( 'get_member_account_form_handler' );
+        $member_account = $this->container->get( Get_Member_Account_Form_Handler::class );
         $this->assertSame( $member_account, $this->container->get( Get_Member_Account_Form_Handler::class ) );
 
-        $get_messages = $this->container->get( 'get_messages_handler' );
+        $get_messages = $this->container->get( Get_Messages_Handler::class );
         $this->assertSame( $get_messages, $this->container->get( Get_Messages_Handler::class ) );
 
-        $get_message = $this->container->get( 'get_message_handler' );
+        $get_message = $this->container->get( Get_Message_Handler::class );
         $this->assertSame( $get_message, $this->container->get( Get_Message_Handler::class ) );
 
-        $get_invoice = $this->container->get( 'get_invoice_handler' );
+        $get_invoice = $this->container->get( Get_Invoice_Handler::class );
         $this->assertSame( $get_invoice, $this->container->get( Get_Invoice_Handler::class ) );
 
-        $alert = $this->container->get( 'get_alert_handler' );
+        $alert = $this->container->get( Get_Alert_Handler::class );
         $this->assertSame( $alert, $this->container->get( Get_Alert_Handler::class ) );
     }
 
@@ -579,16 +518,13 @@ class Core_Service_ProviderTest extends TestCase {
         $container = new Simple_Container();
         $provider->register( $container );
 
-        $this->assertSame( $custom_option_service, $container->get( 'option_service' ) );
         $this->assertSame( $custom_option_service, $container->get( Option_Service::class ) );
 
-        $this->assertSame( $custom_asset_manager, $container->get( 'asset_manager' ) );
         $this->assertSame( $custom_asset_manager, $container->get( Asset_Manager::class ) );
 
-        $this->assertSame( $custom_template_loader, $container->get( 'template_loader' ) );
         $this->assertSame( $custom_template_loader, $container->get( Template_Loader::class ) );
 
-        $page_title_service = $container->get( 'page_title_service' );
+        $page_title_service = $container->get( Page_Title_Service_Interface::class );
         $this->assertInstanceOf( Page_Title_Service::class, $page_title_service );
         $ref = new ReflectionProperty( Page_Title_Service::class, 'site_name' );
         $this->assertSame( 'Custom Site Name', $ref->getValue( $page_title_service ) );
@@ -599,19 +535,19 @@ class Core_Service_ProviderTest extends TestCase {
         $container = new Simple_Container();
         $provider->register( $container );
 
-        $option_service = $container->get( 'option_service' );
+        $option_service = $container->get( Option_Service::class );
         $this->assertInstanceOf( Option_Service::class, $option_service );
         $this->assertSame( $option_service, $container->get( Option_Service::class ) );
 
-        $asset_manager = $container->get( 'asset_manager' );
+        $asset_manager = $container->get( Asset_Manager::class );
         $this->assertInstanceOf( Asset_Manager::class, $asset_manager );
         $this->assertSame( $asset_manager, $container->get( Asset_Manager::class ) );
 
-        $template_loader = $container->get( 'template_loader' );
+        $template_loader = $container->get( Template_Loader::class );
         $this->assertInstanceOf( Template_Loader::class, $template_loader );
         $this->assertSame( $template_loader, $container->get( Template_Loader::class ) );
 
-        $page_title_service = $container->get( 'page_title_service' );
+        $page_title_service = $container->get( Page_Title_Service_Interface::class );
         $this->assertInstanceOf( Page_Title_Service::class, $page_title_service );
         $ref = new ReflectionProperty( Page_Title_Service::class, 'site_name' );
         $this->assertNull( $ref->getValue( $page_title_service ) );

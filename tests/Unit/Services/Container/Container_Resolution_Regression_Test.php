@@ -3,6 +3,11 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Services\Container;
 
+use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
+use Racketmanager\Application\Club\Ports\Team_Service_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
+use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Player_Presenter_Interface;
 use Closure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -62,32 +67,42 @@ final class Container_Resolution_Regression_Test extends TestCase {
     public function test_player_and_registration_service_chain_resolves_without_circular_dependency(): void {
         $container = Container_Bootstrap::boot( $this->app );
 
-        $player_details_validator = $container->get( 'player_details_validator' );
+        $player_details_validator = $container->get( Player_Details_Validator::class );
         $this->assertInstanceOf( Player_Details_Validator::class, $player_details_validator );
 
-        $player_service = $container->get( 'player_service' );
+        $player_service = $container->get( Player_Service_Interface::class );
         $this->assertInstanceOf( Player_Service::class, $player_service );
 
-        $registration_service = $container->get( 'registration_service' );
+        $registration_service = $container->get( Registration_Service_Interface::class );
         $this->assertInstanceOf( Registration_Service::class, $registration_service );
 
-        $player_validation_service = $container->get( 'player_validation_service' );
+        $player_validation_service = $container->get( Player_Validation_Service::class );
         $this->assertInstanceOf( Player_Validation_Service::class, $player_validation_service );
 
-        $team_service = $container->get( 'team_service' );
+        $team_service = $container->get( Team_Service_Interface::class );
         $this->assertInstanceOf( Team_Service::class, $team_service );
 
-        $competition_repo = $container->get( 'competition_repository' );
+        $competition_repo = $container->get( Competition_Repository_Interface::class );
         $this->assertInstanceOf( Competition_Repository::class, $competition_repo );
 
-        $option_service = $container->get( 'option_service' );
+        $option_service = $container->get( Option_Service::class );
         $this->assertInstanceOf( Option_Service::class, $option_service );
 
         $admin_router = $container->get( Admin_Page_Router::class );
         $this->assertInstanceOf( Admin_Page_Router::class, $admin_router );
 
-        $admin = $container->get( 'admin' );
+        $admin = $container->get( Admin::class );
         $this->assertInstanceOf( Admin::class, $admin );
+    }
+
+    public function test_scheduling_and_scoring_services_resolve(): void {
+        $container = Container_Bootstrap::boot( $this->app );
+
+        $scheduler = $container->get( \Racketmanager\Domain\Competition\Scheduling\Round_Robin_Scheduler::class );
+        $this->assertInstanceOf( \Racketmanager\Domain\Competition\Scheduling\Round_Robin_Scheduler::class, $scheduler );
+
+        $calculator = $container->get( \Racketmanager\Domain\Scoring\Services\Result_Calculator::class );
+        $this->assertInstanceOf( \Racketmanager\Domain\Scoring\Services\Result_Calculator::class, $calculator );
     }
 
     /**
@@ -142,8 +157,8 @@ final class Container_Resolution_Regression_Test extends TestCase {
 
         $this->assertInstanceOf( Player_Presenter::class, $player_presenter );
         $this->assertInstanceOf( Competition_Shortcode_Presenter::class, $competition_presenter );
-        $this->assertSame( $player_presenter, $container->get( 'player_presenter' ) );
-        $this->assertSame( $competition_presenter, $container->get( 'competition_shortcode_presenter' ) );
+        $this->assertSame( $player_presenter, $container->get( Player_Presenter_Interface::class ) );
+        $this->assertSame( $competition_presenter, $container->get( Competition_Shortcode_Presenter::class ) );
 
         $lazy = ( new ReflectionProperty( Player_Presenter::class, 'competition_presenter' ) )->getValue( $player_presenter );
         $this->assertInstanceOf( Closure::class, $lazy );

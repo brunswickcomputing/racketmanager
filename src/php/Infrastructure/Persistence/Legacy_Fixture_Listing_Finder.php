@@ -6,7 +6,7 @@ namespace Racketmanager\Infrastructure\Persistence;
 use Racketmanager\Application\Matches\Ports\Fixture_Listing_Finder_Interface;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Fixture\Fixture;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 
 /**
  * Driven adapter implementing the fixture listing port on top of the existing

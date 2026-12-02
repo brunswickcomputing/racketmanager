@@ -13,16 +13,17 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Factory;
 use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Competition\League_Team_Factory;
+use Racketmanager\Domain\Result\Result_Factory;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Exceptions\Team_Has_Matches_Exception;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Competition\Competition_Notification_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Fixture\Fixture_Result_Manager;
@@ -1045,7 +1046,8 @@ class League_Service implements League_Service_Interface {
             $match_criteria['pending'] = true;
         }
 
-        $fixture_ids = $this->find_fixture_ids( $league_obj, $match_criteria );
+        $fixture_ids      = $this->find_fixture_ids( $league_obj, $match_criteria );
+        $withdrawal_error = null;
         if ( ! empty( $fixture_ids ) ) {
             if ( ! $fixture_repository ) {
                 throw new RuntimeException( 'Cannot withdraw team from League: Fixture_Repository_Interface collaborator is required.' );
@@ -1062,31 +1064,44 @@ class League_Service implements League_Service_Interface {
                 $status_code = $fixture->get_status();
                 $status      = empty( $status_code ) ? null : Match_Status_Lookup::label( $status_code );
                 if ( 'Withdrawn' !== $status ) {
-                    if ( ! empty( $league_obj->is_championship ) ) {
-                        if ( intval( $fixture->get_home_team() ) === $team_id ) {
-                            $match_status = 'walkover_player2';
-                        } else {
-                            $match_status = 'walkover_player1';
-                        }
-                        if ( ( empty( $fixture->get_leg() ) || 2 === (int) $fixture->get_leg() ) && $notification_service ) {
-                            $notification_service->notify_team_withdrawal( $fixture, $team_id );
-                        }
+                    try {
+                        if ( ! empty( $league_obj->is_championship ) ) {
+                            if ( intval( $fixture->get_home_team() ) === $team_id ) {
+                                $match_status = 'walkover_player2';
+                            } else {
+                                $match_status = 'walkover_player1';
+                            }
+                            if ( ( empty( $fixture->get_leg() ) || 2 === (int) $fixture->get_leg() ) && $notification_service ) {
+                                $notification_service->notify_team_withdrawal( $fixture, $team_id );
+                            }
 
-                        $request = new Fixture_Result_Update_Request( $fixture->get_id(), array(), $match_status, $fixture->get_confirmed() );
-                        $fixture_result_manager->handle_fixture_result_update( $fixture, $request );
-                    } else {
-                        $result_data = array(
-                            'home_points' => 0,
-                            'away_points' => 0,
-                            'status'      => Match_Status_Lookup::code( 'cancelled' ),
-                            'custom'      => $fixture->get_custom() ?? array(),
-                            'sets'        => array(),
-                        );
-                        $result      = Result_Factory::from_array( $result_data, (string) $fixture->get_home_team(), (string) $fixture->get_away_team() );
-                        $fixture_result_manager->confirm_result( $fixture, '', null, $result );
+                            $request = new Fixture_Result_Update_Request( $fixture->get_id(), array(), $match_status, $fixture->get_confirmed() );
+                            $fixture_result_manager->handle_fixture_result_update( $fixture, $request );
+                        } else {
+                            $result_data = array(
+                                'home_points' => 0,
+                                'away_points' => 0,
+                                'status'      => Match_Status_Lookup::code( 'cancelled' ),
+                                'custom'      => $fixture->get_custom() ?? array(),
+                                'sets'        => array(),
+                            );
+                            $result      = Result_Factory::from_array( $result_data, (string) $fixture->get_home_team(), (string) $fixture->get_away_team() );
+                            $fixture_result_manager->confirm_result( $fixture, '', null, $result );
+                        }
+                    } catch ( \Racketmanager\Exceptions\Database_Operation_Exception $e ) {
+                        $withdrawal_error = $e;
+                        break;
                     }
                 }
             }
+        }
+
+        if ( empty( $league_obj->is_championship ) ) {
+            $standings_service->update_standings( $league_obj, (string) $season );
+        }
+
+        if ( $withdrawal_error ) {
+            throw $withdrawal_error;
         }
 
         $this->league_repository->withdraw_team( $league_id, $team_id, (string) $season );
@@ -1094,7 +1109,6 @@ class League_Service implements League_Service_Interface {
         wp_cache_delete( $league_id, 'leaguetable' );
 
         if ( empty( $league_obj->is_championship ) ) {
-            $standings_service->update_standings( $league_obj, (string) $season );
             $this->competition_notification_service?->notify_withdrawn_team( $league_obj, $team_id, (string) $season );
         }
     }

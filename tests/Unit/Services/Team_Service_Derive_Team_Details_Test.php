@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
 use Racketmanager\Repositories\Club_Repository;
 use Racketmanager\Repositories\Event_Repository;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Repositories\Team_Repository;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Team_Service;

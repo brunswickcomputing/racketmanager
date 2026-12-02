@@ -5,6 +5,7 @@ namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Admin\Controllers\Cup_Plan_Admin_Controller;
 use Racketmanager\Admin\View_Models\Cup_Plan_Page_View_Model;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Competition\Competition_Type;
@@ -13,7 +14,7 @@ use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Services\Admin\Cup\Cup_Plan_Action_Dispatcher;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
@@ -26,7 +27,7 @@ final class Cup_Plan_Admin_Controller_Test extends TestCase {
     use Resolves_Cup_Admin_Controllers;
 
     public function test_capability_failure(): void {
-        $controller = $this->resolve_controller( 'cup_plan_admin_controller' );
+        $controller = $this->resolve_controller( Cup_Plan_Admin_Controller::class );
         $this->deny_capability( 'edit_teams' );
 
         $this->expectException( Invalid_Status_Exception::class );
@@ -34,14 +35,14 @@ final class Cup_Plan_Admin_Controller_Test extends TestCase {
     }
 
     public function test_missing_competition_id_throws(): void {
-        $controller = $this->resolve_controller( 'cup_plan_admin_controller' );
+        $controller = $this->resolve_controller( Cup_Plan_Admin_Controller::class );
 
         $this->expectException( Competition_Not_Found_Exception::class );
         $controller->plan_page( array( 'season' => '2026' ), array() );
     }
 
     public function test_missing_season_throws(): void {
-        $controller = $this->resolve_controller( 'cup_plan_admin_controller' );
+        $controller = $this->resolve_controller( Cup_Plan_Admin_Controller::class );
 
         $this->expectException( Season_Not_Found_Exception::class );
         $controller->plan_page( array( 'competition_id' => '1' ), array() );
@@ -75,7 +76,7 @@ final class Cup_Plan_Admin_Controller_Test extends TestCase {
             ->with( 12 )
             ->willReturn( Club::from_object( (object) array( 'id' => 12, 'shortcode' => 'WTC' ) ) );
 
-        $controller = $this->resolve_controller( 'cup_plan_admin_controller', array(
+        $controller = $this->resolve_controller( Cup_Plan_Admin_Controller::class, array(
             'competition_service' => $competition_service,
             'club_repository'     => $club_repo,
         ) );
@@ -110,7 +111,7 @@ final class Cup_Plan_Admin_Controller_Test extends TestCase {
                 flash_data: array( 'key' => 'val' )
             ) );
 
-        $controller = $this->resolve_controller( 'cup_plan_admin_controller', array(
+        $controller = $this->resolve_controller( Cup_Plan_Admin_Controller::class, array(
             'cup_plan_action_dispatcher' => $dispatcher,
         ) );
 
@@ -138,7 +139,7 @@ final class Cup_Plan_Admin_Controller_Test extends TestCase {
             ->method( 'handle' )
             ->willThrowException( new Invalid_Status_Exception( 'Failed saving plan' ) );
 
-        $controller = $this->resolve_controller( 'cup_plan_admin_controller', array(
+        $controller = $this->resolve_controller( Cup_Plan_Admin_Controller::class, array(
             'cup_plan_action_dispatcher' => $dispatcher,
         ) );
 

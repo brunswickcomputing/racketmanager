@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Admin;
 
+use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use LogicException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
@@ -16,8 +17,8 @@ use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
 use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
@@ -86,7 +87,6 @@ final class Admin_Test extends TestCase {
         $container = new Simple_Container();
         $admin     = new Admin( $container );
         $container->set( Admin::class, fn() => $admin );
-        $container->alias( 'admin', Admin::class );
         Admin::reset_instance();
 
         $resolved = Admin::get_instance( $container );
@@ -97,7 +97,6 @@ final class Admin_Test extends TestCase {
         $container = new Simple_Container();
         $admin     = new Admin( $container );
         $container->set( Admin::class, fn() => $admin );
-        $container->alias( 'admin', Admin::class );
         Plugin_Bootstrap::set_container( $container );
         Admin::reset_instance();
 
@@ -109,7 +108,6 @@ final class Admin_Test extends TestCase {
         $container = new Simple_Container();
         $admin     = new Admin( $container );
         $container->set( Admin::class, fn() => $admin );
-        $container->alias( 'admin', Admin::class );
 
         $app            = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
         $app->container = $container;
@@ -130,7 +128,6 @@ final class Admin_Test extends TestCase {
         $container = new Simple_Container();
         $admin     = new Admin( $container );
         $container->set( Admin::class, fn() => $admin );
-        $container->alias( 'admin', Admin::class );
 
         $app            = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
         $app->container = $container;
@@ -1393,8 +1390,8 @@ final class Admin_Test extends TestCase {
             ->willReturn( true );
 
         $container = new Simple_Container();
-        $container->set( 'player_service', $player_service );
-        $container->alias( Player_Service::class, 'player_service' );
+        $container->set( Player_Service_Interface::class, $player_service );
+        $container->alias( Player_Service::class, Player_Service_Interface::class );
 
         $admin = new Admin( $container );
 

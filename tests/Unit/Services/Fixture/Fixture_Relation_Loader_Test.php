@@ -14,7 +14,7 @@ use Racketmanager\Domain\Team\Team;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Exceptions\Role_Assignment_Not_Found_Exception;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
 
 final class Fixture_Relation_Loader_Test extends TestCase {

@@ -20,7 +20,7 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\League_Shortcode_Adapter;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\Favourite_Presenter;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Infrastructure\Gateways\Account\Wp_User_Favourites_Gateway;
 use Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway;
 use Racketmanager\Infrastructure\Security\Security_Service;
@@ -562,81 +562,6 @@ class Team_List_Render_Regression_Test extends TestCase {
 
         $this->assertSame( [], $warnings, 'Empty club event teams must produce zero PHP warnings' );
         $this->assertStringContainsString( 'Club has no teams in this event', $output );
-    }
-
-    public function test_match_list_legacy_compatibility_renders_with_legacy_variables_and_zero_warnings(): void {
-        $league = (object) [
-            'title' => 'Division 1 League',
-            'event' => (object) [
-                'name'        => 'Division 1 Event',
-                'competition' => (object) [
-                    'type' => Competition_Type::LEAGUE,
-                ],
-            ],
-        ];
-
-        $matches = [
-            (object) [
-                'leg'  => 1,
-                'link' => '/matches/101/',
-                'date' => '2026-06-15 14:00:00',
-            ],
-            (object) [
-                'leg'  => 2,
-                'link' => '/matches/102/',
-                'date' => '2026-06-22 14:00:00',
-            ],
-        ];
-
-        $vars = [
-            'league'    => $league,
-            'season'    => '2026',
-            'home_team' => 'Westcliff 1',
-            'away_team' => 'Leigh 1',
-            'matches'   => $matches,
-            'round'     => 'final',
-            'action'    => 'result',
-        ];
-
-        $warnings = [];
-        $output   = $this->render_and_capture_warnings(
-            fn() => $this->template_renderer->render( 'match-list', $vars ),
-            $warnings
-        );
-
-        $this->assertSame( [], $warnings, 'Rendering match-list with legacy variables must produce zero PHP warnings' );
-        $this->assertStringContainsString( 'Division 1 Event', $output );
-        $this->assertStringContainsString( 'Westcliff 1', $output );
-        $this->assertStringContainsString( 'Leigh 1', $output );
-        $this->assertStringContainsString( 'Final', $output );
-        $this->assertStringContainsString( 'Leg 1', $output );
-        $this->assertStringContainsString( 'href="/matches/101/result/"', $output );
-        $this->assertStringContainsString( 'Leg 2', $output );
-        $this->assertStringContainsString( 'href="/matches/102/result/"', $output );
-        $this->assertStringContainsString( '2026-06-15', $output );
-    }
-
-    public function test_match_list_legacy_compatibility_renders_with_minimal_and_partial_variables(): void {
-        $vars = [
-            'league'    => (object) [ 'title' => 'Bare League' ],
-            'season'    => '2026',
-            'home_team' => (object) [ 'title' => 'Home Club' ],
-            'away_team' => (object) [ 'name' => 'Away Club' ],
-            'matches'   => [],
-            'match_day' => '3',
-            // No action, no round, no event on league
-        ];
-
-        $warnings = [];
-        $output   = $this->render_and_capture_warnings(
-            fn() => $this->template_renderer->render( 'match-list', $vars ),
-            $warnings
-        );
-
-        $this->assertSame( [], $warnings, 'Rendering match-list with partial variables must produce zero PHP warnings' );
-        $this->assertStringContainsString( 'Home Club', $output );
-        $this->assertStringContainsString( 'Away Club', $output );
-        $this->assertStringContainsString( 'Match Day 3', $output );
     }
 
     public function test_separate_require_template_renders_allow_multiple_invocations(): void {

@@ -12,7 +12,7 @@ namespace Racketmanager\Repositories;
 
 use Racketmanager\Domain\Communication\Results_Report;
 use Racketmanager\Domain\Communication\Results_Report_Factory;
-use Racketmanager\Repositories\Interfaces\Results_Report_Repository_Interface;
+use Racketmanager\Domain\Communication\Ports\Results_Report_Repository_Interface;
 use wpdb;
 
 /**

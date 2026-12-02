@@ -13,12 +13,12 @@ namespace Racketmanager\Services\Admin\Index;
 use Closure;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Admin\Ports\Index_Action_Dispatcher_Interface;
+use Racketmanager\Application\Competition\Validators\Competition_Config_Input_Validator;
 use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
 use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
 use Racketmanager\Exceptions\Duplicate_Competition_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Validator\Validator;
 
 /**
  * Handles competition creation and bulk-deletion actions for the admin index screen.
@@ -40,7 +40,7 @@ readonly final class Index_Action_Dispatcher implements Index_Action_Dispatcher_
         private Action_Guard_Interface $action_guard,
         ?callable $validator_factory = null,
     ) {
-        $factory                 = $validator_factory ?? static fn (): object => new Validator( competition_service: $competition_service );
+        $factory                 = $validator_factory ?? static fn (): object => new Competition_Config_Input_Validator( competition_service: $competition_service );
         $this->validator_factory = $factory( ... );
     }
 

@@ -17,12 +17,12 @@ use Racketmanager\Domain\Result\Results_Checker;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Settings_Service;
@@ -31,113 +31,26 @@ use Racketmanager\Services\Settings_Service;
  * Service for handling fixture-related notifications.
  */
 class Notification_Service {
-    /**
-     * League Repository.
-     *
-     * @var League_Repository_Interface
-     */
-    private League_Repository_Interface $league_repository;
-
-    /**
-     * League Team Repository.
-     *
-     * @var League_Team_Repository_Interface
-     */
-    private League_Team_Repository_Interface $league_team_repository;
-
-    /**
-     * Team Repository.
-     *
-     * @var Team_Repository_Interface
-     */
-    private Team_Repository_Interface $team_repository;
-
-    /**
-     * Player Repository.
-     *
-     * @var Player_Repository_Interface
-     */
-    private Player_Repository_Interface $player_repository;
-
-    /**
-     * Club Repository.
-     *
-     * @var Club_Repository_Interface
-     */
-    private Club_Repository_Interface $club_repository;
-
-    /**
-     * Settings Service.
-     *
-     * @var Settings_Service
-     */
-    private Settings_Service $settings_service;
-
-    /**
-     * RacketManager App.
-     *
-     * @var RacketManager
-     */
-    private RacketManager $app;
-
-    /**
-     * Notification Presenter.
-     *
-     * @var Notification_Presenter_Interface
-     */
-    private Notification_Presenter_Interface $presenter;
-
-    /**
-     * View Renderer.
-     *
-     * @var View_Renderer_Interface
-     */
-    private View_Renderer_Interface $view_renderer;
-
-    /**
-     * Mailer Gateway.
-     *
-     * @var Mailer_Interface
-     */
-    private Mailer_Interface $mailer;
-
-    private Option_Service $option_service;
 
     /**
      * Constructor.
-     *
-     * @param Repository_Provider               $repository_provider Repository provider.
-     * @param Settings_Service                  $settings_service Settings service.
-     * @param Notification_Presenter_Interface  $presenter Notification presenter.
-     * @param View_Renderer_Interface           $view_renderer View renderer.
-     * @param RacketManager                     $app RacketManager application.
-     * @param Mailer_Interface                  $mailer Mailer gateway.
-     * @param Option_Service                    $option_service Option service.
-     * @param Event_Query_Service|null          $event_query_service Event query service.
-     * @param League_Query_Service|Closure|null $league_query_service League query service.
      */
     public function __construct(
-        private readonly Repository_Provider_Interface $repository_provider,
-        Settings_Service $settings_service,
-        Notification_Presenter_Interface $presenter,
-        View_Renderer_Interface $view_renderer,
-        RacketManager $app,
-        Mailer_Interface $mailer,
-        Option_Service $option_service,
+        private readonly League_Repository_Interface $league_repository,
+        private readonly League_Team_Repository_Interface $league_team_repository,
+        private readonly Team_Repository_Interface $team_repository,
+        private readonly Player_Repository_Interface $player_repository,
+        private readonly Club_Repository_Interface $club_repository,
+        private readonly Event_Repository_Interface $event_repository,
+        private readonly Settings_Service $settings_service,
+        private readonly Notification_Presenter_Interface $presenter,
+        private readonly View_Renderer_Interface $view_renderer,
+        private readonly RacketManager $app,
+        private readonly Mailer_Interface $mailer,
+        private readonly Option_Service $option_service,
         private ?Event_Query_Service $event_query_service = null,
         private League_Query_Service|Closure|null $league_query_service = null
     ) {
-        $this->league_repository      = $repository_provider->get_league_repository();
-        $this->league_team_repository = $repository_provider->get_league_team_repository();
-        $this->team_repository        = $repository_provider->get_team_repository();
-        $this->player_repository      = $repository_provider->get_player_repository();
-        $this->club_repository        = $repository_provider->get_club_repository();
-        $this->settings_service       = $settings_service;
-        $this->presenter              = $presenter;
-        $this->view_renderer          = $view_renderer;
-        $this->app                    = $app;
-        $this->option_service         = $option_service;
-        $this->mailer                 = $mailer;
     }
 
     /**
@@ -148,7 +61,7 @@ class Notification_Service {
     private function event_query(): Event_Query_Service {
         if ( null === $this->event_query_service ) {
             $this->event_query_service = new Event_Query_Service(
-                $this->repository_provider->get_event_repository(),
+                $this->event_repository,
                 null,
                 null,
                 $this->league_repository

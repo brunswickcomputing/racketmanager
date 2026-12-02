@@ -10,7 +10,7 @@ use Racketmanager\Application\Fixture\Listeners\Update_League_Standings_Listener
 use Racketmanager\Application\League\Ports\Standings_Service_Interface;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Fixture\Events\Fixture_Result_Finalized_Event;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 
 /**
  * @covers \Racketmanager\Application\Fixture\Listeners\Update_League_Standings_Listener

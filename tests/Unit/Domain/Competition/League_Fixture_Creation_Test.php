@@ -10,15 +10,10 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Tournament\Tournament;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Repositories\Repository_Provider;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Services\Competition\League_Schedule_Service;
 use Racketmanager\Services\Fixture_Service;
-use Racketmanager\Services\Fixture\Service_Provider as Fixture_Service_Provider;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use stdClass;
 
@@ -38,16 +33,10 @@ class League_Fixture_Creation_Test extends TestCase {
         $this->fixture_repository = $this->createMock( Fixture_Repository_Interface::class );
         $this->rubber_repository  = $this->createMock( Rubber_Repository_Interface::class );
 
-        $repository_provider = new Repository_Provider(
-            league_repository: $this->createStub( League_Repository_Interface::class ),
-            team_repository: $this->createStub( Team_Repository_Interface::class ),
-            rubber_repository: $this->rubber_repository,
+        $this->fixture_service = new Fixture_Service(
             fixture_repository: $this->fixture_repository,
-            club_repository: $this->createStub( Club_Repository_Interface::class )
+            rubber_repository: $this->rubber_repository
         );
-
-        $service_provider = new Fixture_Service_Provider();
-        $this->fixture_service = new Fixture_Service( $repository_provider, $service_provider );
     }
 
     protected function tearDown(): void {

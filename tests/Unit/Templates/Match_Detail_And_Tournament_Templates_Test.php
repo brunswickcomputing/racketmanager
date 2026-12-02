@@ -766,6 +766,101 @@ class Match_Detail_And_Tournament_Templates_Test extends TestCase {
 		$this->assertStringContainsString( 'at 9:05', $html );
 	}
 
+	public function test_render_match_tournament_with_incomplete_class_sets_renders_without_warnings(): void {
+		$tournament = Tournament::from_object( (object) [
+			'id'         => 104,
+			'name'       => 'Incomplete Class Championship',
+			'date_start' => '2026-07-01',
+			'date_end'   => '2026-07-10',
+			'date'       => '2026-07-10',
+		] );
+
+		$player1 = Player_Factory::from_object( (object) [ 'id' => 1, 'display_name' => 'Ada Lovelace', 'first_name' => 'Ada', 'last_name' => 'Lovelace' ] );
+		$player2 = Player_Factory::from_object( (object) [ 'id' => 2, 'display_name' => 'Grace Hopper', 'first_name' => 'Grace', 'last_name' => 'Hopper' ] );
+		$team1   = Team::from_object( (object) [ 'id' => 10, 'title' => 'Ada Lovelace', 'players' => [ $player1 ] ] );
+		$team2   = Team::from_object( (object) [ 'id' => 20, 'title' => 'Grace Hopper', 'players' => [ $player2 ] ] );
+
+		$fixture = Fixture_Test_Factory::create(
+			id: 1001,
+			home_team: '10',
+			away_team: '20',
+			date: '2026-07-05 09:05:00',
+			winner_id: 10,
+			loser_id: 20,
+			final: 'final',
+			league_id: 202
+		);
+		$fixture->set_start_time( '09:05' );
+
+		$incomplete_set1 = unserialize( serialize( new \Racketmanager\Domain\Scoring\Set_Score( 6, 4 ) ), [ 'allowed_classes' => false ] );
+		$incomplete_set2 = unserialize( serialize( new \Racketmanager\Domain\Scoring\Set_Score( 7, 5, 7, 3 ) ), [ 'allowed_classes' => false ] );
+		$fixture->set_custom( [
+			'sets' => [
+				1 => $incomplete_set1,
+				2 => $incomplete_set2,
+			],
+		] );
+
+		$league = $this->createStub( League::class );
+		League_Test_Factory::set_property( $league, 'title', 'Championship Singles' );
+		League_Test_Factory::set_property( $league, 'is_championship', true );
+		League_Test_Factory::set_property( $league, 'scoring', '3_sets' );
+		League_Test_Factory::set_property( $league, 'num_sets', 3 );
+		League_Test_Factory::set_property( $league, 'num_rubbers', 1 );
+
+		$event = new Event();
+		$event->set_name( 'Mens Singles' );
+
+		$competition = Competition_Test_Factory::create( type: Competition_Type::TOURNAMENT );
+
+		$club = $this->createStub( Club::class );
+		$club->method( 'get_shortcode' )->willReturn( 'SW19' );
+
+		$fixture_details = new Fixture_Details_DTO(
+			fixture: $fixture,
+			league: $league,
+			event: $event,
+			competition: $competition,
+			home_team: new Team_Details_DTO( $team1 ),
+			away_team: new Team_Details_DTO( $team2 )
+		);
+
+		$tournament_service = $this->createStub( Tournament_Service::class );
+		$tournament_service->method( 'get_tournament_with_details_by_name' )
+			->willReturn( new Tournament_Details_DTO( $tournament, $competition, $club ) );
+
+		$fixture_service = $this->createStub( Fixture_Service::class );
+		$fixture_service->method( 'get_tournament_fixture_with_details' )
+			->willReturn( $fixture_details );
+		$fixture_service->method( 'is_update_allowed' )
+			->willReturn( (object) [ 'user_can_update' => true, 'user_type' => 'admin' ] );
+
+		$presenter  = new Tournament_Presenter( 'Y-m-d' );
+		$handler    = new Get_Tournament_Match_Handler( $tournament_service, $fixture_service );
+		$result     = $handler->handle( new Get_Tournament_Match_Query( 'incomplete-class-champ', 1001 ) );
+		$adapter    = new Tournament_Shortcode_Adapter(
+			tournament_presenter: $presenter,
+			player_presenter: new Player_Presenter()
+		);
+		$view_model = $adapter->present_match( $result );
+
+		$GLOBALS['wp_stubs_is_user_logged_in'] = true;
+		[ $html, $warnings ] = $this->with_warning_capture( fn() => $this->renderer->render_to_string( 'match-tournament', $view_model, $view_model->vars ) );
+
+		$this->assertSame( [], $warnings );
+		$this->assertStringContainsString( 'Ada Lovelace', $html );
+		$this->assertStringContainsString( 'Grace Hopper', $html );
+
+		// Set 1: 6-4
+		$this->assertMatchesRegularExpression( '/id="set_1_player1"[^>]*value="6"/', $html );
+		$this->assertMatchesRegularExpression( '/id="set_1_player2"[^>]*value="4"/', $html );
+
+		// Set 2: 7-5 with tiebreak 7
+		$this->assertMatchesRegularExpression( '/id="set_2_player1"[^>]*value="7"/', $html );
+		$this->assertMatchesRegularExpression( '/id="set_2_player2"[^>]*value="5"/', $html );
+		$this->assertMatchesRegularExpression( '/id="set_2_tiebreak"[^>]*value="7"/', $html );
+	}
+
 	public function test_match_card_template_renders_precomputed_date_with_zero_warnings(): void {
 		$fixture = $this->createStub( Fixture::class );
 		$fixture->method( 'get_id' )->willReturn( 101 );

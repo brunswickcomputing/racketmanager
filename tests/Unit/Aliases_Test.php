@@ -11,6 +11,7 @@ use Racketmanager\Application\Account\Commands\Login_Command;
 use Racketmanager\Application\Club\Commands\Update_Club_Command;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Communication\Message;
+use Racketmanager\Domain\DTO\Export\Export_Criteria;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Player\User;
 use Racketmanager\Domain\Season\Season;
@@ -20,9 +21,8 @@ use Racketmanager\Tests\Architecture\Support\Alias_Map;
 use ReflectionClass;
 
 /**
- * Sunset verification test confirming that legacy class aliases have been retired
- * and no longer exist at runtime, while their canonical PSR-4 target classes exist
- * and are directly instantiable.
+ * Sunset verification test confirming retired aliases are absent and temporary
+ * compatibility aliases remain isolated from consumers.
  */
 final class Aliases_Test extends TestCase {
 
@@ -51,8 +51,9 @@ final class Aliases_Test extends TestCase {
         }
     }
 
-    public function test_retired_aliases_catalogue_contains_exact_63_entries(): void {
-        $this->assertCount( 63, Alias_Map::RETIRED_ALIASES );
+    public function test_alias_catalogue_contains_retired_and_transitional_entries(): void {
+        $this->assertCount( 62, Alias_Map::RETIRED_ALIASES );
+        $this->assertCount( 1, Alias_Map::TRANSITIONAL_ALIASES );
         $this->assertCount( 63, Alias_Map::load() );
     }
 
@@ -61,11 +62,23 @@ final class Aliases_Test extends TestCase {
 
         $this->assertCount( 65, $names );
         $this->assertSame(
-            [ ...array_keys( Alias_Map::RETIRED_ALIASES ), ...array_keys( Alias_Map::RETIRED_VIEW_MODEL_ALIASES ) ],
+            [ ...array_keys( Alias_Map::load() ), ...array_keys( Alias_Map::RETIRED_VIEW_MODEL_ALIASES ) ],
             $names
         );
         $this->assertContains( 'Racketmanager\Admin\View_Models\Tournament_Contact_Page_View_Model', $names );
         $this->assertContains( 'Racketmanager\Admin\View_Models\Tournament_Teams_List_Page_View_Model', $names );
+    }
+
+    public function test_transitional_export_criteria_alias_preserves_identity(): void {
+        $alias  = array_key_first( Alias_Map::TRANSITIONAL_ALIASES );
+        $target = Alias_Map::TRANSITIONAL_ALIASES[ $alias ];
+
+        $this->assertTrue( class_exists( $alias ) );
+        $this->assertSame( $target, ( new ReflectionClass( $alias ) )->getName() );
+        $this->assertInstanceOf( Export_Criteria::class, new $alias() );
+
+        $shim = dirname( __DIR__, 2 ) . '/src/php/Application/Export/DTO/Export_Criteria.php';
+        $this->assertStringContainsString( '@deprecated 11.0.0', (string) file_get_contents( $shim ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
     }
 
     /**
@@ -127,7 +140,7 @@ final class Aliases_Test extends TestCase {
 
     public function test_no_test_files_reference_retired_aliases(): void {
         $aliases = array_merge(
-            array_keys( Alias_Map::RETIRED_ALIASES ),
+            array_keys( Alias_Map::load() ),
             array_keys( Alias_Map::RETIRED_VIEW_MODEL_ALIASES )
         );
 
@@ -169,7 +182,7 @@ final class Aliases_Test extends TestCase {
      */
     public function test_guardrail_catches_doubled_backslashes_for_retired_aliases_but_ignores_canonical_classes(): void {
         $aliases = array_merge(
-            array_keys( Alias_Map::RETIRED_ALIASES ),
+            array_keys( Alias_Map::load() ),
             array_keys( Alias_Map::RETIRED_VIEW_MODEL_ALIASES )
         );
 

@@ -32,22 +32,25 @@ use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Result\Result;
 use Racketmanager\Infrastructure\Events\Simple_Domain_Event_Dispatcher;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\Repositories\Interfaces\Charge_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Invoice_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Tournament_Repository_Interface;
-use Racketmanager\Repositories\Repository_Provider;
+use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
+use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
+use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
+use Racketmanager\Domain\Communication\Ports\Results_Report_Repository_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Finance_Service;
 use Racketmanager\Services\Fixture\Fixture_Finalization_Service;
 use Racketmanager\Services\Fixture\Fixture_Maintenance_Service;
 use Racketmanager\Services\Fixture\Fixture_Result_Manager;
-use Racketmanager\Services\Fixture\Service_Provider as Fixture_Service_Provider;
+use Racketmanager\Services\Notification\Notification_Service;
+use Racketmanager\Services\Settings_Service;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Result_Service;
+use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\RacketManager;
 
 /**
@@ -304,29 +307,15 @@ final class Event_Dispatching_Integration_Test extends TestCase {
     }
 
     private function create_maintenance_service( Fixture_Repository_Interface $fixture_repo, ?Simple_Domain_Event_Dispatcher $dispatcher ): Fixture_Maintenance_Service {
-        $service_provider = new Fixture_Service_Provider(
-            result_service: $this->createStub( Result_Service::class ),
-            progression_service: $this->createStub( \Racketmanager\Services\Competition\Knockout_Progression_Service::class ),
-            league_service: $this->createStub( \Racketmanager\Services\League_Service::class ),
-            score_validator: $this->createStub( \Racketmanager\Services\Validator\Score_Validation_Service::class ),
-            player_validator: $this->createStub( \Racketmanager\Services\Validator\Player_Validation_Service::class ),
-            notification_service: $this->createStub( \Racketmanager\Services\Notification\Notification_Service::class ),
-            registration_service: $this->createStub( \Racketmanager\Services\Registration_Service::class )
-        );
-        $service_provider->set_settings_service( $this->createStub( \Racketmanager\Services\Settings_Service::class ) );
-
-        $repository_provider = new Repository_Provider(
-            league_repository: $this->createStub( League_Repository_Interface::class ),
-            fixture_repository: $fixture_repo,
-            results_checker_repository: $this->createStub( \Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface::class ),
-            results_report_repository: $this->createStub( \Racketmanager\Repositories\Interfaces\Results_Report_Repository_Interface::class )
-        );
-
         return new Fixture_Maintenance_Service(
-            $service_provider,
-            $repository_provider,
-            $this->createStub( Fixture_Result_Manager::class ),
-            $dispatcher
+            fixture_repository: $fixture_repo,
+            league_repository: $this->createStub( League_Repository_Interface::class ),
+            results_checker_repository: $this->createStub( Results_Checker_Repository_Interface::class ),
+            results_report_repository: $this->createStub( Results_Report_Repository_Interface::class ),
+            notification_service: $this->createStub( Notification_Service::class ),
+            settings_service: $this->createStub( Settings_Service::class ),
+            fixture_result_manager: $this->createStub( Fixture_Result_Manager::class ),
+            event_dispatcher: $dispatcher
         );
     }
 
@@ -474,7 +463,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
         $fixture      = $this->create_result_fixture( 301 );
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( $this->once() )
-            ->method( 'save' )
+            ->method( 'save_with_rubbers' )
             ->willReturnCallback(
                 function (): int {
                     $this->assertArrayNotHasKey( 'racketmanager_fixture_result_recorded', $this->action_calls, 'Persist before dispatch' );
@@ -501,7 +490,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
         );
 
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
-        $fixture_repo->method( 'save' )->willReturn( 0 );
+        $fixture_repo->method( 'save_with_rubbers' )->willReturn( 0 );
 
         $this->create_result_service( $fixture_repo, $dispatcher )->apply_to_fixture( $this->create_result_fixture( 302 ), $this->create_result(), 'Y' );
 
@@ -520,9 +509,14 @@ final class Event_Dispatching_Integration_Test extends TestCase {
 
         $fixture      = $this->create_result_fixture( 303 );
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
-        $fixture_repo->method( 'save' )->willReturn( false );
+        $fixture_repo->method( 'save_with_rubbers' )->willReturn( false );
 
-        $this->create_result_service( $fixture_repo, $dispatcher )->apply_to_fixture( $fixture, $this->create_result(), 'Y' );
+        try {
+            $this->create_result_service( $fixture_repo, $dispatcher )->apply_to_fixture( $fixture, $this->create_result(), 'Y' );
+            $this->fail( 'Expected Database_Operation_Exception' );
+        } catch ( Database_Operation_Exception $e ) {
+            $this->assertSame( 'Unable to save result', $e->getMessage() );
+        }
 
         $this->assertSame( [], $dispatched );
         $this->assertTrue( $fixture->has_domain_events(), 'Recorded event must stay buffered when persistence fails' );
@@ -539,10 +533,14 @@ final class Event_Dispatching_Integration_Test extends TestCase {
 
         $fixture      = $this->create_result_fixture( 304 );
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
-        $fixture_repo->method( 'save' )->willReturn( false );
+        $fixture_repo->method( 'save_with_rubbers' )->willReturn( false );
 
         $result = $this->create_result();
-        $this->create_result_service( $fixture_repo, $dispatcher )->apply_to_fixture( $fixture, $result, 'Y' );
+        try {
+            $this->create_result_service( $fixture_repo, $dispatcher )->apply_to_fixture( $fixture, $result, 'Y' );
+            $this->fail( 'Expected Database_Operation_Exception' );
+        } catch ( Database_Operation_Exception ) {
+        }
 
         $finalization = new Fixture_Finalization_Service( null, null, null, $dispatcher );
         $finalization->finalize( $fixture, $this->createStub( League::class ), $result, false );
@@ -562,7 +560,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
 
         $fixture      = $this->create_result_fixture( 305 );
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
-        $fixture_repo->method( 'save' )->willReturn( 1 );
+        $fixture_repo->method( 'save_with_rubbers' )->willReturn( 1 );
 
         $result = $this->create_result();
         $this->create_result_service( $fixture_repo, $dispatcher )->apply_to_fixture( $fixture, $result, 'Y' );
@@ -577,7 +575,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
     public function test_recording_result_decoupled_flow_notifies_favourites_exactly_once(): void {
         $fixture      = $this->create_result_fixture( 306 );
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
-        $fixture_repo->expects( $this->once() )->method( 'save' )->willReturn( 1 );
+        $fixture_repo->expects( $this->once() )->method( 'save_with_rubbers' )->willReturn( 1 );
         $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 306 )->willReturn( $fixture );
 
         $notifier = $this->createMock( Fixture_Result_Notifier_Interface::class );
@@ -595,7 +593,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
     public function test_failed_result_save_does_not_notify_favourites(): void {
         $fixture      = $this->create_result_fixture( 307 );
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
-        $fixture_repo->expects( $this->once() )->method( 'save' )->willReturn( false );
+        $fixture_repo->expects( $this->once() )->method( 'save_with_rubbers' )->willReturn( false );
         $fixture_repo->expects( $this->never() )->method( 'find_by_id' );
 
         $notifier = $this->createMock( Fixture_Result_Notifier_Interface::class );
@@ -607,13 +605,14 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             new Fixture_Result_Recorded_Listener( $notifier, $fixture_repo )
         );
 
+        $this->expectException( Database_Operation_Exception::class );
         $this->create_result_service( $fixture_repo, $dispatcher )->apply_to_fixture( $fixture, $this->create_result(), 'Y' );
     }
 
     public function test_reset_result_does_not_notify_favourites(): void {
         $fixture      = $this->create_result_fixture( 308 );
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
-        $fixture_repo->expects( $this->once() )->method( 'save' )->willReturn( 1 );
+        $fixture_repo->expects( $this->once() )->method( 'save_with_rubbers' )->willReturn( 1 );
         $fixture_repo->expects( $this->never() )->method( 'find_by_id' );
 
         $notifier = $this->createMock( Fixture_Result_Notifier_Interface::class );
@@ -641,7 +640,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
         );
 
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
-        $fixture_repo->expects( $this->once() )->method( 'save' )->willReturn( 1 );
+        $fixture_repo->expects( $this->once() )->method( 'save_with_rubbers' )->willReturn( 1 );
         $fixture_repo->expects( $this->never() )->method( 'find_by_id' );
 
         $notifier = $this->createMock( Fixture_Result_Notifier_Interface::class );

@@ -23,7 +23,6 @@ use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\RacketManager;
 use Racketmanager\Services\Finance_Service;
-use Racketmanager\Services\Validator\Validator_Finance;
 
 #[AllowMockObjectsWithoutExpectations]
 class Finance_Ajax_Adapter_Test extends TestCase {
@@ -178,7 +177,13 @@ class Finance_Ajax_Adapter_Test extends TestCase {
 
         $request  = array( 'racketmanager_nonce' => 'valid', 'invoiceId' => 42, 'purchaseOrder' => 'PO-100', 'modal' => '' );
         $response = $this->adapter->set_purchase_order( $request );
-        $this->assertTrue( $response->get_content()->error );
+        $content  = $response->get_content();
+        $this->assertSame( 400, $response->get_status_code() );
+        $this->assertTrue( $content->error );
+        $this->assertSame( 'Unable to set purchase order', $content->msg );
+        $this->assertSame( 400, $content->status );
+        $this->assertSame( [ 'purchaseOrder' ], $content->err_flds );
+        $this->assertSame( [ 'Modal name not supplied' ], $content->err_msgs );
     }
 
     public function test_set_purchase_order_handles_service_exception(): void {

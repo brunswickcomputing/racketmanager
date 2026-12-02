@@ -6,6 +6,7 @@ namespace Racketmanager\Tests\Unit\Application\Fixture\Listeners;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Fixture\Listeners\Schedule_Fixture_Report_Listener;
 use Racketmanager\Application\Fixture\Ports\Result_Reporting_Service_Interface;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Fixture\Events\Fixture_Result_Finalized_Event;
 use Racketmanager\Infrastructure\Events\Simple_Domain_Event_Dispatcher;
 use Racketmanager\RacketManager;
@@ -111,7 +112,7 @@ final class Schedule_Fixture_Report_Listener_Test extends TestCase {
         $app->method( 'get_options' )->willReturn( [] );
 
         $container = Container_Bootstrap::boot( $app );
-        $dispatcher = $container->get( 'domain_event_dispatcher' );
+        $dispatcher = $container->get( Domain_Event_Dispatcher_Interface::class );
 
         $dispatcher->dispatch(
             new Fixture_Result_Finalized_Event(

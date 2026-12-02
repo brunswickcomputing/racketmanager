@@ -4,15 +4,18 @@ declare( strict_types=1 );
 namespace Racketmanager\Services\Validator;
 
 use Racketmanager\Domain\Fixture\Fixture;
+use Racketmanager\Domain\Fixture\Player_Selection_Policy;
+use Racketmanager\Domain\Fixture\Player_Selection_Result;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\DTO\Result\Results_Checker_Data;
 use Racketmanager\Domain\Result\Results_Checker_Factory;
 use Racketmanager\Domain\DTO\Player\Validation_Context_DTO;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 use Racketmanager\Domain\Event\Age_Check_Result;
 use Racketmanager\Domain\Event\Age_Validator;
+use Racketmanager\Exceptions\Registration_Not_Found_Exception;
 use Racketmanager\Services\Registration_Service;
 use DateTime;
 use DateMalformedStringException;
@@ -28,6 +31,13 @@ class Player_Validation_Service {
     private Fixture_Repository_Interface $fixture_repository;
     private Player_Repository_Interface $player_repository;
     private Player_Details_Validator $player_details_validator;
+
+    private array $players_involved = [];
+    private array $players_involved_singles = [];
+    private array $players_involved_doubles = [];
+    private bool $error = false;
+    private array $err_flds = [];
+    private array $err_msgs = [];
 
     /**
      * Initialise the service with required registration, repository, and validation dependencies.
@@ -753,5 +763,157 @@ class Player_Validation_Service {
      */
     public function build_player_and_validator( ?array $input = null ): array {
         return $this->player_details_validator->build_player_and_validator( $input );
+    }
+
+    /**
+     * Resets players involved tracking across rubbers in a fixture.
+     *
+     * @return void
+     */
+    public function reset_players_involved(): void {
+        $this->players_involved         = [];
+        $this->players_involved_singles = [];
+        $this->players_involved_doubles = [];
+        $this->clear_errors();
+    }
+
+    /**
+     * Clears error tracking state.
+     *
+     * @return void
+     */
+    public function clear_errors(): void {
+        $this->error    = false;
+        $this->err_flds = [];
+        $this->err_msgs = [];
+    }
+
+    /**
+     * Check whether player validation has errors.
+     *
+     * @return bool
+     */
+    public function get_error(): bool {
+        return $this->error;
+    }
+
+    /**
+     * Get error fields.
+     *
+     * @return array
+     */
+    public function get_err_flds(): array {
+        return $this->err_flds;
+    }
+
+    /**
+     * Get error messages.
+     *
+     * @return array
+     */
+    public function get_err_msgs(): array {
+        return $this->err_msgs;
+    }
+
+    /**
+     * Validates players involved in a rubber / match.
+     *
+     * @param array       $players
+     * @param array       $player_numbers
+     * @param int|string  $rubber
+     * @param bool        $playoff
+     * @param bool        $reverse_rubber
+     * @param string|null $type
+     * @param string|null $event_type
+     *
+     * @return self
+     */
+    public function validate_players_involved( array $players, array $player_numbers, int|string $rubber, bool $playoff, bool $reverse_rubber, ?string $type = null, ?string $event_type = null ): self {
+        $is_singles_doubles_setup = ( ! empty( $event_type ) && 'T' === substr( $event_type, 1, 1 ) );
+
+        $opponents = [ 'home', 'away' ];
+        foreach ( $opponents as $opponent ) {
+            $team_players = [];
+            if ( isset( $players[ $rubber ][ $opponent ] ) && is_array( $players[ $rubber ][ $opponent ] ) ) {
+                $team_players = $players[ $rubber ][ $opponent ];
+            } elseif ( isset( $players[ $opponent ] ) && is_array( $players[ $opponent ] ) ) {
+                $team_players = $players[ $opponent ];
+            }
+            $this->validate_team_players( $team_players, $player_numbers, $rubber, $opponent, $playoff, $reverse_rubber, $type, $is_singles_doubles_setup );
+        }
+        return $this;
+    }
+
+    /**
+     * Backwards-compatible alias for validate_players_involved.
+     *
+     * @param array       $players
+     * @param array       $player_numbers
+     * @param int|string  $rubber
+     * @param bool        $playoff
+     * @param bool        $reverse_rubber
+     * @param string|null $type
+     * @param string|null $event_type
+     *
+     * @return self
+     */
+    public function players_involved( array $players, array $player_numbers, int|string $rubber, bool $playoff, bool $reverse_rubber, ?string $type = null, ?string $event_type = null ): self {
+        return $this->validate_players_involved( $players, $player_numbers, $rubber, $playoff, $reverse_rubber, $type, $event_type );
+    }
+
+    private function validate_team_players( array $team_players, array $player_numbers, int|string $rubber, string $opponent, bool $playoff, bool $reverse_rubber, ?string $type = null, bool $is_singles_doubles_setup = false ): void {
+        foreach ( $player_numbers as $player_number ) {
+            $player_ref = $team_players[ $player_number ] ?? '';
+            if ( ! Player_Selection_Policy::is_valid_player_ref( $player_ref ) ) {
+                $this->add_player_error( Player_Selection_Result::REASON_NOT_SELECTED, (int) $rubber, $opponent, $player_number );
+                continue;
+            }
+
+            try {
+                $club_player = $this->registration_service->get_registration( (int) $player_ref );
+                if ( ! ( $club_player->system_record ?? false ) ) {
+                    $this->validate_player_eligibility( $player_ref, $rubber, $opponent, $player_number, $playoff, $reverse_rubber, $type, $is_singles_doubles_setup );
+                }
+            } catch ( Registration_Not_Found_Exception ) {
+                $this->add_player_error( Player_Selection_Result::REASON_NOT_SELECTED, (int) $rubber, $opponent, $player_number );
+            }
+        }
+    }
+
+    private function validate_player_eligibility( int|string $player_ref, int|string $rubber, string $opponent, int $player_number, bool $playoff, bool $reverse_rubber, ?string $type = null, bool $is_singles_doubles_setup = false ): void {
+        if ( $is_singles_doubles_setup && ! empty( $type ) ) {
+            if ( str_ends_with( $type, 'S' ) ) {
+                $player_found = in_array( $player_ref, $this->players_involved_singles, true );
+            } elseif ( str_ends_with( $type, 'D' ) ) {
+                $player_found = in_array( $player_ref, $this->players_involved_doubles, true );
+            } else {
+                $player_found = in_array( $player_ref, $this->players_involved, true );
+            }
+        } else {
+            $player_found = in_array( $player_ref, $this->players_involved, true );
+        }
+
+        $result = Player_Selection_Policy::check_eligibility( $player_found, $playoff, $reverse_rubber );
+        if ( ! $result->is_valid() ) {
+            $this->add_player_error( $result->get_error_reason(), (int) $rubber, $opponent, $player_number );
+            return;
+        }
+
+        if ( ! $player_found ) {
+            $this->players_involved[] = $player_ref;
+            if ( $is_singles_doubles_setup && ! empty( $type ) ) {
+                if ( str_ends_with( $type, 'S' ) ) {
+                    $this->players_involved_singles[] = $player_ref;
+                } elseif ( str_ends_with( $type, 'D' ) ) {
+                    $this->players_involved_doubles[] = $player_ref;
+                }
+            }
+        }
+    }
+
+    private function add_player_error( string $message, int $rubber, string $opponent, int $player_number ): void {
+        $this->error      = true;
+        $this->err_flds[] = 'players_' . $rubber . '_' . $opponent . '_' . $player_number;
+        $this->err_msgs[] = __( $message, 'racketmanager' );
     }
 }

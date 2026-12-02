@@ -15,7 +15,7 @@ use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Player\Player_Factory;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Update_Exception;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Repositories\Support\Query_Builder;
 use WP_User;
 use wpdb;
@@ -396,11 +396,11 @@ class Player_Repository implements Player_Repository_Interface {
     /**
      * Find a user by email address.
      *
-     * @param string $player_id Email address to search for.
+     * @param mixed $player_id Email address to search for.
      *
      * @return false|WP_User User object if found, false otherwise.
      */
-    public function find_by_email( $player_id ): false|WP_User {
+    public function find_by_email( mixed $player_id ): false|WP_User {
         return $this->user_resolver->find_by_email( (string) $player_id );
     }
 
@@ -534,7 +534,7 @@ class Player_Repository implements Player_Repository_Interface {
      *
      * @return array
      */
-    public function get_titles( $player_id ): array {
+    public function get_titles( int|string $player_id ): array {
         return $this->titles_query->execute( $player_id );
     }
 

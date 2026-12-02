@@ -15,6 +15,7 @@ use Racketmanager\Domain\Enums\Invoice_Status;
 use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Domain\Finance\Invoice;
 use Racketmanager\Domain\Player\Player;
+use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\Player_Test_Factory;
 use Racketmanager\Domain\Tournament\Currency;
 use Racketmanager\Domain\Tournament\Tournament;
@@ -24,10 +25,10 @@ use Racketmanager\Exceptions\Stripe_API_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Charge_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Invoice_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Tournament_Repository_Interface;
+use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface;
+use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Finance_Service;
 use Racketmanager\Services\Player_Service;
@@ -797,6 +798,83 @@ class Finance_Service_Test extends TestCase {
         self::assertCount( 2, $results );
         self::assertSame( 'final', $invoice1->get_status() );
         self::assertSame( 'final', $invoice2->get_status() );
+    }
+
+    public function test_add_charge_returns_field_coded_errors_for_invalid_input(): void {
+        $service = $this->create_service();
+
+        $result = $service->add_charge(
+            (object) [
+                'id'             => null,
+                'competition_id' => null,
+                'season'         => '',
+                'status'         => '',
+                'date'           => '',
+            ]
+        );
+
+        self::assertInstanceOf( WP_Error::class, $result );
+        self::assertSame( [ 'competition', 'season', 'status', 'date' ], $result->get_error_codes() );
+        self::assertSame(
+            [
+                'Competition not specified',
+                'Season is required',
+                'Status must be set',
+                'Date must be set',
+            ],
+            $result->get_error_messages()
+        );
+    }
+
+    public function test_add_charge_rejects_duplicate_competition_season_charge(): void {
+        $competition_service = $this->createStub( Competition_Service::class );
+        $competition_service->method( 'get_by_id' )->willReturn( Competition_Test_Factory::create() );
+        $existing = new Charge();
+        $existing->set_id( 7 );
+        $charge_repo = $this->createStub( Charge_Repository_Interface::class );
+        $charge_repo->method( 'find_by_id' )->willReturn( $existing );
+
+        $service = $this->create_service( charge_repo: $charge_repo, competition_service: $competition_service );
+
+        $result = $service->add_charge(
+            (object) [
+                'id'             => null,
+                'competition_id' => 5,
+                'season'         => '2026',
+                'status'         => 'open',
+                'date'           => '2026-05-01',
+            ]
+        );
+
+        self::assertInstanceOf( WP_Error::class, $result );
+        self::assertSame( [ 'competition' ], $result->get_error_codes() );
+        self::assertSame( [ 'Charge already exists' ], $result->get_error_messages() );
+    }
+
+    public function test_amend_charge_returns_field_coded_error_when_charge_id_does_not_match(): void {
+        $charge = new Charge();
+        $charge->set_id( 7 );
+        $charge_repo = $this->createStub( Charge_Repository_Interface::class );
+        $charge_repo->method( 'find_by_id' )->willReturn( $charge );
+        $competition_service = $this->createStub( Competition_Service::class );
+        $competition_service->method( 'get_by_id' )->willReturn( Competition_Test_Factory::create() );
+
+        $service = $this->create_service( charge_repo: $charge_repo, competition_service: $competition_service );
+
+        $result = $service->amend_charge(
+            (object) [
+                'id'             => 7,
+                'competition_id' => 5,
+                'season'         => '2026',
+                'status'         => 'open',
+                'date'           => '2026-05-01',
+            ],
+            9
+        );
+
+        self::assertInstanceOf( WP_Error::class, $result );
+        self::assertSame( [ 'competition' ], $result->get_error_codes() );
+        self::assertSame( [ 'Passed values do not match' ], $result->get_error_messages() );
     }
 
     public function test_generate_invoices_throws_when_charge_not_found(): void {

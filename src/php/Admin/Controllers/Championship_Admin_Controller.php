@@ -12,6 +12,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Admin\Controllers;
 
 use Racketmanager\Domain\Competition\League;
+use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Championship_Manager;
@@ -209,15 +210,30 @@ final readonly class Championship_Admin_Controller {
             );
         }
 
-        $num_updated = $this->execute_update_final_results( $this->championship_manager, $league, $post );
+        try {
+            $num_updated = $this->execute_update_final_results( $this->championship_manager, $league, $post );
 
-        return array(
-            'redirect'     => Admin_Redirect_Url_Builder::championship_screen( $query, $extra_args ),
-            'tab'          => $tab,
-            /* translators: %d: number of updated fixtures. */
-            'message'      => sprintf( __( 'Updated Results of %d fixtures', 'racketmanager' ), $num_updated ),
-            'message_type' => false,
-        );
+            return array(
+                'redirect'     => Admin_Redirect_Url_Builder::championship_screen( $query, $extra_args ),
+                'tab'          => $tab,
+                /* translators: %d: number of updated fixtures. */
+                'message'      => sprintf( __( 'Updated Results of %d fixtures', 'racketmanager' ), $num_updated ),
+                'message_type' => false,
+            );
+        } catch ( Database_Operation_Exception $e ) {
+            $message = $e->processed_count > 0
+                /* translators: 1: Number of updated fixtures, 2: Error message. */
+                ? sprintf( __( 'Updated %1$d fixtures before error: %2$s', 'racketmanager' ), $e->processed_count, $e->getMessage() )
+                /* translators: %s: Error message. */
+                : sprintf( __( 'Error saving results: %s', 'racketmanager' ), $e->getMessage() );
+
+            return array(
+                'redirect'     => Admin_Redirect_Url_Builder::championship_screen( $query, $extra_args ),
+                'tab'          => $tab,
+                'message'      => $message,
+                'message_type' => true,
+            );
+        }
     }
 
     /**

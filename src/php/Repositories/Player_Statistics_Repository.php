@@ -10,7 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories;
 
-use Racketmanager\Repositories\Interfaces\Player_Statistics_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Statistics_Repository_Interface;
 use Racketmanager\Repositories\Support\Query_Builder;
 use wpdb;
 

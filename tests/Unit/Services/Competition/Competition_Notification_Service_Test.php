@@ -12,7 +12,7 @@ use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Services\Competition\Competition_Notification_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 

@@ -13,7 +13,7 @@ namespace Racketmanager\Repositories;
 use Racketmanager\Domain\DTO\Finance\Invoice_Details_DTO;
 use Racketmanager\Domain\Finance\Invoice;
 use Racketmanager\Domain\Finance\Invoice_Factory;
-use Racketmanager\Repositories\Interfaces\Invoice_Repository_Interface;
+use Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface;
 use Racketmanager\Repositories\Support\Query_Builder;
 use wpdb;
 

@@ -9,7 +9,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Admin\View_Models;
 
-use Racketmanager\Services\Validator\Validator_Tournament;
+use Racketmanager\Admin\View_Models\Error_Bag;
 
 readonly final class Tournament_Setup_Page_View_Model {
 
@@ -19,7 +19,8 @@ readonly final class Tournament_Setup_Page_View_Model {
      * @param array $match_dates
      * @param int|null $match_count
      * @param object|null $league
-     * @param Validator_Tournament|null $validator Legacy/BC only
+     * @param Error_Bag $errors
+     * @param array $rounds
      */
     public function __construct(
         public object $tournament,
@@ -28,7 +29,6 @@ readonly final class Tournament_Setup_Page_View_Model {
         public ?int $match_count,
         public ?object $league,
         public Error_Bag $errors,
-        public ?Validator_Tournament $validator = null,
         public array $rounds = array(),
     ) {
     }
@@ -46,7 +46,6 @@ readonly final class Tournament_Setup_Page_View_Model {
             'match_count' => $this->match_count,
             'league'      => $this->league,
             'errors'      => $this->errors,
-            'validator'   => $this->validator,
             'rounds'      => $this->rounds,
         );
     }

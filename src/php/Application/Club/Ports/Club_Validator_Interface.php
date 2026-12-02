@@ -51,11 +51,12 @@ interface Club_Validator_Interface {
     /**
      * Validate telephone.
      *
-     * @param string|null $telephone   Telephone number.
-     * @param string      $error_field Error field name.
+     * @param string|null $telephone          Telephone number.
+     * @param string      $error_field        Error field name.
+     * @param bool        $field_ref_override Whether to override field reference.
      * @return self
      */
-    public function telephone( ?string $telephone, string $error_field = 'contactno' ): self;
+    public function telephone( ?string $telephone, string $error_field = 'contactno', bool $field_ref_override = false ): self;
 
     /**
      * Validate email.
@@ -87,6 +88,15 @@ interface Club_Validator_Interface {
     public function user( ?int $user_id, string $error_field = 'userName' ): self;
 
     /**
+     * Validate club.
+     *
+     * @param string|null $club_id     Club ID.
+     * @param string      $error_field Error field name.
+     * @return self
+     */
+    public function club( ?string $club_id, string $error_field = 'club' ): self;
+
+    /**
      * Whether validation has errors.
      *
      * @return bool
@@ -106,4 +116,25 @@ interface Club_Validator_Interface {
      * @return string|null
      */
     public function get_first_error_message(): ?string;
+
+    /**
+     * Get error field names.
+     *
+     * @return array<int, string>
+     */
+    public function get_error_fields(): array;
+
+    /**
+     * Get HTTP status code.
+     *
+     * @return int
+     */
+    public function get_status(): int;
+
+    /**
+     * Get validation result details object for API/boundary responses.
+     *
+     * @return object
+     */
+    public function get_details(): object;
 }

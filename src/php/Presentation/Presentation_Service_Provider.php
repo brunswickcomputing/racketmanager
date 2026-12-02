@@ -53,14 +53,14 @@ use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 use Racketmanager\RacketManager;
 use Racketmanager\Infrastructure\Wordpress\Response\Logging_Json_Response_Factory;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Tournament_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
+use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
 use Racketmanager\Services\Container\Providers\Service_Provider_Interface;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Fixture\Fixture_Detail_Service;
@@ -96,7 +96,6 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
 
         // Presentation presenters & helpers.
         $container->set( Club_Presenter::class, fn(): Club_Presenter => new Club_Presenter() );
-        $container->alias( 'club_presenter', Club_Presenter::class );
 
         $container->set(
             Player_Presenter_Interface::class,
@@ -106,18 +105,14 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
             )
         );
         $container->alias( Player_Presenter::class, Player_Presenter_Interface::class );
-        $container->alias( 'player_presenter', Player_Presenter_Interface::class );
 
         $container->set( Favourite_Presenter::class, fn( Simple_Container $c ): Favourite_Presenter => new Favourite_Presenter( $c->get( User_Favourites_Gateway_Interface::class ) ) );
-        $container->alias( 'favourite_presenter', Favourite_Presenter::class );
 
         $container->set( Invoice_Presenter_Interface::class, fn(): Invoice_Presenter_Interface => new Invoice_Presenter() );
         $container->alias( Invoice_Presenter::class, Invoice_Presenter_Interface::class );
-        $container->alias( 'invoice_presenter', Invoice_Presenter_Interface::class );
 
         $container->set( Message_Presenter_Interface::class, fn(): Message_Presenter_Interface => new Message_Presenter() );
         $container->alias( Message_Presenter::class, Message_Presenter_Interface::class );
-        $container->alias( 'message_presenter', Message_Presenter_Interface::class );
 
         $container->set(
             Notification_Presenter_Interface::class,
@@ -138,7 +133,6 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
             )
         );
         $container->alias( Notification_Presenter::class, Notification_Presenter_Interface::class );
-        $container->alias( 'notification_presenter', Notification_Presenter_Interface::class );
 
         $container->set(
             Competition_Shortcode_Presenter::class,
@@ -149,7 +143,6 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 option_gateway: $c->get( Option_Gateway_Interface::class )
             )
         );
-        $container->alias( 'competition_shortcode_presenter', Competition_Shortcode_Presenter::class );
 
         $container->set(
             Tournament_Presenter::class,
@@ -159,7 +152,6 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 team_match_row_presenter: $c->get( Team_Match_Row_Presenter::class )
             )
         );
-        $container->alias( 'tournament_presenter', Tournament_Presenter::class );
 
         $container->set(
             League_Archive_Presenter::class,
@@ -167,7 +159,6 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 $c->get( Option_Gateway_Interface::class )
             )
         );
-        $container->alias( 'league_archive_presenter', League_Archive_Presenter::class );
 
         $container->set(
             League_Standings_Presenter::class,
@@ -177,7 +168,6 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 $c->get( Player_Presenter_Interface::class )
             )
         );
-        $container->alias( 'league_standings_presenter', League_Standings_Presenter::class );
 
         $container->set(
             Order_Of_Play_Presenter::class,
@@ -188,7 +178,6 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 option_gateway: $c->get( Option_Gateway_Interface::class )
             )
         );
-        $container->alias( 'order_of_play_presenter', Order_Of_Play_Presenter::class );
 
         $container->set(
             Team_Details_Presenter::class,
@@ -197,7 +186,6 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 $c->get( Settings_Service::class )
             )
         );
-        $container->alias( 'team_details_presenter', Team_Details_Presenter::class );
 
         $container->set(
             Club_Shortcode_Presenter::class,
@@ -208,7 +196,6 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 $c->get( Favourite_Presenter::class )
             )
         );
-        $container->alias( 'club_shortcode_presenter', Club_Shortcode_Presenter::class );
 
         $container->set(
             Team_Match_Row_Presenter::class,
@@ -221,7 +208,6 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 $c->get( League_Repository_Interface::class )
             )
         );
-        $container->alias( 'team_match_row_presenter', Team_Match_Row_Presenter::class );
 
         $container->set(
             Fixture_Presenter::class,
@@ -232,7 +218,6 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 $c->get( Team_Match_Row_Presenter::class )
             )
         );
-        $container->alias( 'fixture_presenter', Fixture_Presenter::class );
 
         $container->set(
             Fixture_Ajax_Adapter::class,
@@ -262,7 +247,6 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 $c->get( Fixture_Detail_Service::class )
             )
         );
-        $container->alias( 'results_checker_presenter', Results_Checker_Presenter::class );
 
         $container->set(
             Matches_List_Presenter::class,
@@ -278,7 +262,6 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 $c->get( Rubber_Repository_Interface::class )
             )
         );
-        $container->alias( 'matches_list_presenter', Matches_List_Presenter::class );
 
         $container->set(
             Match_Shortcode_Presenter::class,
@@ -288,7 +271,6 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 $c->get( Player_Service_Interface::class )
             )
         );
-        $container->alias( 'match_shortcode_presenter', Match_Shortcode_Presenter::class );
 
         $container->set(
             Template_Renderer_Interface::class,
@@ -300,7 +282,6 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
             )
         );
         $container->alias( Shortcode_Template_Renderer::class, Template_Renderer_Interface::class );
-        $container->alias( 'shortcode_template_renderer', Template_Renderer_Interface::class );
 
         $container->set(
             Shortcode_View_Presenter_Interface::class,
@@ -309,7 +290,6 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
             )
         );
         $container->alias( Shortcode_View_Presenter::class, Shortcode_View_Presenter_Interface::class );
-        $container->alias( 'shortcode_view_presenter', Shortcode_View_Presenter_Interface::class );
 
         $container->set(
             Email_Shortcode_Presenter_Interface::class,
@@ -326,6 +306,5 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
             )
         );
         $container->alias( Email_Shortcode_Presenter::class, Email_Shortcode_Presenter_Interface::class );
-        $container->alias( 'email_shortcode_presenter', Email_Shortcode_Presenter_Interface::class );
     }
 }

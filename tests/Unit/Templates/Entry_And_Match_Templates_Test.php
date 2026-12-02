@@ -699,63 +699,6 @@ class Entry_And_Match_Templates_Test extends TestCase {
         $this->assertStringNotContainsString( '..', $output, 'Email body must not contain double periods' );
     }
 
-    public function test_single_match_legacy_template_renders_with_match_date_and_zero_warnings(): void {
-        $GLOBALS['racketmanager'] = (object) [
-            'date_format' => 'd/m/Y',
-        ];
-
-        $match = new class {
-            public int $id = 88;
-            public string $score = '6-2, 6-4';
-            public string $date = '2026-06-15';
-            public string $start_time = '19:00:00';
-            public string $location = 'Court 1';
-            public int $match_day = 3;
-            public int $post_id = 0;
-            public function match_title( int $id, bool $full ): string {
-                return 'Westcliff 1 vs Leigh TC 1';
-            }
-        };
-
-        $warnings = [];
-        $output   = $this->render_and_capture_warnings(
-            fn() => $this->template_renderer->render( 'match', [ 'match' => $match ] ),
-            $warnings
-        );
-
-        $this->assertSame( [], $warnings, 'Rendering match template must produce zero PHP warnings' );
-        $this->assertStringContainsString( 'Westcliff 1 vs Leigh TC 1', $output );
-        $this->assertStringContainsString( '6-2, 6-4', $output );
-        $this->assertStringContainsString( 'Match Day 3', $output );
-        $this->assertStringContainsString( '15/06/2026', $output );
-        $this->assertStringContainsString( 'Court 1', $output );
-    }
-
-    public function test_single_match_legacy_template_renders_with_missing_date_and_zero_warnings(): void {
-        $match = new class {
-            public int $id = 89;
-            public string $score = '0:0';
-            public ?string $date = null;
-            public string $start_time = '10:00:00';
-            public string $location = 'Court 2';
-            public ?int $match_day = null;
-            public int $post_id = 0;
-            public function match_title( int $id, bool $full ): string {
-                return 'Finals Match';
-            }
-        };
-
-        $warnings = [];
-        $output   = $this->render_and_capture_warnings(
-            fn() => $this->template_renderer->render( 'match', [ 'match' => $match ] ),
-            $warnings
-        );
-
-        $this->assertSame( [], $warnings, 'Rendering match template with missing date must produce zero PHP warnings' );
-        $this->assertStringContainsString( 'Finals Match', $output );
-        $this->assertStringContainsString( 'Court 2', $output );
-    }
-
     public function test_player_clubs_template_renders_with_presenter_formatted_dates_and_zero_warnings(): void {
         $option_gateway = new class implements \Racketmanager\Application\Ports\Option_Gateway_Interface {
             public function get_option( string $option, mixed $default = false ): mixed {

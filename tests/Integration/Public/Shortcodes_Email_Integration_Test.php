@@ -3,6 +3,9 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Integration\Public;
 
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Club\Ports\Team_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -20,11 +23,11 @@ use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Email_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Competition_Service;
@@ -71,11 +74,11 @@ class Shortcodes_Email_Integration_Test extends TestCase {
         $team_service       = $this->createMock( Team_Service::class );
         $tournament_service = $this->createMock( Tournament_Service::class );
 
-        $container->set( 'fixture_repository', $this->fixture_repo );
-        $container->set( 'competition_repository', $this->createMock( Competition_Repository_Interface::class ) );
-        $container->set( 'competition_service', $comp_service );
-        $container->set( 'team_service', $team_service );
-        $container->set( 'tournament_service', $tournament_service );
+        $container->set( Fixture_Repository_Interface::class, $this->fixture_repo );
+        $container->set( Competition_Repository_Interface::class, $this->createMock( Competition_Repository_Interface::class ) );
+        $container->set( Competition_Service_Interface::class, $comp_service );
+        $container->set( Team_Service_Interface::class, $team_service );
+        $container->set( Tournament_Service_Interface::class, $tournament_service );
 
         $fixture = Fixture_Factory::from_object(
             (object) [
@@ -179,7 +182,7 @@ class Shortcodes_Email_Integration_Test extends TestCase {
             $this->createStub( Event_Repository_Interface::class ),
             $this->createStub( Competition_Repository_Interface::class )
         );
-        $container->set( 'email_shortcode_adapter', fn() => $this->shortcode );
+        $container->set( Email_Shortcode_Adapter::class, fn() => $this->shortcode );
     }
 
     protected function tearDown(): void {

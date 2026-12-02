@@ -8,14 +8,12 @@ use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Team\Team;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Repositories\Repository_Provider;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Fixture\Fixture_Permission_Service;
-use Racketmanager\Services\Fixture\Service_Provider;
 use Racketmanager\Services\Registration_Service;
 use Racketmanager\Tests\Helpers\Fixture_Test_Factory;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
@@ -28,8 +26,6 @@ class Fixture_Permission_Service_Integration_Test extends TestCase {
     private $league_repository;
     private $team_repository;
     private $club_repository;
-    private $repository_provider;
-    private $service_provider;
     private Fixture_Permission_Service $service;
 
     protected function setUp(): void {
@@ -47,20 +43,15 @@ class Fixture_Permission_Service_Integration_Test extends TestCase {
         $this->league_repository = $this->createStub( League_Repository_Interface::class );
         $this->team_repository = $this->createStub( Team_Repository_Interface::class );
         $this->club_repository = $this->createStub( Club_Repository_Interface::class );
-        
-        $this->repository_provider = new Repository_Provider(
-            fixture_repository: $this->fixture_repository,
-            league_repository: $this->league_repository,
-            team_repository: $this->team_repository,
-            club_repository: $this->club_repository,
-            rubber_repository: $this->createStub( Rubber_Repository_Interface::class )
-        );
 
-        $this->service_provider = new Service_Provider(
-            registration_service: $this->registration_service
-        );
-
-        $this->service = new class( $this->repository_provider, $this->registration_service, [] ) extends Fixture_Permission_Service {
+        $this->service = new class(
+            $this->fixture_repository,
+            $this->league_repository,
+            $this->team_repository,
+            $this->club_repository,
+            $this->registration_service,
+            []
+        ) extends Fixture_Permission_Service {
             public $mock_current_user_can = false;
             public $mock_current_user_id = 0;
             public $mock_options = [];

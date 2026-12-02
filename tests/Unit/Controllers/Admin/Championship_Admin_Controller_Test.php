@@ -8,10 +8,11 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Controllers\Championship_Admin_Controller;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Tournament\Championship;
+use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Domain\Fixture\Fixture;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Championship_Manager;
 use Racketmanager\Services\Competition\League_Query_Service;
@@ -182,6 +183,50 @@ final class Championship_Admin_Controller_Test extends TestCase {
 		self::assertArrayHasKey( 'redirect', $result );
 		self::assertStringContainsString( 'tab=finalResults', $result['redirect'] );
 		self::assertSame( 'Championship manager not found', $result['message'] );
+		self::assertTrue( $result['message_type'] );
+	}
+
+	public function test_update_final_results_catches_database_operation_exception_and_returns_error_message(): void {
+		$result_service = $this->createMock( Result_Service::class );
+		$result_service->expects( self::once() )
+			->method( 'apply_to_fixture' )
+			->willThrowException( new Database_Operation_Exception( 'Failed updating match 101' ) );
+
+		$championship_manager = new Championship_Manager(
+			$result_service,
+			$this->fixture_repo,
+			$this->createStub( League_Service::class ),
+			$this->createStub( Event_Repository_Interface::class ),
+			$this->createStub( League_Query_Service::class )
+		);
+
+		$controller = new Championship_Admin_Controller(
+			$championship_manager,
+			$this->league_service,
+			$this->guard
+		);
+
+		$league = ( new \ReflectionClass( League::class ) )->newInstanceWithoutConstructor();
+		$league->set_championship( $this->createStub( Championship::class ) );
+
+		$this->guard->expects( self::once() )
+			->method( 'assert_allowed' )
+			->with( 'racketmanager_nonce', 'racketmanager_update-finals', 'update_results' );
+
+		$post   = array(
+			'action'      => 'updateFinalResults',
+			'matches'     => array( 101 ),
+			'home_points' => array( 101 => 3 ),
+			'away_points' => array( 101 => 1 ),
+			'custom'      => array(),
+			'round'       => 1,
+		);
+		$result = $controller->handle_championship_page( $league, array(), $post );
+
+		self::assertSame( 'finalResults', $result['tab'] );
+		self::assertArrayHasKey( 'redirect', $result );
+		self::assertStringContainsString( 'tab=finalResults', $result['redirect'] );
+		self::assertSame( 'Error saving results: Failed updating match 101', $result['message'] );
 		self::assertTrue( $result['message_type'] );
 	}
 }

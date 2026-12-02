@@ -1,41 +1,13 @@
 <?php
 declare( strict_types=1 );
-/**
- * Repository_Interface interface
- *
- * @author Paul Moffat
- * @package RacketManager
- * @subpackage Repositories
- */
 
 namespace Racketmanager\Repositories\Interfaces;
 
+use Racketmanager\Domain\Ports\Repository_Interface as Canonical_Repository_Interface;
+
 /**
- * Interface to implement a base repository
+ * @deprecated 11.0.0 Use \Racketmanager\Domain\Ports\Repository_Interface instead.
  */
-interface Repository_Interface {
-    /**
-     * Find an entity by its ID.
-     *
-     * @param int|string|null $id
-     *
-     * @return object|null
-     */
-    public function find_by_id( int|string|null $id ): ?object;
-
-    /**
-     * Save an entity.
-     *
-     * @param object $entity
-     * @return int|bool The insert ID (int) for new entities, or success (bool) for updates.
-     */
-    public function save( object $entity ): bool|int;
-
-    /**
-     * Delete an entity by its ID.
-     *
-     * @param int $id
-     * @return bool True on success, false on failure.
-     */
-    public function delete( int $id ): bool;
+if ( ! interface_exists( Repository_Interface::class, false ) ) {
+    class_alias( Canonical_Repository_Interface::class, Repository_Interface::class );
 }

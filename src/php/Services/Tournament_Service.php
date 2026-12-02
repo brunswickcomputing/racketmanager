@@ -42,14 +42,14 @@ use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Charge_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Tournament_Entry_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Tournament_Repository_Interface;
-use Racketmanager\Services\Validator\Validator_Plan;
-use Racketmanager\Services\Validator\Validator_Tournament;
+use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Domain\Tournament\Ports\Tournament_Entry_Repository_Interface;
+use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
+use Racketmanager\Application\Competition\Validators\Plan_Input_Validator;
+use Racketmanager\Application\Tournament\Validators\Tournament_Input_Validator;
 use stdClass;
 use WP_Error;
 
@@ -481,20 +481,25 @@ class Tournament_Service implements Tournament_Service_Interface {
      * @return bool|WP_Error True when validation succeeds, or a WP_Error containing validation errors.
      */
     private function validate_tournament( Tournament_Request_DTO $tournament ): bool|WP_Error {
-        $validator = new Validator_Tournament( competition_service: $this->competition_service );
-        $validator = $validator->name( $tournament->name );
-        $validator = $validator->competition( $tournament->competition_id );
-        $validator = $validator->season( $tournament->season );
-        $validator = $validator->venue( $tournament->venue );
-        $validator = $validator->grade( $tournament->grade );
-        $validator = $validator->num_entries( $tournament->num_entries );
-        $validator = $validator->date( $tournament->date_open, 'open' );
-        $validator = $validator->date( $tournament->date_closing, 'closing', $tournament->date_open, 'open' );
-        $validator = $validator->date( $tournament->date_withdrawal, 'withdrawal', $tournament->date_closing, 'closing' );
-        $validator = $validator->date( $tournament->date_start, 'start', $tournament->date_withdrawal, 'withdrawal' );
-        $validator = $validator->date( $tournament->date_end, 'end', $tournament->date_start, 'start' );
-        if ( $validator->error ) {
-            return $validator->err;
+        $validator = new Tournament_Input_Validator( competition_service: $this->competition_service );
+        $validator->name( $tournament->name )
+                  ->competition( $tournament->competition_id )
+                  ->season( $tournament->season )
+                  ->venue( $tournament->venue )
+                  ->grade( $tournament->grade )
+                  ->num_entries( $tournament->num_entries )
+                  ->date( $tournament->date_open, 'open' )
+                  ->date( $tournament->date_closing, 'closing', $tournament->date_open, 'open' )
+                  ->date( $tournament->date_withdrawal, 'withdrawal', $tournament->date_closing, 'closing' )
+                  ->date( $tournament->date_start, 'start', $tournament->date_withdrawal, 'withdrawal' )
+                  ->date( $tournament->date_end, 'end', $tournament->date_start, 'start' );
+
+        if ( $validator->has_errors() ) {
+            $wp_error = new WP_Error();
+            foreach ( $validator->get_error_fields() as $i => $field ) {
+                $wp_error->add( $field, $validator->get_error_messages()[$i] );
+            }
+            return $wp_error;
         }
 
         return true;
@@ -1122,6 +1127,9 @@ class Tournament_Service implements Tournament_Service_Interface {
                 }
                 $sets = ! empty( $fixture->custom['sets'] ) ? $fixture->custom['sets'] : array();
                 foreach ( $sets as $set ) {
+                    if ( is_object( $set ) && ! ( $set instanceof \ArrayAccess ) ) {
+                        $set = Set_Score::from( $set );
+                    }
                     if ( isset( $set['player1'] ) && '' !== $set['player1'] && isset( $set['player2'] ) && '' !== $set['player2'] ) {
                         if ( $set['player1'] > $set['player2'] ) {
                             if ( 'player1' === $player_ref ) {
@@ -1404,12 +1412,17 @@ class Tournament_Service implements Tournament_Service_Interface {
         } catch ( Tournament_Not_Found_Exception $e ) {
             throw new Tournament_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
-        $validator = new Validator_Plan();
-        $validator = $validator->start_time( $config->start_time );
-        $validator = $validator->num_courts_available( $config->num_courts );
-        $validator = $validator->time_increment( $config->time_increment );
-        if ( $validator->error ) {
-            return $validator->err;
+        $validator = new Plan_Input_Validator();
+        $validator->start_time( $config->start_time );
+        $validator->num_courts_available( $config->num_courts );
+        $validator->time_increment( $config->time_increment );
+        if ( $validator->has_errors() ) {
+            $error = new WP_Error();
+            foreach ( $validator->get_error_fields() as $i => $field ) {
+                $error->add( $field, $validator->get_error_messages()[ $i ] ?? '' );
+            }
+
+            return $error;
         }
         $tournament->set_num_courts( $config->num_courts );
         $tournament->set_start_time( $config->start_time );

@@ -212,7 +212,8 @@ class Tournament_Setup_Admin_Controller_Test extends TestCase {
         self::assertArrayHasKey( 'view_model', $result );
         self::assertSame( 'Error setting tournament round dates', $result['message'] );
         self::assertTrue( $result['message_type'] );
-        self::assertTrue( $result['view_model']->validator->error );
+        self::assertTrue( $result['view_model']->errors->has( 'invalid_date' ) );
+        self::assertSame( 'Invalid date', $result['view_model']->errors->message( 'invalid_date' ) );
         self::assertSame( '2023-12-31', $result['view_model']->rounds[0]['match_date'] );
         $vars = $result['view_model']->to_template_vars();
         self::assertArrayHasKey( 'rounds', $vars );

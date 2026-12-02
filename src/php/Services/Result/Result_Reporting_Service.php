@@ -9,11 +9,15 @@ declare( strict_types=1 );
 namespace Racketmanager\Services\Result;
 
 use Racketmanager\Application\Fixture\Ports\Result_Reporting_Service_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Enums\Fixture_Status;
 use Racketmanager\Domain\Fixture\Fixture;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Domain\Scoring\Set_Score;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
-use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use stdClass;
 
 /**
@@ -23,13 +27,13 @@ readonly class Result_Reporting_Service implements Result_Reporting_Service_Inte
 
     /**
      * Result_Reporting_Service constructor.
-     *
-     * @param Repository_Provider_Interface $repository_provider The repository provider.
-     * @param Option_Gateway_Interface $option_gateway The option gateway.
-     * @param string|null $site_name Optional site name override.
      */
     public function __construct(
-        private Repository_Provider_Interface $repository_provider,
+        private League_Repository_Interface $league_repository,
+        private Event_Repository_Interface $event_repository,
+        private Competition_Repository_Interface $competition_repository,
+        private Rubber_Repository_Interface $rubber_repository,
+        private Team_Repository_Interface $team_repository,
         private Option_Gateway_Interface $option_gateway,
         private ?string $site_name = null
     ) {
@@ -118,13 +122,9 @@ readonly class Result_Reporting_Service implements Result_Reporting_Service_Inte
      * @return array|null [league, event, competition, competition_season] or null if not found.
      */
     private function get_fixture_context( Fixture $fixture ): ?array {
-        $league_repository      = $this->repository_provider->get_league_repository();
-        $event_repository       = $this->repository_provider->get_event_repository();
-        $competition_repository = $this->repository_provider->get_competition_repository();
-
-        $league = $league_repository->find_by_id( $fixture->get_league_id() );
-        $event  = $league ? $event_repository->find_by_id( $league->get_event_id() ) : null;
-        $competition = $event ? $competition_repository->find_by_id( $event->get_competition_id() ) : null;
+        $league = $this->league_repository->find_by_id( $fixture->get_league_id() );
+        $event  = $league ? $this->event_repository->find_by_id( $league->get_event_id() ) : null;
+        $competition = $event ? $this->competition_repository->find_by_id( $event->get_competition_id() ) : null;
         $competition_season = $competition?->get_season_by_name( $fixture->get_season() );
 
         if ( empty( $competition_season ) ) {
@@ -282,8 +282,7 @@ readonly class Result_Reporting_Service implements Result_Reporting_Service_Inte
             return;
         }
 
-        $rubber_repository = $this->repository_provider->get_rubber_repository();
-        $rubbers           = $rubber_repository->find_by_fixture_id( $fixture->get_id() );
+        $rubbers = $this->rubber_repository->find_by_fixture_id( $fixture->get_id() );
 
         foreach ( $rubbers as $rubber ) {
             if ( $rubber->is_walkover() || $rubber->is_shared() || empty( $rubber->get_winner_id() ) || empty( $rubber->get_loser_id() ) ) {
@@ -329,6 +328,12 @@ readonly class Result_Reporting_Service implements Result_Reporting_Service_Inte
         $score_home = 0;
         $score_away = 0;
         foreach ( $rubber->get_custom()['sets'] ?? [] as $set ) {
+            if ( is_object( $set ) && ! ( $set instanceof \ArrayAccess ) ) {
+                $set = Set_Score::from( $set );
+            }
+            if ( ! isset( $set['player1'], $set['player2'] ) ) {
+                continue;
+            }
             if ( $set['player1'] > $set['player2'] ) {
                 ++ $score_home;
             } elseif ( $set['player2'] > $set['player1'] ) {
@@ -438,10 +443,14 @@ readonly class Result_Reporting_Service implements Result_Reporting_Service_Inte
         for ( $s = 1; $s <= 5; $s ++ ) {
             $set = $sets[ $s ] ?? null;
 
+            if ( is_object( $set ) && ! ( $set instanceof Set_Score ) && ! ( $set instanceof \ArrayAccess ) ) {
+                $set = Set_Score::from( $set ) ?? (array) $set;
+            }
+
             if ( $set instanceof Set_Score ) {
                 $this->process_set_score_object( $result_match, $set, $s, $winning_player, $losing_player );
-            } elseif ( is_array( $set ) && ( ! empty( $set[ $winning_player ] ) || ! empty( $set[ $losing_player ] ) ) ) {
-                $this->process_set_score_array( $result_match, $set, $s, $winning_player, $losing_player );
+            } elseif ( ( is_array( $set ) || $set instanceof \ArrayAccess ) && ( ! empty( $set[ $winning_player ] ) || ! empty( $set[ $losing_player ] ) ) ) {
+                $this->process_set_score_array( $result_match, (array) $set, $s, $winning_player, $losing_player );
             } else {
                 $this->populate_empty_set( $result_match, $s );
             }
@@ -590,9 +599,8 @@ readonly class Result_Reporting_Service implements Result_Reporting_Service_Inte
 
         $sides = $this->identify_winning_and_losing_sides( $winner_id, $fixture );
 
-        $team_repository = $this->repository_provider->get_team_repository();
-        $home_team       = $team_repository->find_by_id( (int) $fixture->get_home_team() );
-        $away_team       = $team_repository->find_by_id( (int) $fixture->get_away_team() );
+        $home_team = $this->team_repository->find_by_id( (int) $fixture->get_home_team() );
+        $away_team = $this->team_repository->find_by_id( (int) $fixture->get_away_team() );
 
         $home_players = $home_team->get_players();
         $away_players = $away_team->get_players();

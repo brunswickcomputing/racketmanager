@@ -231,4 +231,74 @@ final class Tournament_Presenter_Test extends TestCase {
 		$this->assertTrue( $card->sets[2]->show_p2_tiebreak );
 		$this->assertSame( '5', $card->sets[2]->tiebreak );
 	}
+
+	public function test_present_match_card_sets_honors_explicit_legacy_array_winner(): void {
+		$fixture = Fixture_Test_Factory::create(
+			id: 502,
+			home_team: '10',
+			away_team: '20',
+			winner_id: 10,
+			loser_id: 20,
+			custom: [
+				'sets' => [
+					// Contradictory winner: player1 won despite having fewer games (e.g. retired)
+					[ 'player1' => '3', 'player2' => '5', 'winner' => 'player1' ],
+					// Tied games with explicit winner
+					[ 'player1' => '6', 'player2' => '6', 'winner' => 'player2' ],
+				],
+			]
+		);
+
+		$league = $this->createStub( League::class );
+		League_Test_Factory::set_property( $league, 'title', 'Men Singles' );
+		$event = new Event();
+		$event->set_name( 'Singles Event' );
+		League_Test_Factory::set_property( $league, 'event', $event );
+
+		$tournament = new Tournament();
+		$tournament->set_id( 5 );
+		$tournament->set_name( 'Summer Championships' );
+
+		$p1 = $this->createStub( Player::class );
+		$p1->method( 'get_id' )->willReturn( 101 );
+		$p1->method( 'get_fullname' )->willReturn( 'Roger Federer' );
+		$p2 = $this->createStub( Player::class );
+		$p2->method( 'get_id' )->willReturn( 102 );
+		$p2->method( 'get_fullname' )->willReturn( 'Rafael Nadal' );
+
+		$t1 = new Team();
+		$t1->set_id( 10 );
+		$t1->set_title( 'Federer' );
+		$t1->set_players( [ $p1 ] );
+		$t2 = new Team();
+		$t2->set_id( 20 );
+		$t2->set_title( 'Nadal' );
+		$t2->set_players( [ $p2 ] );
+
+		$detail = new Fixture_Details_DTO(
+			fixture: $fixture,
+			league: $league,
+			event: $event,
+			competition: $this->createStub( Competition::class ),
+			home_team: new Team_Details_DTO( $t1 ),
+			away_team: new Team_Details_DTO( $t2 )
+		);
+
+		$presenter = new Tournament_Presenter( 'd/m/Y' );
+		$card      = $presenter->present_match_card( $detail, $tournament );
+
+		$this->assertCount( 2, $card->sets );
+
+		// Set 1: Contradictory winner player1
+		$this->assertSame( '3', $card->sets[0]->player1_games );
+		$this->assertSame( '5', $card->sets[0]->player2_games );
+		$this->assertSame( ' winner', $card->sets[0]->player1_winner_class );
+		$this->assertSame( '', $card->sets[0]->player2_winner_class );
+
+		// Set 2: Tied games with explicit player2 winner
+		$this->assertSame( '6', $card->sets[1]->player1_games );
+		$this->assertSame( '6', $card->sets[1]->player2_games );
+		$this->assertSame( '', $card->sets[1]->player1_winner_class );
+		$this->assertSame( ' winner', $card->sets[1]->player2_winner_class );
+	}
 }

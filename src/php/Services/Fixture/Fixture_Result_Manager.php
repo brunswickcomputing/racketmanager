@@ -24,209 +24,60 @@ use Racketmanager\Services\Result\Rubber_Result_Manager;
 use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Domain\Enums\Fixture\Fixture_Update_Status;
 use Racketmanager\Domain\Enums\Fixture_Reset_Status;
+use Racketmanager\Domain\Fixture\Championship_Tie_Policy;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Result\Result;
 use Racketmanager\Domain\Scoring\Scoring_Context;
+use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Exceptions\Fixture_Validation_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Services\Competition\Knockout_Progression_Service;
 use Racketmanager\Services\League_Service;
-use Racketmanager\Services\Result_Factory;
+use Racketmanager\Domain\Result\Result_Factory;
+use Racketmanager\Domain\Scoring\Services\Result_Calculator;
 use Racketmanager\Services\Result_Service;
-use Racketmanager\Services\Result_Calculator;
 use Racketmanager\Services\Validator\Score_Validation_Service;
 use Racketmanager\Services\Validator\Player_Validation_Service;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Services\Standings\Standings_Service;
 
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
+use Racketmanager\Application\Fixture\Validators\Fixture_Result_Input_Validator;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Result\Result_Reporting_Service;
-use Racketmanager\Services\Validator\Validator_Fixture;
 
 /**
  * Service for managing fixture results and state transitions.
  */
 class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
-    /**
-     * @var Result_Service
-     */
-    private Result_Service $result_service;
 
-    /**
-     * @var Knockout_Progression_Service
-     */
-    private Knockout_Progression_Service $progression_service;
-
-    /**
-     * @var League_Service
-     */
-    private League_Service $league_service;
-
-    /**
-     * @var Score_Validation_Service
-     */
-    private Score_Validation_Service $score_validator;
-
-    /**
-     * @var Settings_Service
-     */
-    private Settings_Service $settings_service;
-
-    /**
-     * @var Player_Validation_Service
-     */
-    private Player_Validation_Service $player_validator;
-
-    /**
-     * @var Rubber_Result_Manager|null
-     */
-    private ?Rubber_Result_Manager $rubber_manager;
-
-    /**
-     * @var Registration_Service|null
-     */
-    private ?Registration_Service $registration_service;
-
-    /**
-     * @var Notification_Service|null
-     */
-    private ?Notification_Service $notification_service;
-
-    /**
-     * @var Team_Repository_Interface|null
-     */
-    private ?Team_Repository_Interface $team_repository;
-
-    /**
-     * @var League_Team_Repository_Interface|null
-     */
-    private ?League_Team_Repository_Interface $league_team_repository;
-
-    /**
-     * @var Rubber_Repository_Interface|null
-     */
-    private ?Rubber_Repository_Interface $rubber_repository;
-
-    /**
-     * @var League_Repository_Interface|null
-     */
-    private ?League_Repository_Interface $league_repository;
-
-    /**
-     * @var Results_Checker_Repository_Interface|null
-     */
-    private ?Results_Checker_Repository_Interface $results_checker_repository;
-
-    /**
-     * @var Fixture_Repository_Interface|null
-     */
-    private ?Fixture_Repository_Interface $fixture_repository;
-
-    /**
-     * @var Fixture_Permission_Service
-     */
-    private Fixture_Permission_Service $permission_service;
-
-    /** @var Result_Reporting_Service */
-    private Result_Reporting_Service $result_reporting_service;
-    private ?Fixture_Maintenance_Service $fixture_maintenance_service = null;
-    private Fixture_Finalization_Service $finalization_service;
-
-    private Service_Provider $service_provider;
-
-    /**
-     * @param Service_Provider $service_provider
-     * @param Repository_Provider $repository_provider
-     */
     public function __construct(
-        Service_Provider $service_provider,
-        Repository_Provider_Interface $repository_provider,
-        private ?Standings_Service $standings_service = null
+        private readonly Result_Reporting_Service $result_reporting_service,
+        private readonly Result_Service $result_service,
+        private readonly Knockout_Progression_Service $progression_service,
+        private readonly Fixture_Finalization_Service $finalization_service,
+        private readonly League_Service $league_service,
+        private readonly Score_Validation_Service $score_validator,
+        private readonly Settings_Service $settings_service,
+        private readonly Registration_Service $registration_service,
+        private readonly Player_Validation_Service $player_validator,
+        private readonly Notification_Service $notification_service,
+        private readonly Team_Repository_Interface $team_repository,
+        private readonly League_Team_Repository_Interface $league_team_repository,
+        private readonly League_Repository_Interface $league_repository,
+        private readonly Rubber_Repository_Interface $rubber_repository,
+        private readonly Results_Checker_Repository_Interface $results_checker_repository,
+        private readonly Fixture_Repository_Interface $fixture_repository,
+        private readonly Rubber_Result_Manager $rubber_manager,
+        private readonly Fixture_Permission_Service $permission_service,
+        private readonly ?Standings_Service $standings_service = null,
+        private ?Fixture_Maintenance_Service $fixture_maintenance_service = null,
+        private readonly Result_Calculator $result_calculator = new Result_Calculator()
     ) {
-        $this->service_provider = $service_provider;
-
-        $this->result_reporting_service = $service_provider->get_result_reporting_service();
-
-        $result_service = $service_provider->get_result_service();
-        if ( null === $result_service ) {
-            throw new \LogicException( 'Result_Service has not been configured on Service_Provider.' );
-        }
-        $this->result_service = $result_service;
-
-        $progression_service = $service_provider->get_progression_service();
-        if ( null === $progression_service ) {
-            throw new \LogicException( 'Knockout_Progression_Service has not been configured on Service_Provider.' );
-        }
-        $this->progression_service = $progression_service;
-
-        $finalization_service = $service_provider->get_fixture_finalization_service();
-        if ( null === $finalization_service ) {
-            throw new \LogicException( 'Fixture_Finalization_Service has not been configured on Service_Provider or Container.' );
-        }
-        $this->finalization_service = $finalization_service;
-
-        $league_service = $service_provider->get_league_service();
-        if ( null === $league_service ) {
-            throw new \LogicException( 'League_Service has not been configured on Service_Provider.' );
-        }
-        $this->league_service = $league_service;
-
-        $score_validator = $service_provider->get_score_validator();
-        if ( null === $score_validator ) {
-            throw new \LogicException( 'Score_Validation_Service has not been configured on Service_Provider.' );
-        }
-        $this->score_validator = $score_validator;
-
-        $settings_service = $service_provider->get_settings_service();
-        if ( null === $settings_service ) {
-            throw new \LogicException( 'Settings_Service has not been configured on Service_Provider or Container.' );
-        }
-        $this->settings_service = $settings_service;
-
-        $registration_service = $service_provider->get_registration_service();
-        if ( null === $registration_service ) {
-            throw new \LogicException( 'Registration_Service has not been configured on Service_Provider.' );
-        }
-        $this->registration_service = $registration_service;
-
-        $player_validator = $service_provider->get_player_validator();
-        if ( null === $player_validator ) {
-            throw new \LogicException( 'Player_Validation_Service has not been configured on Service_Provider.' );
-        }
-        $this->player_validator = $player_validator;
-
-        $notification_service = $service_provider->get_notification_service();
-        if ( null === $notification_service ) {
-            throw new \LogicException( 'Notification_Service has not been configured on Service_Provider or Container.' );
-        }
-        $this->notification_service = $notification_service;
-
-        $this->team_repository            = $repository_provider->get_team_repository();
-        $this->league_team_repository     = $repository_provider->get_league_team_repository();
-        $this->league_repository          = $repository_provider->get_league_repository();
-        $this->rubber_repository          = $repository_provider->get_rubber_repository();
-        $this->results_checker_repository = $repository_provider->get_results_checker_repository();
-        $this->fixture_repository         = $repository_provider->get_fixture_repository();
-
-        $rubber_manager = $service_provider->get_rubber_manager();
-        if ( null === $rubber_manager ) {
-            throw new \LogicException( 'Rubber_Result_Manager has not been configured on Service_Provider or Container.' );
-        }
-        $this->rubber_manager = $rubber_manager;
-
-        $permission_service = $service_provider->get_fixture_permission_service();
-        if ( null === $permission_service ) {
-            throw new \LogicException( 'Fixture_Permission_Service has not been configured on Service_Provider or Container.' );
-        }
-        $this->permission_service = $permission_service;
-
-        $this->fixture_maintenance_service = $service_provider->get_fixture_maintenance_service();
     }
 
     public function get_fixture_maintenance_service(): ?Fixture_Maintenance_Service {
@@ -243,25 +94,6 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         }
     }
 
-    private function create_validator(): Validator_Fixture {
-        return new Validator_Fixture(
-            fixture_repository: $this->fixture_repository,
-            rubber_repository: $this->rubber_repository,
-            registration_service: $this->registration_service,
-            team_repository: $this->team_repository,
-            league_repository: $this->league_repository
-        );
-    }
-
-    /**
-     * Handle result update for a single fixture (player/tournament match).
-     *
-     * @return Service_Provider
-     */
-    public function get_service_provider(): Service_Provider {
-        return $this->service_provider;
-    }
-
     public function handle_fixture_result_update( Fixture $fixture, Fixture_Result_Update_Request $request ): Fixture_Update_Response {
         $league_id = $fixture->get_league_id();
         $league = $league_id ? $this->league_service->get_league( $league_id ) : null;
@@ -270,12 +102,11 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         }
 
         $is_update_allowed = $this->is_update_allowed( $fixture );
-        $validator         = $this->create_validator();
-        $validator         = $validator->can_player_enter_result( $is_update_allowed, $request->sets );
-        if ( ! empty( $validator->error ) ) {
+        $permission_check  = $this->permission_service->can_player_enter_result( $is_update_allowed, $request->sets );
+        if ( $permission_check->is_denied() ) {
             throw new Fixture_Validation_Exception(
-                $validator->err_msgs,
-                $validator->err_flds
+                $permission_check->get_error_messages(),
+                $permission_check->get_error_fields()
             );
         }
 
@@ -374,12 +205,30 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         $league = $this->get_league_for_fixture( $fixture );
 
         $is_update_allowed = $this->is_update_allowed( $fixture );
-        $validator         = $this->create_validator()->can_player_enter_result( $is_update_allowed, $request->players );
+        $permission_check  = $this->permission_service->can_player_enter_result( $is_update_allowed, $request->players );
 
-        $rubber_info       = $this->process_rubbers( $fixture, $request, $validator );
-        if ( ! empty( $validator->error ) ) {
-            $details = (array) $validator->get_details();
-            $details['rubbers'] = $rubber_info['updated_rubbers'];
+        if ( $permission_check->is_denied() ) {
+            $details = [
+                'error'    => true,
+                'status'   => $permission_check->get_status(),
+                'msg'      => $permission_check->get_message() ?? ( $permission_check->get_error_messages()[0] ?? '' ),
+                'err_msgs' => $permission_check->get_error_messages(),
+                'err_flds' => $permission_check->get_error_fields(),
+                'rubbers'  => [],
+            ];
+            return new Team_Result_Response( $details );
+        }
+
+        $rubber_info = $this->process_rubbers( $fixture, $request );
+        if ( ! empty( $rubber_info['has_error'] ) ) {
+            $details = [
+                'error'    => true,
+                'status'   => $rubber_info['status'] ?? 400,
+                'msg'      => $rubber_info['error_msgs'][0] ?? '',
+                'err_msgs' => $rubber_info['error_msgs'],
+                'err_flds' => $rubber_info['error_flds'],
+                'rubbers'  => $rubber_info['updated_rubbers'],
+            ];
             return new Team_Result_Response( $details );
         }
 
@@ -397,7 +246,21 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
 
         $this->assign_approver_to_fixture( $fixture, $is_update_allowed->user_team );
 
-        $this->update_result( $fixture, $result, $confirmed, $league_repository );
+        try {
+            $this->update_result( $fixture, $result, $confirmed, $league_repository );
+        } catch ( Database_Operation_Exception $e ) {
+            $message = $e->getMessage() ?: __( 'Unable to save result', 'racketmanager' );
+            return new Team_Result_Response(
+                [
+                    'error'    => true,
+                    'status'   => 500,
+                    'msg'      => $message,
+                    'err_msgs' => array( $message ),
+                    'err_flds' => array(),
+                    'rubbers'  => $rubber_info['updated_rubbers'],
+                ]
+            );
+        }
 
         $this->player_validator->run_fixture_checks( $fixture, $league, $rubber_info['updated_rubbers'], $this->settings_service->get_all_options() );
 
@@ -411,18 +274,20 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
      *
      * @param Fixture $fixture
      * @param Team_Result_Update_Request $request
-     * @param Validator_Fixture $validator
      * @return array
      */
-    private function process_rubbers( Fixture $fixture, Team_Result_Update_Request $request, Validator_Fixture $validator ): array {
-        $dummy_players     = $this->get_dummy_players_for_fixture( $fixture );
-        $is_withdrawn      = $this->is_any_team_withdrawn( $fixture );
-        $is_cancelled      = 'cancelled' === $request->match_status;
-        $processed_rubbers = [];
-        $updated_rubbers   = [];
+    private function process_rubbers( Fixture $fixture, Team_Result_Update_Request $request ): array {
+        $dummy_players       = $this->get_dummy_players_for_fixture( $fixture );
+        $is_withdrawn        = $this->is_any_team_withdrawn( $fixture );
+        $is_cancelled        = 'cancelled' === $request->match_status;
+        $processed_rubbers   = [];
+        $updated_rubbers     = [];
+        $rubber_errors       = [];
+        $rubber_error_fields = [];
+        $has_error           = false;
 
-        // Set the validator on the rubber manager to allow unified validation
-        $this->rubber_manager->set_validator( $validator );
+        // Reset player validator state per fixture request to avoid mutable leakage
+        $this->player_validator->reset_players_involved();
 
         foreach ( $request->rubber_ids as $ix => $rubber_id ) {
             try {
@@ -446,15 +311,19 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
                 ];
 
             } catch ( Fixture_Validation_Exception $e ) {
-                $validator->error    = true;
-                $validator->err_msgs = array_merge( $validator->err_msgs, $e->get_error_msgs() );
-                $validator->err_flds = array_unique( array_merge( $validator->err_flds, $e->get_error_flds() ) );
+                $has_error           = true;
+                $rubber_errors       = array_merge( $rubber_errors, $e->get_error_msgs() );
+                $rubber_error_fields = array_unique( array_merge( $rubber_error_fields, $e->get_error_flds() ) );
             }
         }
 
         return [
             'processed_rubbers' => $processed_rubbers,
             'updated_rubbers'   => $updated_rubbers,
+            'has_error'         => $has_error,
+            'error_msgs'        => $rubber_errors,
+            'error_flds'        => $rubber_error_fields,
+            'status'            => $has_error ? 400 : 200,
         ];
     }
 
@@ -469,13 +338,13 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
      * @return Result
      */
     private function finalize_fixture_result( Fixture $fixture, League $league, Team_Result_Update_Request $request, array $processed_rubbers ): Result {
-        $stats_result = Result_Calculator::calculate_stats_from_rubbers(
+        $stats_result = $this->result_calculator->calculate_stats_from_rubbers(
             $processed_rubbers,
             (string) $fixture->get_home_team(),
             (string) $fixture->get_away_team()
         );
 
-        $match_points = Result_Calculator::calculate_points_from_stats(
+        $match_points = $this->result_calculator->calculate_points_from_stats(
             $stats_result,
             $league->get_point_rule(),
             Match_Status_Lookup::code( $request->match_status ),
@@ -485,11 +354,16 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         $custom          = $fixture->get_custom() ?: [];
         $custom['stats'] = $stats_result['stats'];
 
-        $determined = Result_Calculator::determine_winner_and_loser(
+        $home_team    = $fixture->get_home_team();
+        $away_team    = $fixture->get_away_team();
+        $home_team_id = null !== $home_team && is_numeric( $home_team ) ? (int) $home_team : ( $home_team ?? 0 );
+        $away_team_id = null !== $away_team && is_numeric( $away_team ) ? (int) $away_team : ( $away_team ?? 0 );
+
+        $determined = $this->result_calculator->determine_winner_and_loser(
             $match_points['home_points'],
             $match_points['away_points'],
-            (int) $fixture->get_home_team(),
-            (int) $fixture->get_away_team(),
+            $home_team_id,
+            $away_team_id,
             Match_Status_Lookup::code( $request->match_status ),
             $custom
         );
@@ -497,8 +371,8 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         return new Result(
             home_points: $match_points['home_points'],
             away_points: $match_points['away_points'],
-            winner_id: $determined['winner_id'] ? (int) $determined['winner_id'] : null,
-            loser_id: $determined['loser_id'] ? (int) $determined['loser_id'] : null,
+            winner_id: isset( $determined['winner_id'] ) && is_numeric( $determined['winner_id'] ) && 0 !== (int) $determined['winner_id'] ? (int) $determined['winner_id'] : null,
+            loser_id: isset( $determined['loser_id'] ) && is_numeric( $determined['loser_id'] ) && 0 !== (int) $determined['loser_id'] ? (int) $determined['loser_id'] : null,
             status: Match_Status_Lookup::code( $request->match_status ),
             sets: [], // Team fixture sets are in rubbers
             custom: $custom
@@ -611,9 +485,9 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
      * @throws League_Not_Found_Exception
      */
     public function handle_team_result_confirmation( Fixture $fixture, Team_Result_Confirmation_Request $request, ?League_Repository_Interface $league_repository = null ): Team_Result_Response {
-        $validator = $this->create_validator();
-        $validator = $validator->result_confirm( $request->result_confirm, $request->confirm_comments );
-        if ( ! empty( $validator->error ) ) {
+        $validator = new Fixture_Result_Input_Validator();
+        $validator->result_confirm( $request->result_confirm, $request->confirm_comments );
+        if ( $validator->has_errors() ) {
             return new Team_Result_Response( (array) $validator->get_details() );
         }
 
@@ -638,20 +512,34 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
 
         $result = $this->create_result_from_fixture( $fixture );
 
-        if ( 'Y' === $final_confirmed_status ) {
-            $this->confirm_result( $fixture, $actioned_by, $request->confirm_comments, $result, $league_repository );
-        } else {
-            $this->apply_confirmation_to_fixture(
-                $fixture,
-                new Fixture_Confirmation_Context(
-                    status: $final_confirmed_status,
-                    actioned_by: $actioned_by,
-                    confirm_comments: $request->confirm_comments,
-                    result: $result,
-                    update_standings: $update_standings,
-                    run_checks: 'A' === $request->result_confirm
-                ),
-                $league_repository
+        try {
+            if ( 'Y' === $final_confirmed_status ) {
+                $this->confirm_result( $fixture, $actioned_by, $request->confirm_comments, $result, $league_repository );
+            } else {
+                $this->apply_confirmation_to_fixture(
+                    $fixture,
+                    new Fixture_Confirmation_Context(
+                        status: $final_confirmed_status,
+                        actioned_by: $actioned_by,
+                        confirm_comments: $request->confirm_comments,
+                        result: $result,
+                        update_standings: $update_standings,
+                        run_checks: 'A' === $request->result_confirm
+                    ),
+                    $league_repository
+                );
+            }
+        } catch ( Database_Operation_Exception $e ) {
+            $message = $e->getMessage() ?: __( 'Unable to save result', 'racketmanager' );
+            return new Team_Result_Response(
+                [
+                    'error'    => true,
+                    'status'   => 500,
+                    'msg'      => $message,
+                    'err_msgs' => [ $message ],
+                    'err_flds' => [],
+                    'rubbers'  => [],
+                ]
             );
         }
 
@@ -869,36 +757,49 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         }
         $standings_service = $final_round ? null : $this->require_standings_service();
         $fixture_repository ??= $this->fixture_repository;
-        $num_matches = 0;
-        foreach ( $matches as $match_id ) {
-            $c           = $custom[ $match_id ] ?? array();
-            $points_home = isset( $home_points[ $match_id ] ) ? floatval( $home_points[ $match_id ] ) : null;
-            $points_away = isset( $away_points[ $match_id ] ) ? floatval( $away_points[ $match_id ] ) : null;
+        $num_matches      = 0;
+        $failed_exception = null;
+        try {
+            foreach ( $matches as $match_id ) {
+                $c           = $custom[ $match_id ] ?? array();
+                $points_home = isset( $home_points[ $match_id ] ) ? floatval( $home_points[ $match_id ] ) : null;
+                $points_away = isset( $away_points[ $match_id ] ) ? floatval( $away_points[ $match_id ] ) : null;
 
-            $fixture = $fixture_repository->find_by_id( (int) $match_id );
-            if ( $fixture ) {
-                $fixture_custom = $fixture->get_custom() ?? array();
-                $result_data    = [
-                    'home_points' => $points_home,
-                    'away_points' => $points_away,
-                    'status'      => $fixture->get_status(),
-                    'custom'      => $c,
-                    'sets'        => $c['sets'] ?? ( $fixture_custom['sets'] ?? array() ),
-                ];
-                $result = Result_Factory::from_array( $result_data, $fixture->get_home_team(), $fixture->get_away_team() );
+                $fixture = $fixture_repository->find_by_id( (int) $match_id );
+                if ( $fixture ) {
+                    $fixture_custom = $fixture->get_custom() ?? array();
+                    $result_data    = [
+                        'home_points' => $points_home,
+                        'away_points' => $points_away,
+                        'status'      => $fixture->get_status(),
+                        'custom'      => $c,
+                        'sets'        => $c['sets'] ?? ( $fixture_custom['sets'] ?? array() ),
+                    ];
+                    $result = Result_Factory::from_array( $result_data, $fixture->get_home_team(), $fixture->get_away_team() );
 
-                if ( 'Y' === $confirmed ) {
-                    $this->confirm_result( $fixture, '', null, $result );
-                } else {
-                    $this->update_result( $fixture, $result, $confirmed );
+                    try {
+                        if ( 'Y' === $confirmed ) {
+                            $this->confirm_result( $fixture, '', null, $result );
+                        } else {
+                            $this->update_result( $fixture, $result, $confirmed );
+                        }
+                        ++$num_matches;
+                    } catch ( Database_Operation_Exception $e ) {
+                        $failed_exception = $e;
+                        break;
+                    }
                 }
-                ++$num_matches;
+            }
+        } finally {
+            if ( $num_matches > 0 && $standings_service ) {
+                $standings_service->update_standings( $league, $season );
             }
         }
 
-        if ( $num_matches > 0 && $standings_service ) {
-            $standings_service->update_standings( $league, $season );
+        if ( $failed_exception ) {
+            throw new Database_Operation_Exception( $failed_exception->getMessage(), (int) $failed_exception->getCode(), $failed_exception, $num_matches );
         }
+
         return $num_matches;
     }
 
@@ -922,14 +823,8 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         }
         $fixture->reset_result();
 
-        // Reset associated rubbers instead of deleting them.
         $rubbers = $this->rubber_repository->find_by_fixture_id( (int) $fixture->get_id() );
-        foreach ( $rubbers as $rubber ) {
-            $rubber->reset_result();
-            if ( $rubber->get_id() ) {
-                $this->rubber_repository->reset_result( (int) $rubber->get_id() );
-            }
-        }
+        $fixture->reset_rubber_results( $rubbers );
 
         // Persist the reset state.
         $empty_result = new Result(
@@ -1093,19 +988,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
             return new Fixture_Update_Response( [] );
         }
 
-        $aggregate = Result_Calculator::calculate_aggregate_result(
-            (float) $fixture->get_home_points(),
-            (float) $fixture->get_away_points(),
-            (float) $linked_fixture->get_home_points(),
-            (float) $linked_fixture->get_away_points(),
-            (int) $fixture->get_home_team(),
-            (int) $fixture->get_away_team()
-        );
-
-        $fixture->set_home_points_tie( $aggregate['home_points_tie'] );
-        $fixture->set_away_points_tie( $aggregate['away_points_tie'] );
-        $fixture->set_winner_id_tie( (int) $aggregate['winner_id_tie'] );
-        $fixture->set_loser_id_tie( (int) $aggregate['loser_id_tie'] );
+        $this->result_calculator->calculate_and_apply_aggregate_result( $fixture, $linked_fixture );
 
         $this->fixture_repository->save( $fixture );
 
@@ -1119,12 +1002,12 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
      * @return Fixture|null
      */
     private function validate_tie_update( Fixture $fixture ): ?Fixture {
-        if ( 2 !== $fixture->get_leg() || ! $fixture->get_linked_fixture() ) {
+        if ( ! $fixture->get_linked_fixture() ) {
             return null;
         }
 
         $linked_fixture = $this->fixture_repository->find_by_id( $fixture->get_linked_fixture() );
-        if ( ! $linked_fixture || ! $linked_fixture->get_winner_id() ) {
+        if ( ! Championship_Tie_Policy::can_calculate_tie( $fixture, $linked_fixture ) ) {
             return null;
         }
 
@@ -1168,17 +1051,13 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         $fixture->set_home_points( (string) $home_points );
         $fixture->set_away_points( (string) $away_points );
 
-        $winner_loser = Result_Calculator::determine_winner_and_loser(
+        $this->result_calculator->determine_and_apply_winner_and_loser(
+            $fixture,
             $home_points,
             $away_points,
-            (int) $fixture->get_home_team(),
-            (int) $fixture->get_away_team(),
             $fixture->get_status(),
             $fixture->get_custom() ?? []
         );
-
-        $fixture->set_winner_id( (int) $winner_loser['winner_id'] );
-        $fixture->set_loser_id( (int) $winner_loser['loser_id'] );
 
         $this->fixture_repository->save( $fixture );
 

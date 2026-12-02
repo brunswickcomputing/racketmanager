@@ -12,7 +12,7 @@ use Racketmanager\Domain\Fixture\Fixture_Team_Resolver_Interface;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Presentation\View_Models\Order_Of_Play_Match_View_Model;
 use Racketmanager\Repositories\Fixture_Repository;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
 use Racketmanager\Services\Fixture\Fixture_Relation_Lookup;
 use Racketmanager\Services\Container\Simple_Container;

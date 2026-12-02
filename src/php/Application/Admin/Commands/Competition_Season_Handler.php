@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Admin\Commands;
 
+use Racketmanager\Application\Competition\Ports\Competition_Config_Validator_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\Ports\Competition_Config_Validator_Factory_Interface;
@@ -14,7 +15,7 @@ use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Exceptions\Charge_Not_Found_Exception;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use stdClass;
 
 final readonly class Competition_Season_Handler {
@@ -27,7 +28,7 @@ final readonly class Competition_Season_Handler {
     ) {
     }
 
-    private function get_validator(): object {
+    private function get_validator(): Competition_Config_Validator_Interface {
         return $this->validator_factory->create();
     }
 
@@ -37,13 +38,13 @@ final readonly class Competition_Season_Handler {
 
         $validator = $this->get_validator();
         $validator = $validator->competition( $competition_id );
-        if ( empty( $validator->error ) ) {
+        if ( ! $validator->has_errors() ) {
             $validator = $validator->season( $season !== null && '' !== $season ? (string) $season : null );
         }
 
-        if ( ! empty( $validator->error ) ) {
+        if ( $validator->has_errors() ) {
             return new Action_Result_DTO(
-                message: $validator->err_msgs[0] ?? __( 'Invalid competition or season', 'racketmanager' ),
+                message: $validator->get_first_error_message() ?? __( 'Invalid competition or season', 'racketmanager' ),
                 message_type: Admin_Message_Type::ERROR,
             );
         }
@@ -96,13 +97,13 @@ final readonly class Competition_Season_Handler {
 
         $validator = $this->get_validator();
         $validator = $validator->competition( $competition_id );
-        if ( empty( $validator->error ) ) {
+        if ( ! $validator->has_errors() ) {
             $validator = $validator->season( $season !== null && '' !== $season ? (string) $season : null );
         }
 
-        if ( ! empty( $validator->error ) ) {
+        if ( $validator->has_errors() ) {
             return new Action_Result_DTO(
-                message: $validator->err_msgs[0] ?? __( 'Invalid competition or season', 'racketmanager' ),
+                message: $validator->get_first_error_message() ?? __( 'Invalid competition or season', 'racketmanager' ),
                 message_type: Admin_Message_Type::ERROR,
             );
         }
@@ -187,7 +188,7 @@ final readonly class Competition_Season_Handler {
             null === $current_season->fee_event ? null : (string) $current_season->fee_event
         );
 
-        if ( empty( $validator->error ) ) {
+        if ( ! $validator->has_errors() ) {
             $return->updates = $this->update_competition_season_settings( $current_season, $competition );
         } else {
             $return = $validator->get_details();

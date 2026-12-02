@@ -11,7 +11,7 @@ use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Presentation\Presenters\Results_Checker_Presenter;
 use Racketmanager\Presentation\View_Models\Results_Checker_View_Model;
-use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
+use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\Results_Checker_Action_Dispatcher_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Season_Service;

@@ -77,13 +77,79 @@ final readonly class Set_Score implements ArrayAccess, Stringable, JsonSerializa
     }
 
     /**
+     * Create a Set_Score instance from diverse representations (Set_Score, string, array, or object).
+     *
+     * Safely handles objects including stdClass and __PHP_Incomplete_Class (mangled private property names).
+     *
+     * @param mixed $set Set score representation.
+     * @return self|null Set_Score instance or null if data is missing/invalid.
+     */
+    public static function from( mixed $set ): ?self {
+        if ( $set instanceof self ) {
+            return $set;
+        }
+
+        if ( is_string( $set ) ) {
+            try {
+                return self::from_string( $set );
+            } catch ( InvalidArgumentException ) {
+                return null;
+            }
+        }
+
+        if ( is_object( $set ) ) {
+            $data = Set_Normalizer::clean_object_to_array( $set );
+        } elseif ( is_array( $set ) ) {
+            $data = $set;
+        } else {
+            return null;
+        }
+
+        $raw_home = $data['home_games'] ?? $data['home'] ?? $data['player1'] ?? null;
+        $raw_away = $data['away_games'] ?? $data['away'] ?? $data['player2'] ?? null;
+
+        $home_games = ( null !== $raw_home && '' !== $raw_home && is_numeric( $raw_home ) ) ? (int) $raw_home : null;
+        $away_games = ( null !== $raw_away && '' !== $raw_away && is_numeric( $raw_away ) ) ? (int) $raw_away : null;
+
+        $raw_home_tb = $data['home_tiebreak'] ?? $data['home_tb'] ?? null;
+        $raw_away_tb = $data['away_tiebreak'] ?? $data['away_tb'] ?? null;
+
+        $home_tb = ( null !== $raw_home_tb && '' !== $raw_home_tb && is_numeric( $raw_home_tb ) ) ? (int) $raw_home_tb : null;
+        $away_tb = ( null !== $raw_away_tb && '' !== $raw_away_tb && is_numeric( $raw_away_tb ) ) ? (int) $raw_away_tb : null;
+
+        if ( ( null === $home_tb && null === $away_tb ) && isset( $data['tiebreak'] ) && '' !== $data['tiebreak'] && is_numeric( $data['tiebreak'] ) ) {
+            $legacy_tb = (int) $data['tiebreak'];
+            if ( null !== $home_games && null !== $away_games ) {
+                if ( $home_games >= $away_games ) {
+                    $home_tb = $legacy_tb;
+                } else {
+                    $away_tb = $legacy_tb;
+                }
+            } else {
+                $winner = $data['winner'] ?? null;
+                if ( 'player2' === $winner || 'away' === $winner ) {
+                    $away_tb = $legacy_tb;
+                } else {
+                    $home_tb = $legacy_tb;
+                }
+            }
+        }
+
+        if ( null === $home_games && null === $away_games && null === $home_tb && null === $away_tb ) {
+            return null;
+        }
+
+        return new self( $home_games, $away_games, $home_tb, $away_tb );
+    }
+
+    /**
      * Check if offset exists in ArrayAccess.
      *
      * @param mixed $offset Offset key.
      * @return bool
      */
     public function offsetExists( mixed $offset ): bool {
-        return in_array( $offset, [ 'home', 'away', 'player1', 'player2', 'home_tb', 'away_tb', 'tiebreak' ], true );
+        return null !== $this->offsetGet( $offset );
     }
 
     /**

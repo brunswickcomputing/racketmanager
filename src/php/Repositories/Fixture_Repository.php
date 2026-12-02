@@ -10,15 +10,17 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories;
 
-use Racketmanager\Application\Export\DTO\Export_Criteria;
+use Racketmanager\Domain\DTO\Export\Export_Criteria;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Fixture\Fixture_Time_Parser;
+use Racketmanager\Domain\Fixture\Rubber;
 use Racketmanager\Exceptions\Repository_Missing_Exception;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Repositories\Concerns\Wpdb_Transactions;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use wpdb;
 
 
@@ -26,6 +28,8 @@ use wpdb;
  * Class to implement the fixture repository
  */
 class Fixture_Repository implements Fixture_Repository_Interface {
+    use Wpdb_Transactions;
+
     /**
      * SQL WHERE clause keyword with surrounding whitespace.
      */
@@ -92,23 +96,41 @@ class Fixture_Repository implements Fixture_Repository_Interface {
      * Save a fixture entity.
      *
      * @param object $entity The fixture entity to save.
-     * @return bool|int The fixture ID on insert, true if an update changed a row, or false if no rows changed or the operation failed.
+     * @return bool|int The fixture ID on insert, true on update (including zero rows changed), or false on failure.
      */
     public function save( object $entity ): bool|int {
+        $result = $this->persist( $entity );
+
+        if ( false !== $result && $entity instanceof Fixture ) {
+            $this->invalidate_fixture_cache( (int) $entity->get_id() );
+        }
+
+        return $result;
+    }
+
+    /**
+     * Persist a fixture without invalidating its cache.
+     *
+     * Aggregate writes defer cache invalidation until their transaction completes.
+     *
+     * @param object $entity The fixture entity to save.
+     * @return bool|int The fixture ID on insert, true on update (including zero rows changed), or false on failure.
+     */
+    private function persist( object $entity ): bool|int {
         /** @var Fixture $entity */
         $data = array(
             'group'                 => $entity->get_group(),
-            'date'                  => Fixture_Time_Parser::to_mysql_datetime( $entity->get_date() ),
-            'date_original'         => Fixture_Time_Parser::to_mysql_datetime( $entity->get_date_original() ),
-            'home_team'             => $entity->get_home_team(),
-            'away_team'             => $entity->get_away_team(),
+            'date'                  => Fixture_Time_Parser::to_mysql_datetime( $entity->get_fixture_date_value()?->to_string() ),
+            'date_original'         => Fixture_Time_Parser::to_mysql_datetime( $entity->get_original_fixture_date_value()?->to_string() ),
+            'home_team'             => $entity->get_home_team_slot()?->to_string(),
+            'away_team'             => $entity->get_away_team_slot()?->to_string(),
             'match_day'             => $entity->get_match_day(),
             'location'              => $entity->get_location(),
             'host'                  => $entity->get_host(),
             'league_id'             => $entity->get_league_id(),
             'season'                => $entity->get_season(),
-            'home_points'           => $entity->get_home_points(),
-            'away_points'           => $entity->get_away_points(),
+            'home_points'           => $entity->get_home_points_value()?->to_string(),
+            'away_points'           => $entity->get_away_points_value()?->to_string(),
             'winner_id'             => $entity->get_winner_id(),
             'loser_id'              => $entity->get_loser_id(),
             'status'                => $entity->get_status(),
@@ -116,8 +138,8 @@ class Fixture_Repository implements Fixture_Repository_Interface {
             'leg'                   => $entity->get_leg(),
             'winner_id_tie'         => $entity->get_winner_id_tie(),
             'loser_id_tie'          => $entity->get_loser_id_tie(),
-            'home_points_tie'       => $entity->get_home_points_tie(),
-            'away_points_tie'       => $entity->get_away_points_tie(),
+            'home_points_tie'       => $entity->get_home_tie_points_value()?->number(),
+            'away_points_tie'       => $entity->get_away_tie_points_value()?->number(),
             'post_id'               => $entity->get_post_id(),
             'final'                 => $entity->get_final(),
             'custom'                => maybe_serialize( $entity->get_custom() ),
@@ -183,16 +205,120 @@ class Fixture_Repository implements Fixture_Repository_Interface {
                 return $this->wpdb->insert_id;
             }
             return false;
-        } else {
-            return (bool) $this->wpdb->update(
-                $this->table_name,
-                $data,
-                array(
-                    'id' => $entity->get_id(),
-                ),
-                $format,
-                array( '%d' )
-            );
+        }
+
+        $updated = $this->wpdb->update(
+            $this->table_name,
+            $data,
+            array(
+                'id' => $entity->get_id(),
+            ),
+            $format,
+            array( '%d' )
+        );
+
+        return false !== $updated;
+    }
+
+    /**
+     * Save a fixture along with its encapsulated rubbers within a database transaction.
+     *
+     * @param Fixture $fixture The fixture aggregate root to persist.
+     * @return bool|int The fixture ID on insert, true on update, or false on failure.
+     * @throws \DomainException If any encapsulated rubber does not belong to this fixture.
+     * @throws Repository_Missing_Exception If rubber repository is not configured and rubbers are present.
+     * @throws \Throwable If database operation fails unexpectedly.
+     */
+    public function save_with_rubbers( Fixture $fixture ): bool|int {
+        $rubbers = $fixture->get_dirty_rubbers();
+
+        foreach ( $rubbers as $rubber ) {
+            if ( $rubber instanceof Rubber && (int) $rubber->get_match_id() !== (int) $fixture->get_id() ) {
+                throw new \DomainException( 'Rubber does not belong to this fixture' );
+            }
+        }
+
+        if ( ! empty( $rubbers ) && null === $this->rubber_repository ) {
+            throw new Repository_Missing_Exception( 'Rubber repository is required to persist encapsulated rubbers.' );
+        }
+
+        $this->begin_transaction();
+        try {
+            $result = $this->persist( $fixture );
+            if ( false === $result ) {
+                $this->rollback();
+                $this->invalidate_rubbers_cache( $rubbers );
+                $this->invalidate_fixture_cache( (int) $fixture->get_id() );
+                return false;
+            }
+
+            if ( $this->rubber_repository && ! empty( $rubbers ) ) {
+                foreach ( $rubbers as $rubber ) {
+                    if ( $rubber instanceof Rubber ) {
+                        $rubber_saved = $this->rubber_repository->save( $rubber );
+                        if ( false === $rubber_saved ) {
+                            $this->rollback();
+                            $this->invalidate_rubbers_cache( $rubbers );
+                            $this->invalidate_fixture_cache( (int) $fixture->get_id() );
+                            return false;
+                        }
+
+                        $players = $rubber->get_players();
+                        if ( empty( $players ) ) {
+                            $players_saved = $this->rubber_repository->delete_players( (int) $rubber->get_id() );
+                        } else {
+                            $players_saved = $this->rubber_repository->save_players( (int) $rubber->get_id(), $players );
+                        }
+
+                        if ( false === $players_saved ) {
+                            $this->rollback();
+                            $this->invalidate_rubbers_cache( $rubbers );
+                            $this->invalidate_fixture_cache( (int) $fixture->get_id() );
+                            return false;
+                        }
+                    }
+                }
+            }
+
+            $this->commit();
+            $this->invalidate_fixture_cache( (int) $fixture->get_id() );
+            $fixture->clear_dirty_rubbers();
+            return $result;
+        } catch ( \Throwable $e ) {
+            $this->rollback();
+            $this->invalidate_rubbers_cache( $rubbers );
+            $this->invalidate_fixture_cache( (int) $fixture->get_id() );
+            throw $e;
+        }
+    }
+
+    /**
+     * Invalidate all fixture cache representations for an ID.
+     *
+     * @param int $id Fixture ID.
+     */
+    private function invalidate_fixture_cache( int $id ): void {
+        if ( $id <= 0 ) {
+            return;
+        }
+
+        wp_cache_delete( $id, 'fixtures' );
+        wp_cache_delete( $id . '_legacy', 'fixtures' );
+        wp_cache_delete( (string) $id, 'matches' );
+        wp_cache_delete( (string) $id, 'match' );
+    }
+
+    /**
+     * Invalidate cache for rubbers after a rolled back transaction.
+     *
+     * @param array $rubbers
+     */
+    private function invalidate_rubbers_cache( array $rubbers ): void {
+        foreach ( $rubbers as $rubber ) {
+            $id = $rubber instanceof Rubber ? (int) $rubber->get_id() : (int) $rubber;
+            if ( $id > 0 ) {
+                wp_cache_delete( $id, 'rubbers' );
+            }
         }
     }
 
@@ -221,10 +347,7 @@ class Fixture_Repository implements Fixture_Repository_Interface {
         );
 
         if ( $deleted ) {
-            wp_cache_delete( $id, 'fixtures' );
-            wp_cache_delete( $id . '_legacy', 'fixtures' );
-            wp_cache_delete( (string) $id, 'matches' );
-            wp_cache_delete( (string) $id, 'match' );
+            $this->invalidate_fixture_cache( $id );
         }
 
         return (bool) $deleted;
@@ -548,8 +671,7 @@ class Fixture_Repository implements Fixture_Repository_Interface {
         );
 
         if ( false !== $updated ) {
-            wp_cache_delete( $id, 'fixtures' );
-            wp_cache_delete( $id . '_legacy', 'fixtures' );
+            $this->invalidate_fixture_cache( $id );
             return true;
         }
 
@@ -577,8 +699,7 @@ class Fixture_Repository implements Fixture_Repository_Interface {
         );
 
         if ( false !== $updated ) {
-            wp_cache_delete( $id, 'fixtures' );
-            wp_cache_delete( $id . '_legacy', 'fixtures' );
+            $this->invalidate_fixture_cache( $id );
             return true;
         }
 
@@ -612,8 +733,7 @@ class Fixture_Repository implements Fixture_Repository_Interface {
         );
 
         if ( false !== $updated ) {
-            wp_cache_delete( $id, 'fixtures' );
-            wp_cache_delete( $id . '_legacy', 'fixtures' );
+            $this->invalidate_fixture_cache( $id );
             return true;
         }
 
@@ -641,8 +761,7 @@ class Fixture_Repository implements Fixture_Repository_Interface {
         );
 
         if ( false !== $updated ) {
-            wp_cache_delete( $id, 'fixtures' );
-            wp_cache_delete( $id . '_legacy', 'fixtures' );
+            $this->invalidate_fixture_cache( $id );
             return true;
         }
 

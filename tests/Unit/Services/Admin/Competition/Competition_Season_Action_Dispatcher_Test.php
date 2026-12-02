@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Services\Admin\Competition;
 
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Admin\Commands\Competition_Season_Handler;
@@ -10,7 +11,7 @@ use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Services\Admin\Competition\Competition_Season_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition\Competition_Season_Service;
@@ -36,7 +37,7 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
         $container                    = new \Racketmanager\Services\Container\Simple_Container();
         $existence_service            = $this->createStub( Competition_Service::class );
         $existence_service->method( 'get_by_id' )->willReturn( $this->createStub( Competition::class ) );
-        $container->set( 'competition_service', fn() => $existence_service );
+        $container->set( Competition_Service_Interface::class, fn() => $existence_service );
         $racketmanager            = $this->createStub( \Racketmanager\RacketManager::class );
         $racketmanager->container = $container;
         $GLOBALS['racketmanager'] = $racketmanager;

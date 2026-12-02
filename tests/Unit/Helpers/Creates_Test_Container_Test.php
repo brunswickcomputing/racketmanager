@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Helpers;
 
+use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\RacketManager;
 use Racketmanager\Services\Club_Service;
@@ -19,12 +20,13 @@ class Creates_Test_Container_Test extends TestCase {
         $service_two = new stdClass();
 
         $container = $this->create_container_with_services( [
-            'club_service' => $service_one,
-            'custom_obj'   => $service_two,
+            Club_Service_Interface::class => $service_one,
+            'custom_obj'                  => $service_two,
         ] );
 
         $this->assertInstanceOf( Simple_Container::class, $container );
-        $this->assertSame( $service_one, $container->get( 'club_service' ) );
+        $this->assertSame( $service_one, $container->get( Club_Service_Interface::class ) );
+        $this->assertFalse( $container->has_definition( 'club_service' ) );
         $this->assertSame( $service_two, $container->get( 'custom_obj' ) );
     }
 
@@ -34,13 +36,14 @@ class Creates_Test_Container_Test extends TestCase {
         $service->expects( $this->once() )->method( 'get_club' )->with( 1 )->willReturn( $club );
 
         $app = $this->create_app_with_services( [
-            'club_service' => $service,
+            Club_Service_Interface::class => $service,
         ] );
 
         $this->assertInstanceOf( RacketManager::class, $app );
         $this->assertInstanceOf( Simple_Container::class, $app->container );
-        $this->assertSame( $service, $app->container->get( 'club_service' ) );
-        $this->assertSame( $club, $app->container->get( 'club_service' )->get_club( 1 ) );
+        $this->assertSame( $service, $app->container->get( Club_Service_Interface::class ) );
+        $this->assertFalse( $app->container->has_definition( 'club_service' ) );
+        $this->assertSame( $club, $app->container->get( Club_Service_Interface::class )->get_club( 1 ) );
     }
 
     public function test_create_app_with_services_handles_empty_services(): void {

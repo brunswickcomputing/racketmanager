@@ -18,7 +18,7 @@ use Racketmanager\Admin\View_Models\Players_Page_View_Model;
 use Racketmanager\Admin\View_Models\Season_Modify_Page_View_Model;
 use Racketmanager\Admin\View_Models\Setup_Page_View_Model;
 use Racketmanager\Admin\View_Models\Teams_List_Page_View_Model;
-use Racketmanager\Services\Validator\Validator_Tournament;
+use Racketmanager\Application\Tournament\Validators\Tournament_Input_Validator;
 use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Model;
 use Racketmanager\Admin\View_Models\Tournament_Event_Config_Page_View_Model;
 use Racketmanager\Admin\View_Models\Tournament_Modify_Page_View_Model;
@@ -1173,7 +1173,6 @@ final class Admin_Templates_Render_Test extends TestCase {
             'status'      => 'draft',
         );
 
-        $validator = new Validator_Tournament();
         $clubs = array( (object) array( 'id' => 2, 'name' => 'Club Two', 'shortcode' => 'C2' ), (object) array( 'id' => 7, 'name' => 'Club Seven', 'shortcode' => 'C7' ) );
         $competitions = array( (object) array( 'id' => 1, 'name' => 'Comp One' ), (object) array( 'id' => 42, 'name' => 'Comp 42' ) );
         $seasons = array( (object) array( 'name' => '2025' ), (object) array( 'name' => '2026' ) );
@@ -1187,7 +1186,8 @@ final class Admin_Templates_Render_Test extends TestCase {
             clubs: $clubs,
             competitions: $competitions,
             seasons: $seasons,
-            validator: $validator,
+            err_flds: array( 'tournamentName' ),
+            err_msgs: array( 'Name is required' ),
             form_values: array(
                 'tournamentName'   => "O'Brien Championship",
                 'competition_id'   => 42,
@@ -1214,6 +1214,7 @@ final class Admin_Templates_Render_Test extends TestCase {
 
         self::assertEmpty( $warnings, print_r( $warnings, true ) );
         self::assertStringContainsString( 'value="O\'Brien Championship"', $html );
+        self::assertStringContainsString( 'invalid-feedback">Name is required</div>', $html );
         self::assertStringContainsString( 'value="NEW-CODE"', $html );
         self::assertStringContainsString( 'value="25.5"', $html );
         self::assertStringContainsString( 'value="12"', $html );
@@ -1263,7 +1264,6 @@ final class Admin_Templates_Render_Test extends TestCase {
             tournament: $tournament,
             season: '2026',
             league: null,
-            validator: null,
             errors: new Error_Bag(),
             rounds: array(
                 0 => array(
@@ -1291,7 +1291,7 @@ final class Admin_Templates_Render_Test extends TestCase {
             $warnings
         );
 
-        self::assertEmpty( $warnings );
+        self::assertEmpty( $warnings, print_r( $warnings, true ) );
         self::assertStringContainsString( 'Final Round', $html_event );
         self::assertStringContainsString( 'value="2026-06-20"', $html_event );
         self::assertStringNotContainsString( 'value="2026-06-01"', $html_event );

@@ -5,7 +5,7 @@ namespace Racketmanager\Application\Fixture\Listeners;
 
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Notifier_Interface;
 use Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 
 /**
  * Listener for Fixture_Result_Recorded_Event.

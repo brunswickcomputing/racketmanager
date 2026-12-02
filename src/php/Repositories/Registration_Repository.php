@@ -12,7 +12,7 @@ namespace Racketmanager\Repositories;
 
 use Racketmanager\Domain\Club\Club_Player;
 use Racketmanager\Domain\Club\Club_Player_Factory;
-use Racketmanager\Repositories\Interfaces\Registration_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Registration_Repository_Interface;
 use wpdb;
 
 /**

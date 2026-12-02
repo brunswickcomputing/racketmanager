@@ -18,7 +18,7 @@ final class League_Competitions_Admin_Controller_Test extends TestCase {
     use Resolves_League_Admin_Controllers;
 
     public function test_capability_failure_stops_before_any_work(): void {
-        $controller = $this->resolve_controller( 'league_competitions_admin_controller' );
+        $controller = $this->resolve_controller( League_Competitions_Admin_Controller::class );
         $this->deny_capability( 'edit_leagues' );
 
         $this->expectException( Invalid_Status_Exception::class );
@@ -32,7 +32,7 @@ final class League_Competitions_Admin_Controller_Test extends TestCase {
             ->with( 'open', 'league' )
             ->willReturn( array( (object) array( 'id' => 1 ) ) );
 
-        $controller = $this->resolve_controller( 'league_competitions_admin_controller', array( 'competition_service' => $competition_service ) );
+        $controller = $this->resolve_controller( League_Competitions_Admin_Controller::class, array( 'competition_service' => $competition_service ) );
         $this->guard->expects( self::once() )->method( 'assert_capability' )->with( 'edit_leagues' );
 
         $result = $controller->competitions_page( array( 'age_group' => 'open' ), array() );
@@ -46,7 +46,7 @@ final class League_Competitions_Admin_Controller_Test extends TestCase {
     }
 
     public function test_post_bulk_delete_redirects_back_to_the_league_screen(): void {
-        $controller = $this->resolve_controller( 'league_competitions_admin_controller' );
+        $controller = $this->resolve_controller( League_Competitions_Admin_Controller::class );
 
         $result = $controller->competitions_page( array( 'page' => 'racketmanager-leagues' ), array( 'doCompDel' => '1' ) );
 
@@ -55,7 +55,7 @@ final class League_Competitions_Admin_Controller_Test extends TestCase {
     }
 
     public function test_post_add_competition_redirects_back_to_the_league_screen(): void {
-        $controller = $this->resolve_controller( 'league_competitions_admin_controller' );
+        $controller = $this->resolve_controller( League_Competitions_Admin_Controller::class );
 
         $result = $controller->competitions_page(
             array( 'page' => 'racketmanager-leagues' ),

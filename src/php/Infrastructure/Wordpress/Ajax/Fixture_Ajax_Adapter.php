@@ -23,6 +23,7 @@ use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Team_Result_Confirmat
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Team_Result_Update_Request;
 use Racketmanager\Domain\Fixture\Fixture_Time_Parser;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
+use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Exceptions\Fixture_Not_Found_Exception;
 use Racketmanager\Exceptions\Fixture_Validation_Exception;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
@@ -30,12 +31,12 @@ use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Presentation\Presenters\Fixture_Presenter;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Services\Fixture\Fixture_Detail_Service;
-use Racketmanager\Services\Validator\Validator_Fixture;
+use Racketmanager\Application\Fixture\Validators\Fixture_Result_Input_Validator;
 use function Racketmanager\show_alert;
 
 /**
@@ -163,6 +164,8 @@ readonly class Fixture_Ajax_Adapter {
             );
         } catch ( Fixture_Not_Found_Exception $e ) {
             $response = $this->response_factory->create_error_response( array( 'msg' => $e->getMessage() ), $e->getCode() ?: 400 );
+        } catch ( Database_Operation_Exception $e ) {
+            $response = $this->response_factory->create_error_response( array( 'msg' => $e->getMessage() ?: __( 'Unable to save result', 'racketmanager' ) ), 500 );
         }
 
         return $response;
@@ -531,6 +534,8 @@ readonly class Fixture_Ajax_Adapter {
 
         } catch ( Fixture_Not_Found_Exception $e ) {
             $response = $this->response_factory->create_error_response( array( 'msg' => $e->getMessage() ), $e->getCode() ?: 500 );
+        } catch ( Database_Operation_Exception $e ) {
+            $response = $this->response_factory->create_error_response( array( 'msg' => $e->getMessage() ?: __( 'Unable to reset result', 'racketmanager' ) ), 500 );
         }
 
         return $response;
@@ -539,12 +544,12 @@ readonly class Fixture_Ajax_Adapter {
     /**
      * Creates a validator for fixtures using configured repository dependencies when available.
      *
-     * @return Validator_Fixture Fixture validator instance.
+     * @return Fixture_Result_Input_Validator Fixture validator instance.
      */
-    private function create_validator(): Validator_Fixture {
-        return new Validator_Fixture(
+    private function create_validator(): Fixture_Result_Input_Validator {
+        return new Fixture_Result_Input_Validator(
             fixture_repository: $this->fixture_repository,
-            rubber_repository: $this->rubber_repository
+            security_service: $this->security_service
         );
     }
 
@@ -564,17 +569,17 @@ readonly class Fixture_Ajax_Adapter {
      */
     public function update_fixture_header( array $post = [] ): Response {
         $validator = $this->create_validator();
-        $validator = $validator->check_security_token( 'security', 'ajax-nonce', $post );
+        $validator->check_security_token( 'security', 'ajax-nonce', $post );
 
         try {
-            if ( ! empty( $validator->error ) ) {
+            if ( $validator->has_errors() ) {
                 throw new Fixture_Update_Exception();
             }
 
-            $match_id  = isset( $post['match_id'] ) ? intval( $post['match_id'] ) : null;
-            $validator = $validator->match( $match_id );
+            $match_id = isset( $post['match_id'] ) ? intval( $post['match_id'] ) : null;
+            $validator->match( $match_id );
 
-            if ( ! empty( $validator->error ) ) {
+            if ( $validator->has_errors() ) {
                 throw new Fixture_Not_Found_Exception();
             }
 
@@ -613,7 +618,7 @@ readonly class Fixture_Ajax_Adapter {
         $validator->check_security_token( 'racketmanager_nonce', 'rubbers-match', $post );
 
         try {
-            if ( ! empty( $validator->error ) ) {
+            if ( $validator->has_errors() ) {
                 throw new Fixture_Update_Exception();
             }
 
@@ -626,44 +631,53 @@ readonly class Fixture_Ajax_Adapter {
                 throw new Fixture_Not_Found_Exception( Fixture_Message_Lookup::fixture_not_found( $request->match_id ), 400 );
             }
 
-            $result_manager = $this->get_fixture_result_manager();
-            $action         = isset( $post['updateRubber'] ) ? sanitize_text_field( wp_unslash( $post['updateRubber'] ) ) : null;
+            $result_manager  = $this->get_fixture_result_manager();
+            $action          = isset( $post['updateRubber'] ) ? sanitize_text_field( wp_unslash( $post['updateRubber'] ) ) : null;
+            $result_response = null;
 
             switch ( $action ) {
                 case 'results':
-                    $validator = $result_manager->handle_team_result_update( $fixture, $request );
+                    $result_response = $result_manager->handle_team_result_update( $fixture, $request );
                     break;
                 case 'confirm':
-                    $request   = Team_Result_Confirmation_Request::from_post( $post );
-                    $validator = $result_manager->handle_team_result_confirmation( $fixture, $request );
+                    $request         = Team_Result_Confirmation_Request::from_post( $post );
+                    $result_response = $result_manager->handle_team_result_confirmation( $fixture, $request );
                     break;
                 default:
                     break;
             }
 
-            if ( ! empty( $validator->error ) ) {
-                throw new Fixture_Update_Exception();
+            if ( $result_response && ! empty( $result_response->error ) ) {
+                $status = is_numeric( $result_response->status ) ? (int) $result_response->status : 400;
+                return $this->response_factory->create_error_response( $result_response, $status );
             }
 
-            $return           = $validator;
-            $return->rubbers  = $validator->rubbers ?? array();
-            $return->status   = $validator->status ?? 200;
-            $return->warnings = $validator->warnings ?? array();
+            $return           = $result_response ?? new stdClass();
+            $return->rubbers  = $return->rubbers ?? array();
+            $return->status   = $return->status ?? 200;
+            $return->warnings = $return->warnings ?? array();
 
             $response = $this->response_factory->create_success_response( $return );
 
         } catch ( Fixture_Update_Exception $e ) {
+            $return = $validator->get_details();
             if ( ! empty( $e->getMessage() ) ) {
-                $validator->error = true;
-                $validator->msg   = $e->getMessage();
+                $return->error = true;
+                $return->msg   = $e->getMessage();
             }
 
-            $return = $validator;
             if ( empty( $return->msg ) ) {
                 $return->msg = __( 'Unable to save result', 'racketmanager' );
             }
-            $return->rubbers = $validator->rubbers ?? array();
+            $return->rubbers = $return->rubbers ?? array();
             $response        = $this->response_factory->create_error_response( $return, $return->status ?? 400 );
+        } catch ( Database_Operation_Exception $e ) {
+            $return          = $validator->get_details();
+            $return->error   = true;
+            $return->status  = 500;
+            $return->msg     = $e->getMessage() ?: __( 'Unable to save result', 'racketmanager' );
+            $return->rubbers = $return->rubbers ?? array();
+            $response        = $this->response_factory->create_error_response( $return, 500 );
         }
 
         return $response;

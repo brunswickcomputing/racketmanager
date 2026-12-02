@@ -14,9 +14,9 @@ use Racketmanager\Domain\DTO\Club\Club_Player_Hydration_DTO;
 use Racketmanager\Domain\DTO\Player\Player_Hydration_DTO;
 use Racketmanager\Domain\Fixture\Rubber;
 use Racketmanager\Domain\Player\Player;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Registration_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Registration_Repository_Interface;
 use Racketmanager\Repositories\Rubber_Repository;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use wpdb;
@@ -520,6 +520,37 @@ class Rubber_Repository_Test extends TestCase {
         $success = $this->repository->save_players( 10, $players );
         $this->assertTrue( $success );
         $this->assertArrayNotHasKey( '10', $GLOBALS['wp_stubs_cache']['rubbers'] ?? [] );
+    }
+
+    public function test_save_players_returns_false_when_replace_query_fails(): void {
+        $registration = new Club_Player( new Club_Player_Hydration_DTO(
+            id: 501,
+            player_id: 301,
+            club_id: 201,
+        ) );
+
+        $this->registration_repository->expects( $this->once() )
+            ->method( 'find' )
+            ->with( 501 )
+            ->willReturn( $registration );
+
+        $this->wpdb->expects( $this->once() )
+            ->method( 'prepare' )
+            ->willReturn( 'REPLACE QUERY' );
+
+        $this->wpdb->expects( $this->once() )
+            ->method( 'query' )
+            ->with( 'REPLACE QUERY' )
+            ->willReturn( false );
+
+        $players = [
+            'home' => [
+                1 => (object) [ 'registration_id' => 501 ],
+            ],
+        ];
+
+        $success = $this->repository->save_players( 10, $players );
+        $this->assertFalse( $success );
     }
 
     public function test_save_players_with_numeric_id_and_registration_missing_skips_insert(): void {

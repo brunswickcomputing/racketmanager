@@ -9,7 +9,7 @@ use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Tournament\Championship_Settings;
 use Racketmanager\Services\Competition\Championship_League_Repository;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Repositories\League_Repository;
 use Racketmanager\Services\Championship_Factory;
 use Racketmanager\Services\Competition\League_Query_Service;

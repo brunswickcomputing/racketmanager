@@ -50,11 +50,11 @@ use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Charge_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Invoice_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Tournament_Repository_Interface;
-use Racketmanager\Services\Validator\Validator_Finance;
+use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface;
+use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
+use Racketmanager\Application\Finance\Validators\Finance_Input_Validator;
 use stdClass;
 use WP_Error;
 
@@ -207,26 +207,26 @@ class Finance_Service implements Finance_Service_Interface {
      * @return bool|WP_Error
      */
     private function validate_charge( stdClass $charge, ?int $charge_id = null ): bool|WP_Error {
-        $validator = new Validator_Finance( competition_service: $this->competition_service );
+        $validator = new Finance_Input_Validator( competition_service: $this->competition_service );
         if ( $charge_id ) {
-            $validator = $validator->compare( $charge->id, $charge_id, 'competition' );
+            $validator->compare( $charge->id, $charge_id, 'competition' );
         }
-        $validator = $validator->competition( $charge->competition_id );
-        $validator = $validator->season( $charge->season );
-        $validator = $validator->status( $charge->status );
-        $validator = $validator->date( $charge->date );
-        if ( ! $validator->error ) {
-            $key             = $charge->competition_id . '_' . $charge->season;
-            $existing_charge = $this->charge_repository->find_by_id( $key );
-            if ( $existing_charge && ( empty( $charge->id ) || $charge->id !== $existing_charge->id ) ) {
-                $error_field   = 'competition';
-                $error_message = __( 'Charge already exists', 'racketmanager' );
-                $status        = 400;
-                $validator->set_errors( $error_field, $error_message, $status );
+        $validator->competition( $charge->competition_id );
+        $validator->season( $charge->season );
+        $validator->status( $charge->status );
+        $validator->date( $charge->date );
+        if ( $validator->has_errors() ) {
+            $wp_error = new WP_Error();
+            foreach ( $validator->get_error_fields() as $i => $field ) {
+                $wp_error->add( $field, $validator->get_error_messages()[ $i ] ?? '' );
             }
+            return $wp_error;
         }
-        if ( $validator->error ) {
-            return $validator->err;
+
+        $key             = $charge->competition_id . '_' . $charge->season;
+        $existing_charge = $this->charge_repository->find_by_id( $key );
+        if ( $existing_charge && ( empty( $charge->id ) || $charge->id !== $existing_charge->id ) ) {
+            return new WP_Error( 'competition', __( 'Charge already exists', 'racketmanager' ) );
         }
 
         return true;
@@ -712,11 +712,8 @@ class Finance_Service implements Finance_Service_Interface {
         }
         $status_enum = Invoice_Status::try_from_value( $status );
         if ( ! $status_enum ) {
-            $invalid = new Validator_Finance();
             $message = Finance_Message_Lookup::invalid_parameter( (string) $status );
-            $invalid->set_errors( 'status', $message, 400 );
-            $invalid->err->add( 'status', $message );
-            return $invalid->err;
+            return new WP_Error( 'status', $message );
         }
         $invoice->set_status_enum( $status_enum );
         $invoice->set_purchase_order( (string) $purchase_order );
@@ -736,18 +733,11 @@ class Finance_Service implements Finance_Service_Interface {
      * @return bool|WP_Error
      */
     private function validate_invoice( int $invoice_id, ?string $status ): bool|WP_Error {
-        $validator = new Validator_Finance();
         if ( 'resend' === $status ) {
             $sent = $this->send_invoice( $invoice_id );
             if ( ! $sent ) {
-                $error_field   = 'status';
-                $error_message = __( 'Error on invoice resend', 'racketmanager' );
-                $status        = 400;
-                $validator->set_errors( $error_field, $error_message, $status );
+                return new WP_Error( 'status', __( 'Error on invoice resend', 'racketmanager' ) );
             }
-        }
-        if ( $validator->error ) {
-            return $validator->err;
         }
 
         return true;

@@ -85,6 +85,7 @@ use Racketmanager\Application\Tournament\Queries\Get_Tournament_Players_Handler;
 use Racketmanager\Application\Tournament\Queries\Get_Tournament_Winners_Handler;
 use Racketmanager\Application\Tournament\Queries\Get_Tournament_Withdrawal_Handler;
 use Racketmanager\Domain\Competition\Scheduling\Competition_Scheduler;
+use Racketmanager\Domain\Competition\Scheduling\Round_Robin_Scheduler;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Adapter;
@@ -97,19 +98,19 @@ use Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapt
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Competition_Repository;
 use Racketmanager\Repositories\Event_Repository;
-use Racketmanager\Repositories\Interfaces\Charge_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Season_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Tournament_Entry_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Tournament_Repository_Interface;
+use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
+use Racketmanager\Domain\Season\Ports\Season_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
+use Racketmanager\Domain\Tournament\Ports\Tournament_Entry_Repository_Interface;
+use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
 use Racketmanager\Repositories\League_Repository;
 use Racketmanager\Repositories\League_Team_Repository;
 use Racketmanager\Repositories\Tournament_Entry_Repository;
@@ -191,7 +192,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( Competition_Repository::class, Competition_Repository_Interface::class );
-        $container->alias( 'competition_repository', Competition_Repository_Interface::class );
+        $container->alias( \Racketmanager\Repositories\Interfaces\Competition_Repository_Interface::class, Competition_Repository_Interface::class );
 
         $container->set(
             Event_Repository_Interface::class,
@@ -201,7 +202,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( Event_Repository::class, Event_Repository_Interface::class );
-        $container->alias( 'event_repository', Event_Repository_Interface::class );
+        $container->alias( \Racketmanager\Repositories\Interfaces\Event_Repository_Interface::class, Event_Repository_Interface::class );
 
         $container->set(
             League_Team_Repository_Interface::class,
@@ -213,7 +214,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( League_Team_Repository::class, League_Team_Repository_Interface::class );
-        $container->alias( 'league_team_repository', League_Team_Repository_Interface::class );
+        $container->alias( \Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface::class, League_Team_Repository_Interface::class );
 
         $container->set(
             Tournament_Repository_Interface::class,
@@ -222,14 +223,14 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( Tournament_Repository::class, Tournament_Repository_Interface::class );
-        $container->alias( 'tournament_repository', Tournament_Repository_Interface::class );
+        $container->alias( \Racketmanager\Repositories\Interfaces\Tournament_Repository_Interface::class, Tournament_Repository_Interface::class );
 
         $container->set(
             Tournament_Entry_Repository_Interface::class,
             fn(): Tournament_Entry_Repository_Interface => new Tournament_Entry_Repository()
         );
         $container->alias( Tournament_Entry_Repository::class, Tournament_Entry_Repository_Interface::class );
-        $container->alias( 'tournament_entry_repository', Tournament_Entry_Repository_Interface::class );
+        $container->alias( \Racketmanager\Repositories\Interfaces\Tournament_Entry_Repository_Interface::class, Tournament_Entry_Repository_Interface::class );
 
         $container->set(
             League_Repository::class,
@@ -245,7 +246,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 fn() => $c->get( League_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'league_repository', League_Repository_Interface::class );
+        $container->alias( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class, League_Repository_Interface::class );
     }
 
     /**
@@ -270,7 +271,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( League_Query_Service::class, League_Query_Service_Interface::class );
-        $container->alias( 'league_query_service', League_Query_Service_Interface::class );
 
         $container->set(
             Event_Query_Service_Interface::class,
@@ -286,13 +286,14 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( Event_Query_Service::class, Event_Query_Service_Interface::class );
-        $container->alias( 'event_query_service', Event_Query_Service_Interface::class );
+
+        $container->set( Round_Robin_Scheduler::class, fn(): Round_Robin_Scheduler => new Round_Robin_Scheduler() );
 
         $container->set(
             League_Schedule_Service_Interface::class,
             fn( Simple_Container $c ): League_Schedule_Service_Interface => new Competition_League_Schedule_Service(
                 $c->get( Fixture_Service_Interface::class ),
-                null,
+                $c->get( Round_Robin_Scheduler::class ),
                 $c->get( League_Repository_Interface::class ),
                 $c->get( Event_Query_Service_Interface::class ),
                 fn() => $c->get( League_Query_Service_Interface::class ),
@@ -300,10 +301,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( Competition_League_Schedule_Service::class, League_Schedule_Service_Interface::class );
-        $container->alias( 'competition_league_schedule_service', League_Schedule_Service_Interface::class );
 
         $container->set( Competition_Scheduler::class, fn(): Competition_Scheduler => new Competition_Scheduler() );
-        $container->alias( 'competition_scheduler', Competition_Scheduler::class );
 
         $container->set(
             Competition_Schedule_Service::class,
@@ -316,7 +315,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Competition_Scheduler::class )
             )
         );
-        $container->alias( 'competition_schedule_service', Competition_Schedule_Service::class );
     }
 
     /**
@@ -341,7 +339,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( Competition_Season_Service::class, Competition_Season_Service_Interface::class );
-        $container->alias( 'competition_season_service', Competition_Season_Service_Interface::class );
 
         $container->set(
             Competition_Service_Interface::class,
@@ -360,7 +357,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( Competition_Service::class, Competition_Service_Interface::class );
-        $container->alias( 'competition_service', Competition_Service_Interface::class );
 
         $container->set(
             Competition_Notification_Service::class,
@@ -373,7 +369,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( League_Repository_Interface::class )
             )
         );
-        $container->alias( 'competition_notification_service', Competition_Notification_Service::class );
 
         $container->set(
             Promotion_Relegation_Service_Interface::class,
@@ -385,7 +380,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( Promotion_Relegation_Service::class, Promotion_Relegation_Service_Interface::class );
-        $container->alias( 'promotion_relegation_service', Promotion_Relegation_Service_Interface::class );
 
         $container->set(
             League_Service_Interface::class,
@@ -404,7 +398,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( League_Service::class, League_Service_Interface::class );
-        $container->alias( 'league_service', League_Service_Interface::class );
 
         $container->set(
             Standings_Service_Interface::class,
@@ -418,7 +411,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( Standings_Service::class, Standings_Service_Interface::class );
-        $container->alias( 'standings_service', Standings_Service_Interface::class );
 
         $container->set(
             Knockout_Progression_Service::class,
@@ -430,7 +422,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 fn() => $c->get( League_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'knockout_progression_service', Knockout_Progression_Service::class );
     }
 
     /**
@@ -469,7 +460,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             }
         );
         $container->alias( Tournament_Service::class, Tournament_Service_Interface::class );
-        $container->alias( 'tournament_service', Tournament_Service_Interface::class );
 
         $container->set(
             Competition_Entry_Service_Interface::class,
@@ -496,7 +486,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( Competition_Entry_Service::class, Competition_Entry_Service_Interface::class );
-        $container->alias( 'competition_entry_service', Competition_Entry_Service_Interface::class );
     }
 
     /**
@@ -571,7 +560,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Competition_Season_Service_Interface::class )
             )
         );
-        $container->alias( 'get_competition_handler', Get_Competition_Handler::class );
 
         $container->set(
             Get_Competition_Overview_Handler::class,
@@ -580,7 +568,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Competition_Season_Service_Interface::class )
             )
         );
-        $container->alias( 'get_competition_overview_handler', Get_Competition_Overview_Handler::class );
 
         $container->set(
             Get_Competition_Events_Handler::class,
@@ -589,7 +576,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Competition_Season_Service_Interface::class )
             )
         );
-        $container->alias( 'get_competition_events_handler', Get_Competition_Events_Handler::class );
 
         $container->set(
             Get_Competition_Teams_Handler::class,
@@ -598,7 +584,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Competition_Season_Service_Interface::class )
             )
         );
-        $container->alias( 'get_competition_teams_handler', Get_Competition_Teams_Handler::class );
 
         $container->set(
             Get_Competition_Clubs_Handler::class,
@@ -609,7 +594,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Competition_Season_Service_Interface::class )
             )
         );
-        $container->alias( 'get_competition_clubs_handler', Get_Competition_Clubs_Handler::class );
 
         $container->set(
             Get_Competition_Players_Handler::class,
@@ -621,7 +605,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Competition_Season_Service_Interface::class )
             )
         );
-        $container->alias( 'get_competition_players_handler', Get_Competition_Players_Handler::class );
 
         $container->set(
             Get_Competition_Winners_Handler::class,
@@ -630,7 +613,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Competition_Season_Service_Interface::class )
             )
         );
-        $container->alias( 'get_competition_winners_handler', Get_Competition_Winners_Handler::class );
 
         $container->set(
             Get_Competition_Dropdown_Handler::class,
@@ -638,7 +620,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Competition_Service_Interface::class )
             )
         );
-        $container->alias( 'get_competition_dropdown_handler', Get_Competition_Dropdown_Handler::class );
 
         $container->set(
             Get_Competitions_Handler::class,
@@ -649,7 +630,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Player_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_competitions_handler', Get_Competitions_Handler::class );
 
         $container->set(
             Get_Competition_Payment_Handler::class,
@@ -660,7 +640,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Competition_Entry_Service_Interface::class )
             )
         );
-        $container->alias( 'get_competition_payment_handler', Get_Competition_Payment_Handler::class );
         $container->set(
             Club_Entry_Selection_Service::class,
             fn( Simple_Container $c ): Club_Entry_Selection_Service => new Club_Entry_Selection_Service(
@@ -668,7 +647,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Player_Service_Interface::class )
             )
         );
-        $container->alias( 'club_entry_selection_service', Club_Entry_Selection_Service::class );
 
         $container->set(
             Get_Competition_Entry_Handler::class,
@@ -685,7 +663,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 event_query_service: $c->get( Event_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_competition_entry_handler', Get_Competition_Entry_Handler::class );
     }
 
     /**
@@ -704,7 +681,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( League_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_league_standings_handler', Get_League_Standings_Handler::class );
 
         $container->set(
             Get_League_Championship_Handler::class,
@@ -715,7 +691,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( League_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_league_championship_handler', Get_League_Championship_Handler::class );
 
         $container->set(
             Get_League_Archive_Handler::class,
@@ -726,7 +701,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( League_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_league_archive_handler', Get_League_Archive_Handler::class );
 
         $container->set(
             Get_League_Crosstable_Handler::class,
@@ -735,7 +709,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( League_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_league_crosstable_handler', Get_League_Crosstable_Handler::class );
 
         $container->set(
             Get_League_Matches_Handler::class,
@@ -744,7 +717,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( League_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_league_matches_handler', Get_League_Matches_Handler::class );
 
         $container->set(
             Get_League_Teams_Handler::class,
@@ -755,7 +727,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( League_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_league_teams_handler', Get_League_Teams_Handler::class );
 
         $container->set(
             Get_League_Players_Handler::class,
@@ -768,7 +739,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( League_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_league_players_handler', Get_League_Players_Handler::class );
 
         $container->set(
             Get_League_Season_Dropdown_Handler::class,
@@ -776,7 +746,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( League_Service_Interface::class )
             )
         );
-        $container->alias( 'get_league_season_dropdown_handler', Get_League_Season_Dropdown_Handler::class );
 
         $container->set(
             Get_League_Match_Dropdown_Handler::class,
@@ -785,7 +754,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( League_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_league_match_dropdown_handler', Get_League_Match_Dropdown_Handler::class );
 
         $container->set(
             Get_League_Last_5_Handler::class,
@@ -794,7 +762,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( League_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_league_last_5_handler', Get_League_Last_5_Handler::class );
     }
 
     /**
@@ -812,7 +779,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Event_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_event_handler', Get_Event_Handler::class );
 
         $container->set(
             Get_Event_Standings_Handler::class,
@@ -821,7 +787,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Event_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_event_standings_handler', Get_Event_Standings_Handler::class );
 
         $container->set(
             Get_Event_Draw_Handler::class,
@@ -833,7 +798,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( League_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_event_draw_handler', Get_Event_Draw_Handler::class );
 
         $container->set(
             Get_Event_Matches_Handler::class,
@@ -844,7 +808,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( League_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_event_matches_handler', Get_Event_Matches_Handler::class );
 
         $container->set(
             Get_Event_Clubs_Handler::class,
@@ -855,7 +818,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Event_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_event_clubs_handler', Get_Event_Clubs_Handler::class );
 
         $container->set(
             Get_Event_Teams_Handler::class,
@@ -866,7 +828,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Event_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_event_teams_handler', Get_Event_Teams_Handler::class );
 
         $container->set(
             Get_Event_Players_Handler::class,
@@ -878,7 +839,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Event_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_event_players_handler', Get_Event_Players_Handler::class );
 
         $container->set(
             Get_Event_Partner_Handler::class,
@@ -888,7 +848,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Event_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_event_partner_handler', Get_Event_Partner_Handler::class );
 
         $container->set(
             Get_Event_Team_Matches_Handler::class,
@@ -897,7 +856,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Event_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_event_team_matches_handler', Get_Event_Team_Matches_Handler::class );
         $container->set(
             Get_Team_Order_Players_Handler::class,
             fn( Simple_Container $c ): Get_Team_Order_Players_Handler => new Get_Team_Order_Players_Handler(
@@ -908,7 +866,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Event_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_team_order_players_handler', Get_Team_Order_Players_Handler::class );
 
         $container->set(
             Championship_Manager::class,
@@ -921,7 +878,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->has( Notification_Service::class ) ? $c->get( Notification_Service::class ) : null
             )
         );
-        $container->alias( 'championship_manager', Championship_Manager::class );
 
         $container->set(
             Get_Event_Dropdown_Handler::class,
@@ -930,7 +886,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Event_Query_Service_Interface::class )
             )
         );
-        $container->alias( 'get_event_dropdown_handler', Get_Event_Dropdown_Handler::class );
     }
 
     /**
@@ -949,7 +904,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Query_Vars_Interface::class )
             )
         );
-        $container->alias( 'get_tournament_handler', Get_Tournament_Handler::class );
 
         $container->set(
             Get_Tournament_Overview_Handler::class,
@@ -957,7 +911,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Tournament_Service_Interface::class )
             )
         );
-        $container->alias( 'get_tournament_overview_handler', Get_Tournament_Overview_Handler::class );
 
         $container->set(
             Get_Tournament_Events_Handler::class,
@@ -965,7 +918,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Tournament_Service_Interface::class )
             )
         );
-        $container->alias( 'get_tournament_events_handler', Get_Tournament_Events_Handler::class );
 
         $container->set(
             Get_Tournament_Draws_Handler::class,
@@ -973,7 +925,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Tournament_Service_Interface::class )
             )
         );
-        $container->alias( 'get_tournament_draws_handler', Get_Tournament_Draws_Handler::class );
 
         $container->set(
             Get_Tournament_Players_Handler::class,
@@ -981,7 +932,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Tournament_Service_Interface::class )
             )
         );
-        $container->alias( 'get_tournament_players_handler', Get_Tournament_Players_Handler::class );
 
         $container->set(
             Get_Tournament_Winners_Handler::class,
@@ -989,7 +939,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Tournament_Service_Interface::class )
             )
         );
-        $container->alias( 'get_tournament_winners_handler', Get_Tournament_Winners_Handler::class );
 
         $container->set(
             Get_Tournament_Matches_Handler::class,
@@ -997,7 +946,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Tournament_Service_Interface::class )
             )
         );
-        $container->alias( 'get_tournament_matches_handler', Get_Tournament_Matches_Handler::class );
 
         $container->set(
             Get_Tournament_Match_Handler::class,
@@ -1006,7 +954,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Fixture_Service_Interface::class )
             )
         );
-        $container->alias( 'get_tournament_match_handler', Get_Tournament_Match_Handler::class );
 
         $container->set(
             Get_Order_Of_Play_Handler::class,
@@ -1015,7 +962,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 competition_repository: $c->get( Competition_Repository_Interface::class )
             )
         );
-        $container->alias( 'get_order_of_play_handler', Get_Order_Of_Play_Handler::class );
 
         $container->set(
             Get_Latest_Tournament_Handler::class,
@@ -1023,7 +969,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Tournament_Service_Interface::class )
             )
         );
-        $container->alias( 'get_latest_tournament_handler', Get_Latest_Tournament_Handler::class );
 
         $container->set(
             Get_Tournament_Withdrawal_Handler::class,
@@ -1031,7 +976,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Tournament_Service_Interface::class )
             )
         );
-        $container->alias( 'get_tournament_withdrawal_handler', Get_Tournament_Withdrawal_Handler::class );
     }
 
     /**
@@ -1049,7 +993,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Competition_Entry_Service_Interface::class )
             )
         );
-        $container->alias( 'submit_cup_entry_handler', Submit_Cup_Entry_Handler::class );
 
         $container->set(
             Submit_League_Entry_Handler::class,
@@ -1057,7 +1000,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Competition_Entry_Service_Interface::class )
             )
         );
-        $container->alias( 'submit_league_entry_handler', Submit_League_Entry_Handler::class );
 
         $container->set(
             Submit_Tournament_Entry_Handler::class,
@@ -1065,7 +1007,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Competition_Entry_Service_Interface::class )
             )
         );
-        $container->alias( 'submit_tournament_entry_handler', Submit_Tournament_Entry_Handler::class );
 
         $container->set(
             Withdraw_Tournament_Entry_Handler::class,
@@ -1073,7 +1014,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Competition_Entry_Service_Interface::class )
             )
         );
-        $container->alias( 'withdraw_tournament_entry_handler', Withdraw_Tournament_Entry_Handler::class );
 
         $container->set(
             Submit_Tournament_Partner_Handler::class,
@@ -1081,7 +1021,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Competition_Entry_Service_Interface::class )
             )
         );
-        $container->alias( 'submit_tournament_partner_handler', Submit_Tournament_Partner_Handler::class );
 
         $container->set(
             Create_Tournament_Payment_Handler::class,
@@ -1089,7 +1028,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Finance_Service_Interface::class )
             )
         );
-        $container->alias( 'create_tournament_payment_handler', Create_Tournament_Payment_Handler::class );
 
         $container->set(
             Generate_Tournament_Bracket_Handler::class,
@@ -1097,7 +1035,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Championship_Admin_Service::class )
             )
         );
-        $container->alias( 'generate_tournament_bracket_handler', Generate_Tournament_Bracket_Handler::class );
     }
 
     /**
@@ -1111,13 +1048,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         $app = $this->app;
 
         // Shortcode Adapters (autowired via container class resolution).
-        $container->alias( 'competition_shortcode_adapter', Competition_Shortcode_Adapter::class );
-        $container->alias( 'league_shortcode_adapter', League_Shortcode_Adapter::class );
-        $container->alias( 'event_shortcode_adapter', Event_Shortcode_Adapter::class );
-        $container->alias( 'tournament_shortcode_adapter', Tournament_Shortcode_Adapter::class );
 
         // AJAX.
-        $container->alias( 'tournament_ajax_adapter', Tournament_Ajax_Adapter::class );
 
         $container->set(
             Tournament_Ajax_Controller::class,
@@ -1126,6 +1058,5 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Tournament_Ajax_Adapter::class )
             )
         );
-        $container->alias( 'tournament_ajax_controller', Tournament_Ajax_Controller::class );
     }
 }

@@ -20,7 +20,6 @@ use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Season_Service;
 use Racketmanager\Services\Tournament_Service;
-use Racketmanager\Services\Validator\Validator_Tournament;
 use stdClass;
 use WP_Error;
 
@@ -201,7 +200,6 @@ final readonly class Tournament_Admin_Controller {
             clubs: $clubs,
             competitions: $competitions,
             seasons: $seasons,
-            validator: new Validator_Tournament(), // Empty validator for the template
         );
     }
 
@@ -245,12 +243,6 @@ final readonly class Tournament_Admin_Controller {
         WP_Error $error,
         array $post = array(),
     ): Tournament_Modify_Page_View_Model {
-        $validator = new Validator_Tournament();
-        $validator->error = true;
-
-        $validator->err_msgs = $error->get_error_messages();
-        $validator->err_flds = $error->get_error_codes();
-
         return new Tournament_Modify_Page_View_Model(
             edit: $vm->edit,
             form_title: $vm->form_title,
@@ -260,8 +252,9 @@ final readonly class Tournament_Admin_Controller {
             clubs: $vm->clubs,
             competitions: $vm->competitions,
             seasons: $vm->seasons,
-            validator: $validator,
             form_values: $this->sanitize_form_values( $post ),
+            err_flds: $error->get_error_codes(),
+            err_msgs: $error->get_error_messages(),
         );
     }
 

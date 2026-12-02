@@ -21,7 +21,7 @@ use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Application\Common\Email_Opt_In_Lookup;
 use Racketmanager\Application\Ports\View_Renderer_Interface;

@@ -11,8 +11,8 @@ use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Result\Result;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Result_Service;
 
 class Result_Service_AutoConfirm_Test extends TestCase {
@@ -23,6 +23,7 @@ class Result_Service_AutoConfirm_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->fixture_repository = $this->createMock( Fixture_Repository_Interface::class );
+        $this->fixture_repository->method( 'save_with_rubbers' )->willReturn( true );
         $this->team_repository    = $this->createMock( Team_Repository_Interface::class );
         
         $option_gateway = new class implements Option_Gateway_Interface {

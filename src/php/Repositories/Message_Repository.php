@@ -5,7 +5,7 @@ namespace Racketmanager\Repositories;
 
 use Racketmanager\Domain\Communication\Message;
 use Racketmanager\Domain\Communication\Message_Factory;
-use Racketmanager\Repositories\Interfaces\Message_Repository_Interface;
+use Racketmanager\Domain\Communication\Ports\Message_Repository_Interface;
 use Racketmanager\Repositories\Support\Query_Builder;
 use wpdb;
 use function is_array;

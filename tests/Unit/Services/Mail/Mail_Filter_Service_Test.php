@@ -6,7 +6,7 @@ namespace Racketmanager\Tests\Unit\Services\Mail;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Communication\Message;
-use Racketmanager\Repositories\Interfaces\Message_Repository_Interface;
+use Racketmanager\Domain\Communication\Ports\Message_Repository_Interface;
 use Racketmanager\Services\Mail\Mail_Filter_Service;
 use stdClass;
 

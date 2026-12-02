@@ -12,12 +12,14 @@ namespace Racketmanager\Services;
 
 use Racketmanager\Domain\Tournament\Championship;
 use Racketmanager\Domain\Competition\League;
+use Racketmanager\Domain\Fixture\Championship_Tie_Policy;
 use Racketmanager\Domain\Fixture\Fixture;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Notification\Notification_Service;
-use Racketmanager\Services\Result_Factory;
+use Racketmanager\Domain\Result\Result_Factory;
 use Racketmanager\Services\Result_Service;
 
 final class Championship_Manager {
@@ -53,6 +55,7 @@ final class Championship_Manager {
         int $round
     ): int {
         $num_updated = 0;
+        $save_error  = null;
 
         foreach ( $matches as $match_id ) {
             $fixture = $this->fixture_repository->find_by_id( (int) $match_id );
@@ -68,12 +71,21 @@ final class Championship_Manager {
             ];
 
             $result = Result_Factory::from_array( $result_data );
-            $this->result_service->apply_to_fixture( $fixture, $result );
-            $num_updated++;
+            try {
+                $this->result_service->apply_to_fixture( $fixture, $result );
+                $num_updated++;
+            } catch ( Database_Operation_Exception $e ) {
+                $save_error = $e;
+                break;
+            }
         }
 
-        if ( $round < $championship->num_rounds() ) {
+        if ( $round < $championship->num_rounds() && $num_updated > 0 ) {
             $this->proceed( $championship, $round );
+        }
+
+        if ( $save_error ) {
+            throw new Database_Operation_Exception( $save_error->getMessage(), (int) $save_error->getCode(), $save_error, $num_updated );
         }
 
         return $num_updated;
@@ -115,13 +127,8 @@ final class Championship_Manager {
             $away   = explode( '_', (string) ( $match->away_team ?? '' ) );
 
             if ( is_array( $home ) && is_array( $away ) ) {
-                if ( $legs ) {
-                    $winner_col = 'winner_id_tie';
-                    $loser_col  = 'loser_id_tie';
-                } else {
-                    $winner_col = 'winner_id';
-                    $loser_col  = 'loser_id';
-                }
+                $winner_col = Championship_Tie_Policy::get_progression_column( $legs, true );
+                $loser_col  = Championship_Tie_Policy::get_progression_column( $legs, false );
 
                 if ( isset( $home[1] ) ) {
                     $col  = ( '1' === $home[0] ) ? $winner_col : $loser_col;

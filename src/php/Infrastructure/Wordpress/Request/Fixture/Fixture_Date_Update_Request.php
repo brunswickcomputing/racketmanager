@@ -63,7 +63,7 @@ readonly class Fixture_Date_Update_Request {
             $error_flds[] = 'schedule-date';
         }
 
-        // Simplified validation for now, mirroring Validator_Fixture behaviour if needed
+        // Request input validation for fixture date and modal parameters.
         // In a real scenario, we'd add more checks (e.g. date format, range, etc.).
 
         if ( ! empty( $error_msgs ) ) {

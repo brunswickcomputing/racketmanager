@@ -17,7 +17,7 @@ use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter;
 use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter_Factory;
 use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter_Graph_Builder;
 use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter_Options_Parser;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Fixture\Fixture_Link_Service;
 use Racketmanager\Services\Team_Service;

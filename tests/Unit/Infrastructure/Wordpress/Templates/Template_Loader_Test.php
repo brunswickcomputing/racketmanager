@@ -404,10 +404,9 @@ final class Template_Loader_Test extends TestCase {
     public function test_container_wiring_and_resolution(): void {
         $container = Container_Bootstrap::boot();
 
-        self::assertTrue( $container->has( 'template_loader' ) );
         self::assertTrue( $container->has( Template_Loader::class ) );
 
-        $loader1 = $container->get( 'template_loader' );
+        $loader1 = $container->get( Template_Loader::class );
         $loader2 = $container->get( Template_Loader::class );
 
         self::assertInstanceOf( Template_Loader::class, $loader1 );

@@ -9,7 +9,7 @@ use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Presentation\View_Models\Team_Match_Row_View_Model;
 use Racketmanager\Presentation\View_Models\Team_Matches_Group_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Match_Card_View_Model;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
 use Racketmanager\Tests\Helpers\Creates_Team_Match_Row_Presenter;
 use Racketmanager\Tests\Helpers\Fixture_Test_Factory;

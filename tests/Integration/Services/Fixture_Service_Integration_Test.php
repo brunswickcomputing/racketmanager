@@ -8,14 +8,12 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Fixture\Rubber;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Repository_Provider;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Fixture_Service;
-use Racketmanager\Services\Fixture\Service_Provider as Fixture_Service_Provider;
 use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Services\Registration_Service;
 use Racketmanager\Services\Competition_Service;
@@ -33,8 +31,6 @@ class Fixture_Service_Integration_Test extends TestCase {
     private $registration_service;
     private $competition_service;
     private $team_service;
-    private $repository_provider;
-    private $service_provider;
     private Fixture_Service $service;
 
     protected function setUp(): void {
@@ -47,35 +43,38 @@ class Fixture_Service_Integration_Test extends TestCase {
         $this->competition_service = $this->createStub( Competition_Service::class );
         $this->team_service = $this->createStub( Team_Service::class );
 
-        $this->repository_provider = new Repository_Provider(
-            league_repository: $this->createStub( League_Repository_Interface::class ),
-            team_repository: $this->createStub( Team_Repository_Interface::class ),
-            rubber_repository: $this->rubber_repository,
+        $league_repository = $this->createStub( League_Repository_Interface::class );
+        $team_repository   = $this->createStub( Team_Repository_Interface::class );
+        $club_repository   = $this->createStub( Club_Repository_Interface::class );
+
+        $permission_service = new Fixture_Permission_Service(
             fixture_repository: $this->fixture_repository,
-            club_repository: $this->createStub( Club_Repository_Interface::class )
+            league_repository: $league_repository,
+            team_repository: $team_repository,
+            club_repository: $club_repository,
+            registration_service: $this->registration_service,
+            options: []
         );
 
-        $this->service_provider = new Fixture_Service_Provider(
-            notification_service: $this->notification_service,
-            registration_service: $this->registration_service
-        );
-        $this->service_provider->set_competition_service( $this->competition_service );
-        $this->service_provider->set_team_service( $this->team_service );
-
-        $permission_service = new Fixture_Permission_Service( $this->repository_provider, $this->registration_service, [] );
-        $this->service_provider->set_fixture_permission_service( $permission_service );
-        
-        $link_service = new Fixture_Link_Service( $this->createMock( Tournament_Service::class ) );
+        $link_service   = new Fixture_Link_Service( $this->createMock( Tournament_Service::class ) );
         $detail_service = new Fixture_Detail_Service(
-            $this->repository_provider,
-            $this->competition_service,
-            $this->team_service,
-            $permission_service,
-            $link_service
+            fixture_repository: $this->fixture_repository,
+            league_repository: $league_repository,
+            team_repository: $team_repository,
+            rubber_repository: $this->rubber_repository,
+            competition_service: $this->competition_service,
+            team_service: $this->team_service,
+            permission_service: $permission_service,
+            link_service: $link_service
         );
-        $this->service_provider->set_fixture_detail_service( $detail_service );
 
-        $this->service = new Fixture_Service( $this->repository_provider, $this->service_provider, $permission_service, $detail_service );
+        $this->service = new Fixture_Service(
+            fixture_repository: $this->fixture_repository,
+            rubber_repository: $this->rubber_repository,
+            notification_service: $this->notification_service,
+            permission_service: $permission_service,
+            detail_service: $detail_service
+        );
     }
 
     public function test_update_fixture_location(): void {

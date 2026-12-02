@@ -14,7 +14,7 @@ use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Club\Club_Factory;
 use Racketmanager\Domain\DTO\Club\Club_Competition_DTO;
 use Racketmanager\Domain\Team\Team_Factory;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Repositories\Support\Query_Builder;
 use wpdb;
 

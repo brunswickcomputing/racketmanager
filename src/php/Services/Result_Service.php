@@ -14,9 +14,10 @@ use Racketmanager\Domain\Team\Team;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
 use Racketmanager\Infrastructure\Wordpress\User_Favourite_Lookup;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
+use Racketmanager\Exceptions\Database_Operation_Exception;
 
 /**
  * Coordinates fixture result processing and result-related notifications.
@@ -115,6 +116,7 @@ class Result_Service implements Fixture_Result_Notifier_Interface {
      * @param string|null $confirmed Optional confirmation status override.
      *
      * @return void
+     * @throws Database_Operation_Exception When the aggregate persist rolls back or otherwise fails.
      */
     public function apply_to_fixture( Fixture $fixture, Result $result, ?string $confirmed = null ): void {
         $league              = $this->find_league( $fixture );
@@ -145,10 +147,11 @@ class Result_Service implements Fixture_Result_Notifier_Interface {
         $fixture->confirm_result( $confirmed, 'Y' === $confirmed ? current_time( 'mysql' ) : null );
 
         // 2. Persist to database (via Repository)
-        $saved = $this->fixture_repository->save( $fixture );
-        if ( false !== $saved ) {
-            $this->dispatch_events_for_fixture( $fixture );
+        $saved = $this->fixture_repository->save_with_rubbers( $fixture );
+        if ( false === $saved ) {
+            throw new Database_Operation_Exception( __( 'Unable to save result', 'racketmanager' ) );
         }
+        $this->dispatch_events_for_fixture( $fixture );
     }
 
     /**

@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Export\Ports;
 
-use Racketmanager\Application\Export\DTO\Export_Criteria;
+use Racketmanager\Domain\DTO\Export\Export_Criteria;
 
 /**
  * Port contract for data export delivery (calendar, fixtures, results, and tournament reports).

@@ -98,7 +98,7 @@ final class Admin_Player_Delivery_Test extends TestCase {
         $racketmanager->container = $this->container;
         $GLOBALS['racketmanager'] = $racketmanager;
 
-        $this->screen = $this->container->get( 'admin_player_screen' );
+        $this->screen = $this->container->get( Admin_Player::class );
     }
 
     protected function tearDown(): void {

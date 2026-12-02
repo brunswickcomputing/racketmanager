@@ -18,10 +18,11 @@ use Racketmanager\Domain\Result\Result;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Infrastructure\Events\Simple_Domain_Event_Dispatcher;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Result_Service;
+use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use stdClass;
 
@@ -39,6 +40,7 @@ class Result_Service_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->fixture_repository = $this->createMock(Fixture_Repository_Interface::class);
+        $this->fixture_repository->method('save_with_rubbers')->willReturn(true);
         $this->team_repository    = $this->createMock(Team_Repository_Interface::class);
         $this->league_repository  = $this->createMock(League_Repository_Interface::class);
         $this->template_renderer  = $this->createMock(Template_Renderer_Interface::class);
@@ -90,10 +92,45 @@ class Result_Service_Test extends TestCase {
                 ->method( 'confirm_result' );
 
         $this->fixture_repository->expects($this->once())
-                                 ->method('save')
+                                 ->method('save_with_rubbers')
                                  ->with($fixture);
 
         $this->service->apply_to_fixture($fixture, $result);
+    }
+
+    public function test_apply_to_fixture_throws_when_save_with_rubbers_fails(): void {
+        $fixture = Fixture_Factory::from_object( (object) [ 'id' => 123, 'league_id' => 456 ] );
+        $result  = new Result( 3, 1, 1, 2, 0, false, [], [] );
+
+        $fixture_repository = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repository->expects( $this->once() )
+            ->method( 'save_with_rubbers' )
+            ->with( $fixture )
+            ->willReturn( false );
+
+        $service = new Result_Service(
+            $fixture_repository,
+            $this->team_repository,
+            $this->make_option_service( [ 'league' => [ 'resultConfirmation' => 'manual' ] ] ),
+            $this->template_renderer,
+            $this->mailer,
+            $this->league_repository
+        );
+
+        $this->expectException( Database_Operation_Exception::class );
+        $this->expectExceptionMessage( 'Unable to save result' );
+        $service->apply_to_fixture( $fixture, $result, 'Y' );
+    }
+
+    public function test_apply_to_fixture_treats_zero_as_successful_save(): void {
+        $fixture = Fixture_Factory::from_object( (object) [ 'id' => 123, 'league_id' => 456, 'home_team' => '1', 'away_team' => '2' ] );
+        $result  = new Result( 3, 1, 1, 2, 0, false, [], [] );
+
+        $this->fixture_repository->expects( $this->once() )
+            ->method( 'save_with_rubbers' )
+            ->willReturn( 0 );
+
+        $this->service->apply_to_fixture( $fixture, $result, 'Y' );
     }
 
     public function test_apply_to_fixture_supplies_site_local_timestamp_when_confirming(): void {
@@ -186,7 +223,7 @@ class Result_Service_Test extends TestCase {
         );
 
         $this->fixture_repository->expects( $this->once() )
-            ->method( 'save' )
+            ->method( 'save_with_rubbers' )
             ->willReturn( 1 );
 
         $service = new Result_Service(
@@ -225,7 +262,7 @@ class Result_Service_Test extends TestCase {
         );
 
         $this->fixture_repository->expects( $this->once() )
-            ->method( 'save' )
+            ->method( 'save_with_rubbers' )
             ->willReturn( 1 );
 
         $service = new Result_Service(

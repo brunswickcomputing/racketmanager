@@ -24,12 +24,11 @@ use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Tests\Helpers\{Competition_Test_Factory, Event_Test_Factory, League_Test_Factory};
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
-use Racketmanager\Repositories\Repository_Provider;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Result\Result_Reporting_Service;
 use stdClass;
 
@@ -119,8 +118,7 @@ class Result_Reporting_Service_Test extends TestCase {
 			'competition_code' => null,
 		] );
 
-		$repository_provider = $this->setup_repository_provider_mock( $league, $event, $competition );
-		$service = new Result_Reporting_Service( $repository_provider, $this->create_option_gateway() );
+		$service = $this->create_service( $league, $event, $competition );
 		
 		$result = $service->report_result( $fixture );
 		$this->assertNull( $result );
@@ -141,8 +139,7 @@ class Result_Reporting_Service_Test extends TestCase {
 		$away_team = $this->createStub( Team::class );
 		$away_team->method('get_players')->willReturn([$player2]);
 
-		$repository_provider = $this->setup_repository_provider_mock( $league, $event, $competition, $home_team, $away_team );
-		$service = new Result_Reporting_Service( $repository_provider, $this->create_option_gateway() );
+		$service = $this->create_service( $league, $event, $competition, $home_team, $away_team );
 		
 		$result = $service->report_result( $fixture );
 
@@ -175,8 +172,7 @@ class Result_Reporting_Service_Test extends TestCase {
 			]
 		);
 
-		$repository_provider = $this->setup_repository_provider_mock( $league, $event, $competition, null, null, [ $rubber ] );
-		$service = new Result_Reporting_Service( $repository_provider, $this->create_option_gateway() );
+		$service = $this->create_service( $league, $event, $competition, null, null, [ $rubber ] );
 		
 		$result = $service->report_result( $fixture );
 
@@ -196,9 +192,8 @@ class Result_Reporting_Service_Test extends TestCase {
 			$this->create_rubber_entity( 3, 2 ),
 		];
 
-		$repository_provider = $this->setup_repository_provider_mock( $league, $event, $competition, null, null, $rubbers );
-		$service             = new Result_Reporting_Service( $repository_provider, $this->create_option_gateway() );
-		$result              = $service->report_result( $fixture );
+		$service = $this->create_service( $league, $event, $competition, null, null, $rubbers );
+		$result  = $service->report_result( $fixture );
 
 		$this->assertNotNull( $result );
 		$this->assertCount( 1, $result->matches );
@@ -225,8 +220,7 @@ class Result_Reporting_Service_Test extends TestCase {
 		$away_team = $this->createStub( Team::class );
 		$away_team->method('get_players')->willReturn([ (object) [ 'display_name' => 'Loser' ] ]);
 
-		$repository_provider = $this->setup_repository_provider_mock( $league, $event, $competition, $home_team, $away_team );
-		$service = new Result_Reporting_Service( $repository_provider, $this->create_option_gateway() );
+		$service = $this->create_service( $league, $event, $competition, $home_team, $away_team );
 		$result = $service->report_result( $fixture );
 
 		$this->assertNotNull( $result );
@@ -259,9 +253,7 @@ class Result_Reporting_Service_Test extends TestCase {
 		$away_team = $this->createStub( Team::class );
 		$away_team->method('get_players')->willReturn([ (object)['display_name' => 'L'] ]);
 
-		$repository_provider = $this->setup_repository_provider_mock($league, $event, $competition, $home_team, $away_team);
-
-		$service = new Result_Reporting_Service( $repository_provider, $this->create_option_gateway() );
+		$service = $this->create_service( $league, $event, $competition, $home_team, $away_team );
 		$result = $service->report_result( $fixture );
 
 		$this->assertNotNull( $result );
@@ -278,8 +270,7 @@ class Result_Reporting_Service_Test extends TestCase {
 		$event = $this->create_standard_event( [ 'name' => 'Event' ] );
 		$league = $this->create_standard_league( [ 'title' => 'League' ] );
 
-		$repository_provider = $this->setup_repository_provider_mock($league, $event, $competition);
-		$service = new Result_Reporting_Service( $repository_provider, $this->create_option_gateway() );
+		$service = $this->create_service( $league, $event, $competition );
 		
 		$result = $service->report_result( $fixture );
 		$this->assertEquals( 'R', $result->matches[0]->score_code );
@@ -291,8 +282,7 @@ class Result_Reporting_Service_Test extends TestCase {
 		$event = $this->create_standard_event( [ 'name' => 'Event' ] );
 		$league = $this->create_standard_league( [ 'title' => 'League' ] );
 
-		$repository_provider = $this->setup_repository_provider_mock($league, $event, $competition);
-		$service = new Result_Reporting_Service( $repository_provider, $this->create_option_gateway() );
+		$service = $this->create_service( $league, $event, $competition );
 		
 		$result = $service->report_result( $fixture );
 		$this->assertNotNull( $result );
@@ -318,8 +308,7 @@ class Result_Reporting_Service_Test extends TestCase {
 		$away_team = $this->createStub( Team::class );
 		$away_team->method('get_players')->willReturn([$p3, $p4]);
 
-		$repository_provider = $this->setup_repository_provider_mock($league, $event, $competition, $home_team, $away_team);
-		$service = new Result_Reporting_Service( $repository_provider, $this->create_option_gateway() );
+		$service = $this->create_service( $league, $event, $competition, $home_team, $away_team );
 		
 		$result = $service->report_result( $fixture );
 
@@ -339,8 +328,7 @@ class Result_Reporting_Service_Test extends TestCase {
 		$event = $this->create_standard_event( [ 'name' => 'Event' ] );
 		$league = $this->create_standard_league( [ 'title' => 'League' ] );
 
-		$repository_provider = $this->setup_repository_provider_mock($league, $event, $competition);
-		$service = new Result_Reporting_Service( $repository_provider, $this->create_option_gateway() );
+		$service = $this->create_service( $league, $event, $competition );
 		
 		$result = $service->report_result( $fixture );
 		$this->assertEquals( 'N', $result->matches[0]->score_code );
@@ -355,14 +343,13 @@ class Result_Reporting_Service_Test extends TestCase {
 		$event       = $this->create_standard_event( [ 'name' => 'Men Singles' ] );
 		$league      = $this->create_standard_league( [ 'title' => 'Division 1' ] );
 
-		$repository_provider = $this->setup_repository_provider_mock( $league, $event, $competition );
-		$option_gateway      = $this->createMock( Option_Gateway_Interface::class );
+		$option_gateway = $this->createMock( Option_Gateway_Interface::class );
 		$option_gateway->expects( $this->once() )
 			->method( 'get_option' )
 			->with( 'blogname', '' )
 			->willReturn( 'Leigh &amp; Westcliff Tennis' );
 
-		$service = new Result_Reporting_Service( $repository_provider, $option_gateway );
+		$service = $this->create_service( $league, $event, $competition, null, null, [], $option_gateway );
 		$result  = $service->report_result( $fixture );
 
 		$this->assertNotNull( $result );
@@ -378,9 +365,7 @@ class Result_Reporting_Service_Test extends TestCase {
 		$event       = $this->create_standard_event( [ 'name' => 'Men Singles' ] );
 		$league      = $this->create_standard_league( [ 'title' => 'Division 1' ] );
 
-		$repository_provider = $this->setup_repository_provider_mock( $league, $event, $competition );
-
-		$service = new Result_Reporting_Service( $repository_provider, $this->create_option_gateway(), 'Custom Club' );
+		$service = $this->create_service( $league, $event, $competition, null, null, [], null, 'Custom Club' );
 		$result  = $service->report_result( $fixture );
 
 		$this->assertNotNull( $result );
@@ -410,7 +395,16 @@ class Result_Reporting_Service_Test extends TestCase {
 		);
 	}
 
-	private function setup_repository_provider_mock($league, $event, $competition, $home_team = null, $away_team = null, array $rubbers = []): Repository_Provider {
+	private function create_service(
+		$league,
+		$event,
+		$competition,
+		$home_team = null,
+		$away_team = null,
+		array $rubbers = [],
+		?Option_Gateway_Interface $option_gateway = null,
+		?string $site_name = null
+	): Result_Reporting_Service {
 		$league_repo = $this->createStub( League_Repository_Interface::class );
 		$league_repo->method('find_by_id')->willReturn($league);
 
@@ -434,14 +428,15 @@ class Result_Reporting_Service_Test extends TestCase {
 		}
 		$team_repo->method('find_by_id')->willReturnMap([ [1, $home_team], [2, $away_team] ]);
 
-		$repository_provider = $this->createStub( Repository_Provider::class );
-		$repository_provider->method('get_league_repository')->willReturn($league_repo);
-		$repository_provider->method('get_event_repository')->willReturn($event_repo);
-		$repository_provider->method('get_competition_repository')->willReturn($competition_repo);
-		$repository_provider->method('get_rubber_repository')->willReturn($rubber_repo);
-		$repository_provider->method('get_team_repository')->willReturn($team_repo);
-
-		return $repository_provider;
+		return new Result_Reporting_Service(
+			$league_repo,
+			$event_repo,
+			$competition_repo,
+			$rubber_repo,
+			$team_repo,
+			$option_gateway ?? $this->create_option_gateway(),
+			$site_name
+		);
 	}
 }
 }

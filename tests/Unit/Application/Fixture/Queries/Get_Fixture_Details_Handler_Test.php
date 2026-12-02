@@ -8,7 +8,7 @@ use Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Handler;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Query;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Application\Fixture\Services\Fixture_Details_Assembler;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 
 class Get_Fixture_Details_Handler_Test extends TestCase {
     private $repository;

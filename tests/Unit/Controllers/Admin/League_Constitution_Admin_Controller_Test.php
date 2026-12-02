@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
+use Racketmanager\Admin\Controllers\League_Constitution_Admin_Controller;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\View_Models\League_Constitution_Page_View_Model;
@@ -10,7 +11,7 @@ use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\Resolves_League_Admin_Controllers;
 
@@ -30,7 +31,7 @@ final class League_Constitution_Admin_Controller_Test extends TestCase {
     }
 
     public function test_capability_failure(): void {
-        $controller = $this->resolve_controller( 'league_constitution_admin_controller' );
+        $controller = $this->resolve_controller( League_Constitution_Admin_Controller::class );
         $this->deny_capability( 'edit_leagues' );
 
         $this->expectException( Invalid_Status_Exception::class );
@@ -38,14 +39,14 @@ final class League_Constitution_Admin_Controller_Test extends TestCase {
     }
 
     public function test_unknown_event_throws(): void {
-        $controller = $this->resolve_controller( 'league_constitution_admin_controller', array( 'event_repository' => $this->repository_with_event() ) );
+        $controller = $this->resolve_controller( League_Constitution_Admin_Controller::class, array( 'event_repository' => $this->repository_with_event() ) );
 
         $this->expectException( Event_Not_Found_Exception::class );
         $controller->constitution_page( array( 'event_id' => '99' ), array() );
     }
 
     public function test_get_without_leagues_returns_an_empty_constitution_view_model(): void {
-        $controller = $this->resolve_controller( 'league_constitution_admin_controller', array( 'event_repository' => $this->repository_with_event() ) );
+        $controller = $this->resolve_controller( League_Constitution_Admin_Controller::class, array( 'event_repository' => $this->repository_with_event() ) );
 
         $result = $controller->constitution_page( array( 'event_id' => '10', 'season' => '2026' ), array() );
 
@@ -57,7 +58,7 @@ final class League_Constitution_Admin_Controller_Test extends TestCase {
     }
 
     public function test_post_save_constitution_redirects_back_to_the_league_screen(): void {
-        $controller = $this->resolve_controller( 'league_constitution_admin_controller', array( 'event_repository' => $this->repository_with_event() ) );
+        $controller = $this->resolve_controller( League_Constitution_Admin_Controller::class, array( 'event_repository' => $this->repository_with_event() ) );
 
         $result = $controller->constitution_page(
             array( 'page' => 'racketmanager-leagues', 'view' => 'constitution', 'event_id' => '10', 'season' => '2026' ),

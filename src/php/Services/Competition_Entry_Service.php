@@ -27,6 +27,7 @@ use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Domain\Team\Team_Factory;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Date_DTO;
+use Racketmanager\Domain\Event\Event_Eligibility_Policy;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Tournament\Currency;
 use Racketmanager\Domain\Tournament\Tournament_Entry;
@@ -47,18 +48,18 @@ use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interf
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Tournament_Entry_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Tournament_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
+use Racketmanager\Domain\Tournament\Ports\Tournament_Entry_Repository_Interface;
+use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Application\Common\Match_Day_Lookup;
-use Racketmanager\Services\Validator\Validator;
-use Racketmanager\Services\Validator\Validator_Entry_Form;
+use Racketmanager\Application\Competition\Validators\Competition_Entry_Input_Validator;
+use Racketmanager\Application\Tournament\Validators\Tournament_Entry_Input_Validator;
 use stdClass;
 use Throwable;
 use WP_Error;
@@ -153,34 +154,55 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     }
 
     /**
-     * Create a validator wired with this service's collaborators.
+     * Map structured validator errors into a WP_Error instance at the service boundary.
+     *
+     * @param object $validator
+     * @param string $default_message
+     * @return WP_Error
      */
-    private function create_validator(): Validator {
-        return new Validator(
-            competition_service: $this->competition_service,
-            club_service: $this->club_service,
-            player_service: $this->player_service,
+    private function create_wp_error_from_validator( object $validator, string $default_message ): WP_Error {
+        $wp_error = new WP_Error();
+        $fields   = method_exists( $validator, 'get_error_fields' ) ? $validator->get_error_fields() : ( $validator->err_flds ?? [] );
+        $messages = method_exists( $validator, 'get_error_messages' ) ? $validator->get_error_messages() : ( $validator->err_msgs ?? [] );
+        $statuses = method_exists( $validator, 'get_error_statuses' ) ? $validator->get_error_statuses() : ( $validator->err_statuses ?? [] );
+        $status   = method_exists( $validator, 'get_status' ) ? $validator->get_status() : ( $validator->status ?? 400 );
+
+        foreach ( $fields as $index => $field ) {
+            if ( in_array( $field, $wp_error->get_error_codes(), true ) ) {
+                continue;
+            }
+            $field_status = $statuses[ $index ] ?? 400;
+            $wp_error->add(
+                $field,
+                $messages[ $index ] ?? __( $default_message, 'racketmanager' ),
+                [ 'status' => $field_status ]
+            );
+        }
+
+        if ( empty( $fields ) ) {
+            $message = method_exists( $validator, 'get_message' ) ? $validator->get_message() : ( $validator->msg ?? null );
+            $wp_error->add(
+                'validation_error',
+                $message ?: __( $default_message, 'racketmanager' ),
+                [ 'status' => $status ]
+            );
+        }
+
+        return $wp_error;
+    }
+
+    private function create_competition_entry_validator(): Competition_Entry_Input_Validator {
+        return new Competition_Entry_Input_Validator(
+            club_repository: $this->club_repository,
             team_repository: $this->team_repository,
             player_repository: $this->player_repository,
-            club_repository: $this->club_repository,
             event_repository: $this->event_repository,
-            league_repository: $this->league_repository
         );
     }
 
-    /**
-     * Create an entry-form validator wired with this service's collaborators.
-     */
-    private function create_entry_validator(): Validator_Entry_Form {
-        return new Validator_Entry_Form(
-            competition_service: $this->competition_service,
-            club_service: $this->club_service,
-            player_service: $this->player_service,
-            team_repository: $this->team_repository,
+    private function create_tournament_entry_validator(): Tournament_Entry_Input_Validator {
+        return new Tournament_Entry_Input_Validator(
             player_repository: $this->player_repository,
-            club_repository: $this->club_repository,
-            event_repository: $this->event_repository,
-            league_repository: $this->league_repository
         );
     }
 
@@ -368,7 +390,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      * @param int|null $competition_id
      * @param int|null $season
      *
-     * @return Validator
+     * @return object
      */
     public function notify_team_entry_reminder( ?int $competition_id, ?int $season ): object {
         $competition = $this->competition_service->get_by_id( $competition_id );
@@ -376,8 +398,11 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         if ( empty( $clubs ) ) {
             throw new Clubs_Not_Found_Exception( __( 'No clubs with outstanding entries', 'racketmanager' ) );
         }
-        $validator     = $this->create_validator();
+        $return        = new stdClass();
+        $return->error = false;
+        $return->msg   = '';
         $messages_sent = 0;
+        $msg           = [];
 
         $season_dtls             = (object) $competition->get_season_by_name( (string) ( $season ) );
         $season_dtls->venue_name = null;
@@ -423,19 +448,19 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 ++ $messages_sent;
             }
             /* translation: %d number of messages sent */
-            $validator->msg = sprintf( __( '%d match secretaries notified', 'racketmanager' ), $messages_sent );
+            $return->msg = sprintf( __( '%d match secretaries notified', 'racketmanager' ), $messages_sent );
         } else {
-            $validator->error      = true;
-            $validator->err_msgs[] = __( 'No secretary email', 'racketmanager' );
+            $return->error = true;
+            $msg[]         = __( 'No secretary email', 'racketmanager' );
         }
-        if ( ! empty( $validator->error ) ) {
-            $validator->msg = __( 'Notification error', 'racketmanager' );
-            foreach ( $validator->err_msgs as $error ) {
-                $validator->msg .= '<br>' . $error;
+        if ( ! empty( $return->error ) ) {
+            $return->msg = __( 'Notification error', 'racketmanager' );
+            foreach ( $msg as $error ) {
+                $return->msg .= '<br>' . $error;
             }
         }
 
-        return $validator;
+        return $return;
     }
 
     /**
@@ -464,14 +489,13 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      * @return bool|WP_Error
      */
     public function request_league_entry( $request ): bool|WP_Error {
-        $validator   = $this->create_entry_validator();
+        $validator   = $this->create_competition_entry_validator();
         $club_entry  = new stdClass();
         $competition = null;
         try {
             $competition = $this->competition_service->get_by_id( $request->competition_id );
         } catch ( Competition_Not_Found_Exception $e ) {
-            $validator->error = true;
-            $validator->msg   = $e->getMessage();
+            $validator->mark_error( $e->getMessage() );
         }
         if ( empty( $validator->error ) ) {
             $validator = $validator->season_set( $request->season, $competition->get_seasons() );
@@ -711,15 +735,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             return $this->league_entry_valid( $request->club_id, $club_entry );
         }
 
-        $status = $validator->status ?? 400;
-        foreach ( $validator->err_flds as $index => $error_field ) {
-            if ( in_array( $error_field, $validator->err->get_error_codes(), true ) ) {
-                continue;
-            }
-            $validator->err->add( $error_field, $validator->err_msgs[ $index ] ?? __( 'Invalid league entry', 'racketmanager' ), [ 'status' => $status ] );
-        }
-
-        return $validator->err;
+        return $this->create_wp_error_from_validator( $validator, 'Invalid league entry' );
     }
 
     /**
@@ -951,14 +967,13 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      * @return bool|WP_Error
      */
     public function request_cup_entry( $request ): bool|WP_Error {
-        $validator   = $this->create_entry_validator();
+        $validator   = $this->create_competition_entry_validator();
         $club_entry  = new stdClass();
         $competition = null;
         try {
             $competition = $this->competition_service->get_by_id( $request->competition_id );
         } catch ( Competition_Not_Found_Exception $e ) {
-            $validator->error = true;
-            $validator->msg   = $e->getMessage();
+            $validator->mark_error( $e->getMessage() );
         }
         if ( empty( $validator->error ) ) {
             $validator   = $validator->season_set( $request->season, $competition->get_seasons() );
@@ -1032,15 +1047,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             return true;
         }
 
-        $status = $validator->status ?? 400;
-        foreach ( $validator->err_flds as $index => $error_field ) {
-            if ( in_array( $error_field, $validator->err->get_error_codes(), true ) ) {
-                continue;
-            }
-            $validator->err->add( $error_field, $validator->err_msgs[ $index ] ?? __( 'Invalid cup entry', 'racketmanager' ), [ 'status' => $status ] );
-        }
-
-        return $validator->err;
+        return $this->create_wp_error_from_validator( $validator, 'Invalid cup entry' );
     }
 
     /**
@@ -1224,7 +1231,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     public function request_tournament_entry( Tournament_Entry_Request_DTO $request ): Tournament_Entry_Response_DTO|WP_Error {
         $player_id  = $request->player_id;
         $season     = $request->season;
-        $validator  = $this->create_entry_validator();
+        $validator  = $this->create_tournament_entry_validator();
         $tournament = $this->tournament_repository->find_by_id( $request->tournament_id );
         if ( ! $tournament ) {
             $validator->set_errors( 'event', Competition_Message_Lookup::tournament_not_found( $request->tournament_id ) );
@@ -1354,15 +1361,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             }
         }
 
-        foreach ( $validator->err_flds as $index => $error_field ) {
-            if ( in_array( $error_field, $validator->err->get_error_codes(), true ) ) {
-                continue;
-            }
-            $field_status = $validator->err_statuses[ $index ] ?? 400;
-            $validator->err->add( $error_field, $validator->err_msgs[ $index ] ?? __( 'Invalid tournament entry', 'racketmanager' ), [ 'status' => $field_status ] );
-        }
-
-        return $validator->err;
+        return $this->create_wp_error_from_validator( $validator, 'Invalid tournament entry' );
     }
 
     /**
@@ -1375,8 +1374,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      * @return bool
      */
     public function is_player_eligible_for_event( object $player, object $event, int $tournament_end_year ): bool {
-        $result = Validator_Entry_Form::check_player_event_eligibility( $player, $event, $tournament_end_year );
-        return (bool) $result['eligible'];
+        return Event_Eligibility_Policy::check( $player, $event, $tournament_end_year )->is_eligible();
     }
 
     private function tournament_entry_valid( Tournament $tournament, Player $player, ?Club $club, stdclass $tournament_entry ): Tournament_Entry_Response_DTO|WP_Error {
@@ -1686,7 +1684,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         $tournament_id = $partner_request->tournament_id;
         $partner_id    = $partner_request->partner_id;
         $player_id     = $partner_request->player_id;
-        $validator     = $this->create_entry_validator();
+        $validator     = $this->create_tournament_entry_validator();
         $err_field     = $is_modal ? 'partner' : 'partner-' . $event_id;
         try {
             $tournament = $this->tournament_service->get_tournament( $tournament_id );
@@ -1709,15 +1707,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             }
         }
         if ( ! empty( $validator->error ) ) {
-            foreach ( $validator->err_flds as $index => $error_field ) {
-                if ( in_array( $error_field, $validator->err->get_error_codes(), true ) ) {
-                    continue;
-                }
-                $field_status = $validator->err_statuses[ $index ] ?? 400;
-                $validator->err->add( $error_field, $validator->err_msgs[ $index ] ?? __( 'Invalid partner selection', 'racketmanager' ), [ 'status' => $field_status ] );
-            }
-
-            return $validator->err;
+            return $this->create_wp_error_from_validator( $validator, 'Invalid partner selection' );
         }
 
         // Perform age check (Since we didn't return above, we know they are in the same team or no team)

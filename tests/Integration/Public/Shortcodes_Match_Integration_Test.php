@@ -18,7 +18,10 @@ namespace Racketmanager\Services\Fixture {
 }
 
 namespace Racketmanager\Tests\Integration\Public {
-
+    use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
+    use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+    use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
+    use Racketmanager\Application\Club\Ports\Team_Service_Interface;
     use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
     use PHPUnit\Framework\TestCase;
     use Racketmanager\Application\Matches\Queries\Get_Daily_Matches_Handler;
@@ -42,12 +45,11 @@ namespace Racketmanager\Tests\Integration\Public {
     use Racketmanager\Presentation\Presenters\Player_Presenter;
     use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
     use Racketmanager\RacketManager;
-    use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-    use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-    use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-    use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-    use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-    use Racketmanager\Repositories\Repository_Provider;
+    use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+    use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+    use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+    use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
+    use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
     use Racketmanager\Services\Competition_Service;
     use Racketmanager\Services\Fixture\Fixture_Detail_Service;
     use Racketmanager\Services\Fixture\Fixture_Link_Service;
@@ -93,27 +95,37 @@ namespace Racketmanager\Tests\Integration\Public {
             $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
             $league_repo  = $this->createMock( League_Repository_Interface::class );
             $team_repo    = $this->createMock( Team_Repository_Interface::class );
-
-            $repo_provider = new Repository_Provider(
-                league_repository: $league_repo,
-                team_repository: $team_repo,
-                rubber_repository: $this->createMock( Rubber_Repository_Interface::class ),
-                fixture_repository: $fixture_repo,
-                club_repository: $this->createMock( Club_Repository_Interface::class ),
-            );
+            $rubber_repo  = $this->createMock( Rubber_Repository_Interface::class );
+            $club_repo    = $this->createMock( Club_Repository_Interface::class );
 
             $competition_service = $this->createStub( Competition_Service::class );
-            $team_service        = $this->container->get( 'team_service' );
+            $team_service        = $this->container->get( Team_Service_Interface::class );
             $registration_service = $this->createStub( Registration_Service::class );
-            $permission_service   = new Fixture_Permission_Service( $repo_provider, $registration_service, [] );
+            $permission_service   = new Fixture_Permission_Service(
+                $fixture_repo,
+                $league_repo,
+                $team_repo,
+                $club_repo,
+                $registration_service,
+                []
+            );
             $link_service         = new Fixture_Link_Service( $this->createMock( Tournament_Service::class ) );
 
-            $detail_service = new Fixture_Detail_Service( $repo_provider, $competition_service, $team_service, $permission_service, $link_service );
+            $detail_service = new Fixture_Detail_Service(
+                $fixture_repo,
+                $league_repo,
+                $team_repo,
+                $rubber_repo,
+                $competition_service,
+                $team_service,
+                $permission_service,
+                $link_service
+            );
 
-            $this->container->set( 'fixture_detail_service', $detail_service );
-            $this->container->set( 'fixture_repository', $fixture_repo );
-            $this->container->set( 'competition_service', $competition_service );
-            $this->container->set( 'registration_service', $registration_service );
+            $this->container->set( Fixture_Detail_Service_Interface::class, $detail_service );
+            $this->container->set( Fixture_Repository_Interface::class, $fixture_repo );
+            $this->container->set( Competition_Service_Interface::class, $competition_service );
+            $this->container->set( Registration_Service_Interface::class, $registration_service );
 
             $fixture = Fixture_Factory::from_object( (object) [
                 'id'        => 123,
@@ -158,7 +170,7 @@ namespace Racketmanager\Tests\Integration\Public {
                 new Get_Match_Detail_Handler( $detail_service, $this->createStub( Player_Service::class ), $this->createStub( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class ) ),
                 new Match_Shortcode_Presenter( new Shortcode_View_Presenter( new Shortcode_Template_Renderer( $renderer, new Club_Presenter(), new Player_Presenter() ) ), new Fixture_Presenter( $link_service, $this->createStub( Option_Gateway_Interface::class ), $renderer ), $this->createStub( Player_Service::class ) )
             );
-            $this->container->set( 'matches_shortcode_adapter', fn() => $this->shortcode );
+            $this->container->set( Matches_Shortcode_Adapter::class, fn() => $this->shortcode );
         }
     }
 }

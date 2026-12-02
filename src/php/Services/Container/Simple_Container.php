@@ -3,21 +3,6 @@ declare( strict_types=1 );
 namespace Racketmanager\Services\Container;
 
 use InvalidArgumentException;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Application\Club\Ports\Team_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
-use Racketmanager\Application\League\Ports\League_Service_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
-use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
-use Racketmanager\Application\Ports\Security_Service_Interface;
-use Racketmanager\Application\Ports\Settings_Service_Interface;
-use Racketmanager\Application\Ports\View_Renderer_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
 use ReflectionClass;
 use ReflectionException;
 use ReflectionFunction;
@@ -42,29 +27,6 @@ class Simple_Container {
     /** @var array<string, bool> */
     private array $resolving = [];
 
-    /**
-     * Map of port interfaces to legacy container keys for fallback resolution
-     * when unit tests register only the legacy string key on a container.
-     *
-     * @var array<string, string>
-     */
-    private const array PORT_LEGACY_FALLBACKS = [
-        View_Renderer_Interface::class        => 'view_renderer',
-        Club_Service_Interface::class         => 'club_service',
-        Team_Service_Interface::class         => 'team_service',
-        Player_Service_Interface::class       => 'player_service',
-        Registration_Service_Interface::class => 'registration_service',
-        Finance_Service_Interface::class      => 'finance_service',
-        League_Service_Interface::class       => 'league_service',
-        Tournament_Service_Interface::class   => 'tournament_service',
-        Event_Repository_Interface::class     => 'event_repository',
-        League_Repository_Interface::class    => 'league_repository',
-        Fixture_Repository_Interface::class   => 'fixture_repository',
-        League_Query_Service_Interface::class => 'league_query_service',
-        Event_Query_Service_Interface::class  => 'event_query_service',
-        Security_Service_Interface::class     => 'security_service',
-        Settings_Service_Interface::class     => 'settings_service',
-    ];
 
     /**
      * Register a service, factory, or alias.
@@ -286,10 +248,6 @@ class Simple_Container {
             }
             $visited[ $current ] = true;
             $current             = $this->aliases[ $current ];
-        }
-
-        if ( ! isset( $this->definitions[ $current ] ) && ! isset( $this->instances[ $current ] ) && isset( self::PORT_LEGACY_FALLBACKS[ $current ] ) && $this->has( self::PORT_LEGACY_FALLBACKS[ $current ] ) ) {
-            return $this->resolve_alias( self::PORT_LEGACY_FALLBACKS[ $current ] );
         }
 
         return $current;

@@ -40,8 +40,8 @@ use Racketmanager\Domain\DTO\Player\Player_Hydration_DTO;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Services\Admin\Club\Club_Action_Dispatcher;
 use Racketmanager\Services\Admin\Club\Club_Player_Action_Dispatcher;
 use Racketmanager\Services\Admin\Club\Club_Role_Action_Dispatcher;
@@ -57,9 +57,9 @@ use Racketmanager\Services\Finance_Service;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Registration_Service;
 use Racketmanager\Services\Team_Service;
+use Racketmanager\Application\Competition\Validators\Competition_Config_Input_Validator;
 use Racketmanager\Services\Validator\Club_Validator_Factory;
 use Racketmanager\Services\Validator\Competition_Config_Validator_Factory;
-use Racketmanager\Services\Validator\Validator_Config;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use stdClass;
 use wpdb;
@@ -860,26 +860,26 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
 
         $container = Container_Bootstrap::boot( $app_mock );
 
-        self::assertTrue( $container->has( 'competition_handler' ) );
-        self::assertTrue( $container->has( 'competition_season_handler' ) );
-        self::assertTrue( $container->has( 'club_handler' ) );
-        self::assertTrue( $container->has( 'club_player_handler' ) );
-        self::assertTrue( $container->has( 'club_team_handler' ) );
-        self::assertTrue( $container->has( 'club_role_handler' ) );
+        self::assertTrue( $container->has( Competition_Handler::class ) );
+        self::assertTrue( $container->has( Competition_Season_Handler::class ) );
+        self::assertTrue( $container->has( Club_Handler::class ) );
+        self::assertTrue( $container->has( Club_Player_Handler::class ) );
+        self::assertTrue( $container->has( Club_Team_Handler::class ) );
+        self::assertTrue( $container->has( Club_Role_Handler::class ) );
 
-        self::assertInstanceOf( Competition_Handler::class, $container->get( 'competition_handler' ) );
-        self::assertInstanceOf( Competition_Season_Handler::class, $container->get( 'competition_season_handler' ) );
-        self::assertInstanceOf( Club_Handler::class, $container->get( 'club_handler' ) );
-        self::assertInstanceOf( Club_Player_Handler::class, $container->get( 'club_player_handler' ) );
-        self::assertInstanceOf( Club_Team_Handler::class, $container->get( 'club_team_handler' ) );
-        self::assertInstanceOf( Club_Role_Handler::class, $container->get( 'club_role_handler' ) );
+        self::assertInstanceOf( Competition_Handler::class, $container->get( Competition_Handler::class ) );
+        self::assertInstanceOf( Competition_Season_Handler::class, $container->get( Competition_Season_Handler::class ) );
+        self::assertInstanceOf( Club_Handler::class, $container->get( Club_Handler::class ) );
+        self::assertInstanceOf( Club_Player_Handler::class, $container->get( Club_Player_Handler::class ) );
+        self::assertInstanceOf( Club_Team_Handler::class, $container->get( Club_Team_Handler::class ) );
+        self::assertInstanceOf( Club_Role_Handler::class, $container->get( Club_Role_Handler::class ) );
 
-        self::assertInstanceOf( Competition_Action_Dispatcher::class, $container->get( 'competition_action_dispatcher' ) );
-        self::assertInstanceOf( Competition_Season_Action_Dispatcher::class, $container->get( 'competition_season_action_dispatcher' ) );
-        self::assertInstanceOf( Club_Action_Dispatcher::class, $container->get( 'club_action_dispatcher' ) );
-        self::assertInstanceOf( Club_Player_Action_Dispatcher::class, $container->get( 'club_player_action_dispatcher' ) );
-        self::assertInstanceOf( Club_Team_Action_Dispatcher::class, $container->get( 'club_team_action_dispatcher' ) );
-        self::assertInstanceOf( Club_Role_Action_Dispatcher::class, $container->get( 'club_role_action_dispatcher' ) );
+        self::assertInstanceOf( Competition_Action_Dispatcher::class, $container->get( Competition_Action_Dispatcher::class ) );
+        self::assertInstanceOf( Competition_Season_Action_Dispatcher::class, $container->get( Competition_Season_Action_Dispatcher::class ) );
+        self::assertInstanceOf( Club_Action_Dispatcher::class, $container->get( Club_Action_Dispatcher::class ) );
+        self::assertInstanceOf( Club_Player_Action_Dispatcher::class, $container->get( Club_Player_Action_Dispatcher::class ) );
+        self::assertInstanceOf( Club_Team_Action_Dispatcher::class, $container->get( Club_Team_Action_Dispatcher::class ) );
+        self::assertInstanceOf( Club_Role_Action_Dispatcher::class, $container->get( Club_Role_Action_Dispatcher::class ) );
     }
 
     public function test_competition_season_handler_uses_injected_validator_factory_and_propagates_validation_error(): void {
@@ -889,7 +889,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         $event_repository  = $this->createMock( Event_Repository_Interface::class );
         $validator_factory = $this->createMock( Competition_Config_Validator_Factory_Interface::class );
 
-        $validator = new Validator_Config( $comp_service );
+        $validator = new Competition_Config_Input_Validator( $comp_service );
         $comp_service->method( 'get_by_id' )->willThrowException( new \Racketmanager\Exceptions\Competition_Not_Found_Exception( 'Competition not found' ) );
 
         $validator_factory->expects( self::once() )
@@ -924,7 +924,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         $event_repository  = $this->createMock( Event_Repository_Interface::class );
         $validator_factory = $this->createMock( Competition_Config_Validator_Factory_Interface::class );
 
-        $validator = new Validator_Config( $comp_service );
+        $validator = new Competition_Config_Input_Validator( $comp_service );
         $validator_factory->expects( self::atLeastOnce() )
             ->method( 'create' )
             ->willReturn( $validator );

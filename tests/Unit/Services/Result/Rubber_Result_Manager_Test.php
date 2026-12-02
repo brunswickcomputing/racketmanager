@@ -7,7 +7,7 @@ if ( ! function_exists( 'Racketmanager\Domain\maybe_unserialize' ) ) {
     eval( 'namespace Racketmanager\Domain { function maybe_unserialize($data) { return $data; } }' );
 }
 
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Services\Validator\Player_Validation_Service;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -18,9 +18,9 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use Racketmanager\Domain\Fixture\Rubber;
 use Racketmanager\Domain\DTO\Rubber\Rubber_Update_Request;
+use Racketmanager\Exceptions\Fixture_Validation_Exception;
 use Racketmanager\Services\Result\Rubber_Result_Manager;
 use Racketmanager\Services\Validator\Score_Validation_Service;
-use Racketmanager\Services\Validator\Validator_Fixture;
 use Racketmanager\Services\League_Service;
 use stdClass;
 
@@ -63,6 +63,7 @@ class Rubber_Result_Manager_Test extends TestCase {
 
         $rubber_mock = $this->createMock(Rubber::class);
         $rubber_mock->method('get_id')->willReturn(10);
+        $rubber_mock->method('get_match_id')->willReturn(123);
         $rubber_mock->expects($this->once())->method('calculate_result')
             ->with(['home' => ['team' => 1], 'away' => ['team' => 2]], ['match_result' => 'sets'], 3)
             ->willReturn((object)[
@@ -89,8 +90,8 @@ class Rubber_Result_Manager_Test extends TestCase {
 
         $this->player_validator->method('apply_dummy_players')->willReturn($request->players);
 
-        $this->rubber_repository->expects($this->once())->method('save')->with($rubber_mock);
-        $this->rubber_repository->expects($this->once())->method('save_players')->with(10, $request->players);
+        $this->rubber_repository->expects($this->never())->method('save');
+        $this->rubber_repository->expects($this->never())->method('save_players');
         $rubber_mock->expects( $this->once() )->method( 'record_result' )
             ->with(
                 2.0,
@@ -115,7 +116,8 @@ class Rubber_Result_Manager_Test extends TestCase {
         $this->assertEquals(2.0, $result->home_points);
         $this->assertEquals(0.0, $result->away_points);
         $this->assertEquals(1, $result->winner_id);
-
+        $this->assertSame( [], $fixture->get_rubbers() );
+        $this->assertSame( [ $rubber_mock ], $fixture->get_dirty_rubbers() );
     }
 
     public function test_handle_rubber_update_with_walkover_status_maps_arguments_and_custom_flag(): void {
@@ -135,6 +137,7 @@ class Rubber_Result_Manager_Test extends TestCase {
 
         $rubber_mock = $this->createMock( Rubber::class );
         $rubber_mock->method( 'get_id' )->willReturn( 10 );
+        $rubber_mock->method( 'get_match_id' )->willReturn( 123 );
         $rubber_mock->expects( $this->once() )->method( 'calculate_result' )
             ->with(
                 [ 'home' => [ 'walkover' => 1, 'team' => '1' ], 'away' => [ 'team' => '2' ] ],
@@ -167,8 +170,8 @@ class Rubber_Result_Manager_Test extends TestCase {
 
         $this->player_validator->method( 'apply_dummy_players' )->willReturn( $request->players );
 
-        $this->rubber_repository->expects( $this->once() )->method( 'save' )->with( $rubber_mock );
-        $this->rubber_repository->expects( $this->once() )->method( 'save_players' )->with( 10, $request->players );
+        $this->rubber_repository->expects( $this->never() )->method( 'save' );
+        $this->rubber_repository->expects( $this->never() )->method( 'save_players' );
         $rubber_mock->expects( $this->once() )
             ->method( 'record_result' )
             ->with(
@@ -198,14 +201,11 @@ class Rubber_Result_Manager_Test extends TestCase {
     }
 
     public function test_handle_rubber_update_passes_rubber_and_league_type_to_validator(): void {
-        $validator = $this->createMock(Validator_Fixture::class);
-        $validator->error = false;
         $manager = new Rubber_Result_Manager(
             $this->score_validator,
             $this->league_service,
             $this->rubber_repository,
-            $this->player_validator,
-            $validator
+            $this->player_validator
         );
 
         $fixture_data = new stdClass();
@@ -234,6 +234,7 @@ class Rubber_Result_Manager_Test extends TestCase {
 
         $rubber_mock = $this->createMock(Rubber::class);
         $rubber_mock->method('get_id')->willReturn(10);
+        $rubber_mock->method('get_match_id')->willReturn(123);
         $rubber_mock->expects($this->once())->method('calculate_result')
             ->with(['home' => ['team' => 1], 'away' => ['team' => 2]], ['match_result' => 'sets'], 3)
             ->willReturn((object)[
@@ -243,7 +244,8 @@ class Rubber_Result_Manager_Test extends TestCase {
                 'loser' => 2
             ]);
         $this->rubber_repository->expects($this->once())->method('find_by_id')->with(10)->willReturn($rubber_mock);
-        $this->rubber_repository->expects($this->once())->method('save_players')->with(10, $request->players);
+        $this->rubber_repository->expects($this->never())->method('save');
+        $this->rubber_repository->expects($this->never())->method('save_players');
 
         $this->score_validator->method('get_error')->willReturn(false);
         $this->score_validator->method('get_sets')->willReturn([]);
@@ -251,8 +253,8 @@ class Rubber_Result_Manager_Test extends TestCase {
         $this->score_validator->method('get_points')->willReturn([]);
         $this->player_validator->method('apply_dummy_players')->willReturn($request->players);
 
-        $validator->expects($this->once())
-            ->method('players_involved')
+        $this->player_validator->expects($this->once())
+            ->method('validate_players_involved')
             ->with(
                 [1 => $request->players],
                 [1],
@@ -265,5 +267,45 @@ class Rubber_Result_Manager_Test extends TestCase {
 
         $result = $manager->handle_rubber_update($fixture, $request);
         $this->assertEquals(10, $result->rubber_id);
+    }
+
+    public function test_handle_rubber_update_throws_and_aborts_when_rubber_belongs_to_different_fixture(): void {
+        $fixture_data            = new stdClass();
+        $fixture_data->id        = 123;
+        $fixture_data->league_id = 456;
+        $fixture_data->home_team = 1;
+        $fixture_data->away_team = 2;
+        $fixture                 = Fixture_Factory::from_object( $fixture_data );
+
+        $rubber_mock = $this->createMock( Rubber::class );
+        $rubber_mock->method( 'get_id' )->willReturn( 10 );
+        // Mismatched match_id: rubber belongs to fixture 999, not 123
+        $rubber_mock->method( 'get_match_id' )->willReturn( 999 );
+
+        $this->rubber_repository->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( 10 )
+            ->willReturn( $rubber_mock );
+
+        // Critical security assertions: absolutely no persistence or mutation when cross-fixture rubber supplied
+        $this->rubber_repository->expects( $this->never() )->method( 'save' );
+        $this->rubber_repository->expects( $this->never() )->method( 'save_players' );
+        $rubber_mock->expects( $this->never() )->method( 'record_result' );
+        $rubber_mock->expects( $this->never() )->method( 'assign_players' );
+        $rubber_mock->expects( $this->never() )->method( 'calculate_result' );
+
+        $request = new Rubber_Update_Request(
+            rubber_id: 10,
+            rubber_type: 'S',
+            rubber_number: 1,
+            players: [ 'home' => [ 1 => 10 ], 'away' => [ 1 => 20 ] ],
+            sets: [],
+            rubber_status: 'none'
+        );
+
+        $this->expectException( Fixture_Validation_Exception::class );
+        $this->expectExceptionMessage( 'Rubber does not belong to this fixture' );
+
+        $this->manager->handle_rubber_update( $fixture, $request );
     }
 }

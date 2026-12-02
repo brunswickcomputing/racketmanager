@@ -6,32 +6,28 @@ namespace Racketmanager\Services\Fixture;
 use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Update_Authorizer_Interface;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Fixture\Result_Entry_Permission;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
+use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Services\Registration_Service;
+use stdClass;
 
 /**
  * Service to handle fixture update permissions.
  */
 class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface, Fixture_Permission_Service_Interface {
 
-    private Fixture_Repository_Interface $fixture_repository;
-    private Registration_Service $registration_service;
-    private League_Repository_Interface $league_repository;
-    private Team_Repository_Interface $team_repository;
-    private Club_Repository_Interface $club_repository;
-    private array $options = [];
-
-    public function __construct( Repository_Provider_Interface $repository_provider, Registration_Service $registration_service, array $options = [] ) {
-        $this->fixture_repository   = $repository_provider->get_fixture_repository();
-        $this->registration_service = $registration_service;
-        $this->league_repository    = $repository_provider->get_league_repository();
-        $this->team_repository      = $repository_provider->get_team_repository();
-        $this->club_repository      = $repository_provider->get_club_repository();
-        $this->options              = $options;
+    public function __construct(
+        private readonly Fixture_Repository_Interface $fixture_repository,
+        private readonly League_Repository_Interface $league_repository,
+        private readonly Team_Repository_Interface $team_repository,
+        private readonly Club_Repository_Interface $club_repository,
+        private readonly Registration_Service $registration_service,
+        private readonly array $options = []
+    ) {
     }
 
     /**
@@ -485,5 +481,65 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
         }
 
         return $this->build_permission_response( false, 'player', $player_team );
+    }
+
+    /**
+     * Check whether a player is permitted to enter results for a fixture.
+     *
+     * @param object $is_update_allowed Permission context from is_update_allowed.
+     * @param array  $match_players    Players submitted for the match/rubbers.
+     *
+     * @return Result_Entry_Permission
+     */
+    public function can_player_enter_result( object $is_update_allowed, array $match_players ): Result_Entry_Permission {
+        if ( empty( $is_update_allowed->user_can_update ) ) {
+            $msg = $is_update_allowed->message ?? __( 'Result entry not permitted', 'racketmanager' );
+            return Result_Entry_Permission::denied( $msg, 403 );
+        }
+
+        if ( 'player' !== ( $is_update_allowed->user_type ?? '' ) ) {
+            return Result_Entry_Permission::permitted();
+        }
+
+        try {
+            $registrations = $this->registration_service->get_clubs_for_player( $this->get_current_user_id() );
+            if ( ! $this->is_player_in_match( $registrations, $match_players ) ) {
+                return Result_Entry_Permission::denied( __( 'Player cannot submit results', 'racketmanager' ), 403 );
+            }
+        } catch ( Player_Not_Found_Exception ) {
+            return Result_Entry_Permission::denied( __( 'Player not found', 'racketmanager' ), 403 );
+        }
+
+        return Result_Entry_Permission::permitted();
+    }
+
+    /**
+     * Check if any of the player's registrations match a player in the match.
+     *
+     * @param array $registrations
+     * @param array $match_players
+     *
+     * @return bool
+     */
+    private function is_player_in_match( array $registrations, array $match_players ): bool {
+        foreach ( $registrations as $registration ) {
+            $registration_id = $registration->registration_id;
+            foreach ( $match_players as $teams ) {
+                if ( ! is_array( $teams ) ) {
+                    continue;
+                }
+                foreach ( $teams as $players ) {
+                    if ( ! is_array( $players ) ) {
+                        continue;
+                    }
+                    foreach ( $players as $player ) {
+                        if ( intval( $player ) === $registration_id ) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
     }
 }

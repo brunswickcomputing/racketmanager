@@ -13,8 +13,8 @@ use Racketmanager\Domain\DTO\Club\Club_Player_DTO;
 use Racketmanager\Domain\DTO\Club\Club_Player_Hydration_DTO;
 use Racketmanager\Domain\DTO\Player\Player_Hydration_DTO;
 use Racketmanager\Domain\Player\Player;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 
 #[AllowMockObjectsWithoutExpectations]
 final class Club_Player_DTO_Assembler_Test extends TestCase {

@@ -3,13 +3,14 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Public;
 
+use Racketmanager\Application\Fixture\Ports\Fixture_Service_Interface;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Public\Shortcodes;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Fixture_Service;
 use Racketmanager\Tests\Helpers\Creates_Team_Match_Row_Presenter;
@@ -77,17 +78,17 @@ class Shortcodes_Test extends TestCase {
         global $racketmanager;
 
         $container ??= $this->create_test_container();
-        if ( ! $container->has( 'tournament_presenter' ) ) {
+        if ( ! $container->has( Tournament_Presenter::class ) ) {
             $presenter = new Tournament_Presenter( team_match_row_presenter: $this->create_team_match_row_presenter() );
-            $container->set( 'tournament_presenter', fn() => $presenter );
+            $container->set( Tournament_Presenter::class, fn() => $presenter );
         }
         $fixture_repo = $this->createStub( Fixture_Repository_Interface::class );
         $fixture_repo->method( 'find_all' )->willReturn( $matches );
-        $container->set( 'fixture_repository', fn() => $fixture_repo );
+        $container->set( Fixture_Repository_Interface::class, fn() => $fixture_repo );
 
         $fixture_service = $this->createStub( Fixture_Service::class );
         $fixture_service->method( 'get_matches' )->willReturn( $matches );
-        $container->set( 'fixture_service', fn() => $fixture_service );
+        $container->set( Fixture_Service_Interface::class, fn() => $fixture_service );
 
         $app_mock              = $this->createStub( RacketManager::class );
         $app_mock->container   = $container;

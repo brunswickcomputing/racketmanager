@@ -27,19 +27,18 @@ use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Exceptions\Duplicate_Competition_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Season_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Services\Validator\Validator;
-use Racketmanager\Services\Validator\Validator_Config;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Season\Ports\Season_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
+use Racketmanager\Application\Competition\Validators\Competition_Config_Input_Validator;
 use Racketmanager\Application\Common\Match_Day_Lookup;
 use Racketmanager\Application\Common\Standings_Display_Option_Lookup;
-use Racketmanager\Services\Validator\Validator_Plan;
+use Racketmanager\Application\Competition\Validators\Plan_Input_Validator;
 use stdClass;
 use WP_Error;
 
@@ -446,12 +445,17 @@ class Competition_Service implements Competition_Service_Interface {
         }
         $current_season = $this->is_season_valid_for_competition( $competition, $season );
         $seasons   = $competition->get_seasons();
-        $validator = new Validator_Plan();
-        $validator = $validator->start_time( $start_time );
-        $validator = $validator->num_courts_available( $num_courts );
-        $validator = $validator->time_increment( $time_increment );
-        if ( ! empty( $validator->error ) ) {
-            return $validator->err;
+        $validator = new Plan_Input_Validator();
+        $validator->start_time( $start_time );
+        $validator->num_courts_available( $num_courts );
+        $validator->time_increment( $time_increment );
+        if ( $validator->has_errors() ) {
+            $error = new WP_Error();
+            foreach ( $validator->get_error_fields() as $i => $field ) {
+                $error->add( $field, $validator->get_error_messages()[ $i ] ?? '' );
+            }
+
+            return $error;
         }
         $current_season['starttime']      = $start_time;
         $current_season['num_courts']     = $num_courts;
@@ -587,7 +591,7 @@ class Competition_Service implements Competition_Service_Interface {
      * @return true|WP_Error
      */
     private function validate_config( stdClass $config, bool $is_team_entry = false ): true|WP_Error {
-        $validator = new Validator_Config();
+        $validator = new Competition_Config_Input_Validator();
         $validator = $validator->name( $config->name );
         $validator = $validator->sport( $config->sport );
         $validator = $validator->competition_type( $config->type );
@@ -609,7 +613,7 @@ class Competition_Service implements Competition_Service_Interface {
         if ( $is_team_entry ) {
             $validator = $validator->num_rubbers( $config->num_rubbers );
         }
-        $validator = $validator->match_date_option( $config->fixed_match_dates);
+        $validator = $validator->match_date_option( $config->fixed_match_dates );
         $validator = $validator->fixture_type( $config->home_away );
         $validator = $validator->round_length( $config->round_length );
         if ( 'tournament' !== $config->type ) {
@@ -619,11 +623,17 @@ class Competition_Service implements Competition_Service_Interface {
         $validator = $validator->point_format( $config->point_format );
         $validator = $validator->point_2_format( $config->point_2_format );
         $validator = $validator->num_matches_per_page( $config->num_matches_per_page );
-        if ( ! empty( $validator->error ) ) {
-            return $validator->err;
-        } else {
-            return true;
+        if ( $validator->has_errors() ) {
+            $error    = new WP_Error();
+            $err_flds = $validator->get_error_fields();
+            $err_msgs = $validator->get_error_messages();
+            foreach ( $err_flds as $i => $field ) {
+                $error->add( $field, $err_msgs[ $i ] ?? '' );
+            }
+            return $error;
         }
+
+        return true;
     }
 
     /**
@@ -945,21 +955,24 @@ class Competition_Service implements Competition_Service_Interface {
         } catch ( Season_Not_Found_Exception $e ) {
             throw new Season_Not_Found_Exception( $e->getMessage() );
         }
-        $rounds = array();
-        $validator = new Validator();
+        $rounds    = array();
+        $errors    = new WP_Error();
+        $has_error = false;
         foreach ( $request->rounds as $r => $round ) {
             $err_field = 'rounds-' . $r . '-match_date';
             if ( empty( $round->date ) ) {
-                $validator->set_errors( $err_field, Competition_Message_Lookup::date_missing() );
+                $errors->add( $err_field, Competition_Message_Lookup::date_missing() );
+                $has_error = true;
             } elseif ( ! empty( $next_round_date ) && $round->date >= $next_round_date ) {
-                $validator->set_errors( $err_field, __( 'Match date after next round date', 'racketmanager' ) );
+                $errors->add( $err_field, __( 'Match date after next round date', 'racketmanager' ) );
+                $has_error = true;
             } else {
                 $next_round_date = $round->date;
-                $rounds[] = $round->date;
+                $rounds[]        = $round->date;
             }
         }
-        if ( ! empty( $validator->error ) ) {
-            return $validator->err;
+        if ( $has_error ) {
+            return $errors;
         }
         $season = (string) $request->season;
         $tournament_season = $competition->get_season_by_name( $season );

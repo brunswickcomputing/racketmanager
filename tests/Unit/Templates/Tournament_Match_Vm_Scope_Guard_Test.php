@@ -47,17 +47,4 @@ final class Tournament_Match_Vm_Scope_Guard_Test extends TestCase {
         $this->assertSame( '', trim( $this->renderer->render_to_string( 'tournament/draw', array( 'tournament' => new stdClass() ) ) ) );
     }
 
-    public function test_legacy_match_template_does_not_treat_arbitrary_vm_with_id_as_match(): void {
-        $vm     = new stdClass();
-        $vm->id = 99;
-
-        set_error_handler( static fn(): bool => true, E_USER_DEPRECATED | E_DEPRECATED );
-        try {
-            $html = $this->renderer->render_to_string( 'match', $vm );
-        } finally {
-            restore_error_handler();
-        }
-
-        $this->assertSame( '', trim( $html ) );
-    }
 }

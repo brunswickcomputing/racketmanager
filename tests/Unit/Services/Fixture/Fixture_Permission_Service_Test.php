@@ -10,13 +10,11 @@ use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Team\Team;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Repository_Provider;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Fixture\Fixture_Permission_Service;
-use Racketmanager\Services\Fixture\Service_Provider;
 use Racketmanager\Services\Registration_Service;
 
 #[AllowMockObjectsWithoutExpectations]
@@ -27,8 +25,6 @@ class Fixture_Permission_Service_Test extends TestCase {
     private $league_repository;
     private $team_repository;
     private $club_repository;
-    private $repository_provider;
-    private $service_provider;
     private Fixture_Permission_Service $service;
 
     protected function setUp(): void {
@@ -39,15 +35,6 @@ class Fixture_Permission_Service_Test extends TestCase {
         $this->league_repository = $this->createMock( League_Repository_Interface::class );
         $this->team_repository = $this->createStub( Team_Repository_Interface::class );
         $this->club_repository = $this->createStub( Club_Repository_Interface::class );
-        
-        $this->repository_provider = $this->createStub( Repository_Provider::class );
-        $this->repository_provider->method( 'get_fixture_repository' )->willReturn( $this->fixture_repository );
-        $this->repository_provider->method( 'get_league_repository' )->willReturn( $this->league_repository );
-        $this->repository_provider->method( 'get_team_repository' )->willReturn( $this->team_repository );
-        $this->repository_provider->method( 'get_club_repository' )->willReturn( $this->club_repository );
-
-        $this->service_provider = $this->createStub( Service_Provider::class );
-        $this->service_provider->method( 'get_registration_service' )->willReturn( $this->registration_service );
 
         // Mock global $racketmanager
         global $racketmanager;
@@ -63,7 +50,14 @@ class Fixture_Permission_Service_Test extends TestCase {
         };
 
         $this->service = $this->getMockBuilder( Fixture_Permission_Service::class )
-            ->setConstructorArgs( [ $this->repository_provider, $this->registration_service, [] ] )
+            ->setConstructorArgs( [
+                $this->fixture_repository,
+                $this->league_repository,
+                $this->team_repository,
+                $this->club_repository,
+                $this->registration_service,
+                [],
+            ] )
             ->onlyMethods( [ 'current_user_can', 'get_current_user_id', 'get_options' ] )
             ->getMock();
 

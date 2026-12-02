@@ -3,20 +3,22 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
+use Racketmanager\Application\Club\Ports\Club_Validator_Factory_Interface;
+use Racketmanager\Application\Club\Ports\Club_Validator_Interface;
+use Racketmanager\Application\Club\Validators\Club_Input_Validator;
+use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
+use Racketmanager\Application\Ports\Security_Service_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Already_Registered_Exception;
 use Racketmanager\Exceptions\Registration_Not_Found_Exception;
-use Racketmanager\Application\Ports\Security_Service_Interface;
-use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Club\Club_Request_Parser;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Club_Role_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Registration_Service;
-use Racketmanager\Services\Validator\Validator_Club;
 use stdClass;
 use function Racketmanager\show_alert;
 use function Racketmanager\show_club_role_modal;
@@ -31,16 +33,17 @@ class Club_Ajax_Adapter {
 
     /**
      * Initialises the service with required dependencies for security, response handling,
-     * club management, registration, user access, role access, and optional repositories.
+     * club management, registration, user access, role access, and optional repositories/validators.
      *
-     * @param Security_Service_Interface       $security_service Security service used for authorization and authentication checks.
-     * @param Json_Response_Factory_Interface  $response_factory Factory used to create JSON responses.
-     * @param Club_Service                     $club_service Service used to manage club-related operations.
-     * @param Registration_Service             $registration_service Service used to handle registration workflows.
-     * @param User_Repository_Interface        $user_repository Repository used to access user data.
-     * @param Club_Role_Repository_Interface   $club_role_repository Repository used to access club role data.
-     * @param Club_Repository_Interface|null   $club_repository Optional repository used to access club data.
-     * @param Player_Repository_Interface|null $player_repository Optional repository used to access player data.
+     * @param Security_Service_Interface            $security_service Security service used for authorization and authentication checks.
+     * @param Json_Response_Factory_Interface       $response_factory Factory used to create JSON responses.
+     * @param Club_Service                          $club_service Service used to manage club-related operations.
+     * @param Registration_Service                  $registration_service Service used to handle registration workflows.
+     * @param User_Repository_Interface             $user_repository Repository used to access user data.
+     * @param Club_Role_Repository_Interface        $club_role_repository Repository used to access club role data.
+     * @param Club_Repository_Interface|null        $club_repository Optional repository used to access club data.
+     * @param Player_Repository_Interface|null      $player_repository Optional repository used to access player data.
+     * @param Club_Validator_Factory_Interface|null $club_validator_factory Optional factory used to create club validators.
      *
      * @return void
      */
@@ -52,17 +55,22 @@ class Club_Ajax_Adapter {
         private readonly User_Repository_Interface $user_repository,
         private readonly Club_Role_Repository_Interface $club_role_repository,
         private readonly ?Club_Repository_Interface $club_repository = null,
-        private readonly ?Player_Repository_Interface $player_repository = null
+        private readonly ?Player_Repository_Interface $player_repository = null,
+        private readonly ?Club_Validator_Factory_Interface $club_validator_factory = null
     ) {
     }
 
     /**
-     * Creates a club validator using the configured role, player, user, and club repositories.
+     * Creates a club validator using the configured validator factory or repositories.
      *
-     * @return Validator_Club Validator instance used to validate club-related data and operations.
+     * @return Club_Validator_Interface Validator instance used to validate club-related data and operations.
      */
-    private function create_validator(): Validator_Club {
-        return new Validator_Club(
+    private function create_validator(): Club_Validator_Interface {
+        if ( null !== $this->club_validator_factory ) {
+            return $this->club_validator_factory->create();
+        }
+
+        return new Club_Input_Validator(
             $this->club_role_repository,
             $this->player_repository,
             $this->user_repository,
@@ -126,11 +134,11 @@ class Club_Ajax_Adapter {
         $validator = $validator->telephone( $command->match_secretary_contact_no, 'matchSecretaryContactNo', true );
         $validator = $validator->email( $command->match_secretary_email, $command->match_secretary_id, true, 'matchSecretaryEmail', true );
         $validator = $validator->match_secretary( $command->match_secretary_id, 'matchSecretaryName' );
-        if ( ! empty( $validator->error ) ) {
+        if ( $validator->has_errors() ) {
             $return      = $validator->get_details();
             $return->msg = __( 'Error in club update', 'racketmanager' );
 
-            return $this->response_factory->create_error_response( $return, $return->status );
+            return $this->response_factory->create_error_response( $return, $validator->get_status() );
         }
 
         $club         = $this->club_service->get_club( $command->club_id );
@@ -173,32 +181,38 @@ class Club_Ajax_Adapter {
             return $security_error;
         }
 
-        $command   = Club_Request_Parser::club_player_request( $request, wp_get_current_user()->ID );
-        $validator = $this->create_validator();
+        $command = Club_Request_Parser::club_player_request( $request, wp_get_current_user()->ID );
         try {
             $response = $this->registration_service->register_player_to_club( $command->club_id, $command->user_id, $request );
             if ( is_wp_error( $response ) ) {
-                $validator->error    = true;
-                $validator->status   = 401;
-                $validator->err_flds = $response->get_error_codes();
-                $validator->err_msgs = $response->get_error_messages();
-                $validator->msg      = __( 'Error in player registration', 'racketmanager' );
-            } else {
-                $validator->msg = $response;
+                $return = (object) array(
+                    'error'    => true,
+                    'status'   => 401,
+                    'err_flds' => $response->get_error_codes(),
+                    'err_msgs' => $response->get_error_messages(),
+                    'msg'      => __( 'Error in player registration', 'racketmanager' ),
+                );
+
+                return $this->response_factory->create_error_response( $return, 401 );
             }
+
+            $return = (object) array(
+                'msg'    => $response,
+                'status' => 'success',
+            );
+
+            return $this->response_factory->create_success_response( $return );
         } catch ( Club_Not_Found_Exception | Player_Already_Registered_Exception | Registration_Not_Found_Exception $e ) {
-            $validator->error  = true;
-            $validator->status = 401;
-            $validator->msg    = $e->getMessage();
+            $return = (object) array(
+                'error'    => true,
+                'status'   => 401,
+                'err_flds' => array(),
+                'err_msgs' => array( $e->getMessage() ),
+                'msg'      => $e->getMessage(),
+            );
+
+            return $this->response_factory->create_error_response( $return, 401 );
         }
-
-        if ( empty( $validator->error ) ) {
-            return $this->response_factory->create_success_response( $validator );
-        }
-
-        $return = $validator->get_details();
-
-        return $this->response_factory->create_error_response( $return, $return->status );
     }
 
     /**
@@ -271,13 +285,13 @@ class Club_Ajax_Adapter {
         $validator = $validator->user( $command->user_id );
         $validator = $validator->telephone( $command->contact_no, 'contactno', true );
         $validator = $validator->email( $command->email, $command->user_id, true, 'contactemail', true );
-        if ( ! empty( $validator->error ) ) {
+        if ( $validator->has_errors() ) {
             $return = $validator->get_details();
             if ( empty( $return->msg ) ) {
                 $return->msg = __( 'Unable to set club role', 'racketmanager' );
             }
 
-            return $this->response_factory->create_error_response( $return, $return->status );
+            return $this->response_factory->create_error_response( $return, $validator->get_status() );
         }
 
         $updates   = false;

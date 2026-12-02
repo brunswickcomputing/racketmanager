@@ -15,8 +15,8 @@ use Racketmanager\Domain\Player\User;
 use Racketmanager\Domain\Player\User_Factory;
 use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
 use Racketmanager\Public_Api;
-use Racketmanager\Repositories\Interfaces\Message_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
+use Racketmanager\Domain\Communication\Ports\Message_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Services\Container\Simple_Container;
 
 final class Public_Api_Test extends TestCase {

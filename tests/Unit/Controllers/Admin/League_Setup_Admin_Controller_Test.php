@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
+use Racketmanager\Admin\Controllers\League_Setup_Admin_Controller;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\View_Models\Setup_Page_View_Model;
@@ -21,7 +22,7 @@ final class League_Setup_Admin_Controller_Test extends TestCase {
     use Resolves_League_Admin_Controllers;
 
     public function test_capability_failure(): void {
-        $controller = $this->resolve_controller( 'league_setup_admin_controller' );
+        $controller = $this->resolve_controller( League_Setup_Admin_Controller::class );
         $this->deny_capability( 'edit_matches' );
 
         $this->expectException( Invalid_Status_Exception::class );
@@ -29,7 +30,7 @@ final class League_Setup_Admin_Controller_Test extends TestCase {
     }
 
     public function test_missing_competition_throws(): void {
-        $controller = $this->resolve_controller( 'league_setup_admin_controller' );
+        $controller = $this->resolve_controller( League_Setup_Admin_Controller::class );
 
         $this->expectException( Competition_Not_Found_Exception::class );
         $controller->setup_page( array( 'season' => '2026' ), array() );
@@ -38,7 +39,7 @@ final class League_Setup_Admin_Controller_Test extends TestCase {
     public function test_missing_season_throws(): void {
         $service = $this->createMock( Competition_Service::class );
         $service->method( 'get_competition' )->willReturn( Competition_Test_Factory::create( id: 1, type: Competition_Type::LEAGUE ) );
-        $controller = $this->resolve_controller( 'league_setup_admin_controller', array( 'competition_service' => $service ) );
+        $controller = $this->resolve_controller( League_Setup_Admin_Controller::class, array( 'competition_service' => $service ) );
 
         $this->expectException( Season_Not_Found_Exception::class );
         $controller->setup_page( array( 'competition_id' => '1' ), array() );
@@ -53,7 +54,7 @@ final class League_Setup_Admin_Controller_Test extends TestCase {
         $service     = $this->createMock( Competition_Service::class );
         $service->method( 'get_competition' )->willReturn( $competition );
 
-        $controller = $this->resolve_controller( 'league_setup_admin_controller', array( 'competition_service' => $service ) );
+        $controller = $this->resolve_controller( League_Setup_Admin_Controller::class, array( 'competition_service' => $service ) );
         $result     = $controller->setup_page( array( 'competition_id' => '1', 'season' => '2026' ), array() );
 
         self::assertInstanceOf( Setup_Page_View_Model::class, $result['view_model'] );
@@ -63,7 +64,7 @@ final class League_Setup_Admin_Controller_Test extends TestCase {
     }
 
     public function test_post_redirects_back_to_the_league_screen(): void {
-        $controller = $this->resolve_controller( 'league_setup_admin_controller' );
+        $controller = $this->resolve_controller( League_Setup_Admin_Controller::class );
 
         $result = $controller->setup_page(
             array( 'page' => 'racketmanager-leagues', 'view' => 'setup', 'competition_id' => '1', 'season' => '2026' ),

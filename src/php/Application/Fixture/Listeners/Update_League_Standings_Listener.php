@@ -6,7 +6,7 @@ namespace Racketmanager\Application\Fixture\Listeners;
 use LogicException;
 use Racketmanager\Application\League\Ports\Standings_Service_Interface;
 use Racketmanager\Domain\Fixture\Events\Fixture_Result_Finalized_Event;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 
 /**
  * Listens for Fixture_Result_Finalized_Event and updates league standings when requested.

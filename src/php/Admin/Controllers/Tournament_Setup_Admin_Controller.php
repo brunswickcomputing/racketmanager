@@ -18,7 +18,7 @@ use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Tournament_Service;
-use Racketmanager\Services\Validator\Validator_Tournament;
+use Racketmanager\Admin\View_Models\Error_Bag;
 
 readonly final class Tournament_Setup_Admin_Controller {
 
@@ -66,31 +66,29 @@ readonly final class Tournament_Setup_Admin_Controller {
     public function setup_page( array $query, array $post ): array {
         $this->action_guard->assert_capability( 'edit_matches' );
 
-        $validator     = new Validator_Tournament();
         $tournament_id = $this->resolve_tournament_id( $query, $post );
 
         if ( $this->is_post_request() ) {
-            $result = $this->handle_post_actions( $query, $post, $validator, $tournament_id );
+            $result = $this->handle_post_actions( $query, $post, $tournament_id );
             if ( isset( $result['redirect'] ) || isset( $result['view_model'] ) ) {
                 return $result;
             }
         }
 
-        return $this->handle_get( $query, $validator, $tournament_id );
+        return $this->handle_get( $query, $tournament_id );
     }
 
     /**
      * Handle GET rendering.
      *
      * @param array<string, mixed> $query
-     * @param Validator_Tournament $validator
      * @param int|null             $tournament_id
      *
      * @return array{view_model:Tournament_Setup_Page_View_Model, message?:string, message_type?:bool|string}
      *
      * @throws Tournament_Not_Found_Exception
      */
-    private function handle_get( array $query, Validator_Tournament $validator, ?int $tournament_id ): array {
+    private function handle_get( array $query, ?int $tournament_id ): array {
         $message      = null;
         $message_type = false;
 
@@ -102,7 +100,7 @@ readonly final class Tournament_Setup_Admin_Controller {
             $message_type = $did_set ? false : 'warning';
         }
 
-        $vm = $this->build_view_model( $tournament_id, $validator );
+        $vm = $this->build_view_model( $tournament_id );
 
         $result = array(
             'view_model' => $vm,
@@ -121,7 +119,6 @@ readonly final class Tournament_Setup_Admin_Controller {
      *
      * @param array<string, mixed> $query
      * @param array<string, mixed> $post
-     * @param Validator_Tournament $validator
      * @param int|null             $tournament_id
      *
      * @return array{message?:string, message_type?:bool|string, redirect?:string, view_model?:Tournament_Setup_Page_View_Model}
@@ -129,13 +126,13 @@ readonly final class Tournament_Setup_Admin_Controller {
      * @throws Invalid_Status_Exception
      * @throws Tournament_Not_Found_Exception
      */
-    private function handle_post_actions( array $query, array $post, Validator_Tournament $validator, ?int $tournament_id ): array {
+    private function handle_post_actions( array $query, array $post, ?int $tournament_id ): array {
         if ( isset( $post['action'] ) ) {
-            return $this->handle_round_dates_post( $query, $post, $validator, $tournament_id );
+            return $this->handle_round_dates_post( $query, $post, $tournament_id );
         }
 
         if ( isset( $post['rank'] ) ) {
-            return $this->handle_generate_ratings_post( $query, $post, $validator, $tournament_id );
+            return $this->handle_generate_ratings_post( $query, $post, $tournament_id );
         }
 
         return array();
@@ -146,7 +143,6 @@ readonly final class Tournament_Setup_Admin_Controller {
      *
      * @param array<string, mixed> $query
      * @param array<string, mixed> $post
-     * @param Validator_Tournament $validator
      * @param int|null             $tournament_id
      *
      * @return array{message?:string, message_type?:bool|string, redirect?:string, view_model?:Tournament_Setup_Page_View_Model}
@@ -154,7 +150,7 @@ readonly final class Tournament_Setup_Admin_Controller {
      * @throws Invalid_Status_Exception
      * @throws Tournament_Not_Found_Exception
      */
-    private function handle_round_dates_post( array $query, array $post, Validator_Tournament $validator, ?int $tournament_id ): array {
+    private function handle_round_dates_post( array $query, array $post, ?int $tournament_id ): array {
         $this->action_guard->assert_allowed( 'racketmanager_nonce', 'racketmanager_add_championship-fixtures', 'edit_matches' );
 
         $rounds = array();
@@ -176,11 +172,9 @@ readonly final class Tournament_Setup_Admin_Controller {
         try {
             $response = $this->tournament_service->set_round_dates_for_tournament( $tournament_id, $request );
             if ( is_wp_error( $response ) ) {
-                $validator->error    = true;
-                $validator->err_flds = $response->get_error_codes();
-                $validator->err_msgs = $response->get_error_messages();
+                $errors = Admin_Error_Bag_Mapper::from_arrays( $response->get_error_codes(), $response->get_error_messages() );
 
-                $vm = $this->build_view_model( $tournament_id, $validator, $rounds );
+                $vm = $this->build_view_model( $tournament_id, $errors, $rounds );
 
                 return array(
                     'view_model'   => $vm,
@@ -207,7 +201,6 @@ readonly final class Tournament_Setup_Admin_Controller {
      *
      * @param array<string, mixed> $query
      * @param array<string, mixed> $post
-     * @param Validator_Tournament $validator
      * @param int|null             $tournament_id
      *
      * @return array{redirect:string}
@@ -215,7 +208,7 @@ readonly final class Tournament_Setup_Admin_Controller {
      * @throws Invalid_Status_Exception
      * @throws Tournament_Not_Found_Exception
      */
-    private function handle_generate_ratings_post( array $query, array $post, Validator_Tournament $validator, ?int $tournament_id ): array {
+    private function handle_generate_ratings_post( array $query, array $post, ?int $tournament_id ): array {
         $this->action_guard->assert_allowed( 'racketmanager_nonce', 'racketmanager_calculate_ratings', 'edit_matches' );
 
         try {
@@ -242,12 +235,11 @@ readonly final class Tournament_Setup_Admin_Controller {
      * Build view model for the setup page.
      *
      * @param int|null $tournament_id
-     * @param Validator_Tournament $validator
      * @return Tournament_Setup_Page_View_Model
      *
      * @throws Tournament_Not_Found_Exception
      */
-    private function build_view_model( ?int $tournament_id, Validator_Tournament $validator, array $rounds = array() ): Tournament_Setup_Page_View_Model {
+    private function build_view_model( ?int $tournament_id, ?Error_Bag $errors = null, array $rounds = array() ): Tournament_Setup_Page_View_Model {
         try {
             $tournament_details = $this->tournament_service->get_tournament_with_details( $tournament_id );
         } catch ( Tournament_Not_Found_Exception|Competition_Not_Found_Exception $e ) {
@@ -265,7 +257,7 @@ readonly final class Tournament_Setup_Admin_Controller {
             $match_dates = $this->tournament_service->calculate_default_match_dates( $tournament, $competition );
         }
 
-        $errors = Admin_Error_Bag_Mapper::from_validator( $validator );
+        $errors = $errors ?? new Error_Bag();
 
         return new Tournament_Setup_Page_View_Model(
             tournament: $tournament,
@@ -274,7 +266,6 @@ readonly final class Tournament_Setup_Admin_Controller {
             match_count: null,
             league: null,
             errors: $errors,
-            validator: $validator,
             rounds: $rounds,
         );
     }

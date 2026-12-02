@@ -20,11 +20,10 @@ use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Services\Admin\Cup\Cup_Plan_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Validator\Validator_Plan;
 
 final readonly class Cup_Plan_Admin_Controller {
 
@@ -77,12 +76,9 @@ final readonly class Cup_Plan_Admin_Controller {
             }
         }
 
-        $validator = new Validator_Plan();
-        if ( ! empty( $flash_data['err_flds'] ) && is_array( $flash_data['err_flds'] ) ) {
-            $validator->error    = true;
-            $validator->err_flds = $flash_data['err_flds'];
-            $validator->err_msgs = is_array( $flash_data['err_msgs'] ?? null ) ? $flash_data['err_msgs'] : array();
-        }
+        $err_flds = ! empty( $flash_data['err_flds'] ) && is_array( $flash_data['err_flds'] ) ? $flash_data['err_flds'] : array();
+        $err_msgs = ! empty( $flash_data['err_msgs'] ) && is_array( $flash_data['err_msgs'] ) ? $flash_data['err_msgs'] : array();
+        $errors   = Admin_Error_Bag_Mapper::from_arrays( $err_flds, $err_msgs );
 
         $competition_id = isset( $query['competition_id'] ) ? intval( $query['competition_id'] ) : ( isset( $post['competition_id'] ) ? intval( $post['competition_id'] ) : null );
         $season         = isset( $query['season'] ) ? intval( $query['season'] ) : ( isset( $post['season'] ) ? intval( $post['season'] ) : null );
@@ -139,8 +135,6 @@ final readonly class Cup_Plan_Admin_Controller {
             )
         );
         $tab = isset( $query['tab'] ) ? sanitize_text_field( wp_unslash( strval( $query['tab'] ) ) ) : 'matches';
-
-        $errors = Admin_Error_Bag_Mapper::from_validator( $validator );
 
         $vm = $this->admin_plan_presenter->present_cup_plan(
             competition: $competition,

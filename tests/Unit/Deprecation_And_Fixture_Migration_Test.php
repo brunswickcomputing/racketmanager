@@ -10,9 +10,9 @@ use Racketmanager\Admin\Presenters\Admin_Results_Match_Presenter;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Presentation\View_Models\Order_Of_Play_Match_View_Model;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Services\Validator\Validator_Fixture;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Application\Fixture\Validators\Fixture_Result_Input_Validator;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use ReflectionMethod;
 
@@ -36,7 +36,7 @@ class Deprecation_And_Fixture_Migration_Test extends TestCase {
         $repo = $this->createMock( Fixture_Repository_Interface::class );
         $repo->expects( $this->once() )->method( 'find_by_id' )->with( 123 )->willReturn( $fixture );
 
-        $validator = new Validator_Fixture( fixture_repository: $repo );
+        $validator = new Fixture_Result_Input_Validator( fixture_repository: $repo );
         $result    = $validator->match( 123 );
 
         $this->assertFalse( $result->error );
@@ -47,7 +47,7 @@ class Deprecation_And_Fixture_Migration_Test extends TestCase {
         $repo = $this->createMock( Fixture_Repository_Interface::class );
         $repo->expects( $this->once() )->method( 'find_by_id' )->with( 123 )->willReturn( null );
 
-        $validator = new Validator_Fixture( fixture_repository: $repo );
+        $validator = new Fixture_Result_Input_Validator( fixture_repository: $repo );
         $result    = $validator->match( 123 );
 
         $this->assertTrue( $result->error );
@@ -55,16 +55,16 @@ class Deprecation_And_Fixture_Migration_Test extends TestCase {
     }
 
     public function test_validator_fixture_match_without_repository(): void {
-        $validator = new Validator_Fixture( fixture_repository: null );
+        $validator = new Fixture_Result_Input_Validator( fixture_repository: null );
 
         $this->expectException( \LogicException::class );
-        $this->expectExceptionMessage( 'Fixture repository has not been configured on this Validator_Fixture instance.' );
+        $this->expectExceptionMessage( 'Fixture repository has not been configured on this Fixture_Result_Input_Validator instance.' );
 
         $validator->match( 123 );
     }
 
     public function test_validator_fixture_match_missing_id(): void {
-        $validator = new Validator_Fixture();
+        $validator = new Fixture_Result_Input_Validator();
         $result    = $validator->match( null );
 
         $this->assertTrue( $result->error );

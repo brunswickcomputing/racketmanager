@@ -223,10 +223,11 @@ $competition_type   = $league->event->competition->type instanceof BackedEnum ? 
                                 $p1  = '';
                                 $p2  = '';
                                 $tb  = '';
-                                if ( $set instanceof Set_Score ) {
-                                    $p1 = $set->get_home_games();
-                                    $p2 = $set->get_away_games();
-                                    $tb = $set->get_home_tiebreak() ?? $set->get_away_tiebreak() ?? '';
+                                $score = Set_Score::from( $set );
+                                if ( $score instanceof Set_Score ) {
+                                    $p1 = $score->get_home_games();
+                                    $p2 = $score->get_away_games();
+                                    $tb = $score->get_home_tiebreak() ?? $score->get_away_tiebreak() ?? '';
                                 } elseif ( is_array( $set ) ) {
                                     $p1 = $set['player1'] ?? '';
                                     $p2 = $set['player2'] ?? '';

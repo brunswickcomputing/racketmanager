@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Infrastructure\Security\Target_Season_Validator;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 
 final class Target_Season_Validator_Test extends TestCase {
 

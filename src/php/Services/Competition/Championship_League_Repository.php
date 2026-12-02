@@ -6,7 +6,7 @@ namespace Racketmanager\Services\Competition;
 use Closure;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Tournament\Championship_Settings;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Championship_Factory;
 
 /** Read-side championship composition; persistence remains in the wrapped repository. */

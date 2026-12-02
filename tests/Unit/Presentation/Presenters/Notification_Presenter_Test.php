@@ -24,15 +24,15 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters {
     use Racketmanager\Services\Competition\League_Query_Service;
     use Racketmanager\Services\Competition_Service;
     use Racketmanager\Services\Team_Service;
-    use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+    use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
     use Racketmanager\Domain\Competition\League;
     use Racketmanager\Domain\Competition\Event;
     use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
     use Racketmanager\Domain\Team\Team;
-    use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-    use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-    use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-    use Racketmanager\Repositories\Interfaces\Tournament_Repository_Interface;
+    use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+    use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+    use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
+    use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
     use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
     use stdClass;
 

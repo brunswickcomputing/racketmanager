@@ -5,6 +5,7 @@ namespace Racketmanager\Application\Admin\Commands;
 
 use InvalidArgumentException;
 use Racketmanager\Domain\Competition\League;
+use Racketmanager\Exceptions\Database_Operation_Exception;
 use stdClass;
 use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
@@ -13,7 +14,7 @@ use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
 use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Time_Parser;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 
 /**
@@ -102,14 +103,28 @@ final readonly class League_Match_Handler {
 
         if ( ! empty( $matches ) && ! empty( $home_points ) && ! empty( $away_points ) && ! empty( $season ) ) {
             $league->set_finals( false );
-            $num_matches = $this->fixture_result_manager->update_match_results( $league, $matches, $home_points, $away_points, $custom, $season, false );
+            try {
+                $num_matches = $this->fixture_result_manager->update_match_results( $league, $matches, $home_points, $away_points, $custom, $season, false );
 
-            /* translators: %d: number of matches updated */
-            return new Action_Result_DTO(
-                message: sprintf( __( 'Updated Results of %d matches', 'racketmanager' ), intval( $num_matches ) ),
-                message_type: Admin_Message_Type::SUCCESS,
-                tab_override: 'matches',
-            );
+                /* translators: %d: number of matches updated */
+                return new Action_Result_DTO(
+                    message: sprintf( __( 'Updated Results of %d matches', 'racketmanager' ), intval( $num_matches ) ),
+                    message_type: Admin_Message_Type::SUCCESS,
+                    tab_override: 'matches',
+                );
+            } catch ( Database_Operation_Exception $e ) {
+                $message = $e->processed_count > 0
+                    /* translators: 1: Number of matches updated, 2: Error message. */
+                    ? sprintf( __( 'Updated %1$d matches before error: %2$s', 'racketmanager' ), $e->processed_count, $e->getMessage() )
+                    /* translators: %s: Error message. */
+                    : sprintf( __( 'Error saving results: %s', 'racketmanager' ), $e->getMessage() );
+
+                return new Action_Result_DTO(
+                    message: $message,
+                    message_type: Admin_Message_Type::ERROR,
+                    tab_override: 'matches',
+                );
+            }
         }
 
         return new Action_Result_DTO( tab_override: 'matches' );

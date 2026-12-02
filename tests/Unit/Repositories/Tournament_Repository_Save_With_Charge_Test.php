@@ -7,7 +7,7 @@ use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Domain\Tournament\Tournament;
-use Racketmanager\Repositories\Interfaces\Charge_Repository_Interface;
+use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
 use Racketmanager\Repositories\Tournament_Repository;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use RuntimeException;

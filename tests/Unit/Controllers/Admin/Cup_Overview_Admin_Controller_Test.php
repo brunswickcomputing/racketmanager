@@ -6,6 +6,7 @@ namespace Racketmanager\Tests\Unit\Controllers\Admin;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Admin\Controllers\Cup_Overview_Admin_Controller;
 use Racketmanager\Admin\View_Models\Cup_Overview_Page_View_Model;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Competition\Competition_Type;
@@ -29,7 +30,7 @@ final class Cup_Overview_Admin_Controller_Test extends TestCase {
     use Resolves_Cup_Admin_Controllers;
 
     public function test_capability_failure(): void {
-        $controller = $this->resolve_controller( 'cup_overview_admin_controller' );
+        $controller = $this->resolve_controller( Cup_Overview_Admin_Controller::class );
         $this->deny_capability( 'edit_leagues' );
 
         $this->expectException( Invalid_Status_Exception::class );
@@ -37,14 +38,14 @@ final class Cup_Overview_Admin_Controller_Test extends TestCase {
     }
 
     public function test_missing_competition_id_throws(): void {
-        $controller = $this->resolve_controller( 'cup_overview_admin_controller' );
+        $controller = $this->resolve_controller( Cup_Overview_Admin_Controller::class );
 
         $this->expectException( Competition_Not_Found_Exception::class );
         $controller->overview_page( array( 'season' => '2026' ), array() );
     }
 
     public function test_missing_season_throws(): void {
-        $controller = $this->resolve_controller( 'cup_overview_admin_controller' );
+        $controller = $this->resolve_controller( Cup_Overview_Admin_Controller::class );
 
         $this->expectException( Season_Not_Found_Exception::class );
         $controller->overview_page( array( 'competition_id' => '1' ), array() );
@@ -57,7 +58,7 @@ final class Cup_Overview_Admin_Controller_Test extends TestCase {
             ->with( 1, 1999 )
             ->willThrowException( new Season_Not_Found_Exception( 'Season not found' ) );
 
-        $controller = $this->resolve_controller( 'cup_overview_admin_controller', array( 'competition_service' => $competition_service ) );
+        $controller = $this->resolve_controller( Cup_Overview_Admin_Controller::class, array( 'competition_service' => $competition_service ) );
 
         $this->expectException( Season_Not_Found_Exception::class );
         $controller->overview_page( array( 'competition_id' => '1', 'season' => '1999' ), array() );
@@ -118,7 +119,7 @@ final class Cup_Overview_Admin_Controller_Test extends TestCase {
             ->with( 'wtc' )
             ->willReturn( Club::from_object( (object) array( 'id' => 1, 'shortcode' => 'Westcliff' ) ) );
 
-        $controller = $this->resolve_controller( 'cup_overview_admin_controller', array(
+        $controller = $this->resolve_controller( Cup_Overview_Admin_Controller::class, array(
             'competition_service' => $competition_service,
             'event_query_service' => $event_query_service,
             'club_service'        => $club_service,
@@ -172,7 +173,7 @@ final class Cup_Overview_Admin_Controller_Test extends TestCase {
             ->with( 'unknown' )
             ->willThrowException( new Club_Not_Found_Exception( 'Club not found' ) );
 
-        $controller = $this->resolve_controller( 'cup_overview_admin_controller', array(
+        $controller = $this->resolve_controller( Cup_Overview_Admin_Controller::class, array(
             'competition_service' => $competition_service,
             'club_service'        => $club_service,
         ) );

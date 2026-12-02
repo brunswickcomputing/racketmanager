@@ -5,11 +5,12 @@ namespace Racketmanager\Services\Competition;
 
 use Racketmanager\Domain\Tournament\Championship;
 use Racketmanager\Domain\Competition\Stage;
+use Racketmanager\Domain\Fixture\Championship_Tie_Policy;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Competition\League;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Services\Notification\Notification_Service;
 
 /**
@@ -103,8 +104,7 @@ class Knockout_Progression_Service
         }
 
         $legs = !empty($league->current_season['home_away']);
-        $winner_col = $legs ? 'winner_id_tie' : 'winner_id';
-        $winner_id = $fixture->{"get_$winner_col"}();
+        $winner_id = Championship_Tie_Policy::get_progression_winner_id($fixture, $legs);
 
 
         if (empty($winner_id)) {
@@ -160,8 +160,7 @@ class Knockout_Progression_Service
     private function handle_third_place_playoff(Championship $championship, Fixture $fixture, League $league): void
     {
         $legs = !empty($league->current_season['home_away']);
-        $loser_col = $legs ? 'loser_id_tie' : 'loser_id';
-        $loser_id = $fixture->{"get_$loser_col"}();
+        $loser_id = Championship_Tie_Policy::get_progression_loser_id($fixture, $legs);
 
         if (empty($loser_id)) {
             return;
@@ -282,8 +281,7 @@ class Knockout_Progression_Service
         }
 
         $legs = !empty($league->current_season['home_away']);
-        $loser_col = $legs ? 'loser_id_tie' : 'loser_id';
-        $loser_id = $fixture->{"get_$loser_col"}();
+        $loser_id = Championship_Tie_Policy::get_progression_loser_id($fixture, $legs);
 
         if (empty($loser_id)) {
             return;

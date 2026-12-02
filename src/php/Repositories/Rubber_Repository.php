@@ -14,10 +14,10 @@ use Racketmanager\Application\Player\Services\Club_Player_DTO_Assembler;
 use Racketmanager\Domain\Fixture\Rubber;
 use Racketmanager\Domain\Fixture\Rubber_Factory;
 use Racketmanager\Domain\Fixture\Fixture_Time_Parser;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Registration_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Registration_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use wpdb;
 
 /**
@@ -291,7 +291,7 @@ class Rubber_Repository implements Rubber_Repository_Interface {
                 }
 
                 if ( $club_player_id && $player_id ) {
-                    $this->wpdb->query(
+                    $query_result = $this->wpdb->query(
                         $this->wpdb->prepare(
                             "REPLACE INTO $this->players_table_name ( `rubber_id`, `player_ref`, `player_team`, `player_id`, `club_player_id` ) VALUES ( %d, %d, %s, %d, %d )",
                             $rubber_id,
@@ -301,6 +301,9 @@ class Rubber_Repository implements Rubber_Repository_Interface {
                             $club_player_id
                         )
                     );
+                    if ( false === $query_result ) {
+                        return false;
+                    }
                 }
             }
         }

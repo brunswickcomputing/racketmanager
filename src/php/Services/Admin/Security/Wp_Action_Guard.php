@@ -12,7 +12,6 @@ namespace Racketmanager\Services\Admin\Security;
 use Closure;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\Services\Validator\Validator;
 
 final class Wp_Action_Guard implements Action_Guard_Interface {
 
@@ -23,10 +22,10 @@ final class Wp_Action_Guard implements Action_Guard_Interface {
 
     /**
      * @param callable():object|null $validator_factory Factory returning a validator-like object.
-     *                                                 Default uses the real Validator.
+     *                                                 Default uses Action_Security_Validator.
      */
     public function __construct( ?callable $validator_factory = null ) {
-        $factory = $validator_factory ?? static fn (): object => new Validator();
+        $factory = $validator_factory ?? static fn (): object => new Action_Security_Validator();
         $this->validator_factory = $factory( ... );
     }
 

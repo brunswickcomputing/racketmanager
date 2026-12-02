@@ -197,8 +197,8 @@ class Tournament_Admin_Controller_Test extends TestCase {
         self::assertArrayHasKey( 'view_model', $result );
         self::assertInstanceOf( Tournament_Modify_Page_View_Model::class, $result['view_model'] );
         self::assertSame( [ 'tournamentName' => 'New Name' ], $result['view_model']->form_values );
-        self::assertTrue( $result['view_model']->validator->error );
-        self::assertContains( 'Name is required', $result['view_model']->validator->err_msgs );
+        self::assertNotEmpty( $result['view_model']->err_flds );
+        self::assertContains( 'Name is required', $result['view_model']->err_msgs );
         self::assertSame( 'Validation failed', $result['message'] );
         self::assertTrue( $result['message_type'] );
     }

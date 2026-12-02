@@ -11,7 +11,7 @@ namespace {
 namespace Racketmanager\Tests\Unit\Application\Export\DTO {
 
 	use PHPUnit\Framework\TestCase;
-	use Racketmanager\Application\Export\DTO\Export_Criteria;
+ use Racketmanager\Domain\DTO\Export\Export_Criteria;
 
 	class Export_Criteria_Test extends TestCase {
 	public function test_constructor_populates_properties() {

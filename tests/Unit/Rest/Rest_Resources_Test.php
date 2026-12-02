@@ -3,6 +3,9 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Rest;
 
+use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use PHPUnit\Framework\TestCase;
@@ -18,14 +21,15 @@ use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
+use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Rest\Rest_Resources;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Service;
@@ -65,11 +69,10 @@ class Rest_Resources_Test extends TestCase {
         $container->set( Competition_Service::class, fn() => $this->competition_service );
         $container->set( Club_Service::class, fn() => $this->club_service );
         $container->set( Season_Service::class, fn() => $this->season_service );
-        $container->set( 'player_service', fn() => $this->createStub( Player_Service::class ) );
-        $container->set( 'registration_service', fn() => $this->createStub( Registration_Service::class ) );
-        $container->set( 'finance_service', fn() => $this->finance_service );
+        $container->set( Player_Service_Interface::class, fn() => $this->createStub( Player_Service::class ) );
+        $container->set( Registration_Service_Interface::class, fn() => $this->createStub( Registration_Service::class ) );
+        $container->set( Finance_Service_Interface::class, fn() => $this->finance_service );
         $container->set( Rest_Controller_Adapter::class, fn() => $this->adapter );
-        $container->alias( Rest_Controller_Adapter::class, 'rest_controller_adapter' );
         $container->set( League_Query_Service::class, new League_Query_Service(
             $this->createStub( League_Repository_Interface::class ),
             $this->createStub( Fixture_Repository_Interface::class ),
@@ -338,6 +341,58 @@ class Rest_Resources_Test extends TestCase {
         self::assertInstanceOf( WP_Error::class, $response );
         self::assertSame( 'rest_invalid_param', $response->get_error_code() );
         self::assertSame( 400, $response->get_error_data()['status'] );
+    }
+
+    public function test_get_matches_with_unknown_competition_returns_400(): void {
+        $request = new WP_REST_Request( 'GET', '/racketmanager/v1/fixtures' );
+        $request->set_param( 'competition', 'unknown-competition' );
+        $request->set_param( 'season', '2024' );
+
+        $competition_service = $this->createMock( Competition_Service::class );
+        $competition_service->expects( self::once() )
+            ->method( 'get_competition' )
+            ->with( 'unknown competition', 'name' )
+            ->willThrowException( new Competition_Not_Found_Exception( 'Competition not found' ) );
+
+        $rest_resources = new Rest_Resources(
+            $this->plugin,
+            $this->adapter,
+            $competition_service,
+            $this->club_service,
+            $this->season_service
+        );
+
+        $response = $rest_resources->get_matches( $request );
+        self::assertInstanceOf( WP_Error::class, $response );
+        self::assertSame( 'rest_invalid_param', $response->get_error_code() );
+        self::assertSame( 400, $response->get_error_data()['status'] );
+        self::assertSame( 'Competition not found', $response->get_error_message() );
+    }
+
+    public function test_get_matches_with_unknown_numeric_competition_returns_400(): void {
+        $request = new WP_REST_Request( 'GET', '/racketmanager/v1/fixtures' );
+        $request->set_param( 'competition', '999' );
+        $request->set_param( 'season', '2024' );
+
+        $competition_service = $this->createMock( Competition_Service::class );
+        $competition_service->expects( self::once() )
+            ->method( 'get_by_id' )
+            ->with( 999 )
+            ->willThrowException( new Competition_Not_Found_Exception( 'Competition not found' ) );
+
+        $rest_resources = new Rest_Resources(
+            $this->plugin,
+            $this->adapter,
+            $competition_service,
+            $this->club_service,
+            $this->season_service
+        );
+
+        $response = $rest_resources->get_matches( $request );
+        self::assertInstanceOf( WP_Error::class, $response );
+        self::assertSame( 'rest_invalid_param', $response->get_error_code() );
+        self::assertSame( 400, $response->get_error_data()['status'] );
+        self::assertSame( 'Competition not found', $response->get_error_message() );
     }
 
     public function test_get_matches_with_real_fixture_returns_populated_fields_and_score(): void {
@@ -627,7 +682,7 @@ class Rest_Resources_Test extends TestCase {
         $league_team_repo = $this->createMock( \Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface::class );
         $league_team_repo->expects( self::once() )->method( 'find_by_id' )->with( 1 )->willReturn( $league_team );
         $this->plugin->container->set( League_Repository_Interface::class, fn() => $league_repo );
-        $this->plugin->container->set( 'league_team_repository', fn() => $league_team_repo );
+        $this->plugin->container->set( League_Team_Repository_Interface::class, fn() => $league_team_repo );
         $this->plugin->container->set( League_Query_Service::class, fn() => new \Racketmanager\Services\Competition\League_Query_Service( $league_repo, league_team_repository: $league_team_repo ) );
         $this->rest_resources = $this->create_rest_resources();
 
@@ -657,9 +712,9 @@ class Rest_Resources_Test extends TestCase {
         $league_repository->expects( self::once() )->method( 'find_by_name' )->with( 'container league' )->willReturn( $league );
         $league_repository->method( 'query_matches' )->willReturn( array() );
 
-        // Called once by the Validator (via the global container) and once by Rest_Resources::resolve_event().
+        // Called by Rest_Resources::resolve_event().
         $event_repository = $this->createMock( Event_Repository_Interface::class );
-        $event_repository->expects( self::exactly( 2 ) )->method( 'find_by_name' )->with( 'container event' )->willReturn( $event );
+        $event_repository->expects( self::once() )->method( 'find_by_name' )->with( 'container event' )->willReturn( $event );
 
         $event_query_service = $this->createStub( \Racketmanager\Services\Competition\Event_Query_Service::class );
         $event_query_service->method( 'get_matches' )->willReturn( array() );

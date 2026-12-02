@@ -10,10 +10,10 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Services\Fixture\Fixture_Maintenance_Service;
 use Racketmanager\Services\Fixture\Fixture_Result_Manager;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
-use Racketmanager\Repositories\Repository_Provider;
-use Racketmanager\Services\Fixture\Service_Provider as Fixture_Service_Provider;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Communication\Ports\Results_Report_Repository_Interface;
 use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Update_Response;
@@ -42,27 +42,16 @@ class Fixture_Maintenance_Service_Integration_Test extends TestCase {
         $this->league_repository = $this->createMock(League_Repository_Interface::class);
         $this->results_checker_repository = $this->createMock(Results_Checker_Repository_Interface::class);
 
-        $service_provider = new Fixture_Service_Provider(
-            result_service: $this->createMock(\Racketmanager\Services\Result_Service::class),
-            progression_service: $this->createMock(\Racketmanager\Services\Competition\Knockout_Progression_Service::class),
-            league_service: $this->createMock(\Racketmanager\Services\League_Service::class),
-            score_validator: $this->createMock(\Racketmanager\Services\Validator\Score_Validation_Service::class),
-            player_validator: $this->createMock(\Racketmanager\Services\Validator\Player_Validation_Service::class),
-            notification_service: $this->notification_service,
-            registration_service: $this->createMock(\Racketmanager\Services\Registration_Service::class)
-        );
-        $service_provider->set_settings_service( $this->settings_service );
-
-        $repository_provider = new Repository_Provider(
-            league_repository: $this->league_repository,
-            fixture_repository: $this->createMock(\Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface::class),
-            results_checker_repository: $this->results_checker_repository,
-            results_report_repository: $this->createMock(\Racketmanager\Repositories\Interfaces\Results_Report_Repository_Interface::class)
-        );
+        $fixture_repo = $this->createMock(Fixture_Repository_Interface::class);
+        $results_report_repo = $this->createMock(Results_Report_Repository_Interface::class);
 
         $this->service = new Fixture_Maintenance_Service(
-            $service_provider,
-            $repository_provider,
+            $fixture_repo,
+            $this->league_repository,
+            $this->results_checker_repository,
+            $results_report_repo,
+            $this->notification_service,
+            $this->settings_service,
             $this->fixture_result_manager
         );
 

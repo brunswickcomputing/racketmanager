@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
+use Racketmanager\Admin\Controllers\League_Setup_Event_Admin_Controller;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\View_Models\Setup_Page_View_Model;
@@ -11,7 +12,7 @@ use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\Resolves_League_Admin_Controllers;
 
@@ -34,7 +35,7 @@ final class League_Setup_Event_Admin_Controller_Test extends TestCase {
     }
 
     public function test_capability_failure(): void {
-        $controller = $this->resolve_controller( 'league_setup_event_admin_controller' );
+        $controller = $this->resolve_controller( League_Setup_Event_Admin_Controller::class );
         $this->deny_capability( 'edit_matches' );
 
         $this->expectException( Invalid_Status_Exception::class );
@@ -42,21 +43,21 @@ final class League_Setup_Event_Admin_Controller_Test extends TestCase {
     }
 
     public function test_unknown_event_throws(): void {
-        $controller = $this->resolve_controller( 'league_setup_event_admin_controller', array( 'event_repository' => $this->repository_with_event() ) );
+        $controller = $this->resolve_controller( League_Setup_Event_Admin_Controller::class, array( 'event_repository' => $this->repository_with_event() ) );
 
         $this->expectException( Event_Not_Found_Exception::class );
         $controller->setup_event_page( array( 'event_id' => '99', 'season' => '2026' ), array() );
     }
 
     public function test_missing_season_throws(): void {
-        $controller = $this->resolve_controller( 'league_setup_event_admin_controller', array( 'event_repository' => $this->repository_with_event() ) );
+        $controller = $this->resolve_controller( League_Setup_Event_Admin_Controller::class, array( 'event_repository' => $this->repository_with_event() ) );
 
         $this->expectException( Season_Not_Found_Exception::class );
         $controller->setup_event_page( array( 'event_id' => '10' ), array() );
     }
 
     public function test_get_returns_setup_view_model_for_the_event(): void {
-        $controller = $this->resolve_controller( 'league_setup_event_admin_controller', array( 'event_repository' => $this->repository_with_event() ) );
+        $controller = $this->resolve_controller( League_Setup_Event_Admin_Controller::class, array( 'event_repository' => $this->repository_with_event() ) );
 
         $result = $controller->setup_event_page( array( 'event_id' => '10', 'season' => '2026' ), array() );
 
@@ -66,7 +67,7 @@ final class League_Setup_Event_Admin_Controller_Test extends TestCase {
     }
 
     public function test_post_redirects_back_to_the_league_screen(): void {
-        $controller = $this->resolve_controller( 'league_setup_event_admin_controller' );
+        $controller = $this->resolve_controller( League_Setup_Event_Admin_Controller::class );
 
         $result = $controller->setup_event_page(
             array( 'page' => 'racketmanager-leagues', 'view' => 'setup-event', 'event_id' => '10', 'season' => '2026' ),

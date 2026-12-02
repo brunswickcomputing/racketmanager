@@ -8,12 +8,11 @@ use Racketmanager\Domain\DTO\Rubber\Rubber_Update_Result;
 use Racketmanager\Domain\Enums\Fixture_Status;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Exceptions\Fixture_Validation_Exception;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Services\Validator\Score_Validation_Service;
 use Racketmanager\Domain\Scoring\Scoring_Context;
 use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Validator\Player_Validation_Service;
-use Racketmanager\Services\Validator\Validator_Fixture;
 
 /**
  * Service for managing individual rubber results and updates.
@@ -23,24 +22,17 @@ class Rubber_Result_Manager {
     private League_Service $league_service;
     private Rubber_Repository_Interface $rubber_repository;
     private Player_Validation_Service $player_validator;
-    private ?Validator_Fixture $validator;
 
     public function __construct(
         Score_Validation_Service $score_validator,
         League_Service $league_service,
         Rubber_Repository_Interface $rubber_repository,
-        ?Player_Validation_Service $player_validator = null,
-        ?Validator_Fixture $validator = null
+        Player_Validation_Service $player_validator
     ) {
         $this->score_validator   = $score_validator;
         $this->league_service    = $league_service;
         $this->rubber_repository = $rubber_repository;
         $this->player_validator  = $player_validator;
-        $this->validator         = $validator;
-    }
-
-    public function set_validator( ?Validator_Fixture $validator ): void {
-        $this->validator = $validator;
     }
 
     /**
@@ -58,18 +50,23 @@ class Rubber_Result_Manager {
             throw new Fixture_Validation_Exception( [ __( 'Rubber not found', 'racketmanager' ) ] );
         }
 
+        if ( (int) $rubber->get_match_id() !== (int) $fixture->get_id() ) {
+            throw new Fixture_Validation_Exception( [ __( 'Rubber does not belong to this fixture', 'racketmanager' ) ] );
+        }
+
         $league = $this->league_service->get_league( $fixture->get_league_id() );
         
         // 1. Handle Dummy Players
         $players = $this->player_validator->apply_dummy_players( $league->type ?? '', $request->rubber_status ?? 'none', $request->players, $dummy_players );
 
         // 2. Validate Players Involved
-        if ( ! $request->is_cancelled && $this->validator ) {
+        if ( ! $request->is_cancelled ) {
             $player_numbers = [ 1 ];
             if ( $request->rubber_type && ( str_contains( $request->rubber_type, 'D' ) || str_contains( $request->rubber_type, 'X' ) ) ) {
                 $player_numbers[] = 2;
             }
-            $this->validator->players_involved( [ $request->rubber_number => $request->players ], $player_numbers, $request->rubber_number, false, false, $request->rubber_type, $league->type ?? null );
+
+            $this->player_validator->validate_players_involved( [ $request->rubber_number => $request->players ], $player_numbers, $request->rubber_number, false, false, $request->rubber_type, $league->type ?? null );
         }
 
         // 3. Validate Score
@@ -90,15 +87,10 @@ class Rubber_Result_Manager {
         $errors   = $this->score_validator->get_err_msgs();
         $err_flds = $this->score_validator->get_err_flds();
 
-        if ( $this->validator && $this->validator->error ) {
-            $errors   = array_merge( $errors, $this->validator->err_msgs );
-            $err_flds = array_merge( $err_flds, $this->validator->err_flds );
-            
-            // Clear errors from the validator so they don't repeat for the next rubber
-            // Fixture_Result_Manager will aggregate them.
-            $this->validator->error    = false;
-            $this->validator->err_msgs = [];
-            $this->validator->err_flds = [];
+        if ( $this->player_validator->get_error() ) {
+            $errors   = array_merge( $errors, $this->player_validator->get_err_msgs() );
+            $err_flds = array_merge( $err_flds, $this->player_validator->get_err_flds() );
+            $this->player_validator->clear_errors();
         }
 
         if ( ! empty( $errors ) ) {
@@ -166,18 +158,16 @@ class Rubber_Result_Manager {
         $points['away']['team'] = $fixture->get_away_team();
         $calc_result            = $rubber->calculate_result( $points, $league->get_point_rule(), (int) $league->num_sets );
 
-        $rubber->record_result(
+        $fixture->record_rubber_result(
+            $rubber,
             (float) $calc_result->home,
             (float) $calc_result->away,
             (int) $calc_result->winner,
             (int) $calc_result->loser,
             $status,
-            $custom
+            $custom,
+            $players
         );
-        $rubber->assign_players( $players );
-
-        $this->rubber_repository->save( $rubber );
-        $this->rubber_repository->save_players( (int) $rubber->get_id(), $players );
 
         return new Rubber_Update_Result(
             rubber_id: $request->rubber_id,

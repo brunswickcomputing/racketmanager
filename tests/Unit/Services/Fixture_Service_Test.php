@@ -7,14 +7,12 @@ use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Rubber;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Repository_Provider;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Services\Fixture_Service;
-use Racketmanager\Services\Fixture\Service_Provider;
 use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Services\Registration_Service;
 use Racketmanager\Services\Competition_Service;
@@ -35,8 +33,6 @@ class Fixture_Service_Test extends TestCase {
     private $registration_service;
     private $competition_service;
     private $team_service;
-    private $repository_provider;
-    private $service_provider;
     private Fixture_Service $service;
 
     protected function setUp(): void {
@@ -76,16 +72,23 @@ class Fixture_Service_Test extends TestCase {
         $this->competition_service = $this->createMock( Competition_Service::class );
         $this->team_service = $this->createMock( Team_Service::class );
 
-        $this->repository_provider = $this->createMock( Repository_Provider::class );
-        $this->repository_provider->method( 'get_fixture_repository' )->willReturn( $this->fixture_repository );
-        $this->repository_provider->method( 'get_rubber_repository' )->willReturn( $this->rubber_repository );
-        $this->repository_provider->method( 'get_league_repository' )->willReturn( $this->createMock( League_Repository_Interface::class ) );
-        $this->repository_provider->method( 'get_team_repository' )->willReturn( $this->createMock( Team_Repository_Interface::class ) );
-        $this->repository_provider->method( 'get_club_repository' )->willReturn( $this->createMock( Club_Repository_Interface::class ) );
+        $league_repo = $this->createMock( League_Repository_Interface::class );
+        $team_repo   = $this->createMock( Team_Repository_Interface::class );
+        $club_repo   = $this->createMock( Club_Repository_Interface::class );
 
-        $permission_service = new Fixture_Permission_Service( $this->repository_provider, $this->registration_service, [] );
+        $permission_service = new Fixture_Permission_Service(
+            $this->fixture_repository,
+            $league_repo,
+            $team_repo,
+            $club_repo,
+            $this->registration_service,
+            []
+        );
         $detail_service = new Fixture_Detail_Service(
-            $this->repository_provider,
+            $this->fixture_repository,
+            $league_repo,
+            $team_repo,
+            $this->rubber_repository,
             $this->competition_service,
             $this->team_service,
             $permission_service,
@@ -93,8 +96,9 @@ class Fixture_Service_Test extends TestCase {
         );
 
         $this->service = new Fixture_Service(
-            $this->repository_provider,
-            $this->service_provider_mock( $permission_service, $detail_service ),
+            $this->fixture_repository,
+            $this->rubber_repository,
+            $this->notification_service,
             $permission_service,
             $detail_service
         );
@@ -125,19 +129,6 @@ class Fixture_Service_Test extends TestCase {
     protected function tearDown(): void {
         $this->restore_globals();
         parent::tearDown();
-    }
-
-    private function service_provider_mock( $permission_service, $detail_service ) {
-        $service_provider = $this->createMock( Service_Provider::class );
-        $service_provider->method( 'get_notification_service' )->willReturn( $this->notification_service );
-        $service_provider->method( 'get_registration_service' )->willReturn( $this->registration_service );
-        $service_provider->method( 'get_competition_service' )->willReturn( $this->competition_service );
-        $service_provider->method( 'get_team_service' )->willReturn( $this->team_service );
-
-        $service_provider->method( 'get_fixture_permission_service' )->willReturn( $permission_service );
-        $service_provider->method( 'get_fixture_detail_service' )->willReturn( $detail_service );
-
-        return $service_provider;
     }
 
     public function test_update_fixture_location_updates_and_saves(): void {

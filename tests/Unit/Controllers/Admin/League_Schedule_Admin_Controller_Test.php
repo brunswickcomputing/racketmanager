@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
+use Racketmanager\Admin\Controllers\League_Schedule_Admin_Controller;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\View_Models\Admin_League_Schedule_Page_View_Model;
@@ -49,7 +50,7 @@ final class League_Schedule_Admin_Controller_Test extends TestCase {
     }
 
     public function test_capability_failure(): void {
-        $controller = $this->resolve_controller( 'league_schedule_admin_controller' );
+        $controller = $this->resolve_controller( League_Schedule_Admin_Controller::class );
         $this->deny_capability( 'edit_leagues' );
 
         $this->expectException( Invalid_Status_Exception::class );
@@ -57,14 +58,14 @@ final class League_Schedule_Admin_Controller_Test extends TestCase {
     }
 
     public function test_missing_competition_throws(): void {
-        $controller = $this->resolve_controller( 'league_schedule_admin_controller' );
+        $controller = $this->resolve_controller( League_Schedule_Admin_Controller::class );
 
         $this->expectException( Competition_Not_Found_Exception::class );
         $controller->schedule_page( array(), array() );
     }
 
     public function test_get_presents_the_schedule_using_the_flash_data_handed_over_by_the_bridge(): void {
-        $controller = $this->resolve_controller( 'league_schedule_admin_controller', array( 'competition_service' => $this->service() ) );
+        $controller = $this->resolve_controller( League_Schedule_Admin_Controller::class, array( 'competition_service' => $this->service() ) );
         $report     = array( 'retry' => 2, 'scheduled' => 7, 'conflicts' => array(), 'alerts' => array(), 'resource_pairings' => array() );
 
         $result = $controller->schedule_page( array( 'competition_id' => '55' ), array(), $report );
@@ -78,7 +79,7 @@ final class League_Schedule_Admin_Controller_Test extends TestCase {
 
     public function test_post_uses_the_form_nonce_and_redirects_with_flash_data(): void {
         $_SERVER['REQUEST_METHOD'] = 'POST';
-        $controller                = $this->resolve_controller( 'league_schedule_admin_controller', array( 'competition_service' => $this->service() ) );
+        $controller                = $this->resolve_controller( League_Schedule_Admin_Controller::class, array( 'competition_service' => $this->service() ) );
         $this->guard->expects( self::atLeastOnce() )
             ->method( 'assert_allowed' )
             ->with( 'racketmanager_nonce', 'racketmanager_schedule-matches', 'edit_leagues' );

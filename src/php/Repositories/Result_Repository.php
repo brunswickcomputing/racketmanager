@@ -12,8 +12,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Repositories;
 
 use Racketmanager\Domain\Communication\Results_Report_Factory;
-use Racketmanager\Repositories\Interfaces\Result_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Results_Report_Repository_Interface;
+use Racketmanager\Domain\Result\Ports\Result_Repository_Interface;
+use Racketmanager\Domain\Communication\Ports\Results_Report_Repository_Interface;
 use stdClass;
 use wpdb;
 

@@ -11,7 +11,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Admin\Presenters;
 
 use Racketmanager\Admin\View_Models\Admin_Results_Match_View_Model;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 
 /**
  * Maps match entities to preformatted admin results rows.

@@ -53,7 +53,12 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         parent::tearDown();
     }
 
-    private function make_adapter( ?Tournament_Service $tournament_service = null, ?Submit_Tournament_Entry_Handler $entry_handler = null ): Tournament_Ajax_Adapter {
+    private function make_adapter(
+        ?Tournament_Service $tournament_service = null,
+        ?Submit_Tournament_Entry_Handler $entry_handler = null,
+        ?Withdraw_Tournament_Entry_Handler $withdraw_handler = null,
+        ?Submit_Tournament_Partner_Handler $partner_handler = null
+    ): Tournament_Ajax_Adapter {
         $response_factory = $this->createStub( Json_Response_Factory_Interface::class );
         $response_factory->method( 'create_success_response' )->willReturnCallback(
             static function ( $data, $status = null ) {
@@ -76,9 +81,9 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
             $response_factory,
             $this->competition_entry_service,
             $this->finance_service,
-            withdraw_tournament_entry_handler: new Withdraw_Tournament_Entry_Handler( $this->competition_entry_service ),
+            withdraw_tournament_entry_handler: $withdraw_handler ?? new Withdraw_Tournament_Entry_Handler( $this->competition_entry_service ),
             create_tournament_payment_handler: new Create_Tournament_Payment_Handler( $this->finance_service ),
-            submit_tournament_partner_handler: new Submit_Tournament_Partner_Handler( $this->competition_entry_service ),
+            submit_tournament_partner_handler: $partner_handler ?? new Submit_Tournament_Partner_Handler( $this->competition_entry_service ),
             submit_tournament_entry_handler: $entry_handler ?? new Submit_Tournament_Entry_Handler( $this->competition_entry_service ),
             tournament_service: $tournament_service
         );
@@ -228,6 +233,50 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         $this->assertSame( 15, $data[1] );
         $this->assertSame( 'Jane Doe', $data[2] );
         $this->assertSame( 4, $data[3] );
+    }
+
+    public function test_validate_partner_rejects_missing_and_invalid_nonce_without_calling_handler(): void {
+        $this->security_service->method( 'verify_nonce' )->willReturn( false );
+        $handler = $this->createMock( Submit_Tournament_Partner_Handler::class );
+        $handler->expects( $this->never() )->method( 'handle' );
+        $adapter = $this->make_adapter( partner_handler: $handler );
+
+        foreach ( [
+            [ [], 'problem with your request' ],
+            [ [ 'racketmanager_nonce' => 'invalid' ], 'expired or is invalid' ],
+        ] as [ $request, $message ] ) {
+            $response = $adapter->validate_partner( $request );
+            $data     = $response->get_content();
+
+            $this->assertSame( 403, $response->get_status_code() );
+            $this->assertTrue( $data->error );
+            $this->assertSame( 403, $data->status );
+            $this->assertSame( [], $data->err_flds );
+            $this->assertSame( [], $data->err_msgs );
+            $this->assertStringContainsString( $message, $data->msg );
+        }
+    }
+
+    public function test_confirm_withdrawal_rejects_missing_and_invalid_nonce_without_calling_handler(): void {
+        $this->security_service->method( 'verify_nonce' )->willReturn( false );
+        $handler = $this->createMock( Withdraw_Tournament_Entry_Handler::class );
+        $handler->expects( $this->never() )->method( 'handle' );
+        $adapter = $this->make_adapter( withdraw_handler: $handler );
+
+        foreach ( [
+            [ [], 'problem with your request' ],
+            [ [ 'security' => 'invalid' ], 'expired or is invalid' ],
+        ] as [ $request, $message ] ) {
+            $response = $adapter->confirm_tournament_withdrawal( $request );
+            $data     = $response->get_content();
+
+            $this->assertSame( 403, $response->get_status_code() );
+            $this->assertTrue( $data->error );
+            $this->assertSame( 403, $data->status );
+            $this->assertSame( [], $data->err_flds );
+            $this->assertSame( [], $data->err_msgs );
+            $this->assertStringContainsString( $message, $data->msg );
+        }
     }
 
     public function test_confirm_withdrawal_success_with_refund(): void {

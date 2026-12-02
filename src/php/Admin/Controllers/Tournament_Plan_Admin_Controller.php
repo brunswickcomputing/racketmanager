@@ -18,7 +18,7 @@ use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Tournament_Service;
-use Racketmanager\Services\Validator\Validator_Tournament;
+use Racketmanager\Admin\View_Models\Error_Bag;
 
 readonly final class Tournament_Plan_Admin_Controller {
 
@@ -43,18 +43,17 @@ readonly final class Tournament_Plan_Admin_Controller {
     public function plan_page( array $query, array $post ): array {
         $this->action_guard->assert_capability( 'edit_teams' );
 
-        $validator     = new Validator_Tournament();
         $tournament_id = isset( $query['tournament'] ) ? intval( $query['tournament'] ) : null;
         $tab           = ( isset( $query['tab'] ) ) ? sanitize_text_field( wp_unslash( $query['tab'] ) ) : 'finals';
 
         if ( isset( $post['saveTournamentPlan'] ) ) {
-            $result = $this->handle_save_tournament_plan( $query, $post, $validator, $tournament_id );
+            $result = $this->handle_save_tournament_plan( $query, $post, $tournament_id );
         } elseif ( isset( $post['resetTournamentPlan'] ) ) {
             $result = $this->handle_reset_tournament_plan( $query, $post, $tournament_id );
         } elseif ( isset( $post['saveTournamentFinalsConfig'] ) ) {
-            $result = $this->handle_save_tournament_finals_config( $query, $post, $validator, $tournament_id );
+            $result = $this->handle_save_tournament_finals_config( $query, $post, $tournament_id );
         } else {
-            $result = $this->handle_get( $query, $validator, $tournament_id, $tab );
+            $result = $this->handle_get( $query, $tournament_id, $tab );
         }
 
         return $result;
@@ -64,7 +63,6 @@ readonly final class Tournament_Plan_Admin_Controller {
      * Handle GET rendering and post-redirect messages.
      *
      * @param array<string, mixed> $query Typically $_GET
-     * @param Validator_Tournament $validator
      * @param int|null             $tournament_id
      * @param string               $tab
      *
@@ -72,7 +70,7 @@ readonly final class Tournament_Plan_Admin_Controller {
      *
      * @throws Tournament_Not_Found_Exception
      */
-    private function handle_get( array $query, Validator_Tournament $validator, ?int $tournament_id, string $tab ): array {
+    private function handle_get( array $query, ?int $tournament_id, string $tab ): array {
         $message      = null;
         $message_type = false;
 
@@ -92,7 +90,6 @@ readonly final class Tournament_Plan_Admin_Controller {
         return $this->render(
             tournament_id: $tournament_id,
             tab: $tab,
-            validator: $validator,
             message: $message,
             message_type: $message_type
         );
@@ -103,14 +100,13 @@ readonly final class Tournament_Plan_Admin_Controller {
      *
      * @param array<string, mixed> $query
      * @param array<string, mixed> $post
-     * @param Validator_Tournament $validator
      * @param int|null             $tournament_id
      *
      * @return array{redirect?:string, view_model?:Tournament_Plan_Page_View_Model, message?:string, message_type?:bool|string}
      *
      * @throws Tournament_Not_Found_Exception
      */
-    private function handle_save_tournament_plan( array $query, array $post, Validator_Tournament $validator, ?int $tournament_id ): array {
+    private function handle_save_tournament_plan( array $query, array $post, ?int $tournament_id ): array {
         $this->action_guard->assert_allowed( 'racketmanager_nonce', 'racketmanager_tournament-planner', 'edit_teams' );
 
         $request              = new Tournament_Finals_Request_DTO( $post );
@@ -119,14 +115,12 @@ readonly final class Tournament_Plan_Admin_Controller {
         try {
             $response = $this->tournament_service->save_finals_plan_for_tournament( $tournament_id_posted, $request );
             if ( is_wp_error( $response ) ) {
-                $validator->error    = true;
-                $validator->err_flds = $response->get_error_codes();
-                $validator->err_msgs = $response->get_error_messages();
+                $errors = Admin_Error_Bag_Mapper::from_arrays( $response->get_error_codes(), $response->get_error_messages() );
 
                 return $this->render(
                     tournament_id: $tournament_id_posted,
                     tab: 'finals',
-                    validator: $validator,
+                    errors: $errors,
                     message: __( 'Error updating tournament finals', 'racketmanager' ),
                     message_type: true,
                     submitted: $post
@@ -189,14 +183,13 @@ readonly final class Tournament_Plan_Admin_Controller {
      *
      * @param array<string, mixed> $query
      * @param array<string, mixed> $post
-     * @param Validator_Tournament $validator
      * @param int|null             $tournament_id
      *
      * @return array{redirect?:string, view_model?:Tournament_Plan_Page_View_Model, message?:string, message_type?:bool|string}
      *
      * @throws Tournament_Not_Found_Exception
      */
-    private function handle_save_tournament_finals_config( array $query, array $post, Validator_Tournament $validator, ?int $tournament_id ): array {
+    private function handle_save_tournament_finals_config( array $query, array $post, ?int $tournament_id ): array {
         $this->action_guard->assert_allowed( 'racketmanager_nonce', 'racketmanager_tournament-finals-config', 'edit_teams' );
 
         $tournament_id_posted = $tournament_id;
@@ -210,7 +203,6 @@ readonly final class Tournament_Plan_Admin_Controller {
             return $this->render(
                 tournament_id: $tournament_id,
                 tab: 'config',
-                validator: $validator,
                 message: __( 'Invalid request', 'racketmanager' ),
                 message_type: true,
                 submitted: $post
@@ -222,14 +214,12 @@ readonly final class Tournament_Plan_Admin_Controller {
         try {
             $response = $this->tournament_service->set_finals_config_for_tournament( $tournament_id_posted, $config );
             if ( is_wp_error( $response ) ) {
-                $validator->error    = true;
-                $validator->err_flds = $response->get_error_codes();
-                $validator->err_msgs = $response->get_error_messages();
+                $errors = Admin_Error_Bag_Mapper::from_arrays( $response->get_error_codes(), $response->get_error_messages() );
 
                 return $this->render(
                     tournament_id: $tournament_id_posted,
                     tab: 'config',
-                    validator: $validator,
+                    errors: $errors,
                     message: __( 'Error updating tournament finals config', 'racketmanager' ),
                     message_type: true,
                     submitted: $post
@@ -255,7 +245,7 @@ readonly final class Tournament_Plan_Admin_Controller {
     /**
      * @param int|null             $tournament_id
      * @param string               $tab
-     * @param Validator_Tournament $validator
+     * @param Error_Bag|null       $errors
      * @param string|null          $message
      * @param bool|string          $message_type
      * @param array<string, mixed> $submitted Submitted config values to redisplay after a failed save.
@@ -265,7 +255,7 @@ readonly final class Tournament_Plan_Admin_Controller {
      * @throws Tournament_Not_Found_Exception
      */
     private function render(
-        ?int $tournament_id, string $tab, Validator_Tournament $validator, ?string $message = null, bool|string $message_type = false, array $submitted = array()
+        ?int $tournament_id, string $tab, ?Error_Bag $errors = null, ?string $message = null, bool|string $message_type = false, array $submitted = array()
     ): array {
         try {
             $tournament_details = $this->tournament_service->get_tournament_with_details( $tournament_id );
@@ -275,7 +265,7 @@ readonly final class Tournament_Plan_Admin_Controller {
             throw new Tournament_Not_Found_Exception( $e->getMessage() );
         }
 
-        $errors = Admin_Error_Bag_Mapper::from_validator( $validator );
+        $errors = $errors ?? new Error_Bag();
 
         $vm = $this->plan_presenter->present_tournament_plan(
             tournament: $tournament,

@@ -29,6 +29,7 @@ use Racketmanager\Domain\DTO\Team\Team_Fixture_Settings_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Fixture\Rubber;
+use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Exceptions\Registration_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition\Cup_Entry_Request_DTO;
@@ -44,11 +45,11 @@ use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Entry_Service;
@@ -210,13 +211,14 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $this->competition_service = $competition_service;
     }
 
-    private function create_rubber_with_recorder( int $rubber_number, ?array &$recorded_players, int $id = 1 ): Rubber {
+    private function create_rubber_with_recorder( int $rubber_number, ?array &$recorded_players, int $id = 1, int $match_id = 555 ): Rubber {
         $rubber = $this->getMockBuilder( Rubber::class )
             ->disableOriginalConstructor()
             ->onlyMethods( [ 'get_id', 'set_players' ] )
             ->getMock();
         $rubber->method( 'get_id' )->willReturn( $id );
         $rubber->set_rubber_number( $rubber_number );
+        $rubber->set_match_id( $match_id );
         $rubber->method( 'set_players' )->willReturnCallback(
             static function ( array $players ) use ( &$recorded_players ): void {
                 $recorded_players = $players;
@@ -570,12 +572,15 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
         $rubber1_players_called = null;
         $match = Fixture_Factory::from_array( [ 'id' => 555, 'home_team' => '100', 'away_team' => '200' ] );
-        $rubber = $this->create_rubber_with_recorder( 1, $rubber1_players_called, 1 );
+        $rubber = $this->create_rubber_with_recorder( 1, $rubber1_players_called, 1, 555 );
         $this->rubber_repository = $this->createMock( Rubber_Repository_Interface::class );
         $this->rubber_repository->expects( $this->once() )->method( 'find_by_fixture_id' )->with( 555 )->willReturn( [ $rubber ] );
-        $this->rubber_repository->expects( $this->once() )->method( 'save_players' )->with( 1, [ 'home' => [ 'p1' => 1, 'p2' => 2 ] ] );
 
-        $this->setup_fixture_repo_for_match( 555, $match );
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 555 )->willReturn( $match );
+        $fixture_repo->expects( $this->once() )->method( 'save_with_rubbers' )->with( $match )->willReturn( true );
+        $this->fixture_repository = $fixture_repo;
+
         $this->adapter = $this->make_adapter();
 
         $response = $this->adapter->validate_team_order( [
@@ -605,12 +610,15 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
         $rubber1_players_called = null;
         $match = Fixture_Factory::from_array( [ 'id' => 555, 'home_team' => '100', 'away_team' => '200' ] );
-        $rubber = $this->create_rubber_with_recorder( 1, $rubber1_players_called, 1 );
+        $rubber = $this->create_rubber_with_recorder( 1, $rubber1_players_called, 1, 555 );
         $this->rubber_repository = $this->createMock( Rubber_Repository_Interface::class );
         $this->rubber_repository->expects( $this->once() )->method( 'find_by_fixture_id' )->with( 555 )->willReturn( [ $rubber ] );
-        $this->rubber_repository->expects( $this->once() )->method( 'save_players' )->with( 1, [ 'away' => [ 'p1' => 1, 'p2' => 2 ] ] );
 
-        $this->setup_fixture_repo_for_match( 555, $match );
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 555 )->willReturn( $match );
+        $fixture_repo->expects( $this->once() )->method( 'save_with_rubbers' )->with( $match )->willReturn( true );
+        $this->fixture_repository = $fixture_repo;
+
         $this->adapter = $this->make_adapter();
 
         $response = $this->adapter->validate_team_order( [
@@ -629,6 +637,169 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $this->assertTrue( $content->valid );
         $this->assertSame( 'Team players set', $content->msg );
         $this->assertSame( $rubber1_players_called, [ 'away' => [ 'p1' => 1, 'p2' => 2 ] ] );
+    }
+
+    public function test_validate_team_order_set_team_denies_and_makes_no_writes_when_fixture_result_is_confirmed(): void {
+        $this->setup_event_for_team_order();
+        $this->registration_service = $this->create_registration_service_for_players( [
+            1 => $this->create_player_dto( '10.0' ),
+            2 => $this->create_player_dto( 10.0 ),
+        ] );
+
+        $rubber1_players_called = null;
+        $match = Fixture_Factory::from_array( [
+            'id'        => 555,
+            'home_team' => '100',
+            'away_team' => '200',
+            'confirmed' => 'Y',
+        ] );
+        $rubber = $this->create_rubber_with_recorder( 1, $rubber1_players_called, 1, 555 );
+        $this->rubber_repository = $this->createMock( Rubber_Repository_Interface::class );
+        $this->rubber_repository->expects( $this->once() )->method( 'find_by_fixture_id' )->with( 555 )->willReturn( [ $rubber ] );
+        $this->rubber_repository->expects( $this->never() )->method( 'save_players' );
+
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 555 )->willReturn( $match );
+        $fixture_repo->expects( $this->never() )->method( 'save_with_rubbers' );
+        $this->fixture_repository = $fixture_repo;
+
+        $this->adapter = $this->make_adapter();
+
+        $response = $this->adapter->validate_team_order( [
+            'security'   => 'valid',
+            'eventId'    => 10,
+            'teamId'     => 100,
+            'matchId'    => 555,
+            'setTeam'    => '1',
+            'rubber_num' => [ 1 ],
+            'players'    => [
+                1 => [ 'p1' => 1, 'p2' => 2 ],
+            ],
+        ] );
+        $this->assertSame( 422, $response->get_status_code() );
+        $data = $response->get_content();
+        $this->assertTrue( $data->error );
+        $this->assertSame( 'Cannot assign players to a fixture with an entered or confirmed result', $data->msg );
+        $this->assertNull( $rubber1_players_called );
+    }
+
+    public function test_validate_team_order_set_team_denies_and_makes_no_writes_when_fixture_result_is_entered(): void {
+        $this->setup_event_for_team_order();
+        $this->registration_service = $this->create_registration_service_for_players( [
+            1 => $this->create_player_dto( '10.0' ),
+            2 => $this->create_player_dto( 10.0 ),
+        ] );
+
+        $rubber1_players_called = null;
+        $match = Fixture_Factory::from_array( [
+            'id'                  => 555,
+            'home_team'           => '100',
+            'away_team'           => '200',
+            'date_result_entered' => '2026-05-01 10:00:00',
+        ] );
+        $rubber = $this->create_rubber_with_recorder( 1, $rubber1_players_called, 1, 555 );
+        $this->rubber_repository = $this->createMock( Rubber_Repository_Interface::class );
+        $this->rubber_repository->expects( $this->once() )->method( 'find_by_fixture_id' )->with( 555 )->willReturn( [ $rubber ] );
+        $this->rubber_repository->expects( $this->never() )->method( 'save_players' );
+
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 555 )->willReturn( $match );
+        $fixture_repo->expects( $this->never() )->method( 'save_with_rubbers' );
+        $this->fixture_repository = $fixture_repo;
+
+        $this->adapter = $this->make_adapter();
+
+        $response = $this->adapter->validate_team_order( [
+            'security'   => 'valid',
+            'eventId'    => 10,
+            'teamId'     => 100,
+            'matchId'    => 555,
+            'setTeam'    => '1',
+            'rubber_num' => [ 1 ],
+            'players'    => [
+                1 => [ 'p1' => 1, 'p2' => 2 ],
+            ],
+        ] );
+        $this->assertSame( 422, $response->get_status_code() );
+        $data = $response->get_content();
+        $this->assertTrue( $data->error );
+        $this->assertSame( 'Cannot assign players to a fixture with an entered or confirmed result', $data->msg );
+        $this->assertNull( $rubber1_players_called );
+    }
+
+    public function test_validate_team_order_set_team_returns_error_response_when_save_with_rubbers_fails(): void {
+        $this->setup_event_for_team_order();
+        $this->registration_service = $this->create_registration_service_for_players( [
+            1 => $this->create_player_dto( '10.0' ),
+            2 => $this->create_player_dto( 10.0 ),
+        ] );
+
+        $rubber1_players_called = null;
+        $match = Fixture_Factory::from_array( [ 'id' => 555, 'home_team' => '100', 'away_team' => '200' ] );
+        $rubber = $this->create_rubber_with_recorder( 1, $rubber1_players_called, 1, 555 );
+        $this->rubber_repository = $this->createMock( Rubber_Repository_Interface::class );
+        $this->rubber_repository->expects( $this->once() )->method( 'find_by_fixture_id' )->with( 555 )->willReturn( [ $rubber ] );
+
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 555 )->willReturn( $match );
+        $fixture_repo->expects( $this->once() )->method( 'save_with_rubbers' )->with( $match )->willReturn( false );
+        $this->fixture_repository = $fixture_repo;
+
+        $this->adapter = $this->make_adapter();
+
+        $response = $this->adapter->validate_team_order( [
+            'security'   => 'valid',
+            'eventId'    => 10,
+            'teamId'     => 100,
+            'matchId'    => 555,
+            'setTeam'    => '1',
+            'rubber_num' => [ 1 ],
+            'players'    => [
+                1 => [ 'p1' => 1, 'p2' => 2 ],
+            ],
+        ] );
+        $this->assertSame( 500, $response->get_status_code() );
+        $data = $response->get_content();
+        $this->assertTrue( $data->error );
+        $this->assertSame( 'Unable to set team players', $data->msg );
+    }
+
+    public function test_validate_team_order_set_team_returns_error_response_when_save_with_rubbers_throws_database_operation_exception(): void {
+        $this->setup_event_for_team_order();
+        $this->registration_service = $this->create_registration_service_for_players( [
+            1 => $this->create_player_dto( '10.0' ),
+            2 => $this->create_player_dto( 10.0 ),
+        ] );
+
+        $rubber1_players_called = null;
+        $match = Fixture_Factory::from_array( [ 'id' => 555, 'home_team' => '100', 'away_team' => '200' ] );
+        $rubber = $this->create_rubber_with_recorder( 1, $rubber1_players_called, 1, 555 );
+        $this->rubber_repository = $this->createMock( Rubber_Repository_Interface::class );
+        $this->rubber_repository->expects( $this->once() )->method( 'find_by_fixture_id' )->with( 555 )->willReturn( [ $rubber ] );
+
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 555 )->willReturn( $match );
+        $fixture_repo->expects( $this->once() )->method( 'save_with_rubbers' )->with( $match )
+            ->willThrowException( new Database_Operation_Exception( 'Simulated save error' ) );
+        $this->fixture_repository = $fixture_repo;
+
+        $this->adapter = $this->make_adapter();
+
+        $response = $this->adapter->validate_team_order( [
+            'security'   => 'valid',
+            'eventId'    => 10,
+            'teamId'     => 100,
+            'matchId'    => 555,
+            'setTeam'    => '1',
+            'rubber_num' => [ 1 ],
+            'players'    => [
+                1 => [ 'p1' => 1, 'p2' => 2 ],
+            ],
+        ] );
+        $this->assertSame( 500, $response->get_status_code() );
+        $data = $response->get_content();
+        $this->assertTrue( $data->error );
+        $this->assertSame( 'Unable to set team players', $data->msg );
     }
 
     public function test_validate_team_order_set_team_no_matching_opponent_returns_unable_to_set_team(): void {

@@ -5,10 +5,9 @@ namespace Racketmanager\Tests\Unit\Services\Competition;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\League;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Competition\League_Schedule_Service;
 use Racketmanager\Services\Fixture_Service;
-use Racketmanager\Services\Schedule_Round_Robin;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use RuntimeException;
 use stdClass;

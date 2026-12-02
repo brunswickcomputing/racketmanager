@@ -9,48 +9,36 @@ use InvalidArgumentException;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Events\Domain_Event_Interface;
 use Racketmanager\Domain\Fixture\Fixture;
-use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
 use Racketmanager\Services\Notification\Notification_Service;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 use Racketmanager\Domain\Result\Result;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Domain\Enums\Fixture\Fixture_Update_Status;
 use Racketmanager\Domain\Result\Results_Checker;
 use Racketmanager\Domain\Result\Results_Checker_Factory;
 
-use Racketmanager\Repositories\Interfaces\Results_Report_Repository_Interface;
+use Racketmanager\Domain\Communication\Ports\Results_Report_Repository_Interface;
 use Racketmanager\Domain\Communication\Results_Report;
 use Racketmanager\Domain\Communication\Results_Report_Factory;
 
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 
 /**
  * Service for fixture maintenance tasks like chasing missing results and auto-confirming.
  */
 class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interface {
 
-    private Fixture_Repository_Interface $fixture_repository;
-    private League_Repository_Interface $league_repository;
-    private Results_Checker_Repository_Interface $results_checker_repository;
-    private Results_Report_Repository_Interface $results_report_repository;
-    private Notification_Service $notification_service;
-    private Settings_Service $settings_service;
-    private Fixture_Result_Manager $fixture_result_manager;
-
     public function __construct(
-        Service_Provider $service_provider,
-        Repository_Provider_Interface $repository_provider,
-        Fixture_Result_Manager $fixture_result_manager,
+        private readonly Fixture_Repository_Interface $fixture_repository,
+        private readonly League_Repository_Interface $league_repository,
+        private readonly Results_Checker_Repository_Interface $results_checker_repository,
+        private readonly Results_Report_Repository_Interface $results_report_repository,
+        private readonly Notification_Service $notification_service,
+        private readonly Settings_Service $settings_service,
+        private readonly Fixture_Result_Manager $fixture_result_manager,
         private readonly ?Domain_Event_Dispatcher_Interface $event_dispatcher = null
     ) {
-        $this->fixture_repository         = $repository_provider->get_fixture_repository();
-        $this->league_repository          = $repository_provider->get_league_repository();
-        $this->results_checker_repository = $repository_provider->get_results_checker_repository();
-        $this->results_report_repository  = $repository_provider->get_results_report_repository();
-        $this->notification_service       = $service_provider->get_notification_service();
-        $this->settings_service           = $service_provider->get_settings_service();
-        $this->fixture_result_manager     = $fixture_result_manager;
     }
 
     /**

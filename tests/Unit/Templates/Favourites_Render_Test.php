@@ -3,6 +3,13 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Templates;
 
+use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Player_Presenter_Interface;
+use Racketmanager\Application\Ports\Template_Renderer_Interface;
+use Racketmanager\Presentation\Presenters\Favourite_Presenter;
+use Racketmanager\Application\Ports\View_Renderer_Interface;
+use Racketmanager\Application\General\Queries\Get_Favourites_Handler;
+use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
+use Racketmanager\Presentation\Presenters\Club_Shortcode_Presenter;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\General\Queries\Get_Favourites_Query;
 use Racketmanager\Application\General\Queries\Get_Players_Handler;
@@ -15,9 +22,9 @@ use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presentation_Service_Provider;
 use Racketmanager\Presentation\View_Models\Favourite_Controls_View_Model;
 use Racketmanager\Presentation\View_Models\Favourite_State_View_Model;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\User_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Services\Container\Providers\Club_Service_Provider;
 use Racketmanager\Services\Container\Providers\Core_Service_Provider;
 use Racketmanager\Services\Container\Simple_Container;
@@ -45,10 +52,9 @@ class Favourites_Render_Test extends TestCase {
         new Core_Service_Provider()->register( $this->container );
         new Presentation_Service_Provider()->register( $this->container );
         $this->container->set( Club_Repository_Interface::class, fn() => $this->createStub( Club_Repository_Interface::class ) );
-        $this->container->alias( 'club_repository', Club_Repository_Interface::class );
-        $this->container->set( 'club_presenter', fn() => new Club_Presenter() );
-        $this->container->set( 'player_presenter', fn() => new Player_Presenter() );
-        $this->renderer = $this->container->get( 'shortcode_template_renderer' );
+        $this->container->set( Club_Presenter::class, fn() => new Club_Presenter() );
+        $this->container->set( Player_Presenter_Interface::class, fn() => new Player_Presenter() );
+        $this->renderer = $this->container->get( Template_Renderer_Interface::class );
     }
 
     protected function tearDown(): void {
@@ -105,7 +111,7 @@ class Favourites_Render_Test extends TestCase {
 
     public function test_presented_snapshot_not_globals_controls_rendering_and_is_immutable(): void {
         $GLOBALS['wp_stubs_user_meta'][41]['favourite-player'] = [ '12' ];
-        $controls = $this->container->get( 'favourite_presenter' )->present_controls();
+        $controls = $this->container->get( Favourite_Presenter::class )->present_controls();
         self::assertTrue( ( new \ReflectionClass( $controls ) )->isReadOnly() );
         self::assertTrue( ( new \ReflectionClass( $controls->selected['player'][12] ) )->isReadOnly() );
 
@@ -115,7 +121,7 @@ class Favourites_Render_Test extends TestCase {
                 throw new \LogicException( 'Templates must not query the plugin' );
             }
         };
-        $html = $this->container->get( 'view_renderer' )->render_to_string( 'includes/favourite-button', [
+        $html = $this->container->get( View_Renderer_Interface::class )->render_to_string( 'includes/favourite-button', [
             'favourite_controls' => $controls,
             'favourite_type' => 'player',
             'favourite_id' => 12,
@@ -168,14 +174,12 @@ class Favourites_Render_Test extends TestCase {
         $repository->expects( self::once() )->method( 'find' )->with( 41 )->willReturn( $user );
         $repository->method( 'get_favourites' )->willReturn( $groups );
         $this->container->set( User_Repository_Interface::class, $repository );
-        $this->container->alias( 'user_repository', User_Repository_Interface::class );
 
         $club_repo = $this->createMock( Club_Repository_Interface::class );
         $club_repo->expects( self::once() )->method( 'find_by_id' )->with( 99 )->willReturn( Club_Test_Factory::create( id: 99, shortcode: 'Westcliff TC' ) );
         $this->container->set( Club_Repository_Interface::class, $club_repo );
-        $this->container->alias( 'club_repository', Club_Repository_Interface::class );
 
-        $res = $this->container->get( 'get_favourites_handler' )->handle( new Get_Favourites_Query( is_logged_in: true, user_id: 41 ) );
+        $res = $this->container->get( Get_Favourites_Handler::class )->handle( new Get_Favourites_Query( is_logged_in: true, user_id: 41 ) );
         $html = $this->render( 'form-favourites', [ 'favourite_types' => $res->favourite_types ], 'form' );
         foreach ( [
             '/tournaments/summer-open/mixed-doubles/',
@@ -228,14 +232,12 @@ class Favourites_Render_Test extends TestCase {
         $repository->expects( self::once() )->method( 'find' )->with( 41 )->willReturn( $user );
         $repository->method( 'get_favourites' )->willReturn( $groups );
         $this->container->set( User_Repository_Interface::class, $repository );
-        $this->container->alias( 'user_repository', User_Repository_Interface::class );
 
         $club_repo = $this->createMock( Club_Repository_Interface::class );
         $club_repo->expects( self::once() )->method( 'find_by_id' )->with( 999 )->willReturn( null );
         $this->container->set( Club_Repository_Interface::class, $club_repo );
-        $this->container->alias( 'club_repository', Club_Repository_Interface::class );
 
-        $res = $this->container->get( 'get_favourites_handler' )->handle( new Get_Favourites_Query( is_logged_in: true, user_id: 41 ) );
+        $res = $this->container->get( Get_Favourites_Handler::class )->handle( new Get_Favourites_Query( is_logged_in: true, user_id: 41 ) );
         $html = $this->render( 'form-favourites', [ 'favourite_types' => $res->favourite_types ], 'form' );
 
         // Plain text is rendered when URLs cannot be generated
@@ -249,10 +251,9 @@ class Favourites_Render_Test extends TestCase {
         $repository = $this->createMock( User_Repository_Interface::class );
         $repository->expects( self::never() )->method( 'find' );
         $this->container->set( User_Repository_Interface::class, $repository );
-        $this->container->alias( 'user_repository', User_Repository_Interface::class );
-        $res = $this->container->get( 'get_favourites_handler' )->handle( new Get_Favourites_Query( is_logged_in: false, user_id: 41 ) );
+        $res = $this->container->get( Get_Favourites_Handler::class )->handle( new Get_Favourites_Query( is_logged_in: false, user_id: 41 ) );
         self::assertTrue( $res->is_error() );
-        $html = $this->container->get( 'shortcode_view_presenter' )->render( \Racketmanager\Presentation\View_Models\Shortcode_View_Model::for_error( $res->error_message ?? '' ) );
+        $html = $this->container->get( Shortcode_View_Presenter_Interface::class )->render( \Racketmanager\Presentation\View_Models\Shortcode_View_Model::for_error( $res->error_message ?? '' ) );
         self::assertStringContainsString( 'You must be logged in to view favourites', $html );
         self::assertStringNotContainsString( 'data-js="add-favourite"', $html );
     }
@@ -294,9 +295,9 @@ class Favourites_Render_Test extends TestCase {
     public function test_club_renderer_produces_favourite_state_for_header_without_plugin_global(): void {
         ( new Club_Service_Provider() )->register( $this->container );
         $club = Club_Test_Factory::create( id: 12, name: 'Leigh Tennis Club', shortcode: 'Leigh TC' );
-        $vm = $this->container->get( 'club_presenter' )->present( $club, template: 'includes/club-header' );
+        $vm = $this->container->get( Club_Presenter::class )->present( $club, template: 'includes/club-header' );
         $GLOBALS['wp_stubs_user_meta'][41]['favourite-club'] = [ '12' ];
-        $presenter = $this->container->get( 'club_shortcode_presenter' );
+        $presenter = $this->container->get( Club_Shortcode_Presenter::class );
         $html = $presenter->render( $vm );
         self::assertStringContainsString( 'title="Remove favourite"', $html );
         self::assertStringContainsString( 'data-type="club" data-favourite="12"', $html );

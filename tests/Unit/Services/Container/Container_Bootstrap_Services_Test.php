@@ -3,6 +3,102 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Services\Container;
 
+use Racketmanager\Presentation\Presenters\Tournament_Presenter;
+use Racketmanager\Presentation\Presenters\Fixture_Presenter;
+use Racketmanager\Application\Club\Queries\Get_Club_Players_Handler;
+use Racketmanager\Application\Club\Queries\Get_Club_Roles_Handler;
+use Racketmanager\Application\Club\Queries\Get_Club_Role_Modal_Handler;
+use Racketmanager\Application\Club\Queries\Get_Club_Competitions_Handler;
+use Racketmanager\Application\Club\Queries\Get_Club_Invoices_Handler;
+use Racketmanager\Application\Tournament\Queries\Get_Tournament_Handler;
+use Racketmanager\Application\Tournament\Queries\Get_Tournament_Overview_Handler;
+use Racketmanager\Application\Tournament\Queries\Get_Tournament_Events_Handler;
+use Racketmanager\Application\Tournament\Queries\Get_Tournament_Draws_Handler;
+use Racketmanager\Application\Tournament\Queries\Get_Tournament_Players_Handler;
+use Racketmanager\Application\Tournament\Queries\Get_Tournament_Winners_Handler;
+use Racketmanager\Application\Tournament\Queries\Get_Tournament_Matches_Handler;
+use Racketmanager\Application\Tournament\Queries\Get_Tournament_Match_Handler;
+use Racketmanager\Application\Tournament\Queries\Get_Order_Of_Play_Handler;
+use Racketmanager\Application\Tournament\Queries\Get_Latest_Tournament_Handler;
+use Racketmanager\Application\Tournament\Queries\Get_Tournament_Withdrawal_Handler;
+use Racketmanager\Application\Login\Queries\Get_Login_Form_Handler;
+use Racketmanager\Application\Login\Queries\Get_Password_Lost_Form_Handler;
+use Racketmanager\Application\Login\Queries\Get_Password_Reset_Form_Handler;
+use Racketmanager\Application\Login\Queries\Get_Member_Account_Form_Handler;
+use Racketmanager\Application\Message\Queries\Get_Messages_Handler;
+use Racketmanager\Application\Message\Queries\Get_Message_Handler;
+use Racketmanager\Application\General\Queries\Get_Players_Handler;
+use Racketmanager\Application\General\Queries\Get_Player_Handler;
+use Racketmanager\Application\General\Queries\Get_Favourites_Handler;
+use Racketmanager\Application\General\Queries\Get_Invoice_Handler;
+use Racketmanager\Application\General\Queries\Get_Purchase_Order_Handler;
+use Racketmanager\Application\General\Queries\Get_Memberships_Handler;
+use Racketmanager\Application\General\Queries\Get_Player_Search_Handler;
+use Racketmanager\Application\General\Queries\Get_Team_Order_Handler;
+use Racketmanager\Application\General\Queries\Get_Alert_Handler;
+use Racketmanager\Application\Player\Queries\Search_Players_Handler;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
+use Racketmanager\Application\Club\Ports\Team_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Query_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
+use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
+use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
+use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
+use Racketmanager\Services\Admin\League\League_Contact_Action_Dispatcher;
+use Racketmanager\Services\Admin\League\League_Setup_Action_Dispatcher;
+use Racketmanager\Services\Admin\League\Event_Setup_Action_Dispatcher;
+use Racketmanager\Services\Admin\League\Season_Delete_Action_Dispatcher;
+use Racketmanager\Services\Admin\League\League_Team_Action_Dispatcher;
+use Racketmanager\Services\Admin\League\League_Match_Action_Dispatcher;
+use Racketmanager\Services\Admin\Result\Results_Checker_Action_Dispatcher;
+use Racketmanager\Services\Admin\Index\Index_Action_Dispatcher;
+use Racketmanager\Services\Admin\Options\Options_Action_Dispatcher;
+use Racketmanager\Application\Export\Ports\Data_Exporter_Interface;
+use Racketmanager\Infrastructure\Wordpress\Export\Export_Delivery_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
+use Racketmanager\Presentation\Presenters\Team_Match_Row_Presenter;
+use Racketmanager\Application\Matches\Ports\Fixture_Listing_Finder_Interface;
+use Racketmanager\Application\Matches\Queries\Get_Daily_Matches_Handler;
+use Racketmanager\Application\Matches\Queries\Get_Latest_Results_Handler;
+use Racketmanager\Presentation\Presenters\Matches_List_Presenter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Matches_Shortcode_Adapter;
+use Racketmanager\Application\Ports\Template_Renderer_Interface;
+use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
+use Racketmanager\Application\Matches\Queries\Get_Match_Score_Handler;
+use Racketmanager\Application\Matches\Queries\Get_Match_Header_Handler;
+use Racketmanager\Application\Matches\Queries\Get_Match_Detail_Handler;
+use Racketmanager\Presentation\Presenters\Match_Shortcode_Presenter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Club_Shortcode_Adapter;
+use Racketmanager\Application\Ports\Security_Service_Interface;
+use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Controller;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Controller;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Controller;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Account_Ajax_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Account_Ajax_Controller;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Controller;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Controller;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Login_Shortcode_Adapter;
+use Racketmanager\Domain\Communication\Ports\Message_Repository_Interface;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Message_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\General_Shortcode_Adapter;
+use Racketmanager\Services\Championship_Manager;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Account\Ports\User_Favourites_Gateway_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
@@ -18,7 +114,7 @@ use Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Fixture_Repository;
-use Racketmanager\Repositories\Interfaces\Result_Repository_Interface;
+use Racketmanager\Domain\Result\Ports\Result_Repository_Interface;
 use Racketmanager\Repositories\League_Repository;
 use Racketmanager\Services\Competition_Entry_Service;
 use Racketmanager\Services\Container\Container_Bootstrap;
@@ -59,14 +155,14 @@ class Container_Bootstrap_Services_Test extends TestCase {
     }
 
     public function test_container_resolves_result_repository(): void {
-        $this->assertTrue( $this->container->has( 'result_repository' ) );
-        $repo = $this->container->get( 'result_repository' );
+        $this->assertTrue( $this->container->has( Result_Repository_Interface::class ) );
+        $repo = $this->container->get( Result_Repository_Interface::class );
         $this->assertInstanceOf( Result_Repository_Interface::class, $repo );
     }
 
     public function test_container_resolves_fixture_lifecycle_service(): void {
-        $this->assertTrue( $this->container->has( 'fixture_lifecycle_service' ) );
-        $service = $this->container->get( 'fixture_lifecycle_service' );
+        $this->assertTrue( $this->container->has( Fixture_Lifecycle_Service::class ) );
+        $service = $this->container->get( Fixture_Lifecycle_Service::class );
         $this->assertInstanceOf( Fixture_Lifecycle_Service::class, $service );
     }
 
@@ -75,11 +171,11 @@ class Container_Bootstrap_Services_Test extends TestCase {
         $app_mock->method( 'get_options' )->willReturn( [] );
         $c = Container_Bootstrap::boot( $app_mock );
 
-        $manager = $c->get( 'fixture_result_manager' );
+        $manager = $c->get( Fixture_Result_Manager_Interface::class );
         $this->assertInstanceOf( \Racketmanager\Services\Fixture\Fixture_Result_Manager::class, $manager );
         $this->assertInstanceOf( \Racketmanager\Services\Fixture\Fixture_Maintenance_Service::class, $manager->get_fixture_maintenance_service() );
 
-        $maintenance = $c->get( 'fixture_maintenance_service' );
+        $maintenance = $c->get( Fixture_Maintenance_Service_Interface::class );
         $this->assertSame( $manager->get_fixture_maintenance_service(), $maintenance );
     }
 
@@ -88,31 +184,31 @@ class Container_Bootstrap_Services_Test extends TestCase {
         $app_mock->method( 'get_options' )->willReturn( [] );
         $c = Container_Bootstrap::boot( $app_mock );
 
-        $maintenance = $c->get( 'fixture_maintenance_service' );
+        $maintenance = $c->get( Fixture_Maintenance_Service_Interface::class );
         $this->assertInstanceOf( \Racketmanager\Services\Fixture\Fixture_Maintenance_Service::class, $maintenance );
 
-        $manager = $c->get( 'fixture_result_manager' );
+        $manager = $c->get( Fixture_Result_Manager_Interface::class );
         $this->assertInstanceOf( \Racketmanager\Services\Fixture\Fixture_Result_Manager::class, $manager );
         $this->assertSame( $maintenance, $manager->get_fixture_maintenance_service() );
     }
 
     public function test_fixture_repository_and_permission_service_resolve_without_cycle(): void {
-        $repository = $this->container->get( 'fixture_repository' );
+        $repository = $this->container->get( Fixture_Repository_Interface::class );
         $this->assertInstanceOf( Fixture_Repository::class, $repository );
 
-        $service = $this->container->get( 'fixture_permission_service' );
+        $service = $this->container->get( Fixture_Permission_Service_Interface::class );
         $this->assertInstanceOf( Fixture_Permission_Service::class, $service );
     }
 
     public function test_league_repository_and_fixture_repository_resolve_without_cycle(): void {
-        $league_repository = $this->container->get( 'league_repository' );
+        $league_repository = $this->container->get( League_Repository_Interface::class );
         $this->assertInstanceOf( \Racketmanager\Services\Competition\Championship_League_Repository::class, $league_repository );
 
-        $fixture_repository = $this->container->get( 'fixture_repository' );
+        $fixture_repository = $this->container->get( Fixture_Repository_Interface::class );
         $this->assertInstanceOf( Fixture_Repository::class, $fixture_repository );
 
-        $this->assertSame( $league_repository, $this->container->get( 'league_repository' ) );
-        $this->assertSame( $fixture_repository, $this->container->get( 'fixture_repository' ) );
+        $this->assertSame( $league_repository, $this->container->get( League_Repository_Interface::class ) );
+        $this->assertSame( $fixture_repository, $this->container->get( Fixture_Repository_Interface::class ) );
 
         $plain_repository = $this->container->get( League_Repository::class );
         $this->assertSame( $plain_repository, ( new \ReflectionProperty( $league_repository, 'repository' ) )->getValue( $league_repository ) );
@@ -120,7 +216,7 @@ class Container_Bootstrap_Services_Test extends TestCase {
         $this->assertSame( $GLOBALS['wpdb'], $prop->getValue( $plain_repository ) );
         $this->assertInstanceOf( \Racketmanager\Domain\Ports\Fixture_Lookup_Interface::class, $this->container->get( \Racketmanager\Services\Fixture\Fixture_Relation_Lookup::class ) );
 
-        $user_repository = $this->container->get( 'user_repository' );
+        $user_repository = $this->container->get( User_Repository_Interface::class );
         $this->assertInstanceOf( \Racketmanager\Repositories\User_Repository::class, $user_repository );
         $league_resolver = ( new \ReflectionProperty( \Racketmanager\Repositories\User_Repository::class, 'league_repository_resolver' ) )->getValue( $user_repository );
         $this->assertSame( $plain_repository, $league_resolver() );
@@ -133,7 +229,7 @@ class Container_Bootstrap_Services_Test extends TestCase {
         $c = Container_Bootstrap::boot( $app_mock );
         $c->set( 'wpdb', fn() => $custom_wpdb );
 
-        $league_repo = $c->get( 'league_repository' );
+        $league_repo = $c->get( League_Repository_Interface::class );
         $this->assertInstanceOf( \Racketmanager\Services\Competition\Championship_League_Repository::class, $league_repo );
 
         $prop = new \ReflectionProperty( League_Repository::class, 'wpdb' );
@@ -141,84 +237,76 @@ class Container_Bootstrap_Services_Test extends TestCase {
     }
 
     public function test_team_service_and_fixture_repository_resolve_without_cycle(): void {
-        $team_service = $this->container->get( 'team_service' );
+        $team_service = $this->container->get( Team_Service_Interface::class );
         $this->assertInstanceOf( \Racketmanager\Services\Team_Service::class, $team_service );
 
-        $fixture_repository = $this->container->get( 'fixture_repository' );
+        $fixture_repository = $this->container->get( Fixture_Repository_Interface::class );
         $this->assertInstanceOf( Fixture_Repository::class, $fixture_repository );
     }
 
     public function test_fixture_repository_and_team_service_resolve_without_cycle_reverse_order(): void {
-        $fixture_repository = $this->container->get( 'fixture_repository' );
+        $fixture_repository = $this->container->get( Fixture_Repository_Interface::class );
         $this->assertInstanceOf( Fixture_Repository::class, $fixture_repository );
 
-        $team_service = $this->container->get( 'team_service' );
+        $team_service = $this->container->get( Team_Service_Interface::class );
         $this->assertInstanceOf( \Racketmanager\Services\Team_Service::class, $team_service );
     }
 
     public function test_container_resolves_player_query_and_stats_services(): void {
-        $this->assertTrue( $this->container->has( 'player_query_service' ) );
-        $query_service = $this->container->get( 'player_query_service' );
+        $this->assertTrue( $this->container->has( Player_Query_Service_Interface::class ) );
+        $query_service = $this->container->get( Player_Query_Service_Interface::class );
         $this->assertInstanceOf( Player_Query_Service::class, $query_service );
 
-        $this->assertTrue( $this->container->has( 'player_stats_service' ) );
-        $stats_service = $this->container->get( 'player_stats_service' );
+        $this->assertTrue( $this->container->has( Player_Stats_Service_Interface::class ) );
+        $stats_service = $this->container->get( Player_Stats_Service_Interface::class );
         $this->assertInstanceOf( Player_Stats_Service::class, $stats_service );
     }
 
     public function test_container_resolves_gateways_and_services_without_cycle(): void {
-        $this->assertTrue( $this->container->has( 'mailer' ) );
-        $this->assertInstanceOf( Mailer_Interface::class, $this->container->get( 'mailer' ) );
         $this->assertTrue( $this->container->has( Mailer_Interface::class ) );
-        $this->assertSame( $this->container->get( 'mailer' ), $this->container->get( Mailer_Interface::class ) );
+        $this->assertInstanceOf( Mailer_Interface::class, $this->container->get( Mailer_Interface::class ) );
 
-        $this->assertTrue( $this->container->has( 'payment_gateway' ) );
-        $this->assertInstanceOf( Payment_Gateway_Interface::class, $this->container->get( 'payment_gateway' ) );
         $this->assertTrue( $this->container->has( Payment_Gateway_Interface::class ) );
-        $this->assertSame( $this->container->get( 'payment_gateway' ), $this->container->get( Payment_Gateway_Interface::class ) );
+        $this->assertInstanceOf( Payment_Gateway_Interface::class, $this->container->get( Payment_Gateway_Interface::class ) );
 
-        $this->assertTrue( $this->container->has( 'option_gateway' ) );
-        $this->assertInstanceOf( Option_Gateway_Interface::class, $this->container->get( 'option_gateway' ) );
         $this->assertTrue( $this->container->has( Option_Gateway_Interface::class ) );
-        $this->assertSame( $this->container->get( 'option_gateway' ), $this->container->get( Option_Gateway_Interface::class ) );
+        $this->assertInstanceOf( Option_Gateway_Interface::class, $this->container->get( Option_Gateway_Interface::class ) );
 
-        $this->assertTrue( $this->container->has( 'user_favourites_gateway' ) );
-        $this->assertInstanceOf( User_Favourites_Gateway_Interface::class, $this->container->get( 'user_favourites_gateway' ) );
         $this->assertTrue( $this->container->has( User_Favourites_Gateway_Interface::class ) );
-        $this->assertSame( $this->container->get( 'user_favourites_gateway' ), $this->container->get( User_Favourites_Gateway_Interface::class ) );
+        $this->assertInstanceOf( User_Favourites_Gateway_Interface::class, $this->container->get( User_Favourites_Gateway_Interface::class ) );
 
-        $this->assertTrue( $this->container->has( 'finance_service' ) );
-        $this->assertInstanceOf( Finance_Service::class, $this->container->get( 'finance_service' ) );
+        $this->assertTrue( $this->container->has( Finance_Service_Interface::class ) );
+        $this->assertInstanceOf( Finance_Service::class, $this->container->get( Finance_Service_Interface::class ) );
 
-        $this->assertTrue( $this->container->has( 'tournament_service' ) );
-        $this->assertInstanceOf( Tournament_Service::class, $this->container->get( 'tournament_service' ) );
+        $this->assertTrue( $this->container->has( Tournament_Service_Interface::class ) );
+        $this->assertInstanceOf( Tournament_Service::class, $this->container->get( Tournament_Service_Interface::class ) );
 
-        $this->assertTrue( $this->container->has( 'competition_entry_service' ) );
-        $this->assertInstanceOf( Competition_Entry_Service::class, $this->container->get( 'competition_entry_service' ) );
+        $this->assertTrue( $this->container->has( Competition_Entry_Service_Interface::class ) );
+        $this->assertInstanceOf( Competition_Entry_Service::class, $this->container->get( Competition_Entry_Service_Interface::class ) );
 
-        $this->assertTrue( $this->container->has( 'notification_service' ) );
-        $this->assertInstanceOf( Notification_Service::class, $this->container->get( 'notification_service' ) );
+        $this->assertTrue( $this->container->has( Notification_Service::class ) );
+        $this->assertInstanceOf( Notification_Service::class, $this->container->get( Notification_Service::class ) );
     }
 
     public function test_container_resolves_admin_delivery_adapters_and_league_contact_dispatcher(): void {
-        $this->assertInstanceOf( \Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface::class, $this->container->get( 'admin_redirector' ) );
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter::class, $this->container->get( 'admin_action_adapter' ) );
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter::class, $this->container->get( 'admin_screen_presenter' ) );
-        $this->assertInstanceOf( \Racketmanager\Services\Admin\League\League_Contact_Action_Dispatcher::class, $this->container->get( 'league_contact_action_dispatcher' ) );
-        $this->assertInstanceOf( \Racketmanager\Services\Admin\League\League_Setup_Action_Dispatcher::class, $this->container->get( 'league_setup_action_dispatcher' ) );
-        $this->assertInstanceOf( \Racketmanager\Services\Admin\League\Event_Setup_Action_Dispatcher::class, $this->container->get( 'event_setup_action_dispatcher' ) );
-        $this->assertInstanceOf( \Racketmanager\Services\Admin\League\Season_Delete_Action_Dispatcher::class, $this->container->get( 'season_delete_action_dispatcher' ) );
-        $this->assertInstanceOf( \Racketmanager\Services\Admin\League\League_Team_Action_Dispatcher::class, $this->container->get( 'league_team_action_dispatcher' ) );
-        $this->assertInstanceOf( \Racketmanager\Services\Admin\League\League_Match_Action_Dispatcher::class, $this->container->get( 'league_match_action_dispatcher' ) );
-        $this->assertInstanceOf( \Racketmanager\Services\Admin\Result\Results_Checker_Action_Dispatcher::class, $this->container->get( 'results_checker_action_dispatcher' ) );
+        $this->assertInstanceOf( \Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface::class, $this->container->get( Admin_Redirector_Interface::class ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter::class, $this->container->get( Admin_Action_Adapter::class ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter::class, $this->container->get( Admin_Screen_Presenter::class ) );
+        $this->assertInstanceOf( \Racketmanager\Services\Admin\League\League_Contact_Action_Dispatcher::class, $this->container->get( League_Contact_Action_Dispatcher::class ) );
+        $this->assertInstanceOf( \Racketmanager\Services\Admin\League\League_Setup_Action_Dispatcher::class, $this->container->get( League_Setup_Action_Dispatcher::class ) );
+        $this->assertInstanceOf( \Racketmanager\Services\Admin\League\Event_Setup_Action_Dispatcher::class, $this->container->get( Event_Setup_Action_Dispatcher::class ) );
+        $this->assertInstanceOf( \Racketmanager\Services\Admin\League\Season_Delete_Action_Dispatcher::class, $this->container->get( Season_Delete_Action_Dispatcher::class ) );
+        $this->assertInstanceOf( \Racketmanager\Services\Admin\League\League_Team_Action_Dispatcher::class, $this->container->get( League_Team_Action_Dispatcher::class ) );
+        $this->assertInstanceOf( \Racketmanager\Services\Admin\League\League_Match_Action_Dispatcher::class, $this->container->get( League_Match_Action_Dispatcher::class ) );
+        $this->assertInstanceOf( \Racketmanager\Services\Admin\Result\Results_Checker_Action_Dispatcher::class, $this->container->get( Results_Checker_Action_Dispatcher::class ) );
     }
 
     public function test_container_resolves_index_action_dispatcher(): void {
-        $this->assertInstanceOf( \Racketmanager\Application\Admin\Ports\Index_Action_Dispatcher_Interface::class, $this->container->get( 'index_action_dispatcher' ) );
+        $this->assertInstanceOf( \Racketmanager\Application\Admin\Ports\Index_Action_Dispatcher_Interface::class, $this->container->get( Index_Action_Dispatcher::class ) );
     }
 
     public function test_container_resolves_options_action_dispatcher(): void {
-        $this->assertInstanceOf( \Racketmanager\Application\Admin\Ports\Options_Action_Dispatcher_Interface::class, $this->container->get( 'options_action_dispatcher' ) );
+        $this->assertInstanceOf( \Racketmanager\Application\Admin\Ports\Options_Action_Dispatcher_Interface::class, $this->container->get( Options_Action_Dispatcher::class ) );
     }
 
     public function test_container_resolves_rating_and_export_secondary_gateways(): void {
@@ -228,23 +316,23 @@ class Container_Bootstrap_Services_Test extends TestCase {
         $this->assertTrue( $this->container->has( \Racketmanager\Domain\Ports\Rating_Gateway_Interface::class ) );
         $this->assertFalse( $this->container->has( 'wtn_api_client' ) );
 
-        $this->assertTrue( $this->container->has( 'exporter' ) );
-        $this->assertInstanceOf( \Racketmanager\Application\Export\Ports\Data_Exporter_Interface::class, $this->container->get( 'exporter' ) );
+        $this->assertTrue( $this->container->has( Data_Exporter_Interface::class ) );
+        $this->assertInstanceOf( \Racketmanager\Application\Export\Ports\Data_Exporter_Interface::class, $this->container->get( Data_Exporter_Interface::class ) );
         $this->assertTrue( $this->container->has( \Racketmanager\Application\Export\Ports\Data_Exporter_Interface::class ) );
-        $this->assertSame( $this->container->get( 'exporter' ), $this->container->get( \Racketmanager\Application\Export\Ports\Data_Exporter_Interface::class ) );
+        $this->assertSame( $this->container->get( Data_Exporter_Interface::class ), $this->container->get( \Racketmanager\Application\Export\Ports\Data_Exporter_Interface::class ) );
 
-        $this->assertTrue( $this->container->has( 'export_delivery_adapter' ) );
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Export\Export_Delivery_Adapter::class, $this->container->get( 'export_delivery_adapter' ) );
+        $this->assertTrue( $this->container->has( Export_Delivery_Adapter::class ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Export\Export_Delivery_Adapter::class, $this->container->get( Export_Delivery_Adapter::class ) );
 
-        $this->assertTrue( $this->container->has( 'rest_controller_adapter' ) );
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter::class, $this->container->get( 'rest_controller_adapter' ) );
+        $this->assertTrue( $this->container->has( Rest_Controller_Adapter::class ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter::class, $this->container->get( Rest_Controller_Adapter::class ) );
     }
 
     public function test_match_presenters_carry_the_shared_team_match_row_presenter(): void {
-        $row_presenter = $this->container->get( 'team_match_row_presenter' );
+        $row_presenter = $this->container->get( Team_Match_Row_Presenter::class );
         $this->assertInstanceOf( \Racketmanager\Presentation\Presenters\Team_Match_Row_Presenter::class, $row_presenter );
 
-        foreach ( [ 'tournament_presenter', 'fixture_presenter' ] as $id ) {
+        foreach ( [ Tournament_Presenter::class, Fixture_Presenter::class ] as $id ) {
             $presenter = $this->container->get( $id );
             $property  = new \ReflectionProperty( $presenter, 'team_match_row_presenter' );
             $this->assertSame( $row_presenter, $property->getValue( $presenter ), $id . ' must be wired with the row presenter.' );
@@ -252,82 +340,82 @@ class Container_Bootstrap_Services_Test extends TestCase {
     }
 
     public function test_container_resolves_matches_shortcode_query_chain(): void {
-        $this->assertInstanceOf( \Racketmanager\Application\Matches\Ports\Fixture_Listing_Finder_Interface::class, $this->container->get( 'fixture_listing_finder' ) );
-        $this->assertInstanceOf( \Racketmanager\Application\Matches\Queries\Get_Daily_Matches_Handler::class, $this->container->get( 'get_daily_matches_handler' ) );
-        $this->assertInstanceOf( \Racketmanager\Application\Matches\Queries\Get_Latest_Results_Handler::class, $this->container->get( 'get_latest_results_handler' ) );
-        $this->assertInstanceOf( \Racketmanager\Presentation\Presenters\Matches_List_Presenter::class, $this->container->get( 'matches_list_presenter' ) );
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Shortcodes\Matches_Shortcode_Adapter::class, $this->container->get( 'matches_shortcode_adapter' ) );
+        $this->assertInstanceOf( \Racketmanager\Application\Matches\Ports\Fixture_Listing_Finder_Interface::class, $this->container->get( Fixture_Listing_Finder_Interface::class ) );
+        $this->assertInstanceOf( \Racketmanager\Application\Matches\Queries\Get_Daily_Matches_Handler::class, $this->container->get( Get_Daily_Matches_Handler::class ) );
+        $this->assertInstanceOf( \Racketmanager\Application\Matches\Queries\Get_Latest_Results_Handler::class, $this->container->get( Get_Latest_Results_Handler::class ) );
+        $this->assertInstanceOf( \Racketmanager\Presentation\Presenters\Matches_List_Presenter::class, $this->container->get( Matches_List_Presenter::class ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Shortcodes\Matches_Shortcode_Adapter::class, $this->container->get( Matches_Shortcode_Adapter::class ) );
     }
 
     public function test_container_wires_match_and_club_shortcode_adapters_with_required_dependencies(): void {
-        $this->assertInstanceOf( \Racketmanager\Presentation\View\Shortcode_Template_Renderer::class, $this->container->get( 'shortcode_template_renderer' ) );
-        $this->assertInstanceOf( \Racketmanager\Presentation\Presenters\Shortcode_View_Presenter::class, $this->container->get( 'shortcode_view_presenter' ) );
-        $this->assertInstanceOf( \Racketmanager\Application\Matches\Queries\Get_Match_Score_Handler::class, $this->container->get( 'get_match_score_handler' ) );
-        $this->assertInstanceOf( \Racketmanager\Application\Matches\Queries\Get_Match_Header_Handler::class, $this->container->get( 'get_match_header_handler' ) );
-        $this->assertInstanceOf( \Racketmanager\Application\Matches\Queries\Get_Match_Detail_Handler::class, $this->container->get( 'get_match_detail_handler' ) );
-        $this->assertInstanceOf( \Racketmanager\Presentation\Presenters\Match_Shortcode_Presenter::class, $this->container->get( 'match_shortcode_presenter' ) );
-        foreach ( [ 'get_club_players_handler', 'get_club_roles_handler', 'get_club_role_modal_handler', 'get_club_competitions_handler', 'get_club_invoices_handler' ] as $id ) {
+        $this->assertInstanceOf( \Racketmanager\Presentation\View\Shortcode_Template_Renderer::class, $this->container->get( Template_Renderer_Interface::class ) );
+        $this->assertInstanceOf( \Racketmanager\Presentation\Presenters\Shortcode_View_Presenter::class, $this->container->get( Shortcode_View_Presenter_Interface::class ) );
+        $this->assertInstanceOf( \Racketmanager\Application\Matches\Queries\Get_Match_Score_Handler::class, $this->container->get( Get_Match_Score_Handler::class ) );
+        $this->assertInstanceOf( \Racketmanager\Application\Matches\Queries\Get_Match_Header_Handler::class, $this->container->get( Get_Match_Header_Handler::class ) );
+        $this->assertInstanceOf( \Racketmanager\Application\Matches\Queries\Get_Match_Detail_Handler::class, $this->container->get( Get_Match_Detail_Handler::class ) );
+        $this->assertInstanceOf( \Racketmanager\Presentation\Presenters\Match_Shortcode_Presenter::class, $this->container->get( Match_Shortcode_Presenter::class ) );
+        foreach ( [ Get_Club_Players_Handler::class, Get_Club_Roles_Handler::class, Get_Club_Role_Modal_Handler::class, Get_Club_Competitions_Handler::class, Get_Club_Invoices_Handler::class ] as $id ) {
             $this->assertTrue( $this->container->has( $id ), $id );
             $this->assertIsObject( $this->container->get( $id ), $id );
         }
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Shortcodes\Club_Shortcode_Adapter::class, $this->container->get( 'club_shortcode_adapter' ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Shortcodes\Club_Shortcode_Adapter::class, $this->container->get( Club_Shortcode_Adapter::class ) );
     }
 
     public function test_container_resolves_club_and_tournament_ajax_controllers(): void {
-        $this->assertTrue( $this->container->has( 'security_service' ) );
-        $this->assertInstanceOf( \Racketmanager\Application\Ports\Security_Service_Interface::class, $this->container->get( 'security_service' ) );
+        $this->assertTrue( $this->container->has( Security_Service_Interface::class ) );
+        $this->assertInstanceOf( \Racketmanager\Application\Ports\Security_Service_Interface::class, $this->container->get( Security_Service_Interface::class ) );
 
-        $this->assertTrue( $this->container->has( 'json_response_factory' ) );
-        $this->assertInstanceOf( \Racketmanager\Application\Ports\Json_Response_Factory_Interface::class, $this->container->get( 'json_response_factory' ) );
+        $this->assertTrue( $this->container->has( Json_Response_Factory_Interface::class ) );
+        $this->assertInstanceOf( \Racketmanager\Application\Ports\Json_Response_Factory_Interface::class, $this->container->get( Json_Response_Factory_Interface::class ) );
 
-        $this->assertTrue( $this->container->has( 'fixture_ajax_adapter' ) );
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Adapter::class, $this->container->get( 'fixture_ajax_adapter' ) );
-        $this->assertTrue( $this->container->has( 'fixture_ajax_controller' ) );
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Controller::class, $this->container->get( 'fixture_ajax_controller' ) );
+        $this->assertTrue( $this->container->has( Fixture_Ajax_Adapter::class ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Adapter::class, $this->container->get( Fixture_Ajax_Adapter::class ) );
+        $this->assertTrue( $this->container->has( Fixture_Ajax_Controller::class ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Controller::class, $this->container->get( Fixture_Ajax_Controller::class ) );
 
-        $this->assertTrue( $this->container->has( 'club_ajax_adapter' ) );
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Adapter::class, $this->container->get( 'club_ajax_adapter' ) );
-        $this->assertTrue( $this->container->has( 'club_ajax_controller' ) );
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Controller::class, $this->container->get( 'club_ajax_controller' ) );
+        $this->assertTrue( $this->container->has( Club_Ajax_Adapter::class ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Adapter::class, $this->container->get( Club_Ajax_Adapter::class ) );
+        $this->assertTrue( $this->container->has( Club_Ajax_Controller::class ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Controller::class, $this->container->get( Club_Ajax_Controller::class ) );
 
-        $this->assertTrue( $this->container->has( 'tournament_ajax_adapter' ) );
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Adapter::class, $this->container->get( 'tournament_ajax_adapter' ) );
-        $this->assertTrue( $this->container->has( 'tournament_ajax_controller' ) );
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Controller::class, $this->container->get( 'tournament_ajax_controller' ) );
+        $this->assertTrue( $this->container->has( Tournament_Ajax_Adapter::class ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Adapter::class, $this->container->get( Tournament_Ajax_Adapter::class ) );
+        $this->assertTrue( $this->container->has( Tournament_Ajax_Controller::class ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Controller::class, $this->container->get( Tournament_Ajax_Controller::class ) );
 
-        $this->assertTrue( $this->container->has( 'account_ajax_adapter' ) );
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Account_Ajax_Adapter::class, $this->container->get( 'account_ajax_adapter' ) );
-        $this->assertTrue( $this->container->has( 'account_ajax_controller' ) );
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Account_Ajax_Controller::class, $this->container->get( 'account_ajax_controller' ) );
+        $this->assertTrue( $this->container->has( Account_Ajax_Adapter::class ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Account_Ajax_Adapter::class, $this->container->get( Account_Ajax_Adapter::class ) );
+        $this->assertTrue( $this->container->has( Account_Ajax_Controller::class ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Account_Ajax_Controller::class, $this->container->get( Account_Ajax_Controller::class ) );
 
-        $this->assertTrue( $this->container->has( 'finance_ajax_adapter' ) );
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Adapter::class, $this->container->get( 'finance_ajax_adapter' ) );
-        $this->assertTrue( $this->container->has( 'finance_ajax_controller' ) );
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Controller::class, $this->container->get( 'finance_ajax_controller' ) );
+        $this->assertTrue( $this->container->has( Finance_Ajax_Adapter::class ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Adapter::class, $this->container->get( Finance_Ajax_Adapter::class ) );
+        $this->assertTrue( $this->container->has( Finance_Ajax_Controller::class ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Controller::class, $this->container->get( Finance_Ajax_Controller::class ) );
 
-        $this->assertTrue( $this->container->has( 'frontend_ajax_adapter' ) );
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Adapter::class, $this->container->get( 'frontend_ajax_adapter' ) );
-        $this->assertTrue( $this->container->has( 'frontend_ajax_controller' ) );
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Controller::class, $this->container->get( 'frontend_ajax_controller' ) );
+        $this->assertTrue( $this->container->has( Frontend_Ajax_Adapter::class ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Adapter::class, $this->container->get( Frontend_Ajax_Adapter::class ) );
+        $this->assertTrue( $this->container->has( Frontend_Ajax_Controller::class ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Controller::class, $this->container->get( Frontend_Ajax_Controller::class ) );
 
-        $this->assertTrue( $this->container->has( 'admin_ajax_adapter' ) );
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Adapter::class, $this->container->get( 'admin_ajax_adapter' ) );
-        $this->assertTrue( $this->container->has( 'admin_ajax_controller' ) );
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller::class, $this->container->get( 'admin_ajax_controller' ) );
+        $this->assertTrue( $this->container->has( Admin_Ajax_Adapter::class ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Adapter::class, $this->container->get( Admin_Ajax_Adapter::class ) );
+        $this->assertTrue( $this->container->has( Admin_Ajax_Controller::class ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller::class, $this->container->get( Admin_Ajax_Controller::class ) );
     }
     public function test_container_resolves_tournament_shortcode_components(): void {
         $handlers = [
-            'get_tournament_handler',
-            'get_tournament_overview_handler',
-            'get_tournament_events_handler',
-            'get_tournament_draws_handler',
-            'get_tournament_players_handler',
-            'get_tournament_winners_handler',
-            'get_tournament_matches_handler',
-            'get_tournament_match_handler',
-            'get_order_of_play_handler',
-            'get_latest_tournament_handler',
-            'get_tournament_withdrawal_handler'
+            Get_Tournament_Handler::class,
+            Get_Tournament_Overview_Handler::class,
+            Get_Tournament_Events_Handler::class,
+            Get_Tournament_Draws_Handler::class,
+            Get_Tournament_Players_Handler::class,
+            Get_Tournament_Winners_Handler::class,
+            Get_Tournament_Matches_Handler::class,
+            Get_Tournament_Match_Handler::class,
+            Get_Order_Of_Play_Handler::class,
+            Get_Latest_Tournament_Handler::class,
+            Get_Tournament_Withdrawal_Handler::class
         ];
 
         foreach ($handlers as $handler_id) {
@@ -335,15 +423,15 @@ class Container_Bootstrap_Services_Test extends TestCase {
             $this->assertIsObject($this->container->get($handler_id), "Handler $handler_id is not an object");
         }
 
-        $this->assertInstanceOf(\Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter::class, $this->container->get('tournament_shortcode_adapter'));
+        $this->assertInstanceOf(\Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter::class, $this->container->get(Tournament_Shortcode_Adapter::class));
     }
 
     public function test_container_resolves_login_shortcode_components(): void {
         $handlers = [
-            'get_login_form_handler',
-            'get_password_lost_form_handler',
-            'get_password_reset_form_handler',
-            'get_member_account_form_handler',
+            Get_Login_Form_Handler::class,
+            Get_Password_Lost_Form_Handler::class,
+            Get_Password_Reset_Form_Handler::class,
+            Get_Member_Account_Form_Handler::class,
         ];
 
         foreach ( $handlers as $handler_id ) {
@@ -351,18 +439,18 @@ class Container_Bootstrap_Services_Test extends TestCase {
             $this->assertIsObject( $this->container->get( $handler_id ), "Handler $handler_id is not an object" );
         }
 
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Shortcodes\Login_Shortcode_Adapter::class, $this->container->get( 'login_shortcode_adapter' ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Shortcodes\Login_Shortcode_Adapter::class, $this->container->get( Login_Shortcode_Adapter::class ) );
     }
 
     public function test_container_resolves_message_shortcode_components(): void {
-        $this->assertTrue( $this->container->has( 'message_repository' ) );
-        $this->assertInstanceOf( \Racketmanager\Repositories\Interfaces\Message_Repository_Interface::class, $this->container->get( 'message_repository' ) );
-        $this->assertTrue( $this->container->has( 'user_repository' ) );
-        $this->assertInstanceOf( \Racketmanager\Repositories\Interfaces\User_Repository_Interface::class, $this->container->get( 'user_repository' ) );
+        $this->assertTrue( $this->container->has( Message_Repository_Interface::class ) );
+        $this->assertInstanceOf( \Racketmanager\Repositories\Interfaces\Message_Repository_Interface::class, $this->container->get( Message_Repository_Interface::class ) );
+        $this->assertTrue( $this->container->has( User_Repository_Interface::class ) );
+        $this->assertInstanceOf( \Racketmanager\Repositories\Interfaces\User_Repository_Interface::class, $this->container->get( User_Repository_Interface::class ) );
 
         $handlers = [
-            'get_messages_handler',
-            'get_message_handler',
+            Get_Messages_Handler::class,
+            Get_Message_Handler::class,
         ];
 
         foreach ( $handlers as $handler_id ) {
@@ -370,7 +458,7 @@ class Container_Bootstrap_Services_Test extends TestCase {
             $this->assertIsObject( $this->container->get( $handler_id ), "Handler $handler_id is not an object" );
         }
 
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Shortcodes\Message_Shortcode_Adapter::class, $this->container->get( 'message_shortcode_adapter' ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Shortcodes\Message_Shortcode_Adapter::class, $this->container->get( Message_Shortcode_Adapter::class ) );
     }
 
     public function test_frontend_ajax_provider_wires_presenter_for_player_search(): void {
@@ -395,11 +483,11 @@ class Container_Bootstrap_Services_Test extends TestCase {
             } ) )
             ->willReturn( '<ul class="players"><li>Nadal</li></ul>' );
 
-        $this->container->set( 'search_players_handler', $search_handler );
-        $this->container->set( 'security_service', $security_service );
-        $this->container->set( 'shortcode_view_presenter', $view_presenter );
+        $this->container->set( Search_Players_Handler::class, $search_handler );
+        $this->container->set( Security_Service_Interface::class, $security_service );
+        $this->container->set( Shortcode_View_Presenter_Interface::class, $view_presenter );
 
-        $adapter  = $this->container->get( 'frontend_ajax_adapter' );
+        $adapter  = $this->container->get( Frontend_Ajax_Adapter::class );
         $response = $adapter->search_players( [
             'security'      => 'valid',
             'search_string' => 'Nadal',
@@ -411,15 +499,15 @@ class Container_Bootstrap_Services_Test extends TestCase {
 
     public function test_container_resolves_general_shortcode_components(): void {
         $handlers = [
-            'get_players_handler',
-            'get_player_handler',
-            'get_favourites_handler',
-            'get_invoice_handler',
-            'get_purchase_order_handler',
-            'get_memberships_handler',
-            'get_player_search_handler',
-            'get_team_order_handler',
-            'get_alert_handler',
+            Get_Players_Handler::class,
+            Get_Player_Handler::class,
+            Get_Favourites_Handler::class,
+            Get_Invoice_Handler::class,
+            Get_Purchase_Order_Handler::class,
+            Get_Memberships_Handler::class,
+            Get_Player_Search_Handler::class,
+            Get_Team_Order_Handler::class,
+            Get_Alert_Handler::class,
         ];
 
         foreach ( $handlers as $handler_id ) {
@@ -427,9 +515,9 @@ class Container_Bootstrap_Services_Test extends TestCase {
             $this->assertIsObject( $this->container->get( $handler_id ), "Handler $handler_id is not an object" );
         }
 
-        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Shortcodes\General_Shortcode_Adapter::class, $this->container->get( 'general_shortcode_adapter' ) );
-        $this->assertTrue( $this->container->has( 'championship_manager' ) );
-        $this->assertInstanceOf( \Racketmanager\Services\Championship_Manager::class, $this->container->get( 'championship_manager' ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Shortcodes\General_Shortcode_Adapter::class, $this->container->get( General_Shortcode_Adapter::class ) );
+        $this->assertTrue( $this->container->has( Championship_Manager::class ) );
+        $this->assertInstanceOf( \Racketmanager\Services\Championship_Manager::class, $this->container->get( Championship_Manager::class ) );
     }
 
     public function test_container_resolves_all_domain_repository_interfaces_and_classes_to_canonical_instances(): void {
@@ -525,23 +613,20 @@ class Container_Bootstrap_Services_Test extends TestCase {
         ];
 
         foreach ( $repository_mappings as $string_id => [ $interface_class, $concrete_class ] ) {
-            $this->assertTrue( $this->container->has( $string_id ), "Missing string ID: $string_id" );
-            $this->assertTrue( $this->container->has_definition( $string_id ), "Missing definition for: $string_id" );
+            $this->assertFalse( $this->container->has_definition( $string_id ), "Legacy string key must not be registered: $string_id" );
             $this->assertTrue( $this->container->has( $interface_class ), "Missing interface: $interface_class" );
             $this->assertTrue( $this->container->has_definition( $interface_class ), "Missing interface definition: $interface_class" );
             $this->assertTrue( $this->container->has( $concrete_class ), "Missing concrete: $concrete_class" );
             $this->assertTrue( $this->container->has_definition( $concrete_class ), "Missing concrete definition: $concrete_class" );
 
-            $from_string    = $this->container->get( $string_id );
             $from_interface = $this->container->get( $interface_class );
             $from_concrete  = $this->container->get( $concrete_class );
 
-            $this->assertInstanceOf( $interface_class, $from_string );
-            $this->assertInstanceOf( $concrete_class, $from_string );
-            $this->assertSame( $from_string, $from_interface, "Instance mismatch for $string_id vs $interface_class" );
-            $this->assertSame( $from_string, $from_concrete, "Instance mismatch for $string_id vs $concrete_class" );
+            $this->assertInstanceOf( $interface_class, $from_concrete );
+            $this->assertInstanceOf( $concrete_class, $from_interface );
+            $this->assertSame( $from_interface, $from_concrete, "Instance mismatch for $interface_class vs $concrete_class" );
         }
-        $league = $this->container->get( 'league_repository' );
+        $league = $this->container->get( League_Repository_Interface::class );
         $this->assertSame( $league, $this->container->get( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class ) );
         $this->assertSame( $this->container->get( League_Repository::class ), ( new \ReflectionProperty( $league, 'repository' ) )->getValue( $league ) );
     }
@@ -581,16 +666,11 @@ class Container_Bootstrap_Services_Test extends TestCase {
         ];
 
         foreach ( $service_mappings as $string_id => $class_or_interface ) {
-            $this->assertTrue( $this->container->has( $string_id ), "Missing string ID: $string_id" );
-            $this->assertTrue( $this->container->has_definition( $string_id ), "Missing definition for: $string_id" );
+            $this->assertFalse( $this->container->has_definition( $string_id ), "Legacy string key must not be registered: $string_id" );
             $this->assertTrue( $this->container->has( $class_or_interface ), "Missing class/interface: $class_or_interface" );
             $this->assertTrue( $this->container->has_definition( $class_or_interface ), "Missing class/interface definition: $class_or_interface" );
 
-            $from_string = $this->container->get( $string_id );
-            $from_class  = $this->container->get( $class_or_interface );
-
-            $this->assertInstanceOf( $class_or_interface, $from_string );
-            $this->assertSame( $from_string, $from_class, "Instance mismatch for $string_id vs $class_or_interface" );
+            $this->assertInstanceOf( $class_or_interface, $this->container->get( $class_or_interface ) );
         }
     }
 
@@ -607,16 +687,11 @@ class Container_Bootstrap_Services_Test extends TestCase {
         ];
 
         foreach ( $fixture_port_mappings as $string_id => $interface_class ) {
-            $this->assertTrue( $this->container->has( $string_id ), "Missing string ID: $string_id" );
-            $this->assertTrue( $this->container->has_definition( $string_id ), "Missing definition for: $string_id" );
+            $this->assertFalse( $this->container->has_definition( $string_id ), "Legacy string key must not be registered: $string_id" );
             $this->assertTrue( $this->container->has( $interface_class ), "Missing interface: $interface_class" );
             $this->assertTrue( $this->container->has_definition( $interface_class ), "Missing interface definition: $interface_class" );
 
-            $from_string    = $this->container->get( $string_id );
-            $from_interface = $this->container->get( $interface_class );
-
-            $this->assertInstanceOf( $interface_class, $from_string );
-            $this->assertSame( $from_string, $from_interface, "Instance mismatch for $string_id vs $interface_class" );
+            $this->assertInstanceOf( $interface_class, $this->container->get( $interface_class ) );
         }
     }
 
@@ -657,16 +732,11 @@ class Container_Bootstrap_Services_Test extends TestCase {
         ];
 
         foreach ( $admin_service_mappings as $string_id => $class_or_interface ) {
-            $this->assertTrue( $this->container->has( $string_id ), "Missing string ID: $string_id" );
-            $this->assertTrue( $this->container->has_definition( $string_id ), "Missing definition for: $string_id" );
+            $this->assertFalse( $this->container->has_definition( $string_id ), "Legacy string key must not be registered: $string_id" );
             $this->assertTrue( $this->container->has( $class_or_interface ), "Missing class/interface: $class_or_interface" );
             $this->assertTrue( $this->container->has_definition( $class_or_interface ), "Missing class/interface definition: $class_or_interface" );
 
-            $from_string = $this->container->get( $string_id );
-            $from_class  = $this->container->get( $class_or_interface );
-
-            $this->assertInstanceOf( $class_or_interface, $from_string );
-            $this->assertSame( $from_string, $from_class, "Instance mismatch for $string_id vs $class_or_interface" );
+            $this->assertInstanceOf( $class_or_interface, $this->container->get( $class_or_interface ) );
         }
     }
 
@@ -746,16 +816,11 @@ class Container_Bootstrap_Services_Test extends TestCase {
         ];
 
         foreach ( $screens_provider_mappings as $string_id => $class_or_interface ) {
-            $this->assertTrue( $this->container->has( $string_id ), "Missing string ID: $string_id" );
-            $this->assertTrue( $this->container->has_definition( $string_id ), "Missing definition for: $string_id" );
+            $this->assertFalse( $this->container->has_definition( $string_id ), "Legacy string key must not be registered: $string_id" );
             $this->assertTrue( $this->container->has( $class_or_interface ), "Missing class/interface: $class_or_interface" );
             $this->assertTrue( $this->container->has_definition( $class_or_interface ), "Missing class/interface definition: $class_or_interface" );
 
-            $from_string = $this->container->get( $string_id );
-            $from_class  = $this->container->get( $class_or_interface );
-
-            $this->assertInstanceOf( $class_or_interface, $from_string );
-            $this->assertSame( $from_string, $from_class, "Instance mismatch for $string_id vs $class_or_interface" );
+            $this->assertInstanceOf( $class_or_interface, $this->container->get( $class_or_interface ) );
         }
 
         $interface_mappings = [
@@ -776,33 +841,33 @@ class Container_Bootstrap_Services_Test extends TestCase {
     public function test_ajax_adapters_controllers_and_shortcode_adapters_resolve_without_recursion(): void {
         $fixture_adapter = $this->container->get( \Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Adapter::class );
         $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Adapter::class, $fixture_adapter );
-        $this->assertSame( $fixture_adapter, $this->container->get( 'fixture_ajax_adapter' ) );
+        $this->assertSame( $fixture_adapter, $this->container->get( Fixture_Ajax_Adapter::class ) );
 
         $fixture_controller = $this->container->get( \Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Controller::class );
         $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Controller::class, $fixture_controller );
-        $this->assertSame( $fixture_controller, $this->container->get( 'fixture_ajax_controller' ) );
+        $this->assertSame( $fixture_controller, $this->container->get( Fixture_Ajax_Controller::class ) );
 
         $admin_controller = $this->container->get( \Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller::class );
         $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller::class, $admin_controller );
-        $this->assertSame( $admin_controller, $this->container->get( 'admin_ajax_controller' ) );
+        $this->assertSame( $admin_controller, $this->container->get( Admin_Ajax_Controller::class ) );
 
         $tournament_adapter = $this->container->get( \Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter::class );
         $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter::class, $tournament_adapter );
-        $this->assertSame( $tournament_adapter, $this->container->get( 'tournament_shortcode_adapter' ) );
+        $this->assertSame( $tournament_adapter, $this->container->get( Tournament_Shortcode_Adapter::class ) );
 
         $general_adapter = $this->container->get( \Racketmanager\Infrastructure\Wordpress\Shortcodes\General_Shortcode_Adapter::class );
         $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Shortcodes\General_Shortcode_Adapter::class, $general_adapter );
-        $this->assertSame( $general_adapter, $this->container->get( 'general_shortcode_adapter' ) );
+        $this->assertSame( $general_adapter, $this->container->get( General_Shortcode_Adapter::class ) );
     }
 
     public function test_autowired_class_resolves_repository_interface_dependencies_without_explicit_registration(): void {
         $consumer = $this->container->get( Bootstrap_Autowire_Test_Consumer::class );
 
         $this->assertInstanceOf( Bootstrap_Autowire_Test_Consumer::class, $consumer );
-        $this->assertSame( $this->container->get( 'club_repository' ), $consumer->club_repo );
-        $this->assertSame( $this->container->get( 'player_repository' ), $consumer->player_repo );
-        $this->assertSame( $this->container->get( 'fixture_repository' ), $consumer->fixture_repo );
-        $this->assertSame( $this->container->get( 'club_service' ), $consumer->club_service );
+        $this->assertSame( $this->container->get( Club_Repository_Interface::class ), $consumer->club_repo );
+        $this->assertSame( $this->container->get( Player_Repository_Interface::class ), $consumer->player_repo );
+        $this->assertSame( $this->container->get( Fixture_Repository_Interface::class ), $consumer->fixture_repo );
+        $this->assertSame( $this->container->get( Club_Service_Interface::class ), $consumer->club_service );
 
         // Shared instance check on repeated resolution
         $this->assertSame( $consumer, $this->container->get( Bootstrap_Autowire_Test_Consumer::class ) );

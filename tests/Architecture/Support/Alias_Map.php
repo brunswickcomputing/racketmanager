@@ -11,16 +11,15 @@ use PhpParser\ParserFactory;
 use RuntimeException;
 
 /**
- * Static catalogue of retired backward-compatibility class aliases.
+ * Static catalogue of legacy-to-canonical class aliases.
  *
- * Prior to v11.0, these 63 aliases were registered in `src/php/aliases.php`.
- * With v11.0, the runtime aliases file has been deleted, but the architecture
- * guardrail `all.no_alias_class_references` continues to strictly forbid any
- * references to these legacy alias names across the codebase.
+ * The v11.0 runtime alias file was deleted; the catalogue tracks aliases that
+ * must stay absent and temporary compatibility shims that must not be used by
+ * consumers, so architecture checks can forbid references to all legacy names.
  */
 final class Alias_Map {
     /**
-     * Exact catalogue of 63 retired legacy alias names mapped to canonical PSR-4 targets.
+     * Exact catalogue of 62 retired legacy alias names mapped to canonical PSR-4 targets.
      *
      * @var array<string, string>
      */
@@ -86,8 +85,16 @@ final class Alias_Map {
         'Racketmanager\Gateways\Payment\Payment_Intent_Result'                => 'Racketmanager\Application\Payment\Ports\Payment_Intent_Result',
         'Racketmanager\Services\Contracts\Data_Exporter_Interface'            => 'Racketmanager\Application\Export\Ports\Data_Exporter_Interface',
         'Racketmanager\Services\Contracts\Wtn_Api_Client_Interface'           => 'Racketmanager\Domain\Ports\Rating_Gateway_Interface',
-        'Racketmanager\Services\Export\DTO\Export_Criteria'                   => 'Racketmanager\Application\Export\DTO\Export_Criteria',
-        'Racketmanager\Services\View\Shortcode_Template_Renderer'              => 'Racketmanager\Presentation\View\Shortcode_Template_Renderer',
+        'Racketmanager\Services\Export\DTO\Export_Criteria'                   => 'Racketmanager\Domain\DTO\Export\Export_Criteria',
+    ];
+
+    /**
+     * Temporary compatibility aliases kept while consumers migrate to canonical names.
+     *
+     * @var array<string, string>
+     */
+    public const array TRANSITIONAL_ALIASES = [
+        'Racketmanager\Application\Export\DTO\Export_Criteria' => 'Racketmanager\Domain\DTO\Export\Export_Criteria',
     ];
 
     /**
@@ -116,7 +123,7 @@ final class Alias_Map {
      */
     public static function load( ?string $path = null ): array {
         if ( null === $path ) {
-            return self::RETIRED_ALIASES;
+            return [ ...self::RETIRED_ALIASES, ...self::TRANSITIONAL_ALIASES ];
         }
 
         if ( isset( self::$cache[ $path ] ) ) {
@@ -184,7 +191,7 @@ final class Alias_Map {
      */
     public static function alias_names( ?string $path = null ): array {
         if ( null === $path ) {
-            return [ ...array_keys( self::RETIRED_ALIASES ), ...array_keys( self::RETIRED_VIEW_MODEL_ALIASES ) ];
+            return [ ...array_keys( self::load() ), ...array_keys( self::RETIRED_VIEW_MODEL_ALIASES ) ];
         }
 
         return array_keys( self::load( $path ) );

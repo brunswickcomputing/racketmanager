@@ -12,7 +12,7 @@ namespace Racketmanager\Repositories;
 
 use Racketmanager\Domain\Player\Player_Error;
 use Racketmanager\Domain\Player\Player_Error_Factory;
-use Racketmanager\Repositories\Interfaces\Player_Error_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Error_Repository_Interface;
 use wpdb;
 
 /**

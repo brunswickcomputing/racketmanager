@@ -3,13 +3,13 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Rest;
 
-use Racketmanager\Application\Export\DTO\Export_Criteria;
+use Racketmanager\Domain\DTO\Export\Export_Criteria;
 use Racketmanager\Application\Export\Ports\Data_Exporter_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
 use Racketmanager\RacketManager;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Export\Formatters\Export_Formatter_Interface;
 use WP_Error;
 use WP_REST_Controller;

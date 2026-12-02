@@ -66,5 +66,9 @@ class Team_Result_Response {
                 $this->$key = $value;
             }
         }
+
+        if ( '' === $this->msg && ! empty( $this->err_msgs ) ) {
+            $this->msg = (string) reset( $this->err_msgs );
+        }
     }
 }

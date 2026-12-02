@@ -14,8 +14,8 @@ use Racketmanager\Domain\Competition\Event_Factory;
 use Racketmanager\Domain\DTO\Competition\Event_Details_DTO;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\Competition;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Repositories\Support\Query_Builder;
 
 /**

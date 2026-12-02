@@ -27,6 +27,7 @@ final class Layer_Rules_Test extends TestCase {
         yield 'domain.no_wpdb' => [ 'domain.no_wpdb', 'src/php/Domain/Club/Club.php', $ns . 'class Club { function f() { global $wpdb; return $wpdb->prefix; } }', '$wpdb' ];
         yield 'domain.no_wpdb via GLOBALS' => [ 'domain.no_wpdb', 'src/php/Domain/Club/Club.php', $ns . 'class Club { function f() { return $GLOBALS[\'wpdb\']->prefix; } }', '$wpdb' ];
         yield 'domain.no_outer_layer_imports (use)' => [ 'domain.no_outer_layer_imports', 'src/php/Domain/Club/Club.php', $ns . 'use Racketmanager\Repositories\Club_Repository;' . "\n" . 'class Club {}', 'import Racketmanager\Repositories\Club_Repository' ];
+        yield 'domain.no_outer_layer_imports (repository port)' => [ 'domain.no_outer_layer_imports', 'src/php/Domain/Club/Ports/Club_Repository_Interface.php', "<?php\nnamespace Racketmanager\\Domain\\Club\\Ports;\n" . 'use Racketmanager\Repositories\Interfaces\Repository_Interface;' . "\n" . 'interface Club_Repository_Interface extends Repository_Interface {}', 'import Racketmanager\Repositories\Interfaces\Repository_Interface' ];
         yield 'domain.no_outer_layer_imports (fq new)' => [ 'domain.no_outer_layer_imports', 'src/php/Domain/Club/Club.php', $ns . 'class Club { function f() { return new \Racketmanager\Services\Club_Service(); } }', 'new Racketmanager\Services\Club_Service' ];
         yield 'domain.no_outer_layer_imports (type)' => [ 'domain.no_outer_layer_imports', 'src/php/Domain/Club/Club.php', $ns . 'class Club { function f( \Racketmanager\Presentation\Presenters\Club_Presenter $p ) {} }', 'Racketmanager\Presentation\Presenters\Club_Presenter' ];
         yield 'domain.no_superglobals' => [ 'domain.no_superglobals', 'src/php/Domain/Club/Club.php', $ns . 'class Club { function f() { return $_POST[\'x\']; } }', '$_POST' ];
@@ -84,8 +85,14 @@ final class Layer_Rules_Test extends TestCase {
         yield 'all.no_legacy_helper_calls (query service glob)' => [ 'all.no_legacy_helper_calls', 'src/php/Admin/Admin_Display.php', "<?php\nnamespace Racketmanager\\Admin;\n" . 'class A { function f() { return \Racketmanager\get_league_query_service(); } }', 'Racketmanager\get_league_query_service()' ];
         yield 'all.no_legacy_helper_calls (template-tags.php)' => [ 'all.no_legacy_helper_calls', 'template-tags.php', "<?php\nnamespace Racketmanager;\nfunction show_league( \$id ) { return get_league( \$id ); }", 'Racketmanager\get_league()' ];
         yield 'all.no_deprecated_helper_calls (src)' => [ 'all.no_deprecated_helper_calls', 'src/php/Services/Team_Service.php', $svc . 'class Team_Service { function f() { return get_match( 1 ); } }', 'get_match()' ];
-        yield 'all.no_deprecated_helper_calls (template)' => [ 'all.no_deprecated_helper_calls', 'templates/match.php', "<?php\nnamespace Racketmanager;\n\$r = get_rubber( 1 );", 'get_rubber()' ];
+        yield 'all.no_deprecated_helper_calls (template)' => [ 'all.no_deprecated_helper_calls', 'templates/example.php', "<?php\nnamespace Racketmanager;\n\$r = get_rubber( 1 );", 'get_rubber()' ];
         yield 'all.no_deprecated_helper_calls (template-tags)' => [ 'all.no_deprecated_helper_calls', 'template-tags.php', "<?php\nnamespace Racketmanager;\nfunction x() { return to_legacy_user( \$u ); }", 'to_legacy_user()' ];
+        foreach ( [ 'match.php', 'match-list.php', 'match-teams.php', 'match-teams-result.php' ] as $template ) {
+            yield "all.no_deprecated_template_includes (template-tags.php, __DIR__ . '/templates/$template')" => [ 'all.no_deprecated_template_includes', 'template-tags.php', "<?php\nnamespace Racketmanager;\nrequire __DIR__ . '/templates/$template';", $template ];
+            yield "all.no_deprecated_template_includes (functions.php, RACKETMANAGER_PATH . 'templates/$template')" => [ 'all.no_deprecated_template_includes', 'functions.php', "<?php\nnamespace Racketmanager;\ninclude RACKETMANAGER_PATH . 'templates/$template';", $template ];
+            yield "all.no_deprecated_template_includes (src, dirname concat, $template)" => [ 'all.no_deprecated_template_includes', 'src/php/Presentation/Adapters/Competition_Shortcode_Adapter.php', "<?php\nnamespace Racketmanager\\Presentation\\Adapters;\nclass A { function f() { require_once dirname( __DIR__, 3 ) . '/templates/$template'; } }", $template ];
+            yield "all.no_deprecated_template_includes (templates sibling, $template)" => [ 'all.no_deprecated_template_includes', 'templates/matches.php', "<?php\nnamespace Racketmanager;\nrequire '$template';", $template ];
+        }
         yield 'all.no_get_instance_outside_bootstrap' => [ 'all.no_get_instance_outside_bootstrap', 'src/php/Cli/Export_Command.php', "<?php\nnamespace Racketmanager\\Cli;\nuse Racketmanager\\RacketManager;\n" . 'class E { function f() { return RacketManager::get_instance(); } }', 'Racketmanager\RacketManager::get_instance()' ];
         yield 'all.no_get_instance_outside_bootstrap (admin)' => [ 'all.no_get_instance_outside_bootstrap', 'src/php/Services/X.php', $svc . 'class X { function f() { return \Racketmanager\Admin::get_instance(); } }', 'Racketmanager\Admin::get_instance()' ];
         yield 'all.no_alias_class_references (use)' => [ 'all.no_alias_class_references', 'src/php/Services/Team_Service.php', $svc . 'use Racketmanager\Domain\User;' . "\n" . 'class Team_Service {}', 'import Racketmanager\Domain\User' ];
@@ -156,11 +163,16 @@ final class Layer_Rules_Test extends TestCase {
             yield "$id ignores clean entity" => [ $id, 'src/php/Domain/Club/Club.php', $clean_entity ];
         }
 
+        foreach ( [ 'tournament/match.php', 'match-tournament.php', 'includes/matches-team-list.php' ] as $active ) {
+            yield "all.no_deprecated_template_includes ignores active $active" => [ 'all.no_deprecated_template_includes', 'templates/matches.php', "<?php\nnamespace Racketmanager;\nrequire RACKETMANAGER_PATH . 'templates/$active';" ];
+        }
+        yield 'all.no_deprecated_template_includes ignores tournament match sibling' => [ 'all.no_deprecated_template_includes', 'templates/tournament/draw-body.php', "<?php\nnamespace Racketmanager;\nrequire __DIR__ . '/tournament/match.php';" ];
         yield 'domain.no_lenient_from_object allows factory calls in services' => [ 'domain.no_lenient_from_object', 'src/php/Services/Team_Service.php', "<?php\nnamespace Racketmanager\\Services;\nuse Racketmanager\\Domain\\Club\\Club_Factory;\nclass Team_Service { function f( \$row ) { return Club_Factory::from_object( \$row ); } }" ];
         yield 'domain.no_lenient_from_object excludes entity delegation wrapper' => [ 'domain.no_lenient_from_object', 'src/php/Domain/Club/Club.php', $ns . 'use Racketmanager\Domain\Club\Club_Factory;' . "\n" . 'class Club { public static function from_object( object $row ) { return Club_Factory::from_object( $row ); } }' ];
         yield 'domain.no_wordpress_functions ignores PHP built-ins and domain methods' => [ 'domain.no_wordpress_functions', 'src/php/Domain/Club/Club.php', $ns . 'class Club { function f( array $a ) { return [ get_class( $this ), array_map( "trim", $a ), is_array( $a ), current( $a ), date( "Y" ), $this->translate(), self::sanitize_name( "x" ) ]; } function translate() {} static function sanitize_name( $n ) {} }' ];
         yield 'application.no_presentation_imports allows Application and Domain' => [ 'application.no_presentation_imports', 'src/php/Application/Club/Handlers/H.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\nuse Racketmanager\\Application\\Club\\Queries\\Get_Club_Query;\nuse Racketmanager\\Domain\\Club\\Club;\nclass H { function f( Get_Club_Query \$q ): Club { return new Club(); } }" ];
         yield 'domain.no_outer_layer_imports allows Domain and Exceptions' => [ 'domain.no_outer_layer_imports', 'src/php/Domain/Club/Club.php', $ns . 'use Racketmanager\Domain\Team\Team; use Racketmanager\Exceptions\Not_Found_Exception; use Racketmanager\Domain\Ports\Clock_Interface;' . "\n" . 'class Club {}' ];
+        yield 'domain.no_outer_layer_imports allows bounded-context repository ports' => [ 'domain.no_outer_layer_imports', 'src/php/Domain/Club/Club.php', $ns . 'use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;' . "\n" . 'class Club { public function __construct( Club_Repository_Interface $clubs ) {} }' ];
         yield 'application.no_concrete_repositories allows interfaces' => [ 'application.no_concrete_repositories', 'src/php/Application/Club/Handlers/H.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\nuse Racketmanager\\Repositories\\Interfaces\\Club_Repository_Interface;\nclass H { public function __construct( private Club_Repository_Interface \$r ) {} }" ];
         yield 'services.no_concrete_repositories allows interfaces' => [ 'services.no_concrete_repositories', 'src/php/Services/Team_Service.php', "<?php\nnamespace Racketmanager\\Services;\nuse Racketmanager\\Repositories\\Interfaces\\Team_Repository_Interface;\nclass Team_Service { public function __construct( private Team_Repository_Interface \$repository ) {} }" ];
         yield 'services.no_concrete_repositories excludes the DI composition root' => [ 'services.no_concrete_repositories', 'src/php/Services/Container/Providers/Team_Service_Provider.php', "<?php\nnamespace Racketmanager\\Services\\Container\\Providers;\nuse Racketmanager\\Repositories\\Team_Repository;\nclass Team_Service_Provider { public function register(): Team_Repository { return new Team_Repository(); } }" ];
@@ -277,11 +289,13 @@ final class Layer_Rules_Test extends TestCase {
                 'services.no_wordpress_hooks',
                 'all.no_legacy_helper_calls',
                 'all.no_deprecated_helper_calls',
+                'all.no_deprecated_template_includes',
                 'all.no_get_instance_outside_bootstrap',
                 'all.no_alias_class_references',
                 'all.strict_types',
                 'all.no_extract',
                 'all.no_fallback_construction',
+                'all.no_literal_container_keys',
                 'all.no_literal_resolve_service',
                 'templates.no_globals_or_db',
                 'templates.no_global_racketmanager',

@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\Tournament;
 
+use Racketmanager\Domain\Fixture\Championship_Tie_Policy;
+
 /**
  * Pure domain service for calculating championship match ratings and event points.
  *
@@ -48,13 +50,11 @@ class Championship_Rating {
         $event_points = self::event_points( $match->league->event->age_limit ?? null );
 
         if ( empty( $match->leg ) || 2 === $match->leg ) {
-            if ( empty( $match->leg ) ) {
-                $winner_id = $match->winner_id;
-                $loser_id  = $match->loser_id;
-            } else {
-                $winner_id = $match->winner_id_tie;
-                $loser_id  = $match->loser_id_tie;
-            }
+            $is_two_legged = ! empty( $match->leg );
+            $winner_col    = Championship_Tie_Policy::get_progression_column( $is_two_legged, true );
+            $loser_col     = Championship_Tie_Policy::get_progression_column( $is_two_legged, false );
+            $winner_id     = $match->{$winner_col};
+            $loser_id      = $match->{$loser_col};
             $first_round = $match->league->championship->get_final_keys( 1 );
             switch ( $match->final_round ) {
                 case 'final':

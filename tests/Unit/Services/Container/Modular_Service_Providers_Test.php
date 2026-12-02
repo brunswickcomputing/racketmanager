@@ -3,6 +3,135 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Services\Container;
 
+use Racketmanager\Admin\Presenters\Admin_Date_Presenter;
+use Racketmanager\Admin\Presenters\Admin_Entry_Link_Presenter;
+use Racketmanager\Admin\Presenters\Admin_League_Matches_Presenter;
+use Racketmanager\Admin\Presenters\Admin_Championship_Finals_Presenter;
+use Racketmanager\Admin\Presenters\Admin_Competition_Page_Presenter;
+use Racketmanager\Admin\Presenters\Admin_League_Schedule_Presenter;
+use Racketmanager\Services\Admin\Admin_Message_Service;
+use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Services\Admin\Championship_Admin_Service;
+use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Adapter;
+use Racketmanager\Application\Competition\Commands\Submit_Cup_Entry_Handler;
+use Racketmanager\Application\Competition\Commands\Submit_League_Entry_Handler;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Adapter;
+use Racketmanager\Application\Tournament\Commands\Submit_Tournament_Entry_Handler;
+use Racketmanager\Application\Tournament\Commands\Withdraw_Tournament_Entry_Handler;
+use Racketmanager\Application\Tournament\Commands\Submit_Tournament_Partner_Handler;
+use Racketmanager\Application\Tournament\Commands\Create_Tournament_Payment_Handler;
+use Racketmanager\Application\Player\Queries\Search_Players_Handler;
+use Racketmanager\Application\Player\Queries\Get_Player_Details_Handler;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Adapter;
+use Racketmanager\Application\Finance\Commands\Set_Purchase_Order_Handler;
+use Racketmanager\Application\General\Queries\Get_Purchase_Order_Handler;
+use Racketmanager\Services\Admin\Finance\Finance_Charge_Action_Dispatcher;
+use Racketmanager\Application\Finance\Commands\Generate_Charge_Invoices_Handler;
+use Racketmanager\Services\Admin\Finance\Finance_Invoice_Action_Dispatcher;
+use Racketmanager\Application\Finance\Commands\Action_Invoice_Handler;
+use Racketmanager\Application\Mail\Mailer_Interface;
+use Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface;
+use Racketmanager\Domain\Season\Ports\Season_Repository_Interface;
+use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
+use Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface;
+use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Security_Service_Interface;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Registration_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
+use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
+use Racketmanager\Application\Club\Ports\Team_Service_Interface;
+use Racketmanager\Presentation\Presenters\Club_Presenter;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Error_Repository_Interface;
+use Racketmanager\Application\Player\Ports\Player_Query_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Services\Validator\Player_Validation_Service;
+use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Player_Presenter_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
+use Racketmanager\Domain\Result\Ports\Result_Repository_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
+use Racketmanager\Presentation\Presenters\Fixture_Presenter;
+use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Service_Interface;
+use Racketmanager\Application\League\Ports\Standings_Service_Interface;
+use Racketmanager\Services\Competition\Knockout_Progression_Service;
+use Racketmanager\Application\League\Ports\Promotion_Relegation_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Domain\Tournament\Ports\Tournament_Entry_Repository_Interface;
+use Racketmanager\Admin\Controllers\Competition_Config_Admin_Controller;
+use Racketmanager\Admin\Controllers\Competition_Season_Modify_Admin_Controller;
+use Racketmanager\Admin\Controllers\Clubs_Admin_Controller;
+use Racketmanager\Admin\Controllers\Club_Admin_Controller;
+use Racketmanager\Admin\Controllers\Club_Players_Admin_Controller;
+use Racketmanager\Admin\Controllers\Club_Teams_Admin_Controller;
+use Racketmanager\Admin\Controllers\Club_Team_Admin_Controller;
+use Racketmanager\Admin\Controllers\Club_Roles_Admin_Controller;
+use Racketmanager\Admin\Admin_Competition;
+use Racketmanager\Admin\Admin_Club;
+use Racketmanager\Admin\Admin_Player;
+use Racketmanager\Admin\Admin_Finances;
+use Racketmanager\Admin\Admin_League;
+use Racketmanager\Admin\Admin_Cup;
+use Racketmanager\Admin\Admin_Tournament;
+use Racketmanager\Admin\Flash\Admin_Flash_Message_Store;
+use Racketmanager\Admin\Presenters\Admin_Plan_Presenter;
+use Racketmanager\Admin\Presenters\Admin_Results_Match_Presenter;
+use Racketmanager\Admin\Controllers\Tournament_Admin_Controller;
+use Racketmanager\Admin;
+use Racketmanager\Presentation\Presenters\Favourite_Presenter;
+use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Invoice_Presenter_Interface;
+use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Message_Presenter_Interface;
+use Racketmanager\Application\Notification\Ports\Notification_Presenter_Interface;
+use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
+use Racketmanager\Presentation\Presenters\Tournament_Presenter;
+use Racketmanager\Presentation\Presenters\League_Archive_Presenter;
+use Racketmanager\Presentation\Presenters\League_Standings_Presenter;
+use Racketmanager\Presentation\Presenters\Order_Of_Play_Presenter;
+use Racketmanager\Presentation\Presenters\Team_Details_Presenter;
+use Racketmanager\Presentation\Presenters\Club_Shortcode_Presenter;
+use Racketmanager\Presentation\Presenters\Team_Match_Row_Presenter;
+use Racketmanager\Presentation\Presenters\Results_Checker_Presenter;
+use Racketmanager\Presentation\Presenters\Matches_List_Presenter;
+use Racketmanager\Presentation\Presenters\Match_Shortcode_Presenter;
+use Racketmanager\Application\Ports\Template_Renderer_Interface;
+use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
+use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Email_Shortcode_Presenter_Interface;
+use Racketmanager\Application\Tournament\Commands\Generate_Tournament_Bracket_Handler;
+use Racketmanager\Services\Admin\Cup\Cup_Setup_Action_Dispatcher;
+use Racketmanager\Application\Player\Commands\Create_Player_Handler;
+use Racketmanager\Application\Player\Commands\Update_Player_Handler;
+use Racketmanager\Services\Admin\Player\Player_Action_Dispatcher;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\League_Shortcode_Adapter;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
+use Racketmanager\Services\Fixture\Fixture_Finalization_Service;
+use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Schedule_Service_Interface;
+use Racketmanager\Application\League\Queries\Get_League_Players_Handler;
+use Racketmanager\Domain\Competition\Scheduling\Competition_Scheduler;
+use Racketmanager\Services\Competition\Competition_Schedule_Service;
+use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Services\Admin\League\League_Schedule_Service;
+use Racketmanager\Application\Fixture\Services\Fixture_Details_Assembler;
+use Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Handler;
+use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Account_Ajax_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Export\Export_Delivery_Adapter;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\RacketManager;
 use Racketmanager\Admin\Admin_Screens_Service_Provider;
@@ -68,20 +197,19 @@ class Modular_Service_Providers_Test extends TestCase {
         $provider  = new Core_Service_Provider( $this->app );
         $provider->register( $container );
 
-        $this->assertTrue( $container->has( 'mailer' ) );
-        $this->assertTrue( $container->has( 'clock' ) );
-        $this->assertInstanceOf( Wordpress_Clock::class, $container->get( 'clock' ) );
-        $this->assertSame( $container->get( 'clock' ), $container->get( Clock_Interface::class ) );
-        $this->assertTrue( $container->has( 'payment_gateway' ) );
+        $this->assertTrue( $container->has( Mailer_Interface::class ) );
+        $this->assertTrue( $container->has( Clock_Interface::class ) );
+        $this->assertInstanceOf( Wordpress_Clock::class, $container->get( Clock_Interface::class ) );
+        $this->assertTrue( $container->has( Payment_Gateway_Interface::class ) );
         $this->assertFalse( $container->has( 'rating_gateway' ) );
         $this->assertTrue( $container->has( \Racketmanager\Domain\Ports\Rating_Gateway_Interface::class ) );
         $this->assertFalse( $container->has( 'wtn_api_client' ) );
-        $this->assertTrue( $container->has( 'season_repository' ) );
-        $this->assertTrue( $container->has( 'charge_repository' ) );
-        $this->assertTrue( $container->has( 'invoice_repository' ) );
-        $this->assertTrue( $container->has( 'finance_service' ) );
-        $this->assertTrue( $container->has( 'security_service' ) );
-        $this->assertTrue( $container->has( 'option_service' ) );
+        $this->assertTrue( $container->has( Season_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( Charge_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( Invoice_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( Finance_Service_Interface::class ) );
+        $this->assertTrue( $container->has( Security_Service_Interface::class ) );
+        $this->assertTrue( $container->has( Option_Service::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ) );
     }
 
@@ -90,21 +218,21 @@ class Modular_Service_Providers_Test extends TestCase {
         $provider  = new Club_Service_Provider( $this->app );
         $provider->register( $container );
 
-        $this->assertTrue( $container->has( 'club_repository' ) );
-        $this->assertTrue( $container->has( 'registration_repository' ) );
-        $this->assertTrue( $container->has( 'club_role_repository' ) );
-        $this->assertTrue( $container->has( 'team_repository' ) );
-        $this->assertTrue( $container->has( 'club_service' ) );
+        $this->assertTrue( $container->has( Club_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( Registration_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( Club_Role_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( Team_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( Club_Service_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Services\Club_Service::class ) );
-        $this->assertTrue( $container->has( 'registration_service' ) );
+        $this->assertTrue( $container->has( Registration_Service_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Services\Registration_Service::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Player\Ports\Registration_Service_Interface::class ) );
-        $this->assertTrue( $container->has( 'team_service' ) );
+        $this->assertTrue( $container->has( Team_Service_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Services\Team_Service::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Club\Ports\Club_Service_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Club\Ports\Team_Service_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Club\Ports\Club_Validator_Factory_Interface::class ) );
-        $this->assertFalse( $container->has( 'club_presenter' ) );
+        $this->assertFalse( $container->has_definition( Club_Presenter::class ) );
     }
 
     public function test_player_service_provider_registers_expected_keys(): void {
@@ -112,19 +240,19 @@ class Modular_Service_Providers_Test extends TestCase {
         $provider  = new Player_Service_Provider( $this->app );
         $provider->register( $container );
 
-        $this->assertTrue( $container->has( 'player_repository' ) );
-        $this->assertTrue( $container->has( 'player_error_repository' ) );
-        $this->assertTrue( $container->has( 'player_query_service' ) );
+        $this->assertTrue( $container->has( Player_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( Player_Error_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( Player_Query_Service_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Services\Player_Query_Service::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Player\Ports\Player_Query_Service_Interface::class ) );
-        $this->assertTrue( $container->has( 'player_stats_service' ) );
+        $this->assertTrue( $container->has( Player_Stats_Service_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Services\Player_Stats_Service::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface::class ) );
-        $this->assertTrue( $container->has( 'player_service' ) );
+        $this->assertTrue( $container->has( Player_Service_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Services\Player_Service::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Player\Ports\Player_Service_Interface::class ) );
-        $this->assertTrue( $container->has( 'player_validation_service' ) );
-        $this->assertFalse( $container->has( 'player_presenter' ) );
+        $this->assertTrue( $container->has( Player_Validation_Service::class ) );
+        $this->assertFalse( $container->has( Player_Presenter_Interface::class ) );
     }
 
     public function test_fixture_service_provider_registers_expected_keys(): void {
@@ -132,18 +260,18 @@ class Modular_Service_Providers_Test extends TestCase {
         $provider  = new Fixture_Service_Provider( $this->app );
         $provider->register( $container );
 
-        $this->assertTrue( $container->has( 'fixture_repository' ) );
-        $this->assertTrue( $container->has( 'rubber_repository' ) );
-        $this->assertTrue( $container->has( 'result_repository' ) );
-        $this->assertTrue( $container->has( 'fixture_service' ) );
+        $this->assertTrue( $container->has( Fixture_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( Rubber_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( Result_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( Fixture_Service_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Services\Fixture_Service::class ) );
-        $this->assertTrue( $container->has( 'fixture_result_manager' ) );
-        $this->assertTrue( $container->has( 'fixture_permission_service' ) );
-        $this->assertTrue( $container->has( 'fixture_detail_service' ) );
+        $this->assertTrue( $container->has( Fixture_Result_Manager_Interface::class ) );
+        $this->assertTrue( $container->has( Fixture_Permission_Service_Interface::class ) );
+        $this->assertTrue( $container->has( Fixture_Detail_Service_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Fixture\Listeners\Fixture_Scheduled_Listener::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Fixture\Listeners\Fixture_Result_Recorded_Listener::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Fixture\Listeners\Update_League_Standings_Listener::class ) );
-        $this->assertFalse( $container->has( 'fixture_presenter' ) );
+        $this->assertFalse( $container->has_definition( Fixture_Presenter::class ) );
     }
 
     public function test_fixture_service_provider_subscribes_listeners_when_dispatcher_present(): void {
@@ -173,20 +301,20 @@ class Modular_Service_Providers_Test extends TestCase {
         $provider  = new Competition_Service_Provider( $this->app );
         $provider->register( $container );
 
-        $this->assertTrue( $container->has( 'competition_repository' ) );
-        $this->assertTrue( $container->has( 'event_repository' ) );
-        $this->assertTrue( $container->has( 'league_repository' ) );
-        $this->assertTrue( $container->has( 'league_team_repository' ) );
-        $this->assertTrue( $container->has( 'tournament_repository' ) );
-        $this->assertTrue( $container->has( 'competition_service' ) );
-        $this->assertTrue( $container->has( 'league_service' ) );
+        $this->assertTrue( $container->has( Competition_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( Event_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( League_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( League_Team_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( Tournament_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( Competition_Service_Interface::class ) );
+        $this->assertTrue( $container->has( League_Service_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Services\League_Service::class ) );
-        $this->assertTrue( $container->has( 'standings_service' ) );
-        $this->assertTrue( $container->has( 'knockout_progression_service' ) );
-        $this->assertTrue( $container->has( 'promotion_relegation_service' ) );
+        $this->assertTrue( $container->has( Standings_Service_Interface::class ) );
+        $this->assertTrue( $container->has( Knockout_Progression_Service::class ) );
+        $this->assertTrue( $container->has( Promotion_Relegation_Service_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Services\Competition\Promotion_Relegation_Service::class ) );
-        $this->assertTrue( $container->has( 'tournament_service' ) );
-        $this->assertTrue( $container->has( 'tournament_entry_repository' ) );
+        $this->assertTrue( $container->has( Tournament_Service_Interface::class ) );
+        $this->assertTrue( $container->has( Tournament_Entry_Repository_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Repositories\Interfaces\Tournament_Entry_Repository_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Audit_Listener::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Withdrawn_Listener::class ) );
@@ -220,14 +348,14 @@ class Modular_Service_Providers_Test extends TestCase {
         $provider  = new Admin_Service_Provider( $this->app );
         $provider->register( $container );
 
-        $this->assertTrue( $container->has_definition( 'admin_message_service' ) );
-        $this->assertTrue( $container->has_definition( 'action_guard' ) );
-        $this->assertTrue( $container->has_definition( 'championship_admin_service' ) );
-        $this->assertTrue( $container->has_definition( 'draw_action_dispatcher' ) );
-        $this->assertFalse( $container->has_definition( 'admin_flash_message_store' ) );
-        $this->assertFalse( $container->has_definition( 'tournament_admin_controller' ) );
+        $this->assertTrue( $container->has_definition( Admin_Message_Service::class ) );
+        $this->assertTrue( $container->has_definition( Action_Guard_Interface::class ) );
+        $this->assertTrue( $container->has_definition( Championship_Admin_Service::class ) );
+        $this->assertTrue( $container->has_definition( Draw_Action_Dispatcher::class ) );
+        $this->assertFalse( $container->has_definition( Admin_Flash_Message_Store::class ) );
+        $this->assertFalse( $container->has_definition( Tournament_Admin_Controller::class ) );
         $this->assertFalse( $container->has_definition( \Racketmanager\Admin\Admin_Page_Router::class ) );
-        $this->assertFalse( $container->has_definition( 'admin' ) );
+        $this->assertFalse( $container->has_definition( Admin::class ) );
         $this->assertFalse( $container->has_definition( \Racketmanager\Admin::class ) );
     }
 
@@ -236,27 +364,27 @@ class Modular_Service_Providers_Test extends TestCase {
         $provider  = new Admin_Screens_Service_Provider( $this->app );
         $provider->register( $container );
 
-        $this->assertTrue( $container->has( 'competition_config_admin_controller' ) );
-        $this->assertTrue( $container->has( 'competition_season_modify_admin_controller' ) );
-        $this->assertTrue( $container->has( 'clubs_admin_controller' ) );
-        $this->assertTrue( $container->has( 'club_admin_controller' ) );
-        $this->assertTrue( $container->has( 'club_players_admin_controller' ) );
-        $this->assertTrue( $container->has( 'club_teams_admin_controller' ) );
-        $this->assertTrue( $container->has( 'club_team_admin_controller' ) );
-        $this->assertTrue( $container->has( 'club_roles_admin_controller' ) );
-        $this->assertTrue( $container->has( 'admin_competition_screen' ) );
-        $this->assertTrue( $container->has( 'admin_club_screen' ) );
-        $this->assertTrue( $container->has( 'admin_player_screen' ) );
-        $this->assertTrue( $container->has( 'admin_finances_screen' ) );
-        $this->assertTrue( $container->has( 'admin_league_screen' ) );
-        $this->assertTrue( $container->has( 'admin_cup_screen' ) );
-        $this->assertTrue( $container->has( 'admin_tournament_screen' ) );
-        $this->assertTrue( $container->has( 'admin_flash_message_store' ) );
-        $this->assertTrue( $container->has( 'admin_plan_presenter' ) );
-        $this->assertTrue( $container->has( 'admin_results_match_presenter' ) );
-        $this->assertTrue( $container->has( 'tournament_admin_controller' ) );
+        $this->assertTrue( $container->has( Competition_Config_Admin_Controller::class ) );
+        $this->assertTrue( $container->has( Competition_Season_Modify_Admin_Controller::class ) );
+        $this->assertTrue( $container->has( Clubs_Admin_Controller::class ) );
+        $this->assertTrue( $container->has( Club_Admin_Controller::class ) );
+        $this->assertTrue( $container->has( Club_Players_Admin_Controller::class ) );
+        $this->assertTrue( $container->has( Club_Teams_Admin_Controller::class ) );
+        $this->assertTrue( $container->has( Club_Team_Admin_Controller::class ) );
+        $this->assertTrue( $container->has( Club_Roles_Admin_Controller::class ) );
+        $this->assertTrue( $container->has( Admin_Competition::class ) );
+        $this->assertTrue( $container->has( Admin_Club::class ) );
+        $this->assertTrue( $container->has( Admin_Player::class ) );
+        $this->assertTrue( $container->has( Admin_Finances::class ) );
+        $this->assertTrue( $container->has( Admin_League::class ) );
+        $this->assertTrue( $container->has( Admin_Cup::class ) );
+        $this->assertTrue( $container->has( Admin_Tournament::class ) );
+        $this->assertTrue( $container->has( Admin_Flash_Message_Store::class ) );
+        $this->assertTrue( $container->has( Admin_Plan_Presenter::class ) );
+        $this->assertTrue( $container->has( Admin_Results_Match_Presenter::class ) );
+        $this->assertTrue( $container->has( Tournament_Admin_Controller::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Admin\Admin_Page_Router::class ) );
-        $this->assertTrue( $container->has( 'admin' ) );
+        $this->assertTrue( $container->has( Admin::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Admin::class ) );
 
         // Screen class keys.
@@ -276,7 +404,7 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertTrue( $container->has( \Racketmanager\Admin\Admin_Result::class ) );
 
         // Admin_Competition is registered canonically with a legacy string alias.
-        $this->assertTrue( $container->has_definition( 'admin_competition_screen' ) );
+        $this->assertTrue( $container->has_definition( Admin_Competition::class ) );
         $this->assertTrue( $container->has_definition( \Racketmanager\Admin\Admin_Competition::class ) );
 
         // Screens without legacy string aliases.
@@ -305,48 +433,48 @@ class Modular_Service_Providers_Test extends TestCase {
         $provider  = new Presentation_Service_Provider( $this->app );
         $provider->register( $container );
 
-        $this->assertTrue( $container->has( 'club_presenter' ) );
-        $this->assertTrue( $container->has( 'player_presenter' ) );
-        $this->assertTrue( $container->has( 'favourite_presenter' ) );
-        $this->assertTrue( $container->has( 'invoice_presenter' ) );
-        $this->assertTrue( $container->has( 'message_presenter' ) );
-        $this->assertTrue( $container->has( 'notification_presenter' ) );
-        $this->assertTrue( $container->has( 'competition_shortcode_presenter' ) );
-        $this->assertTrue( $container->has( 'tournament_presenter' ) );
-        $this->assertTrue( $container->has( 'league_archive_presenter' ) );
-        $this->assertTrue( $container->has( 'league_standings_presenter' ) );
-        $this->assertTrue( $container->has( 'order_of_play_presenter' ) );
-        $this->assertTrue( $container->has( 'team_details_presenter' ) );
-        $this->assertTrue( $container->has( 'club_shortcode_presenter' ) );
-        $this->assertTrue( $container->has( 'team_match_row_presenter' ) );
-        $this->assertTrue( $container->has( 'fixture_presenter' ) );
-        $this->assertTrue( $container->has( 'results_checker_presenter' ) );
-        $this->assertTrue( $container->has( 'matches_list_presenter' ) );
-        $this->assertTrue( $container->has( 'match_shortcode_presenter' ) );
-        $this->assertTrue( $container->has( 'shortcode_template_renderer' ) );
-        $this->assertTrue( $container->has( 'shortcode_view_presenter' ) );
-        $this->assertTrue( $container->has( 'email_shortcode_presenter' ) );
+        $this->assertTrue( $container->has( Club_Presenter::class ) );
+        $this->assertTrue( $container->has( Player_Presenter_Interface::class ) );
+        $this->assertTrue( $container->has( Favourite_Presenter::class ) );
+        $this->assertTrue( $container->has( Invoice_Presenter_Interface::class ) );
+        $this->assertTrue( $container->has( Message_Presenter_Interface::class ) );
+        $this->assertTrue( $container->has( Notification_Presenter_Interface::class ) );
+        $this->assertTrue( $container->has( Competition_Shortcode_Presenter::class ) );
+        $this->assertTrue( $container->has( Tournament_Presenter::class ) );
+        $this->assertTrue( $container->has( League_Archive_Presenter::class ) );
+        $this->assertTrue( $container->has( League_Standings_Presenter::class ) );
+        $this->assertTrue( $container->has( Order_Of_Play_Presenter::class ) );
+        $this->assertTrue( $container->has( Team_Details_Presenter::class ) );
+        $this->assertTrue( $container->has( Club_Shortcode_Presenter::class ) );
+        $this->assertTrue( $container->has( Team_Match_Row_Presenter::class ) );
+        $this->assertTrue( $container->has( Fixture_Presenter::class ) );
+        $this->assertTrue( $container->has( Results_Checker_Presenter::class ) );
+        $this->assertTrue( $container->has( Matches_List_Presenter::class ) );
+        $this->assertTrue( $container->has( Match_Shortcode_Presenter::class ) );
+        $this->assertTrue( $container->has( Template_Renderer_Interface::class ) );
+        $this->assertTrue( $container->has( Shortcode_View_Presenter_Interface::class ) );
+        $this->assertTrue( $container->has( Email_Shortcode_Presenter_Interface::class ) );
     }
 
     public function test_container_bootstrap_boots_all_providers(): void {
         $container = Container_Bootstrap::boot( $this->app );
 
-        $this->assertTrue( $container->has( 'mailer' ) );
-        $this->assertTrue( $container->has( 'club_repository' ) );
-        $this->assertTrue( $container->has( 'player_repository' ) );
-        $this->assertTrue( $container->has( 'fixture_repository' ) );
-        $this->assertTrue( $container->has( 'league_repository' ) );
-        $this->assertTrue( $container->has( 'tournament_admin_controller' ) );
-        $this->assertTrue( $container->has( 'club_presenter' ) );
-        $this->assertTrue( $container->has( 'player_presenter' ) );
-        $this->assertTrue( $container->has( 'fixture_presenter' ) );
-        $this->assertTrue( $container->has( 'shortcode_template_renderer' ) );
-        $this->assertTrue( $container->has( 'admin_flash_message_store' ) );
-        $this->assertTrue( $container->has( 'admin_club_screen' ) );
-        $this->assertTrue( $container->has( 'admin_competition_screen' ) );
+        $this->assertTrue( $container->has( Mailer_Interface::class ) );
+        $this->assertTrue( $container->has( Club_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( Player_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( Fixture_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( League_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( Tournament_Admin_Controller::class ) );
+        $this->assertTrue( $container->has( Club_Presenter::class ) );
+        $this->assertTrue( $container->has( Player_Presenter_Interface::class ) );
+        $this->assertTrue( $container->has( Fixture_Presenter::class ) );
+        $this->assertTrue( $container->has( Template_Renderer_Interface::class ) );
+        $this->assertTrue( $container->has( Admin_Flash_Message_Store::class ) );
+        $this->assertTrue( $container->has( Admin_Club::class ) );
+        $this->assertTrue( $container->has( Admin_Competition::class ) );
         $this->assertInstanceOf(
             \Racketmanager\Services\Competition\Promotion_Relegation_Service::class,
-            $container->get( 'promotion_relegation_service' )
+            $container->get( Promotion_Relegation_Service_Interface::class )
         );
     }
 
@@ -354,27 +482,27 @@ class Modular_Service_Providers_Test extends TestCase {
         $container = Container_Bootstrap::boot( $this->app );
 
         $presentation_keys = [
-            'club_presenter'                  => \Racketmanager\Presentation\Presenters\Club_Presenter::class,
-            'player_presenter'                => \Racketmanager\Presentation\Presenters\Player_Presenter::class,
-            'favourite_presenter'             => \Racketmanager\Presentation\Presenters\Favourite_Presenter::class,
-            'invoice_presenter'               => \Racketmanager\Presentation\Presenters\Invoice_Presenter::class,
-            'message_presenter'               => \Racketmanager\Presentation\Presenters\Message_Presenter::class,
-            'notification_presenter'          => \Racketmanager\Presentation\Presenters\Notification_Presenter::class,
-            'competition_shortcode_presenter' => \Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter::class,
-            'tournament_presenter'            => \Racketmanager\Presentation\Presenters\Tournament_Presenter::class,
-            'league_archive_presenter'        => \Racketmanager\Presentation\Presenters\League_Archive_Presenter::class,
-            'league_standings_presenter'      => \Racketmanager\Presentation\Presenters\League_Standings_Presenter::class,
-            'order_of_play_presenter'         => \Racketmanager\Presentation\Presenters\Order_Of_Play_Presenter::class,
-            'team_details_presenter'          => \Racketmanager\Presentation\Presenters\Team_Details_Presenter::class,
-            'club_shortcode_presenter'        => \Racketmanager\Presentation\Presenters\Club_Shortcode_Presenter::class,
-            'team_match_row_presenter'        => \Racketmanager\Presentation\Presenters\Team_Match_Row_Presenter::class,
-            'fixture_presenter'               => \Racketmanager\Presentation\Presenters\Fixture_Presenter::class,
-            'results_checker_presenter'       => \Racketmanager\Presentation\Presenters\Results_Checker_Presenter::class,
-            'matches_list_presenter'          => \Racketmanager\Presentation\Presenters\Matches_List_Presenter::class,
-            'match_shortcode_presenter'       => \Racketmanager\Presentation\Presenters\Match_Shortcode_Presenter::class,
-            'shortcode_template_renderer'     => \Racketmanager\Presentation\View\Shortcode_Template_Renderer::class,
-            'shortcode_view_presenter'        => \Racketmanager\Presentation\Presenters\Shortcode_View_Presenter::class,
-            'email_shortcode_presenter'       => \Racketmanager\Presentation\Presenters\Email_Shortcode_Presenter::class,
+            Club_Presenter::class                  => \Racketmanager\Presentation\Presenters\Club_Presenter::class,
+            Player_Presenter_Interface::class                => \Racketmanager\Presentation\Presenters\Player_Presenter::class,
+            Favourite_Presenter::class             => \Racketmanager\Presentation\Presenters\Favourite_Presenter::class,
+            Invoice_Presenter_Interface::class               => \Racketmanager\Presentation\Presenters\Invoice_Presenter::class,
+            Message_Presenter_Interface::class               => \Racketmanager\Presentation\Presenters\Message_Presenter::class,
+            Notification_Presenter_Interface::class          => \Racketmanager\Presentation\Presenters\Notification_Presenter::class,
+            Competition_Shortcode_Presenter::class => \Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter::class,
+            Tournament_Presenter::class            => \Racketmanager\Presentation\Presenters\Tournament_Presenter::class,
+            League_Archive_Presenter::class        => \Racketmanager\Presentation\Presenters\League_Archive_Presenter::class,
+            League_Standings_Presenter::class      => \Racketmanager\Presentation\Presenters\League_Standings_Presenter::class,
+            Order_Of_Play_Presenter::class         => \Racketmanager\Presentation\Presenters\Order_Of_Play_Presenter::class,
+            Team_Details_Presenter::class          => \Racketmanager\Presentation\Presenters\Team_Details_Presenter::class,
+            Club_Shortcode_Presenter::class        => \Racketmanager\Presentation\Presenters\Club_Shortcode_Presenter::class,
+            Team_Match_Row_Presenter::class        => \Racketmanager\Presentation\Presenters\Team_Match_Row_Presenter::class,
+            Fixture_Presenter::class               => \Racketmanager\Presentation\Presenters\Fixture_Presenter::class,
+            Results_Checker_Presenter::class       => \Racketmanager\Presentation\Presenters\Results_Checker_Presenter::class,
+            Matches_List_Presenter::class          => \Racketmanager\Presentation\Presenters\Matches_List_Presenter::class,
+            Match_Shortcode_Presenter::class       => \Racketmanager\Presentation\Presenters\Match_Shortcode_Presenter::class,
+            Template_Renderer_Interface::class     => \Racketmanager\Presentation\View\Shortcode_Template_Renderer::class,
+            Shortcode_View_Presenter_Interface::class        => \Racketmanager\Presentation\Presenters\Shortcode_View_Presenter::class,
+            Email_Shortcode_Presenter_Interface::class       => \Racketmanager\Presentation\Presenters\Email_Shortcode_Presenter::class,
         ];
 
         foreach ( $presentation_keys as $key => $class ) {
@@ -383,18 +511,18 @@ class Modular_Service_Providers_Test extends TestCase {
         }
 
         $admin_keys = [
-            'admin_flash_message_store'         => \Racketmanager\Admin\Flash\Admin_Flash_Message_Store::class,
-            'admin_date_presenter'              => \Racketmanager\Admin\Presenters\Admin_Date_Presenter::class,
-            'admin_entry_link_presenter'        => \Racketmanager\Admin\Presenters\Admin_Entry_Link_Presenter::class,
-            'admin_league_matches_presenter'    => \Racketmanager\Admin\Presenters\Admin_League_Matches_Presenter::class,
-            'admin_championship_finals_presenter' => \Racketmanager\Admin\Presenters\Admin_Championship_Finals_Presenter::class,
-            'admin_results_match_presenter'     => \Racketmanager\Admin\Presenters\Admin_Results_Match_Presenter::class,
-            'admin_competition_page_presenter'  => \Racketmanager\Admin\Presenters\Admin_Competition_Page_Presenter::class,
-            'admin_plan_presenter'              => \Racketmanager\Admin\Presenters\Admin_Plan_Presenter::class,
-            'admin_league_schedule_presenter'   => \Racketmanager\Admin\Presenters\Admin_League_Schedule_Presenter::class,
-            'tournament_admin_controller'       => \Racketmanager\Admin\Controllers\Tournament_Admin_Controller::class,
+            Admin_Flash_Message_Store::class         => \Racketmanager\Admin\Flash\Admin_Flash_Message_Store::class,
+            Admin_Date_Presenter::class              => \Racketmanager\Admin\Presenters\Admin_Date_Presenter::class,
+            Admin_Entry_Link_Presenter::class        => \Racketmanager\Admin\Presenters\Admin_Entry_Link_Presenter::class,
+            Admin_League_Matches_Presenter::class    => \Racketmanager\Admin\Presenters\Admin_League_Matches_Presenter::class,
+            Admin_Championship_Finals_Presenter::class => \Racketmanager\Admin\Presenters\Admin_Championship_Finals_Presenter::class,
+            Admin_Results_Match_Presenter::class     => \Racketmanager\Admin\Presenters\Admin_Results_Match_Presenter::class,
+            Admin_Competition_Page_Presenter::class  => \Racketmanager\Admin\Presenters\Admin_Competition_Page_Presenter::class,
+            Admin_Plan_Presenter::class              => \Racketmanager\Admin\Presenters\Admin_Plan_Presenter::class,
+            Admin_League_Schedule_Presenter::class   => \Racketmanager\Admin\Presenters\Admin_League_Schedule_Presenter::class,
+            Tournament_Admin_Controller::class       => \Racketmanager\Admin\Controllers\Tournament_Admin_Controller::class,
             \Racketmanager\Admin\Admin_Page_Router::class => \Racketmanager\Admin\Admin_Page_Router::class,
-            'admin'                             => \Racketmanager\Admin::class,
+            Admin::class                             => \Racketmanager\Admin::class,
         ];
 
         foreach ( $admin_keys as $key => $class ) {
@@ -406,13 +534,13 @@ class Modular_Service_Providers_Test extends TestCase {
     public function test_competition_and_tournament_commands_are_wired_into_production_adapters(): void {
         $container = Container_Bootstrap::boot( $this->app );
         $bindings = [
-            'submit_cup_entry_handler' => [ 'frontend_ajax_adapter', 'submit_cup_entry_handler' ],
-            'submit_league_entry_handler' => [ 'frontend_ajax_adapter', 'submit_league_entry_handler' ],
-            'submit_tournament_entry_handler' => [ 'tournament_ajax_adapter', 'submit_tournament_entry_handler' ],
-            'withdraw_tournament_entry_handler' => [ 'tournament_ajax_adapter', 'withdraw_tournament_entry_handler' ],
-            'submit_tournament_partner_handler' => [ 'tournament_ajax_adapter', 'submit_tournament_partner_handler' ],
-            'create_tournament_payment_handler' => [ 'tournament_ajax_adapter', 'create_tournament_payment_handler' ],
-            'generate_tournament_bracket_handler' => [ 'draw_action_dispatcher', 'generate_tournament_bracket_handler' ],
+            Submit_Cup_Entry_Handler::class => [ Frontend_Ajax_Adapter::class, 'submit_cup_entry_handler' ],
+            Submit_League_Entry_Handler::class => [ Frontend_Ajax_Adapter::class, 'submit_league_entry_handler' ],
+            Submit_Tournament_Entry_Handler::class => [ Tournament_Ajax_Adapter::class, 'submit_tournament_entry_handler' ],
+            Withdraw_Tournament_Entry_Handler::class => [ Tournament_Ajax_Adapter::class, 'withdraw_tournament_entry_handler' ],
+            Submit_Tournament_Partner_Handler::class => [ Tournament_Ajax_Adapter::class, 'submit_tournament_partner_handler' ],
+            Create_Tournament_Payment_Handler::class => [ Tournament_Ajax_Adapter::class, 'create_tournament_payment_handler' ],
+            Generate_Tournament_Bracket_Handler::class => [ Draw_Action_Dispatcher::class, 'generate_tournament_bracket_handler' ],
         ];
 
         foreach ( $bindings as $key => [ $adapter_key, $property ] ) {
@@ -420,17 +548,17 @@ class Modular_Service_Providers_Test extends TestCase {
             $this->assertSame( $container->get( $key ), ( new \ReflectionProperty( $container->get( $adapter_key ), $property ) )->getValue( $container->get( $adapter_key ) ), $adapter_key );
         }
         $this->assertSame(
-            $container->get( 'generate_tournament_bracket_handler' ),
-            ( new \ReflectionProperty( $container->get( 'cup_setup_action_dispatcher' ), 'generate_tournament_bracket_handler' ) )->getValue( $container->get( 'cup_setup_action_dispatcher' ) )
+            $container->get( Generate_Tournament_Bracket_Handler::class ),
+            ( new \ReflectionProperty( $container->get( Cup_Setup_Action_Dispatcher::class ), 'generate_tournament_bracket_handler' ) )->getValue( $container->get( Cup_Setup_Action_Dispatcher::class ) )
         );
     }
 
     public function test_player_commands_and_queries_are_wired_into_production_adapters(): void {
         $container = Container_Bootstrap::boot( $this->app );
         $bindings = [
-            'update_player_handler'      => [ 'frontend_ajax_adapter', 'update_player_handler' ],
-            'search_players_handler'     => [ 'frontend_ajax_adapter', 'search_players_handler' ],
-            'get_player_details_handler' => [ 'frontend_ajax_adapter', 'get_player_details_handler' ],
+            Update_Player_Handler::class      => [ Frontend_Ajax_Adapter::class, 'update_player_handler' ],
+            Search_Players_Handler::class     => [ Frontend_Ajax_Adapter::class, 'search_players_handler' ],
+            Get_Player_Details_Handler::class => [ Frontend_Ajax_Adapter::class, 'get_player_details_handler' ],
         ];
 
         foreach ( $bindings as $key => [ $adapter_key, $property ] ) {
@@ -438,25 +566,25 @@ class Modular_Service_Providers_Test extends TestCase {
             $this->assertSame( $container->get( $key ), ( new \ReflectionProperty( $container->get( $adapter_key ), $property ) )->getValue( $container->get( $adapter_key ) ), $adapter_key );
         }
 
-        $this->assertTrue( $container->has( 'create_player_handler' ) );
+        $this->assertTrue( $container->has( Create_Player_Handler::class ) );
         $this->assertSame(
-            $container->get( 'update_player_handler' ),
-            ( new \ReflectionProperty( $container->get( 'player_action_dispatcher' ), 'update_player_handler' ) )->getValue( $container->get( 'player_action_dispatcher' ) )
+            $container->get( Update_Player_Handler::class ),
+            ( new \ReflectionProperty( $container->get( Player_Action_Dispatcher::class ), 'update_player_handler' ) )->getValue( $container->get( Player_Action_Dispatcher::class ) )
         );
         $this->assertSame(
-            $container->get( 'create_player_handler' ),
-            ( new \ReflectionProperty( $container->get( 'player_action_dispatcher' ), 'create_player_handler' ) )->getValue( $container->get( 'player_action_dispatcher' ) )
+            $container->get( Create_Player_Handler::class ),
+            ( new \ReflectionProperty( $container->get( Player_Action_Dispatcher::class ), 'create_player_handler' ) )->getValue( $container->get( Player_Action_Dispatcher::class ) )
         );
     }
 
     public function test_finance_commands_and_queries_are_wired_into_production_adapters(): void {
         $container = Container_Bootstrap::boot( $this->app );
         $bindings = [
-            'set_purchase_order_handler'        => [ 'finance_ajax_adapter', 'set_purchase_order_handler' ],
-            'get_purchase_order_handler'        => [ 'finance_ajax_adapter', 'get_purchase_order_handler' ],
-            'shortcode_view_presenter'          => [ 'finance_ajax_adapter', 'view_presenter' ],
-            'generate_charge_invoices_handler'  => [ 'finance_charge_action_dispatcher', 'generate_charge_invoices_handler' ],
-            'action_invoice_handler'            => [ 'finance_invoice_action_dispatcher', 'action_invoice_handler' ],
+            Set_Purchase_Order_Handler::class        => [ Finance_Ajax_Adapter::class, 'set_purchase_order_handler' ],
+            Get_Purchase_Order_Handler::class        => [ Finance_Ajax_Adapter::class, 'get_purchase_order_handler' ],
+            Shortcode_View_Presenter_Interface::class          => [ Finance_Ajax_Adapter::class, 'view_presenter' ],
+            Generate_Charge_Invoices_Handler::class  => [ Finance_Charge_Action_Dispatcher::class, 'generate_charge_invoices_handler' ],
+            Action_Invoice_Handler::class            => [ Finance_Invoice_Action_Dispatcher::class, 'action_invoice_handler' ],
         ];
 
         foreach ( $bindings as $key => [ $adapter_key, $property ] ) {
@@ -471,11 +599,11 @@ class Modular_Service_Providers_Test extends TestCase {
 
     public function test_last_5_handler_is_wired_with_fixture_presenter(): void {
         $container = Container_Bootstrap::boot( $this->app );
-        $adapter = $container->get( 'league_shortcode_adapter' );
+        $adapter = $container->get( League_Shortcode_Adapter::class );
 
         $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Shortcodes\League_Shortcode_Adapter::class, $adapter );
         $this->assertSame(
-            $container->get( 'fixture_presenter' ),
+            $container->get( Fixture_Presenter::class ),
             ( new \ReflectionProperty( \Racketmanager\Infrastructure\Wordpress\Shortcodes\League_Shortcode_Adapter::class, 'fixture_presenter' ) )->getValue( $adapter )
         );
     }
@@ -483,18 +611,18 @@ class Modular_Service_Providers_Test extends TestCase {
     public function test_providers_wire_domain_event_dispatcher_to_services(): void {
         $container = Container_Bootstrap::boot( $this->app );
 
-        $dispatcher = $container->get( 'domain_event_dispatcher' );
+        $dispatcher = $container->get( Domain_Event_Dispatcher_Interface::class );
         $this->assertInstanceOf( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class, $dispatcher );
 
-        $season_service = $container->get( 'competition_season_service' );
+        $season_service = $container->get( Competition_Season_Service_Interface::class );
         $ref_season     = new \ReflectionProperty( \Racketmanager\Services\Competition\Competition_Season_Service::class, 'event_dispatcher' );
         $this->assertSame( $dispatcher, $ref_season->getValue( $season_service ) );
 
-        $reg_service = $container->get( 'registration_service' );
+        $reg_service = $container->get( Registration_Service_Interface::class );
         $ref_reg     = new \ReflectionProperty( \Racketmanager\Services\Registration_Service::class, 'event_dispatcher' );
         $this->assertSame( $dispatcher, $ref_reg->getValue( $reg_service ) );
 
-        $fixture_finalization = $container->get( 'fixture_finalization_service' );
+        $fixture_finalization = $container->get( Fixture_Finalization_Service::class );
         $ref_fixture          = new \ReflectionProperty( \Racketmanager\Services\Fixture\Fixture_Finalization_Service::class, 'event_dispatcher' );
         $this->assertSame( $dispatcher, $ref_fixture->getValue( $fixture_finalization ) );
 
@@ -514,15 +642,15 @@ class Modular_Service_Providers_Test extends TestCase {
     public function test_container_boot_wires_shared_league_query_service_for_five_consumers(): void {
         $container = Container_Bootstrap::boot( $this->app );
 
-        $shared_service = $container->get( 'league_query_service' );
+        $shared_service = $container->get( League_Query_Service_Interface::class );
         $this->assertInstanceOf( \Racketmanager\Services\Competition\League_Query_Service::class, $shared_service );
 
         $consumers = [
-            $container->get( 'standings_service' ),
-            $container->get( 'knockout_progression_service' ),
-            $container->get( 'league_service' ),
-            $container->get( 'competition_league_schedule_service' ),
-            $container->get( 'get_league_players_handler' ),
+            $container->get( Standings_Service_Interface::class ),
+            $container->get( Knockout_Progression_Service::class ),
+            $container->get( League_Service_Interface::class ),
+            $container->get( League_Schedule_Service_Interface::class ),
+            $container->get( Get_League_Players_Handler::class ),
         ];
 
         foreach ( $consumers as $consumer ) {
@@ -536,72 +664,72 @@ class Modular_Service_Providers_Test extends TestCase {
     public function test_competition_provider_wires_competition_schedule_service(): void {
         $container = Container_Bootstrap::boot( $this->app );
 
-        $this->assertTrue( $container->has( 'competition_scheduler' ) );
-        $this->assertTrue( $container->has( 'competition_schedule_service' ) );
+        $this->assertTrue( $container->has( Competition_Scheduler::class ) );
+        $this->assertTrue( $container->has( Competition_Schedule_Service::class ) );
 
-        $scheduler = $container->get( 'competition_scheduler' );
+        $scheduler = $container->get( Competition_Scheduler::class );
         $this->assertInstanceOf( \Racketmanager\Domain\Competition\Scheduling\Competition_Scheduler::class, $scheduler );
 
-        $service = $container->get( 'competition_schedule_service' );
+        $service = $container->get( Competition_Schedule_Service::class );
         $this->assertInstanceOf( \Racketmanager\Services\Competition\Competition_Schedule_Service::class, $service );
         $this->assertSame( $scheduler, ( new \ReflectionProperty( $service, 'scheduler' ) )->getValue( $service ) );
-        $this->assertSame( $container->get( 'fixture_service' ), ( new \ReflectionProperty( $service, 'fixture_service' ) )->getValue( $service ) );
-        $this->assertSame( $container->get( 'league_query_service' ), ( new \ReflectionProperty( $service, 'league_query_service' ) )->getValue( $service ) );
-        $this->assertSame( $container->get( 'event_query_service' ), ( new \ReflectionProperty( $service, 'event_query_service' ) )->getValue( $service ) );
+        $this->assertSame( $container->get( Fixture_Service_Interface::class ), ( new \ReflectionProperty( $service, 'fixture_service' ) )->getValue( $service ) );
+        $this->assertSame( $container->get( League_Query_Service_Interface::class ), ( new \ReflectionProperty( $service, 'league_query_service' ) )->getValue( $service ) );
+        $this->assertSame( $container->get( Event_Query_Service_Interface::class ), ( new \ReflectionProperty( $service, 'event_query_service' ) )->getValue( $service ) );
     }
 
     public function test_admin_provider_wires_league_schedule_service_to_competition_schedule_service(): void {
         $container = Container_Bootstrap::boot( $this->app );
 
-        $service = $container->get( 'league_schedule_service' );
+        $service = $container->get( League_Schedule_Service::class );
         $this->assertInstanceOf( \Racketmanager\Services\Admin\League\League_Schedule_Service::class, $service );
-        $this->assertSame( $container->get( 'competition_schedule_service' ), ( new \ReflectionProperty( $service, 'competition_schedule_service' ) )->getValue( $service ) );
-        $this->assertSame( $container->get( 'event_repository' ), ( new \ReflectionProperty( $service, 'event_repository' ) )->getValue( $service ) );
-        $this->assertSame( $container->get( 'league_team_repository' ), ( new \ReflectionProperty( $service, 'league_team_repository' ) )->getValue( $service ) );
-        $this->assertSame( $container->get( 'league_query_service' ), ( new \ReflectionProperty( $service, 'league_query_service' ) )->getValue( $service ) );
+        $this->assertSame( $container->get( Competition_Schedule_Service::class ), ( new \ReflectionProperty( $service, 'competition_schedule_service' ) )->getValue( $service ) );
+        $this->assertSame( $container->get( Event_Repository_Interface::class ), ( new \ReflectionProperty( $service, 'event_repository' ) )->getValue( $service ) );
+        $this->assertSame( $container->get( League_Team_Repository_Interface::class ), ( new \ReflectionProperty( $service, 'league_team_repository' ) )->getValue( $service ) );
+        $this->assertSame( $container->get( League_Query_Service_Interface::class ), ( new \ReflectionProperty( $service, 'league_query_service' ) )->getValue( $service ) );
     }
 
     public function test_fixture_service_provider_wires_fixture_details_assembler_and_handler(): void {
         $container = Container_Bootstrap::boot( $this->app );
 
-        $this->assertTrue( $container->has( 'fixture_details_assembler' ) );
+        $this->assertTrue( $container->has( Fixture_Details_Assembler::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Fixture\Services\Fixture_Details_Assembler::class ) );
-        $this->assertTrue( $container->has( 'get_fixture_details_handler' ) );
+        $this->assertTrue( $container->has( Get_Fixture_Details_Handler::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Handler::class ) );
 
-        $service = $container->get( 'fixture_details_assembler' );
+        $service = $container->get( Fixture_Details_Assembler::class );
         $this->assertInstanceOf( \Racketmanager\Application\Fixture\Services\Fixture_Details_Assembler::class, $service );
 
-        $handler = $container->get( 'get_fixture_details_handler' );
+        $handler = $container->get( Get_Fixture_Details_Handler::class );
         $this->assertInstanceOf( \Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Handler::class, $handler );
     }
 
     public function test_container_boot_wires_rest_account_and_export_adapters(): void {
         $container = Container_Bootstrap::boot( $this->app );
 
-        $rest_adapter = $container->get( 'rest_controller_adapter' );
+        $rest_adapter = $container->get( Rest_Controller_Adapter::class );
         $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter::class, $rest_adapter );
         $this->assertSame(
-            $container->get( 'league_repository' ),
+            $container->get( League_Repository_Interface::class ),
             ( new \ReflectionProperty( $rest_adapter, 'league_repository' ) )->getValue( $rest_adapter )
         );
         $this->assertSame(
-            $container->get( 'team_repository' ),
+            $container->get( Team_Repository_Interface::class ),
             ( new \ReflectionProperty( $rest_adapter, 'team_repository' ) )->getValue( $rest_adapter )
         );
         $this->assertSame(
-            $container->get( 'competition_service' ),
+            $container->get( Competition_Service_Interface::class ),
             ( new \ReflectionProperty( $rest_adapter, 'competition_service' ) )->getValue( $rest_adapter )
         );
 
-        $account_adapter = $container->get( 'account_ajax_adapter' );
+        $account_adapter = $container->get( Account_Ajax_Adapter::class );
         $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Ajax\Account_Ajax_Adapter::class, $account_adapter );
         $this->assertSame(
-            $container->get( 'option_service' ),
+            $container->get( Option_Service::class ),
             ( new \ReflectionProperty( $account_adapter, 'option_service' ) )->getValue( $account_adapter )
         );
 
-        $export_adapter = $container->get( 'export_delivery_adapter' );
+        $export_adapter = $container->get( Export_Delivery_Adapter::class );
         $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Export\Export_Delivery_Adapter::class, $export_adapter );
         $this->assertSame(
             $this->app,

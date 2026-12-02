@@ -12,16 +12,15 @@ namespace Racketmanager\Services;
 
 use Racketmanager\Application\Fixture\Ports\Fixture_Service_Interface;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Details_DTO;
+use Racketmanager\Domain\Fixture\Championship_Tie_Policy;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Fixture\Rubber;
 use Racketmanager\Domain\Fixture\Rubber_Factory;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Repository_Provider_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Services\Fixture\Fixture_Permission_Service;
 use Racketmanager\Services\Fixture\Fixture_Detail_Service;
-use Racketmanager\Services\Fixture\Service_Provider;
 use Racketmanager\Application\Common\Match_Day_Lookup;
 use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Services\Notification\Notification_Service;
@@ -32,23 +31,13 @@ use stdClass;
  */
 class Fixture_Service implements Fixture_Service_Interface {
 
-    private Fixture_Repository_Interface $fixture_repository;
-    private Rubber_Repository_Interface $rubber_repository;
-    private ?Notification_Service $notification_service;
-    private ?Fixture_Permission_Service $permission_service;
-    private ?Fixture_Detail_Service $detail_service;
-
     public function __construct(
-        Repository_Provider_Interface $repository_provider,
-        Service_Provider $service_provider,
-        ?Fixture_Permission_Service $permission_service = null,
-        ?Fixture_Detail_Service $detail_service = null
+        private readonly Fixture_Repository_Interface $fixture_repository,
+        private readonly Rubber_Repository_Interface $rubber_repository,
+        private readonly ?Notification_Service $notification_service = null,
+        private readonly ?Fixture_Permission_Service $permission_service = null,
+        private readonly ?Fixture_Detail_Service $detail_service = null
     ) {
-        $this->fixture_repository   = $repository_provider->get_fixture_repository();
-        $this->rubber_repository    = $repository_provider->get_rubber_repository();
-        $this->notification_service = $service_provider->get_notification_service();
-        $this->permission_service   = $permission_service ?: $service_provider->get_fixture_permission_service();
-        $this->detail_service       = $detail_service ?: $service_provider->get_fixture_detail_service();
     }
 
     /**
@@ -90,7 +79,12 @@ class Fixture_Service implements Fixture_Service_Interface {
         }
 
         // Handle championship leg logic
-        if ( ! empty( $league->is_championship ) && ! empty( $league->event->current_season['home_away'] ) && 'final' !== strtolower( (string) $fixture->get_final() ) ) {
+        if ( Championship_Tie_Policy::requires_second_leg(
+            ! empty( $league->is_championship ),
+            ! empty( $league->event->current_season['home_away'] ),
+            $fixture->get_final(),
+            $fixture->get_leg()
+        ) ) {
             $this->handle_championship_legs( $fixture, $league );
         }
 
@@ -185,7 +179,7 @@ class Fixture_Service implements Fixture_Service_Interface {
         $new_fixture->set_leg( 2 ); // Explicitly setting it to 2
 
         if ( ! empty( $fixture->get_host() ) ) {
-            $new_fixture->set_host( 'home' === $fixture->get_host() ? 'away' : 'home' );
+            $new_fixture->set_host( Championship_Tie_Policy::invert_host( $fixture->get_host() ) );
         }
 
         $new_fixture->set_id( null );
@@ -206,12 +200,21 @@ class Fixture_Service implements Fixture_Service_Interface {
     private function calculate_max_rubbers( Fixture $fixture, object $league ): int {
         $max_rubbers = (int) $league->num_rubbers;
         if (
-            ! empty( $league->is_championship )
-            && 'final' === strtolower( (string) $fixture->get_final() )
-            && 0 === ( $league->num_rubbers % 2 )
+            Championship_Tie_Policy::requires_final_decider_rubber(
+                ! empty( $league->is_championship ),
+                $fixture->get_final(),
+                (int) $league->num_rubbers
+            )
         ) {
             ++ $max_rubbers;
-        } elseif ( ! empty( $league->is_championship ) && ! empty( $league->current_season['home_away'] ) && ! empty( $fixture->get_leg() ) && 2 === $fixture->get_leg() && 'MPL' === $league->event->scoring ) {
+        } elseif (
+            Championship_Tie_Policy::requires_tiebreaker_rubber(
+                ! empty( $league->is_championship ),
+                ! empty( $league->current_season['home_away'] ),
+                $fixture->get_leg(),
+                $league->event->scoring ?? null
+            )
+        ) {
             ++ $max_rubbers;
         } elseif ( '1' === $league->event->reverse_rubbers ) {
             $max_rubbers *= 2;
@@ -253,7 +256,7 @@ class Fixture_Service implements Fixture_Service_Interface {
                     $linked_fixture->set_date( Date_Util::amend_date( $date, 14, '+', 'day' ) );
                 }
                 if ( ! empty( $host ) ) {
-                    $linked_fixture->set_host( 'home' === $host ? 'away' : 'home' );
+                    $linked_fixture->set_host( Championship_Tie_Policy::invert_host( $host ) );
                 }
                 $this->fixture_repository->save( $linked_fixture );
             }

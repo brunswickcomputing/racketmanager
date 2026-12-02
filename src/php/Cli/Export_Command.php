@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Cli;
 
 use LogicException;
-use Racketmanager\Application\Export\DTO\Export_Criteria;
+use Racketmanager\Domain\DTO\Export\Export_Criteria;
 use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Export\Export_Service;

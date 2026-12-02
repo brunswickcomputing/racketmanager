@@ -21,8 +21,8 @@ use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Tournament\Championship;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
 use Racketmanager\Services\Admin\League\League_Contact_Action_Dispatcher;
 use Racketmanager\Services\Admin\League\League_Match_Action_Dispatcher;
 use Racketmanager\Services\Admin\League\League_Team_Action_Dispatcher;
@@ -113,7 +113,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
     }
 
     public function test_capability_failure(): void {
-        $controller = $this->resolve_controller( 'league_standings_admin_controller' );
+        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class );
         $this->deny_capability( 'view_leagues' );
 
         $this->expectException( Invalid_Status_Exception::class );
@@ -121,7 +121,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
     }
 
     public function test_missing_league_id_throws(): void {
-        $controller = $this->resolve_controller( 'league_standings_admin_controller' );
+        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class );
 
         $this->expectException( League_Not_Found_Exception::class );
         $this->expectExceptionMessage( 'League id not found' );
@@ -129,7 +129,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
     }
 
     public function test_unknown_league_throws(): void {
-        $controller = $this->resolve_controller( 'league_standings_admin_controller' );
+        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class );
 
         $this->expectException( League_Not_Found_Exception::class );
         $this->expectExceptionMessage( 'League not found' );
@@ -151,7 +151,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
             ->with( $league, self::anything(), self::anything() )
             ->willReturnCallback( static fn( $l, int $team_id, int $opponent_id ): string => $team_id === $opponent_id ? '&nbsp;' : "{$team_id}v{$opponent_id}" );
 
-        $controller = $this->resolve_controller( 'league_standings_admin_controller', array(
+        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
             'league_query_service' => $league_query_service,
         ) );
 
@@ -204,7 +204,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
             ->with( $raw )
             ->willReturn( $details );
 
-        $controller = $this->resolve_controller( 'league_standings_admin_controller', array(
+        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
             'league_query_service'   => $league_query_service,
             'fixture_detail_service' => $fixture_detail_service,
         ) );
@@ -232,7 +232,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
         $league_query_service->method( 'get_matches' )->willReturn( array() );
         $league_query_service->method( 'set_num_matches' )->willReturn( new \Racketmanager\Application\League\DTOs\League_View_State() );
 
-        $controller = $this->resolve_controller( 'league_standings_admin_controller', array(
+        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
             'league_query_service' => $league_query_service,
         ) );
 
@@ -255,7 +255,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
         $league_query_service->method( 'get_matches' )->willReturn( array() );
         $league_query_service->method( 'set_num_matches' )->willReturn( new \Racketmanager\Application\League\DTOs\League_View_State() );
 
-        $controller = $this->resolve_controller( 'league_standings_admin_controller', array(
+        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
             'league_query_service' => $league_query_service,
         ) );
 
@@ -271,7 +271,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
             ->with( $league, self::callback( 'is_array' ), 3, 'all' )
             ->willReturn( array() );
 
-        $controller = $this->resolve_controller( 'league_standings_admin_controller', array(
+        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
             'standings_service' => $standings_service,
         ) );
 
@@ -288,7 +288,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
             ->with( $league, self::callback( 'is_array' ), 0, 'home' )
             ->willReturn( array() );
 
-        $controller = $this->resolve_controller( 'league_standings_admin_controller', array(
+        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
             'standings_service' => $standings_service,
         ) );
 
@@ -299,7 +299,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
     public function test_get_without_event_seasons_returns_notice_message_and_view_model(): void {
         $league = $this->create_league( 42, false, seasons: array() );
 
-        $controller = $this->resolve_controller( 'league_standings_admin_controller' );
+        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class );
         $result     = $controller->league_page( array( 'league_id' => '42' ), array() );
 
         self::assertArrayHasKey( 'message', $result );
@@ -313,7 +313,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $league                    = $this->create_league( 42, true );
 
-        $controller = $this->resolve_controller( 'league_standings_admin_controller' );
+        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class );
         $result     = $controller->league_page(
             array( 'league_id' => '42', 'season' => '2026' ),
             array( 'updateLeague' => 'team' )
@@ -334,7 +334,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
             ->with( $league, '2026', 'Hello captains' )
             ->willReturn( true );
 
-        $controller = $this->resolve_controller( 'league_standings_admin_controller', array(
+        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
             'competition_notification_service' => $notification,
         ) );
 
@@ -365,7 +365,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
             ->method( 'rank_teams' )
             ->willReturn( true );
 
-        $controller = $this->resolve_controller( 'league_standings_admin_controller', array(
+        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
             'league_service' => $league_service,
         ) );
 
@@ -393,7 +393,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
             ->method( 'add_team_to_league' )
             ->with( 11, 42, 2026 );
 
-        $controller = $this->resolve_controller( 'league_standings_admin_controller', array(
+        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
             'league_service' => $league_service,
         ) );
 
@@ -423,7 +423,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
             ->method( 'delete_fixture' )
             ->with( 101 );
 
-        $controller = $this->resolve_controller( 'league_standings_admin_controller', array(
+        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
             'fixture_maintenance_service' => $fixture_maintenance,
         ) );
 

@@ -1,23 +1,13 @@
 <?php
 declare( strict_types=1 );
-/**
- * Season_Repository_Interface interface
- *
- * @author Paul Moffat
- * @package RacketManager
- * @subpackage Repositories
- */
 
 namespace Racketmanager\Repositories\Interfaces;
 
-use Racketmanager\Domain\Season\Season;
+use Racketmanager\Domain\Season\Ports\Season_Repository_Interface as Canonical_Season_Repository_Interface;
 
 /**
- * Interface to implement the Season repository
+ * @deprecated 11.0.0 Use \Racketmanager\Domain\Season\Ports\Season_Repository_Interface instead.
  */
-interface Season_Repository_Interface extends Repository_Interface {
-    public function save( object $entity ): bool|int;
-    public function find_by_id( int|string|null $id, string $type = 'id' ): ?Season;
-    public function find_all(): array;
-    public function delete( int $id ): bool;
+if ( ! interface_exists( Season_Repository_Interface::class, false ) ) {
+    class_alias( Canonical_Season_Repository_Interface::class, Season_Repository_Interface::class );
 }

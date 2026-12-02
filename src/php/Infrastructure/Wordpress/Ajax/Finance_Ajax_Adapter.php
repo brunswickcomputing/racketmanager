@@ -15,7 +15,7 @@ use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\Services\Finance_Service;
-use Racketmanager\Services\Validator\Validator_Finance;
+use Racketmanager\Application\Finance\Validators\Finance_Input_Validator;
 use stdClass;
 use function Racketmanager\show_alert;
 use function Racketmanager\show_invoice;
@@ -121,10 +121,10 @@ class Finance_Ajax_Adapter {
         }
 
         $command   = Finance_Request_Parser::set_purchase_order( $request );
-        $validator = new Validator_Finance();
-        $validator = $validator->modal( $command->modal, 'purchaseOrder' );
+        $validator = new Finance_Input_Validator();
+        $validator->modal( $command->modal, 'purchaseOrder' );
 
-        if ( ! empty( $validator->error ) ) {
+        if ( $validator->has_errors() ) {
             $return = $validator->get_details();
             if ( empty( $return->msg ) ) {
                 $return->msg = __( 'Unable to set purchase order', 'racketmanager' );

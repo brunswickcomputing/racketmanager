@@ -11,8 +11,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Admin;
 
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use function Racketmanager\match_dropdown;
 use function Racketmanager\season_dropdown;
 

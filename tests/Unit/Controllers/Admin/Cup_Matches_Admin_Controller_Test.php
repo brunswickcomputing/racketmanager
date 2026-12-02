@@ -6,6 +6,7 @@ namespace Racketmanager\Tests\Unit\Controllers\Admin;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Admin\Controllers\Cup_Matches_Admin_Controller;
 use Racketmanager\Admin\View_Models\Tournament_Fixtures_Page_View_Model;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\League;
@@ -14,7 +15,7 @@ use Racketmanager\Domain\Tournament\Championship;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Handler_Interface;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Competition_Service;
@@ -28,7 +29,7 @@ final class Cup_Matches_Admin_Controller_Test extends TestCase {
     use Resolves_Cup_Admin_Controllers;
 
     public function test_capability_failure(): void {
-        $controller = $this->resolve_controller( 'cup_matches_admin_controller' );
+        $controller = $this->resolve_controller( Cup_Matches_Admin_Controller::class );
         $this->deny_capability( 'edit_matches' );
 
         $this->expectException( Invalid_Status_Exception::class );
@@ -36,7 +37,7 @@ final class Cup_Matches_Admin_Controller_Test extends TestCase {
     }
 
     public function test_missing_competition_id_throws(): void {
-        $controller = $this->resolve_controller( 'cup_matches_admin_controller' );
+        $controller = $this->resolve_controller( Cup_Matches_Admin_Controller::class );
 
         $this->expectException( Competition_Not_Found_Exception::class );
         $controller->matches_page( array( 'league' => '10' ), array() );
@@ -47,7 +48,7 @@ final class Cup_Matches_Admin_Controller_Test extends TestCase {
         $competition_service = $this->createMock( Competition_Service::class );
         $competition_service->expects( self::once() )->method( 'get_competition' )->with( 1 )->willReturn( $competition );
 
-        $controller = $this->resolve_controller( 'cup_matches_admin_controller', array(
+        $controller = $this->resolve_controller( Cup_Matches_Admin_Controller::class, array(
             'competition_service' => $competition_service,
         ) );
 
@@ -89,7 +90,7 @@ final class Cup_Matches_Admin_Controller_Test extends TestCase {
             ) )
             ->willReturn( array( $mock_match ) );
 
-        $controller = $this->resolve_controller( 'cup_matches_admin_controller', array(
+        $controller = $this->resolve_controller( Cup_Matches_Admin_Controller::class, array(
             'competition_service'  => $competition_service,
             'league_repository'    => $league_repo,
             'league_query_service' => $league_query_service,
@@ -123,7 +124,7 @@ final class Cup_Matches_Admin_Controller_Test extends TestCase {
                 tab_override: 'fixtures'
             ) );
 
-        $controller = $this->resolve_controller( 'cup_matches_admin_controller', array(
+        $controller = $this->resolve_controller( Cup_Matches_Admin_Controller::class, array(
             'draw_action_handler' => $draw_handler,
         ) );
 
@@ -155,7 +156,7 @@ final class Cup_Matches_Admin_Controller_Test extends TestCase {
             ->method( 'manage_fixtures_in_league' )
             ->willThrowException( new Invalid_Status_Exception( 'Failed saving matches' ) );
 
-        $controller = $this->resolve_controller( 'cup_matches_admin_controller', array(
+        $controller = $this->resolve_controller( Cup_Matches_Admin_Controller::class, array(
             'draw_action_handler' => $draw_handler,
         ) );
 

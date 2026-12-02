@@ -4,13 +4,26 @@ declare( strict_types=1 );
 namespace Racketmanager\Domain\DTO\Fixture;
 
 use InvalidArgumentException;
+use Racketmanager\Domain\Fixture\Fixture_Date;
 use Racketmanager\Domain\Fixture\Fixture_Time_Parser;
+use Racketmanager\Domain\Scoring\Set_Normalizer;
+use Racketmanager\Domain\Scoring\Set_Score;
+use Racketmanager\Domain\Value_Objects\Points;
+use Racketmanager\Domain\Value_Objects\Team_Slot;
 
 /**
  * Data Transfer Object for hydrating a Fixture entity from a raw database row or array.
  */
 readonly class Fixture_Hydration_DTO {
     public ?string $start_time;
+    public ?Team_Slot $home_team_slot;
+    public ?Team_Slot $away_team_slot;
+    public ?Points $home_points_value;
+    public ?Points $away_points_value;
+    public ?Points $home_tie_points_value;
+    public ?Points $away_tie_points_value;
+    public ?Fixture_Date $fixture_date;
+    public ?Fixture_Date $original_fixture_date;
 
     /**
      * @param int|null $id
@@ -94,6 +107,14 @@ readonly class Fixture_Hydration_DTO {
         public ?array $rubbers = null,
         public bool $has_explicit_start_time = false
     ) {
+        $this->home_team_slot       = null !== $home_team ? Team_Slot::from_value( $home_team ) : null;
+        $this->away_team_slot       = null !== $away_team ? Team_Slot::from_value( $away_team ) : null;
+        $this->home_points_value    = null !== $home_points ? Points::from_value( $home_points ) : null;
+        $this->away_points_value    = null !== $away_points ? Points::from_value( $away_points ) : null;
+        $this->home_tie_points_value = null !== $home_points_tie ? Points::from_value( $home_points_tie ) : null;
+        $this->away_tie_points_value = null !== $away_points_tie ? Points::from_value( $away_points_tie ) : null;
+        $this->fixture_date         = null !== $date ? Fixture_Date::from_string( $date ) : null;
+        $this->original_fixture_date = null !== $date_original ? Fixture_Date::from_string( $date_original ) : null;
         if ( ! $this->has_explicit_start_time && null === $start_time && null !== $this->date ) {
             $this->start_time = Fixture_Time_Parser::extract_time_from_datetime( $this->date );
         } elseif ( null !== $start_time ) {
@@ -123,7 +144,9 @@ readonly class Fixture_Hydration_DTO {
         $custom = self::unserialize_value( $data->custom ?? null, 'custom' );
         if ( is_string( $custom ) && '' === trim( $custom ) ) {
             $custom = array();
-        } elseif ( null !== $custom && ! is_array( $custom ) ) {
+        }
+        $custom = Set_Normalizer::normalize_custom( $custom );
+        if ( null !== $custom && ! is_array( $custom ) ) {
             $custom = (array) $custom;
         }
 

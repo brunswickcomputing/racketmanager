@@ -73,17 +73,16 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Team\Team;
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Event_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Player_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Team_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Presentation\Presenters\Notification_Presenter;
 use Racketmanager\Presentation\View_Models\Send_Fixtures_Match_Row_View_Model;
 use Racketmanager\Services\Notification\Notification_Service;
-use Racketmanager\Repositories\Repository_Provider;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\RacketManager;
@@ -144,24 +143,22 @@ class Notification_Service_Test extends TestCase {
         $this->option_service = $this->createMock( Option_Service::class );
         $this->league_query_service = $this->createMock( League_Query_Service::class );
 
-        $repository_provider = $this->createStub(Repository_Provider::class);
-        $repository_provider->method('get_event_repository')->willReturn($this->event_repository);
-        $repository_provider->method('get_league_repository')->willReturn($this->league_repository);
-        $repository_provider->method('get_league_team_repository')->willReturn($this->league_team_repository);
-        $repository_provider->method('get_team_repository')->willReturn($this->team_repository);
-        $repository_provider->method('get_player_repository')->willReturn($this->player_repository);
-        $repository_provider->method('get_club_repository')->willReturn($this->club_repository);
-
         $this->mailer = new Fake_Mailer();
         $this->service = new Notification_Service(
-            $repository_provider,
+            $this->league_repository,
+            $this->league_team_repository,
+            $this->team_repository,
+            $this->player_repository,
+            $this->club_repository,
+            $this->event_repository,
             $this->settings_service,
             $this->presenter,
             $this->view_renderer,
             $this->app,
             $this->mailer,
             $this->option_service,
-            league_query_service: $this->league_query_service
+            null,
+            $this->league_query_service
         );
 
         $this->app->site_name = 'Test Site';

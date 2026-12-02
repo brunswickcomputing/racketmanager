@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\DTO\Fixture;
 
+use Racketmanager\Domain\Scoring\Set_Normalizer;
+use Racketmanager\Domain\Scoring\Set_Score;
 use Racketmanager\Domain\Shared\Serialized_Column;
 
 /**
@@ -90,6 +92,7 @@ readonly class Rubber_Hydration_DTO {
             $row = array_merge( $row, Serialized_Column::unslash( Serialized_Column::decode_array( $row['custom'] ) ) );
         }
         $custom = array_key_exists( 'custom', $row ) ? Serialized_Column::decode_unslashed( $row['custom'] ) : null;
+        $custom = Set_Normalizer::normalize_custom( $custom );
 
         return new self(
             id: self::id( $row['id'] ?? null ),

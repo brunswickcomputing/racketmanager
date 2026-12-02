@@ -26,6 +26,7 @@ final class Slug_Test extends TestCase {
         yield 'polish'                 => [ 'Łódź Cup', 'lodz-cup' ];
         yield 'sharp s'                => [ 'Straße', 'strase' ];
         yield 'ampersand'              => [ "Ladies' Singles & Over-45s", 'ladies-singles-over-45s' ];
+        yield 'ampersand with semi'    => [ 'Fish & Chips; 100% Fun', 'fish-100-fun' ];
         yield 'entity'                 => [ 'Rock&amp;Roll', 'rockroll' ];
         yield 'html tags'              => [ '<b>Boys</b> U10', 'boys-u10' ];
         yield 'slash'                  => [ 'Boys U10/U12', 'boys-u10-u12' ];

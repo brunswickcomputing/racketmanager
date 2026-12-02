@@ -6,7 +6,7 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Shortcodes;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\League\DTOs\League_Championship_Result;
 use Racketmanager\Application\League\DTOs\League_Crosstable_Result;
-use Racketmanager\Application\League\DTOs\League_Last_5_Result;
+use Racketmanager\Application\League\DTOs\League_Last_Five_Result;
 use Racketmanager\Application\League\DTOs\League_Match_Dropdown_Result;
 use Racketmanager\Application\League\DTOs\League_Matches_Result;
 use Racketmanager\Application\League\DTOs\League_Players_Result;
@@ -15,7 +15,7 @@ use Racketmanager\Application\League\DTOs\League_Teams_Result;
 use Racketmanager\Application\League\Queries\Get_League_Archive_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Championship_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Crosstable_Handler;
-use Racketmanager\Application\League\Queries\Get_League_Last_5_Handler;
+use Racketmanager\Application\League\Queries\Get_League_Last_Five_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Match_Dropdown_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Matches_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Players_Handler;
@@ -87,7 +87,7 @@ class League_Shortcode_Adapter_Mapping_Test extends TestCase {
             players_handler: $this->createStub( Get_League_Players_Handler::class ),
             season_dropdown_handler: $this->createStub( Get_League_Season_Dropdown_Handler::class ),
             match_dropdown_handler: $this->createStub( Get_League_Match_Dropdown_Handler::class ),
-            last_5_handler: $this->createStub( Get_League_Last_5_Handler::class ),
+            last_5_handler: $this->createStub( Get_League_Last_Five_Handler::class ),
             template_renderer: $overrides['template_renderer'] ?? $this->createStub( Shortcode_Template_Renderer::class ),
             competition_service: $overrides['competition_service'] ?? null,
             team_service: $overrides['team_service'] ?? null
@@ -261,7 +261,7 @@ class League_Shortcode_Adapter_Mapping_Test extends TestCase {
         $renderer->method( 'template_exists' )->willReturn( false );
 
         $vm = $this->create_adapter( [ 'fixture_presenter' => $fixture, 'template_renderer' => $renderer ] )->present_last_5(
-            new League_Last_5_Result(
+            new League_Last_Five_Result(
                 league: $this->league(),
                 matches: [ $object_match, $array_match, $no_id_match ],
                 team_id: 1,

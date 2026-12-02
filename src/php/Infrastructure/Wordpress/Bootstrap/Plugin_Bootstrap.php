@@ -83,23 +83,37 @@ final class Plugin_Bootstrap {
     /** @var array<int, true> Object ids of application instances whose hooks are registered. */
     private array $booted = [];
 
+    /**
+     * Initialises the service container reference and plugin path.
+     *
+     * @param Simple_Container $container Dependency injection container instance.
+     * @param string|null      $plugin_path Optional plugin path. Defaults to the configured plugin path or inferred directory path.
+     *
+     * @return void
+     */
     public function __construct(
         private readonly Simple_Container $container,
         ?string $plugin_path = null
     ) {
         self::$container_instance = $container;
-        $this->plugin_path = $plugin_path ?? ( defined( 'RACKETMANAGER_PATH' ) ? RACKETMANAGER_PATH : dirname( __DIR__, 5 ) . '/' );
+        $this->plugin_path        = $plugin_path ?? ( defined( 'RACKETMANAGER_PATH' ) ? RACKETMANAGER_PATH : dirname( __DIR__, 5 ) . '/' );
     }
 
     /**
-     * Resolve the active dependency injection container.
+     * Retrieves the shared service container instance.
+     *
+     * @return Simple_Container|null The current container instance, or null if no container has been initialized.
      */
     public static function container(): ?Simple_Container {
         return self::$container_instance;
     }
 
     /**
-     * Set or reset the active container (primarily for testing and bootstrapping).
+     * Sets the shared service container instance.
+     *
+     * @param Simple_Container|null $container Service container instance, or null to clear the current container reference.
+     *
+     * @return void
      */
     public static function set_container( ?Simple_Container $container ): void {
         self::$container_instance = $container;
@@ -122,23 +136,71 @@ final class Plugin_Bootstrap {
      * @return object
      */
     public static function launch( ?bool $is_admin = null, ?callable $frontend_factory = null, ?callable $admin_factory = null ): object {
-        $app                      = $frontend_factory ? $frontend_factory() : RacketManager::get_instance();
+        $app                      = self::resolve_frontend_instance( $frontend_factory );
         $GLOBALS['racketmanager'] = $app;
 
-        if ( isset( $app->container ) && $app->container instanceof Simple_Container ) {
-            self::$container_instance = $app->container;
-            Public_Api::init( $app->container );
-        }
+        self::sync_container_and_api( $app );
 
-        $is_admin ??= function_exists( 'is_admin' ) && is_admin();
-        if ( $is_admin ) {
-            $admin = $admin_factory
-                ? $admin_factory()
-                : Admin::get_instance( $app instanceof RacketManager ? $app->container : null, $app instanceof RacketManager ? $app : null );
-            return $admin;
+        if ( self::is_admin_context( $is_admin ) ) {
+            return self::resolve_admin_instance( $app, $admin_factory );
         }
 
         return $app;
+    }
+
+    /**
+     * Resolves the frontend instance using the provided factory callback or the default racket manager instance.
+     *
+     * @param callable|null $frontend_factory Optional factory callback used to create or retrieve the frontend instance.
+     *
+     * @return object Resolved frontend instance.
+     */
+    private static function resolve_frontend_instance( ?callable $frontend_factory ): object {
+        return $frontend_factory ? $frontend_factory() : RacketManager::get_instance();
+    }
+
+    /**
+     * Synchronises the application container with the stored container instance and initialises the public API when available.
+     *
+     * @param object $app Application object that may contain a container instance.
+     *
+     * @return void
+     */
+    private static function sync_container_and_api( object $app ): void {
+        if ( isset( $app->container ) ) {
+            self::$container_instance = $app->container;
+            Public_Api::init( $app->container );
+        }
+    }
+
+    /**
+     * Determines whether the current context is an admin context.
+     *
+     * @param bool|null $is_admin Optional explicit admin context value.
+     *
+     * @return bool Whether the current context is an admin context.
+     */
+    private static function is_admin_context( ?bool $is_admin ): bool {
+        return $is_admin ?? ( function_exists( 'is_admin' ) && is_admin() );
+    }
+
+    /**
+     * Resolves the admin instance using the provided factory when available, or falls back to the application container and manager.
+     *
+     * @param object        $app Application object used to derive the container and manager when applicable.
+     * @param callable|null $admin_factory Optional factory callable used to create the admin instance.
+     *
+     * @return object Resolved admin instance.
+     */
+    private static function resolve_admin_instance( object $app, ?callable $admin_factory ): object {
+        if ( null !== $admin_factory ) {
+            return $admin_factory();
+        }
+
+        $container = $app instanceof RacketManager ? $app->container : null;
+        $manager   = $app instanceof RacketManager ? $app : null;
+
+        return Admin::get_instance( $container, $manager );
     }
 
     /**
@@ -159,7 +221,11 @@ final class Plugin_Bootstrap {
     }
 
     /**
-     * Whether hooks have been registered for the given application instance.
+     * Determines whether the specified application instance has been booted.
+     *
+     * @param RacketManager $app Application instance to check.
+     *
+     * @return bool True if the application instance has been booted, false otherwise.
      */
     public function is_booted( RacketManager $app ): bool {
         return isset( $this->booted[ spl_object_id( $app ) ] );
@@ -297,7 +363,15 @@ final class Plugin_Bootstrap {
     }
 
     /**
-     * @return array{type: string, hook: string, callback: callable, priority: int, accepted_args: int}
+     * Creates a hook definition array from the supplied registration details.
+     *
+     * @param string         $type Hook type or registration category.
+     * @param string         $hook Hook name to register.
+     * @param callable|array $callback Callback to execute for the hook.
+     * @param int            $priority Hook execution priority.
+     * @param int            $accepted_args Number of accepted callback arguments.
+     *
+     * @return array Hook definition containing type, hook, callback, priority, and accepted argument count.
      */
     private function definition( string $type, string $hook, callable|array $callback, int $priority, int $accepted_args ): array {
         return [

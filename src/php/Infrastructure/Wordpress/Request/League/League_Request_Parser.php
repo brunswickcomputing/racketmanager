@@ -6,7 +6,7 @@ namespace Racketmanager\Infrastructure\Wordpress\Request\League;
 use Racketmanager\Application\League\Queries\Get_League_Archive_Query;
 use Racketmanager\Application\League\Queries\Get_League_Championship_Query;
 use Racketmanager\Application\League\Queries\Get_League_Crosstable_Query;
-use Racketmanager\Application\League\Queries\Get_League_Last_5_Query;
+use Racketmanager\Application\League\Queries\Get_League_Last_Five_Query;
 use Racketmanager\Application\League\Queries\Get_League_Match_Dropdown_Query;
 use Racketmanager\Application\League\Queries\Get_League_Matches_Query;
 use Racketmanager\Application\League\Queries\Get_League_Players_Query;
@@ -309,15 +309,16 @@ final class League_Request_Parser {
      *
      * @param array<string, mixed>|string $atts
      * @param int|null                    $default_league_id
-     * @return Get_League_Last_5_Query
+     *
+     * @return Get_League_Last_Five_Query
      */
-    public static function league_last_5( array|string $atts, ?int $default_league_id = null ): Get_League_Last_5_Query {
+    public static function league_last_5( array|string $atts, ?int $default_league_id = null ): Get_League_Last_Five_Query {
         $atts_array = is_array( $atts ) ? $atts : [];
         $league_id  = isset( $atts_array['id'] ) ? (int) $atts_array['id'] : ( isset( $atts_array['league_id'] ) ? (int) $atts_array['league_id'] : $default_league_id );
         $team_id    = isset( $atts_array['team_id'] ) ? (int) $atts_array['team_id'] : null;
         $template   = isset( $atts_array['template'] ) ? (string) $atts_array['template'] : '';
 
-        return new Get_League_Last_5_Query(
+        return new Get_League_Last_Five_Query(
             league_id: $league_id,
             team_id: $team_id,
             template: $template

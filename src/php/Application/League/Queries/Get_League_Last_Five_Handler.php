@@ -3,14 +3,18 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\League\Queries;
 
-use Racketmanager\Application\League\DTOs\League_Last_5_Result;
+use Racketmanager\Application\League\DTOs\League_Last_Five_Result;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 
 /**
- * Query handler for [last-5] shortcode.
+ * Handles retrieval of the five most recent matches for a team in a league.
+ *
+ * Resolves the requested league, applies the league season context, validates the requested team,
+ * loads previous matches, and prepares team title data for the result. Returns an error result
+ * when the league cannot be found or when no team ID is provided.
  */
-class Get_League_Last_5_Handler {
+class Get_League_Last_Five_Handler {
     /**
      * Cache of team ID -> title maps keyed by league_id and season.
      *
@@ -18,33 +22,51 @@ class Get_League_Last_5_Handler {
      */
     private array $team_titles_cache = [];
 
+    /**
+     * Initialises the service with league command and query dependencies.
+     *
+     * @param League_Service_Interface       $league_service The league service dependency.
+     * @param League_Query_Service_Interface $league_query_service The league query service dependency.
+     *
+     * @return void
+     */
     public function __construct(
         private readonly League_Service_Interface $league_service,
         private readonly League_Query_Service_Interface $league_query_service
     ) {}
 
-    public function handle( Get_League_Last_5_Query $query ): League_Last_5_Result {
+    /**
+     * Handles a query for retrieving the last five matches for a team in a league.
+     *
+     * @param Get_League_Last_Five_Query $query The query containing the league, team, and template details.
+     *
+     * @return League_Last_Five_Result The result containing the league, recent matches, team titles, and template, or an error result when required data is missing.
+     */
+    public function handle( Get_League_Last_Five_Query $query ): League_Last_Five_Result {
         $league = null;
         if ( ! empty( $query->league_id ) ) {
             $league = $this->league_service->get_league( $query->league_id );
         }
         if ( ! $league ) {
-            return League_Last_5_Result::error( __( 'League not found', 'racketmanager' ) );
+            return League_Last_Five_Result::error( __( 'League not found', 'racketmanager' ) );
         }
 
         $this->league_query_service->set_season( $league );
 
         if ( ! $query->team_id ) {
-            return League_Last_5_Result::error( __( 'No team ID found', 'racketmanager' ) );
+            return League_Last_Five_Result::error( __( 'No team ID found', 'racketmanager' ) );
         }
 
-        $matches = $this->league_query_service->get_matches( $league, [
-            'time'             => 'prev',
-            'team_id'          => $query->team_id,
-            'match_day'        => -1,
-            'limit'            => 5,
-            'reset_query_args' => true,
-        ] );
+        $matches = $this->league_query_service->get_matches(
+            $league,
+            [
+                'time'             => 'prev',
+                'team_id'          => $query->team_id,
+                'match_day'        => -1,
+                'limit'            => 5,
+                'reset_query_args' => true,
+            ]
+        );
 
         $matches_list = is_array( $matches ) ? $matches : [];
         $team_titles  = [];
@@ -54,7 +76,7 @@ class Get_League_Last_5_Handler {
             $cache_key = $league_id . ':' . $season;
 
             if ( ! isset( $this->team_titles_cache[ $cache_key ] ) ) {
-                $teams = $this->league_query_service->get_league_teams( $league, [ 'reset_query_args' => true ] );
+                $teams  = $this->league_query_service->get_league_teams( $league, [ 'reset_query_args' => true ] );
                 $titles = [];
                 foreach ( is_array( $teams ) ? $teams : [] as $team ) {
                     $id    = is_object( $team ) ? ( $team->id ?? null ) : ( $team['id'] ?? null );
@@ -69,7 +91,7 @@ class Get_League_Last_5_Handler {
             $team_titles = $this->team_titles_cache[ $cache_key ];
         }
 
-        return new League_Last_5_Result(
+        return new League_Last_Five_Result(
             league: $league,
             matches: $matches_list,
             team_id: $query->team_id,

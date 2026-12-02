@@ -10,12 +10,14 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\Shared;
 
+use Normalizer;
+
 /**
  * Pure-PHP slug normaliser used by Domain code to compare names against URL slugs.
  *
- * Produces the same result as WordPress `sanitize_title()` (`remove_accents()` followed by
- * `sanitize_title_with_dashes( …, '', 'save' )`): tags are stripped, Latin accents are removed,
- * the string is lower-cased, characters outside the Latin script are kept as percent-encoded UTF-8
+ * Produces the same result as WordPress `sanitise_title()` (`remove_accents()` followed by
+ * `sanitise_title_with_dashes( …, '', 'save' )`): tags are stripped, Latin accents are removed,
+ * the string is lower-cased, characters outside the Latin script are kept as per cent-encoded UTF-8
  * octets (`%ce%b1`), and every run of non-alphanumerics becomes a single `-` with leading/trailing
  * dashes trimmed. It is intended for *comparisons* (both sides normalised through the same
  * function), not for generating persisted slugs; callers must treat an empty result as "no slug"
@@ -31,16 +33,16 @@ final class Slug {
      * @return string
      */
     public static function normalise( string $value ): string {
-        // Same step order as WordPress sanitize_title() → sanitize_title_with_dashes( $title, '', 'save' ).
+        // Same step order as WordPress sanitize_title() → sanitise_title_with_dashes( $title, '', 'save' ).
         $value = strip_tags( $value );
         $value = self::remove_accents( $value );
 
-        // Preserve escaped octets, drop stray percent signs, restore the octets.
+        // Preserve escaped octets, drop stray per cent signs, restore the octets.
         $value = preg_replace( '|%([a-fA-F0-9][a-fA-F0-9])|', '---$1---', $value ) ?? $value;
         $value = str_replace( '%', '', $value );
         $value = preg_replace( '|---([a-fA-F0-9][a-fA-F0-9])---|', '%$1', $value ) ?? $value;
 
-        if ( preg_match( '//u', $value ) ) { // seems_utf8().
+        if ( preg_match( '//u', $value ) ) { // seems_utf8.
             $value = function_exists( 'mb_strtolower' ) ? mb_strtolower( $value, 'UTF-8' ) : $value;
             $value = self::utf8_uri_encode( $value, 200 );
         }
@@ -53,7 +55,7 @@ final class Slug {
         $value = str_replace( self::STRIPPED_OCTETS, '', $value );
         $value = str_replace( '%c3%97', 'x', $value );
 
-        $value = preg_replace( '/&.+?;/', '', $value ) ?? $value; // Kill HTML entities.
+        $value = preg_replace( '/&[^;]++;/', '', $value ) ?? $value; // Kill HTML entities.
         $value = str_replace( '.', '-', $value );
         $value = preg_replace( '/[^%a-z0-9 _-]/', '', $value ) ?? $value; // Apostrophes etc. are dropped, not dashed.
         $value = preg_replace( '/\s+/', '-', $value ) ?? $value;
@@ -62,7 +64,7 @@ final class Slug {
     }
 
     /**
-     * Percent-encode every non-ASCII byte of a UTF-8 string as a lower-case `%xx` octet.
+     * Per cent-encode every non-ASCII byte of a UTF-8 string as a lower-case `%xx` octet.
      *
      * Port of WordPress `utf8_uri_encode( $string, $length )`: ASCII passes through, each multibyte
      * character is emitted as a whole and encoding stops once `$length` output bytes would be exceeded.
@@ -89,8 +91,12 @@ final class Slug {
                 ++$encoded_length;
                 continue;
             }
-            if ( 0 === count( $values ) ) {
-                $num_octets = $byte < 224 ? 2 : ( $byte < 240 ? 3 : 4 );
+            if ( empty( $values ) ) {
+                if ( $byte < 240 ) {
+                    $num_octets = $byte < 224 ? 2 : ( 3 );
+                } else {
+                    $num_octets = ( 4 );
+                }
             }
             $values[] = $byte;
             if ( $length && ( $encoded_length + ( $num_octets * 3 ) ) > $length ) {
@@ -119,8 +125,8 @@ final class Slug {
         if ( ! preg_match( '/[\x80-\xff]/', $value ) ) {
             return $value;
         }
-        if ( class_exists( \Normalizer::class ) ) {
-            $decomposed = \Normalizer::normalize( $value, \Normalizer::FORM_D );
+        if ( class_exists( Normalizer::class ) ) {
+            $decomposed = Normalizer::normalize( $value, Normalizer::FORM_D );
             if ( false !== $decomposed ) {
                 $value = preg_replace( '/\p{Mn}+/u', '', $decomposed ) ?? $decomposed;
             }
@@ -128,7 +134,7 @@ final class Slug {
         return strtr( $value, self::LIGATURES );
     }
 
-    /** Percent-encoded octets that `sanitize_title_with_dashes( …, 'save' )` strips entirely. */
+    /** Per cent-encoded octets that `sanitise_title_with_dashes( …, 'save' )` strips entirely. */
     private const array STRIPPED_OCTETS = array(
         '%c2%ad', // Soft hyphen.
         '%c2%a1', // ¡
@@ -152,16 +158,16 @@ final class Slug {
         '%e2%80%a6', // …
         '%e2%84%a2', // ™
         '%c2%b4', // ´
-        '%cb%8a', // ˊ
+        '%cb%8a', // ˊ.
         '%cc%81', // Combining acute.
         '%cd%81', // Combining acute tone mark.
         '%cc%80', // Combining grave.
         '%cc%84', // Combining macron.
         '%cc%8c', // Combining caron.
-        '%ca%bb', // ʻ
-        '%ca%bd', // ʽ
-        '%ca%bc', // ʼ
-        '%ca%be', // ʾ
+        '%ca%bb', // ʻ.
+        '%ca%bd', // ʽ.
+        '%ca%bc', // ʼ.
+        '%ca%be', // ʾ.
     );
 
     /** Characters that canonical decomposition does not reduce to ASCII (mirrors WordPress `remove_accents()`). */

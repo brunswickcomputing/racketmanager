@@ -450,9 +450,9 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
 
         $event = $result->event;
         if ( $event && ! empty( $event->leagues ) && is_array( $event->leagues ) ) {
-            foreach ( $event->leagues as $l => $league ) {
+            foreach ( $event->leagues as $league ) {
                 if ( isset( $league->finals ) && is_array( $league->finals ) ) {
-                    foreach ( $league->finals as $f => $final ) {
+                    foreach ( $league->finals as $final ) {
                         if ( isset( $final->matches ) && is_array( $final->matches ) ) {
                             $final->matches = $tourn_presenter->present_match_list(
                                 $final->matches,
@@ -510,7 +510,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
                     $event_club->matches = $presented_matches;
                 }
             }
-            if ( ! empty( $event_club->results ) && is_array( $event_club->results ) ) {
+            if ( ! empty( $event_club->results ) ) {
                 $presented_results = [];
                 foreach ( $event_club->results as $key => $group_matches ) {
                     $presented_results[ $key ] = $tourn_presenter->present_match_group(
@@ -754,7 +754,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     }
 
     /**
-     * Normalizes shortcode attributes and resolves missing event identifiers from query variables.
+     * Normalises shortcode attributes and resolves missing event identifiers from query variables.
      *
      * @param array|string $atts Shortcode attributes to normalize.
      * @param array        $query_vars Query variables used to resolve event ID or event name when not provided in the attributes.

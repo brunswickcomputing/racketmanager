@@ -22,11 +22,31 @@ use function str_starts_with;
 /**
  * Presenter for formatting league archive data and header presentation models.
  */
-class League_Archive_Presenter {
+readonly class League_Archive_Presenter {
+    /**
+     * Initialises the instance with an optional option gateway.
+     *
+     * @param Option_Gateway_Interface|null $option_gateway Optional gateway used for option access.
+     *
+     * @return void
+     */
     public function __construct(
-        private readonly ?Option_Gateway_Interface $option_gateway = null
+        private ?Option_Gateway_Interface $option_gateway = null
     ) {}
 
+    /**
+     * Builds the view model used to render a league archive page.
+     *
+     * @param object                 $league League data used to derive identifiers, names, season details, and selection state.
+     * @param object                 $event Event data used to derive competition details, archive URLs, labels, and menu availability.
+     * @param array                  $seasons Available seasons or rounds for the archive selector.
+     * @param array                  $leagues Available leagues for the league selector.
+     * @param string                 $tab Active archive tab name.
+     * @param int|string|null        $post_id Optional post identifier used to resolve the form action URL.
+     * @param League_View_State|null $view_state Optional view state containing template and rendering context.
+     *
+     * @return League_Archive_View_Model View model containing normalized archive display data.
+     */
     public function present_archive(
         object $league,
         object $event,
@@ -41,8 +61,7 @@ class League_Archive_Presenter {
             : (string) ( $event->competition->type ?? 'league' );
 
         $league_id       = $league->id ?? 0;
-        $league_name     = (string) ( ( is_object( $league ) && method_exists( $league, 'get_name' ) ) ? $league->get_name() : ( $league->name ?? $league->title ?? '' ) );
-        $league_title    = $league_name;
+        $league_name     = (string) ( ( method_exists( $league, 'get_name' ) ) ? $league->get_name() : ( $league->name ?? $league->title ?? '' ) );
         $league_seo_name = Seo_Slug::encode( $league_name );
         $pagename        = '/' . $competition_type . '/' . $league_seo_name . '/';
 
@@ -195,8 +214,19 @@ class League_Archive_Presenter {
         );
     }
 
+    /**
+     * Formats a date string using the configured date format.
+     *
+     * Returns the fallback value when the date is empty, invalid, starts with a zero date,
+     * or cannot be formatted.
+     *
+     * @param string|null $date Date string to format.
+     * @param string      $fallback Value returned when the date cannot be formatted.
+     *
+     * @return string Formatted date string, or the fallback value when formatting fails.
+     */
     public function format_date( ?string $date, string $fallback = '' ): string {
-        if ( empty( $date ) || str_starts_with( (string) $date, '0000-00-00' ) ) {
+        if ( empty( $date ) || str_starts_with( $date, '0000-00-00' ) ) {
             return $fallback;
         }
 

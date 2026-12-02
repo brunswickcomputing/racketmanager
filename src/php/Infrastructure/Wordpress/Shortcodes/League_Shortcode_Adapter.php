@@ -6,7 +6,7 @@ namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 use Racketmanager\Application\League\DTOs\League_Archive_Result;
 use Racketmanager\Application\League\DTOs\League_Championship_Result;
 use Racketmanager\Application\League\DTOs\League_Crosstable_Result;
-use Racketmanager\Application\League\DTOs\League_Last_5_Result;
+use Racketmanager\Application\League\DTOs\League_Last_Five_Result;
 use Racketmanager\Application\League\DTOs\League_Match_Dropdown_Result;
 use Racketmanager\Application\League\DTOs\League_Matches_Result;
 use Racketmanager\Application\League\DTOs\League_Players_Result;
@@ -16,7 +16,7 @@ use Racketmanager\Application\League\DTOs\League_Teams_Result;
 use Racketmanager\Application\League\Queries\Get_League_Archive_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Championship_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Crosstable_Handler;
-use Racketmanager\Application\League\Queries\Get_League_Last_5_Handler;
+use Racketmanager\Application\League\Queries\Get_League_Last_Five_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Match_Dropdown_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Matches_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Players_Handler;
@@ -79,7 +79,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      * @param Get_League_Players_Handler|null         $players_handler Optional handler for league players requests.
      * @param Get_League_Season_Dropdown_Handler|null $season_dropdown_handler Optional handler for league season dropdown requests.
      * @param Get_League_Match_Dropdown_Handler|null  $match_dropdown_handler Optional handler for league match dropdown requests.
-     * @param Get_League_Last_5_Handler|null          $last_5_handler Optional handler for last-five-results requests.
+     * @param Get_League_Last_Five_Handler|null          $last_5_handler Optional handler for last-five-results requests.
      * @param Shortcode_Template_Renderer|null        $template_renderer Optional renderer used to create a shortcode view presenter when none is provided.
      * @param Competition_Service|null                $competition_service Optional competition service.
      * @param Team_Service|null                       $team_service Optional team service.
@@ -98,24 +98,24 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         private Fixture_Presenter $fixture_presenter,
         private ?RacketManager $racketmanager = null,
         private ?Get_League_Standings_Handler $get_league_standings_handler = null,
-        private ?League_Standings_Presenter $league_standings_presenter = null,
-        ?Shortcode_View_Presenter $view_presenter = null,
-        private ?Get_League_Championship_Handler $championship_handler = null,
-        private ?Get_League_Archive_Handler $archive_handler = null,
-        private ?Get_League_Crosstable_Handler $crosstable_handler = null,
-        private ?Get_League_Matches_Handler $matches_handler = null,
-        private ?Get_League_Teams_Handler $teams_handler = null,
-        private ?Get_League_Players_Handler $players_handler = null,
+        private ?League_Standings_Presenter         $league_standings_presenter = null,
+        ?Shortcode_View_Presenter                   $view_presenter = null,
+        private ?Get_League_Championship_Handler    $championship_handler = null,
+        private ?Get_League_Archive_Handler         $archive_handler = null,
+        private ?Get_League_Crosstable_Handler      $crosstable_handler = null,
+        private ?Get_League_Matches_Handler         $matches_handler = null,
+        private ?Get_League_Teams_Handler           $teams_handler = null,
+        private ?Get_League_Players_Handler         $players_handler = null,
         private ?Get_League_Season_Dropdown_Handler $season_dropdown_handler = null,
-        private ?Get_League_Match_Dropdown_Handler $match_dropdown_handler = null,
-        private ?Get_League_Last_5_Handler $last_5_handler = null,
-        private ?Shortcode_Template_Renderer $template_renderer = null,
-        private ?Competition_Service $competition_service = null,
-        private ?Team_Service $team_service = null,
-        private ?Fixture_Link_Service $fixture_link_service = null,
-        private ?Fixture_Permission_Service $fixture_permission_service = null,
-        private ?Query_Vars_Interface $query_vars = null,
-        private ?Fixture_Shortcode_Adapter $fixture_shortcode_adapter = null
+        private ?Get_League_Match_Dropdown_Handler  $match_dropdown_handler = null,
+        private ?Get_League_Last_Five_Handler       $last_5_handler = null,
+        private ?Shortcode_Template_Renderer        $template_renderer = null,
+        private ?Competition_Service                $competition_service = null,
+        private ?Team_Service                       $team_service = null,
+        private ?Fixture_Link_Service               $fixture_link_service = null,
+        private ?Fixture_Permission_Service         $fixture_permission_service = null,
+        private ?Query_Vars_Interface               $query_vars = null,
+        private ?Fixture_Shortcode_Adapter          $fixture_shortcode_adapter = null
     ) {
         $this->view_presenter = $view_presenter ?? ( $template_renderer ? new Shortcode_View_Presenter( $template_renderer ) : null );
     }
@@ -808,11 +808,11 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      * league template, and returns a template view model containing the matches, team
      * context, and match tooltip data.
      *
-     * @param League_Last_5_Result $result League last-five result containing league, match, team title, template, and view state data.
+     * @param League_Last_Five_Result $result League last-five result containing league, match, team title, template, and view state data.
      *
      * @return Shortcode_View_Model View model for the last-five league output or error output.
      */
-    public function present_last_5( League_Last_5_Result $result ): Shortcode_View_Model {
+    public function present_last_5( League_Last_Five_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
             return Shortcode_View_Model::for_error( $result->error_message ?? __( 'League not found', 'racketmanager' ) );
         }

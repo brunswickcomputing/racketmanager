@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\League\DTOs\League_Archive_Result;
 use Racketmanager\Application\League\DTOs\League_Championship_Result;
 use Racketmanager\Application\League\DTOs\League_Crosstable_Result;
-use Racketmanager\Application\League\DTOs\League_Last_5_Result;
+use Racketmanager\Application\League\DTOs\League_Last_Five_Result;
 use Racketmanager\Application\League\DTOs\League_Match_Dropdown_Result;
 use Racketmanager\Application\League\DTOs\League_Matches_Result;
 use Racketmanager\Application\League\DTOs\League_Players_Result;
@@ -16,7 +16,7 @@ use Racketmanager\Application\League\DTOs\League_Teams_Result;
 use Racketmanager\Application\League\Queries\Get_League_Archive_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Championship_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Crosstable_Handler;
-use Racketmanager\Application\League\Queries\Get_League_Last_5_Handler;
+use Racketmanager\Application\League\Queries\Get_League_Last_Five_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Match_Dropdown_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Matches_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Players_Handler;
@@ -78,7 +78,7 @@ class League_Shortcode_Adapter_Test extends TestCase {
             players_handler: $overrides['players_handler'] ?? $this->createStub( Get_League_Players_Handler::class ),
             season_dropdown_handler: $overrides['season_dropdown_handler'] ?? $this->createStub( Get_League_Season_Dropdown_Handler::class ),
             match_dropdown_handler: $overrides['match_dropdown_handler'] ?? $this->createStub( Get_League_Match_Dropdown_Handler::class ),
-            last_5_handler: $overrides['last_5_handler'] ?? $this->createStub( Get_League_Last_5_Handler::class ),
+            last_5_handler: $overrides['last_5_handler'] ?? $this->createStub( Get_League_Last_Five_Handler::class ),
             template_renderer: $overrides['template_renderer'] ?? $this->createStub( Shortcode_Template_Renderer::class ),
             query_vars: $overrides['query_vars'] ?? new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Query_Vars(),
             fixture_shortcode_adapter: $overrides['fixture_shortcode_adapter'] ?? null
@@ -203,7 +203,7 @@ class League_Shortcode_Adapter_Test extends TestCase {
         $players_handler         = $this->createStub( Get_League_Players_Handler::class );
         $season_dropdown_handler = $this->createStub( Get_League_Season_Dropdown_Handler::class );
         $match_dropdown_handler  = $this->createStub( Get_League_Match_Dropdown_Handler::class );
-        $last_5_handler          = $this->createStub( Get_League_Last_5_Handler::class );
+        $last_5_handler          = $this->createStub( Get_League_Last_Five_Handler::class );
 
         $championship_handler->method( 'handle' )->willReturn( new League_Championship_Result() );
         $archive_handler->method( 'handle' )->willReturn( new League_Archive_Result( league: (object) [ 'sport' => 'tennis' ], event: (object) [ 'id' => 1 ] ) );
@@ -213,7 +213,7 @@ class League_Shortcode_Adapter_Test extends TestCase {
         $players_handler->method( 'handle' )->willReturn( new League_Players_Result() );
         $season_dropdown_handler->method( 'handle' )->willReturn( new League_Season_Dropdown_Result() );
         $match_dropdown_handler->method( 'handle' )->willReturn( new League_Match_Dropdown_Result() );
-        $last_5_handler->method( 'handle' )->willReturn( new League_Last_5_Result() );
+        $last_5_handler->method( 'handle' )->willReturn( new League_Last_Five_Result() );
 
         $adapter = $this->create_adapter( [
             'view_presenter'          => $view_presenter,

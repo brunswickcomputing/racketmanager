@@ -79,7 +79,6 @@ use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
-use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
@@ -805,7 +804,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
             )
         );
 
-
         $container->set(
             Tournament_Team_Admin_Controller::class,
             fn( Simple_Container $c ) => new Tournament_Team_Admin_Controller(
@@ -828,7 +826,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( League_Query_Service::class )
             )
         );
-
     }
 
     /**
@@ -911,8 +908,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
      * @return void
      */
     private function register_admin_screens( Simple_Container $container ): void {
-        $app = $this->app;
-
         $container->set(
             Admin_Competition::class,
             fn( Simple_Container $c ) => new Admin_Competition(
@@ -1125,42 +1120,68 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
      * @return void
      */
     private function register_admin_core( Simple_Container $container ): void {
-        $app = $this->app;
-
         $container->set(
             Admin_Page_Router::class,
-            function ( Simple_Container $c ) use ( $app ) {
-                if ( null === $app ) {
-                    throw new LogicException( 'Admin_Page_Router service requires a valid RacketManager application instance.' );
-                }
-                return new Admin_Page_Router(
-                    $c,
-                    $app,
-                    $c->get( Admin_Screen_Presenter::class )
-                );
-            }
+            fn( Simple_Container $c ): Admin_Page_Router => $this->create_admin_page_router( $c )
         );
 
         $container->set(
             Admin::class,
-            function ( Simple_Container $c ) use ( $app ) {
-                if ( null !== Admin::get_current_instance() ) {
-                    return Admin::get_current_instance();
-                }
-                if ( null === $app ) {
-                    throw new LogicException( 'Admin service requires a valid RacketManager application instance.' );
-                }
-                return new Admin(
-                    $c,
-                    $app,
-                    $c->get( Admin_Page_Router::class ),
-                    $c->has_definition( Asset_Manager::class ) ? $c->get( Asset_Manager::class ) : null,
-                    $c->has_definition( Admin_Ajax_Controller::class ) ? $c->get( Admin_Ajax_Controller::class ) : null,
-                    $c->has( League_Repository_Interface::class ) ? $c->get( League_Repository_Interface::class ) : null,
-                    $c->has( Fixture_Repository_Interface::class ) ? $c->get( Fixture_Repository_Interface::class ) : null,
-                    $c->has_definition( Ajax_Registry::class ) ? $c->get( Ajax_Registry::class ) : null,
-                );
-            }
+            fn( Simple_Container $c ): Admin => $this->create_admin( $c )
+        );
+    }
+
+    /**
+     * Create Admin_Page_Router instance.
+     *
+     * @param Simple_Container $container Container.
+     *
+     * @throws LogicException If application instance is missing.
+     *
+     * @return Admin_Page_Router
+     */
+    private function create_admin_page_router( Simple_Container $container ): Admin_Page_Router {
+        if ( null === $this->app ) {
+            throw new LogicException( 'Admin_Page_Router service requires a valid RacketManager application instance.' );
+        }
+
+        return new Admin_Page_Router(
+            $container,
+            $this->app,
+            $container->get( Admin_Screen_Presenter::class )
+        );
+    }
+
+    /**
+     * Create Admin instance.
+     *
+     * @param Simple_Container $container Container.
+     *
+     * @throws LogicException If application instance is missing.
+     *
+     * @return Admin
+     */
+    private function create_admin( Simple_Container $container ): Admin {
+        $current_instance = Admin::get_current_instance();
+        if ( null !== $current_instance ) {
+            return $current_instance;
+        }
+
+        if ( null === $this->app ) {
+            throw new LogicException( 'Admin service requires a valid RacketManager application instance.' );
+        }
+
+        $optional = static fn( string $id ): ?object => $container->has( $id ) ? $container->get( $id ) : null;
+
+        return new Admin(
+            $container,
+            $this->app,
+            $container->get( Admin_Page_Router::class ),
+            $optional( Asset_Manager::class ),
+            $optional( Admin_Ajax_Controller::class ),
+            $optional( League_Repository_Interface::class ),
+            $optional( Fixture_Repository_Interface::class ),
+            $optional( Ajax_Registry::class ),
         );
     }
 }

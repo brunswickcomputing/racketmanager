@@ -136,7 +136,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\RacketManager;
 use Racketmanager\Admin\Admin_Screens_Service_Provider;
 use Racketmanager\Presentation\Presentation_Service_Provider;
-use Racketmanager\Application\League\Queries\Get_League_Last_5_Handler;
+use Racketmanager\Application\League\Queries\Get_League_Last_Five_Handler;
 use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Infrastructure\Time\Wordpress_Clock;
 use Racketmanager\Services\Container\Container_Bootstrap;

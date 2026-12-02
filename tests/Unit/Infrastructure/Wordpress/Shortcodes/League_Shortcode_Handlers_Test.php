@@ -16,8 +16,8 @@ use Racketmanager\Application\League\Queries\Get_League_Championship_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Championship_Query;
 use Racketmanager\Application\League\Queries\Get_League_Crosstable_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Crosstable_Query;
-use Racketmanager\Application\League\Queries\Get_League_Last_5_Handler;
-use Racketmanager\Application\League\Queries\Get_League_Last_5_Query;
+use Racketmanager\Application\League\Queries\Get_League_Last_Five_Handler;
+use Racketmanager\Application\League\Queries\Get_League_Last_Five_Query;
 use Racketmanager\Application\League\Queries\Get_League_Match_Dropdown_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Match_Dropdown_Query;
 use Racketmanager\Application\League\Queries\Get_League_Matches_Handler;
@@ -100,22 +100,22 @@ class League_Shortcode_Handlers_Test extends TestCase {
         ?Fixture_Presenter $fixture_presenter = null,
         ?RacketManager $racketmanager = null,
         ?Get_League_Standings_Handler $get_league_standings_handler = null,
-        ?League_Standings_Presenter $league_standings_presenter = null,
-        ?Shortcode_View_Presenter $view_presenter = null,
-        ?Get_League_Championship_Handler $championship_handler = null,
-        ?Get_League_Archive_Handler $archive_handler = null,
-        ?Get_League_Crosstable_Handler $crosstable_handler = null,
-        ?Get_League_Matches_Handler $matches_handler = null,
-        ?Get_League_Teams_Handler $teams_handler = null,
-        ?Get_League_Players_Handler $players_handler = null,
-        ?Get_League_Season_Dropdown_Handler $season_dropdown_handler = null,
-        ?Get_League_Match_Dropdown_Handler $match_dropdown_handler = null,
-        ?Get_League_Last_5_Handler $last_5_handler = null,
-        ?Shortcode_Template_Renderer $template_renderer = null,
-        ?Competition_Service $competition_service = null,
-        ?Team_Service $team_service = null,
-        ?Fixture_Link_Service $fixture_link_service = null,
-        ?Fixture_Permission_Service $fixture_permission_service = null,
+        ?League_Standings_Presenter                            $league_standings_presenter = null,
+        ?Shortcode_View_Presenter                              $view_presenter = null,
+        ?Get_League_Championship_Handler                       $championship_handler = null,
+        ?Get_League_Archive_Handler                            $archive_handler = null,
+        ?Get_League_Crosstable_Handler                         $crosstable_handler = null,
+        ?Get_League_Matches_Handler                            $matches_handler = null,
+        ?Get_League_Teams_Handler                              $teams_handler = null,
+        ?Get_League_Players_Handler                            $players_handler = null,
+        ?Get_League_Season_Dropdown_Handler                    $season_dropdown_handler = null,
+        ?Get_League_Match_Dropdown_Handler                     $match_dropdown_handler = null,
+        ?Get_League_Last_Five_Handler                          $last_5_handler = null,
+        ?Shortcode_Template_Renderer                           $template_renderer = null,
+        ?Competition_Service                                   $competition_service = null,
+        ?Team_Service                                          $team_service = null,
+        ?Fixture_Link_Service                                  $fixture_link_service = null,
+        ?Fixture_Permission_Service                            $fixture_permission_service = null,
         ?\Racketmanager\Application\Ports\Query_Vars_Interface $query_vars = null
     ): League_Shortcode_Adapter {
         $option_gateway = new Wp_Option_Gateway();
@@ -720,8 +720,8 @@ class League_Shortcode_Handlers_Test extends TestCase {
         $this->assertSame( 'league', $vm_md->template_type );
 
         // Last 5
-        $last5_handler = new Get_League_Last_5_Handler( $league_service, $this->league_query_service() );
-        $vm_l5        = $adapter->present_last_5( $last5_handler->handle( new Get_League_Last_5_Query( league_id: 1, team_id: 5 ) ) );
+        $last5_handler = new Get_League_Last_Five_Handler( $league_service, $this->league_query_service() );
+        $vm_l5        = $adapter->present_last_5( $last5_handler->handle( new Get_League_Last_Five_Query( league_id: 1, team_id: 5 ) ) );
         $this->assertFalse( $vm_l5->is_error() );
         $this->assertSame( 'last-5', $vm_l5->template );
         $this->assertSame( 'league', $vm_l5->template_type );
@@ -793,7 +793,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
             }
         );
         $league_repo->method( 'query_matches' )->willReturnCallback( static fn(): array => array_map( static fn( $fixture ) => (object) [ 'id' => $fixture->id ], $league->fixtures() ) );
-        $handler = new Get_League_Last_5_Handler( $league_service, $this->league_query_service( $league_repo, $league_team_repo, $query_fixtures ) );
+        $handler = new Get_League_Last_Five_Handler( $league_service, $this->league_query_service( $league_repo, $league_team_repo, $query_fixtures ) );
         $adapter = $this->create_league_adapter(
             fixture_presenter: $fixture_presenter,
             template_renderer: $this->create_renderer()
@@ -807,7 +807,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
             }
         );
         try {
-            $vm = $adapter->present_last_5( $handler->handle( new Get_League_Last_5_Query( league_id: 1, team_id: 10 ) ) );
+            $vm = $adapter->present_last_5( $handler->handle( new Get_League_Last_Five_Query( league_id: 1, team_id: 10 ) ) );
             $html = ( new Shortcode_View_Presenter( $this->create_renderer() ) )->render( $vm );
         } finally {
             restore_error_handler();
@@ -900,7 +900,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
             }
         );
         $league_repo->method( 'query_matches' )->willReturnCallback( static fn(): array => array_map( static fn( $fixture ) => (object) [ 'id' => $fixture->id ], $league->fixtures() ) );
-        $handler = new Get_League_Last_5_Handler( $league_service, $this->league_query_service( $league_repo, $league_team_repo, $query_fixtures ) );
+        $handler = new Get_League_Last_Five_Handler( $league_service, $this->league_query_service( $league_repo, $league_team_repo, $query_fixtures ) );
         $adapter = $this->create_league_adapter(
             fixture_presenter: $fixture_presenter,
             template_renderer: $this->create_renderer()
@@ -916,16 +916,16 @@ class League_Shortcode_Handlers_Test extends TestCase {
 
         try {
             // First call for Team 10 in 2026 season -> 1 call from the handler's team lookup
-            $vm1 = $adapter->present_last_5( $handler->handle( new Get_League_Last_5_Query( league_id: 1, team_id: 10 ) ) );
+            $vm1 = $adapter->present_last_5( $handler->handle( new Get_League_Last_Five_Query( league_id: 1, team_id: 10 ) ) );
             $this->assertSame( 1, $teams_call_count );
 
             // Second call for Team 20 in same 2026 season -> +0 calls; the handler's own team lookup is served from cache
-            $vm2 = $adapter->present_last_5( $handler->handle( new Get_League_Last_5_Query( league_id: 1, team_id: 20 ) ) );
+            $vm2 = $adapter->present_last_5( $handler->handle( new Get_League_Last_Five_Query( league_id: 1, team_id: 20 ) ) );
             $this->assertSame( 1, $teams_call_count );
 
             // Change season on league to 2027 -> +1 call: a handler lookup, since the cache is refreshed for the new season
             $league->set_season_name( '2027' );
-            $vm3 = $adapter->present_last_5( $handler->handle( new Get_League_Last_5_Query( league_id: 1, team_id: 10 ) ) );
+            $vm3 = $adapter->present_last_5( $handler->handle( new Get_League_Last_Five_Query( league_id: 1, team_id: 10 ) ) );
             $this->assertSame( 2, $teams_call_count );
         } finally {
             restore_error_handler();

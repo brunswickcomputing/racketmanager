@@ -72,7 +72,7 @@ use Racketmanager\Application\General\Queries\Get_Team_Order_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Archive_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Championship_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Crosstable_Handler;
-use Racketmanager\Application\League\Queries\Get_League_Last_5_Handler;
+use Racketmanager\Application\League\Queries\Get_League_Last_Five_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Match_Dropdown_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Matches_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Players_Handler;
@@ -794,7 +794,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             players_handler: $overrides['players_handler'] ?? $this->createStub( Get_League_Players_Handler::class ),
             season_dropdown_handler: $overrides['season_dropdown_handler'] ?? $this->createStub( Get_League_Season_Dropdown_Handler::class ),
             match_dropdown_handler: $overrides['match_dropdown_handler'] ?? $this->createStub( Get_League_Match_Dropdown_Handler::class ),
-            last_5_handler: $overrides['last_5_handler'] ?? $this->createStub( Get_League_Last_5_Handler::class ),
+            last_5_handler: $overrides['last_5_handler'] ?? $this->createStub( Get_League_Last_Five_Handler::class ),
             template_renderer: $overrides['template_renderer'] ?? $this->createStub( Shortcode_Template_Renderer::class )
         );
     }
@@ -821,7 +821,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             'show_league_players'    => [ 'players_handler', Get_League_Players_Handler::class, new \Racketmanager\Application\League\DTOs\League_Players_Result() ],
             'show_season_dropdown'   => [ 'season_dropdown_handler', Get_League_Season_Dropdown_Handler::class, new \Racketmanager\Application\League\DTOs\League_Season_Dropdown_Result() ],
             'show_match_dropdown'    => [ 'match_dropdown_handler', Get_League_Match_Dropdown_Handler::class, new \Racketmanager\Application\League\DTOs\League_Match_Dropdown_Result() ],
-            'show_last_5'            => [ 'last_5_handler', Get_League_Last_5_Handler::class, new \Racketmanager\Application\League\DTOs\League_Last_5_Result() ],
+            'show_last_5'            => [ 'last_5_handler', Get_League_Last_Five_Handler::class, new \Racketmanager\Application\League\DTOs\League_Last_Five_Result() ],
         ];
 
         [ $key, $handler_class, $result ] = $map[ $method_name ];

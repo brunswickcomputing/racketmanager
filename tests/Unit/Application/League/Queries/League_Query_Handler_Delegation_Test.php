@@ -10,8 +10,8 @@ use Racketmanager\Application\League\Queries\Get_League_Championship_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Championship_Query;
 use Racketmanager\Application\League\Queries\Get_League_Crosstable_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Crosstable_Query;
-use Racketmanager\Application\League\Queries\Get_League_Last_5_Handler;
-use Racketmanager\Application\League\Queries\Get_League_Last_5_Query;
+use Racketmanager\Application\League\Queries\Get_League_Last_Five_Handler;
+use Racketmanager\Application\League\Queries\Get_League_Last_Five_Query;
 use Racketmanager\Application\League\Queries\Get_League_Match_Dropdown_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Match_Dropdown_Query;
 use Racketmanager\Application\League\Queries\Get_League_Matches_Handler;
@@ -767,12 +767,12 @@ class League_Query_Handler_Delegation_Test extends TestCase {
 			)
 			->willReturn( [] );
 
-		$handler = new Get_League_Last_5_Handler(
+		$handler = new Get_League_Last_Five_Handler(
 			$this->league_service( $league ),
 			$league_query
 		);
 
-		$result = $handler->handle( new Get_League_Last_5_Query( league_id: 7, team_id: 12 ) );
+		$result = $handler->handle( new Get_League_Last_Five_Query( league_id: 7, team_id: 12 ) );
 
 		$this->assertFalse( $result->is_error() );
 		$this->assertSame( '', $result->template );

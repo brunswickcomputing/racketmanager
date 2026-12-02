@@ -46,7 +46,7 @@ use Racketmanager\Application\League\Ports\Standings_Service_Interface;
 use Racketmanager\Application\League\Queries\Get_League_Archive_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Championship_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Crosstable_Handler;
-use Racketmanager\Application\League\Queries\Get_League_Last_5_Handler;
+use Racketmanager\Application\League\Queries\Get_League_Last_Five_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Match_Dropdown_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Matches_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Players_Handler;
@@ -756,8 +756,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         );
 
         $container->set(
-            Get_League_Last_5_Handler::class,
-            fn( Simple_Container $c ): Get_League_Last_5_Handler => new Get_League_Last_5_Handler(
+            Get_League_Last_Five_Handler::class,
+            fn( Simple_Container $c ): Get_League_Last_Five_Handler => new Get_League_Last_Five_Handler(
                 $c->get( League_Service_Interface::class ),
                 $c->get( League_Query_Service_Interface::class )
             )

@@ -21,7 +21,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8  # actions/checkout@v6.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
@@ -48,7 +48,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8  # actions/checkout@v6.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
@@ -97,7 +97,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8  # actions/checkout@v6.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
@@ -129,7 +129,7 @@ jobs:
       id-token: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8  # actions/checkout@v6.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
@@ -157,7 +157,7 @@ jobs:
         id: auth
 
       - name: SonarQube Scan
-        uses: SonarSource/sonarqube-scan-action@59202af334b4ba7b5db01b701b8e79f8b3bef0f4  # v8.5.0
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16  # v8.5.1
         with:
           args: >
             -Dsonar.organization=${{ steps.auth.outputs.organization }}
@@ -166,117 +166,3 @@ jobs:
             -Dsonar.php.tests.reportPath=build/logs/junit.xml
             -Dsonar.php.coverage.reportPaths=build/logs/clover.xml
             -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
-
-#  qodana-php:
-#    name: Qodana PHP (Static Analysis)
-#    runs-on: ubuntu-latest
-#    permissions:
-#      contents: read
-#      security-events: write
-#    steps:
-#      - name: Checkout repository
-#        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8  # actions/checkout@v6.0.1
-#        with:
-#          fetch-depth: 0
-
-#      - name: Run Qodana PHP
-#        uses: JetBrains/qodana-action@v2025.3
-#        env:
-#          QODANA_TOKEN: ${{ secrets.QODANA_TOKEN }}
-#          QODANA_ENDPOINT: 'https://qodana.cloud'
-#        with:
-#          pr-mode: true
-#          args: |
-#            --results-dir=qodana-results-php
-#            --config=qodana.yaml
-          
-#      - name: Upload Qodana PHP Report
-#        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4  # actions/upload-artifact@v5.0.0
-#        if: always()
-#        with:
-#          name: qodana-php-report
-#          path: qodana-results-php
-
-#        uses: github/codeql-action/upload-sarif@v3
-#     - name: Upload SARIF to GitHub Security tab
-#        if: always()
-#        with:
-#         sarif_file: qodana-results-php/qodana.sarif.json
-
-#  qodana-js:
-#    name: Qodana JS (ESLint-backed)
-#    runs-on: ubuntu-latest
-#    permissions:
-#      contents: read
-##    steps:
-##      - name: Checkout repository
-#        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8  # actions/checkout@v6.0.1
-#        with:
-#          fetch-depth: 0
-#
-#      - name: Run Qodana JS
-#        uses: JetBrains/qodana-action@v2025.3
-#        env:
-#          QODANA_TOKEN: ${{ secrets.QODANA_TOKEN }}
-#          QODANA_ENDPOINT: 'https://qodana.cloud'
-#        with:
-#          pr-mode: true
-##          args: |
-#            --results-dir=qodana-results-js
-#            --config=qodana-js.yaml
-#            --save-report
-
-#      - name: Upload Qodana JS Report
-#        uses: actions/upload-artifact@v5
-#        if: always()
-#        with:
-#          name: qodana-js-report
-#          path: qodana-results-js
-
-#      - name: Upload JS SARIF to GitHub Security tab
-#        uses: github/codeql-action/upload-sarif@v3
-#        if: always()
-#        with:
-#          sarif_file: qodana-results-js/qodana.sarif.json
-
-#  phpcs:
-#    name: PHPCS (WordPress Standards)
-#    runs-on: ubuntu-latest
-#    continue-on-error: true
-#    permissions:
-#      contents: read
-#    steps:
-#      - name: Checkout repository
-#        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8  # actions/checkout@v6.0.1
-#        with:
-#          fetch-depth: 0
-
-#      - name: Setup PHP
-#        uses: shivammathur/setup-php@44454db4f0199b8b9685a5d763dc37cbf79108e1  # shivammathur/setup-php@2.36.0
-#        with:
-#          php-version: '8.4'
-#          tools: composer
-
-#      - name: Install PHPCS and WPCS
-#        env:
-#          COMPOSER_NO_INTERACTION: 1
-#        run: |
-#          composer global config allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
-#          composer global require "squizlabs/php_codesniffer:3.10.3" "wp-coding-standards/wpcs:3.1.0" "phpcsstandards/phpcsutils:1.0.12" "phpcompatibility/php-compatibility:10.0.1"
-#          PHPCS_HOME=$(composer global config home 2>/dev/null || echo "$HOME/.composer")
-#          "$PHPCS_HOME"/vendor/bin/phpcs --config-set installed_paths "$PHPCS_HOME"/vendor/wp-coding-standards/wpcs,\
-#          "$PHPCS_HOME"/vendor/phpcompatibility/php-compatibility
-#          # Show installed standards after configuration
-#          "$PHPCS_HOME"/vendor/bin/phpcs -i
-
-#      - name: Run PHPCS (non-blocking)
-#        run: |
-#          PHPCS_HOME=$(composer global config home 2>/dev/null || echo "$HOME/.composer")
-#          if [ -f "phpcs.xml" ]; then
-#            "$PHPCS_HOME"/vendor/bin/phpcs -q --report=full --standard=phpcs.xml .
-#          elif [ -f "phpcs.xml.dist" ]; then
-#            "$PHPCS_HOME"/vendor/bin/phpcs -q --report=full --standard=phpcs.xml.dist .
-#          else
-#            echo "PHPCS ruleset not found; skipping."
-#          fi
-

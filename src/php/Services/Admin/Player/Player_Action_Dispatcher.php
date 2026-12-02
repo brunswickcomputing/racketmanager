@@ -11,29 +11,41 @@ declare( strict_types=1 );
 namespace Racketmanager\Services\Admin\Player;
 
 use Exception;
-use Racketmanager\Application\Player\Commands\Create_Player_Command;
 use Racketmanager\Application\Player\Commands\Create_Player_Handler;
-use Racketmanager\Application\Player\Commands\Update_Player_Command;
 use Racketmanager\Application\Player\Commands\Update_Player_Handler;
 use Racketmanager\Infrastructure\Wordpress\Request\Player\Player_Request_Parser;
 use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
 use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
-use Racketmanager\Exceptions\Duplicate_BTM_Exception;
-use Racketmanager\Exceptions\Duplicate_Email_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\Exceptions\LTA_Tennis_Number_Not_Found_Exception;
-use Racketmanager\Exceptions\Player_Exists_Exception;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Not_Updated_Exception;
-use Racketmanager\Exceptions\WTN_Error_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Player_Service;
 
 /**
- * Handles individual and bulk player mutations.
+ * Dispatches player-related admin form actions to the appropriate application handler.
+ *
+ * Determines the requested operation from submitted form data, validates authorisation
+ * through the action guard, delegates player creation and update commands to their
+ * handlers, requests WTN refreshes from the player service, and handles bulk player
+ * deletion requests.
+ *
+ * Converts validation failures, guard failures, domain exceptions, and unexpected
+ * errors into Action_Result_DTO instances suitable for presenting admin messages and
+ * preserving sanitised form data where needed.
  */
-readonly final class Player_Action_Dispatcher {
+final readonly class Player_Action_Dispatcher {
 
+    /**
+     * Initialises the object with the required player services, action guard, and player handlers.
+     *
+     * @param Player_Service         $player_service Service for player-related operations.
+     * @param Action_Guard_Interface $action_guard Guard for validating or authorizing actions.
+     * @param Update_Player_Handler  $update_player_handler Handler for updating player data.
+     * @param Create_Player_Handler  $create_player_handler Handler for creating player data.
+     *
+     * @return void
+     */
     public function __construct(
         private Player_Service $player_service,
         private Action_Guard_Interface $action_guard,
@@ -43,8 +55,12 @@ readonly final class Player_Action_Dispatcher {
     }
 
     /**
-     * @param array<string, mixed> $query Typically $_GET
-     * @param array<string, mixed> $post  Typically $_POST
+     * Handles player-related actions based on the submitted post data and returns the corresponding action result.
+     *
+     * @param array $query Query parameters used by action handlers.
+     * @param array $post Posted form data indicating which player action should be processed.
+     *
+     * @return Action_Result_DTO Result of the processed action, or an empty result when no supported action is requested.
      */
     public function handle( array $query, array $post ): Action_Result_DTO {
         if ( isset( $post['updatePlayer'] ) ) {
@@ -67,8 +83,13 @@ readonly final class Player_Action_Dispatcher {
     }
 
     /**
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
+     * Handles a player update request, including permission checks, request parsing, validation,
+     * update execution, and result message creation.
+     *
+     * @param array $query Query parameters associated with the request.
+     * @param array $post Posted form data containing the player update details.
+     *
+     * @return Action_Result_DTO Result of the update action, including message type, message text, and optional flash data.
      */
     private function handle_update_player( array $query, array $post ): Action_Result_DTO {
         try {
@@ -120,7 +141,7 @@ readonly final class Player_Action_Dispatcher {
                     'form_data' => $sanitized_form_data,
                 ),
             );
-        } catch ( Player_Not_Found_Exception | Duplicate_Email_Exception | Duplicate_BTM_Exception | Exception $e ) {
+        } catch ( Exception $e ) {
             return new Action_Result_DTO(
                 message: $e->getMessage(),
                 message_type: Admin_Message_Type::ERROR,
@@ -132,8 +153,12 @@ readonly final class Player_Action_Dispatcher {
     }
 
     /**
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
+     * Handles the action for setting the latest WTN for a player.
+     *
+     * @param array $query Query parameters supplied with the request.
+     * @param array $post Posted form data containing the player identifier.
+     *
+     * @return Action_Result_DTO Result of the action, including a status message and message type.
      */
     private function handle_set_wtn( array $query, array $post ): Action_Result_DTO {
         try {
@@ -160,7 +185,7 @@ readonly final class Player_Action_Dispatcher {
                 message: __( 'WTN set', 'racketmanager' ),
                 message_type: Admin_Message_Type::SUCCESS,
             );
-        } catch ( Player_Not_Found_Exception | LTA_Tennis_Number_Not_Found_Exception | WTN_Error_Exception | Exception $e ) {
+        } catch ( Exception $e ) {
             return new Action_Result_DTO(
                 message: $e->getMessage(),
                 message_type: Admin_Message_Type::ERROR,
@@ -169,8 +194,13 @@ readonly final class Player_Action_Dispatcher {
     }
 
     /**
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
+     * Handles the add-player request by validating the action, parsing submitted data, creating the player,
+     * and returning the resulting admin action status.
+     *
+     * @param array $query Request query parameters for the action context.
+     * @param array $post Submitted player form data.
+     *
+     * @return Action_Result_DTO Result containing the admin message, message type, and optional flash data.
      */
     private function handle_add_player( array $query, array $post ): Action_Result_DTO {
         try {
@@ -182,7 +212,7 @@ readonly final class Player_Action_Dispatcher {
             );
         }
 
-        $command = Player_Request_Parser::create_player( $post );
+        $command             = Player_Request_Parser::create_player( $post );
         $sanitized_form_data = $this->sanitize_form_data( $post );
 
         try {
@@ -207,7 +237,7 @@ readonly final class Player_Action_Dispatcher {
                 message: __( 'Player added', 'racketmanager' ),
                 message_type: Admin_Message_Type::SUCCESS,
             );
-        } catch ( Player_Exists_Exception | Duplicate_Email_Exception | Duplicate_BTM_Exception | Exception $e ) {
+        } catch ( Exception $e ) {
             return new Action_Result_DTO(
                 message: $e->getMessage(),
                 message_type: Admin_Message_Type::ERROR,
@@ -219,7 +249,11 @@ readonly final class Player_Action_Dispatcher {
     }
 
     /**
-     * @param array<string, mixed> $post
+     * Handles bulk player deletion requests from posted form data.
+     *
+     * @param array $post Posted form data containing the action and selected player IDs.
+     *
+     * @return Action_Result_DTO Result of the delete action, including status message and message type.
      */
     private function handle_delete_players( array $post ): Action_Result_DTO {
         if ( ! isset( $post['action'] ) || 'delete' !== $post['action'] ) {
@@ -270,8 +304,12 @@ readonly final class Player_Action_Dispatcher {
     }
 
     /**
-     * @param array<string, mixed> $post
-     * @return array<string, mixed>
+     * Sanitises submitted player form data by normalising expected fields, applying text or email sanitisation,
+     * converting numeric values to integers, and setting missing values to empty strings or null as appropriate.
+     *
+     * @param array $post Raw submitted form data.
+     *
+     * @return array Sanitized form data ready for further processing.
      */
     private function sanitize_form_data( array $post ): array {
         $sanitized = array(

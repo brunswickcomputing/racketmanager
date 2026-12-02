@@ -1172,10 +1172,10 @@ readonly class Tournament_Presenter {
                 $p2_winner_class = ( 'player2' === $set_winner ) ? ' winner' : '';
 
                 $sets_vms[] = new Tournament_Match_Card_Set_View_Model(
-                    player1_games: $p1,
-                    player2_games: $p2,
-                    player1_winner_class: $p1_winner_class,
-                    player2_winner_class: $p2_winner_class,
+                    player_1_games: $p1,
+                    player_2_games: $p2,
+                    player_1_winner_class: $p1_winner_class,
+                    player_2_winner_class: $p2_winner_class,
                     tiebreak: $tb,
                     show_p1_tiebreak: ( ! empty( $tb ) && ! empty( $p1_winner_class ) ),
                     show_p2_tiebreak: ( ! empty( $tb ) && ! empty( $p2_winner_class ) )

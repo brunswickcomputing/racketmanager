@@ -302,7 +302,8 @@ class Player_Service implements Player_Service_Interface {
      * @param array|null $request
      *
      * @return Player|WP_Error
-     * @throws Exception
+     * @throws Player_Not_Found_Exception When the player is not found.
+     * @throws Player_Not_Updated_Exception When the player details cannot be updated.
      */
     public function amend_player_details( ?int $player_id, ?array $request = null ): Player|WP_Error {
         $player = $this->player_repository->find( $player_id );
@@ -316,20 +317,28 @@ class Player_Service implements Player_Service_Interface {
         try {
             return $this->update_player( $player->id, $player );
         } catch ( Player_Not_Found_Exception $e ) {
-            throw new Player_Not_Found_Exception( $e->getMessage() );
-        } catch ( Player_Not_Updated_Exception | Exception $e ) {
-            throw new Player_Not_Updated_Exception( $e->getMessage() );
+            throw new Player_Not_Found_Exception( esc_html( $e->getMessage() ) );
+        } catch ( Exception $e ) {
+            throw new Player_Not_Updated_Exception( esc_html( $e->getMessage() ) );
         }
     }
 
     /**
-     * Update player details
+     * Update an existing player with the supplied player details.
      *
-     * @param int    $player_id
-     * @param object $updated_player
+     * Loads the current player record, compares supported fields with the supplied
+     * values, applies any changes, and persists the update through the player
+     * repository. The display name is rebuilt from the supplied first name and
+     * surname before comparison. If the locked status is enabled, the lock date and
+     * current user are recorded.
      *
-     * @return Player|bool
-     * @throws Exception
+     * @param int    $player_id Player id to update.
+     * @param object $updated_player Updated player data containing the fields to compare and persist.
+     *
+     * @return Player|bool Updated player on success.
+     *
+     * @throws Player_Not_Found_Exception   If the player cannot be found.
+     * @throws Player_Not_Updated_Exception If there are no changes to save or the update fails.
      */
     public function update_player( int $player_id, object $updated_player ): Player|bool {
         $player = $this->player_repository->find( $player_id );
@@ -385,12 +394,12 @@ class Player_Service implements Player_Service_Interface {
             $updates['locked'] = true;
         }
         if ( empty( $updates ) ) {
-            throw new Player_Not_Updated_Exception( __( 'No changes to update', 'racketmanager' ) );
+            throw new Player_Not_Updated_Exception( esc_html__( 'No changes to update', 'racketmanager' ) );
         }
         try {
             $this->player_repository->update( $player, $updates );
         } catch ( Exception $e ) {
-            throw new Player_Not_Updated_Exception( $e->getMessage() );
+            throw new Player_Not_Updated_Exception( esc_html( $e->getMessage() ) );
         }
 
         return $player;

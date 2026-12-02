@@ -782,11 +782,13 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      * @param object $club_entry
      *
      * @return bool
+     *
+     * @throws Club_Not_Found_Exception When club is not found.
      */
     public function league_entry_valid( int $club_id, object $club_entry ): bool {
         $club = $this->club_repository->find_by_id( $club_id );
         if ( ! $club ) {
-            throw new Club_Not_Found_Exception( Club_Message_Lookup::club_not_found( $club_id ) );
+            throw new Club_Not_Found_Exception( esc_html( Club_Message_Lookup::club_not_found( $club_id ) ) );
         }
         $club_entry->club_name = $club->get_name();
         $event_details         = array();
@@ -819,7 +821,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                     }
 
                     if ( ! empty( $active_rows ) ) {
-                        // Persist only active rows
+                        // Persist only active rows.
                         foreach ( $active_rows as $league_team ) {
                             $league_team->set_captain( $team_entry->captain_id );
                             $league_team->set_match_day( $match_day );
@@ -828,7 +830,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                             $this->league_team_repository->save( $league_team );
                         }
                     } elseif ( ! empty( $pending_or_new_rows ) ) {
-                        // Promote exactly one PENDING or NEW row
+                        // Promote exactly one PENDING or NEW row.
                         $league_team = $pending_or_new_rows[0];
                         $league_team->set_captain( $team_entry->captain_id );
                         $league_team->set_match_day( $match_day );
@@ -837,7 +839,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                         $league_team->set_status();
                         $this->league_team_repository->save( $league_team );
                     } elseif ( ! empty( $withdrawn_rows ) ) {
-                        // Reactivate only the first withdrawn row
+                        // Reactivate only the first withdrawn row.
                         $league_team = $withdrawn_rows[0];
                         $league_team->set_captain( $team_entry->captain_id );
                         $league_team->set_match_day( $match_day );
@@ -863,7 +865,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 }
                 try {
                     $this->player_service->update_contact_details( $team_entry->captain_id, $team_entry->telephone, $team_entry->email );
-                } catch ( Player_Update_Exception|Exception $e ) {
+                } catch ( Exception $e ) {
                     error_log( __( 'Unable to update contact details', 'racketmanager' ) . ': ' . $e->getMessage() );
                 }
 
@@ -1102,7 +1104,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             }
             try {
                 $this->player_service->update_contact_details( $team->captain_id, $team->telephone, $team->email );
-            } catch ( Player_Update_Exception|Exception $e ) {
+            } catch ( Exception $e ) {
                 error_log( __( 'Unable to update contact details', 'racketmanager' ) . ': ' . $e->getMessage() );
             }
             $cup_entry['event']        = $event_name;
@@ -1365,11 +1367,11 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     }
 
     /**
-     * Check if a player is eligible for a specific event based on gender and age rules
+     * Determine whether a player is eligible for an event.
      *
-     * @param object $player
-     * @param object $event
-     * @param int    $tournament_end_year
+     * @param object $player Player object.
+     * @param object $event Event object.
+     * @param int    $tournament_end_year Tournament end year.
      *
      * @return bool
      */
@@ -1405,21 +1407,21 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                     if ( $entry->new_partner ) {
                         $existing_entry        = false;
                         $delete_league_team_id = $entry->league_team_id;
-                        // check if the new team exists
+                        // check if the new team exists.
                         $team_id = $this->team_repository->find_team_by_players( array( $player_id, $partner_id ) );
                     }
                 } else {
-                    // check if the team exists
+                    // check if the team exists.
                     $team_id = $this->team_repository->find_team_by_players( array( $player_id, $partner_id ) );
                 }
-                // if team does not exist create team
+                // if team does not exist create team.
                 if ( empty( $team_id ) ) {
                     $team_id = $this->add_team_with_players( array( $player, $entry->partner ), $entry->event_type );
                 }
             } elseif ( ! $existing_entry ) {
-                // check if the team exists
+                // check if the team exists.
                 $team_id = $this->team_repository->find_team_by_players( array( $player_id ) );
-                // if team does not exist create team
+                // if team does not exist create team.
                 if ( ! $team_id ) {
                     $team_id = $this->add_team_with_players( array( $player ), $entry->event_type );
                 }
@@ -1442,7 +1444,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
 
         try {
             $this->player_service->handle_tournament_entry_personal_information( $player_id, '' === (string) $tournament_entry->btm ? null : (int) $tournament_entry->btm, $tournament_entry->contactno, $tournament_entry->contactemail );
-        } catch ( Player_Update_Exception|Exception $e ) {
+        } catch ( Exception $e ) {
             error_log( $e->getMessage() );
         }
 

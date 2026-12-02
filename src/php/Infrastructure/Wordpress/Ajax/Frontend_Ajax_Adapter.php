@@ -3,7 +3,9 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
+use DomainException;
 use Exception;
+use LogicException;
 use Racketmanager\Application\Competition\Commands\Submit_Cup_Entry_Handler;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Request_Parser;
 use Racketmanager\Application\Competition\Commands\Submit_League_Entry_Handler;
@@ -14,10 +16,7 @@ use Racketmanager\Application\Player\Queries\Search_Players_Handler;
 use Racketmanager\Infrastructure\Wordpress\Request\Player\Player_Request_Parser;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Database_Operation_Exception;
-use Racketmanager\Exceptions\Duplicate_BTM_Exception;
-use Racketmanager\Exceptions\Duplicate_Email_Exception;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Not_Updated_Exception;
 use Racketmanager\Exceptions\Registration_Not_Found_Exception;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
@@ -97,27 +96,27 @@ class Frontend_Ajax_Adapter {
      * @return void
      */
     public function __construct(
-        private Security_Service_Interface $security_service,
-        private Json_Response_Factory_Interface $response_factory,
-        private Competition_Service $competition_service,
-        private Competition_Entry_Service $competition_entry_service,
-        private Team_Service $team_service,
-        private Player_Service $player_service,
-        private Registration_Service $registration_service,
-        private Club_Service $club_service,
-        private Tournament_Service $tournament_service,
-        private Fixture_Repository_Interface $fixture_repository,
-        private Rubber_Repository_Interface $rubber_repository,
-        private Search_Players_Handler $search_players_handler,
-        private Get_Player_Details_Handler $get_player_details_handler,
-        private Submit_Cup_Entry_Handler $submit_cup_entry_handler,
-        private Submit_League_Entry_Handler $submit_league_entry_handler,
-        private Update_Player_Handler $update_player_handler,
-        private Team_Repository_Interface $team_repository,
-        private Player_Repository_Interface $player_repository,
-        private ?League_Repository_Interface $league_repository = null,
-        private ?Event_Repository_Interface $event_repository = null,
-        private ?Shortcode_View_Presenter $view_presenter = null
+        private readonly Security_Service_Interface $security_service,
+        private readonly Json_Response_Factory_Interface $response_factory,
+        private readonly Competition_Service $competition_service,
+        private readonly Competition_Entry_Service $competition_entry_service,
+        private readonly Team_Service $team_service,
+        private readonly Player_Service $player_service,
+        private readonly Registration_Service $registration_service,
+        private readonly Club_Service $club_service,
+        private readonly Tournament_Service $tournament_service,
+        private readonly Fixture_Repository_Interface $fixture_repository,
+        private readonly Rubber_Repository_Interface $rubber_repository,
+        private readonly Search_Players_Handler $search_players_handler,
+        private readonly Get_Player_Details_Handler $get_player_details_handler,
+        private readonly Submit_Cup_Entry_Handler $submit_cup_entry_handler,
+        private readonly Submit_League_Entry_Handler $submit_league_entry_handler,
+        private readonly Update_Player_Handler $update_player_handler,
+        private readonly Team_Repository_Interface $team_repository,
+        private readonly Player_Repository_Interface $player_repository,
+        private readonly ?League_Repository_Interface $league_repository = null,
+        private readonly ?Event_Repository_Interface $event_repository = null,
+        private readonly ?Shortcode_View_Presenter $view_presenter = null
     ) {
     }
 
@@ -203,12 +202,12 @@ class Frontend_Ajax_Adapter {
 
         if ( empty( $validator->error ) ) {
             $field_ref    = $event_id . '-' . $team_id;
-            $team_details = $this->get_team_input( (string) $field_ref, $request );
-            $validator    = $validator->captain( ! empty( $team_details->captain_id ) ? (string) $team_details->captain_id : null, $team_details->contactno, $team_details->contactemail, (string) $field_ref );
-            $validator    = $validator->telephone( $team_details->contactno, (string) $field_ref );
-            $validator    = $validator->email( $team_details->contactemail, ! empty( $team_details->captain_id ) ? (int) $team_details->captain_id : null, true, (string) $field_ref );
-            $validator    = $validator->match_day( $team_details->match_day, (string) $field_ref );
-            $validator    = $validator->match_time( $team_details->match_time, (string) $field_ref );
+            $team_details = $this->get_team_input( $field_ref, $request );
+            $validator    = $validator->captain( ! empty( $team_details->captain_id ) ? (string) $team_details->captain_id : null, $team_details->contactno, $team_details->contactemail, $field_ref );
+            $validator    = $validator->telephone( $team_details->contactno, $field_ref );
+            $validator    = $validator->email( $team_details->contactemail, ! empty( $team_details->captain_id ) ? (int) $team_details->captain_id : null, true, $field_ref );
+            $validator    = $validator->match_day( $team_details->match_day, $field_ref );
+            $validator    = $validator->match_time( $team_details->match_time, $field_ref );
         }
         if ( empty( $validator->error ) ) {
             try {
@@ -293,7 +292,7 @@ class Frontend_Ajax_Adapter {
             $return->msg   = $e->getMessage();
 
             return $this->response_factory->create_success_response( $return );
-        } catch ( Player_Not_Found_Exception | Duplicate_Email_Exception | Duplicate_BTM_Exception | Exception $e ) {
+        } catch ( Exception $e ) {
             $validator->mark_error( $e->getMessage() );
         }
 
@@ -480,7 +479,7 @@ class Frontend_Ajax_Adapter {
             throw new RuntimeException( 'Search presenter is required for Frontend_Ajax_Adapter::search_players' );
         }
 
-        return $this->response_factory->create_raw_response( (string) $this->view_presenter->render( $vm ) );
+        return $this->response_factory->create_raw_response( $this->view_presenter->render( $vm ) );
     }
 
     /**
@@ -604,7 +603,7 @@ class Frontend_Ajax_Adapter {
         $event_id = isset( $request['eventId'] ) ? (int) $request['eventId'] : 0;
         $output   = team_order_players( $event_id, [ 'club_id' => $club_id ] );
 
-        return $this->response_factory->create_raw_response( (string) $output );
+        return $this->response_factory->create_raw_response( $output );
     }
 
     /**
@@ -686,7 +685,7 @@ class Frontend_Ajax_Adapter {
                 if ( ! empty( $set_team ) ) {
                     $updates = false;
                     if ( $match_id ) {
-                        $match = $this->fixture_repository->find_by_id( (int) $match_id );
+                        $match = $this->fixture_repository->find_by_id( $match_id );
                         if ( $match && $team_id ) {
                             if ( $team_id === (int) $match->home_team ) {
                                 $opponent = 'home';
@@ -718,13 +717,13 @@ class Frontend_Ajax_Adapter {
                                             return $this->response_factory->create_error_response( $return, 500 );
                                         }
                                     }
-                                } catch ( \DomainException $e ) {
+                                } catch ( DomainException $e ) {
                                     $return        = new stdClass();
                                     $return->msg   = $e->getMessage();
                                     $return->error = true;
 
                                     return $this->response_factory->create_error_response( $return, 422 );
-                                } catch ( Database_Operation_Exception $e ) {
+                                } catch ( Database_Operation_Exception ) {
                                     $return        = new stdClass();
                                     $return->msg   = __( 'Unable to set team players', 'racketmanager' );
                                     $return->error = true;
@@ -826,7 +825,7 @@ class Frontend_Ajax_Adapter {
             ]
         );
 
-        return $this->response_factory->create_raw_response( (string) $output );
+        return $this->response_factory->create_raw_response( $output );
     }
 
     /**
@@ -851,7 +850,7 @@ class Frontend_Ajax_Adapter {
         $event_id = isset( $request['eventId'] ) ? (int) $request['eventId'] : 0;
         $output   = event_team_match_dropdown( $event_id, [ 'team_id' => $team_id ] );
 
-        return $this->response_factory->create_raw_response( (string) $output );
+        return $this->response_factory->create_raw_response( $output );
     }
 
     /**
@@ -886,11 +885,11 @@ class Frontend_Ajax_Adapter {
      *
      * @return League_Repository_Interface League repository used to resolve league targets.
      *
-     * @throws \LogicException When the league repository has not been configured.
+     * @throws LogicException When the league repository has not been configured.
      */
     private function league_repository(): League_Repository_Interface {
         if ( null === $this->league_repository ) {
-            throw new \LogicException( 'Frontend_Ajax_Adapter requires a League_Repository_Interface to resolve league targets.' );
+            throw new LogicException( 'Frontend_Ajax_Adapter requires a League_Repository_Interface to resolve league targets.' );
         }
 
         return $this->league_repository;

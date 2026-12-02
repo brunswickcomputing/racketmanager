@@ -40,7 +40,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
     private Player_Repository_Interface|Closure|null $player_repository;
 
     /**
-     * Initializes the service with the required event repository and optional related repositories.
+     * Initialises the service with the required event repository and optional related repositories.
      *
      * @param Event_Repository_Interface                $event_repository Event repository instance.
      * @param Fixture_Repository_Interface|Closure|null $fixture_repository Fixture repository instance, resolver closure, or null.
@@ -76,6 +76,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
      * Retrieves the fixture lookup used to read fixtures with their relations attached.
      *
      * @return Fixture_Lookup_Interface Fixture lookup.
+     * @throws LogicException If the fixture lookup is not an instance of Fixture_Lookup_Interface.
      */
     private function get_fixture_lookup(): Fixture_Lookup_Interface {
         if ( $this->fixture_lookup instanceof Closure ) {
@@ -111,18 +112,6 @@ class Event_Query_Service implements Event_Query_Service_Interface {
             throw new LogicException( 'Fixture_Repository_Interface is required by Event_Query_Service but was not configured.' );
         }
         return $this->fixture_repository;
-    }
-
-    /**
-     * Resolves and returns the optional fixture repository when available.
-     *
-     * @return Fixture_Repository_Interface|null Fixture repository instance, or null when none is configured.
-     */
-    private function optional_fixture_repository(): ?Fixture_Repository_Interface {
-        if ( $this->fixture_repository instanceof Closure ) {
-            $this->fixture_repository = ( $this->fixture_repository )();
-        }
-        return $this->fixture_repository instanceof Fixture_Repository_Interface ? $this->fixture_repository : null;
     }
 
     /**
@@ -264,7 +253,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
         if ( ! isset( $event->id ) || $event->id <= 0 ) {
             return null;
         }
-        return Competition_Request::season( (int) $event->id );
+        return Competition_Request::season( $event->id );
     }
 
     /**
@@ -291,7 +280,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
         $consolation = $args['consolation'];
         $count       = $args['count'];
 
-        $result = $this->event_repository->query_leagues( (int) $event->id, $args );
+        $result = $this->event_repository->query_leagues( $event->id, $args );
         if ( $count ) {
             return (int) $result;
         }
@@ -300,9 +289,9 @@ class Event_Query_Service implements Event_Query_Service_Interface {
         $leagues      = is_array( $result ) ? $result : [];
         $league_index = array();
         foreach ( $leagues as $i => $league ) {
-            $league_id                  = is_object( $league ) ? (int) ( $league->id ?? 0 ) : (int) $league;
+            $league_id                  = is_object( $league ) ? $league->id ?? 0 : (int) $league;
             $league_index[ $league_id ] = $i;
-            $loaded_league              = $league_repo ? $league_repo->find_by_id( $league_id ) : ( $league instanceof League ? $league : null );
+            $loaded_league              = $league_repo->find_by_id( $league_id );
             if ( $consolation && ( ! $loaded_league || ! $loaded_league->championship?->is_consolation ) ) {
                 unset( $leagues[ $i ] );
             }
@@ -366,7 +355,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
         $count      = $match_args['count'] ?? false;
         $player     = $match_args['player'] ?? false;
 
-        $result = $this->event_repository->query_matches( (int) $event->id, $match_args );
+        $result = $this->event_repository->query_matches( $event->id, $match_args );
         if ( $count ) {
             return (int) $result;
         }
@@ -379,7 +368,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
         $hydrated_matches = [];
 
         foreach ( $matches as $match ) {
-            $match_id = is_object( $match ) ? (int) ( $match->id ?? 0 ) : (int) $match;
+            $match_id = is_object( $match ) ? $match->id ?? 0 : (int) $match;
             $fixture  = $fixture_lookup->find_by_id_with_relations( $match_id );
             if ( ! $fixture ) {
                 continue;
@@ -443,7 +432,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
             $team_repo = $this->get_team_repository();
         }
 
-        $result = $this->event_repository->query_teams( (int) $event->id, $args );
+        $result = $this->event_repository->query_teams( $event->id, $args );
         if ( $count ) {
             return (int) $result;
         }
@@ -509,7 +498,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
             return array();
         }
         $club_repo = $this->get_club_repository();
-        $teams     = $this->event_repository->get_teams_info( (int) $event->id, $season, $args );
+        $teams     = $this->event_repository->get_teams_info( $event->id, $season, $args );
 
         $class = '';
         foreach ( $teams as $i => $team ) {
@@ -552,7 +541,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
             return null;
         }
         $season = $event->get_season();
-        $team   = $this->event_repository->get_team_info( (int) $event->id, $team_id, $season );
+        $team   = $this->event_repository->get_team_info( $event->id, $team_id, $season );
 
         if ( $team ) {
             if ( ! empty( $team->match_day ) ) {
@@ -608,8 +597,8 @@ class Event_Query_Service implements Event_Query_Service_Interface {
             $args['season'] = is_array( $event->current_season ) ? ( $event->current_season['name'] ?? '' ) : '';
         }
 
-        $is_player_entry = (bool) ( $event->competition->is_player_entry ?? false );
-        $result          = $this->event_repository->query_players( (int) $event->id, $is_player_entry, $args );
+        $is_player_entry = $event->competition->is_player_entry ?? false;
+        $result          = $this->event_repository->query_players( $event->id, $is_player_entry, $args );
         if ( $count ) {
             return (int) $result;
         }
@@ -619,12 +608,10 @@ class Event_Query_Service implements Event_Query_Service_Interface {
         $event_players = array();
         foreach ( $players as $player ) {
             $player_entity = null;
-            if ( $player_repo ) {
-                try {
-                    $player_entity = $player_repo->find( (int) $player->player_id );
-                } catch ( Player_Not_Found_Exception ) {
-                    $player_entity = null;
-                }
+            try {
+                $player_entity = $player_repo->find( (int) $player->player_id );
+            } catch ( Player_Not_Found_Exception ) {
+                $player_entity = null;
             }
             if ( ! $player_entity || $player_entity->system_record ) {
                 continue;
@@ -672,7 +659,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
         foreach ( $constitutions as $i => $constitution ) {
             $old_league_name = '';
             if ( isset( $constitution->old_league_id ) ) {
-                $loaded_league   = $league_repo?->find_by_id( (int) $constitution->old_league_id );
+                $loaded_league   = $league_repo->find_by_id( (int) $constitution->old_league_id );
                 $old_league_name = $loaded_league?->get_name() ?? '';
                 if ( '' === $old_league_name ) {
                     $old_league_name = (string) ( $loaded_league?->name ?? $loaded_league?->title ?? '' );
@@ -692,7 +679,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
      * Builds and assigns the constitution rows for an event.
      *
      * Merges the provided arguments with default query values, retrieves the constitution data
-     * for the event, normalizes the returned rows, stores them on the event, and returns them.
+     * for the event, normalises the returned rows, stores them on the event, and returns them.
      *
      * @param Event        $event Event for which the constitution should be built.
      * @param array|string $args Optional query arguments, including offset, limit, season, and club.
@@ -712,7 +699,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
         $args     = array_merge( $defaults, (array) $args );
 
         $constitutions = $this->event_repository->build_constitution( $event->id, $args );
-        $constitutions = Competition_Season_Service::normalize_constitution_rows( is_array( $constitutions ) ? $constitutions : array() );
+        $constitutions = Competition_Season_Service::normalize_constitution_rows( $constitutions );
 
         $event->set_constitutions( $constitutions );
 
@@ -749,8 +736,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
         $args['season'] = $season;
 
         if ( ! $count ) {
-            $club_repo   = $this->get_club_repository();
-            $player_repo = $this->get_player_repository();
+            $club_repo = $this->get_club_repository();
         }
 
         $result = $this->event_repository->query_clubs( $event->id, $args );

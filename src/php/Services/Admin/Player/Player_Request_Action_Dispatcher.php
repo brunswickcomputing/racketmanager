@@ -14,15 +14,22 @@ use Exception;
 use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
 use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\Exceptions\Registration_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Registration_Service;
 
 /**
  * Handles club player registration request bulk mutations.
  */
-readonly final class Player_Request_Action_Dispatcher {
+final readonly class Player_Request_Action_Dispatcher {
 
+    /**
+     * Initialises the registration service dependencies.
+     *
+     * @param Registration_Service   $registration_service Service used to handle registration operations.
+     * @param Action_Guard_Interface $action_guard Guard used to validate or restrict actions.
+     *
+     * @return void
+     */
     public function __construct(
         private Registration_Service $registration_service,
         private Action_Guard_Interface $action_guard,
@@ -30,7 +37,11 @@ readonly final class Player_Request_Action_Dispatcher {
     }
 
     /**
-     * @param array<string, mixed> $post Typically $_POST
+     * Handles bulk player registration requests from submitted post data.
+     *
+     * @param array $post Submitted post data containing the bulk request flag, selected action, and player request IDs.
+     *
+     * @return Action_Result_DTO Result containing the operation message and message type.
      */
     public function handle( array $post ): Action_Result_DTO {
         if ( ! isset( $post['doPlayerRequest'] ) ) {
@@ -61,7 +72,7 @@ readonly final class Player_Request_Action_Dispatcher {
             );
         }
 
-        $user_id       = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
+        $user_id       = function_exists( 'get_current_user_id' ) ? get_current_user_id() : 0;
         $messages      = array();
         $message_error = false;
 
@@ -71,18 +82,18 @@ readonly final class Player_Request_Action_Dispatcher {
                     $this->registration_service->approve_registration( (int) $player_request_id, $user_id );
                     /* translators: %s: Player request ID */
                     $messages[] = sprintf( __( '%s - Player has been approved', 'racketmanager' ), (int) $player_request_id );
-                } catch ( Registration_Not_Found_Exception | Exception $e ) {
+                } catch ( Exception $e ) {
                     $messages[]    = $e->getMessage();
                     $message_error = true;
                 }
             }
-        } elseif ( 'delete' === $post['action'] ) {
+        } else {
             foreach ( $request_ids as $player_request_id ) {
                 try {
                     $this->registration_service->remove_registration( (int) $player_request_id, $user_id );
                     /* translators: %s: Player request ID */
                     $messages[] = sprintf( __( '%s - Player has been removed from club', 'racketmanager' ), (int) $player_request_id );
-                } catch ( Registration_Not_Found_Exception | Exception $e ) {
+                } catch ( Exception $e ) {
                     $messages[]    = $e->getMessage();
                     $message_error = true;
                 }

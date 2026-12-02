@@ -19,18 +19,25 @@ use function is_array;
 use function is_object;
 use function method_exists;
 
+/**
+ * Builds the admin league schedule page view model.
+ *
+ * Converts competition details, season context, event data, and optional scheduling
+ * report flash data into the normalised structures required by the admin schedule
+ * template.
+ *
+ * @package RacketManager
+ * @subpackage Admin\Presenters
+ */
 final readonly class Admin_League_Schedule_Presenter {
 
-    public function __construct() {
-    }
-
     /**
-     * Present the league schedule page view model.
+     * Build the admin league schedule page view model from competition, season, events, and schedule report data.
      *
-     * @param object $competition
-     * @param string $season
-     * @param array $events List of event entities or structured event data arrays.
-     * @param array<string,mixed>|null $schedule_report Flash data from the last scheduling run (retry, scheduled, conflicts, alerts, resource_pairings).
+     * @param object                                                                       $competition Competition-like object used to resolve the competition ID and type.
+     * @param string                                                                       $season Season identifier used as the default event season.
+     * @param array<int,Admin_League_Schedule_Event_View_Model|array<string,mixed>|object> $events Event view models or raw event data to present.
+     * @param array<string,mixed>|null                                                     $schedule_report Optional schedule report data to normalise for the page view model.
      *
      * @return Admin_League_Schedule_Page_View_Model
      */
@@ -40,46 +47,15 @@ final readonly class Admin_League_Schedule_Presenter {
         array $events,
         ?array $schedule_report = null,
     ): Admin_League_Schedule_Page_View_Model {
-        $competition_id = (int) ( method_exists( $competition, 'get_id' ) ? $competition->get_id() : ( $competition->id ?? 0 ) );
-        $comp_type      = method_exists( $competition, 'get_type' ) ? $competition->get_type() : ( $competition->type ?? 'league' );
+        $competition_id = $this->resolve_competition_id( $competition );
+        $comp_type      = $this->resolve_competition_type( $competition );
 
         $schedule_events = array();
         foreach ( $events as $event_item ) {
-            if ( $event_item instanceof Admin_League_Schedule_Event_View_Model ) {
-                $schedule_events[] = $event_item;
-                continue;
+            $view_model = $this->present_event( $event_item, $competition_id, $comp_type, $season );
+            if ( null !== $view_model ) {
+                $schedule_events[] = $view_model;
             }
-
-            if ( is_array( $event_item ) ) {
-                $event_id               = (int) ( $event_item['id'] ?? 0 );
-                $event_name             = (string) ( $event_item['name'] ?? '' );
-                $event_season           = (string) ( $event_item['season'] ?? $season );
-                $match_count            = (int) ( $event_item['match_count'] ?? 0 );
-                $match_completion_count = (int) ( $event_item['match_completion_count'] ?? 0 );
-            } elseif ( is_object( $event_item ) ) {
-                $event_id               = (int) ( method_exists( $event_item, 'get_id' ) ? $event_item->get_id() : ( $event_item->id ?? 0 ) );
-                $event_name             = (string) ( method_exists( $event_item, 'get_name' ) ? $event_item->get_name() : ( $event_item->name ?? '' ) );
-                $event_season           = (string) ( method_exists( $event_item, 'get_season' ) ? $event_item->get_season() : ( $event_item->season ?? $season ) );
-                $match_count            = (int) ( $event_item->match_count ?? 0 );
-                $match_completion_count = (int) ( $event_item->match_completion_count ?? 0 );
-            } else {
-                continue;
-            }
-
-            if ( '' === $event_season ) {
-                $event_season = $season;
-            }
-
-            $event_link        = 'admin.php?page=racketmanager-' . $comp_type . 's&amp;view=event&amp;competition_id=' . $competition_id . '&amp;event_id=' . $event_id . '&amp;season=' . $event_season;
-            $can_send_fixtures = ( $match_count > 0 ) && ( 0 === $match_completion_count );
-
-            $schedule_events[] = new Admin_League_Schedule_Event_View_Model(
-                id: $event_id,
-                name: $event_name,
-                season: $event_season,
-                event_link: $event_link,
-                can_send_fixtures: $can_send_fixtures,
-            );
         }
 
         return new Admin_League_Schedule_Page_View_Model(
@@ -92,11 +68,103 @@ final readonly class Admin_League_Schedule_Presenter {
     }
 
     /**
-     * Reduce arbitrary flash data to the report shape the template expects.
+     * Resolves the competition identifier from the provided competition object.
      *
-     * @param array<string,mixed>|null $report
+     * @param object $competition Competition object that may expose an ID via get_id() or an id property.
      *
-     * @return array{retry:int,scheduled:int,conflicts:array<int,array<string,mixed>>,alerts:array<int,array<string,mixed>>,resource_pairings:array<string,array<int,array<string,mixed>>>}|array{}
+     * @return int Competition ID, or 0 when no ID is available.
+     */
+    private function resolve_competition_id( object $competition ): int {
+        return method_exists( $competition, 'get_id' ) ? $competition->get_id() : ( $competition->id ?? 0 );
+    }
+
+    /**
+     * Resolves the competition type from the provided competition object.
+     *
+     * @param object $competition Competition object that may expose the type through a get_type() method or type property.
+     *
+     * @return string The resolved competition type, or an empty string when unavailable.
+     */
+    private function resolve_competition_type( object $competition ): string {
+        return method_exists( $competition, 'get_type' ) ? $competition->get_type() : ( $competition->type ?? '' );
+    }
+
+    /**
+     * Converts an event item into an admin league schedule event view model.
+     *
+     * @param mixed  $event_item Event data as an existing view model, array, or object.
+     * @param int    $competition_id Competition identifier used to build the event link.
+     * @param string $comp_type Competition type used to build the event link.
+     * @param string $default_season Default season used when the event season is missing.
+     *
+     * @return Admin_League_Schedule_Event_View_Model|null Event view model, or null when the event item cannot be presented.
+     */
+    private function present_event( mixed $event_item, int $competition_id, string $comp_type, string $default_season ): ?Admin_League_Schedule_Event_View_Model {
+        if ( $event_item instanceof Admin_League_Schedule_Event_View_Model ) {
+            return $event_item;
+        }
+
+        if ( is_array( $event_item ) ) {
+            $event_id               = (int) ( $event_item['id'] ?? 0 );
+            $event_name             = (string) ( $event_item['name'] ?? '' );
+            $event_season           = (string) ( $event_item['season'] ?? $default_season );
+            $match_count            = (int) ( $event_item['match_count'] ?? 0 );
+            $match_completion_count = (int) ( $event_item['match_completion_count'] ?? 0 );
+        } elseif ( is_object( $event_item ) ) {
+            $event_id               = (int) ( method_exists( $event_item, 'get_id' ) ? $event_item->get_id() : ( $event_item->id ?? 0 ) );
+            $event_name             = (string) ( method_exists( $event_item, 'get_name' ) ? $event_item->get_name() : ( $event_item->name ?? '' ) );
+            $event_season           = (string) ( method_exists( $event_item, 'get_season' ) ? $event_item->get_season() : ( $event_item->season ?? $default_season ) );
+            $match_count            = $event_item->match_count ?? 0;
+            $match_completion_count = $event_item->match_completion_count ?? 0;
+        } else {
+            return null;
+        }
+
+        if ( '' === $event_season ) {
+            $event_season = $default_season;
+        }
+
+        $event_link        = $this->build_event_link( $comp_type, $competition_id, $event_id, $default_season );
+        $can_send_fixtures = ( $match_count > 0 ) && ( 0 === $match_completion_count );
+
+        return new Admin_League_Schedule_Event_View_Model(
+            id: $event_id,
+            name: $event_name,
+            season: $event_season,
+            event_link: $event_link,
+            can_send_fixtures: $can_send_fixtures,
+        );
+    }
+
+    /**
+     * Builds the admin schedule link for a competition event.
+     *
+     * @param string $comp_type Competition type to include in the link query string.
+     * @param int    $competition_id Competition identifier to include in the link query string.
+     * @param int    $event_id Event identifier to include in the link query string.
+     * @param string $season Season value to include in the link query string.
+     *
+     * @return string The generated admin schedule URL for the specified competition event.
+     */
+    private function build_event_link( string $comp_type, int $competition_id, int $event_id, string $season ): string {
+        return sprintf(
+            '/wp-admin/admin.php?page=racketmanager-league-schedule&competition_id=%d&competition_type=%s&season=%s&event_id=%d',
+            $competition_id,
+            $comp_type,
+            $season,
+            $event_id,
+        );
+    }
+    /**
+     * Normalises a schedule report payload into a consistent array structure.
+     *
+     * Accepts either a direct report array or a wrapper containing a schedule_report
+     * array. Returns an empty array when the payload is empty or does not contain
+     * the required retry value.
+     *
+     * @param array|null $report Schedule report data to normalise.
+     *
+     * @return array Normalised schedule report data, or an empty array when invalid.
      */
     private function normalise_schedule_report( ?array $report ): array {
         if ( empty( $report ) ) {

@@ -17,7 +17,6 @@ use Racketmanager\Infrastructure\Wordpress\Request\Player\Player_Request_Parser;
 use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
 use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Not_Updated_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Player_Service;
@@ -291,7 +290,7 @@ final readonly class Player_Action_Dispatcher {
                     $messages[]    = sprintf( __( 'Unable to delete %d', 'racketmanager' ), (int) $player_id );
                     $message_error = true;
                 }
-            } catch ( Player_Not_Found_Exception | Exception $e ) {
+            } catch ( Exception $e ) {
                 $messages[]    = $e->getMessage();
                 $message_error = true;
             }

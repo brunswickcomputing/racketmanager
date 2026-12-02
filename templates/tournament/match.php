@@ -88,14 +88,14 @@ $model = $card;
         <div class="match__result">
             <?php foreach ( $model->sets as $set ) : ?>
                 <ul class="match-points">
-                    <li class="match-points__cell <?php echo esc_attr( $set->player1_winner_class ); ?>">
-                        <?php echo esc_html( $set->player1_games ); ?>
+                    <li class="match-points__cell <?php echo esc_attr( $set->player_1_winner_class ); ?>">
+                        <?php echo esc_html( $set->player_1_games ); ?>
                         <?php if ( $set->show_p1_tiebreak ) : ?>
                             <span class="player-row__tie-break"><?php echo esc_html( $set->tiebreak ); ?></span>
                         <?php endif; ?>
                     </li>
-                    <li class="match-points__cell <?php echo esc_attr( $set->player2_winner_class ); ?>">
-                        <?php echo esc_html( $set->player2_games ); ?>
+                    <li class="match-points__cell <?php echo esc_attr( $set->player_2_winner_class ); ?>">
+                        <?php echo esc_html( $set->player_2_games ); ?>
                         <?php if ( $set->show_p2_tiebreak ) : ?>
                             <span class="player-row__tie-break"><?php echo esc_html( $set->tiebreak ); ?></span>
                         <?php endif; ?>

@@ -205,28 +205,28 @@ final class Tournament_Presenter_Test extends TestCase {
 		$this->assertCount( 3, $card->sets );
 
 		// Set 1: Home won 7-6 (7-5 tiebreak)
-		$this->assertSame( '7', $card->sets[0]->player1_games );
-		$this->assertSame( '6', $card->sets[0]->player2_games );
-		$this->assertSame( ' winner', $card->sets[0]->player1_winner_class );
-		$this->assertSame( '', $card->sets[0]->player2_winner_class );
+		$this->assertSame( '7', $card->sets[0]->player_1_games );
+		$this->assertSame( '6', $card->sets[0]->player_2_games );
+		$this->assertSame( ' winner', $card->sets[0]->player_1_winner_class );
+		$this->assertSame( '', $card->sets[0]->player_2_winner_class );
 		$this->assertTrue( $card->sets[0]->show_p1_tiebreak );
 		$this->assertFalse( $card->sets[0]->show_p2_tiebreak );
 		$this->assertSame( '7', $card->sets[0]->tiebreak );
 
 		// Set 2: Away won 3-6 (no tiebreak)
-		$this->assertSame( '3', $card->sets[1]->player1_games );
-		$this->assertSame( '6', $card->sets[1]->player2_games );
-		$this->assertSame( '', $card->sets[1]->player1_winner_class );
-		$this->assertSame( ' winner', $card->sets[1]->player2_winner_class );
+		$this->assertSame( '3', $card->sets[1]->player_1_games );
+		$this->assertSame( '6', $card->sets[1]->player_2_games );
+		$this->assertSame( '', $card->sets[1]->player_1_winner_class );
+		$this->assertSame( ' winner', $card->sets[1]->player_2_winner_class );
 		$this->assertFalse( $card->sets[1]->show_p1_tiebreak );
 		$this->assertFalse( $card->sets[1]->show_p2_tiebreak );
 		$this->assertSame( '', $card->sets[1]->tiebreak );
 
 		// Set 3: Away won 6-7 (5-7 tiebreak)
-		$this->assertSame( '6', $card->sets[2]->player1_games );
-		$this->assertSame( '7', $card->sets[2]->player2_games );
-		$this->assertSame( '', $card->sets[2]->player1_winner_class );
-		$this->assertSame( ' winner', $card->sets[2]->player2_winner_class );
+		$this->assertSame( '6', $card->sets[2]->player_1_games );
+		$this->assertSame( '7', $card->sets[2]->player_2_games );
+		$this->assertSame( '', $card->sets[2]->player_1_winner_class );
+		$this->assertSame( ' winner', $card->sets[2]->player_2_winner_class );
 		$this->assertFalse( $card->sets[2]->show_p1_tiebreak );
 		$this->assertTrue( $card->sets[2]->show_p2_tiebreak );
 		$this->assertSame( '5', $card->sets[2]->tiebreak );
@@ -290,15 +290,15 @@ final class Tournament_Presenter_Test extends TestCase {
 		$this->assertCount( 2, $card->sets );
 
 		// Set 1: Contradictory winner player1
-		$this->assertSame( '3', $card->sets[0]->player1_games );
-		$this->assertSame( '5', $card->sets[0]->player2_games );
-		$this->assertSame( ' winner', $card->sets[0]->player1_winner_class );
-		$this->assertSame( '', $card->sets[0]->player2_winner_class );
+		$this->assertSame( '3', $card->sets[0]->player_1_games );
+		$this->assertSame( '5', $card->sets[0]->player_2_games );
+		$this->assertSame( ' winner', $card->sets[0]->player_1_winner_class );
+		$this->assertSame( '', $card->sets[0]->player_2_winner_class );
 
 		// Set 2: Tied games with explicit player2 winner
-		$this->assertSame( '6', $card->sets[1]->player1_games );
-		$this->assertSame( '6', $card->sets[1]->player2_games );
-		$this->assertSame( '', $card->sets[1]->player1_winner_class );
-		$this->assertSame( ' winner', $card->sets[1]->player2_winner_class );
+		$this->assertSame( '6', $card->sets[1]->player_1_games );
+		$this->assertSame( '6', $card->sets[1]->player_2_games );
+		$this->assertSame( '', $card->sets[1]->player_1_winner_class );
+		$this->assertSame( ' winner', $card->sets[1]->player_2_winner_class );
 	}
 }

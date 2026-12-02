@@ -33,6 +33,7 @@ use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Presentation\View_Models\Tournament_Match_Card_View_Model;
 use Racketmanager\Services\Fixture\Fixture_Detail_Service;
 use Racketmanager\Services\Fixture\Fixture_Link_Service;
+use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Services\View\Php_View_Renderer;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
@@ -43,7 +44,7 @@ use Racketmanager\Tests\Helpers\Player_Test_Factory;
 class Match_Tournament_Real_Template_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
-        $GLOBALS['racketmanager'] = new class {
+        $GLOBALS['racketmanager'] = new class() {
             public string $date_format = 'Y-m-d';
             public function is_user_favourite( mixed $type = null, mixed $id = null ): bool {
                 return false;
@@ -81,18 +82,20 @@ class Match_Tournament_Real_Template_Test extends TestCase {
         $service = $this->createStub( Fixture_Detail_Service::class );
         $service->method( 'get_fixture_with_details' )->willReturn( $details );
         $options = $this->createStub( Option_Gateway_Interface::class );
-        $options->method( 'get_option' )->willReturnCallback( static fn( string $name, mixed $default = null ) => match ( $name ) {
+        $options->method( 'get_option' )->willReturnCallback(
+            static fn( string $name, mixed $default = null ) => match ( $name ) { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound
             'date_format' => 'd/m/Y',
             'time_format' => 'g:i a',
             default => $default,
-        } );
+            }
+        );
         $presenter = new Match_Shortcode_Presenter(
             $this->view_presenter(),
             new Fixture_Presenter( new Fixture_Link_Service(), $options, new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ) ),
-            $this->createStub( \Racketmanager\Services\Player_Service::class )
+            $this->createStub( Player_Service::class )
         );
 
-        return $presenter->render_header( ( new Get_Match_Header_Handler( $service ) )->handle( new Get_Match_Header_Query( 201, $edit ) ) );
+        return $presenter->render_header( new Get_Match_Header_Handler( $service )->handle( new Get_Match_Header_Query( 201, $edit ) ) );
     }
 
     public function test_header_pending_and_played_keep_score_markup_time_and_localized_date(): void {
@@ -114,7 +117,7 @@ class Match_Tournament_Real_Template_Test extends TestCase {
     }
 
     public function test_header_status_cup_placeholder_host_and_missing_details(): void {
-        $fixture = Fixture_Test_Factory::create( home_team: '0', away_team: '2', status: 1, custom: [ 'walkover' => 'away' ], host: 'away' );
+        $fixture = Fixture_Test_Factory::create( home_team: '0', away_team: '2', status: 1, host: 'away', custom: [ 'walkover' => 'away' ] );
         $fixture->set_date_original( null );
         $html = $this->render_header( $fixture, 'cup', 'Winner of semi-final' );
         $this->assertStringContainsString( 'Winner of semi-final', $html );
@@ -295,17 +298,17 @@ class Match_Tournament_Real_Template_Test extends TestCase {
         $card      = $presenter->present_match_card( $detail, $tournament );
 
         // Direct view-model assertions for Set 1 (6-4 home win) and Set 2 (7-6 home win with 7-5 tiebreak)
-        $this->assertSame( '6', $card->sets[0]->player1_games );
-        $this->assertSame( '4', $card->sets[0]->player2_games );
-        $this->assertSame( ' winner', $card->sets[0]->player1_winner_class );
-        $this->assertSame( '', $card->sets[0]->player2_winner_class );
+        $this->assertSame( '6', $card->sets[0]->player_1_games );
+        $this->assertSame( '4', $card->sets[0]->player_2_games );
+        $this->assertSame( ' winner', $card->sets[0]->player_1_winner_class );
+        $this->assertSame( '', $card->sets[0]->player_2_winner_class );
         $this->assertFalse( $card->sets[0]->show_p1_tiebreak );
         $this->assertFalse( $card->sets[0]->show_p2_tiebreak );
 
-        $this->assertSame( '7', $card->sets[1]->player1_games );
-        $this->assertSame( '6', $card->sets[1]->player2_games );
-        $this->assertSame( ' winner', $card->sets[1]->player1_winner_class );
-        $this->assertSame( '', $card->sets[1]->player2_winner_class );
+        $this->assertSame( '7', $card->sets[1]->player_1_games );
+        $this->assertSame( '6', $card->sets[1]->player_2_games );
+        $this->assertSame( ' winner', $card->sets[1]->player_1_winner_class );
+        $this->assertSame( '', $card->sets[1]->player_2_winner_class );
         $this->assertTrue( $card->sets[1]->show_p1_tiebreak );
         $this->assertFalse( $card->sets[1]->show_p2_tiebreak );
         $this->assertSame( '7', $card->sets[1]->tiebreak );
@@ -367,17 +370,17 @@ class Match_Tournament_Real_Template_Test extends TestCase {
         $card      = $presenter->present_match_card( $detail, $tournament );
 
         // Direct view-model assertions for Set 1 (4-6 away win) and Set 2 (6-7 away win with 5-7 tiebreak)
-        $this->assertSame( '4', $card->sets[0]->player1_games );
-        $this->assertSame( '6', $card->sets[0]->player2_games );
-        $this->assertSame( '', $card->sets[0]->player1_winner_class );
-        $this->assertSame( ' winner', $card->sets[0]->player2_winner_class );
+        $this->assertSame( '4', $card->sets[0]->player_1_games );
+        $this->assertSame( '6', $card->sets[0]->player_2_games );
+        $this->assertSame( '', $card->sets[0]->player_1_winner_class );
+        $this->assertSame( ' winner', $card->sets[0]->player_2_winner_class );
         $this->assertFalse( $card->sets[0]->show_p1_tiebreak );
         $this->assertFalse( $card->sets[0]->show_p2_tiebreak );
 
-        $this->assertSame( '6', $card->sets[1]->player1_games );
-        $this->assertSame( '7', $card->sets[1]->player2_games );
-        $this->assertSame( '', $card->sets[1]->player1_winner_class );
-        $this->assertSame( ' winner', $card->sets[1]->player2_winner_class );
+        $this->assertSame( '6', $card->sets[1]->player_1_games );
+        $this->assertSame( '7', $card->sets[1]->player_2_games );
+        $this->assertSame( '', $card->sets[1]->player_1_winner_class );
+        $this->assertSame( ' winner', $card->sets[1]->player_2_winner_class );
         $this->assertFalse( $card->sets[1]->show_p1_tiebreak );
         $this->assertTrue( $card->sets[1]->show_p2_tiebreak );
         $this->assertSame( '5', $card->sets[1]->tiebreak );
@@ -796,8 +799,8 @@ class Match_Tournament_Real_Template_Test extends TestCase {
             id: 508,
             home_team: '0',
             away_team: '0',
-            final: 'final',
-            location: 'Center Court'
+            location: 'Center Court',
+            final: 'final'
         );
 
         $league = $this->createStub( League::class );

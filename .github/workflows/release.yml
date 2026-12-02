@@ -1,10 +1,45 @@
+# ==============================================================================
+# Workflow: Release (Canonical Plugin Release & Packaging)
+# Purpose:
+#   Official release pipeline for packaging and publishing the RacketManager plugin.
+#   - Compiles production JS/CSS assets (npm run build:prod) and installs Composer no-dev dependencies.
+#   - Validates version format using SemVer pattern (e.g. 1.2.3, 10.0.0, 10.0.0-rc1).
+#   - Protects existing releases on manual dispatch by failing closed if tag exists on remote origin.
+#   - Packages clean distribution zip matching WordPress plugin structure with strict allowlist:
+#     Includes root runtime PHP (racketmanager.php, functions.php, template-tags.php, uninstall.php),
+#     readme.txt, licence.txt, composer.json, vendor/***, src/*** (excluding raw src/js/***),
+#     templates/***, dist/***, and assets/***.
+#   - Computes SHA256 checksum (${zip_name}.sha256).
+#   - Publishes GitHub Release targeting checked-out commit (target_commitish: GitHub.sha).
+#   - Marks hyphenated versions (e.g. -build.N, -rc1) as prereleases and make_latest: false.
+#
+# Triggers:
+#   - Push: tags [ 'v*' ]
+#   - Workflow Dispatch: manual release triggering with optional version input
+#
+# Inputs (workflow_dispatch):
+#   - version: Explicit release version (e.g. 10.0.0 or v10.0.0). If omitted, falls back to
+#              header version in racketmanager.php formatted as <version>-build.<run_number>.
+#
+# Permissions:
+#   - build-zip: contents: read (checkout and packaging only)
+#   - create-release: contents: write (creates the tag and publishes the GitHub Release)
+# ==============================================================================
 name: Release
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 on:
   push:
     tags:
       - 'v*'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 10.0.0 or v10.0.0). Defaults to version in racketmanager.php if left blank'
+        required: false
+        default: ''
 
 jobs:
   build-zip:
@@ -12,9 +47,15 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      version: ${{ steps.vars.outputs.version }}
+      tag_name: ${{ steps.vars.outputs.tag_name }}
+      zip_name: ${{ steps.vars.outputs.zip_name }}
+      is_prerelease: ${{ steps.vars.outputs.is_prerelease }}
+      make_latest: ${{ steps.vars.outputs.make_latest }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8  # actions/checkout@v6.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout@v7.0.1
 
       - name: Setup PHP
         uses: shivammathur/setup-php@44454db4f0199b8b9685a5d763dc37cbf79108e1  # shivammathur/setup-php@2.36.0
@@ -24,9 +65,9 @@ jobs:
           coverage: none
 
       - name: Setup Node.js
-        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f  # actions/setup-node@v6.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # actions/setup-node@v7.2.0
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Install Composer dependencies (no-dev)
         run: composer install --no-dev -o
@@ -45,24 +86,102 @@ jobs:
           test -f dist/css/modal.css || (echo 'Missing dist/css/modal.css' && exit 1)
           test -f dist/css/print.css || (echo 'Missing dist/css/print.css' && exit 1)
 
-      - name: Set variables
+      - name: Determine Version and Release Tag
         id: vars
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "tag=${GITHUB_REF##*/}" >> $GITHUB_OUTPUT
-          echo "version=${GITHUB_REF##*/}" >> $GITHUB_OUTPUT
-          echo "plugin=racketmanager" >> $GITHUB_OUTPUT
+          PLUGIN_SLUG="racketmanager"
+
+          # 1. Determine raw version string and check for conflicting inputs
+          if [[ "$REF" =~ ^refs/tags/(.*) ]]; then
+            REF_TAG="${BASH_REMATCH[1]}"
+            REF_TAG_CLEAN="${REF_TAG#v}"
+            REF_TAG_CLEAN="${REF_TAG_CLEAN#V}"
+
+            if [ -n "$INPUT_VERSION" ]; then
+              INPUT_CLEAN="${INPUT_VERSION#v}"
+              INPUT_CLEAN="${INPUT_CLEAN#V}"
+              if [ "$INPUT_CLEAN" != "$REF_TAG_CLEAN" ]; then
+                echo "::error::Workflow dispatched on tag ref '${REF_NAME}' (${REF_TAG_CLEAN}) but conflicting version input '${INPUT_VERSION}' was provided. Input must match the tag ref or be left empty."
+                exit 1
+              fi
+            fi
+            RAW_VERSION="$REF_TAG_CLEAN"
+          elif [ -n "$INPUT_VERSION" ]; then
+            RAW_VERSION="${INPUT_VERSION#v}"
+            RAW_VERSION="${RAW_VERSION#V}"
+          else
+            HEADER_VER=$(grep -i "Version:" racketmanager.php | head -n 1 | sed -E "s/.*Version:[[:space:]]*([0-9]+\.[0-9]+(\.[0-9]+)?).*/\1/")
+            if [ -n "$HEADER_VER" ]; then
+              RAW_VERSION="${HEADER_VER}-build.${RUN_NUMBER}"
+            else
+              RAW_VERSION="0.0.0-build.${RUN_NUMBER}"
+            fi
+          fi
+
+          # 2. Validate version string with semver pattern before computing tag and zip
+          SEMVER_REGEX="^[0-9]+\.[0-9]+(\.[0-9]+)?(-[0-9A-Za-z.-]+)?$"
+          if [[ ! "$RAW_VERSION" =~ $SEMVER_REGEX ]]; then
+            echo "::error::Version '${RAW_VERSION}' is invalid. Must match semver format (e.g. 1.2.3, 10.0.0, 10.0.0-rc1)."
+            exit 1
+          fi
+
+          CLEAN_VERSION="$RAW_VERSION"
+          TAG_NAME="v${CLEAN_VERSION}"
+          ZIP_NAME="${PLUGIN_SLUG}-${CLEAN_VERSION}.zip"
+
+          # 3. Guard against preexisting tag on manual dispatch
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if git ls-remote --exit-code --tags origin "refs/tags/${TAG_NAME}" >/dev/null; then
+              echo "::error::Tag '${TAG_NAME}' already exists on remote origin. Manual dispatch cannot overwrite an existing tag or release."
+              exit 1
+            else
+              LS_REMOTE_STATUS=$?
+              if [ "$LS_REMOTE_STATUS" -ne 2 ]; then
+                echo "::error::Unable to verify whether tag '${TAG_NAME}' exists on remote origin (git ls-remote exited with status ${LS_REMOTE_STATUS}). See git output above."
+                exit 1
+              fi
+            fi
+          fi
+
+          # 4. Prerelease and latest status (hyphenated versions like -rc1, -beta.1, -build.N are prereleases)
+          if [[ "$CLEAN_VERSION" == *-* ]]; then
+            IS_PRERELEASE="true"
+            MAKE_LATEST="false"
+          else
+            IS_PRERELEASE="false"
+            MAKE_LATEST="true"
+          fi
+
+          echo "version=${CLEAN_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "zip_name=${ZIP_NAME}" >> "$GITHUB_OUTPUT"
+          echo "is_prerelease=${IS_PRERELEASE}" >> "$GITHUB_OUTPUT"
+          echo "make_latest=${MAKE_LATEST}" >> "$GITHUB_OUTPUT"
 
       - name: Create plugin archive
         run: |
           mkdir -p build
-          ZIP_NAME="${{ steps.vars.outputs.plugin }}-${{ steps.vars.outputs.version }}.zip"
+          ZIP_NAME="${{ steps.vars.outputs.zip_name }}"
           # Create staging directory matching WordPress plugin layout
-          STAGE_DIR="build/${{ steps.vars.outputs.plugin }}"
+          STAGE_DIR="build/racketmanager"
           mkdir -p "$STAGE_DIR"
           rsync -av \
             --include='racketmanager.php' \
+            --include='functions.php' \
+            --include='template-tags.php' \
+            --include='uninstall.php' \
+            --include='readme.txt' \
+            --include='license.txt' \
             --include='composer.json' \
             --include='vendor/***' \
+            --exclude='src/js/***' \
             --include='src/***' \
             --include='templates/***' \
             --include='dist/***' \
@@ -70,21 +189,20 @@ jobs:
             --exclude='*' \
             ./ "$STAGE_DIR"/
           cd build
-          zip -r "$ZIP_NAME" "${{ steps.vars.outputs.plugin }}" >/dev/null
-          echo "ZIP_NAME=$ZIP_NAME" >> $GITHUB_ENV
+          zip -r "$ZIP_NAME" racketmanager >/dev/null
 
       - name: Generate checksum
         run: |
           cd build
-          sha256sum "$ZIP_NAME" > "$ZIP_NAME.sha256"
+          sha256sum "${{ steps.vars.outputs.zip_name }}" > "${{ steps.vars.outputs.zip_name }}.sha256"
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4  # actions/upload-artifact@v5.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # actions/upload-artifact@v7.0.2
         with:
           name: plugin-build
           path: |
-            build/${{ env.ZIP_NAME }}
-            build/${{ env.ZIP_NAME }}.sha256
+            build/${{ steps.vars.outputs.zip_name }}
+            build/${{ steps.vars.outputs.zip_name }}.sha256
 
   create-release:
     name: Create GitHub Release
@@ -94,23 +212,20 @@ jobs:
       contents: write
     steps:
       - name: Download artifacts
-        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53  # actions/download-artifact@v6.0.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # actions/download-artifact@v8.0.2
         with:
           name: plugin-build
           path: build
 
-      - name: Extract version from tag
-        id: vars
-        run: |
-          echo "version=${GITHUB_REF##*/}" >> $GITHUB_OUTPUT
-
       - name: Create Release
         uses: softprops/action-gh-release@a06a81a03ee405af7f2048a818ed3f03bbf83c7b  # softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.vars.outputs.version }}
-          name: RacketManager ${{ steps.vars.outputs.version }}
+          tag_name: ${{ needs.build-zip.outputs.tag_name }}
+          target_commitish: ${{ github.sha }}
+          name: RacketManager ${{ needs.build-zip.outputs.tag_name }}
           draft: false
-          prerelease: ${{ contains(steps.vars.outputs.version, 'rc') || contains(steps.vars.outputs.version, 'beta') || contains(steps.vars.outputs.version, 'alpha') }}
+          prerelease: ${{ needs.build-zip.outputs.is_prerelease == 'true' }}
+          make_latest: ${{ needs.build-zip.outputs.make_latest }}
           files: |
             build/*.zip
             build/*.sha256

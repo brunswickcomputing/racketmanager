@@ -1,3 +1,24 @@
+# ==============================================================================
+# Workflow: Continuous Integration (CI)
+# Purpose:
+#   Runs automated tests and code quality analysis on pushes and pull requests.
+#   - Composer Autoload Smoke Test: Installs non-dev dependencies, instantiates RacketManager and checks that core classes and methods exist.
+#   - PHPUnit: Executes PHP unit tests with code coverage (pcov) and JUnit logging.
+#   - Jest: Executes JavaScript unit tests with coverage reporting.
+#   - SonarQube Cloud: Downloads test/coverage reports and submits quality analysis via secretless OIDC authentication (no SONAR_TOKEN secret).
+#     The job fails for pull requests from forks, because GitHub does not grant them an OIDC token.
+#
+# Concurrency:
+#   - One run per ref (ci-<ref>); a newer run on the same ref cancels the in-progress one.
+#
+# Triggers:
+#   - Push: branches [ main, master, develop, feature/** ]
+#   - Pull Request: target branches [ main, master, develop ]
+#
+# Permissions:
+#   - contents: read (for repository checkout)
+#   - id-token: write (for SonarQube Cloud OIDC authentication exchange)
+# ==============================================================================
 name: CI
 
 env:

@@ -1,9 +1,29 @@
+# ==============================================================================
+# Workflow: CI / Build Plugin Assets (Asset Verification)
+# Purpose:
+#   Validates production asset compilation (JS/CSS) and dependency packaging
+#   during pull requests and branch merges without publishing a release.
+#   - Installs PHP Composer dependencies (--no-dev -o) and NPM dependencies.
+#   - Compiles production JS/CSS bundles via esbuild (npm run build:prod).
+#   - Asserts existence of dist/js/racketmanager.js and dist/css/*.css files.
+#   - Uploads intermediate test bundle artifacts (racketmanager-dist-js and racketmanager-plugin).
+#
+# Triggers:
+#   - Push: branches [ main, master ]
+#   - Pull Request: any target branch
+#   - Workflow Dispatch: manual execution for testing asset builds
+#
+# Note:
+#   Tag triggers (v*) are strictly excluded here to avoid duplicate builds with release.yml.
+# ==============================================================================
 name: CI / Build Plugin Assets
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 on:
   push:
     branches: [ main, master ]
-    tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
 
@@ -61,6 +81,11 @@ jobs:
           name: racketmanager-plugin
           path: |
             racketmanager.php
+            functions.php
+            template-tags.php
+            uninstall.php
+            readme.txt
+            license.txt
             composer.json
             vendor/**
             src/**

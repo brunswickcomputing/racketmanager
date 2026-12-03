@@ -89,7 +89,7 @@ final class Admin_Results_Match_Presenter {
         $league_id = $dto->league_id ?? $league?->get_id();
 
         return new Admin_Results_Match_View_Model(
-            league_id: (int) ( $league_id ?? 0 ),
+            league_id: $league_id ?? 0,
             league_name: $league_name,
             formatted_date: $this->date_presenter->format_date( $dto->date, 'Y-m-d' ),
             match_title: $dto->match_title,
@@ -183,11 +183,11 @@ final class Admin_Results_Match_Presenter {
         }
 
         $now          = date_create();
-        $date_overdue = date_create( (string) $overdue_date );
+        $date_overdue = date_create( $overdue_date );
         if ( $now && $date_overdue && $date_overdue < $now ) {
             $overdue_time = $dto->overdue_time ?? 0.0;
             /* translators: %d: days overdue */
-            $tooltip = sprintf( __( 'Result overdue by %d days', 'racketmanager' ), (int) ceil( (float) $overdue_time ) );
+            $tooltip = sprintf( __( 'Result overdue by %d days', 'racketmanager' ), (int) ceil( $overdue_time ) );
         }
 
         return $tooltip;

@@ -582,7 +582,7 @@ final class Team_Test extends TestCase {
             ->willReturn( false );
 
         $service = new Team_Service( $team_repo, $club_repo, $event_repo, $player_serv, $fixture_repo, $query );
-        $msg     = $service->update_team_event( 10, 5, 2, '222', 'new@example.com', 2, '19:30' );
+        $msg     = $service->update_team_event( 10, 5, 2, '222', 'new@example.com', 1, '19:30' );
         $this->assertSame( 'Error updating team contact', $msg );
     }
 
@@ -611,7 +611,7 @@ final class Team_Test extends TestCase {
         $player_serv->expects( $this->once() )->method( 'get_player' )->with( 2 )->willThrowException( new Player_Not_Found_Exception( 'Player not found' ) );
 
         $service = new Team_Service( $team_repo, $club_repo, $event_repo, $player_serv, $fixture_repo, $query );
-        $msg     = $service->update_team_event( 10, 5, 2, '222', 'new@example.com', 2, '19:30' );
+        $msg     = $service->update_team_event( 10, 5, 2, '222', 'new@example.com', 1, '19:30' );
         $this->assertSame( 'Player not found', $msg );
     }
 

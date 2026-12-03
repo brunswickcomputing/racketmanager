@@ -43,6 +43,7 @@ final class Teams_Admin_Controller_Test extends TestCase {
 
     protected function tearDown(): void {
         unset( $_SERVER['REQUEST_METHOD'] );
+        \Racketmanager\Admin\Controllers\Admin_Redirect_Url_Builder::set_resolver( null );
     }
 
     private function league(): League {
@@ -111,6 +112,29 @@ final class Teams_Admin_Controller_Test extends TestCase {
         self::assertStringContainsString( 'season=2024', $result['redirect'] );
     }
 
+    public function test_post_redirects_to_portal_league_path_in_portal_context(): void {
+        $resolver = new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Url_Resolver(
+            new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper(),
+            force_portal_context: true
+        );
+        \Racketmanager\Admin\Controllers\Admin_Redirect_Url_Builder::set_resolver( $resolver );
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $this->league_service->method( 'get_league' )->willReturn( $this->league() );
+        $this->team_admin_service->method( 'add_teams' )->willReturn( $this->added( 1 ) );
+
+        $result = $this->controller->teams_page(
+            array( 'league_id' => '15' ),
+            array( 'team' => array( '10' ), 'season' => '2026' ),
+            Admin_Page_Context::league()
+        );
+
+        self::assertSame( '1 team added', $result['message'] );
+        self::assertStringContainsString( '/manage/leagues/league?', $result['redirect'] );
+        self::assertStringContainsString( 'league_id=15', $result['redirect'] );
+        self::assertStringContainsString( 'season=2026', $result['redirect'] );
+    }
+
     public function test_post_redirects_to_constitution_when_type_is_constitution(): void {
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $this->league_service->method( 'get_league' )->willReturn( $this->league() );
@@ -124,6 +148,7 @@ final class Teams_Admin_Controller_Test extends TestCase {
 
         self::assertStringContainsString( 'view=constitution', $result['redirect'] );
         self::assertStringContainsString( 'event_id=4', $result['redirect'] );
+        self::assertStringContainsString( 'season=2024', $result['redirect'] );
     }
 
     public function test_post_redirects_to_cup_draw_with_competition(): void {
@@ -142,6 +167,7 @@ final class Teams_Admin_Controller_Test extends TestCase {
         self::assertStringContainsString( 'competition_id=55', $result['redirect'] );
         self::assertStringContainsString( 'league=1', $result['redirect'] );
         self::assertStringContainsString( 'tab=teams', $result['redirect'] );
+        self::assertStringContainsString( 'season=2024', $result['redirect'] );
     }
 
     public function test_post_reports_errors_as_error_message(): void {
@@ -157,7 +183,7 @@ final class Teams_Admin_Controller_Test extends TestCase {
 
     public function test_throws_when_league_id_missing(): void {
         $this->expectException( Invalid_Status_Exception::class );
-        $this->expectExceptionMessage( 'League not found' );
+        $this->expectExceptionMessageIsOrContains( 'League not found' );
 
         $this->controller->teams_page( array(), array(), Admin_Page_Context::league() );
     }

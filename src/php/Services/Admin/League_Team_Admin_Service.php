@@ -21,8 +21,20 @@ use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Team_Service;
 use RuntimeException;
 
+/**
+ * Manages administrative team operations for leagues, including eligible team lookup, additions, deletions, withdrawals, and ranking.
+ */
 readonly class League_Team_Admin_Service {
 
+    /**
+     * Initialise the service with league, team, and team repository dependencies.
+     *
+     * @param League_Service            $league_service League service dependency.
+     * @param Team_Service              $team_service Team service dependency.
+     * @param Team_Repository_Interface $team_repository Team repository dependency.
+     *
+     * @return void
+     */
     public function __construct(
         private League_Service $league_service,
         private Team_Service $team_service,
@@ -132,7 +144,7 @@ readonly class League_Team_Admin_Service {
                 $team = $this->team_repository->find_by_id( (int) $team_id );
                 $this->league_service->withdraw_team( $league, (int) $team_id, $season );
                 ++$result['count'];
-                $title                = $team->title ?? (string) $team_id;
+                $title                = $team->title ?? $team_id;
                 $result['messages'][] = $title . ' ' . __( 'withdrawn', 'racketmanager' );
             }
         } catch ( RuntimeException | InvalidArgumentException $e ) {
@@ -152,6 +164,6 @@ readonly class League_Team_Admin_Service {
      * @return bool
      */
     public function rank_teams( object $league, string $type, array $team_ids, array $post = array() ): bool {
-        return (bool) $this->league_service->rank_teams( $league, $type, $post, $team_ids );
+        return $this->league_service->rank_teams( $league, $type, $post, $team_ids );
     }
 }

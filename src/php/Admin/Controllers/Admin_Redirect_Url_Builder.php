@@ -300,13 +300,12 @@ final class Admin_Redirect_Url_Builder {
      * Build redirect URL for tournament modify view.
      *
      * @param array<string, mixed> $query query string.
-     * @param array<string, mixed> $post query string.
      * @param int|null             $tournament_id tournament id.
      * @param array<string, mixed> $flags flags.
      *
      * @return string
      */
-    public static function tournament_modify( array $query, array $post, ?int $tournament_id, array $flags = array() ): string {
+    public static function tournament_modify( array $query, ?int $tournament_id, array $flags = array() ): string {
         $args = array_merge(
             array(
                 'page'       => isset( $query['page'] ) ? sanitize_text_field( wp_unslash( strval( $query['page'] ) ) ) : 'racketmanager-tournaments',
@@ -336,6 +335,9 @@ final class Admin_Redirect_Url_Builder {
             if ( isset( $query[ $key ] ) && '' !== strval( $query[ $key ] ) ) {
                 $args[ $key ] = sanitize_text_field( wp_unslash( strval( $query[ $key ] ) ) );
             }
+        }
+        if ( empty( $args['view'] ) && ! empty( $args['league_id'] ) ) {
+            $args['view'] = 'league';
         }
 
         $args = array_merge( $args, $extra_args );
@@ -690,11 +692,13 @@ final class Admin_Redirect_Url_Builder {
      * @param array<string, mixed> $post Typically $_POST.
      * @param Admin_Page_Context   $context page context.
      * @param int|null             $league_id league ID.
-     * @param int|null             $tournament_id tournament ID.
-     * @param int|null             $event_id event ID.
-     * @param string|null          $season season.
-     * @param string|null          $type type.
-     * @param int|null             $competition_id competition ID.
+     * @param array<string, mixed> $options Optional routing parameters {.
+     *     @type int|null $tournament_id Tournament ID.
+     *     @type int|null $event_id Event ID.
+     *     @type string|null $season Season.
+     *     @type string|null $type Screen/view type.
+     *     @type int|null $competition_id Competition ID.
+     * }
      *
      * @return string
      */
@@ -703,29 +707,20 @@ final class Admin_Redirect_Url_Builder {
         array $post,
         Admin_Page_Context $context,
         ?int $league_id,
-        ?int $tournament_id = null,
-        ?int $event_id = null,
-        ?string $season = null,
-        ?string $type = null,
-        ?int $competition_id = null
+        array $options = array()
     ): string {
+        $tournament_id  = isset( $options['tournament_id'] ) ? (int) $options['tournament_id'] : null;
+        $event_id       = isset( $options['event_id'] ) ? (int) $options['event_id'] : null;
+        $competition_id = isset( $options['competition_id'] ) ? (int) $options['competition_id'] : null;
+        $season         = isset( $options['season'] ) ? (string) $options['season'] : null;
+        $type           = isset( $options['type'] ) ? (string) $options['type'] : null;
+
         if ( 'tournament' === $context->target_type || 'racketmanager-tournaments' === $context->page ) {
             return self::tournament_draw_view( $query, $post, 'draw', $tournament_id, $league_id, 'preliminary' );
         }
 
         if ( 'cup' === $context->target_type || 'racketmanager-cups' === $context->page ) {
-            $extra = array(
-                'view'   => 'draw',
-                'league' => $league_id,
-                'tab'    => 'teams',
-            );
-            if ( null !== $competition_id ) {
-                $extra['competition_id'] = $competition_id;
-            }
-            if ( null !== $season && '' !== $season ) {
-                $extra['season'] = $season;
-            }
-            return self::cup_screen( $query, $extra );
+            return self::cup_teams_view( $query, $league_id, $competition_id, $season );
         }
 
         if ( 'constitution' === $type && null !== $event_id ) {
@@ -733,20 +728,42 @@ final class Admin_Redirect_Url_Builder {
                 'view'     => 'constitution',
                 'event_id' => $event_id,
             );
-            if ( null !== $season && '' !== $season ) {
-                $extra['season'] = $season;
-            }
-            return self::league_screen( $query, $extra );
+        } else {
+            $extra = array(
+                'view'      => 'league',
+                'league_id' => $league_id,
+            );
         }
-
-        $extra = array(
-            'view'      => 'league',
-            'league_id' => $league_id,
-        );
         if ( null !== $season && '' !== $season ) {
             $extra['season'] = $season;
         }
+
         return self::league_screen( $query, $extra );
+    }
+
+    /**
+     * Build cup teams draw view URL.
+     *
+     * @param array<string, mixed> $query query string.
+     * @param int|null             $league_id league id.
+     * @param int|null             $competition_id competition id.
+     * @param string|null          $season season.
+     *
+     * @return string
+     */
+    private static function cup_teams_view( array $query, ?int $league_id, ?int $competition_id, ?string $season ): string {
+        $extra = array(
+            'view'   => 'draw',
+            'league' => $league_id,
+            'tab'    => 'teams',
+        );
+        if ( null !== $competition_id ) {
+            $extra['competition_id'] = $competition_id;
+        }
+        if ( null !== $season && '' !== $season ) {
+            $extra['season'] = $season;
+        }
+        return self::cup_screen( $query, $extra );
     }
 
     /**

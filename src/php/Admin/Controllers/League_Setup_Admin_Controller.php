@@ -1,13 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * League Setup Admin Controller
- *
- * Handles display and actions for league competition setup view.
- *
- * @package RacketManager
- * @subpackage Admin/Controllers
- */
 
 namespace Racketmanager\Admin\Controllers;
 
@@ -19,8 +11,22 @@ use Racketmanager\Services\Admin\League\League_Setup_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition_Service;
 
+/**
+ * Handles requests for the league setup administration screen.
+ *
+ * Validates the current user's administrative capability, dispatches submitted setup actions, and prepares either a redirect response with status data or a setup page view model for rendering. The controller resolves the requested competition and season from request data and raises domain exceptions when required context cannot be found.
+ */
 final readonly class League_Setup_Admin_Controller {
 
+    /**
+     * Initialises the service with dependencies required to guard actions and dispatch league setup actions.
+     *
+     * @param Competition_Service            $competition_service Service used to access and manage competition data.
+     * @param Action_Guard_Interface         $action_guard Guard used to validate whether actions are allowed.
+     * @param League_Setup_Action_Dispatcher $league_setup_dispatcher Dispatcher used to handle league setup actions.
+     *
+     * @return void
+     */
     public function __construct(
         private Competition_Service $competition_service,
         private Action_Guard_Interface $action_guard,
@@ -29,18 +35,20 @@ final readonly class League_Setup_Admin_Controller {
     }
 
     /**
-     * @param array<string, mixed> $query Typically $_GET
-     * @param array<string, mixed> $post  Typically $_POST
+     * Sets up the league setup page by handling submitted actions or preparing the view model for display.
      *
-     * @return array{view_model?: Setup_Page_View_Model, redirect?: string, message?: string, message_type?: bool|string, flash_data?: array<string, mixed>}
+     * @param array $query Query parameters used to identify the competition, season, and redirect context.
+     * @param array $post Posted form data used to dispatch setup actions when an action or rank is submitted.
      *
-     * @throws Competition_Not_Found_Exception
-     * @throws Season_Not_Found_Exception
+     * @return array Response data containing either redirect and message details after handling an action, or a setup page view model.
+     *
+     * @throws Competition_Not_Found_Exception If the competition is not found.
+     * @throws Season_Not_Found_Exception If the season is not found.
      */
     public function setup_page( array $query, array $post ): array {
         $this->action_guard->assert_capability( 'edit_matches' );
 
-        if ( ( isset( $post['action'] ) || isset( $post['rank'] ) ) ) {
+        if ( isset( $post['action'] ) || isset( $post['rank'] ) ) {
             $result = $this->league_setup_dispatcher->handle( $query, $post );
 
             $extra_args = array();
@@ -61,22 +69,19 @@ final readonly class League_Setup_Admin_Controller {
 
         $competition_id = isset( $query['competition_id'] ) ? intval( $query['competition_id'] ) : null;
         if ( ! $competition_id ) {
-            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) );
+            throw new Competition_Not_Found_Exception( esc_html__( 'Competition not found', 'racketmanager' ) );
         }
 
         $competition = $this->competition_service->get_competition( $competition_id );
-        if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) );
-        }
 
         $season = isset( $query['season'] ) ? intval( $query['season'] ) : null;
         if ( ! $season ) {
-            throw new Season_Not_Found_Exception( __( 'Season is required', 'racketmanager' ) );
+            throw new Season_Not_Found_Exception( esc_html__( 'Season is required', 'racketmanager' ) );
         }
 
         $current_season = $competition->get_season_by_name( (string) $season );
         if ( ! $current_season ) {
-            throw new Season_Not_Found_Exception( __( 'Season not found', 'racketmanager' ) );
+            throw new Season_Not_Found_Exception( esc_html__( 'Season not found', 'racketmanager' ) );
         }
 
         $vm = new Setup_Page_View_Model(

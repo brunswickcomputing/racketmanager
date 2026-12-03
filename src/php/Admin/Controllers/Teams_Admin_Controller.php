@@ -104,11 +104,13 @@ final readonly class Teams_Admin_Controller {
                 $post,
                 $context,
                 $league_id,
-                $tournament_id ? $tournament_id : null,
-                $event_id ? $event_id : null,
-                '' !== $season ? $season : null,
-                $type,
-                $competition_id
+                array(
+                    'tournament_id'  => $tournament_id,
+                    'event_id'       => $event_id,
+                    'season'         => $season,
+                    'type'           => $type,
+                    'competition_id' => $competition_id,
+                )
             );
 
             if ( $outcome['errors'] ) {

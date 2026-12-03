@@ -9,6 +9,7 @@ use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Competition\Competition_Message_Lookup;
 use Racketmanager\Application\Team\Team_Message_Lookup;
 use Racketmanager\Application\Tournament\Tournament_Message_Lookup;
+use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
 use Racketmanager\Domain\DTO\Team\Team_Fixture_Settings_DTO;
@@ -48,11 +49,11 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
     private Fixture_Repository_Interface $fixture_repository;
 
     /**
-     * Initialise the service with required repositories and services.
+     * Initialises the service with required repositories and services.
      *
      * @param Team_Repository_Interface    $team_repository Team repository.
-     * @param Club_Repository_Interface      $club_repository Club repository.
-     * @param Event_Repository_Interface     $event_repository Event repository.
+     * @param Club_Repository_Interface    $club_repository Club repository.
+     * @param Event_Repository_Interface   $event_repository Event repository.
      * @param Player_Service               $player_service Player service.
      * @param Fixture_Repository_Interface $fixture_repository Fixture repository.
      * @param Event_Query_Service          $event_query_service Event query service.
@@ -270,6 +271,20 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
      * @return false|string|null Update status message, or null/false if no message is available.
      * @throws Event_Not_Found_Exception | Exception If no event is found for the given identifier.
      */
+    /**
+     * Updates a team's event settings and captain contact details.
+     *
+     * @param int         $team_id Team identifier.
+     * @param int         $event_id Event identifier.
+     * @param int         $captain Captain player identifier.
+     * @param string      $contactno Captain contact number.
+     * @param string      $contactemail Captain contact email address.
+     * @param int|null    $matchday Match day identifier.
+     * @param string|null $matchtime Match time.
+     *
+     * @return false|string|null Update status message, or null/false if no message is available.
+     * @throws Event_Not_Found_Exception | Exception If no event is found for the given identifier.
+     */
     public function update_team_event(
         int $team_id,
         int $event_id,
@@ -286,43 +301,127 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
 
         $match_day = is_null( $matchday ) ? '' : Match_Day_Lookup::label( (string) $matchday );
         $current   = $this->event_query_service->get_team_info( $event, $team_id );
-        $updates   = false;
-        $msg       = null;
+        if ( ! $current ) {
+            return __( 'No updates', 'racketmanager' );
+        }
 
-        if ( $current && ( (int) $current->captain_id !== $captain || (string) $current->match_day !== $match_day || (string) $current->match_time !== (string) $matchtime ) ) {
-            if ( $captain && ( ( ! empty( $event->competition->is_team_entry ) && $match_day && $matchtime ) || ! empty( $event->competition->is_player_entry ) ) ) {
-                $saved = $this->team_repository->update_event_settings( $team_id, $event_id, (string) $event->get_season(), (string) $captain, $match_day, $matchtime );
-                if ( $saved ) {
-                    $updates = true;
-                } else {
-                    $msg = __( 'Team update error', 'racketmanager' );
-                }
+        [ $settings_updated, $settings_msg ] = $this->update_event_settings(
+            $event,
+            $team_id,
+            $event_id,
+            $current,
+            $captain,
+            $match_day,
+            $matchtime
+        );
+
+        [ $contact_updated, $contact_msg ] = $this->update_captain_contacts(
+            $current,
+            $captain,
+            $contactno,
+            $contactemail
+        );
+
+        if ( $settings_updated || $contact_updated ) {
+            return __( 'Team updated', 'racketmanager' );
+        }
+
+        return $settings_msg ?? $contact_msg ?? __( 'No updates', 'racketmanager' );
+    }
+
+    /**
+     * Updates event settings for a team if values have changed.
+     *
+     * @param Event       $event Current event instance.
+     * @param int         $team_id Team identifier.
+     * @param int         $event_id Event identifier.
+     * @param object      $current Current team event info.
+     * @param int         $captain Captain identifier.
+     * @param string      $match_day Match day label.
+     * @param string|null $matchtime Match time.
+     *
+     * @return array{0: bool, 1: ?string} Array containing updated flag and optional message.
+     */
+    private function update_event_settings(
+        Event $event,
+        int $team_id,
+        int $event_id,
+        object $current,
+        int $captain,
+        string $match_day,
+        ?string $matchtime
+    ): array {
+        $has_changed = (int) $current->captain_id !== $captain
+                       || (string) $current->match_day !== $match_day
+                       || (string) $current->match_time !== (string) $matchtime;
+
+        if ( ! $has_changed ) {
+            return [ false, null ];
+        }
+
+        $is_team_valid   = ! empty( $event->competition->is_team_entry ) && $match_day && $matchtime;
+        $is_player_valid = ! empty( $event->competition->is_player_entry );
+
+        if ( ! $captain || ( ! $is_team_valid && ! $is_player_valid ) ) {
+            return [ false, __( 'Team details missing', 'racketmanager' ) ];
+        }
+
+        $saved = $this->team_repository->update_event_settings(
+            $team_id,
+            $event_id,
+            (string) $event->get_season(),
+            (string) $captain,
+            $match_day,
+            $matchtime
+        );
+
+        if ( ! $saved ) {
+            $response = [ false, __( 'Team update error', 'racketmanager' ) ];
+        } else {
+            $response = [ true, null ];
+        }
+
+        return $response;
+    }
+
+    /**
+     * Updates the captain contact details when they differ from the current values.
+     *
+     * @param object $current Current team contact data.
+     * @param int    $captain Captain player identifier.
+     * @param string $contactno Updated contact number.
+     * @param string $contactemail Updated contact email address.
+     *
+     * @return array{0: bool, 1: null|string} Update result status and optional error message.
+     * @throws Player_Not_Found_Exception|Exception If the captain player cannot be found during contact validation.
+     */
+    private function update_captain_contacts(
+        object $current,
+        int $captain,
+        string $contactno,
+        string $contactemail
+    ): array {
+        $has_changed = (string) $current->contactno !== $contactno
+                       || (string) $current->contactemail !== $contactemail;
+
+        if ( ! $has_changed ) {
+            return [ false, null ];
+        }
+
+        try {
+            $this->player_service->get_player( $captain );
+            $contact_updates = $this->player_service->update_contact_details( $captain, $contactno, $contactemail );
+
+            if ( ! $contact_updates ) {
+                $response = [ false, __( 'Error updating team contact', 'racketmanager' ) ];
             } else {
-                $msg = __( 'Team details missing', 'racketmanager' );
+                $response = [ true, null ];
             }
+        } catch ( Exception ) {
+            $response = [ false, __( 'Player not found', 'racketmanager' ) ];
         }
 
-        if ( $current && ( (string) $current->contactno !== $contactno || (string) $current->contactemail !== $contactemail ) ) {
-            try {
-                $this->player_service->get_player( $captain );
-                $contact_updates = $this->player_service->update_contact_details( $captain, $contactno, $contactemail );
-                if ( ! $contact_updates ) {
-                    $msg = __( 'Error updating team contact', 'racketmanager' );
-                } else {
-                    $updates = true;
-                }
-            } catch ( Player_Not_Found_Exception ) {
-                $msg = __( 'Player not found', 'racketmanager' );
-            }
-        }
-
-        if ( $updates ) {
-            $msg = __( 'Team updated', 'racketmanager' );
-        } elseif ( empty( $msg ) ) {
-            $msg = __( 'No updates', 'racketmanager' );
-        }
-
-        return $msg;
+        return $response;
     }
 
     /**
@@ -342,13 +441,8 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
         );
 
         if ( is_array( $clubs ) ) {
-            foreach ( $clubs as $club_id ) {
-                $club_obj = $this->club_repository->find_by_id( $club_id );
-                if ( ! $club_obj ) {
-                    continue;
-                }
-
-                $club_teams = $this->team_repository->find_by_club( $club_obj->get_id(), $league_type );
+            foreach ( $clubs as $club ) {
+                $club_teams = $this->team_repository->find_by_club( $club->get_id(), $league_type );
                 if ( $club_teams ) {
                     foreach ( $club_teams as $team ) {
                         $teams[] = $team;

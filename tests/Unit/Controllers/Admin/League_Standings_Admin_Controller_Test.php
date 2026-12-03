@@ -51,6 +51,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
 
     protected function tearDown(): void {
         unset( $_SERVER['REQUEST_METHOD'] );
+        \Racketmanager\Admin\Controllers\Admin_Redirect_Url_Builder::set_resolver( null );
         $this->restore_globals();
         parent::tearDown();
     }
@@ -379,6 +380,43 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
 
         self::assertArrayNotHasKey( 'view_model', $result );
         self::assertArrayHasKey( 'redirect', $result );
+        self::assertSame( 'Team ranking saved', $result['message'] );
+        self::assertFalse( $result['message_type'] );
+    }
+
+    public function test_post_team_actions_redirects_to_portal_league_path_in_portal_context(): void {
+        $resolver = new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Url_Resolver(
+            new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper(),
+            force_portal_context: true
+        );
+        \Racketmanager\Admin\Controllers\Admin_Redirect_Url_Builder::set_resolver( $resolver );
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $league                    = $this->create_league( 15, false );
+
+        $league_service = $this->createMock( \Racketmanager\Services\League_Service::class );
+        $league_service->method( 'get_league' )->willReturn( $league );
+        $league_service->expects( self::once() )
+            ->method( 'rank_teams' )
+            ->willReturn( true );
+
+        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
+            'league_service' => $league_service,
+        ) );
+
+        $result = $controller->league_page(
+            array( 'league_id' => '15', 'season' => '2026' ),
+            array(
+                'saveRanking' => '1',
+                'table_id'    => array( 11, 22 ),
+            )
+        );
+
+        self::assertArrayNotHasKey( 'view_model', $result );
+        self::assertArrayHasKey( 'redirect', $result );
+        self::assertStringContainsString( '/manage/leagues/league?', $result['redirect'] );
+        self::assertStringContainsString( 'league_id=15', $result['redirect'] );
+        self::assertStringContainsString( 'season=2026', $result['redirect'] );
         self::assertSame( 'Team ranking saved', $result['message'] );
         self::assertFalse( $result['message_type'] );
     }

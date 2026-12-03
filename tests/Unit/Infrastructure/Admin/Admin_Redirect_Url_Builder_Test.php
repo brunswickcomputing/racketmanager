@@ -321,23 +321,23 @@ final class Admin_Redirect_Url_Builder_Test extends TestCase {
     }
 
     public function test_teams_view_routes_each_context(): void {
-        $tournament = Admin_Redirect_Url_Builder::teams_view( array(), array(), Admin_Page_Context::tournament(), 3, 9 );
+        $tournament = Admin_Redirect_Url_Builder::teams_view( array(), array(), Admin_Page_Context::tournament(), 3, array( 'tournament_id' => 9 ) );
         self::assertStringContainsString( 'page=racketmanager-tournaments', $tournament );
         self::assertStringContainsString( 'view=draw', $tournament );
         self::assertStringContainsString( 'tournament=9', $tournament );
         self::assertStringContainsString( 'league=3', $tournament );
         self::assertStringContainsString( 'tab=preliminary', $tournament );
 
-        $league = Admin_Redirect_Url_Builder::teams_view( array(), array(), Admin_Page_Context::league(), 3, null, null, '2024' );
+        $league = Admin_Redirect_Url_Builder::teams_view( array(), array(), Admin_Page_Context::league(), 3, array( 'season' => '2024' ) );
         self::assertStringContainsString( 'view=league', $league );
         self::assertStringContainsString( 'league_id=3', $league );
         self::assertStringContainsString( 'season=2024', $league );
 
-        $constitution = Admin_Redirect_Url_Builder::teams_view( array(), array(), Admin_Page_Context::league(), 3, null, 8, '2024', 'constitution' );
+        $constitution = Admin_Redirect_Url_Builder::teams_view( array(), array(), Admin_Page_Context::league(), 3, array( 'event_id' => 8, 'season' => '2024', 'type' => 'constitution' ) );
         self::assertStringContainsString( 'view=constitution', $constitution );
         self::assertStringContainsString( 'event_id=8', $constitution );
 
-        $cup = Admin_Redirect_Url_Builder::teams_view( array(), array(), Admin_Page_Context::cup(), 3, null, null, '2024', null, 5 );
+        $cup = Admin_Redirect_Url_Builder::teams_view( array(), array(), Admin_Page_Context::cup(), 3, array( 'season' => '2024', 'competition_id' => 5 ) );
         self::assertStringContainsString( 'page=racketmanager-cups', $cup );
         self::assertStringContainsString( 'view=draw', $cup );
         self::assertStringContainsString( 'competition_id=5', $cup );
@@ -395,6 +395,24 @@ final class Admin_Redirect_Url_Builder_Test extends TestCase {
             self::assertStringContainsString( '/manage/leagues/overview?', $league );
             self::assertStringContainsString( 'league_id=5', $league );
             self::assertStringContainsString( 'season=2026', $league );
+
+            $league_default_view = Admin_Redirect_Url_Builder::league_screen(
+                [ 'league_id' => '15', 'season' => '2026' ]
+            );
+            self::assertStringContainsString( '/manage/leagues/league?', $league_default_view );
+            self::assertStringContainsString( 'league_id=15', $league_default_view );
+            self::assertStringContainsString( 'season=2026', $league_default_view );
+
+            $teams_view_league = Admin_Redirect_Url_Builder::teams_view(
+                [],
+                [],
+                Admin_Page_Context::league(),
+                15,
+                [ 'season' => '2026' ]
+            );
+            self::assertStringContainsString( '/manage/leagues/league?', $teams_view_league );
+            self::assertStringContainsString( 'league_id=15', $teams_view_league );
+            self::assertStringContainsString( 'season=2026', $teams_view_league );
 
             $cup = Admin_Redirect_Url_Builder::cup_screen(
                 [ 'view' => 'draw', 'league' => '12', 'season' => '2026' ]

@@ -6,12 +6,17 @@ namespace Racketmanager\Tests\Unit\Controllers\Admin;
 use Racketmanager\Admin\Controllers\League_Event_Admin_Controller;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Admin\Controllers\Admin_Redirect_Url_Builder;
 use Racketmanager\Admin\View_Models\League_Event_Page_View_Model;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\Event;
+use Racketmanager\Domain\Competition\League;
+use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper;
+use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Url_Resolver;
+use Racketmanager\Services\League_Service;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\Resolves_League_Admin_Controllers;
 
@@ -20,6 +25,11 @@ require_once __DIR__ . '/../../../wp-stubs.php';
 #[AllowMockObjectsWithoutExpectations]
 final class League_Event_Admin_Controller_Test extends TestCase {
     use Resolves_League_Admin_Controllers;
+
+    protected function tearDown(): void {
+        Admin_Redirect_Url_Builder::set_resolver( null );
+        parent::tearDown();
+    }
 
     private function repository_with_event( array $seasons = array( '2026' => array( 'name' => '2026' ) ) ): Event_Repository_Interface {
         $competition = Competition_Test_Factory::create( id: 1, type: Competition_Type::LEAGUE );
@@ -63,5 +73,129 @@ final class League_Event_Admin_Controller_Test extends TestCase {
 
         self::assertArrayNotHasKey( 'view_model', $result );
         self::assertStringContainsString( 'page=racketmanager-leagues', $result['redirect'] );
+    }
+
+    public function test_post_add_league_without_view_in_query_retains_event_view_and_params(): void {
+        $controller = $this->resolve_controller( League_Event_Admin_Controller::class );
+
+        $query = array(
+            'competition_id' => '1',
+            'event_id'       => '10',
+            'season'         => '2026',
+        );
+        $post  = array(
+            'addLeague' => '1',
+        );
+
+        $result = $controller->event_page( $query, $post );
+
+        self::assertArrayNotHasKey( 'view_model', $result );
+        self::assertStringContainsString( 'view=event', $result['redirect'] );
+        self::assertStringContainsString( 'competition_id=1', $result['redirect'] );
+        self::assertStringContainsString( 'event_id=10', $result['redirect'] );
+        self::assertStringContainsString( 'season=2026', $result['redirect'] );
+    }
+
+    public function test_post_delete_league_without_view_in_query_retains_event_view_and_params(): void {
+        $league_service = $this->createMock( League_Service::class );
+        $league         = League::from_object(
+            (object) array(
+                'id'    => 5,
+                'title' => 'Division 1',
+            )
+        );
+        $league_service->expects( self::once() )
+            ->method( 'get_league' )
+            ->with( 5 )
+            ->willReturn( $league );
+
+        $controller = $this->resolve_controller(
+            League_Event_Admin_Controller::class,
+            array( 'league_service' => $league_service )
+        );
+
+        $query = array(
+            'competition_id' => '1',
+            'event_id'       => '10',
+            'season'         => '2026',
+        );
+        $post  = array(
+            'doActionLeague' => '1',
+            'action'         => 'delete',
+            'league'         => array( 5 ),
+        );
+
+        $result = $controller->event_page( $query, $post );
+
+        self::assertArrayNotHasKey( 'view_model', $result );
+        self::assertStringContainsString( 'view=event', $result['redirect'] );
+        self::assertStringContainsString( 'competition_id=1', $result['redirect'] );
+        self::assertStringContainsString( 'event_id=10', $result['redirect'] );
+        self::assertStringContainsString( 'season=2026', $result['redirect'] );
+    }
+
+    public function test_post_add_league_redirects_to_portal_event_path_in_portal_context(): void {
+        $resolver = new Manage_Url_Resolver( new Manage_Route_Mapper(), force_portal_context: true );
+        Admin_Redirect_Url_Builder::set_resolver( $resolver );
+
+        $controller = $this->resolve_controller( League_Event_Admin_Controller::class );
+
+        $query = array(
+            'competition_id' => '1',
+            'event_id'       => '10',
+            'season'         => '2026',
+        );
+        $post  = array(
+            'addLeague' => '1',
+        );
+
+        $result = $controller->event_page( $query, $post );
+
+        self::assertArrayNotHasKey( 'view_model', $result );
+        self::assertStringContainsString( '/manage/leagues/event', $result['redirect'] );
+        self::assertStringContainsString( 'competition_id=1', $result['redirect'] );
+        self::assertStringContainsString( 'event_id=10', $result['redirect'] );
+        self::assertStringContainsString( 'season=2026', $result['redirect'] );
+    }
+
+    public function test_post_delete_league_redirects_to_portal_event_path_in_portal_context(): void {
+        $resolver = new Manage_Url_Resolver( new Manage_Route_Mapper(), force_portal_context: true );
+        Admin_Redirect_Url_Builder::set_resolver( $resolver );
+
+        $league_service = $this->createMock( League_Service::class );
+        $league         = League::from_object(
+            (object) array(
+                'id'    => 5,
+                'title' => 'Division 1',
+            )
+        );
+        $league_service->expects( self::once() )
+            ->method( 'get_league' )
+            ->with( 5 )
+            ->willReturn( $league );
+
+        $controller = $this->resolve_controller(
+            League_Event_Admin_Controller::class,
+            array( 'league_service' => $league_service )
+        );
+
+        $query = array(
+            'competition_id' => '1',
+            'event_id'       => '10',
+            'season'         => '2026',
+        );
+        $post  = array(
+            'doActionLeague' => '1',
+            'action'         => 'delete',
+            'league'         => array( 5 ),
+        );
+
+        $result = $controller->event_page( $query, $post );
+
+        self::assertArrayNotHasKey( 'view_model', $result );
+        self::assertStringContainsString( '/manage/leagues/event', $result['redirect'] );
+        self::assertStringContainsString( 'competition_id=1', $result['redirect'] );
+        self::assertStringContainsString( 'event_id=10', $result['redirect'] );
+        self::assertStringContainsString( 'season=2026', $result['redirect'] );
     }
 }

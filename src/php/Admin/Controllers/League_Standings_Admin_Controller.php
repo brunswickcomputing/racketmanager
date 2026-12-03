@@ -95,7 +95,9 @@ final readonly class League_Standings_Admin_Controller {
             ) {
                 $result = $this->league_team_dispatcher->handle( $query, $post, $league );
 
-                $extra_args = array();
+                $extra_args = array(
+                    'view' => 'league',
+                );
                 if ( null !== $result->tab_override && '' !== $result->tab_override ) {
                     $extra_args['tab'] = $result->tab_override;
                 }

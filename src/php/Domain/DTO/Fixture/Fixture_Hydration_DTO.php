@@ -10,6 +10,7 @@ use Racketmanager\Domain\Scoring\Set_Normalizer;
 use Racketmanager\Domain\Scoring\Set_Score;
 use Racketmanager\Domain\Value_Objects\Points;
 use Racketmanager\Domain\Value_Objects\Team_Slot;
+use Throwable;
 
 /**
  * Data Transfer Object for hydrating a Fixture entity from a raw database row or array.
@@ -26,45 +27,50 @@ readonly class Fixture_Hydration_DTO {
     public ?Fixture_Date $original_fixture_date;
 
     /**
-     * @param int|null $id
-     * @param string|null $fixture_title
-     * @param string|null $link
-     * @param string|null $group
-     * @param string|null $date
-     * @param string|null $date_original
-     * @param string|null $home_team
-     * @param string|null $away_team
-     * @param int|null $match_day
-     * @param string|null $location
-     * @param string|null $host
-     * @param int|null $league_id
-     * @param string|null $season
-     * @param string|null $home_points
-     * @param string|null $away_points
-     * @param int|null $winner_id
-     * @param int|null $loser_id
-     * @param int|null $status
-     * @param int|null $linked_fixture
-     * @param int|null $leg
-     * @param int|null $winner_id_tie
-     * @param int|null $loser_id_tie
-     * @param float|null $home_points_tie
-     * @param float|null $away_points_tie
-     * @param int|null $post_id
-     * @param string|null $final
-     * @param array|null $custom
-     * @param int|null $updated_user
-     * @param string|null $updated
-     * @param string|null $date_result_entered
-     * @param string|null $date_result_confirmed Result confirmation timestamp.
-     * @param string|null $confirmed
-     * @param int|null $home_captain
-     * @param int|null $away_captain
-     * @param array|null $comments
-     * @param string|null $updated_by
-     * @param string|null $start_time
-     * @param array|null $rubbers
-     * @param bool $has_explicit_start_time
+     * Constructs a fixture data object and initialises derived team, points, date, and start time values.
+     *
+     * @param ?int    $id Fixture identifier.
+     * @param ?string $fixture_title Fixture title.
+     * @param ?string $link Fixture link.
+     * @param ?string $group Fixture group.
+     * @param ?string $date Fixture date or datetime string.
+     * @param ?string $date_original Original fixture date or datetime string.
+     * @param ?string $home_team Home team value.
+     * @param ?string $away_team Away team value.
+     * @param ?int    $match_day Match day number.
+     * @param ?string $location Fixture location.
+     * @param ?string $host Fixture host.
+     * @param ?int    $league_id League identifier.
+     * @param ?string $season Season value.
+     * @param ?string $home_points Home team points value.
+     * @param ?string $away_points Away team points value.
+     * @param ?int    $winner_id Winning team identifier.
+     * @param ?int    $loser_id Losing team identifier.
+     * @param ?int    $status Fixture status.
+     * @param ?int    $linked_fixture Linked fixture identifier.
+     * @param ?int    $leg Fixture leg number.
+     * @param ?int    $winner_id_tie Tie-winning team identifier.
+     * @param ?int    $loser_id_tie Tie-losing team identifier.
+     * @param ?float  $home_points_tie Home team tie points value.
+     * @param ?float  $away_points_tie Away team tie points value.
+     * @param ?int    $post_id Related post identifier.
+     * @param ?string $final Final result indicator.
+     * @param ?array  $custom Custom fixture data.
+     * @param ?int    $updated_user Identifier of the user who last updated the fixture.
+     * @param ?string $updated Last updated date or datetime string.
+     * @param ?string $date_result_entered Date or datetime when the result was entered.
+     * @param ?string $date_result_confirmed Date or datetime when the result was confirmed.
+     * @param ?string $confirmed Confirmation status.
+     * @param ?int    $home_captain Home captain identifier.
+     * @param ?int    $away_captain Away captain identifier.
+     * @param ?array  $comments Fixture comments.
+     * @param ?string $updated_by Name or identifier of the updater.
+     * @param ?string $start_time Explicit fixture start time.
+     * @param ?array  $rubbers Fixture rubbers data.
+     * @param bool    $has_explicit_start_time Whether the fixture has an explicit start time.
+     *
+     * @return void
+     * @throws InvalidArgumentException If a supplied team, points, or date value cannot be converted to its domain representation.
      */
     public function __construct(
         public ?int $id = null,
@@ -107,13 +113,13 @@ readonly class Fixture_Hydration_DTO {
         public ?array $rubbers = null,
         public bool $has_explicit_start_time = false
     ) {
-        $this->home_team_slot       = null !== $home_team ? Team_Slot::from_value( $home_team ) : null;
-        $this->away_team_slot       = null !== $away_team ? Team_Slot::from_value( $away_team ) : null;
-        $this->home_points_value    = null !== $home_points ? Points::from_value( $home_points ) : null;
-        $this->away_points_value    = null !== $away_points ? Points::from_value( $away_points ) : null;
+        $this->home_team_slot        = null !== $home_team ? Team_Slot::from_value( $home_team ) : null;
+        $this->away_team_slot        = null !== $away_team ? Team_Slot::from_value( $away_team ) : null;
+        $this->home_points_value     = null !== $home_points ? Points::from_value( $home_points ) : null;
+        $this->away_points_value     = null !== $away_points ? Points::from_value( $away_points ) : null;
         $this->home_tie_points_value = null !== $home_points_tie ? Points::from_value( $home_points_tie ) : null;
         $this->away_tie_points_value = null !== $away_points_tie ? Points::from_value( $away_points_tie ) : null;
-        $this->fixture_date         = null !== $date ? Fixture_Date::from_string( $date ) : null;
+        $this->fixture_date          = null !== $date ? Fixture_Date::from_string( $date ) : null;
         $this->original_fixture_date = null !== $date_original ? Fixture_Date::from_string( $date_original ) : null;
         if ( ! $this->has_explicit_start_time && null === $start_time && null !== $this->date ) {
             $this->start_time = Fixture_Time_Parser::extract_time_from_datetime( $this->date );
@@ -129,16 +135,12 @@ readonly class Fixture_Hydration_DTO {
     }
 
     /**
-     * Create from a database row or generic object.
+     * Creates an instance from a data object, normalising legacy and serialized fields.
      *
-     * Comments are unserialized leniently: a handful of live rows have
-     * byte-length-mismatched serialized payloads (an emoji replaced by `?`),
-     * so a failed unserialize is kept as `['legacy' => <raw string>]` instead
-     * of aborting hydration. Custom stays strict because a corrupt settings
-     * payload is a data-integrity error, not display text.
+     * @param object $data Source object containing fixture properties to map onto the instance.
      *
-     * @param object $data
      * @return self
+     * @throws InvalidArgumentException|Throwable If a required serialized value cannot be unserialized or normalized.
      */
     public static function from_object( object $data ): self {
         $custom = self::unserialize_value( $data->custom ?? null, 'custom' );
@@ -206,11 +208,13 @@ readonly class Fixture_Hydration_DTO {
     }
 
     /**
-     * Resolve the fixture start time from explicit property or persisted datetime string.
+     * Resolve the fixture start time from an explicit start_time value or the date field.
      *
-     * @param object $data
-     * @param bool   $has_explicit_start_time Output parameter indicating if explicit property was supplied.
-     * @return string|null
+     * @param object $data Fixture data containing optional start_time and date properties.
+     * @param bool   &$has_explicit_start_time Indicates whether a valid explicit start_time was found.
+     *
+     * @return ?string Normalized start time, extracted date time, or null when explicitly set to null.
+     * @throws InvalidArgumentException Not thrown by this method because malformed explicit start times are handled by falling back to the date field.
      */
     private static function resolve_start_time( object $data, bool &$has_explicit_start_time = false ): ?string {
         if ( property_exists( $data, 'start_time' ) ) {
@@ -234,15 +238,13 @@ readonly class Fixture_Hydration_DTO {
     }
 
     /**
-     * Unserialize a persisted field without instantiating PHP objects.
+     * Unserializes a serialized string value for a fixture hydration field.
      *
-     * WordPress `maybe_unserialize()` is intentionally not used: it constructs
-     * objects of any class. Object instantiation is disabled via
-     * `allowed_classes => false`.
+     * @param mixed  $value The value to inspect and unserialize when serialized.
+     * @param string $field The fixture hydration field name used for error reporting.
      *
-     * @param mixed  $value
-     * @param string $field
-     * @return mixed
+     * @return mixed The original value when not serialized, or the unserialized value.
+     * @throws InvalidArgumentException | Throwable If the serialized value cannot be unserialized.
      */
     private static function unserialize_value( mixed $value, string $field ): mixed {
         if ( ! is_string( $value ) ) {
@@ -253,16 +255,19 @@ readonly class Fixture_Hydration_DTO {
         }
         $unserialized = @unserialize( $value, array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize
         if ( false === $unserialized && 'b:0;' !== $value ) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing exception message in domain layer.
             throw new InvalidArgumentException( sprintf( 'Unable to unserialize Fixture hydration field "%s".', $field ) );
         }
         return $unserialized;
     }
 
     /**
-     * Detect a PHP serialized payload without depending on WordPress.
+     * Determines whether the provided string appears to be serialized data.
      *
-     * @param string $data
-     * @return bool
+     * @param string $data The string to inspect.
+     *
+     * @return bool True if the string matches a serialized data format, false otherwise.
+     * @throws Throwable No exceptions are thrown by this method.
      */
     private static function is_serialized( string $data ): bool {
         $data = trim( $data );
@@ -281,10 +286,12 @@ readonly class Fixture_Hydration_DTO {
     }
 
     /**
-     * Create from an associative array.
+     * Creates an instance from an associative array of data.
      *
-     * @param array $data
-     * @return self
+     * @param array $data The array data used to create the instance.
+     *
+     * @return self The created instance.
+     * @throws Throwable If converting the array through the object factory fails.
      */
     public static function from_array( array $data ): self {
         return self::from_object( (object) $data );

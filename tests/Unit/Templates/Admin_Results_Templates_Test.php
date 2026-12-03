@@ -49,6 +49,8 @@ final class Admin_Results_Templates_Test extends TestCase {
 
         $this->assertStringContainsString( 'View result', $output );
         $this->assertStringContainsString( 'result/?referrer=awaiting-confirmation', $output );
+        $this->assertStringContainsString( '6-4 6-2', $output );
+        $this->assertStringContainsString( 'Pending', $output );
         $this->assertStringNotContainsString( '; ?>', $output );
     }
 

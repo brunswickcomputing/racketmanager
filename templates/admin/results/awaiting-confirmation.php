@@ -8,8 +8,9 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Admin_Results_Match_View_Model;
+use stdClass;
 
-/** @var \stdClass|object $vm */
+/** @var stdClass|object $vm */
 /** @var Admin_Results_Match_View_Model[] $awaiting_confirmation_matches */
 $awaiting_confirmation_matches = $awaiting_confirmation_matches ?? ( $vm->awaiting_confirmation_matches ?? array() );
 $prev_league                   = 0;

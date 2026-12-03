@@ -7,6 +7,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Controllers\Results_Fixtures_Tab_Handler;
 use Racketmanager\Admin\Presenters\Admin_Date_Presenter;
 use Racketmanager\Admin\Presenters\Admin_Results_Match_Presenter;
+use Racketmanager\Domain\DTO\Admin\Results\Admin_Results_Match_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Presentation\View_Models\Order_Of_Play_Match_View_Model;
@@ -84,13 +85,16 @@ class Deprecation_And_Fixture_Migration_Test extends TestCase {
                 new Admin_Date_Presenter(),
                 $this->createStub( League_Repository_Interface::class )
             ),
-            $this->createStub( Option_Service::class )
+            $this->createStub( Option_Service::class ),
+            new \Racketmanager\Services\Fixture\Fixture_Relation_Loader(),
+            new \Racketmanager\Services\Fixture\Fixture_Link_Service()
         );
 
         $method = new ReflectionMethod( Results_Fixtures_Tab_Handler::class, 'hydrate_match' );
         $hydrated = $method->invoke( $handler, 123 );
 
-        $this->assertSame( $fixture, $hydrated );
+        $this->assertInstanceOf( Admin_Results_Match_DTO::class, $hydrated );
+        $this->assertSame( 123, $hydrated->id );
     }
 
     public function test_admin_result_hydrate_match_without_container(): void {
@@ -103,14 +107,17 @@ class Deprecation_And_Fixture_Migration_Test extends TestCase {
                 new Admin_Date_Presenter(),
                 $this->createStub( League_Repository_Interface::class )
             ),
-            $this->createStub( Option_Service::class )
+            $this->createStub( Option_Service::class ),
+            new \Racketmanager\Services\Fixture\Fixture_Relation_Loader(),
+            new \Racketmanager\Services\Fixture\Fixture_Link_Service()
         );
 
         $method = new ReflectionMethod( Results_Fixtures_Tab_Handler::class, 'hydrate_match' );
         $raw_obj  = (object) [ 'title' => 'Raw match' ];
         $hydrated = $method->invoke( $handler, $raw_obj );
 
-        $this->assertSame( $raw_obj, $hydrated );
+        $this->assertInstanceOf( Admin_Results_Match_DTO::class, $hydrated );
+        $this->assertSame( 'Raw match', $hydrated->match_title );
     }
 
     public function test_render_order_of_play_court_template(): void {

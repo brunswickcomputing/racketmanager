@@ -274,8 +274,10 @@ final readonly class Score implements Stringable, JsonSerializable {
      * @return self|null
      */
     private static function parse_points( string $str ): ?self {
-        if ( preg_match( '/^(\d+(?:\.\d+)?)\s+[-:]\s+(\d+(?:\.\d+)?)$/', $str, $matches )
-            || preg_match( '/^(\d+\.\d+)\s*[-:]\s*(\d+\.\d+)$/', $str, $matches )
+        if (
+            preg_match( '/^(\d+(?:\.\d+)?)\s+[-:]\s+(\d+(?:\.\d+)?)$/', $str, $matches )
+            || preg_match( '/^(\d+\.\d+)\s*[-:]\s*(\d+(?:\.\d+)?)$/', $str, $matches )
+            || preg_match( '/^(\d+(?:\.\d+)?)\s*[-:]\s*(\d+\.\d+)$/', $str, $matches )
         ) {
             return self::from_points( (float) $matches[1], (float) $matches[2] );
         }
@@ -446,12 +448,15 @@ final readonly class Score implements Stringable, JsonSerializable {
      * @param float $point Point value.
      * @return string
      */
-    private static function format_point( float $point ): string {
+    public static function format_point( float $point ): string {
         if ( (float) (int) $point === $point ) {
             return sprintf( '%d', (int) $point );
         }
 
-        return rtrim( rtrim( sprintf( '%.4f', $point ), '0' ), '.' );
+        $str = sprintf( '%.10f', $point );
+        $str = rtrim( rtrim( $str, '0' ), '.' );
+
+        return '' === $str ? '0' : $str;
     }
 
     /**

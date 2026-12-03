@@ -13,6 +13,7 @@ use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use Racketmanager\Application\League\Ports\Standings_Service_Interface;
 use Racketmanager\Admin\Controllers\Tournament_Draw_Admin_Controller;
 use Racketmanager\Application\Fixture\Ports\Fixture_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
 use Racketmanager\Admin\Admin_Player;
@@ -200,6 +201,7 @@ trait Creates_Admin_Delivery_Container {
         $club_repo            = $services['club_repository'] ?? $this->createStub( Club_Repository_Interface::class );
         $player_repo          = $services['player_repository'] ?? $this->createStub( Player_Repository_Interface::class );
         $fixture_relation_ldr = $services['fixture_relation_loader'] ?? new Fixture_Relation_Loader( $league_repo );
+        $fixture_link_srv     = $services['fixture_link_service'] ?? new \Racketmanager\Services\Fixture\Fixture_Link_Service();
         $score_validation     = $services['score_validation_service'] ?? $this->createStub( Score_Validation_Service::class );
         $fixture_result_mgr   = $services['fixture_result_manager'] ?? $this->createStub( Fixture_Result_Manager::class );
 
@@ -254,6 +256,7 @@ trait Creates_Admin_Delivery_Container {
         $container->set( Admin_Championship_Finals_Presenter::class, fn( Simple_Container $c ) => $services['admin_championship_finals_presenter'] ?? new Admin_Championship_Finals_Presenter( $c->get( Admin_Date_Presenter::class ) ) );
         $container->set( Player_Repository_Interface::class, fn() => $player_repo );
         $container->set( Fixture_Relation_Loader::class, fn() => $fixture_relation_ldr );
+        $container->set( Fixture_Link_Service_Interface::class, fn() => $fixture_link_srv );
         $container->set(
             Admin_Plan_Presenter::class,
             fn( Simple_Container $c ) => $services['admin_plan_presenter'] ?? new Admin_Plan_Presenter(
@@ -415,6 +418,7 @@ trait Creates_Admin_Delivery_Container {
         $container->alias( League_Query_Service::class, League_Query_Service_Interface::class );
         $container->alias( Fixture_Detail_Service::class, Fixture_Detail_Service_Interface::class );
         $container->set( Fixture_Relation_Loader::class, fn() => $fixture_relation_ldr );
+        $container->set( Fixture_Link_Service_Interface::class, fn() => $fixture_link_srv );
         $container->alias( Player_Service::class, Player_Service_Interface::class );
         $container->alias( Standings_Service::class, Standings_Service_Interface::class );
         $container->alias( \Racketmanager\Application\Admin\Ports\Tournament_Draw_Admin_Controller_Interface::class, Tournament_Draw_Admin_Controller::class );

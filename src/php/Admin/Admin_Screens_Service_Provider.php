@@ -109,6 +109,7 @@ use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Fixture\Fixture_Detail_Service;
 use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
+use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
 use Racketmanager\Services\Admin\Club\Club_Action_Dispatcher;
 use Racketmanager\Services\Admin\Club\Club_Player_Action_Dispatcher;
 use Racketmanager\Services\Admin\Club\Club_Role_Action_Dispatcher;
@@ -1097,6 +1098,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Fixture_Repository_Interface::class ),
                 $c->get( Admin_Results_Match_Presenter::class ),
                 $c->get( Option_Service::class ),
+                $c->get( Fixture_Relation_Loader::class ),
+                $c->get( Fixture_Link_Service_Interface::class ),
             )
         );
 

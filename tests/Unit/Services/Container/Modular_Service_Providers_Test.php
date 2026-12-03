@@ -523,12 +523,20 @@ class Modular_Service_Providers_Test extends TestCase {
             Tournament_Admin_Controller::class       => \Racketmanager\Admin\Controllers\Tournament_Admin_Controller::class,
             \Racketmanager\Admin\Admin_Page_Router::class => \Racketmanager\Admin\Admin_Page_Router::class,
             Admin::class                             => \Racketmanager\Admin::class,
+            \Racketmanager\Admin\Controllers\Results_Fixtures_Tab_Handler::class => \Racketmanager\Admin\Controllers\Results_Fixtures_Tab_Handler::class,
         ];
 
         foreach ( $admin_keys as $key => $class ) {
             $this->assertTrue( $container->has( $key ), $key );
             $this->assertInstanceOf( $class, $container->get( $key ), $key );
         }
+
+        $tab_handler = $container->get( \Racketmanager\Admin\Controllers\Results_Fixtures_Tab_Handler::class );
+        $ref_handler = new \ReflectionClass( $tab_handler );
+        $loader_prop = $ref_handler->getProperty( 'relation_loader' );
+        $link_prop   = $ref_handler->getProperty( 'link_service' );
+        $this->assertInstanceOf( \Racketmanager\Services\Fixture\Fixture_Relation_Loader::class, $loader_prop->getValue( $tab_handler ) );
+        $this->assertInstanceOf( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class, $link_prop->getValue( $tab_handler ) );
     }
 
     public function test_competition_and_tournament_commands_are_wired_into_production_adapters(): void {

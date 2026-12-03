@@ -340,7 +340,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
         ) );
 
         $result = $controller->league_page(
-            array( 'page' => 'racketmanager-leagues', 'league_id' => '42', 'season' => '2026' ),
+            array( 'page' => 'racketmanager-leagues', 'season' => '2026' ),
             array(
                 'contactTeam'  => '1',
                 'league_id'    => '42',
@@ -352,6 +352,9 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
         self::assertArrayNotHasKey( 'view_model', $result );
         self::assertArrayHasKey( 'redirect', $result );
         self::assertStringContainsString( 'page=racketmanager-leagues', $result['redirect'] );
+        self::assertStringNotContainsString( 'view=', $result['redirect'] );
+        self::assertStringNotContainsString( 'tab=', $result['redirect'] );
+        self::assertArrayNotHasKey( 'flash_data', $result );
         self::assertSame( 'Email sent to captains', $result['message'] );
         self::assertFalse( $result['message_type'] );
     }
@@ -380,6 +383,9 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
 
         self::assertArrayNotHasKey( 'view_model', $result );
         self::assertArrayHasKey( 'redirect', $result );
+        self::assertStringContainsString( 'view=league', $result['redirect'] );
+        self::assertArrayHasKey( 'flash_data', $result );
+        self::assertSame( array(), $result['flash_data'] );
         self::assertSame( 'Team ranking saved', $result['message'] );
         self::assertFalse( $result['message_type'] );
     }
@@ -466,8 +472,9 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
         ) );
 
         $result = $controller->league_page(
-            array( 'page' => 'racketmanager-leagues', 'league_id' => '42' ),
+            array( 'page' => 'racketmanager-leagues' ),
             array(
+                'league_id'  => '42',
                 'delMatches' => '1',
                 'match'      => array( 101 ),
             )
@@ -476,7 +483,399 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
         self::assertArrayNotHasKey( 'view_model', $result );
         self::assertArrayHasKey( 'redirect', $result );
         self::assertStringContainsString( 'tab=matches', $result['redirect'] );
+        self::assertStringNotContainsString( 'view=league', $result['redirect'] );
+        self::assertArrayHasKey( 'flash_data', $result );
+        self::assertSame( array(), $result['flash_data'] );
         self::assertStringContainsString( 'Match id 101 deleted', $result['message'] );
         self::assertFalse( $result['message_type'] );
+    }
+
+    public function test_post_match_results_action_redirects_and_maps_flash_data(): void {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $league                    = $this->create_league( 42, false );
+
+        $fixture_result_manager = $this->createMock( \Racketmanager\Services\Fixture\Fixture_Result_Manager::class );
+        $fixture_result_manager->expects( self::once() )
+            ->method( 'update_match_results' )
+            ->with( $league, array( 202 ), array( 202 => 4 ), array( 202 => 2 ), array(), '2026', false )
+            ->willReturn( 1 );
+
+        $controller = $this->resolve_controller(
+            League_Standings_Admin_Controller::class,
+            array(
+                'fixture_result_manager' => $fixture_result_manager,
+            )
+        );
+
+        $result = $controller->league_page(
+            array( 'page' => 'racketmanager-leagues' ),
+            array(
+                'league_id'    => '42',
+                'updateLeague' => 'results',
+                'season'       => '2026',
+                'matches'      => array( 202 ),
+                'home_points'  => array( 202 => 4 ),
+                'away_points'  => array( 202 => 2 ),
+            )
+        );
+
+        self::assertArrayNotHasKey( 'view_model', $result );
+        self::assertArrayHasKey( 'redirect', $result );
+        self::assertStringContainsString( 'tab=matches', $result['redirect'] );
+        self::assertStringNotContainsString( 'view=league', $result['redirect'] );
+        self::assertArrayHasKey( 'flash_data', $result );
+        self::assertSame( array(), $result['flash_data'] );
+        self::assertSame( 'Updated Results of 1 matches', $result['message'] );
+        self::assertFalse( $result['message_type'] );
+    }
+
+    public function test_post_routing_precedence_prioritizes_contact_over_team_and_match(): void {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $league                    = $this->create_league( 42, false );
+
+        $notification = $this->createMock( \Racketmanager\Services\Competition\Competition_Notification_Service::class );
+        $notification->expects( self::once() )
+            ->method( 'contact_league_teams' )
+            ->with( $league, '2026', 'Hello captains' )
+            ->willReturn( true );
+
+        $league_service = $this->createMock( \Racketmanager\Services\League_Service::class );
+        $league_service->method( 'get_league' )->willReturn( $league );
+        $league_service->expects( self::never() )
+            ->method( 'rank_teams' );
+
+        $fixture_maintenance = $this->createMock( \Racketmanager\Services\Fixture\Fixture_Maintenance_Service::class );
+        $fixture_maintenance->expects( self::never() )
+            ->method( 'delete_fixture' );
+
+        $controller = $this->resolve_controller(
+            League_Standings_Admin_Controller::class,
+            array(
+                'competition_notification_service' => $notification,
+                'league_service'                   => $league_service,
+                'fixture_maintenance_service'      => $fixture_maintenance,
+            )
+        );
+
+        $result = $controller->league_page(
+            array( 'page' => 'racketmanager-leagues', 'season' => '2026' ),
+            array(
+                'league_id'    => '42',
+                'season'       => '2026',
+                'contactTeam'  => '1',
+                'emailMessage' => 'Hello captains',
+                'saveRanking'  => '1',
+                'table_id'     => array( 11, 22 ),
+                'delMatches'   => '1',
+                'match'        => array( 101 ),
+            )
+        );
+
+        self::assertArrayNotHasKey( 'view_model', $result );
+        self::assertArrayHasKey( 'redirect', $result );
+        self::assertStringNotContainsString( 'view=', $result['redirect'] );
+        self::assertStringNotContainsString( 'tab=', $result['redirect'] );
+        self::assertArrayNotHasKey( 'flash_data', $result );
+        self::assertSame( 'Email sent to captains', $result['message'] );
+    }
+
+    public function test_post_routing_precedence_prioritizes_team_over_match(): void {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $league                    = $this->create_league( 42, false );
+
+        $league_service = $this->createMock( \Racketmanager\Services\League_Service::class );
+        $league_service->method( 'get_league' )->willReturn( $league );
+        $league_service->expects( self::once() )
+            ->method( 'rank_teams' )
+            ->willReturn( true );
+
+        $fixture_maintenance = $this->createMock( \Racketmanager\Services\Fixture\Fixture_Maintenance_Service::class );
+        $fixture_maintenance->expects( self::never() )
+            ->method( 'delete_fixture' );
+
+        $controller = $this->resolve_controller(
+            League_Standings_Admin_Controller::class,
+            array(
+                'league_service'              => $league_service,
+                'fixture_maintenance_service' => $fixture_maintenance,
+            )
+        );
+
+        $result = $controller->league_page(
+            array( 'page' => 'racketmanager-leagues' ),
+            array(
+                'league_id'   => '42',
+                'saveRanking' => '1',
+                'table_id'    => array( 11, 22 ),
+                'delMatches'  => '1',
+                'match'       => array( 101 ),
+            )
+        );
+
+        self::assertArrayNotHasKey( 'view_model', $result );
+        self::assertArrayHasKey( 'redirect', $result );
+        self::assertStringContainsString( 'view=league', $result['redirect'] );
+        self::assertStringNotContainsString( 'tab=matches', $result['redirect'] );
+        self::assertArrayHasKey( 'flash_data', $result );
+        self::assertSame( 'Team ranking saved', $result['message'] );
+    }
+
+    public function test_post_without_handled_action_falls_through_to_get_view_model(): void {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $this->create_league( 42, false );
+
+        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class );
+
+        $result = $controller->league_page(
+            array( 'page' => 'racketmanager-leagues', 'league_id' => '42', 'season' => '2026' ),
+            array( 'unhandledAction' => '1' )
+        );
+
+        self::assertArrayNotHasKey( 'redirect', $result );
+        self::assertArrayHasKey( 'view_model', $result );
+        self::assertInstanceOf( League_Standings_Page_View_Model::class, $result['view_model'] );
+    }
+
+    public function test_get_empty_seasons_returns_warning_message(): void {
+        $this->create_league( 42, false, array() );
+
+        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class );
+
+        $result = $controller->league_page(
+            array( 'page' => 'racketmanager-leagues', 'league_id' => '42' ),
+            array()
+        );
+
+        self::assertArrayHasKey( 'view_model', $result );
+        self::assertArrayHasKey( 'message', $result );
+        self::assertTrue( $result['message_type'] );
+        self::assertSame( 'You need to add at least one season for the competition', $result['message'] );
+    }
+
+    public function test_resolve_active_tab_overrides(): void {
+        $championship_league = $this->create_league( 42, true );
+
+        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class );
+
+        // 1. Post updateLeague=team on championship overrides tab to preliminary
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $result = $controller->league_page(
+            array( 'page' => 'racketmanager-leagues', 'league_id' => '42', 'tab' => 'matches' ),
+            array( 'updateLeague' => 'team' )
+        );
+        self::assertSame( 'preliminary', $result['view_model']->tab );
+
+        // 2. Query match_day overrides tab to matches even on championship
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $result = $controller->league_page(
+            array( 'page' => 'racketmanager-leagues', 'league_id' => '42', 'tab' => 'standings', 'match_day' => '3' ),
+            array()
+        );
+        self::assertSame( 'matches', $result['view_model']->tab );
+
+        // 3. Query match_paged overrides tab to matches
+        $result = $controller->league_page(
+            array( 'page' => 'racketmanager-leagues', 'league_id' => '42', 'tab' => 'standings', 'match_paged' => '2' ),
+            array()
+        );
+        self::assertSame( 'matches', $result['view_model']->tab );
+
+        // 4. Invalid tab falls back to standings
+        $result = $controller->league_page(
+            array( 'page' => 'racketmanager-leagues', 'league_id' => '42', 'tab' => 'invalid_tab' ),
+            array()
+        );
+        self::assertSame( 'standings', $result['view_model']->tab );
+    }
+
+    public function test_resolve_match_display_settings_and_query_args(): void {
+        $league = $this->create_league( 42, false );
+
+        $league_query_service = $this->createMock( League_Query_Service::class );
+        $league_query_service->expects( self::once() )
+            ->method( 'set_match_day' )
+            ->with( $league, 4 );
+
+        $league_query_service->expects( self::once() )
+            ->method( 'get_matches' )
+            ->with(
+                $league,
+                self::callback(
+                    function ( array $args ): bool {
+                        return isset( $args['group'] ) && 'Group A' === $args['group']
+                            && isset( $args['team_id'] ) && 11 === $args['team_id']
+                            && isset( $args['season'] ) && '2026' === $args['season']
+                            && isset( $args['limit'] ) && 30 === $args['limit']
+                            && isset( $args['final'] ) && '' === $args['final']
+                            && false === $args['cache']
+                            && true === $args['reset_query_args'];
+                    }
+                )
+            )
+            ->willReturn( array() );
+        $league_query_service->method( 'set_num_matches' )->willReturn( new \Racketmanager\Application\League\DTOs\League_View_State() );
+
+        $controller = $this->resolve_controller(
+            League_Standings_Admin_Controller::class,
+            array(
+                'league_query_service' => $league_query_service,
+            )
+        );
+
+        $result = $controller->league_page(
+            array(
+                'league_id' => '42',
+                'season'    => '2026',
+                'group'     => 'Group A',
+                'team_id'   => '11',
+                'match_day' => '4',
+            ),
+            array()
+        );
+
+        self::assertSame( 4, $result['view_model']->match_day );
+        self::assertSame( 'Group A', $result['view_model']->group );
+        self::assertSame( 11, $result['view_model']->team_id );
+    }
+
+    public function test_resolve_match_display_settings_current_and_execution_order(): void {
+        $league = $this->create_league( 42, false );
+        $league->set_settings( array( 'match_display' => 'current_match_day' ) );
+
+        $call_sequence        = array();
+        $league_query_service = $this->createMock( League_Query_Service::class );
+        $league_query_service->expects( self::once() )
+            ->method( 'set_season' )
+            ->with( $league )
+            ->willReturnCallback(
+                function () use ( &$call_sequence ): void {
+                    $call_sequence[] = 'set_season';
+                }
+            );
+
+        $league_query_service->expects( self::once() )
+            ->method( 'set_match_day' )
+            ->with( $league, 'current' )
+            ->willReturnCallback(
+                function () use ( &$call_sequence ): void {
+                    $call_sequence[] = 'set_match_day';
+                }
+            );
+
+        $league_query_service->expects( self::once() )
+            ->method( 'get_matches' )
+            ->willReturnCallback(
+                function () use ( &$call_sequence ): array {
+                    $call_sequence[] = 'get_matches';
+                    return array();
+                }
+            );
+
+        $league_query_service->method( 'set_num_matches' )->willReturn( new \Racketmanager\Application\League\DTOs\League_View_State() );
+
+        $controller = $this->resolve_controller(
+            League_Standings_Admin_Controller::class,
+            array(
+                'league_query_service' => $league_query_service,
+            )
+        );
+
+        $result = $controller->league_page(
+            array(
+                'league_id' => '42',
+                'season'    => '2026',
+            ),
+            array()
+        );
+
+        self::assertFalse( $result['view_model']->match_day );
+        self::assertSame( array( 'set_season', 'set_match_day', 'get_matches' ), $call_sequence );
+    }
+
+    public function test_resolve_match_display_settings_all(): void {
+        $league = $this->create_league( 42, false );
+        $league->set_settings( array( 'match_display' => 'all' ) );
+
+        $league_query_service = $this->createMock( League_Query_Service::class );
+        $league_query_service->expects( self::once() )
+            ->method( 'set_match_day' )
+            ->with( $league, -1 );
+        $league_query_service->method( 'get_matches' )->willReturn( array() );
+        $league_query_service->method( 'set_num_matches' )->willReturn( new \Racketmanager\Application\League\DTOs\League_View_State() );
+
+        $controller = $this->resolve_controller(
+            League_Standings_Admin_Controller::class,
+            array(
+                'league_query_service' => $league_query_service,
+            )
+        );
+
+        $result = $controller->league_page(
+            array(
+                'league_id' => '42',
+                'season'    => '2026',
+            ),
+            array()
+        );
+
+        self::assertFalse( $result['view_model']->match_day );
+    }
+
+    public function test_resolve_standings_teams_filter(): void {
+        $league = $this->create_league( 42, false );
+
+        $team1 = League_Team::from_object( (object) array( 'id' => 11, 'title' => 'Westcliff 1', 'rank' => 1 ) );
+        $team2 = League_Team::from_object( (object) array( 'id' => 22, 'title' => 'Leigh 2', 'rank' => 2 ) );
+
+        $league_query_service = $this->createMock( League_Query_Service::class );
+        $league_query_service->method( 'get_league_teams' )->willReturn( array( $team1, $team2 ) );
+        $league_query_service->method( 'get_matches' )->willReturn( array() );
+        $league_query_service->method( 'set_num_matches' )->willReturn( new \Racketmanager\Application\League\DTOs\League_View_State() );
+
+        $standings_service = $this->createMock( Standings_Service::class );
+        $standings_service->expects( self::exactly( 2 ) )
+            ->method( 'get_standings' )
+            ->willReturnCallback(
+                function ( $l, array $teams, int $match_day, string $mode ) use ( $league, $team1, $team2 ): array {
+                    self::assertSame( $league, $l );
+                    if ( 2 === $match_day && 'all' === $mode ) {
+                        return array( $team2, $team1 );
+                    }
+                    if ( 0 === $match_day && 'home' === $mode ) {
+                        return array( $team1 );
+                    }
+                    return array();
+                }
+            );
+
+        $controller = $this->resolve_controller(
+            League_Standings_Admin_Controller::class,
+            array(
+                'league_query_service' => $league_query_service,
+                'standings_service'    => $standings_service,
+            )
+        );
+
+        // 1. match_day filter
+        $result = $controller->league_page(
+            array(
+                'league_id'      => '42',
+                'season'         => '2026',
+                'standingstable' => 'match_day-2',
+            ),
+            array()
+        );
+        self::assertSame( array( $team2, $team1 ), $result['view_model']->teams );
+
+        // 2. mode filter ('home' or 'away')
+        $result_home = $controller->league_page(
+            array(
+                'league_id'      => '42',
+                'season'         => '2026',
+                'standingstable' => 'home',
+            ),
+            array()
+        );
+        self::assertSame( array( $team1 ), $result_home['view_model']->teams );
     }
 }

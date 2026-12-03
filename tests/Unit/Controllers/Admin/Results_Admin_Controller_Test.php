@@ -76,7 +76,9 @@ final class Results_Admin_Controller_Test extends TestCase {
         $fixtures_tab_handler = new Results_Fixtures_Tab_Handler(
             $this->fixture_repository,
             $this->match_presenter,
-            $this->option_service
+            $this->option_service,
+            new \Racketmanager\Services\Fixture\Fixture_Relation_Loader( $this->league_repository ),
+            new \Racketmanager\Services\Fixture\Fixture_Link_Service()
         );
 
         $this->controller = new Results_Admin_Controller(

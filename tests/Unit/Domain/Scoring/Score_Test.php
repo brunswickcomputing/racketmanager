@@ -424,4 +424,32 @@ final class Score_Test extends TestCase {
         self::assertCount( 2, $extra_whitespace->get_sets() );
         self::assertSame( '6-4, 3-6', $extra_whitespace->formatted() );
     }
+
+    public function test_format_point_and_redundant_decimals(): void {
+        self::assertSame( '6', Score::format_point( 6.0 ) );
+        self::assertSame( '0', Score::format_point( 0.0 ) );
+        self::assertSame( '3.5', Score::format_point( 3.5 ) );
+        self::assertSame( '1.25', Score::format_point( 1.25 ) );
+        self::assertSame( '4.123456', Score::format_point( 4.123456 ) );
+
+        $score1 = Score::from_string( '6.00 - 3.00' );
+        self::assertSame( 6.0, $score1->get_home_points() );
+        self::assertSame( 3.0, $score1->get_away_points() );
+        self::assertSame( '6 - 3', $score1->formatted() );
+
+        $score2 = Score::from_string( '4.0-2.0' );
+        self::assertSame( 4.0, $score2->get_home_points() );
+        self::assertSame( 2.0, $score2->get_away_points() );
+        self::assertSame( '4 - 2', $score2->formatted() );
+
+        $score3 = Score::from_string( '3.50 - 1.50' );
+        self::assertSame( 3.5, $score3->get_home_points() );
+        self::assertSame( 1.5, $score3->get_away_points() );
+        self::assertSame( '3.5 - 1.5', $score3->formatted() );
+
+        $score4 = Score::from_string( '0.00 - 0.00' );
+        self::assertSame( 0.0, $score4->get_home_points() );
+        self::assertSame( 0.0, $score4->get_away_points() );
+        self::assertSame( '0 - 0', $score4->formatted() );
+    }
 }

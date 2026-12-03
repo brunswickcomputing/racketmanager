@@ -154,24 +154,15 @@ class Set_Score_Validator {
         $min_win           = $set_info->min_win;
         $max_loss          = $set_info->max_loss;
         $min_loss          = $set_info->min_loss;
-        $retired           = ! empty( $match_status ) && substr( $match_status, 0, 8 ) === 'retired';
+        $abandoned         = 'abandoned' === $match_status;
 
         $this->completed_set = true;
 
-        if ( $set[ $team_1 ] < $min_win && $retired ) {
-            if ( 'abandoned' === $match_status ) {
-                $this->completed_set = false;
-            } else {
-                $this->error      = true;
-                $this->err_msgs[] = __( 'Winning set score too low', 'racketmanager' );
-                $this->err_flds[] = $set_prefix . $team_1;
-            }
+        if ( $abandoned && $set[ $team_1 ] < $min_win ) {
+            $this->completed_set = false;
         } elseif ( ! $this->check_score_too_high( $set, $set_prefix, $team_1, $max_win ) ) {
-            if ( $retired && intval( $set[ $team_1 ] ) === intval( $min_win ) && $max_win !== $min_win && $set[ $team_2 ] > $min_loss ) {
-                $this->error      = true;
-                $this->err_msgs[] = __( 'Games difference must be at least 2', 'racketmanager' );
-                $this->err_flds[] = $set_prefix . $team_1;
-                $this->err_flds[] = $set_prefix . $team_2;
+            if ( $abandoned && intval( $set[ $team_1 ] ) === intval( $min_win ) && $max_win !== $min_win && intval( $set[ $team_2 ] ) === intval( $min_win ) - 1 ) {
+                $this->completed_set = false;
             } else {
                 $rules = (object) [
                     'min_win'      => $min_win,

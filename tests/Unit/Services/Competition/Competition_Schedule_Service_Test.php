@@ -397,7 +397,7 @@ class Competition_Schedule_Service_Test extends TestCase {
 		$this->assertFalse( $result->is_valid );
 		$this->assertSame( 4, $result->retry, 'three attempts exhausted, legacy reports max_retries + 1' );
 		$this->assertNotEmpty( $result->conflicts );
-		$this->assertSame( [ 'week', 'division', 'court', 'home', 'with' ], array_keys( $result->conflicts[0] ) );
+		$this->assertSame( [ 'week', 'division', 'court', 'home', 'with', 'league', 'with_league' ], array_keys( $result->conflicts[0] ) );
 		$this->assertNotEmpty( $result->fixtures(), 'best-effort schedule is still returned for the report' );
 	}
 

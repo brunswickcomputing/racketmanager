@@ -451,4 +451,62 @@ class Championship_Manager_Test extends TestCase {
             $queried_leagues
         );
     }
+
+    public function test_set_consolation_team_retains_team_when_first_match_was_walkover(): void {
+        $event = $this->createMock( Event::class );
+        $event_repository = $this->createMock( Event_Repository_Interface::class );
+        $event_repository->method( 'find_by_id' )->willReturn( $event );
+        $event_repository->method( 'query_leagues' )->willReturn( [ (object) [ 'id' => 31 ] ] );
+
+        $consolation_league = $this->createMock( League::class );
+        League_Test_Factory::set_property( $consolation_league, 'id', 31 );
+        League_Test_Factory::set_property( $consolation_league, 'current_season', [ 'name' => '2026' ] );
+
+        $league_service = $this->createMock( League_Service::class );
+        $league_service->method( 'get_league' )->willReturn( $consolation_league );
+
+        // 2 prior matches: first was a walkover, second is the current match
+        $first_match = $this->createMock( Fixture::class );
+        $first_match->method( 'get_id' )->willReturn( 99 );
+        $first_match->method( 'get_home_team' )->willReturn( '20' );
+        $first_match->method( 'get_away_team' )->willReturn( '21' );
+        $first_match->method( 'is_walkover' )->willReturn( true );
+
+        $current_match_fixture = $this->createMock( Fixture::class );
+        $current_match_fixture->method( 'get_id' )->willReturn( 101 );
+
+        $this->fixture_repository->method( 'find_by_league_and_team' )
+            ->willReturn( [ $first_match, $current_match_fixture ] );
+
+        $added_team = null;
+        $league_query_service = $this->createMock( League_Query_Service::class );
+        $league_query_service->method( 'get_league_teams' )
+            ->willReturnCallback( function ( object $league, array $args ) {
+                if ( isset( $args['team_id'] ) ) {
+                    return []; // Team not yet in consolation league
+                }
+                return [];
+            } );
+        $league_query_service->expects( $this->once() )
+            ->method( 'add_team' )
+            ->with( $consolation_league, 20, '2026' );
+
+        $manager = new Championship_Manager(
+            $this->result_service,
+            $this->fixture_repository,
+            $league_service,
+            $event_repository,
+            $league_query_service,
+            $this->notification_service
+        );
+
+        $league = $this->createMock( League::class );
+        $league->method( 'get_event_id' )->willReturn( 55 );
+        $league->method( 'get_id' )->willReturn( 10 );
+        $league->method( 'get_season' )->willReturn( '2026' );
+
+        $method = new \ReflectionMethod( Championship_Manager::class, 'set_consolation_team' );
+        // Loser in match 101 was team 20, not a walkover in this match
+        $method->invoke( $manager, (object) [ 'loser_id' => 20, 'is_walkover' => false, 'id' => 101 ], 'semi', $league );
+    }
 }

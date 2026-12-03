@@ -8,9 +8,13 @@ namespace Racketmanager\Domain\Competition\Scheduling;
  *
  * `schedule` shape: `[ league_id => [ 'league_id' => int, 'league_name' => string,
  * 'weeks' => [ week => Scheduled_Match_DTO[] ] ] ]`.
- * `conflicts[]`: `[ 'week', 'division', 'court', 'home', 'with' ]`.
- * `alerts[]`: `[ 'type' => 'equity_compromise', 'team_name', 'division', 'count', 'ideal' ]`.
- * `resource_pairings[resource_id][]`: `[ 'id', 'name', 'division' ]`.
+ * `conflicts[]`: `[ 'week', 'division', 'court', 'home', 'with', 'league', 'with_league' ]` where `league` is the
+ * home team's league and `with_league` the league of the first team already using the court that week.
+ * `alerts[]` is one of:
+ * - `[ 'type' => 'equity_compromise', 'team_name', 'division', 'league', 'count', 'ideal' ]`
+ * - `[ 'type' => 'duplicate_team', 'team_id', 'division', 'league', 'message' ]` (scheduling aborted, `retry` is 0).
+ * `resource_pairings[resource_id][]`: `[ 'id', 'name', 'division', 'league', 'league_id' ]`.
+ * Team IDs may repeat across leagues, so resources, home counts and meeting counts are scoped by league ID.
  */
 readonly class Schedule_Result_DTO {
     /**

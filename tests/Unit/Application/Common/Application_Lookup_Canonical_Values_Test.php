@@ -126,6 +126,7 @@ final class Application_Lookup_Canonical_Values_Test extends TestCase {
             'TP'  => 'Tie break with tie break playoff',
             'MP'  => 'Tie break with match tie break playoff',
             'MPL' => 'Tie break with match tie break playoff in 2nd Leg',
+            'MTB' => 'Match tie break',
         ];
         $this->assertSame( $expected, Scoring_Type_Lookup::all() );
         $this->assertSame( 'Tie break', Scoring_Type_Lookup::label( 'TB' ) );

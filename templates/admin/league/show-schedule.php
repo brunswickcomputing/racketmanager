@@ -19,6 +19,8 @@ $schedule_report = $vm->schedule_report;
 $schedule_report      = isset( $schedule_report ) && is_array( $schedule_report ) ? $schedule_report : array();
 $report_conflicts     = is_array( $schedule_report['conflicts'] ?? null ) ? $schedule_report['conflicts'] : array();
 $report_alerts        = is_array( $schedule_report['alerts'] ?? null ) ? $schedule_report['alerts'] : array();
+$duplicate_alerts     = array_filter( $report_alerts, static fn( $alert ): bool => 'duplicate_team' === ( $alert['type'] ?? '' ) );
+$equity_alerts        = array_filter( $report_alerts, static fn( $alert ): bool => 'duplicate_team' !== ( $alert['type'] ?? '' ) );
 $report_pairings      = is_array( $schedule_report['resource_pairings'] ?? null ) ? $schedule_report['resource_pairings'] : array();
 $has_schedule_report  = $report_conflicts || $report_alerts || $report_pairings;
 ?>
@@ -71,19 +73,34 @@ $has_schedule_report  = $report_conflicts || $report_alerts || $report_pairings;
                             <?php foreach ( $report_conflicts as $conflict ) { ?>
                                 <tr>
                                     <td><?php echo esc_html( (string) ( $conflict['week'] ?? '' ) ); ?></td>
-                                    <td><?php echo esc_html( (string) ( $conflict['division'] ?? '' ) ); ?></td>
+                                    <td><?php echo esc_html( (string) ( $conflict['league'] ?? $conflict['division'] ?? '' ) ); ?></td>
                                     <td><?php echo esc_html( (string) ( $conflict['home'] ?? '' ) ); ?></td>
-                                    <td><?php echo esc_html( (string) ( $conflict['with'] ?? '' ) ); ?></td>
+                                    <td>
+                                        <?php
+                                        echo esc_html( (string) ( $conflict['with'] ?? '' ) );
+                                        if ( ! empty( $conflict['with_league'] ) ) {
+                                            echo ' (' . esc_html( (string) $conflict['with_league'] ) . ')';
+                                        }
+                                        ?>
+                                    </td>
                                     <td><?php echo esc_html( (string) ( $conflict['court'] ?? '' ) ); ?></td>
                                 </tr>
                             <?php } ?>
                         </tbody>
                     </table>
                 <?php } ?>
-                <?php if ( $report_alerts ) { ?>
+                <?php if ( $duplicate_alerts ) { ?>
+                    <h2 class="h5 mt-3"><?php esc_html_e( 'Duplicate teams', 'racketmanager' ); ?></h2>
+                    <ul class="schedule-report__duplicates">
+                        <?php foreach ( $duplicate_alerts as $alert ) { ?>
+                            <li><?php echo esc_html( (string) ( $alert['message'] ?? '' ) ); ?></li>
+                        <?php } ?>
+                    </ul>
+                <?php } ?>
+                <?php if ( $equity_alerts ) { ?>
                     <h2 class="h5 mt-3"><?php esc_html_e( 'Home and away equity', 'racketmanager' ); ?></h2>
                     <ul class="schedule-report__alerts">
-                        <?php foreach ( $report_alerts as $alert ) { ?>
+                        <?php foreach ( $equity_alerts as $alert ) { ?>
                             <li>
                                 <?php
                                 printf(

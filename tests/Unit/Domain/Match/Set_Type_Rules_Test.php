@@ -14,7 +14,7 @@ final class Set_Type_Rules_Test extends TestCase {
     public function test_rules_returns_all_expected_scoring_rules(): void {
         $rules = Set_Type_Rules::rules();
 
-        $this->assertCount( 9, $rules );
+        $this->assertCount( 10, $rules );
         $this->assertSame( 'Fast 4', $rules['F4'] );
         $this->assertSame( 'Fast 4 with match tie break', $rules['FM'] );
         $this->assertSame( 'Pro', $rules['PR'] );
@@ -24,12 +24,20 @@ final class Set_Type_Rules_Test extends TestCase {
         $this->assertSame( 'Tie break with tie break playoff', $rules['TP'] );
         $this->assertSame( 'Tie break with match tie break playoff', $rules['MP'] );
         $this->assertSame( 'Tie break with match tie break playoff in 2nd Leg', $rules['MPL'] );
+        $this->assertSame( 'Match tie break', $rules['MTB'] );
     }
 
     public function test_rule_returns_correct_label_or_null(): void {
         $this->assertSame( 'Tie break', Set_Type_Rules::rule( 'TB' ) );
         $this->assertSame( 'Fast 4', Set_Type_Rules::rule( 'F4' ) );
+        $this->assertSame( 'Match tie break', Set_Type_Rules::rule( 'MTB' ) );
         $this->assertNull( Set_Type_Rules::rule( 'UNKNOWN' ) );
+    }
+
+    public function test_type_mtb_scoring(): void {
+        $this->assertSame( 'MTB', Set_Type_Rules::type( 'MTB' ) );
+        $this->assertSame( 'MTB', Set_Type_Rules::type( 'MTB', 'final', 3, 1 ) );
+        $this->assertSame( 'MTB', Set_Type_Rules::type( 'MTB', 'final', 3, 3 ) );
     }
 
     public function test_type_tb_scoring(): void {

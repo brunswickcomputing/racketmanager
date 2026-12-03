@@ -33,8 +33,13 @@ final class Recording_Adapter {
 }
 
 $container = new Simple_Container();
-foreach ( Template_Tag_Dispatcher::get_map() as [ $class, $method ] ) {
-    $container->set( $class, new Recording_Adapter( $class ) );
+$adapters  = array();
+foreach ( Template_Tag_Dispatcher::get_map() as $tag => [ $class, $method ] ) {
+    if ( ! isset( $adapters[ $class ] ) ) {
+        $adapters[ $class ] = new Recording_Adapter( $class );
+        $container->set( $class, $adapters[ $class ] );
+    }
+    $GLOBALS['shortcode_tags'][ $tag ] = array( $adapters[ $class ], $method );
 }
 Template_Tag_Dispatcher::set_container( $container );
 

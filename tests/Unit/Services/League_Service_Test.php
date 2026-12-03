@@ -1101,4 +1101,87 @@ class League_Service_Test extends TestCase {
         self::assertSame( $wpdb->insert_id, $created->id );
         self::assertSame( $event, $created->event );
     }
+
+    public function test_get_consolation_teams_includes_team_when_first_match_was_walkover(): void {
+        $primary_league = $this->createMock( League::class );
+        League_Test_Factory::set_property( $primary_league, 'id', 1 );
+        $championship = new \Racketmanager\Domain\Tournament\Championship(
+            league_id: 1,
+            is_consolation: false,
+            settings: new \Racketmanager\Domain\Tournament\Championship_Settings(),
+            num_advance: 4,
+            num_rounds: 2,
+            num_teams: 4,
+            num_teams_first_round: 4,
+            num_seeds: 0,
+            keys_by_round: [ 1 => 'semi', 2 => 'final' ],
+            finals_by_key: [ 'semi' => [ 'key' => 'semi', 'name' => 'Semi Final' ], 'final' => [ 'key' => 'final', 'name' => 'Final' ] ],
+            final_teams_by_round: [],
+            current_final: 'semi'
+        );
+        League_Test_Factory::set_property( $primary_league, 'championship', $championship );
+
+        $consolation_league = $this->createMock( League::class );
+        $event = \Racketmanager\Domain\Competition\Event::from_object( (object) [
+            'id' => 20,
+            'primary_league' => 1,
+            'name' => 'Consolation Event',
+            'type' => 'singles',
+            'competition_id' => 1,
+        ] );
+        League_Test_Factory::set_property( $consolation_league, 'event', $event );
+
+        $this->league_repository->expects( self::once() )
+            ->method( 'find_by_id' )
+            ->with( 1 )
+            ->willReturn( $primary_league );
+
+        $team = (object) [ 'id' => 10, 'title' => 'Team 10' ];
+        $this->league_team_repository->expects( self::once() )
+            ->method( 'get_teams_by_league_and_season' )
+            ->with( 1, 2026 )
+            ->willReturn( [ $team ] );
+
+        $first_match = (object) [
+            'id' => 100,
+            'home_team' => '10',
+            'away_team' => '11',
+            'is_walkover' => true,
+        ];
+        $second_match = (object) [
+            'id' => 101,
+            'home_team' => '10',
+            'away_team' => '12',
+            'is_walkover' => false,
+        ];
+
+        $league_query = $this->createMock( \Racketmanager\Services\Competition\League_Query_Service::class );
+        $league_query->method( 'get_matches' )
+            ->willReturnCallback( function ( $league, $args ) use ( $first_match, $second_match ) {
+                if ( ! empty( $args['loser_id'] ) ) {
+                    return 1; // Team has losses
+                }
+                if ( ! empty( $args['team_id'] ) ) {
+                    if ( ! empty( $args['count'] ) ) {
+                        return 2; // Exactly 2 matches
+                    }
+                    return [ $first_match, $second_match ];
+                }
+                return []; // No pending matches
+            } );
+
+        $service = new League_Service(
+            $this->createMock( RacketManager::class ),
+            $this->league_repository,
+            $this->event_repository,
+            $this->league_team_repository,
+            $this->team_repository,
+            standings_service: $this->standings_service,
+            league_query_service: $league_query
+        );
+
+        $teams = $service->get_consolation_teams( $consolation_league, 2026 );
+        self::assertCount( 1, $teams );
+        self::assertSame( 10, $teams[0]->id );
+    }
 }

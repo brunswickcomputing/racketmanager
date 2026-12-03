@@ -457,6 +457,34 @@ final class League_Schedule_Service_Test extends TestCase {
         self::assertSame( 0, $result->flash_data['scheduled'] );
     }
 
+    public function test_schedule_league_matches_uses_duplicate_team_alert_message_and_preserves_alert_in_flash_report(): void {
+        $this->create_event( 10 );
+        $this->event_repository->method( 'count_by_event_season' )->willReturn( 0 );
+
+        $alert = array(
+            'type'    => 'duplicate_team',
+            'team_id' => 101,
+            'message' => "League 'Premier League' contains duplicate team ID '101'",
+        );
+        $alerts = array( $alert );
+        $result_dto = new Schedule_Result_DTO(
+            retry: 0,
+            is_valid: false,
+            total_weeks: 10,
+            alerts: $alerts
+        );
+        $this->competition_schedule_service->expects( self::once() )
+            ->method( 'schedule_events' )
+            ->willReturn( $result_dto );
+
+        $result = $this->service->schedule_league_matches( array( 10 ), '2026' );
+
+        self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+        self::assertSame( $alert['message'], $result->message );
+        self::assertSame( $alerts, $result->flash_data['alerts'] );
+        self::assertSame( 0, $result->flash_data['retry'] );
+    }
+
     public function test_schedule_league_matches_maps_schedule_validation_exception_to_error(): void {
         $this->create_event( 10 );
         $this->event_repository->method( 'count_by_event_season' )->willReturn( 0 );

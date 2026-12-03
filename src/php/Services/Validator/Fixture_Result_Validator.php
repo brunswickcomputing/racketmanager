@@ -127,11 +127,11 @@ class Fixture_Result_Validator {
         } elseif ( 'cancelled' === $match_status ) {
             $points['cancelled'] = 1;
         } elseif ( 'abandoned' === $match_status ) {
-            if ( $home_score !== (float) $num_sets_to_win && $away_score !== (float) $num_sets_to_win ) {
-                $shared_sets              = $context->num_sets - $home_score - $away_score;
-                $points['shared']['sets'] = $shared_sets;
-                $home_score               += $shared_sets;
-                $away_score               += $shared_sets;
+            if ( (float) $home_score < (float) $num_sets_to_win && (float) $away_score < (float) $num_sets_to_win ) {
+                $shared_sets              = $context->num_sets - $points['home']['sets'] - $points['away']['sets'] - $points['shared']['sets'];
+                $points['shared']['sets'] += $shared_sets;
+                $home_score               += $shared_sets * 0.5;
+                $away_score               += $shared_sets * 0.5;
             }
         }
     }

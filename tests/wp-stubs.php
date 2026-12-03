@@ -1463,6 +1463,9 @@ namespace {
     if ( ! function_exists( 'wp_update_user' ) ) {
         function wp_update_user( $userdata ) {
             $GLOBALS['wp_stubs_wp_update_user'][] = $userdata;
+            if ( isset( $GLOBALS['wp_stubs_wp_update_user_callback'] ) && is_callable( $GLOBALS['wp_stubs_wp_update_user_callback'] ) ) {
+                return $GLOBALS['wp_stubs_wp_update_user_callback']( $userdata );
+            }
             if ( ! empty( $GLOBALS['wp_stubs_wp_update_user_error'] ) ) {
                 $message = is_string( $GLOBALS['wp_stubs_wp_update_user_error'] )
                     ? $GLOBALS['wp_stubs_wp_update_user_error']

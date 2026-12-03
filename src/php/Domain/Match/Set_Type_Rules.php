@@ -22,6 +22,7 @@ class Set_Type_Rules {
     public const string FORMAT_TIEBREAK_PLAYOFF              = 'TP';
     public const string FORMAT_MATCH_TIEBREAK_PLAYOFF        = 'MP';
     public const string FORMAT_MATCH_TIEBREAK_PLAYOFF_LEG2   = 'MPL';
+    public const string FORMAT_MATCH_TIEBREAK                = 'MTB';
 
     public const string SET_TYPE_TB       = 'TB';
     public const string SET_TYPE_MTB      = 'MTB';
@@ -45,6 +46,7 @@ class Set_Type_Rules {
         self::FORMAT_TIEBREAK_PLAYOFF              => 'Tie break with tie break playoff',
         self::FORMAT_MATCH_TIEBREAK_PLAYOFF        => 'Tie break with match tie break playoff',
         self::FORMAT_MATCH_TIEBREAK_PLAYOFF_LEG2   => 'Tie break with match tie break playoff in 2nd Leg',
+        self::FORMAT_MATCH_TIEBREAK                => 'Match tie break',
     ];
 
     /**
@@ -90,6 +92,7 @@ class Set_Type_Rules {
         return match ( $scoring ) {
             self::FORMAT_TIEBREAK                      => self::SET_TYPE_TB,
             self::FORMAT_FAST4                         => self::SET_TYPE_FAST4,
+            self::FORMAT_MATCH_TIEBREAK                => self::SET_TYPE_MTB,
             self::FORMAT_PRO                           => self::SET_TYPE_PRO,
             self::FORMAT_TIEBREAK_MATCH_TIEBREAK       => $num_sets === $set ? self::SET_TYPE_MTB : self::SET_TYPE_TB,
             self::FORMAT_TIEBREAK_MATCH_TIEBREAK_FINAL => ( 'final' === $round && $num_sets === $set ) ? self::SET_TYPE_MTB : self::SET_TYPE_TB,

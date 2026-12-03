@@ -842,6 +842,68 @@ class Admin_Plan_Templates_Test extends TestCase {
         $this->assertStringContainsString( '7_Tue 19:00_C0', $output );
     }
 
+    public function test_admin_league_schedule_report_renders_duplicate_and_cross_league_alerts_escaped(): void {
+        $event1      = (object) [
+            'id'     => 101,
+            'name'   => 'Premier League',
+            'season' => '2026',
+        ];
+        $competition = Competition_Test_Factory::create( id: 55, name: 'Premier Leagues', type: Competition_Type::LEAGUE );
+
+        $comp_service = $this->createStub( Competition_Service::class );
+        $comp_service->method( 'get_competition' )->willReturn( $competition );
+        $comp_service->method( 'get_events_for_competition' )->willReturn( [ $event1 ] );
+        $comp_service->method( 'get_by_id' )->willReturn( $competition );
+
+        $event_repo = $this->createStub( Event_Repository_Interface::class );
+
+        $flash_store = $this->createStub( \Racketmanager\Admin\Flash\Admin_Flash_Message_Store::class );
+        $flash_store->method( 'pop' )->willReturn(
+            [
+                'message'      => 'League contains duplicate team ID',
+                'message_type' => true,
+                'flash_data'   => [
+                    'retry'             => 0,
+                    'scheduled'         => 0,
+                    'conflicts'         => [
+                        [
+                            'week'        => 2,
+                            'division'    => 'U12',
+                            'league'      => 'U12',
+                            'court'       => '7_Tue 19:00_C0',
+                            'home'        => 'Club X',
+                            'with'        => 'Club Y',
+                            'with_league' => '<b>U14</b>',
+                        ],
+                    ],
+                    'alerts'            => [
+                        [
+                            'type'    => 'duplicate_team',
+                            'team_id' => 5,
+                            'league'  => '<script>x</script>',
+                            'message' => "League '<script>x</script>' contains duplicate team ID '5'",
+                        ],
+                    ],
+                    'resource_pairings' => [],
+                ],
+            ]
+        );
+
+        $GLOBALS['wp_stubs_esc_html_callback'] = static fn( $text ): string => htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8' );
+        try {
+            $output = $this->execute_admin_league_schedule_page( $comp_service, $event_repo, flash_store: $flash_store );
+        } finally {
+            unset( $GLOBALS['wp_stubs_esc_html_callback'] );
+        }
+
+        $this->assertStringContainsString( 'Duplicate teams', $output );
+        $this->assertStringContainsString( 'contains duplicate team ID &#039;5&#039;', $output );
+        $this->assertStringNotContainsString( '<script>x</script>', $output );
+        $this->assertStringNotContainsString( 'Home and away equity', $output );
+        $this->assertStringContainsString( 'Club Y (&lt;b&gt;U14&lt;/b&gt;)', $output );
+        $this->assertStringNotContainsString( '<b>U14</b>', $output );
+    }
+
     public function test_admin_league_schedule_delivery_with_no_events(): void {
         $competition = Competition_Test_Factory::create( id: 55, name: 'Empty Competition', type: Competition_Type::LEAGUE );
 

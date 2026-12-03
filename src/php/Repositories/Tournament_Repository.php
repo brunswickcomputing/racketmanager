@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories;
 
+use DateMalformedStringException;
 use Racketmanager\Domain\DTO\Player\Players_List_DTO;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\Event_Factory;
@@ -63,13 +64,11 @@ class Tournament_Repository implements Tournament_Repository_Interface {
      * @return void
      */
     public function wire_tournament_collaborators( Tournament $tournament ): void {
-        if ( null === $tournament->get_competition() && ! empty( $tournament->competition_id ) ) {
-            if ( $this->competition_repository ) {
-                try {
-                    $competition = $this->competition_repository->find_by_id( (int) $tournament->competition_id );
-                    $tournament->set_competition( $competition );
-                } catch ( Throwable ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
-                }
+        if ( null === $tournament->get_competition() && ! empty( $tournament->competition_id ) && $this->competition_repository ) {
+            try {
+                $competition = $this->competition_repository->find_by_id( (int) $tournament->competition_id );
+                $tournament->set_competition( $competition );
+            } catch ( Throwable ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
             }
         }
     }
@@ -80,6 +79,7 @@ class Tournament_Repository implements Tournament_Repository_Interface {
      * @param object $row row object.
      *
      * @return Tournament
+     * @throws DateMalformedStringException When the tournament date is malformed.
      */
     private function hydrate_tournament( object $row ): Tournament {
         $tournament = Tournament_Factory::from_object( $row );
@@ -214,7 +214,8 @@ class Tournament_Repository implements Tournament_Repository_Interface {
      * @param int|string|null $id Tournament identifier, shortcode value, or name.
      * @param string          $search_term Search field to use.
      *
-     * @return Tournament|null
+     * @return Tournament|null Tournament object or null if not found.
+     * @throws DateMalformedStringException When the tournament date is malformed.
      */
     public function find_by_id( int|string|null $id, string $search_term = 'id' ): ?Tournament {
         if ( empty( $id ) ) {
@@ -326,7 +327,8 @@ class Tournament_Repository implements Tournament_Repository_Interface {
      *
      * @param string|null $age_group age group.
      *
-     * @return Tournament|null
+     * @return Tournament|null Tournament object or null if not found.
+     * @throws DateMalformedStringException When the tournament date is invalid.
      */
     public function find_active( ?string $age_group = null ): ?Tournament {
         $search = null;
@@ -352,6 +354,7 @@ class Tournament_Repository implements Tournament_Repository_Interface {
      * @param array $criteria Criteria used to filter and order tournaments.
      *
      * @return array Tournaments matching the specified criteria.
+     * @throws DateMalformedStringException When the tournament date is invalid.
      */
     public function find_by( array $criteria ): array {
         $defaults       = array(
@@ -988,6 +991,7 @@ class Tournament_Repository implements Tournament_Repository_Interface {
      * @param int $player_id player id.
      *
      * @return Tournament[]
+     * @throws DateMalformedStringException When the tournament date is invalid.
      */
     public function find_by_player( int $player_id ): array {
         $tournament_entries_table = $this->wpdb->prefix . 'racketmanager_tournament_entries';

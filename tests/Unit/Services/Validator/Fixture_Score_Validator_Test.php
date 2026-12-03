@@ -81,6 +81,65 @@ namespace Racketmanager\Tests\Unit\Services\Validator {
             }
         }
 
+        #[DataProvider('abandoned_and_retired_completion_provider')]
+        public function test_validate_set_completion_for_abandoned_and_retired_sets(array $set, object $set_info, string $match_status, bool $expected_completed): void
+        {
+            $result = $this->validator->validate_set($set, 'set_1_', $set_info, $match_status);
+
+            $this->assertFalse($this->validator->get_error(), 'Validator should not have error. Errors: ' . implode(', ', $this->validator->get_err_msgs()));
+            $this->assertSame($expected_completed, $result['completed']);
+        }
+
+        public static function abandoned_and_retired_completion_provider(): array
+        {
+            $seven_game_set = ['max_win' => 7, 'min_win' => 6, 'max_loss' => 5, 'tiebreak_set' => 6];
+
+            return [
+                'abandoned part-played set 2-1 is not completed' => [
+                    ['player1' => 2, 'player2' => 1, 'tiebreak' => ''],
+                    self::get_set_info(),
+                    'abandoned',
+                    false,
+                ],
+                'abandoned part-played set 3-2 is not completed' => [
+                    ['player1' => 3, 'player2' => 2, 'tiebreak' => ''],
+                    self::get_set_info($seven_game_set),
+                    'abandoned',
+                    false,
+                ],
+                'abandoned part-played set 6-5 is not completed' => [
+                    ['player1' => 6, 'player2' => 5, 'tiebreak' => ''],
+                    self::get_set_info($seven_game_set),
+                    'abandoned',
+                    false,
+                ],
+                'abandoned finished set 6-2 is completed' => [
+                    ['player1' => 6, 'player2' => 2, 'tiebreak' => ''],
+                    self::get_set_info($seven_game_set),
+                    'abandoned',
+                    true,
+                ],
+                'abandoned finished set 7-5 is completed' => [
+                    ['player1' => 7, 'player2' => 5, 'tiebreak' => ''],
+                    self::get_set_info($seven_game_set),
+                    'abandoned',
+                    true,
+                ],
+                'retired mid-set 3-2 is accepted' => [
+                    ['player1' => 3, 'player2' => 2, 'tiebreak' => ''],
+                    self::get_set_info($seven_game_set),
+                    'retired_player1',
+                    true,
+                ],
+                'retired mid-set 6-5 is accepted' => [
+                    ['player1' => 6, 'player2' => 5, 'tiebreak' => ''],
+                    self::get_set_info($seven_game_set),
+                    'retired_player2',
+                    true,
+                ],
+            ];
+        }
+
         public static function scores_provider(): array
         {
             return [
@@ -154,12 +213,6 @@ namespace Racketmanager\Tests\Unit\Services\Validator {
                     null
                 ],
                 // Retired / Abandoned scenarios
-                'abandoned set (completed by default)' => [
-                    ['player1' => 2, 'player2' => 1, 'tiebreak' => ''],
-                    self::get_set_info(),
-                    'abandoned',
-                    null
-                ],
                 'retired set with low score (allowed by current logic)' => [
                     ['player1' => 2, 'player2' => 1, 'tiebreak' => ''],
                     self::get_set_info(['min_win' => 6]),

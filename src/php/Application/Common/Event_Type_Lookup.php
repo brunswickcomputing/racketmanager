@@ -35,6 +35,7 @@ class Event_Type_Lookup {
             'XT' => __( 'Mixed Team Tennis', 'racketmanager' ),
             'OT' => __( 'Open Team Tennis', 'racketmanager' ),
             'LD' => __( 'The League', 'racketmanager' ),
+            'SD' => __( 'Singles and Doubles', 'racketmanager' ),
         ];
     }
 

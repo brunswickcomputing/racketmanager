@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories;
 
+use DomainException;
 use Racketmanager\Domain\DTO\Export\Export_Criteria;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
@@ -21,6 +22,7 @@ use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
+use Throwable;
 use wpdb;
 
 
@@ -225,16 +227,16 @@ class Fixture_Repository implements Fixture_Repository_Interface {
      *
      * @param Fixture $fixture The fixture aggregate root to persist.
      * @return bool|int The fixture ID on insert, true on update, or false on failure.
-     * @throws \DomainException If any encapsulated rubber does not belong to this fixture.
+     * @throws DomainException If any encapsulated rubber does not belong to this fixture.
      * @throws Repository_Missing_Exception If rubber repository is not configured and rubbers are present.
-     * @throws \Throwable If database operation fails unexpectedly.
+     * @throws Throwable If database operation fails unexpectedly.
      */
     public function save_with_rubbers( Fixture $fixture ): bool|int {
         $rubbers = $fixture->get_dirty_rubbers();
 
         foreach ( $rubbers as $rubber ) {
-            if ( $rubber instanceof Rubber && (int) $rubber->get_match_id() !== (int) $fixture->get_id() ) {
-                throw new \DomainException( 'Rubber does not belong to this fixture' );
+            if ( $rubber instanceof Rubber && $rubber->get_match_id() !== (int) $fixture->get_id() ) {
+                throw new DomainException( 'Rubber does not belong to this fixture' );
             }
         }
 
@@ -284,7 +286,7 @@ class Fixture_Repository implements Fixture_Repository_Interface {
             $this->invalidate_fixture_cache( (int) $fixture->get_id() );
             $fixture->clear_dirty_rubbers();
             return $result;
-        } catch ( \Throwable $e ) {
+        } catch ( Throwable $e ) {
             $this->rollback();
             $this->invalidate_rubbers_cache( $rubbers );
             $this->invalidate_fixture_cache( (int) $fixture->get_id() );
@@ -309,9 +311,11 @@ class Fixture_Repository implements Fixture_Repository_Interface {
     }
 
     /**
-     * Invalidate cache for rubbers after a rolled back transaction.
+     * Invalidates cached rubber entries.
      *
-     * @param array $rubbers
+     * @param array $rubbers Rubber objects or rubber IDs to remove from the cache.
+     *
+     * @return void
      */
     private function invalidate_rubbers_cache( array $rubbers ): void {
         foreach ( $rubbers as $rubber ) {
@@ -1034,12 +1038,10 @@ class Fixture_Repository implements Fixture_Repository_Interface {
      */
     private function hydrate_fixture( object $row, bool $with_relations = false ): Fixture {
         $fixture = Fixture_Factory::from_object( $row );
-        if ( $with_relations ) {
-            if ( $this->league_repository && null === $fixture->get_league() && $fixture->get_league_id() ) {
-                $league = $this->league_repository->find_by_id( (int) $fixture->get_league_id() );
-                if ( $league ) {
-                    $fixture->set_league( $league );
-                }
+        if ( $with_relations && $this->league_repository && null === $fixture->get_league() && $fixture->get_league_id() ) {
+            $league = $this->league_repository->find_by_id( (int) $fixture->get_league_id() );
+            if ( $league ) {
+                $fixture->set_league( $league );
             }
         }
 

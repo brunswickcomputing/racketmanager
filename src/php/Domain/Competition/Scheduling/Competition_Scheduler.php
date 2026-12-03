@@ -49,9 +49,9 @@ final class Competition_Scheduler {
     private int $total_weeks        = 0;
     /** @var string[] */
     private array $match_dates = [];
-    /** @var array<int, string> team id => resource id */
+    /** @var array<int, array<int, string>> league_id => [team_id => resource_id] */
     private array $team_resources = [];
-    /** @var array<string, array<int, array{id: int, name: string, division: string}>> */
+    /** @var array<string, array<int, array{id: int, name: string, division: string, league: string, league_id: int}>> */
     private array $resource_pairings = [];
 
     /**
@@ -108,6 +108,31 @@ final class Competition_Scheduler {
             );
         }
 
+        // Early validation: detect duplicate team IDs within any division/league.
+        foreach ( $divisions as $league_id => $division ) {
+            $seen_team_ids = [];
+            foreach ( $division->teams as $team ) {
+                $tid = $team->id;
+                if ( isset( $seen_team_ids[ $tid ] ) ) {
+                    return new Schedule_Result_DTO(
+                        retry: 0,
+                        is_valid: false,
+                        total_weeks: $this->total_weeks,
+                        alerts: [
+                            [
+                                'type'      => 'duplicate_team',
+                                'team_id'   => $tid,
+                                'division'  => $division->league_name,
+                                'league'    => $division->league_name,
+                                'message'   => "League '{$division->league_name}' contains duplicate team ID '{$tid}'",
+                            ],
+                        ],
+                    );
+                }
+                $seen_team_ids[ $tid ] = true;
+            }
+        }
+
         // 1. Global resource mapping.
         $this->map_physical_courts( $divisions );
         $ranked_divisions = $this->rank_divisions( $divisions );
@@ -140,16 +165,28 @@ final class Competition_Scheduler {
                     continue;
                 }
                 if ( ( $this->rand_bool )() ) {
-                    $t1_id = $teams[0]['id'];
-                    $t2_id = $teams[1]['id'];
+                    $t1_info = $teams[0];
+                    $t2_info = $teams[1];
                 } else {
-                    $t1_id = $teams[1]['id'];
-                    $t2_id = $teams[0]['id'];
+                    $t1_info = $teams[1];
+                    $t2_info = $teams[0];
                 }
 
-                $div1_id = $this->find_division_id_by_team_id( $divisions, $t1_id );
-                $div2_id = $this->find_division_id_by_team_id( $divisions, $t2_id );
-                if ( null === $div1_id || null === $div2_id ) {
+                $t1_id = $t1_info['id'];
+                $t2_id = $t2_info['id'];
+                $l1_id = $t1_info['league_id'];
+                $l2_id = $t2_info['league_id'];
+
+                // Ensure teams aren't already seeded in their respective leagues.
+                $already_seeded_t1 = in_array( $t1_id, array_map( static fn( Schedule_Team_DTO $t ): int => $t->id, $division_seeds[ $l1_id ] ?? [] ), true );
+                $already_seeded_t2 = in_array( $t2_id, array_map( static fn( Schedule_Team_DTO $t ): int => $t->id, $division_seeds[ $l2_id ] ?? [] ), true );
+                if ( $already_seeded_t1 || $already_seeded_t2 ) {
+                    continue;
+                }
+
+                $team1 = $divisions[ $l1_id ]->find_team( $t1_id );
+                $team2 = $divisions[ $l2_id ]->find_team( $t2_id );
+                if ( null === $team1 || null === $team2 ) {
                     continue;
                 }
 
@@ -158,9 +195,9 @@ final class Competition_Scheduler {
                 foreach ( $seeds_to_try as $x ) {
                     $seed_t1 = $x;
                     $seed_t2 = $x + $half;
-                    if ( ! isset( $division_seeds[ $div1_id ][ $seed_t1 ] ) && ! isset( $division_seeds[ $div2_id ][ $seed_t2 ] ) ) {
-                        $division_seeds[ $div1_id ][ $seed_t1 ] = $divisions[ $div1_id ]->find_team( $t1_id );
-                        $division_seeds[ $div2_id ][ $seed_t2 ] = $divisions[ $div2_id ]->find_team( $t2_id );
+                    if ( ! isset( $division_seeds[ $l1_id ][ $seed_t1 ] ) && ! isset( $division_seeds[ $l2_id ][ $seed_t2 ] ) ) {
+                        $division_seeds[ $l1_id ][ $seed_t1 ] = $team1;
+                        $division_seeds[ $l2_id ][ $seed_t2 ] = $team2;
                         break;
                     }
                 }
@@ -213,19 +250,26 @@ final class Competition_Scheduler {
                         // Home/away is deterministic from the seeds.
                         $home = $t1;
                         $away = $t2;
-                        $res  = $this->team_resources[ $home->id ];
+                        $res  = $this->team_resources[ $div_id ][ $home->id ] ?? 'N/A';
                         if ( isset( $court_usage[ $res ][ $week ] ) ) {
+                            $prev        = $court_usage[ $res ][ $week ];
                             $conflicts[] = [
-                                'week'     => $week,
-                                'division' => $division->league_name,
-                                'court'    => $res,
-                                'home'     => $home->name,
-                                'with'     => $court_usage[ $res ][ $week ],
+                                'week'        => $week,
+                                'division'    => $division->league_name,
+                                'court'       => $res,
+                                'home'        => $home->name,
+                                'with'        => $prev['name'],
+                                'league'      => $division->league_name,
+                                'with_league' => $prev['league'],
+                            ];
+                        } else {
+                            $court_usage[ $res ][ $week ] = [
+                                'name'   => $home->name,
+                                'league' => $division->league_name,
                             ];
                         }
-                        $court_usage[ $res ][ $week ]                    = $home->name;
-                        $current_retry_home_counts[ $home->id ]          = ( $current_retry_home_counts[ $home->id ] ?? 0 ) + 1;
-                        $current_schedule[ $div_id ]['weeks'][ $week ][] = Scheduled_Match_DTO::fixture(
+                        $current_retry_home_counts[ $div_id ][ $home->id ] = ( $current_retry_home_counts[ $div_id ][ $home->id ] ?? 0 ) + 1;
+                        $current_schedule[ $div_id ]['weeks'][ $week ][]   = Scheduled_Match_DTO::fixture(
                             $home,
                             $away,
                             $this->match_date_for( $home, $week ),
@@ -260,15 +304,16 @@ final class Competition_Scheduler {
         $this->add_bye_replacement_matches( $divisions, $best_schedule, $best_home_counts );
 
         // 6. Equity compromise detection.
-        foreach ( $divisions as $division ) {
+        foreach ( $divisions as $div_id => $division ) {
             $max_allowed_home = count( $division->teams ) - 1;
             foreach ( $division->teams as $team ) {
-                $count = $best_home_counts[ $team->id ] ?? 0;
+                $count = $best_home_counts[ $div_id ][ $team->id ] ?? 0;
                 if ( $count > $max_allowed_home ) {
                     $alerts[] = [
                         'type'      => 'equity_compromise',
                         'team_name' => $team->name,
                         'division'  => $division->league_name,
+                        'league'    => $division->league_name,
                         'count'     => $count,
                         'ideal'     => $this->total_weeks / 2,
                     ];
@@ -343,12 +388,13 @@ final class Competition_Scheduler {
      */
     private function map_physical_courts( array $divisions ): void {
         $grouped_teams = [];
-        foreach ( $divisions as $division ) {
+        foreach ( $divisions as $league_id => $division ) {
             foreach ( $division->teams as $team ) {
                 $key                     = $team->club_id . '_' . $team->slot();
                 $grouped_teams[ $key ][] = [
-                    'team'     => $team,
-                    'div_name' => $division->league_name,
+                    'team'        => $team,
+                    'league_id'   => $league_id,
+                    'league_name' => $division->league_name,
                 ];
             }
         }
@@ -371,13 +417,15 @@ final class Competition_Scheduler {
             }
 
             foreach ( $interleaved as $idx => $entry ) {
-                $team                              = $entry['team'];
-                $res                               = $key . '_C' . intdiv( $idx, 2 );
-                $this->team_resources[ $team->id ] = $res;
-                $this->resource_pairings[ $res ][] = [
-                    'id'       => $team->id,
-                    'name'     => $team->name,
-                    'division' => $entry['div_name'],
+                $team                                                       = $entry['team'];
+                $res                                                        = $key . '_C' . intdiv( $idx, 2 );
+                $this->team_resources[ $entry['league_id'] ][ $team->id ]   = $res;
+                $this->resource_pairings[ $res ][]                          = [
+                    'id'        => $team->id,
+                    'name'      => $team->name,
+                    'division'  => $entry['league_name'],
+                    'league'    => $entry['league_name'],
+                    'league_id' => $entry['league_id'],
                 ];
             }
         }
@@ -554,14 +602,14 @@ final class Competition_Scheduler {
      *
      * @param array $divisions Division data keyed by division ID.
      * @param array $best_schedule Schedule data modified in place.
-     * @param array $best_home_counts Home match counts modified in place.
+     * @param array $best_home_counts Home match counts modified in place (scoped by division ID).
      *
      * @return void
      */
     private function add_bye_replacement_matches( array $divisions, array &$best_schedule, array &$best_home_counts ): void {
-        // Meetings between pairs: "lowId_highId" => [ id => home count ].
+        // Meetings between pairs scoped by division: [div_id]["lowId_highId" => [ id => home count ]].
         $meeting_counts = [];
-        foreach ( $best_schedule as $div_data ) {
+        foreach ( $best_schedule as $meeting_div_id => $div_data ) {
             foreach ( $div_data['weeks'] as $matches ) {
                 foreach ( $matches as $match ) {
                     /** @var Scheduled_Match_DTO $match */
@@ -569,13 +617,13 @@ final class Competition_Scheduler {
                         continue;
                     }
                     $key = $this->meeting_key( $match->home_id, $match->away_id );
-                    if ( ! isset( $meeting_counts[ $key ] ) ) {
-                        $meeting_counts[ $key ] = [
+                    if ( ! isset( $meeting_counts[ $meeting_div_id ][ $key ] ) ) {
+                        $meeting_counts[ $meeting_div_id ][ $key ] = [
                             $match->home_id => 0,
                             $match->away_id => 0,
                         ];
                     }
-                    ++$meeting_counts[ $key ][ $match->home_id ];
+                    ++$meeting_counts[ $meeting_div_id ][ $key ][ $match->home_id ];
                 }
             }
         }
@@ -591,16 +639,24 @@ final class Competition_Scheduler {
         }
 
         for ( $week = 1; $week <= $this->total_weeks; $week++ ) {
-            // Teams already in a real match this week.
-            $already_playing_team_ids = [];
-            foreach ( $best_schedule as $div_data ) {
+            // Identify teams already playing (scoped by division) and track occupied court resources & home teams.
+            $already_playing_team_ids     = [];
+            $occupied_court_resources     = [];
+            $teams_playing_home_this_week = [];
+
+            foreach ( $best_schedule as $s_div_id => $div_data ) {
                 foreach ( $div_data['weeks'][ $week ] ?? [] as $match ) {
+                    /** @var Scheduled_Match_DTO $match */
                     if ( ! $match->is_bye ) {
                         if ( null !== $match->home_id ) {
-                            $already_playing_team_ids[ $match->home_id ] = true;
+                            $already_playing_team_ids[ $s_div_id ][ $match->home_id ] = true;
+                            $teams_playing_home_this_week[ $match->home_id ]          = true;
                         }
                         if ( null !== $match->away_id ) {
-                            $already_playing_team_ids[ $match->away_id ] = true;
+                            $already_playing_team_ids[ $s_div_id ][ $match->away_id ] = true;
+                        }
+                        if ( ! empty( $match->resource ) && 'N/A' !== $match->resource ) {
+                            $occupied_court_resources[ $match->resource ] = true;
                         }
                     }
                 }
@@ -610,7 +666,7 @@ final class Competition_Scheduler {
             $teams_with_byes = [];
             foreach ( $under_populated_div_ids as $under_div_id ) {
                 foreach ( $best_schedule[ $under_div_id ]['weeks'][ $week ] ?? [] as $idx => $match ) {
-                    if ( $match->is_bye && null !== $match->bye_team_id && ! isset( $already_playing_team_ids[ $match->bye_team_id ] ) ) {
+                    if ( $match->is_bye && null !== $match->bye_team_id && ! isset( $already_playing_team_ids[ $under_div_id ][ $match->bye_team_id ] ) ) {
                         $team_data = $divisions[ $under_div_id ]->find_team( $match->bye_team_id );
                         if ( null === $team_data ) {
                             continue;
@@ -634,44 +690,96 @@ final class Competition_Scheduler {
                     if ( $t1_info['div_id'] !== $t2_info['div_id'] ) {
                         continue;
                     }
-                    /** @var Schedule_Team_DTO $home */
-                    $home = $t1_info['team_data'];
-                    /** @var Schedule_Team_DTO $away */
-                    $away = $t2_info['team_data'];
-                    $key  = $this->meeting_key( $home->id, $away->id );
 
-                    $pair_counts    = $meeting_counts[ $key ] ?? [
-                        $home->id => 0,
-                        $away->id => 0,
+                    $div_id = $t1_info['div_id'];
+                    /** @var Schedule_Team_DTO $team_a */
+                    $team_a = $t1_info['team_data'];
+                    /** @var Schedule_Team_DTO $team_b */
+                    $team_b = $t2_info['team_data'];
+                    $key    = $this->meeting_key( $team_a->id, $team_b->id );
+
+                    $current_pair_counts = $meeting_counts[ $div_id ][ $key ] ?? [
+                        $team_a->id => 0,
+                        $team_b->id => 0,
                     ];
-                    $total_meetings = array_sum( $pair_counts );
+                    $total_meetings      = array_sum( $current_pair_counts );
 
-                    // At most three meetings per pair and at most two at home for either side (2+1 / 1+2).
-                    if ( $total_meetings < 3 && $pair_counts[ $home->id ] < 2 ) {
-                        array_splice( $to_process, $i, 1 );
-
-                        $new_match = Scheduled_Match_DTO::fixture(
-                            $home,
-                            $away,
-                            $this->match_date_for( $home, $week ),
-                            $this->team_resources[ $home->id ] ?? 'N/A',
-                            'Extra Match',
-                            true,
-                        );
-
-                        // Replace the home team's bye with the match and drop the away team's bye
-                        // (both are in the same division, so a single entry represents the fixture).
-                        $best_schedule[ $t1_info['div_id'] ]['weeks'][ $week ][ $t1_info['match_idx'] ] = $new_match;
-                        $removed_indexes[ $t2_info['div_id'] ][]                                        = $t2_info['match_idx'];
-
-                        $best_home_counts[ $home->id ] = ( $best_home_counts[ $home->id ] ?? 0 ) + 1;
-                        ++$pair_counts[ $home->id ];
-                        $meeting_counts[ $key ] = $pair_counts;
-
-                        $already_playing_team_ids[ $home->id ] = true;
-                        $already_playing_team_ids[ $away->id ] = true;
-                        break;
+                    // At most three meetings per pair (2+1 / 1+2).
+                    if ( $total_meetings >= 3 ) {
+                        continue;
                     }
+
+                    $res_a = $this->team_resources[ $div_id ][ $team_a->id ] ?? 'N/A';
+                    $res_b = $this->team_resources[ $div_id ][ $team_b->id ] ?? 'N/A';
+
+                    // Determine hosting eligibility to prevent physically simultaneous home matches.
+                    $can_a_host = ( $current_pair_counts[ $team_a->id ] < 2 )
+                        && ( 'N/A' === $res_a || empty( $occupied_court_resources[ $res_a ] ) )
+                        && empty( $teams_playing_home_this_week[ $team_a->id ] );
+
+                    $can_b_host = ( $current_pair_counts[ $team_b->id ] < 2 )
+                        && ( 'N/A' === $res_b || empty( $occupied_court_resources[ $res_b ] ) )
+                        && empty( $teams_playing_home_this_week[ $team_b->id ] );
+
+                    if ( ! $can_a_host && ! $can_b_host ) {
+                        continue;
+                    }
+
+                    if ( $can_a_host && $can_b_host ) {
+                        if ( $current_pair_counts[ $team_a->id ] <= $current_pair_counts[ $team_b->id ] ) {
+                            $home     = $team_a;
+                            $away     = $team_b;
+                            $home_res = $res_a;
+                        } else {
+                            $home     = $team_b;
+                            $away     = $team_a;
+                            $home_res = $res_b;
+                        }
+                    } elseif ( $can_a_host ) {
+                        $home     = $team_a;
+                        $away     = $team_b;
+                        $home_res = $res_a;
+                    } else {
+                        $home     = $team_b;
+                        $away     = $team_a;
+                        $home_res = $res_b;
+                    }
+
+                    array_splice( $to_process, $i, 1 );
+
+                    $new_match = Scheduled_Match_DTO::fixture(
+                        $home,
+                        $away,
+                        $this->match_date_for( $home, $week ),
+                        $home_res,
+                        'Extra Match',
+                        true,
+                    );
+
+                    // Replace byes in schedule: assign match to t1 index and remove t2 bye.
+                    $best_schedule[ $div_id ]['weeks'][ $week ][ $t1_info['match_idx'] ] = $new_match;
+                    $removed_indexes[ $div_id ][]                                        = $t2_info['match_idx'];
+
+                    $best_home_counts[ $div_id ][ $home->id ] = ( $best_home_counts[ $div_id ][ $home->id ] ?? 0 ) + 1;
+
+                    if ( ! isset( $meeting_counts[ $div_id ][ $key ] ) ) {
+                        $meeting_counts[ $div_id ][ $key ] = [
+                            $team_a->id => 0,
+                            $team_b->id => 0,
+                        ];
+                    }
+                    ++$meeting_counts[ $div_id ][ $key ][ $home->id ];
+
+                    // Mark both as playing in this division so we don't pick them again for this week.
+                    $already_playing_team_ids[ $div_id ][ $home->id ] = true;
+                    $already_playing_team_ids[ $div_id ][ $away->id ] = true;
+
+                    // Mark court and home hosting as occupied to avoid simultaneous home matches.
+                    if ( 'N/A' !== $home_res ) {
+                        $occupied_court_resources[ $home_res ] = true;
+                    }
+                    $teams_playing_home_this_week[ $home->id ] = true;
+                    break;
                 }
             }
 
@@ -752,18 +860,6 @@ final class Competition_Scheduler {
     }
 
     /**
-     * Find the division ID that contains the specified team.
-     *
-     * @param array $divisions Divisions to search, keyed by division ID.
-     * @param int   $team_id Team ID to locate.
-     *
-     * @return int|null Division ID if the team is found; otherwise null.
-     */
-    private function find_division_id_by_team_id( array $divisions, int $team_id ): ?int {
-        return array_find_key( $divisions, fn( $division ) => null !== $division->find_team( $team_id ) );
-    }
-
-    /**
      * Build an empty schedule structure for the given divisions.
      *
      * @param array $divisions Divisions keyed by division ID.
@@ -783,17 +879,18 @@ final class Competition_Scheduler {
     }
 
     /**
-     * Initialise home-game counts for all teams across the given divisions.
+     * Initialise home-game counts for all teams across the given divisions, scoped by division/league.
      *
      * @param array $divisions Divisions containing teams to include in the count map.
      *
-     * @return array Map of team IDs to zero home-game counts.
+     * @return array Map of division IDs to team ID home-game counts.
      */
     private function zero_home_counts( array $divisions ): array {
         $counts = [];
-        foreach ( $divisions as $division ) {
+        foreach ( $divisions as $div_id => $division ) {
+            $counts[ $div_id ] = [];
             foreach ( $division->teams as $team ) {
-                $counts[ $team->id ] = 0;
+                $counts[ $div_id ][ $team->id ] = 0;
             }
         }
         return $counts;

@@ -18,7 +18,7 @@ final class Scoring_Type_Lookup_Test extends TestCase {
     public function test_all_returns_all_expected_scoring_types(): void {
         $types = Scoring_Type_Lookup::all();
 
-        $this->assertCount( 9, $types );
+        $this->assertCount( 10, $types );
         $this->assertSame( 'Fast 4', $types['F4'] );
         $this->assertSame( 'Fast 4 with match tie break', $types['FM'] );
         $this->assertSame( 'Pro', $types['PR'] );
@@ -28,6 +28,7 @@ final class Scoring_Type_Lookup_Test extends TestCase {
         $this->assertSame( 'Tie break with tie break playoff', $types['TP'] );
         $this->assertSame( 'Tie break with match tie break playoff', $types['MP'] );
         $this->assertSame( 'Tie break with match tie break playoff in 2nd Leg', $types['MPL'] );
+        $this->assertSame( 'Match tie break', $types['MTB'] );
     }
 
     public function test_label_returns_label_or_unknown(): void {

@@ -23,6 +23,7 @@ class Scoring_Type_Lookup {
         $translated = [
             'F4'  => __( 'Fast 4', 'racketmanager' ),
             'FM'  => __( 'Fast 4 with match tie break', 'racketmanager' ),
+            'MTB' => __( 'Match tie break', 'racketmanager' ),
             'PR'  => __( 'Pro', 'racketmanager' ),
             'TB'  => __( 'Tie break', 'racketmanager' ),
             'TBM' => __( 'Tie break with match tie break in final', 'racketmanager' ),

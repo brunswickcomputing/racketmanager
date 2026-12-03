@@ -156,9 +156,16 @@ class League_Schedule_Service {
         );
 
         if ( ! $result->is_valid ) {
+            $duplicate_message = null;
+            foreach ( $result->alerts as $alert ) {
+                if ( 'duplicate_team' === ( $alert['type'] ?? '' ) && ! empty( $alert['message'] ) ) {
+                    $duplicate_message = (string) $alert['message'];
+                    break;
+                }
+            }
             return new Action_Result_DTO(
                 /* translators: %d: number of scheduling attempts */
-                message: sprintf( __( 'Scheduling failed after %d attempts', 'racketmanager' ), $result->retry ),
+                message: $duplicate_message ?? sprintf( __( 'Scheduling failed after %d attempts', 'racketmanager' ), $result->retry ),
                 message_type: Admin_Message_Type::ERROR,
                 flash_data: $report,
             );

@@ -319,8 +319,8 @@ final class Competition_Scheduler_Test extends TestCase {
 		$this->assertArrayHasKey( '1_Monday 18:30_C0', $result->resource_pairings );
 		$this->assertSame(
 			[
-				[ 'id' => $club1_a->id, 'name' => $club1_a->name, 'division' => 'Division 1' ],
-				[ 'id' => $club1_b->id, 'name' => $club1_b->name, 'division' => 'Division 2' ],
+				[ 'id' => $club1_a->id, 'name' => $club1_a->name, 'division' => 'Division 1', 'league' => 'Division 1', 'league_id' => 1 ],
+				[ 'id' => $club1_b->id, 'name' => $club1_b->name, 'division' => 'Division 2', 'league' => 'Division 2', 'league_id' => 2 ],
 			],
 			$result->resource_pairings['1_Monday 18:30_C0']
 		);
@@ -528,7 +528,7 @@ final class Competition_Scheduler_Test extends TestCase {
 		$this->assertSame( 4, $result->retry, 'all three attempts used, legacy reports max_retries + 1' );
 		$this->assertCount( 1, $result->conflicts );
 		$conflict = $result->conflicts[0];
-		$this->assertSame( [ 'week', 'division', 'court', 'home', 'with' ], array_keys( $conflict ) );
+		$this->assertSame( [ 'week', 'division', 'court', 'home', 'with', 'league', 'with_league' ], array_keys( $conflict ) );
 		$this->assertSame( '2_Monday 18:30_C0', $conflict['court'] );
 		$this->assertContains( $conflict['home'], [ 'T4', 'T6' ] );
 		$this->assertContains( $conflict['with'], [ 'T4', 'T6' ] );
@@ -705,5 +705,365 @@ final class Competition_Scheduler_Test extends TestCase {
 		$this->assertCount( 4, $first->resource_pairings );
 		$this->assertCount( 2, $second->resource_pairings );
 		$this->assertArrayNotHasKey( 1, $second->schedule );
+	}
+
+	// ----------------------------------------------------------------------
+	// 9.7.0 Ported Regression Tests: Isolation, Duplicate Teams, Bye Replacement
+	// ----------------------------------------------------------------------
+
+	public function test_duplicate_team_id_within_same_league_rejected_with_alert(): void {
+		$team_a = new Schedule_Team_DTO( 99, 'Team Alpha', 1, 'Monday', '18:30', 'LOC' );
+		$team_b = new Schedule_Team_DTO( 101, 'Team Beta', 2, 'Monday', '18:30', 'LOC' );
+		$team_dup = new Schedule_Team_DTO( 99, 'Team Alpha Duplicate', 1, 'Monday', '18:30', 'LOC' );
+
+		$division = new Schedule_Division_DTO( 1, 'Edge League', [ $team_a, $team_b, $team_dup ] );
+		$result   = $this->scheduler()->schedule( new Schedule_Request_DTO( [ $division ], 4, false, self::DATES ) );
+
+		$this->assertFalse( $result->is_valid );
+		$this->assertSame( 0, $result->retry );
+		$this->assertCount( 1, $result->alerts );
+		$alert = $result->alerts[0];
+		$this->assertSame( 'duplicate_team', $alert['type'] );
+		$this->assertSame( 99, $alert['team_id'] );
+		$this->assertSame( "League 'Edge League' contains duplicate team ID '99'", $alert['message'] );
+	}
+
+	public function test_shared_court_team_with_same_id_in_two_leagues_is_seeded_on_complementary_weeks_deterministically(): void {
+		$mk = static fn( int $id, int $club, string $day, int $event ): Schedule_Team_DTO => new Schedule_Team_DTO( $id, 'Team ' . $id, $club, $day, '17:00:00', 'LOC', $day . ' 17:00:00', $event );
+
+		$league3 = new Schedule_Division_DTO(
+			3,
+			'League 3',
+			[ $mk( 50, 100, 'Thursday', 3 ), $mk( 31, 300, 'Wednesday', 3 ), $mk( 32, 400, 'Tuesday', 3 ), $mk( 33, 500, 'Monday', 3 ) ]
+		);
+		$league4 = new Schedule_Division_DTO(
+			4,
+			'League 4',
+			[ $mk( 50, 100, 'Thursday', 4 ), $mk( 41, 600, 'Wednesday', 4 ), $mk( 42, 700, 'Tuesday', 4 ), $mk( 43, 800, 'Monday', 4 ) ]
+		);
+
+		$result = $this->scheduler()->schedule( new Schedule_Request_DTO( [ $league3, $league4 ], 4, true, self::DATES ) );
+
+		$this->assertTrue( $result->is_valid );
+		$this->assertSame( 1, $result->retry );
+		$this->assertSame( [], $result->conflicts );
+
+		$pairing = $result->resource_pairings['100_Thursday 17:00_C0'] ?? $result->resource_pairings['100_Thursday 17:00:00_C0'] ?? [];
+		$this->assertSame( [ 3, 4 ], array_column( $pairing, 'league_id' ) );
+		$this->assertSame( [ 'League 3', 'League 4' ], array_column( $pairing, 'league' ) );
+
+		$home_weeks = [ 3 => [], 4 => [] ];
+		foreach ( [ 3, 4 ] as $league_id ) {
+			for ( $week = 1; $week <= $result->total_weeks; $week++ ) {
+				foreach ( $result->matches( $league_id, $week ) as $m ) {
+					if ( ! $m->is_bye && 50 === $m->home_id ) {
+						$home_weeks[ $league_id ][] = $week;
+					}
+				}
+			}
+		}
+		$this->assertNotSame( [], $home_weeks[3] );
+		$this->assertNotSame( [], $home_weeks[4] );
+		$this->assertSame( [], array_intersect( $home_weeks[3], $home_weeks[4] ) );
+	}
+
+	public function test_multievent_junior_competitions_support_identical_team_ids_across_different_leagues(): void {
+		$match_dates = [
+			'2026-05-07',
+			'2026-05-14',
+			'2026-05-21',
+			'2026-05-28',
+			'2026-06-04',
+		];
+
+		$teams_l3 = [
+			new Schedule_Team_DTO( 50, 'Rayleigh Girls 1', 100, 'Thursday', '17:00:00', 'LOC', 'Thursday 17:00:00', 3 ),
+			new Schedule_Team_DTO( 60, 'Thorpe Bay Girls 1', 200, 'Thursday', '17:00:00', 'LOC', 'Thursday 17:00:00', 3 ),
+			new Schedule_Team_DTO( 31, 'Westcliff Girls 1', 300, 'Wednesday', '17:00:00', 'LOC', 'Wednesday 17:00:00', 3 ),
+			new Schedule_Team_DTO( 32, 'Wickford Girls 1', 400, 'Wednesday', '17:00:00', 'LOC', 'Wednesday 17:00:00', 3 ),
+			new Schedule_Team_DTO( 33, 'Hockley Girls 1', 500, 'Saturday', '10:00:00', 'LOC', 'Saturday 10:00:00', 3 ),
+			new Schedule_Team_DTO( 34, 'Deanes Girls 1', 600, 'Sunday', '10:00:00', 'LOC', 'Sunday 10:00:00', 3 ),
+		];
+		$teams_l4 = [
+			new Schedule_Team_DTO( 50, 'Rayleigh Girls 1', 100, 'Thursday', '17:00:00', 'LOC', 'Thursday 17:00:00', 4 ),
+			new Schedule_Team_DTO( 60, 'Thorpe Bay Girls 1', 200, 'Thursday', '17:00:00', 'LOC', 'Thursday 17:00:00', 4 ),
+			new Schedule_Team_DTO( 41, 'Westcliff Girls 16', 300, 'Wednesday', '17:00:00', 'LOC', 'Wednesday 17:00:00', 4 ),
+			new Schedule_Team_DTO( 42, 'Wickford Girls 16', 400, 'Wednesday', '17:00:00', 'LOC', 'Wednesday 17:00:00', 4 ),
+			new Schedule_Team_DTO( 43, 'Hockley Girls 16', 500, 'Saturday', '10:00:00', 'LOC', 'Saturday 10:00:00', 4 ),
+			new Schedule_Team_DTO( 44, 'Deanes Girls 16', 600, 'Sunday', '10:00:00', 'LOC', 'Sunday 10:00:00', 4 ),
+		];
+
+		$league3 = new Schedule_Division_DTO( 3, 'U12 Girls', $teams_l3 );
+		$league4 = new Schedule_Division_DTO( 4, 'U16 Girls', $teams_l4 );
+
+		$result = $this->scheduler()->schedule( new Schedule_Request_DTO( [ $league3, $league4 ], 6, false, $match_dates ) );
+
+		$this->assertTrue( $result->is_valid );
+		$this->assertSame( [], $result->conflicts );
+
+		$home_weeks = [];
+		foreach ( [ 3, 4 ] as $league_id ) {
+			for ( $week = 1; $week <= $result->total_weeks; $week++ ) {
+				foreach ( $result->matches( $league_id, $week ) as $m ) {
+					if ( ! $m->is_bye && null !== $m->home_id ) {
+						$this->assertNotSame( $m->home_id, $m->away_id );
+						$home_weeks[ $league_id ][ $m->home_id ][] = $week;
+					}
+				}
+			}
+		}
+
+		$rayleigh_u12_home = $home_weeks[3][50] ?? [];
+		$rayleigh_u16_home = $home_weeks[4][50] ?? [];
+		$this->assertSame( [], array_intersect( $rayleigh_u12_home, $rayleigh_u16_home ) );
+
+		$thorpe_u12_home = $home_weeks[3][60] ?? [];
+		$thorpe_u16_home = $home_weeks[4][60] ?? [];
+		$this->assertSame( [], array_intersect( $thorpe_u12_home, $thorpe_u16_home ) );
+	}
+
+	public function test_underpopulated_leagues_bye_matching_and_league_scoped_equity(): void {
+		$match_dates = [
+			'2026-05-07',
+			'2026-05-14',
+			'2026-05-21',
+			'2026-05-28',
+			'2026-06-04',
+		];
+
+		// Two 4-team leagues in a 6-team competition (underpopulated, 2 byes per week)
+		// Team 101 is entered in both League 10 and League 20.
+		$league10 = new Schedule_Division_DTO(
+			10,
+			'U12 Mixed Underpop',
+			[
+				new Schedule_Team_DTO( 101, 'Club Alpha 1', 110, 'Friday', '17:00:00', 'LOC', 'Friday 17:00:00', 10 ),
+				new Schedule_Team_DTO( 102, 'Club Beta 1', 120, 'Monday', '18:00:00', 'LOC', 'Monday 18:00:00', 10 ),
+				new Schedule_Team_DTO( 103, 'Club Gamma 1', 130, 'Tuesday', '18:00:00', 'LOC', 'Tuesday 18:00:00', 10 ),
+				new Schedule_Team_DTO( 104, 'Club Delta 1', 140, 'Wednesday', '18:00:00', 'LOC', 'Wednesday 18:00:00', 10 ),
+			]
+		);
+		$league20 = new Schedule_Division_DTO(
+			20,
+			'U16 Mixed Underpop',
+			[
+				new Schedule_Team_DTO( 101, 'Club Alpha 1', 110, 'Friday', '17:00:00', 'LOC', 'Friday 17:00:00', 20 ),
+				new Schedule_Team_DTO( 202, 'Club Epsilon 1', 220, 'Saturday', '10:00:00', 'LOC', 'Saturday 10:00:00', 20 ),
+				new Schedule_Team_DTO( 203, 'Club Zeta 1', 230, 'Sunday', '10:00:00', 'LOC', 'Sunday 10:00:00', 20 ),
+				new Schedule_Team_DTO( 204, 'Club Eta 1', 240, 'Thursday', '19:00:00', 'LOC', 'Thursday 19:00:00', 20 ),
+			]
+		);
+
+		$scheduler = $this->scheduler();
+		$result    = $scheduler->schedule( new Schedule_Request_DTO( [ $league10, $league20 ], 6, false, $match_dates ) );
+
+		$this->assertTrue( $result->is_valid );
+		$this->assertSame( [], $result->conflicts );
+
+		// Cross-league team 101 must not trigger false equity compromise alerts
+		$equity_alerts = array_filter( $result->alerts, static fn( array $a ): bool => ( $a['type'] ?? '' ) === 'equity_compromise' );
+		$this->assertSame( [], $equity_alerts, 'Cross-league team 101 must not trigger false equity compromise alerts' );
+
+		// All matches across both leagues are real fixtures (no remaining byes after replacement)
+		foreach ( [ 10, 20 ] as $league_id ) {
+			for ( $week = 1; $week <= $result->total_weeks; $week++ ) {
+				$matches = $result->matches( $league_id, $week );
+				$this->assertCount( 2, $matches, "Each week in 4-team league with bye replacement should have 2 fixtures" );
+				foreach ( $matches as $m ) {
+					$this->assertFalse( $m->is_bye, "Match in week {$week} must not be a bye" );
+				}
+			}
+		}
+	}
+
+	public function test_bye_replacement_uses_an_available_court_when_another_league_occupies_the_bye_teams_court(): void {
+		$underpopulated = new Schedule_Division_DTO(
+			10,
+			'Underpopulated League',
+			[
+				new Schedule_Team_DTO( 101, 'Bye Candidate', 110, 'Friday', '17:00:00', 'LOC', 'Friday 17:00:00', 10 ),
+				new Schedule_Team_DTO( 102, 'Available Host', 120, 'Monday', '17:00:00', 'LOC', 'Monday 17:00:00', 10 ),
+				new Schedule_Team_DTO( 103, 'Team 103', 130, 'Tuesday', '17:00:00', 'LOC', 'Tuesday 17:00:00', 10 ),
+				new Schedule_Team_DTO( 104, 'Team 104', 140, 'Wednesday', '17:00:00', 'LOC', 'Wednesday 17:00:00', 10 ),
+			]
+		);
+		$full = new Schedule_Division_DTO(
+			20,
+			'Full League',
+			[
+				new Schedule_Team_DTO( 201, 'Different League Host', 110, 'Friday', '17:00:00', 'LOC', 'Friday 17:00:00', 20 ),
+				new Schedule_Team_DTO( 202, 'Team 202', 220, 'Saturday', '10:00:00', 'LOC', 'Saturday 10:00:00', 20 ),
+				new Schedule_Team_DTO( 203, 'Team 203', 230, 'Sunday', '10:00:00', 'LOC', 'Sunday 10:00:00', 20 ),
+				new Schedule_Team_DTO( 204, 'Team 204', 240, 'Thursday', '19:00:00', 'LOC', 'Thursday 19:00:00', 20 ),
+				new Schedule_Team_DTO( 205, 'Team 205', 250, 'Wednesday', '19:00:00', 'LOC', 'Wednesday 19:00:00', 20 ),
+				new Schedule_Team_DTO( 206, 'Team 206', 260, 'Tuesday', '19:00:00', 'LOC', 'Tuesday 19:00:00', 20 ),
+			]
+		);
+
+		$result = $this->scheduler()->schedule( new Schedule_Request_DTO( [ $underpopulated, $full ], 6, false, self::DATES ) );
+
+		$this->assertTrue( $result->is_valid );
+		$replacement = array_values(
+			array_filter(
+				$result->matches( 10, 5 ),
+				static fn( Scheduled_Match_DTO $match ): bool => $match->is_cross_division
+			)
+		);
+		$this->assertCount( 1, $replacement, 'Week 5 must contain the deterministic bye replacement.' );
+		$this->assertSame( 103, $replacement[0]->home_id );
+		$this->assertSame( 101, $replacement[0]->away_id );
+		$occupied_court = array_values(
+			array_filter(
+				$result->matches( 20, 5 ),
+				static fn( Scheduled_Match_DTO $match ): bool => 201 === $match->home_id
+			)
+		);
+		$this->assertCount( 1, $occupied_court );
+		$this->assertSame( '110_Friday 17:00:00_C0', $occupied_court[0]->resource );
+		$this->assertNotSame( $occupied_court[0]->resource, $replacement[0]->resource );
+	}
+
+	public function test_bye_replacement_does_not_make_a_team_host_twice_when_its_other_league_resource_is_free(): void {
+		$underpopulated = new Schedule_Division_DTO(
+			10,
+			'Underpopulated League',
+			[
+				new Schedule_Team_DTO( 101, 'Bye Candidate', 110, 'Friday', '17:00:00', 'LOC', 'Friday 17:00:00', 10 ),
+				new Schedule_Team_DTO( 102, 'Available Host', 120, 'Monday', '17:00:00', 'LOC', 'Monday 17:00:00', 10 ),
+				new Schedule_Team_DTO( 103, 'Team 103', 130, 'Tuesday', '17:00:00', 'LOC', 'Tuesday 17:00:00', 10 ),
+				new Schedule_Team_DTO( 104, 'Team 104', 140, 'Wednesday', '17:00:00', 'LOC', 'Wednesday 17:00:00', 10 ),
+			]
+		);
+		$full = new Schedule_Division_DTO(
+			20,
+			'Full League',
+			[
+				new Schedule_Team_DTO( 201, 'Team 201', 210, 'Saturday', '10:00:00', 'LOC', 'Saturday 10:00:00', 20 ),
+				new Schedule_Team_DTO( 202, 'Team 202', 220, 'Sunday', '10:00:00', 'LOC', 'Sunday 10:00:00', 20 ),
+				new Schedule_Team_DTO( 203, 'Team 203', 230, 'Thursday', '19:00:00', 'LOC', 'Thursday 19:00:00', 20 ),
+				new Schedule_Team_DTO( 205, 'Team 205', 250, 'Wednesday', '19:00:00', 'LOC', 'Wednesday 19:00:00', 20 ),
+				new Schedule_Team_DTO( 101, 'Same Team in Another League', 110, 'Monday', '17:00:00', 'LOC', 'Monday 17:00:00', 20 ),
+				new Schedule_Team_DTO( 206, 'Team 206', 260, 'Tuesday', '19:00:00', 'LOC', 'Tuesday 19:00:00', 20 ),
+			]
+		);
+
+		$result = $this->scheduler()->schedule( new Schedule_Request_DTO( [ $underpopulated, $full ], 6, false, self::DATES ) );
+
+		$this->assertTrue( $result->is_valid );
+		$replacement = array_values(
+			array_filter(
+				$result->matches( 10, 5 ),
+				static fn( Scheduled_Match_DTO $match ): bool => $match->is_cross_division
+			)
+		);
+		$this->assertCount( 1, $replacement, 'Week 5 must contain the deterministic bye replacement.' );
+		$this->assertSame( 103, $replacement[0]->home_id );
+		$this->assertSame( 101, $replacement[0]->away_id );
+		$already_hosting = array_values(
+			array_filter(
+				$result->matches( 20, 5 ),
+				static fn( Scheduled_Match_DTO $match ): bool => 101 === $match->home_id
+			)
+		);
+		$this->assertCount( 1, $already_hosting );
+		$this->assertNotSame( $replacement[0]->resource, $already_hosting[0]->resource );
+	}
+
+	public function test_bye_replacement_never_double_books_a_court_or_hosts_a_team_twice_in_a_week(): void {
+		$mk = static fn( int $id, int $club, string $day, int $event ): Schedule_Team_DTO => new Schedule_Team_DTO( $id, 'Team ' . $id, $club, $day, '17:00:00', 'LOC', $day . ' 17:00:00', $event );
+
+		// Two 4-team leagues in a 6-team competition leave two byes per league per week.
+		// Team 101 plays in both leagues and shares its court across them.
+		$league10 = new Schedule_Division_DTO(
+			10,
+			'League 10',
+			[ $mk( 101, 110, 'Friday', 10 ), $mk( 102, 120, 'Monday', 10 ), $mk( 103, 130, 'Tuesday', 10 ), $mk( 104, 140, 'Wednesday', 10 ) ]
+		);
+		$league20 = new Schedule_Division_DTO(
+			20,
+			'League 20',
+			[ $mk( 101, 110, 'Friday', 20 ), $mk( 202, 220, 'Saturday', 20 ), $mk( 203, 230, 'Sunday', 20 ), $mk( 204, 240, 'Thursday', 20 ) ]
+		);
+
+		$result = $this->scheduler()->schedule( new Schedule_Request_DTO( [ $league10, $league20 ], 6, false, self::DATES ) );
+
+		$this->assertTrue( $result->is_valid );
+		$this->assertSame( [], $result->conflicts );
+
+		$extra_matches  = 0;
+		$pair_meetings  = [];
+		for ( $week = 1; $week <= $result->total_weeks; $week++ ) {
+			$courts_used = [];
+			$hosts       = [];
+			foreach ( [ 10 => $league10, 20 => $league20 ] as $league_id => $division ) {
+				$league_team_ids = array_map( static fn( Schedule_Team_DTO $t ): int => $t->id, $division->teams );
+				foreach ( $result->matches( $league_id, $week ) as $match ) {
+					if ( $match->is_bye ) {
+						continue;
+					}
+					$resource = (string) $match->resource;
+					$this->assertArrayNotHasKey( $resource, $courts_used, "court $resource used twice in week $week" );
+					$courts_used[ $resource ] = true;
+					$this->assertArrayNotHasKey( $match->home_id, $hosts, "team {$match->home_id} hosts twice in week $week" );
+					$hosts[ $match->home_id ] = true;
+
+					$this->assertContains( $match->home_id, $league_team_ids, 'bye replacement must stay inside the league' );
+					$this->assertContains( $match->away_id, $league_team_ids, 'bye replacement must stay inside the league' );
+
+					$key = $league_id . ':' . min( $match->home_id, $match->away_id ) . '_' . max( $match->home_id, $match->away_id );
+					$pair_meetings[ $key ]['total']                         = ( $pair_meetings[ $key ]['total'] ?? 0 ) + 1;
+					$pair_meetings[ $key ]['home'][ $match->home_id ]       = ( $pair_meetings[ $key ]['home'][ $match->home_id ] ?? 0 ) + 1;
+					if ( $match->is_cross_division ) {
+						++$extra_matches;
+					}
+				}
+			}
+		}
+
+		$this->assertGreaterThan( 0, $extra_matches, 'scenario must exercise bye replacement' );
+		foreach ( $pair_meetings as $key => $info ) {
+			$this->assertLessThanOrEqual( 3, $info['total'], "pair $key meets too often" );
+			foreach ( $info['home'] as $team_id => $home_count ) {
+				$this->assertLessThanOrEqual( 2, $home_count, "team $team_id hosts pair $key more than twice" );
+			}
+		}
+	}
+
+	public function test_zero_indexed_league_ids_schedule_validly(): void {
+		$match_dates = [
+			'2026-05-07',
+			'2026-05-14',
+			'2026-05-21',
+			'2026-05-28',
+			'2026-06-04',
+		];
+
+		$teams_l0 = [
+			new Schedule_Team_DTO( 50, 'Rayleigh Girls 1', 100, 'Thursday', '17:00:00', 'LOC', 'Thursday 17:00:00', 3 ),
+			new Schedule_Team_DTO( 60, 'Thorpe Bay Girls 1', 200, 'Thursday', '17:00:00', 'LOC', 'Thursday 17:00:00', 3 ),
+			new Schedule_Team_DTO( 31, 'Westcliff Girls 1', 300, 'Wednesday', '17:00:00', 'LOC', 'Wednesday 17:00:00', 3 ),
+			new Schedule_Team_DTO( 32, 'Wickford Girls 1', 400, 'Wednesday', '17:00:00', 'LOC', 'Wednesday 17:00:00', 3 ),
+			new Schedule_Team_DTO( 33, 'Hockley Girls 1', 500, 'Saturday', '10:00:00', 'LOC', 'Saturday 10:00:00', 3 ),
+			new Schedule_Team_DTO( 34, 'Deanes Girls 1', 600, 'Sunday', '10:00:00', 'LOC', 'Sunday 10:00:00', 3 ),
+		];
+		$teams_l1 = [
+			new Schedule_Team_DTO( 50, 'Rayleigh Girls 1', 100, 'Thursday', '17:00:00', 'LOC', 'Thursday 17:00:00', 4 ),
+			new Schedule_Team_DTO( 60, 'Thorpe Bay Girls 1', 200, 'Thursday', '17:00:00', 'LOC', 'Thursday 17:00:00', 4 ),
+			new Schedule_Team_DTO( 41, 'Westcliff Girls 16', 300, 'Wednesday', '17:00:00', 'LOC', 'Wednesday 17:00:00', 4 ),
+			new Schedule_Team_DTO( 42, 'Wickford Girls 16', 400, 'Wednesday', '17:00:00', 'LOC', 'Wednesday 17:00:00', 4 ),
+			new Schedule_Team_DTO( 43, 'Hockley Girls 16', 500, 'Saturday', '10:00:00', 'LOC', 'Saturday 10:00:00', 4 ),
+			new Schedule_Team_DTO( 44, 'Deanes Girls 16', 600, 'Sunday', '10:00:00', 'LOC', 'Sunday 10:00:00', 4 ),
+		];
+
+		$league0 = new Schedule_Division_DTO( 0, 'U12 Girls (League 0)', $teams_l0 );
+		$league1 = new Schedule_Division_DTO( 1, 'U16 Girls (League 1)', $teams_l1 );
+
+		$scheduler = $this->scheduler();
+		$result    = $scheduler->schedule( new Schedule_Request_DTO( [ $league0, $league1 ], 6, false, $match_dates ) );
+
+		$this->assertTrue( $result->is_valid );
+		$this->assertSame( [], $result->conflicts );
+		$this->assertArrayHasKey( 0, $result->schedule );
+		$this->assertArrayHasKey( 1, $result->schedule );
 	}
 }

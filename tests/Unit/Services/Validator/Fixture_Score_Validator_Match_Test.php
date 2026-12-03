@@ -85,8 +85,8 @@ namespace Racketmanager\Tests\Unit\Services\Validator {
         public function test_validate_points_outcomes(
             array $sets,
             ?string $match_status,
-            int $expected_home_points,
-            int $expected_away_points
+            float|int $expected_home_points,
+            float|int $expected_away_points
         ): void {
             $context = $this->create_scoring_context();
 
@@ -115,21 +115,43 @@ namespace Racketmanager\Tests\Unit\Services\Validator {
                         2 => [ 'player1' => '1', 'player2' => '2', 'tiebreak' => '' ],
                         3 => [ 'player1' => '', 'player2' => '', 'tiebreak' => '' ],
                     ],
-                    // Retirement awards remaining sets to the opponent.
+                    // Retirement mid-set is accepted; remaining sets are awarded to the opponent.
                     'match_status' => 'retired_player1',
                     'expected_home_points' => 1,
                     'expected_away_points' => 2,
                 ],
-                'abandoned match' => [
+                'abandoned match 6-2 3-2 leader below min_win' => [
                     'sets' => [
-                        1 => [ 'player1' => '6', 'player2' => '4', 'tiebreak' => '' ],
-                        2 => [ 'player1' => '2', 'player2' => '2', 'tiebreak' => '' ],
+                        1 => [ 'player1' => '6', 'player2' => '2', 'tiebreak' => '' ],
+                        2 => [ 'player1' => '3', 'player2' => '2', 'tiebreak' => '' ],
                         3 => [ 'player1' => '', 'player2' => '', 'tiebreak' => '' ],
                     ],
-                    // Abandoned before a winner: home keeps set 1; the 2 unplayed sets (3 - 1 - 0) are credited to both players, giving 3/2.
+                    // Set 1 won by home (1 pt). Set 2 is uncompleted (< min_win 6), so remaining 2 sets are shared equally: 1.0 + 2*0.5 = 2.0 home, 1.0 away.
                     'match_status' => 'abandoned',
-                    'expected_home_points' => 3,
-                    'expected_away_points' => 2,
+                    'expected_home_points' => 2.0,
+                    'expected_away_points' => 1.0,
+                ],
+                'abandoned match 6-2 2-6 1-0' => [
+                    'sets' => [
+                        1 => [ 'player1' => '6', 'player2' => '2', 'tiebreak' => '' ],
+                        2 => [ 'player1' => '2', 'player2' => '6', 'tiebreak' => '' ],
+                        3 => [ 'player1' => '1', 'player2' => '0', 'tiebreak' => '' ],
+                    ],
+                    // Set 1 won by home (1 pt), set 2 won by away (1 pt). Set 3 is uncompleted, so remaining 1 set shared equally: 1.5 / 1.5.
+                    'match_status' => 'abandoned',
+                    'expected_home_points' => 1.5,
+                    'expected_away_points' => 1.5,
+                ],
+                'abandoned match 3-2 in set 1' => [
+                    'sets' => [
+                        1 => [ 'player1' => '3', 'player2' => '2', 'tiebreak' => '' ],
+                        2 => [ 'player1' => '', 'player2' => '', 'tiebreak' => '' ],
+                        3 => [ 'player1' => '', 'player2' => '', 'tiebreak' => '' ],
+                    ],
+                    // Set 1 uncompleted, 0 sets won, 3 unplayed sets shared equally: 1.5 / 1.5.
+                    'match_status' => 'abandoned',
+                    'expected_home_points' => 1.5,
+                    'expected_away_points' => 1.5,
                 ],
                 'walkover match player 1' => [
                     'sets' => [

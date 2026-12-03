@@ -100,7 +100,7 @@ class Fixture_Service implements Fixture_Service_Interface {
     private function create_associated_rubbers( Fixture $fixture, object $league ): void {
         $max_rubbers = $this->calculate_max_rubbers( $fixture, $league );
         $num_singles = 0;
-        if ( 'T' === substr( $league->type, 1, 1 ) ) {
+        if ( 'T' === substr( $league->type, 1, 1 ) || 'SD' === $league->type ) {
             $num_singles = (int) ( ( $league->num_rubbers / 3 ) * 2 );
         }
         for ( $ix = 1; $ix <= $max_rubbers; $ix ++ ) {
@@ -132,6 +132,10 @@ class Fixture_Service implements Fixture_Service_Interface {
                 3 => 'XD',
                 default => 'LD',
             };
+        }
+
+        if ( 'SD' === $league_type ) {
+            return $index <= $num_singles ? 'OS' : 'OD';
         }
 
         if ( 'T' === substr( $league_type, 1, 1 ) ) {

@@ -13,11 +13,12 @@ final class Event_Type_Lookup_Test extends TestCase {
     public function test_all_returns_all_localized_types(): void {
         $types = Event_Type_Lookup::all();
 
-        $this->assertCount( 15, $types );
+        $this->assertCount( 16, $types );
         $this->assertSame( 'Boys Singles', $types['BS'] );
         $this->assertSame( 'Girls Singles', $types['GS'] );
         $this->assertSame( 'Mixed Team Tennis', $types['XT'] );
         $this->assertSame( 'The League', $types['LD'] );
+        $this->assertSame( 'Singles and Doubles', $types['SD'] );
     }
 
     public function test_label_returns_localized_label_or_unknown(): void {

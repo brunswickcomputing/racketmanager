@@ -300,7 +300,7 @@ final class Championship_Manager {
                     $first_match = $matches[0];
                 }
 
-                if ( '-1' !== $first_match->get_home_team() && '-1' !== $first_match->get_away_team() ) {
+                if ( '-1' !== $first_match->get_home_team() && '-1' !== $first_match->get_away_team() && ! $first_match->is_walkover() ) {
                     $team_switch = '-1';
                 }
             }

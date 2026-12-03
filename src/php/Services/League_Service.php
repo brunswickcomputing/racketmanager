@@ -428,7 +428,7 @@ class League_Service implements League_Service_Interface {
                 $matches              = $this->league_query()->get_matches( $primary_league, $match_array );
                 if ( is_array( $matches ) && count( $matches ) >= 2 ) {
                     $first_match = $matches[0];
-                    if ( '-1' !== $first_match->home_team && '-1' !== $first_match->away_team ) {
+                    if ( '-1' !== $first_match->home_team && '-1' !== $first_match->away_team && empty( $first_match->is_walkover ) ) {
                         unset( $teams[ $key ] );
                         continue;
                     }

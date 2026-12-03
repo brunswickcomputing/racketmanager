@@ -618,4 +618,43 @@ class Fixture_Service_Test extends TestCase {
 
         $this->assertSame( 12, $this->service->get_matches( $args ) );
     }
+
+    public function test_create_associated_rubbers_creates_os_and_od_rubbers_for_sd_event(): void {
+        $saved_rubbers = [];
+        $this->rubber_repository->expects( $this->exactly( 6 ) )
+            ->method( 'save' )
+            ->willReturnCallback( function ( Rubber $rubber ) use ( &$saved_rubbers ) {
+                $saved_rubbers[] = $rubber;
+                return true;
+            } );
+
+        $fixture = new Fixture();
+        $fixture->set_id( 42 );
+        $fixture->set_date( '2026-06-01 19:00:00' );
+
+        $league = (object) [
+            'type'            => 'SD',
+            'num_rubbers'     => 6,
+            'is_championship' => false,
+            'event'           => (object) [
+                'reverse_rubbers' => '0',
+            ],
+        ];
+
+        $this->service->create_fixture( $fixture, $league );
+
+        $this->assertCount( 6, $saved_rubbers );
+        // For SD events, 2/3 of rubbers (first 4) are Open Singles ('OS'), and remaining (last 2) are Open Doubles ('OD')
+        $this->assertSame( 'OS', $saved_rubbers[0]->get_type() );
+        $this->assertSame( 'OS', $saved_rubbers[1]->get_type() );
+        $this->assertSame( 'OS', $saved_rubbers[2]->get_type() );
+        $this->assertSame( 'OS', $saved_rubbers[3]->get_type() );
+        $this->assertSame( 'OD', $saved_rubbers[4]->get_type() );
+        $this->assertSame( 'OD', $saved_rubbers[5]->get_type() );
+
+        foreach ( $saved_rubbers as $idx => $rubber ) {
+            $this->assertSame( 42, $rubber->get_match_id() );
+            $this->assertSame( $idx + 1, $rubber->get_rubber_number() );
+        }
+    }
 }

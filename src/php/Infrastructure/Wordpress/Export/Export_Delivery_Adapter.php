@@ -5,6 +5,7 @@ namespace Racketmanager\Infrastructure\Wordpress\Export;
 
 use JetBrains\PhpStorm\NoReturn;
 use Racketmanager\RacketManager;
+use Throwable;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -20,18 +21,24 @@ class Export_Delivery_Adapter {
     protected ?RacketManager $racketmanager;
 
     /**
-     * Export_Delivery_Adapter constructor.
+     * Initialise the instance with an optional racket manager.
      *
-     * @param RacketManager|null $racketmanager
+     * @param ?RacketManager $racketmanager The racket manager instance to assign, or null if none is provided.
+     *
+     * @return void
+     * @throws Throwable This constructor does not throw exceptions.
      */
     public function __construct( ?RacketManager $racketmanager = null ) {
         $this->racketmanager = $racketmanager;
     }
 
     /**
-     * Handle export request.
+     * Handle an export request and delegate recognised export types to the REST export handler.
      *
-     * @param array|null $query_params
+     * @param ?array $query_params Optional query parameters to inspect; defaults to $_GET when null.
+     *
+     * @return void
+     * @throws Throwable If the configured WordPress die handler throws while handling an unknown export type.
      */
     public function handle_export( ?array $query_params = null ): void {
         $params = $query_params ?? $_GET;
@@ -65,11 +72,14 @@ class Export_Delivery_Adapter {
     }
 
     /**
-     * Send response to browser.
+     * Send a file download response and terminate execution.
      *
-     * @param string $content
-     * @param string $filename
-     * @param string $content_type
+     * @param string $content The response body content to output.
+     * @param string $filename The filename to use in the attachment disposition header.
+     * @param string $content_type The MIME content type for the response.
+     *
+     * @return void
+     * @throws void No exceptions are thrown.
      */
     #[NoReturn]
     protected function send_response( string $content, string $filename, string $content_type ): void {
@@ -78,7 +88,7 @@ class Export_Delivery_Adapter {
             header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
         }
 
-        echo $content;
+        echo $content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         $this->terminate();
     }
 
@@ -91,11 +101,15 @@ class Export_Delivery_Adapter {
     }
 
     /**
-     * Delegate the request to the REST API internally.
+     * Delegate an export request to the REST API and send the resulting response.
      *
-     * @param string     $path
-     * @param array|null $query_params
+     * @param string $path REST export path segment to append to the export endpoint.
+     * @param ?array $query_params Optional query parameters to pass to the REST request.
+     *
+     * @return void
+     * @throws Throwable If the REST request handling or response sending raises an unexpected exception.
      */
+    #[NoReturn]
     protected function delegate_to_rest( string $path, ?array $query_params = null ): void {
         $request = new WP_REST_Request( 'GET', '/racketmanager/v1/export/' . $path );
         $request->set_query_params( $query_params ?? $_GET );
@@ -108,8 +122,7 @@ class Export_Delivery_Adapter {
         }
 
         if ( $response instanceof WP_REST_Response && ( ( method_exists( $response, 'is_error' ) && $response->is_error() ) || $response->get_status() >= 400 ) ) {
-            $data    = $response->get_data();
-            $message = '';
+            $data = $response->get_data();
             if ( is_array( $data ) && isset( $data['message'] ) ) {
                 $message = (string) $data['message'];
             } elseif ( is_string( $data ) ) {
@@ -123,13 +136,11 @@ class Export_Delivery_Adapter {
         }
 
         $headers      = $response->get_headers();
-        $content_type = isset( $headers['Content-Type'] ) ? $headers['Content-Type'] : 'text/plain';
+        $content_type = $headers['Content-Type'] ?? 'text/plain';
         $filename     = 'export';
 
-        if ( isset( $headers['Content-Disposition'] ) ) {
-            if ( preg_match( '/filename="([^"]+)"/', $headers['Content-Disposition'], $matches ) ) {
-                $filename = $matches[1];
-            }
+        if ( isset( $headers['Content-Disposition'] ) && preg_match( '/filename="([^"]+)"/', $headers['Content-Disposition'], $matches ) ) {
+            $filename = $matches[1];
         }
 
         $this->send_response( (string) $response->get_data(), $filename, $content_type );

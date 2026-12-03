@@ -22,6 +22,8 @@ final class Template_Tag_Dispatcher {
 
     /**
      * Optional explicit container override (for testing or custom lifecycles).
+     *
+     * @var Simple_Container|null
      */
     private static ?Simple_Container $container = null;
 
@@ -114,11 +116,20 @@ final class Template_Tag_Dispatcher {
             $shortcode .= ' ' . $key . "='" . ( is_scalar( $value ) || null === $value ? (string) $value : 'Array' ) . "'";
         }
         $shortcode .= ']';
-        return (string) do_shortcode( $shortcode );
+        return do_shortcode( $shortcode );
     }
 
     /**
-     * Determines whether the tag has an active filter or customized callback requiring standard shortcode processing.
+     * Determines whether the tag has an active filter or customised callback requiring standard shortcode processing.
+     *
+     * @param string                $tag           Shortcode tag.
+     * @param class-string          $service_class Expected service class from SHORTCODE_DEFINITIONS.
+     * @param string                $method        Expected method name from SHORTCODE_DEFINITIONS.
+     * @param Simple_Container|null $container     Active container instance.
+     * @return bool True if do_shortcode must be used to preserve extensibility.
+     */
+    /**
+     * Determines whether the tag has an active filter or customised callback requiring standard shortcode processing.
      *
      * @param string                $tag           Shortcode tag.
      * @param class-string          $service_class Expected service class from SHORTCODE_DEFINITIONS.
@@ -132,26 +143,26 @@ final class Template_Tag_Dispatcher {
         string $method,
         ?Simple_Container $container = null
     ): bool {
-        // 1. Fall back if filters are hooked into pre_do_shortcode_tag or do_shortcode_tag.
-        if ( function_exists( 'has_filter' ) ) {
-            if ( false !== has_filter( 'pre_do_shortcode_tag' ) || false !== has_filter( 'do_shortcode_tag' ) ) {
-                return true;
-            }
+        if ( self::has_shortcode_filters() ) {
+            return true;
         }
 
-        // 2. Fall back if the registered shortcode callback has been customized or replaced.
-        if ( isset( $GLOBALS['shortcode_tags'] ) && is_array( $GLOBALS['shortcode_tags'] ) ) {
-            if ( ! isset( $GLOBALS['shortcode_tags'][ $tag ] ) ) {
-                return true;
-            }
-
-            $callback = $GLOBALS['shortcode_tags'][ $tag ];
-            if ( ! self::is_default_callback( $callback, $service_class, $method, $container ) ) {
-                return true;
-            }
+        $shortcode_tags = $GLOBALS['shortcode_tags'] ?? null;
+        if ( ! is_array( $shortcode_tags ) || ! array_key_exists( $tag, $shortcode_tags ) ) {
+            return true;
         }
 
-        return false;
+        return ! self::is_default_callback( $shortcode_tags[ $tag ], $service_class, $method, $container );
+    }
+
+    /**
+     * Checks whether any filters are hooked into WordPress shortcode processing.
+     *
+     * @return bool
+     */
+    private static function has_shortcode_filters(): bool {
+        return function_exists( 'has_filter' )
+               && ( false !== has_filter( 'pre_do_shortcode_tag' ) || false !== has_filter( 'do_shortcode_tag' ) );
     }
 
     /**
@@ -193,32 +204,26 @@ final class Template_Tag_Dispatcher {
      * - The tag is unmapped.
      * - The container is unavailable.
      * - Filters are hooked into pre_do_shortcode_tag or do_shortcode_tag.
-     * - The registered shortcode callback has been customized or re-registered by third parties.
+     * - The registered shortcode callback has been customised or re-registered by third parties.
      *
      * @param string               $tag  Shortcode tag.
      * @param array<string, mixed> $args Attribute arguments.
      * @return string Rendered markup.
      */
     public static function render( string $tag, array $args = [] ): string {
-        $args = self::normalise_args( $args );
-        $map  = self::get_map();
-
-        if ( ! isset( $map[ $tag ] ) ) {
-            return self::render_via_shortcode( $tag, $args );
-        }
-
+        $args      = self::normalise_args( $args );
+        $map       = self::get_map();
         $container = self::container();
-        if ( null === $container ) {
-            return self::render_via_shortcode( $tag, $args );
+
+        if ( isset( $map[ $tag ] ) && null !== $container ) {
+            [ $service_class, $method ] = $map[ $tag ];
+
+            if ( ! self::should_fallback_to_shortcode( $tag, $service_class, $method, $container ) ) {
+                $service = $container->get( $service_class );
+                return (string) $service->$method( $args );
+            }
         }
 
-        [ $service_class, $method ] = $map[ $tag ];
-
-        if ( self::should_fallback_to_shortcode( $tag, $service_class, $method, $container ) ) {
-            return self::render_via_shortcode( $tag, $args );
-        }
-
-        $service                    = $container->get( $service_class );
-        return (string) $service->$method( $args );
+        return self::render_via_shortcode( $tag, $args );
     }
 }

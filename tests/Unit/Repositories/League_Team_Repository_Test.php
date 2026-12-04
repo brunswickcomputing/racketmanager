@@ -329,19 +329,21 @@ class League_Team_Repository_Test extends TestCase {
             )
             ->willReturn( 1 );
 
-        $this->assertTrue( $this->repository->update_stats(
-            105,
-            10,
-            8,
-            1,
-            1,
-            24.0,
-            6.0,
-            16,
-            4,
-            3.0,
-            [ 'bonus' => true ]
-        ) );
+        $this->assertTrue(
+            $this->repository->update_stats(
+                105,
+                10,
+                8,
+                1,
+                1,
+                24.0,
+                6.0,
+                16,
+                4,
+                3.0,
+                [ 'bonus' => true ]
+            )
+        );
         $this->assertArrayNotHasKey( '105', $GLOBALS['wp_stubs_cache']['league-teams'] ?? [] );
     }
 
@@ -376,7 +378,7 @@ class League_Team_Repository_Test extends TestCase {
     }
 
     public function test_hydrate_without_injected_repositories_does_not_enrich(): void {
-        $lt = ( new League_Team_Repository( $this->wpdb ) )->hydrate( (object) [ 'id' => 1, 'table_id' => 2, 'club_id' => 3, 'team_type' => 'P', 'roster' => serialize( [ 1 ] ) ] );
+        $lt = new League_Team_Repository( $this->wpdb )->hydrate( (object) [ 'id' => 1, 'table_id' => 2, 'club_id' => 3, 'team_type' => 'P', 'roster' => serialize( [ 1 ] ) ] );
         $this->assertNull( $lt->club );
         $this->assertSame( [], $lt->players );
     }
@@ -434,11 +436,13 @@ class League_Team_Repository_Test extends TestCase {
         $captured_params = null;
         $this->wpdb->expects( $this->once() )
             ->method( 'prepare' )
-            ->willReturnCallback( function ( string $sql, $params ) use ( &$captured_sql, &$captured_params ) {
-                $captured_sql    = $sql;
-                $captured_params = $params;
-                return 'PREPARED';
-            } );
+            ->willReturnCallback(
+                function ( string $sql, $params ) use ( &$captured_sql, &$captured_params ) {
+                    $captured_sql    = $sql;
+                    $captured_params = $params;
+                    return 'PREPARED';
+                }
+            );
         $this->wpdb->expects( $this->once() )
             ->method( 'get_col' )
             ->with( 'PREPARED' )
@@ -447,7 +451,7 @@ class League_Team_Repository_Test extends TestCase {
         $result = $this->repository->find_teams_missing_match_day( [ 5, '7', 9 ], '2026' );
 
         $this->assertSame( [ 'Alpha', '123', 'Charlie' ], $result );
-        $this->assertSame( [ 5, 7, 9, '2026' ], $captured_params );
+        $this->assertSame( $captured_params, [ 5, 7, 9, '2026' ] );
         $this->assertStringContainsString( 'l.`event_id` IN (%d,%d,%d)', $captured_sql );
         $this->assertStringContainsString( 't1.`season` = %s', $captured_sql );
         $this->assertStringContainsString( "(t1.`match_day` IS NULL OR t1.`match_day` = '')", $captured_sql );
@@ -461,10 +465,12 @@ class League_Team_Repository_Test extends TestCase {
         $captured_sql = null;
         $this->wpdb->expects( $this->once() )
             ->method( 'prepare' )
-            ->willReturnCallback( function ( string $sql ) use ( &$captured_sql ) {
-                $captured_sql = $sql;
-                return 'PREPARED';
-            } );
+            ->willReturnCallback(
+                function ( string $sql ) use ( &$captured_sql ) {
+                    $captured_sql = $sql;
+                    return 'PREPARED';
+                }
+            );
         $this->wpdb->method( 'get_col' )->willReturn( [] );
 
         $this->repository->find_teams_missing_match_day( [ 5 ], '2026' );
@@ -602,23 +608,25 @@ class League_Team_Repository_Test extends TestCase {
         $fixture_repo->expects( $this->once() )
             ->method( 'find_by_id_with_relations' )
             ->with( 250 )
-            ->willReturnCallback( function () use ( $repo ) {
-                $recursive_row = (object) [
-                    'id'       => 12,
-                    'table_id' => 34,
-                    'title'    => '1_semi_250',
-                    'team_ref' => '1_semi_250',
-                ];
-                $repo->hydrate( $recursive_row );
-                $fixture = Fixture_Factory::from_object( (object) [ 'id' => 250 ] );
-                $fixture->set_teams(
-                    [
-                        'home' => (object) [ 'title' => 'Alpha' ],
-                        'away' => (object) [ 'title' => 'Beta' ],
-                    ]
-                );
-                return $fixture;
-            } );
+            ->willReturnCallback(
+                function () use ( $repo ) {
+                    $recursive_row = (object) [
+                        'id'       => 12,
+                        'table_id' => 34,
+                        'title'    => '1_semi_250',
+                        'team_ref' => '1_semi_250',
+                    ];
+                    $repo->hydrate( $recursive_row );
+                    $fixture = Fixture_Factory::from_object( (object) [ 'id' => 250 ] );
+                    $fixture->set_teams(
+                        [
+                            'home' => (object) [ 'title' => 'Alpha' ],
+                            'away' => (object) [ 'title' => 'Beta' ],
+                        ]
+                    );
+                    return $fixture;
+                }
+            );
 
         $row = (object) [
             'id'       => 12,
@@ -632,14 +640,16 @@ class League_Team_Repository_Test extends TestCase {
     }
 
     public function test_save_persists_integer_diff_for_team_with_positive_diff(): void {
-        $team = League_Team::from_array( [
-            'id'        => 25,
-            'table_id'  => 500,
-            'team_id'   => 25,
-            'league_id' => 3,
-            'season'    => '2026',
-            'diff'      => 8,
-        ] );
+        $team = League_Team::from_array(
+            [
+                'id'        => 25,
+                'table_id'  => 500,
+                'team_id'   => 25,
+                'league_id' => 3,
+                'season'    => '2026',
+                'diff'      => 8,
+            ]
+        );
 
         $this->assertSame( '+8', $team->diff );
         $this->assertSame( 8, $team->get_diff() );
@@ -648,9 +658,11 @@ class League_Team_Repository_Test extends TestCase {
             ->method( 'update' )
             ->with(
                 'wp_racketmanager_league_teams',
-                $this->callback( function ( array $data ): bool {
-                    return 8 === $data['diff'];
-                } ),
+                $this->callback(
+                    function ( array $data ): bool {
+                        return 8 === $data['diff'];
+                    }
+                ),
                 [ 'id' => 500 ],
                 $this->anything(),
                 [ '%d' ]

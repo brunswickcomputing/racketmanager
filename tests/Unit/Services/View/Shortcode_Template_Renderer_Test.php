@@ -12,6 +12,7 @@ use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use RuntimeException;
+use stdClass;
 
 class Shortcode_Template_Renderer_Test extends TestCase {
     private string $theme_dir = '';
@@ -232,7 +233,7 @@ class Shortcode_Template_Renderer_Test extends TestCase {
         );
         $GLOBALS['wp_stubs_stylesheet_directory'] = $this->theme_dir;
 
-        $custom_vm     = new \stdClass();
+        $custom_vm     = new stdClass();
         $custom_vm->id = 888;
 
         $renderer = $this->createStub( View_Renderer_Interface::class );
@@ -249,13 +250,13 @@ class Shortcode_Template_Renderer_Test extends TestCase {
         $captured_vm = null;
         $renderer    = $this->createStub( View_Renderer_Interface::class );
         $renderer->method( 'render_to_string' )->willReturnCallback(
-            static function ( string $path, $vm, array $vars ) use ( &$captured_vm ): string {
+            static function ( string $path, $vm ) use ( &$captured_vm ): string {
                 $captured_vm = $vm;
                 return 'rendered';
             }
         );
 
-        $custom_vm     = new \stdClass();
+        $custom_vm     = new stdClass();
         $custom_vm->id = 999;
 
         $output = ( $this->create_template_renderer( $renderer ) )->render(
@@ -265,6 +266,6 @@ class Shortcode_Template_Renderer_Test extends TestCase {
         );
 
         $this->assertSame( 'rendered', $output );
-        $this->assertSame( $custom_vm, $captured_vm );
+        $this->assertSame( $captured_vm, $custom_vm );
     }
 }

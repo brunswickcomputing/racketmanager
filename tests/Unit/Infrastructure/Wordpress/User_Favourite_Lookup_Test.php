@@ -24,12 +24,12 @@ final class User_Favourite_Lookup_Test extends TestCase {
 
         $this->assertSame( [ 101, 102, 103 ], $result );
         $this->assertSame(
+            $captured_args,
             [
                 'meta_key'   => 'favourite-competition', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
                 'meta_value' => '42', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
                 'fields'     => 'ids',
             ],
-            $captured_args
         );
     }
 
@@ -44,12 +44,12 @@ final class User_Favourite_Lookup_Test extends TestCase {
 
         $this->assertSame( [ 77 ], $result );
         $this->assertSame(
+            $captured_args,
             [
                 'meta_key'   => 'favourite-team', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
                 'meta_value' => '501', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
                 'fields'     => 'ids',
             ],
-            $captured_args
         );
     }
 }

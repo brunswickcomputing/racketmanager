@@ -153,7 +153,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
 
         $this->assertTrue( $service->send_invoices_for_charge( 5 ) );
 
-        $this->assertSame( Invoice_Status::SENT->value, $saved_status, 'Legacy SENT status must be the persisted status' );
+        $this->assertSame( $saved_status, Invoice_Status::SENT->value, 'Legacy SENT status must be the persisted status' );
         $this->assertSame( '2026-05-01', $invoice->get_date(), 'Issuing must keep the invoice date' );
         $this->assertFalse( $invoice->has_domain_events() );
         $this->assertCount( 1, $this->action_calls['racketmanager_invoice_issued'] ?? [] );
@@ -265,7 +265,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
         [ $service ] = $this->create_finance_service( $invoice, true, $invoice_repo, $dispatcher );
 
         $this->assertTrue( $service->send_invoices_for_charge( 5 ) );
-        $this->assertSame( Invoice_Status::SENT->value, $saved_status, 'Invoice status must still be persisted as SENT' );
+        $this->assertSame( $saved_status, Invoice_Status::SENT->value, 'Invoice status must still be persisted as SENT' );
         $this->assertSame( [], $dispatched, 'No Invoice_Issued_Event should be dispatched when issue() threw' );
     }
 
@@ -540,6 +540,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             $this->create_result_service( $fixture_repo, $dispatcher )->apply_to_fixture( $fixture, $result, 'Y' );
             $this->fail( 'Expected Database_Operation_Exception' );
         } catch ( Database_Operation_Exception ) {
+            // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch Expected result
         }
 
         $finalization = new Fixture_Finalization_Service( null, null, null, $dispatcher );
@@ -564,7 +565,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
 
         $result = $this->create_result();
         $this->create_result_service( $fixture_repo, $dispatcher )->apply_to_fixture( $fixture, $result, 'Y' );
-        ( new Fixture_Finalization_Service( null, null, null, $dispatcher ) )->finalize( $fixture, $this->createStub( League::class ), $result, false );
+        new Fixture_Finalization_Service( null, null, null, $dispatcher )->finalize( $fixture, $this->createStub( League::class ), $result, false );
 
         $this->assertSame(
             [ Fixture_Result_Recorded_Event::class, Fixture_Result_Finalized_Event::class ],
@@ -709,7 +710,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
         $finalization = new Fixture_Finalization_Service( null, null, null, $dispatcher );
 
         $this->expectException( LogicException::class );
-        $this->expectExceptionMessage( 'Standings_Service has not been configured.' );
+        $this->expectExceptionMessageIsOrContains( 'Standings_Service has not been configured.' );
 
         $finalization->finalize( $fixture, $league, $this->create_result(), true );
     }

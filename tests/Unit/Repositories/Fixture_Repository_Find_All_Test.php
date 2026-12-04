@@ -376,7 +376,7 @@ class Fixture_Repository_Find_All_Test extends TestCase {
             . " AND `confirmed` = 'C'"
             . ' ORDER BY `league_id` ASC,`id` ASC';
 
-        $this->assertSame( $expected_sql, $captured_sql );
+        $this->assertSame( $captured_sql, $expected_sql );
     }
 
     public function test_find_all_multi_filter_row_sql_is_exact_all_helpers(): void {
@@ -412,7 +412,7 @@ class Fixture_Repository_Find_All_Test extends TestCase {
             . ' AND m.`winner_id` != 0'
             . ' ORDER BY `league_id` ASC,`id` ASC';
 
-        $this->assertSame( $expected_sql, $captured_sql );
+        $this->assertSame( $captured_sql, $expected_sql );
     }
 
     public function test_find_all_treats_empty_cached_array_as_cache_miss(): void {

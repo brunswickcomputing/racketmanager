@@ -216,6 +216,29 @@ class Rubber_Test extends TestCase {
 
         $this->assertSame( 102, $res_away->winner );
         $this->assertSame( '101', $res_away->loser );
+
+        // Null team IDs regression: null passed through without TypeError
+        $points_null_home = [
+            'home'   => [ 'team' => null, 'sets' => 2 ],
+            'away'   => [ 'team' => '102', 'sets' => 0 ],
+            'shared' => [ 'sets' => 0 ],
+        ];
+        $res_null_home    = $rubber->calculate_result( $points_null_home, $rule, 2 );
+        $this->assertNull( $res_null_home->winner );
+        $this->assertSame( '102', $res_null_home->loser );
+        $this->assertSame( 3.0, (float) $res_null_home->home );
+        $this->assertSame( 0.0, (float) $res_null_home->away );
+
+        $points_null_away = [
+            'home'   => [ 'team' => '101', 'sets' => 2 ],
+            'away'   => [ 'team' => null, 'sets' => 0 ],
+            'shared' => [ 'sets' => 0 ],
+        ];
+        $res_null_away    = $rubber->calculate_result( $points_null_away, $rule, 2 );
+        $this->assertSame( '101', $res_null_away->winner );
+        $this->assertNull( $res_null_away->loser );
+        $this->assertSame( 3.0, (float) $res_null_away->home );
+        $this->assertSame( 0.0, (float) $res_null_away->away );
     }
 
     public function test_calculate_result_invalid_player_scenarios(): void {
@@ -252,6 +275,178 @@ class Rubber_Test extends TestCase {
         $res3 = $rubber->calculate_result( $points_both_invalid, $rule, 2 );
         $this->assertSame( -1, $res3->winner );
         $this->assertSame( -1, $res3->loser );
+
+        // Home invalid takes precedence over both invalid for penalties: home penalized, away not penalized
+        $rule_with_penalties = $this->get_default_point_rule( [ 'forwalkover_rubber' => 2 ] );
+        $points_home_and_both = [
+            'home'   => [ 'team' => 101, 'sets' => 2, 'invalid' => 1 ],
+            'away'   => [ 'team' => 102, 'sets' => 0 ],
+            'both'   => [ 'invalid' => 1 ],
+            'shared' => [ 'sets' => 0 ],
+        ];
+        $res4 = $rubber->calculate_result( $points_home_and_both, $rule_with_penalties, 2 );
+        $this->assertSame( 1.0, (float) $res4->home ); // 2 sets + 1 forwin - 2 penalty = 1.0
+        $this->assertSame( 0.0, (float) $res4->away );
+    }
+
+    public function test_calculate_result_shared_sets_equals_num_sets_awards_no_bonus(): void {
+        $rubber = $this->create_dummy_rubber();
+        $rule   = $this->get_default_point_rule( [ 'forwin' => 2, 'forwin_split' => 1, 'forshare' => 0.5 ] );
+
+        // 2 shared sets === 2 num_sets
+        $points = [
+            'home'   => [ 'team' => '101', 'sets' => 0 ],
+            'away'   => [ 'team' => '102', 'sets' => 0 ],
+            'shared' => [ 'sets' => 2 ],
+        ];
+
+        $res = $rubber->calculate_result( $points, $rule, 2 );
+
+        // 0 sets + 0 bonus + 2 * 0.5 forshare = 1.0
+        $this->assertSame( 1.0, (float) $res->home );
+        $this->assertSame( 1.0, (float) $res->away );
+        $this->assertSame( -1, $res->winner );
+        $this->assertSame( -1, $res->loser );
+    }
+
+    public function test_calculate_result_with_numeric_string_point_rules(): void {
+        $rubber = $this->create_dummy_rubber();
+        $rule   = [
+            'forwin'             => '2',
+            'forwin_split'       => '1',
+            'forshare'           => '0.5',
+            'forwalkover_rubber' => '3',
+        ];
+
+        // 1. Invalid player with numeric string penalties
+        $points_invalid = [
+            'home'   => [ 'team' => '101', 'sets' => 2, 'invalid' => 1 ],
+            'away'   => [ 'team' => '102', 'sets' => 0 ],
+            'shared' => [ 'sets' => 0 ],
+        ];
+        $res_invalid    = $rubber->calculate_result( $points_invalid, $rule, 2 );
+        // Home: 2 sets + 2 forwin - 3 penalty = 1.0; Away: 0.0
+        $this->assertSame( 1.0, (float) $res_invalid->home );
+        $this->assertSame( 0.0, (float) $res_invalid->away );
+        $this->assertSame( '102', (string) $res_invalid->winner );
+        $this->assertSame( '101', (string) $res_invalid->loser );
+
+        // 2. Walkover with numeric string penalties
+        $points_walkover = [
+            'home'   => [ 'team' => '101', 'sets' => 0, 'walkover' => 1 ],
+            'away'   => [ 'team' => '102', 'sets' => 0 ],
+            'shared' => [ 'sets' => 0 ],
+        ];
+        $res_walkover    = $rubber->calculate_result( $points_walkover, $rule, 2 );
+        // Home: 0 sets - (1 * 3) = -3.0; Away: 0.0
+        $this->assertSame( -3.0, (float) $res_walkover->home );
+        $this->assertSame( 0.0, (float) $res_walkover->away );
+        $this->assertSame( '102', (string) $res_walkover->winner );
+        $this->assertSame( '101', (string) $res_walkover->loser );
+    }
+
+    public function test_calculate_result_shared_sets_string_boundary(): void {
+        $rubber = $this->create_dummy_rubber();
+        $rule   = $this->get_default_point_rule( [ 'forwin' => 2, 'forwin_split' => 1, 'forshare' => 0.5 ] );
+
+        // Legacy strict check: '2' !== 2 because shared_sets === num_sets is identity check.
+        // Therefore, string '2' does not match int 2, falling through to split sets bonus.
+        $points = [
+            'home'   => [ 'team' => '101', 'sets' => 0 ],
+            'away'   => [ 'team' => '102', 'sets' => 0 ],
+            'shared' => [ 'sets' => '2' ],
+        ];
+
+        $res = $rubber->calculate_result( $points, $rule, 2 );
+
+        // Home empty -> away gets split bonus (1): 0 sets + 1 split + 2 * 0.5 forshare = 2.0
+        // Home gets: 0 sets + 0 bonus + 2 * 0.5 forshare = 1.0
+        $this->assertSame( 1.0, (float) $res->home );
+        $this->assertSame( 2.0, (float) $res->away );
+        $this->assertSame( '102', (string) $res->winner );
+        $this->assertSame( '101', (string) $res->loser );
+    }
+
+    public function test_calculate_result_outcome_hierarchy_edge_cases(): void {
+        $rubber = $this->create_dummy_rubber();
+        $rule   = $this->get_default_point_rule();
+
+        // 1. Both retired: home_retired || away_retired -> home_retired check passes first, away wins.
+        $points_both_retired = [
+            'home'   => [ 'team' => 101, 'sets' => 1, 'retired' => 1 ],
+            'away'   => [ 'team' => 102, 'sets' => 1, 'retired' => 1 ],
+            'shared' => [ 'sets' => 0 ],
+        ];
+        $res_both_retired    = $rubber->calculate_result( $points_both_retired, $rule, 2 );
+        $this->assertSame( 102, $res_both_retired->winner );
+        $this->assertSame( 101, $res_both_retired->loser );
+
+        // 2. Both single invalid flags present without both['invalid']:
+        // home_invalid takes precedence in home_invalid || away_invalid branch -> away wins.
+        $points_both_single_invalid = [
+            'home'   => [ 'team' => 101, 'sets' => 1, 'invalid' => 1 ],
+            'away'   => [ 'team' => 102, 'sets' => 1, 'invalid' => 1 ],
+            'shared' => [ 'sets' => 0 ],
+        ];
+        $res_both_single_invalid    = $rubber->calculate_result( $points_both_single_invalid, $rule, 2 );
+        $this->assertSame( 102, $res_both_single_invalid->winner );
+        $this->assertSame( 101, $res_both_single_invalid->loser );
+
+        // 3. Precedence: Walkover takes precedence over retirement
+        $points_walkover_and_retired = [
+            'home'   => [ 'team' => 101, 'sets' => 0, 'retired' => 1 ],
+            'away'   => [ 'team' => 102, 'sets' => 0, 'walkover' => 1 ],
+            'shared' => [ 'sets' => 0 ],
+        ];
+        $res_walkover_and_retired    = $rubber->calculate_result( $points_walkover_and_retired, $rule, 2 );
+        // Away walkover -> home wins (walkover evaluated first)
+        $this->assertSame( 101, $res_walkover_and_retired->winner );
+        $this->assertSame( 102, $res_walkover_and_retired->loser );
+
+        // 4. Precedence: Retirement takes precedence over invalid
+        $points_retired_and_invalid = [
+            'home'   => [ 'team' => 101, 'sets' => 0, 'invalid' => 1 ],
+            'away'   => [ 'team' => 102, 'sets' => 0, 'retired' => 1 ],
+            'shared' => [ 'sets' => 0 ],
+        ];
+        $res_retired_and_invalid    = $rubber->calculate_result( $points_retired_and_invalid, $rule, 2 );
+        // Away retired -> home wins (retirement evaluated before invalid)
+        $this->assertSame( 101, $res_retired_and_invalid->winner );
+        $this->assertSame( 102, $res_retired_and_invalid->loser );
+
+        // 5. Precedence: Both invalid takes precedence over single invalid
+        $points_both_and_away_invalid = [
+            'home'   => [ 'team' => 101, 'sets' => 0 ],
+            'away'   => [ 'team' => 102, 'sets' => 0, 'invalid' => 1 ],
+            'both'   => [ 'invalid' => 1 ],
+            'shared' => [ 'sets' => 0 ],
+        ];
+        $res_both_and_away_invalid    = $rubber->calculate_result( $points_both_and_away_invalid, $rule, 2 );
+        $this->assertSame( -1, $res_both_and_away_invalid->winner );
+        $this->assertSame( -1, $res_both_and_away_invalid->loser );
+
+        // 6. Precedence: Walkover outranks invalidity (home walkover beats away invalid)
+        $points_walkover_and_invalid = [
+            'home'   => [ 'team' => 101, 'sets' => 0, 'walkover' => 1 ],
+            'away'   => [ 'team' => 102, 'sets' => 0, 'invalid' => 1 ],
+            'shared' => [ 'sets' => 0 ],
+        ];
+        $res_walkover_and_invalid    = $rubber->calculate_result( $points_walkover_and_invalid, $rule, 2 );
+        // Home walkover -> away wins (walkover evaluated before invalid)
+        $this->assertSame( 102, $res_walkover_and_invalid->winner );
+        $this->assertSame( 101, $res_walkover_and_invalid->loser );
+
+        // 7. Precedence: Retirement outranks both_invalid (home retired beats both invalid)
+        $points_retired_and_both_invalid = [
+            'home'   => [ 'team' => 101, 'sets' => 0, 'retired' => 1 ],
+            'away'   => [ 'team' => 102, 'sets' => 0 ],
+            'both'   => [ 'invalid' => 1 ],
+            'shared' => [ 'sets' => 0 ],
+        ];
+        $res_retired_and_both_invalid    = $rubber->calculate_result( $points_retired_and_both_invalid, $rule, 2 );
+        // Home retired -> away wins (retirement evaluated before both_invalid)
+        $this->assertSame( 102, $res_retired_and_both_invalid->winner );
+        $this->assertSame( 101, $res_retired_and_both_invalid->loser );
     }
 
     public function test_is_walkover_and_is_shared_match_stored_status_codes(): void {

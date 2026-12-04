@@ -13,7 +13,7 @@ namespace Racketmanager\Domain\Fixture;
 use Racketmanager\Domain\DTO\Fixture\Rubber_Hydration_DTO;
 use Racketmanager\Domain\Enums\Fixture_Status;
 use Racketmanager\Domain\Shared\Typed_Property_Hydrator;
-use stdClass;
+use Throwable;
 
 /**
  * Class to implement the Rubber object
@@ -314,9 +314,10 @@ class Rubber {
     }
 
     /**
-     * Set rubber id.
+     * Set the identifier.
      *
-     * @param int|false $id
+     * @param int|false $id Identifier value, or false when no identifier is available.
+     *
      * @return void
      */
     public function set_id( int|false $id ): void {
@@ -324,7 +325,7 @@ class Rubber {
     }
 
     /**
-     * Get match id.
+     * Get the match ID.
      *
      * @return int
      */
@@ -333,9 +334,10 @@ class Rubber {
     }
 
     /**
-     * Set match id.
+     * Set the match ID.
      *
-     * @param int $match_id
+     * @param int $match_id Match identifier.
+     *
      * @return void
      */
     public function set_match_id( int $match_id ): void {
@@ -343,7 +345,7 @@ class Rubber {
     }
 
     /**
-     * Get rubber date (DB format string).
+     * Get the date.
      *
      * @return string
      */
@@ -352,10 +354,13 @@ class Rubber {
     }
 
     /**
-     * Set rubber date (DB format string).
+     * Set the date by rescheduling the item.
      *
-     * @param string $date
+     * @param string $date Date to set.
+     *
      * @return void
+     *
+     * @throws Throwable If rescheduling fails.
      */
     public function set_date( string $date ): void {
         $this->reschedule( $date );
@@ -371,16 +376,6 @@ class Rubber {
     }
 
     /**
-     * Set rubber group.
-     *
-     * @param string $group
-     * @return void
-     */
-    public function set_group( string $group ): void {
-        $this->group = $group;
-    }
-
-    /**
      * Get rubber type.
      *
      * @return string
@@ -390,9 +385,10 @@ class Rubber {
     }
 
     /**
-     * Set rubber type.
+     * Set the type.
      *
-     * @param string $type
+     * @param string $type The type to set.
+     *
      * @return void
      */
     public function set_type( string $type ): void {
@@ -409,9 +405,10 @@ class Rubber {
     }
 
     /**
-     * Set rubber number.
+     * Sets the rubber number.
      *
-     * @param int $rubber_number
+     * @param int $rubber_number The rubber number to assign.
+     *
      * @return void
      */
     public function set_rubber_number( int $rubber_number ): void {
@@ -428,9 +425,10 @@ class Rubber {
     }
 
     /**
-     * Set status.
+     * Set the status and synchronise derived state.
      *
-     * @param int|null $status
+     * @param int|null $status The status value to set.
+     *
      * @return void
      */
     public function set_status( ?int $status ): void {
@@ -448,9 +446,12 @@ class Rubber {
     }
 
     /**
-     * Set home points.
+     * Set the home points value.
      *
-     * @param float|null $home_points
+     * Updates the stored home points and synchronises derived state afterward.
+     *
+     * @param float|null $home_points The home points value, or null to unset it.
+     *
      * @return void
      */
     public function set_home_points( ?float $home_points ): void {
@@ -468,10 +469,15 @@ class Rubber {
     }
 
     /**
-     * Set away points.
+     * Set the away points value.
      *
-     * @param float|null $away_points
+     * Updates the stored away points and synchronises any derived state that depends on it.
+     *
+     * @param float|null $away_points Away points value, or null to unset it.
+     *
      * @return void
+     *
+     * @throws Throwable If synchronizing derived state fails.
      */
     public function set_away_points( ?float $away_points ): void {
         $this->away_points = $away_points;
@@ -484,13 +490,14 @@ class Rubber {
      * @return int
      */
     public function get_winner_id(): int {
-        return (int) $this->winner_id;
+        return $this->winner_id;
     }
 
     /**
-     * Set winner id.
+     * Sets the winner identifier.
      *
-     * @param int $winner_id
+     * @param int $winner_id The identifier of the winner.
+     *
      * @return void
      */
     public function set_winner_id( int $winner_id ): void {
@@ -503,13 +510,14 @@ class Rubber {
      * @return int
      */
     public function get_loser_id(): int {
-        return (int) $this->loser_id;
+        return $this->loser_id;
     }
 
     /**
-     * Set loser id.
+     * Set the loser identifier.
      *
-     * @param int $loser_id
+     * @param int $loser_id The loser identifier.
+     *
      * @return void
      */
     public function set_loser_id( int $loser_id ): void {
@@ -526,16 +534,6 @@ class Rubber {
     }
 
     /**
-     * Set post id.
-     *
-     * @param int $post_id
-     * @return void
-     */
-    public function set_post_id( int $post_id ): void {
-        $this->post_id = $post_id;
-    }
-
-    /**
      * Get custom data.
      *
      * @return array
@@ -546,9 +544,12 @@ class Rubber {
     }
 
     /**
-     * Set custom data.
+     * Sets the custom data for the object.
      *
-     * @param array $custom
+     * This method updates the stored custom data and synchronises any derived state that depends on it.
+     *
+     * @param array $custom The custom data to assign.
+     *
      * @return void
      */
     public function set_custom( array $custom ): void {
@@ -566,9 +567,10 @@ class Rubber {
     }
 
     /**
-     * Set players for rubber.
+     * Sets the players assigned to this instance.
      *
-     * @param array $players
+     * @param array $players Players to assign.
+     *
      * @return void
      */
     public function set_players( array $players ): void {
@@ -576,133 +578,180 @@ class Rubber {
     }
 
     /**
-     * Calculate result function
+     * Calculates match points and determines the winner and loser from set scores and result flags.
      *
-     * @param array $points array of data used to calculate points.
-     * @param array $point_rule
-     * @param int $num_sets
-     * @return object points data for home and away.
+     * Applies walkover, retirement, invalid-result, shared-set, straight-set, and split-set rules when
+     * assigning points and resolving the outcome.
+     *
+     * @param array $points Match points, team identifiers, and optional result flags for both sides.
+     * @param array $point_rule Point modifiers applied for wins, split wins, shared sets, and walkovers.
+     * @param int   $num_sets Number of sets expected for the match.
+     *
+     * @return object{home: float, away: float, winner: int|string|null, loser: int|string|null} Calculated points and resolved team identifiers, or -1 for no winner/loser.
      */
     public function calculate_result( array $points, array $point_rule, int $num_sets ): object {
-        $home_team          = $points['home']['team'];
-        $home_sets          = $points['home']['sets'];
-        $home_walkover      = isset( $points['home']['walkover'] ) ? 1 : 0;
-        $home_retired       = isset( $points['home']['retired'] ) ? 1 : 0;
-        $home_invalid       = isset( $points['home']['invalid'] ) ? 1 : 0;
-        $away_team          = $points['away']['team'];
-        $away_sets          = $points['away']['sets'];
-        $away_walkover      = isset( $points['away']['walkover'] ) ? 1 : 0;
-        $away_retired       = isset( $points['away']['retired'] ) ? 1 : 0;
-        $away_invalid       = isset( $points['away']['invalid'] ) ? 1 : 0;
-        $both_invalid       = isset( $points['both']['invalid'] ) ? 1 : 0;
-        $shared_sets        = $points['shared']['sets'] ?? 0;
+        $home_team     = $points['home']['team'];
+        $home_sets     = $points['home']['sets'];
+        $home_walkover = isset( $points['home']['walkover'] ) ? 1 : 0;
+        $home_retired  = isset( $points['home']['retired'] ) ? 1 : 0;
+        $home_invalid  = isset( $points['home']['invalid'] ) ? 1 : 0;
+        $away_team     = $points['away']['team'];
+        $away_sets     = $points['away']['sets'];
+        $away_walkover = isset( $points['away']['walkover'] ) ? 1 : 0;
+        $away_retired  = isset( $points['away']['retired'] ) ? 1 : 0;
+        $away_invalid  = isset( $points['away']['invalid'] ) ? 1 : 0;
+        $both_invalid  = isset( $points['both']['invalid'] ) ? 1 : 0;
+        $shared_sets   = $points['shared']['sets'] ?? 0;
 
         $forwin             = $point_rule['forwin'] ?? 0;
         $forwin_split       = $point_rule['forwin_split'] ?? 0;
         $forshare           = $point_rule['forshare'] ?? 0;
         $forwalkover_rubber = empty( $point_rule['forwalkover_rubber'] ) ? 0 : $point_rule['forwalkover_rubber'];
-        if ( $home_invalid ) {
-            $invalid_points_home = $forwalkover_rubber;
-            $invalid_points_away = 0;
-        } elseif ( $away_invalid ) {
-            $invalid_points_away = $forwalkover_rubber;
-            $invalid_points_home = 0;
-        } elseif ( $both_invalid ) {
-            $invalid_points_home = $forwalkover_rubber;
-            $invalid_points_away = $forwalkover_rubber;
-        } else {
-            $invalid_points_home = 0;
-            $invalid_points_away = 0;
-        }
-        if ( $shared_sets === $num_sets ) {
-            $straight_sets_home = 0;
-            $straight_sets_away = 0;
-            $split_sets_home    = 0;
-            $split_sets_away    = 0;
-        } elseif ( ( empty( $home_sets ) || empty( $away_sets ) ) && empty( $shared_sets ) ) {
-            if ( empty( $home_sets ) && empty( $away_sets ) ) {
-                $straight_sets_home = 0;
-                $straight_sets_away = 0;
-            } elseif ( empty( $home_sets ) ) {
-                $straight_sets_home = 0;
-                $straight_sets_away = 1;
-            } else {
-                $straight_sets_home = 1;
-                $straight_sets_away = 0;
-            }
-            $split_sets_home    = 0;
-            $split_sets_away    = 0;
-        } elseif ( empty( $home_sets ) ) {
-            $straight_sets_home = 0;
-            $straight_sets_away = 0;
-            $split_sets_home    = 0;
-            $split_sets_away    = 1;
-        } else {
-            $straight_sets_home = 0;
-            $straight_sets_away = 0;
-            $split_sets_home    = 1;
-            $split_sets_away    = 0;
-        }
-        $home_points = (float) ( $home_sets + ( $straight_sets_home * $forwin ) + ( $split_sets_home * $forwin_split ) + ( $shared_sets * $forshare ) - ( $home_walkover * $forwalkover_rubber ) - $invalid_points_home );
-        $away_points = (float) ( $away_sets + ( $straight_sets_away * $forwin ) + ( $split_sets_away * $forwin_split ) + ( $shared_sets * $forshare ) - ( $away_walkover * $forwalkover_rubber ) - $invalid_points_away );
-        if ( $home_walkover || $away_walkover ) {
-            if ( $home_walkover && $away_walkover ) {
-                $winner = -1;
-                $loser  = -1;
-            } elseif ( $home_walkover ) {
-                $winner = $away_team;
-                $loser  = $home_team;
-            } else {
-                $winner = $home_team;
-                $loser  = $away_team;
-            }
-        } elseif ( $home_retired || $away_retired ) {
-            if ( $home_retired ) {
-                $winner = $away_team;
-                $loser  = $home_team;
-            } else {
-                $winner = $home_team;
-                $loser  = $away_team;
-            }
-        } elseif ( $both_invalid ) {
-            $winner = -1;
-            $loser  = -1;
-        } elseif ( $home_invalid || $away_invalid ) {
-            if ( $home_invalid ) {
-                $winner = $away_team;
-                $loser  = $home_team;
-            } else {
-                $winner = $home_team;
-                $loser  = $away_team;
-            }
-        } elseif ( (float) $home_points > (float) $away_points ) {
-            $winner = $home_team;
-            $loser  = $away_team;
-        } elseif ( (float) $home_points < (float) $away_points ) {
-            $winner = $away_team;
-            $loser  = $home_team;
-        } else {
-            $winner = -1;
-            $loser  = -1;
-        }
-        $return         = new stdClass();
-        $return->home   = (float) $home_points;
-        $return->away   = (float) $away_points;
-        $return->winner = $winner;
-        $return->loser  = $loser;
-        return $return;
+
+        [ $invalid_points_home, $invalid_points_away ] = $this->calculate_invalid_penalties( $home_invalid, $away_invalid, $both_invalid, (float) $forwalkover_rubber );
+        [ $home_bonus, $away_bonus ]                   = $this->calculate_set_points( $home_sets, $away_sets, $shared_sets, $num_sets, (float) $forwin, (float) $forwin_split );
+
+        $home_points = (float) ( $home_sets + $home_bonus + ( $shared_sets * $forshare ) - ( $home_walkover * $forwalkover_rubber ) - $invalid_points_home );
+        $away_points = (float) ( $away_sets + $away_bonus + ( $shared_sets * $forshare ) - ( $away_walkover * $forwalkover_rubber ) - $invalid_points_away );
+
+        $flags = [
+            'home_walkover' => $home_walkover,
+            'away_walkover' => $away_walkover,
+            'home_retired'  => $home_retired,
+            'away_retired'  => $away_retired,
+            'both_invalid'  => $both_invalid,
+            'home_invalid'  => $home_invalid,
+            'away_invalid'  => $away_invalid,
+        ];
+
+        [ $winner, $loser ] = $this->resolve_winner_and_loser( $flags, $home_points, $away_points, $home_team, $away_team );
+
+        return (object) [
+            'home'   => $home_points,
+            'away'   => $away_points,
+            'winner' => $winner,
+            'loser'  => $loser,
+        ];
     }
 
+    /**
+     * Resolves the winner and loser for a rubber based on walkover, retirement, invalidity, or match points.
+     *
+     * Precedence:
+     * 1. Walkovers (both walkover -> draw; single walkover -> non-defaulting team wins)
+     * 2. Retirements (single retirement -> non-retiring team wins; both retired -> away wins)
+     * 3. Both teams invalid -> draw
+     * 4. Single invalid team (invalid team loses)
+     * 5. Match points comparison (highest points wins, tie -> draw)
+     *
+     * @param array<string, int> $flags Result flags for walkovers, retirements, and invalidity.
+     * @param float              $home_points Calculated points for home team.
+     * @param float              $away_points Calculated points for away team.
+     * @param int|string|null    $home_team Identifier for home team.
+     * @param int|string|null    $away_team Identifier for away team.
+     *
+     * @return array{0: int|string|null, 1: int|string|null} Array containing [winner, loser].
+     */
+    private function resolve_winner_and_loser( array $flags, float $home_points, float $away_points, int|string|null $home_team, int|string|null $away_team ): array {
+        if ( ! empty( $flags['home_walkover'] ) && ! empty( $flags['away_walkover'] ) ) {
+            $result = [ -1, -1 ];
+        } elseif ( ! empty( $flags['home_walkover'] ) ) {
+            $result = [ $away_team, $home_team ];
+        } elseif ( ! empty( $flags['away_walkover'] ) ) {
+            $result = [ $home_team, $away_team ];
+        } elseif ( ! empty( $flags['home_retired'] ) ) {
+            $result = [ $away_team, $home_team ];
+        } elseif ( ! empty( $flags['away_retired'] ) ) {
+            $result = [ $home_team, $away_team ];
+        } elseif ( ! empty( $flags['both_invalid'] ) ) {
+            $result = [ -1, -1 ];
+        } elseif ( ! empty( $flags['home_invalid'] ) ) {
+            $result = [ $away_team, $home_team ];
+        } elseif ( ! empty( $flags['away_invalid'] ) ) {
+            $result = [ $home_team, $away_team ];
+        } elseif ( $home_points > $away_points ) {
+            $result = [ $home_team, $away_team ];
+        } elseif ( $home_points < $away_points ) {
+            $result = [ $away_team, $home_team ];
+        } else {
+            $result = [ -1, -1 ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Calculates invalid rubber points deduction for home and away teams.
+     *
+     * @param int   $home_invalid Flag indicating if home team was invalid.
+     * @param int   $away_invalid Flag indicating if away team was invalid.
+     * @param int   $both_invalid Flag indicating if both teams were invalid.
+     * @param float $forwalkover_rubber Penalty points applied for walkovers/invalid rubbers.
+     *
+     * @return array{0: float, 1: float} Array containing [home_penalty, away_penalty].
+     */
+    private function calculate_invalid_penalties( int $home_invalid, int $away_invalid, int $both_invalid, float $forwalkover_rubber ): array {
+        if ( $home_invalid ) {
+            $points = [ $forwalkover_rubber, 0.0 ];
+        } elseif ( $away_invalid ) {
+            $points = [ 0.0, $forwalkover_rubber ];
+        } elseif ( $both_invalid ) {
+            $points = [ $forwalkover_rubber, $forwalkover_rubber ];
+        } else {
+            $points = [ 0.0, 0.0 ];
+        }
+
+        return $points;
+    }
+
+    /**
+     * Calculates straight-set and split-set bonus points for home and away teams.
+     *
+     * @param mixed $home_sets Sets won by home team.
+     * @param mixed $away_sets Sets won by away team.
+     * @param mixed $shared_sets Shared sets count.
+     * @param int   $num_sets Expected total number of sets for the rubber.
+     * @param float $forwin Points bonus awarded for winning in straight sets.
+     * @param float $forwin_split Points bonus awarded for winning with split sets.
+     *
+     * @return array{0: float, 1: float} Array containing [home_bonus, away_bonus].
+     */
+    private function calculate_set_points( mixed $home_sets, mixed $away_sets, mixed $shared_sets, int $num_sets, float $forwin, float $forwin_split ): array {
+        if ( $shared_sets === $num_sets ) {
+            $points = [ 0.0, 0.0 ];
+        } elseif ( ( empty( $home_sets ) || empty( $away_sets ) ) && empty( $shared_sets ) ) {
+            if ( empty( $home_sets ) && empty( $away_sets ) ) {
+                $points = [ 0.0, 0.0 ];
+            } else {
+                $points = empty( $home_sets ) ? [ 0.0, $forwin ] : [ $forwin, 0.0 ];
+            }
+        } else {
+            $points = empty( $home_sets ) ? [ 0.0, $forwin_split ] : [ $forwin_split, 0.0 ];
+        }
+
+        return $points;
+    }
+
+    /**
+     * Determines whether the fixture status is a walkover.
+     *
+     * @return bool True when the fixture status is walkover, false otherwise.
+     */
     public function is_walkover(): bool {
         return Fixture_Status::WALKOVER->value === $this->status;
     }
 
+    /**
+     * Determines whether the fixture status is shared.
+     *
+     * @return bool True when the fixture status is shared.
+     */
     public function is_shared(): bool {
         return Fixture_Status::SHARED->value === $this->status;
     }
 
     /**
-     * Record the rubber result and synchronize score, sets, stats, and status flags.
+     * Record the rubber result and synchronise score, sets, stats, and status flags.
      *
      * @param float|int|null $home_points Home points.
      * @param float|int|null $away_points Away points.
@@ -784,7 +833,7 @@ class Rubber {
     }
 
     /**
-     * Synchronize derived score string and status flags from points, status enum, and custom metadata.
+     * Synchronise derived score string and status flags from points, status enum, and custom metadata.
      *
      * @return void
      */

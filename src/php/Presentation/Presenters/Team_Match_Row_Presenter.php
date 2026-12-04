@@ -17,6 +17,7 @@ use Racketmanager\Services\Fixture\Fixture_Link_Service;
 use Racketmanager\Services\Fixture\Fixture_Permission_Service;
 use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
 use InvalidArgumentException;
+use Throwable;
 use function __;
 use function get_current_user_id;
 use function get_debug_type;
@@ -88,6 +89,7 @@ final readonly class Team_Match_Row_Presenter {
      * @param array $options Presentation options used to control context, formatting, visibility, selection, and update permissions.
      *
      * @return Team_Match_Row_View_Model The prepared team match row view model.
+     * @throws Throwable When an error occurs during presentation.
      */
     public function present( mixed $match, array $options = [] ): Team_Match_Row_View_Model {
         if ( $match instanceof Team_Match_Row_View_Model ) {
@@ -133,7 +135,11 @@ final readonly class Team_Match_Row_Presenter {
         $league_name = $this->get_league_name( $league, $fixture );
 
         $final_round = $fixture->get_final();
-        $final_name  = $final_round ? ( Final_Round_Lookup::name( $final_round, '__' ) ?: $final_round ) : null;
+        if ( Final_Round_Lookup::name( $final_round, '__' ) ) {
+            $final_name = $final_round ? ( Final_Round_Lookup::name( $final_round, '__' ) ) : null;
+        } else {
+            $final_name = $final_round ?: null;
+        }
 
         // Translators: %d is the match day number.
         $match_day_text = ( null !== $match_day && $match_day > 0 ) ? sprintf( __( 'Match Day %d', 'racketmanager' ), $match_day ) : null;
@@ -261,7 +267,7 @@ final readonly class Team_Match_Row_Presenter {
      * @param mixed $match Fixture, fixture details DTO, or fixture presentation adapter to normalize.
      *
      * @return array Normalized fixture data including fixture, league, team names, withdrawal flags, club identifiers, link, and permission state.
-     * @throws InvalidArgumentException When the match source is not supported.
+     * @throws InvalidArgumentException | Throwable When the match source is not supported.
      */
     private function extract( mixed $match ): array {
         if ( $match instanceof Fixture ) {
@@ -391,18 +397,6 @@ final readonly class Team_Match_Row_Presenter {
     }
 
     /**
-     * Retrieves the league title for the given fixture.
-     *
-     * @param object|null $league The league object, or null when unavailable.
-     * @param Fixture     $fixture The fixture used to determine the league title.
-     *
-     * @return string The league title.
-     */
-    private function get_league_title( ?object $league, Fixture $fixture ): string {
-        return $this->get_league_name( $league, $fixture );
-    }
-
-    /**
      * Retrieves the league name from the provided league object.
      *
      * @param object|null $league The league object to read the name from, or null when unavailable.
@@ -427,13 +421,15 @@ final readonly class Team_Match_Row_Presenter {
      * @param array    $options Options passed to the presenter for matches that require presentation.
      *
      * @return array Tournament match card view models.
+     * @throws Throwable When an error occurs during presentation.
      */
     public function present_many( iterable $matches, array $options = [] ): array {
-        $result = [];
-        foreach ( $matches as $key => $match ) {
-            $result[ $key ] = $match instanceof Tournament_Match_Card_View_Model ? $match : $this->present( $match, $options );
-        }
-        return $result;
+        return array_map(
+            function ( $match ) use ( $options ) {
+                return $match instanceof Tournament_Match_Card_View_Model ? $match : $this->present( $match, $options );
+            },
+            (array) $matches
+        );
     }
 
     /**
@@ -445,6 +441,7 @@ final readonly class Team_Match_Row_Presenter {
      * @param array       $options Options used when deriving the header and presenting matches.
      *
      * @return Team_Matches_Group_View_Model Group view model containing the group key, header, and presented matches.
+     * @throws Throwable When an error occurs during presentation.
      */
     public function present_group( string|int $key, iterable $matches, ?string $header = null, array $options = [] ): Team_Matches_Group_View_Model {
         if ( null === $header ) {

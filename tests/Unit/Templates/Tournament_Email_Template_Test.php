@@ -104,4 +104,142 @@ final class Tournament_Email_Template_Test extends TestCase {
         $this->assertStringContainsString( 'Autumn Open', $html );
         $this->assertStringContainsString( '2026-10-01', $html );
     }
+
+    public function test_renders_tournament_partner_removed_template(): void {
+        $tournament = Tournament::from_object( (object) [
+            'id'   => 1,
+            'name' => 'Summer Championship',
+        ] );
+        $tournament->set_is_open( true );
+
+        $tournament_dates = new Tournament_Date_View_Model(
+            date_display: '2026-08-30',
+            date_closing_display: '2026-08-01',
+            date_withdrawal_display: '2026-08-05',
+            date_open_display: '2026-07-01',
+            date_start_display: '2026-08-20'
+        );
+
+        $tournament_name  = 'Summer Championship';
+        $tournament_link  = '<a href="https://example.com/summer">Summer Championship</a>';
+        $partner_name     = 'Alice Brown';
+        $player_name      = 'Bob Green';
+        $event_names      = [ 'Men\'s Doubles', 'Mixed Doubles' ];
+        $refund_amount    = 25.0;
+        $remaining_events = [ 'Men\'s Singles' ];
+        $contact_email    = 'secretary@test.local';
+        $action_url       = 'https://example.com/entry-form';
+
+        $salutation = __DIR__ . '/../../../templates/email/components/salutation.php';
+        $paragraph  = __DIR__ . '/../../../templates/email/components/paragraph.php';
+        $contact    = __DIR__ . '/../../../templates/email/components/contact.php';
+        $closing    = __DIR__ . '/../../../templates/email/components/closing.php';
+        $title      = __DIR__ . '/../../../templates/email/components/title.php';
+
+        ob_start();
+        require __DIR__ . '/../../../templates/email/tournament-partner-removed.php';
+        $html = ob_get_clean();
+
+        $this->assertStringContainsString( 'Partner update', $html );
+        $this->assertStringContainsString( 'Alice Brown', $html );
+        $this->assertStringContainsString( 'Bob Green', $html );
+        $this->assertStringContainsString( 'Men\'s Doubles, Mixed Doubles', $html );
+        $this->assertStringContainsString( 'You are still entered in: Men\'s Singles', $html );
+        $this->assertStringContainsString( '2026-08-01', $html );
+    }
+
+    public function test_renders_tournament_payment_receipt_template(): void {
+        $player = Player::from_array( [
+            'ID'           => 12,
+            'display_name' => 'Charlie Davis',
+            'first_name'   => 'Charlie',
+            'last_name'    => 'Davis',
+        ] );
+
+        $invoice = (object) [
+            'id'                => 105,
+            'payment_reference' => 'pi_test12345',
+            'date'              => '2026-07-15',
+            'amount'            => 40.0,
+        ];
+
+        $tournament_name = 'Club Championship';
+        $tournament_link = '<a href="https://example.com/tourn">Club Championship</a>';
+        $contact_email   = 'treasurer@test.local';
+        $action_url      = 'https://example.com/invoice/105/';
+
+        $salutation = __DIR__ . '/../../../templates/email/components/salutation.php';
+        $paragraph  = __DIR__ . '/../../../templates/email/components/paragraph.php';
+        $contact    = __DIR__ . '/../../../templates/email/components/contact.php';
+        $closing    = __DIR__ . '/../../../templates/email/components/closing.php';
+        $title      = __DIR__ . '/../../../templates/email/components/title.php';
+        $hr         = __DIR__ . '/../../../templates/email/components/hr.php';
+
+        ob_start();
+        require __DIR__ . '/../../../templates/email/tournament-payment-receipt.php';
+        $html = ob_get_clean();
+
+        $this->assertStringContainsString( 'Payment Receipt', $html );
+        $this->assertStringContainsString( 'Charlie Davis', $html );
+        $this->assertStringContainsString( '105', $html );
+        $this->assertStringContainsString( 'pi_test12345', $html );
+        $this->assertStringContainsString( '2026-07-15', $html );
+        $this->assertStringContainsString( 'Paid', $html );
+    }
+
+    public function test_renders_tournament_entry_pending_template(): void {
+        $player = Player::from_array( [
+            'ID'           => 15,
+            'display_name' => 'Dana White',
+        ] );
+
+        $tournament_name = 'Spring Open';
+        $tournament_link = '<a href="https://example.com/spring">Spring Open</a>';
+        $partner_name    = 'Evan Black';
+        $contact_email   = 'organiser@test.local';
+        $action_url      = 'https://example.com/spring';
+
+        $salutation = __DIR__ . '/../../../templates/email/components/salutation.php';
+        $paragraph  = __DIR__ . '/../../../templates/email/components/paragraph.php';
+        $contact    = __DIR__ . '/../../../templates/email/components/contact.php';
+        $closing    = __DIR__ . '/../../../templates/email/components/closing.php';
+        $title      = __DIR__ . '/../../../templates/email/components/title.php';
+        $hr         = __DIR__ . '/../../../templates/email/components/hr.php';
+
+        ob_start();
+        require __DIR__ . '/../../../templates/email/tournament-entry-pending.php';
+        $html = ob_get_clean();
+
+        $this->assertStringContainsString( 'Entry Confirmation Pending', $html );
+        $this->assertStringContainsString( 'Evan Black', $html );
+        $this->assertStringContainsString( 'Spring Open', $html );
+    }
+
+    public function test_renders_tournament_entry_unpaid_template(): void {
+        $player = Player::from_array( [
+            'ID'           => 20,
+            'display_name' => 'Frank Miller',
+        ] );
+
+        $tournament_name = 'Winter Open';
+        $tournament_link = '<a href="https://example.com/winter">Winter Open</a>';
+        $contact_email   = 'treasurer@test.local';
+        $action_url      = 'https://example.com/winter/pay';
+
+        $salutation = __DIR__ . '/../../../templates/email/components/salutation.php';
+        $paragraph  = __DIR__ . '/../../../templates/email/components/paragraph.php';
+        $contact    = __DIR__ . '/../../../templates/email/components/contact.php';
+        $closing    = __DIR__ . '/../../../templates/email/components/closing.php';
+        $title      = __DIR__ . '/../../../templates/email/components/title.php';
+        $hr         = __DIR__ . '/../../../templates/email/components/hr.php';
+
+        ob_start();
+        require __DIR__ . '/../../../templates/email/tournament-entry-unpaid.php';
+        $html = ob_get_clean();
+
+        $this->assertStringContainsString( 'Tournament Entry Payment Required', $html );
+        $this->assertStringContainsString( 'Frank Miller', $html );
+        $this->assertStringContainsString( 'Winter Open', $html );
+        $this->assertStringContainsString( 'Complete payment', $html );
+    }
 }

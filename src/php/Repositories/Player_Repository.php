@@ -634,9 +634,9 @@ class Player_Repository implements Player_Repository_Interface {
      *
      * @param int|string|null $id Player ID to find.
      *
-     * @return object|null Player object if found, otherwise null.
+     * @return Player|null Player object if found, otherwise null.
      */
-    public function find_by_id( int|string|null $id ): ?object {
+    public function find_by_id( int|string|null $id ): ?Player {
         if ( empty( $id ) ) {
             return null;
         }

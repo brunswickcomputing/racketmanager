@@ -319,12 +319,13 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertTrue( $container->has( \Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Audit_Listener::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Withdrawn_Listener::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Accepted_Listener::class ) );
+        $this->assertTrue( $container->has( \Racketmanager\Application\Tournament\Notifications\Send_Tournament_Payment_Receipt_Email_Handler::class ) );
     }
 
     public function test_competition_service_provider_subscribes_tournament_entry_listeners_when_dispatcher_present(): void {
         $dispatcher = $this->createMock( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class );
         $subscribed = [];
-        $dispatcher->expects( $this->exactly( 3 ) )
+        $dispatcher->expects( $this->exactly( 4 ) )
             ->method( 'subscribe' )
             ->willReturnCallback(
                 function ( string $event_class ) use ( &$subscribed ): void {
@@ -341,6 +342,7 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertContains( \Racketmanager\Domain\Tournament\Events\Tournament_Entry_Submitted_Event::class, $subscribed );
         $this->assertContains( \Racketmanager\Domain\Tournament\Events\Tournament_Entry_Withdrawn_Event::class, $subscribed );
         $this->assertContains( \Racketmanager\Domain\Tournament\Events\Tournament_Entry_Accepted_Event::class, $subscribed );
+        $this->assertContains( \Racketmanager\Domain\Tournament\Events\Tournament_Partner_Removed_Event::class, $subscribed );
     }
 
     public function test_admin_service_provider_registers_expected_keys(): void {
@@ -764,5 +766,21 @@ class Modular_Service_Providers_Test extends TestCase {
             \Racketmanager\Services\Registration_Service::class,
             $container->get( \Racketmanager\Application\Player\Ports\Registration_Service_Interface::class )
         );
+    }
+
+    public function test_send_tournament_payment_receipt_email_handler_resolves_with_charge_and_tournament_repositories(): void {
+        $container = Container_Bootstrap::boot( $this->app );
+
+        $this->assertTrue( $container->has( \Racketmanager\Application\Tournament\Notifications\Send_Tournament_Payment_Receipt_Email_Handler::class ) );
+
+        $handler = $container->get( \Racketmanager\Application\Tournament\Notifications\Send_Tournament_Payment_Receipt_Email_Handler::class );
+        $this->assertInstanceOf( \Racketmanager\Application\Tournament\Notifications\Send_Tournament_Payment_Receipt_Email_Handler::class, $handler );
+
+        $ref = new \ReflectionClass( $handler );
+        $charge_repo_prop = $ref->getProperty( 'charge_repository' );
+        $tourn_repo_prop  = $ref->getProperty( 'tournament_repository' );
+
+        $this->assertInstanceOf( \Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface::class, $charge_repo_prop->getValue( $handler ) );
+        $this->assertInstanceOf( \Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface::class, $tourn_repo_prop->getValue( $handler ) );
     }
 }

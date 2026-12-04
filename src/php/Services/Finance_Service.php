@@ -21,6 +21,7 @@ use Racketmanager\Application\Finance\Finance_Message_Lookup;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Payment_Receipt_Email_Handler;
 use Racketmanager\Application\Tournament\Tournament_Message_Lookup;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\DTO\Finance\Charge_Details_DTO;
@@ -73,21 +74,23 @@ class Finance_Service implements Finance_Service_Interface {
     private Mailer_Interface $mailer;
     private Option_Service $option_service;
     private ?Domain_Event_Dispatcher_Interface $event_dispatcher;
+    private ?Send_Tournament_Payment_Receipt_Email_Handler $payment_receipt_handler;
 
     /**
      * Constructor.
      *
-     * @param RacketManager                          $plugin_instance       Plugin instance.
-     * @param Charge_Repository_Interface            $charge_repository     Charge repository.
-     * @param Invoice_Repository_Interface           $invoice_repository    Invoice repository.
-     * @param Club_Repository_Interface              $club_repository       Club repository.
-     * @param Tournament_Repository_Interface        $tournament_repository Tournament repository.
-     * @param Competition_Service                    $competition_service   Competition service.
-     * @param Player_Service                         $player_service        Player service.
-     * @param Payment_Gateway_Interface              $payment_gateway       Payment gateway.
-     * @param Mailer_Interface                       $mailer                Mailer instance.
-     * @param Option_Service                         $option_service        Option service.
-     * @param Domain_Event_Dispatcher_Interface|null $event_dispatcher      Domain event dispatcher.
+     * @param RacketManager                                      $plugin_instance         Plugin instance.
+     * @param Charge_Repository_Interface                        $charge_repository       Charge repository.
+     * @param Invoice_Repository_Interface                       $invoice_repository      Invoice repository.
+     * @param Club_Repository_Interface                          $club_repository         Club repository.
+     * @param Tournament_Repository_Interface                    $tournament_repository   Tournament repository.
+     * @param Competition_Service                                $competition_service     Competition service.
+     * @param Player_Service                                     $player_service          Player service.
+     * @param Payment_Gateway_Interface                          $payment_gateway         Payment gateway.
+     * @param Mailer_Interface                                   $mailer                  Mailer instance.
+     * @param Option_Service                                     $option_service          Option service.
+     * @param Domain_Event_Dispatcher_Interface|null             $event_dispatcher        Domain event dispatcher.
+     * @param Send_Tournament_Payment_Receipt_Email_Handler|null $payment_receipt_handler Tournament payment receipt email handler.
      */
     public function __construct(
         RacketManager $plugin_instance,
@@ -100,19 +103,21 @@ class Finance_Service implements Finance_Service_Interface {
         Payment_Gateway_Interface $payment_gateway,
         Mailer_Interface $mailer,
         Option_Service $option_service,
-        ?Domain_Event_Dispatcher_Interface $event_dispatcher = null
+        ?Domain_Event_Dispatcher_Interface $event_dispatcher = null,
+        ?Send_Tournament_Payment_Receipt_Email_Handler $payment_receipt_handler = null
     ) {
-        $this->racketmanager         = $plugin_instance;
-        $this->charge_repository     = $charge_repository;
-        $this->invoice_repository    = $invoice_repository;
-        $this->club_repository       = $club_repository;
-        $this->tournament_repository = $tournament_repository;
-        $this->competition_service   = $competition_service;
-        $this->player_service        = $player_service;
-        $this->payment_gateway       = $payment_gateway;
-        $this->mailer                = $mailer;
-        $this->option_service        = $option_service;
-        $this->event_dispatcher      = $event_dispatcher;
+        $this->racketmanager           = $plugin_instance;
+        $this->charge_repository       = $charge_repository;
+        $this->invoice_repository      = $invoice_repository;
+        $this->club_repository         = $club_repository;
+        $this->tournament_repository   = $tournament_repository;
+        $this->competition_service     = $competition_service;
+        $this->player_service          = $player_service;
+        $this->payment_gateway         = $payment_gateway;
+        $this->mailer                  = $mailer;
+        $this->option_service          = $option_service;
+        $this->event_dispatcher        = $event_dispatcher;
+        $this->payment_receipt_handler = $payment_receipt_handler;
     }
 
     /**
@@ -1038,6 +1043,9 @@ class Finance_Service implements Finance_Service_Interface {
             return;
         }
         $invoice->set_status( $status );
-        $this->invoice_repository->save( $invoice );
+        $saved = $this->invoice_repository->save( $invoice );
+        if ( false !== $saved && 'paid' === $status && null !== $this->payment_receipt_handler ) {
+            $this->payment_receipt_handler->handle( $invoice );
+        }
     }
 }

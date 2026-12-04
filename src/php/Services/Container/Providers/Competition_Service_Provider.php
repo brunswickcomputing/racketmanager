@@ -70,9 +70,16 @@ use Racketmanager\Application\Tournament\Commands\Withdraw_Tournament_Entry_Hand
 use Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Accepted_Listener;
 use Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Audit_Listener;
 use Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Withdrawn_Listener;
+use Racketmanager\Application\Tournament\Listeners\Tournament_Partner_Removed_Listener;
+use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Partner_Removed_Email_Handler;
+use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Payment_Receipt_Email_Handler;
+use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Pending_Entry_Email_Handler;
+use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Unpaid_Entry_Email_Handler;
+use Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Accepted_Event;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Submitted_Event;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Withdrawn_Event;
+use Racketmanager\Domain\Tournament\Events\Tournament_Partner_Removed_Event;
 use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 use Racketmanager\Application\Tournament\Queries\Get_Latest_Tournament_Handler;
 use Racketmanager\Application\Tournament\Queries\Get_Order_Of_Play_Handler;
@@ -509,6 +516,13 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             fn(): Tournament_Entry_Accepted_Listener => new Tournament_Entry_Accepted_Listener()
         );
 
+        $container->set(
+            Tournament_Partner_Removed_Listener::class,
+            fn( Simple_Container $c ): Tournament_Partner_Removed_Listener => new Tournament_Partner_Removed_Listener(
+                $c->get( Send_Tournament_Partner_Removed_Email_Handler::class )
+            )
+        );
+
         if ( $container->has( Domain_Event_Dispatcher_Interface::class ) ) {
             /** @var Domain_Event_Dispatcher_Interface $dispatcher */
             $dispatcher = $container->get( Domain_Event_Dispatcher_Interface::class );
@@ -533,6 +547,14 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 function ( Tournament_Entry_Accepted_Event $event ) use ( $container ): void {
                     /** @var Tournament_Entry_Accepted_Listener $listener */
                     $listener = $container->get( Tournament_Entry_Accepted_Listener::class );
+                    $listener( $event );
+                }
+            );
+            $dispatcher->subscribe(
+                Tournament_Partner_Removed_Event::class,
+                function ( Tournament_Partner_Removed_Event $event ) use ( $container ): void {
+                    /** @var Tournament_Partner_Removed_Listener $listener */
+                    $listener = $container->get( Tournament_Partner_Removed_Listener::class );
                     $listener( $event );
                 }
             );
@@ -1040,6 +1062,52 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             Generate_Tournament_Bracket_Handler::class,
             fn( Simple_Container $c ): Generate_Tournament_Bracket_Handler => new Generate_Tournament_Bracket_Handler(
                 $c->get( Championship_Admin_Service::class )
+            )
+        );
+
+        $container->set(
+            Send_Tournament_Partner_Removed_Email_Handler::class,
+            fn( Simple_Container $c ): Send_Tournament_Partner_Removed_Email_Handler => new Send_Tournament_Partner_Removed_Email_Handler(
+                $c->get( Tournament_Repository_Interface::class ),
+                $c->get( Player_Repository_Interface::class ),
+                $c->get( Mailer_Interface::class ),
+                $c->get( Option_Service::class ),
+                $this->app
+            )
+        );
+
+        $container->set(
+            Send_Tournament_Payment_Receipt_Email_Handler::class,
+            fn( Simple_Container $c ): Send_Tournament_Payment_Receipt_Email_Handler => new Send_Tournament_Payment_Receipt_Email_Handler(
+                $c->get( Invoice_Repository_Interface::class ),
+                $c->get( Tournament_Repository_Interface::class ),
+                $c->get( Player_Repository_Interface::class ),
+                $c->get( Charge_Repository_Interface::class ),
+                $c->get( Mailer_Interface::class ),
+                $c->get( Option_Service::class ),
+                $this->app
+            )
+        );
+
+        $container->set(
+            Send_Tournament_Pending_Entry_Email_Handler::class,
+            fn( Simple_Container $c ): Send_Tournament_Pending_Entry_Email_Handler => new Send_Tournament_Pending_Entry_Email_Handler(
+                $c->get( Tournament_Repository_Interface::class ),
+                $c->get( Player_Repository_Interface::class ),
+                $c->get( Mailer_Interface::class ),
+                $c->get( Option_Service::class ),
+                $this->app
+            )
+        );
+
+        $container->set(
+            Send_Tournament_Unpaid_Entry_Email_Handler::class,
+            fn( Simple_Container $c ): Send_Tournament_Unpaid_Entry_Email_Handler => new Send_Tournament_Unpaid_Entry_Email_Handler(
+                $c->get( Tournament_Repository_Interface::class ),
+                $c->get( Player_Repository_Interface::class ),
+                $c->get( Mailer_Interface::class ),
+                $c->get( Option_Service::class ),
+                $this->app
             )
         );
     }

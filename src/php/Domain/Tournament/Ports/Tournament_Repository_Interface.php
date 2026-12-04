@@ -45,10 +45,11 @@ interface Tournament_Repository_Interface extends Repository_Interface {
      * Finds a tournament by its identifier.
      *
      * @param int|string|null $id The tournament identifier.
+     * @param string          $search_term Search field to use ('id', 'name', or 'shortcode').
      *
      * @return Tournament|null The matching tournament, or null if not found.
      */
-    public function find_by_id( int|string|null $id ): ?Tournament;
+    public function find_by_id( int|string|null $id, string $search_term = 'id' ): ?Tournament;
 
     /**
      * Finds overview information for a tournament.

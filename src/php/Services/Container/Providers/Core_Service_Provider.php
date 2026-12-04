@@ -7,6 +7,7 @@ use Racketmanager\Application\Finance\Commands\Set_Purchase_Order_Handler;
 use Racketmanager\Application\Finance\Commands\Update_Payment_Handler;
 use Racketmanager\Application\Finance\Listeners\Invoice_Issued_Listener;
 use Racketmanager\Application\Player\Ports\Player_Roster_Policy_Interface;
+use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Payment_Receipt_Email_Handler;
 use Racketmanager\Domain\Finance\Events\Invoice_Issued_Event;
 use Racketmanager\Application\General\Queries\Get_Alert_Handler;
 use Racketmanager\Application\General\Queries\Get_Favourites_Handler;
@@ -331,7 +332,8 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 $c->get( Payment_Gateway_Interface::class ),
                 $c->get( Mailer_Interface::class ),
                 $c->get( Option_Service::class ),
-                $c->has( Domain_Event_Dispatcher_Interface::class ) ? $c->get( Domain_Event_Dispatcher_Interface::class ) : null
+                $c->has( Domain_Event_Dispatcher_Interface::class ) ? $c->get( Domain_Event_Dispatcher_Interface::class ) : null,
+                $c->has( Send_Tournament_Payment_Receipt_Email_Handler::class ) ? $c->get( Send_Tournament_Payment_Receipt_Email_Handler::class ) : null
             )
         );
         $container->alias( Finance_Service::class, Finance_Service_Interface::class );

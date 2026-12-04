@@ -241,10 +241,8 @@ final class Championship_Manager {
 
         $this->fixture_repository->save( $fixture );
 
-        if ( is_numeric( $fixture->get_home_team() ) && is_numeric( $fixture->get_away_team() ) ) {
-            if ( $this->notification_service ) {
-                $this->notification_service->send_next_fixture_notification( $fixture );
-            }
+        if ( is_numeric( $fixture->get_home_team() ) && is_numeric( $fixture->get_away_team() ) && $this->notification_service ) {
+            $this->notification_service->send_next_fixture_notification( $fixture );
         }
 
         $linked_fixture_id = $fixture->get_linked_fixture();
@@ -260,10 +258,8 @@ final class Championship_Manager {
 
                 $this->fixture_repository->save( $linked_fixture );
 
-                if ( is_numeric( $linked_fixture->get_home_team() ) && is_numeric( $linked_fixture->get_away_team() ) ) {
-                    if ( $this->notification_service ) {
-                        $this->notification_service->send_next_fixture_notification( $linked_fixture );
-                    }
+                if ( is_numeric( $linked_fixture->get_home_team() ) && is_numeric( $linked_fixture->get_away_team() ) && $this->notification_service ) {
+                    $this->notification_service->send_next_fixture_notification( $linked_fixture );
                 }
             }
         }

@@ -505,9 +505,19 @@ final class Admin_Templates_Render_Test extends TestCase {
             ),
         );
 
+        $refund_entries = array(
+            'R' => array(
+                (object) array(
+                    'id'           => 103,
+                    'display_name' => 'Ruth Refund',
+                ),
+            ),
+        );
+
         $player_entry_urls = array(
             'John Doe'   => '/sentinel/custom-player-john-url/',
             'Jane Smith' => '/sentinel/custom-player-jane-url/',
+            'Ruth Refund' => '/sentinel/custom-player-ruth-url/',
         );
 
         $vm = new Tournament_Overview_Page_View_Model(
@@ -520,6 +530,7 @@ final class Admin_Templates_Render_Test extends TestCase {
             pending_entries: $pending_entries,
             withdrawn_entries: array(),
             player_entry_urls: $player_entry_urls,
+            refund_entries: $refund_entries,
         );
 
         $warnings = array();
@@ -533,6 +544,9 @@ final class Admin_Templates_Render_Test extends TestCase {
         self::assertStringContainsString( '/sentinel/custom-player-john-url/', $html );
         self::assertStringContainsString( 'Jane Smith', $html );
         self::assertStringContainsString( '/sentinel/custom-player-jane-url/', $html );
+        self::assertStringContainsString( 'Refund Due Entries', $html );
+        self::assertStringContainsString( 'Ruth Refund', $html );
+        self::assertStringContainsString( '/sentinel/custom-player-ruth-url/', $html );
     }
 
     public function test_render_tournament_entries_and_player_list_without_entry_urls_renders_plain_text(): void {

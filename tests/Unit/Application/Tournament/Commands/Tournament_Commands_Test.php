@@ -161,13 +161,13 @@ final class Tournament_Commands_Test extends TestCase {
         $service->expects( $this->once() )
             ->method( 'confirm_tournament_withdrawal' )
             ->with( 12, 34 )
-            ->willReturn( 15 );
+            ->willReturn( 15.0 );
 
         $handler = new Withdraw_Tournament_Entry_Handler( $service );
         $command = new Withdraw_Tournament_Entry_Command( tournament_id: 12, player_id: 34 );
 
         $refund = $handler->handle( $command );
-        $this->assertSame( 15, $refund );
+        $this->assertSame( 15.0, $refund );
     }
 
     public function test_withdraw_tournament_entry_handler_propagates_exceptions(): void {

@@ -60,6 +60,14 @@ class Tournament_Overview_Admin_Controller_Test extends TestCase {
                 ],
             ],
             'unpaid'    => [],
+            'refund'    => [
+                'R' => [
+                    (object) [
+                        'id'           => 2,
+                        'display_name' => 'Refund Player',
+                    ],
+                ],
+            ],
             'pending'   => [],
             'withdrawn' => [],
         ];
@@ -103,7 +111,9 @@ class Tournament_Overview_Admin_Controller_Test extends TestCase {
         self::assertInstanceOf( Tournament_Overview_Page_View_Model::class, $result['view_model'] );
         self::assertSame( $tournament, $result['view_model']->tournament );
         self::assertSame( $overview, $result['view_model']->overview );
+        self::assertSame( $categorized_entries['refund'], $result['view_model']->refund_entries );
         self::assertArrayHasKey( 'John Doe', $result['view_model']->player_entry_urls );
+        self::assertArrayHasKey( 'Refund Player', $result['view_model']->player_entry_urls );
         self::assertSame( '/tournament/entry-form/test-tournament/player/john-doe/', $result['view_model']->player_entry_urls['John Doe'] );
     }
 
@@ -118,7 +128,7 @@ class Tournament_Overview_Admin_Controller_Test extends TestCase {
         $tournament_service->method( 'get_tournament_overview' )->willReturn( new stdClass() );
         $tournament_service->method( 'get_leagues_by_event_for_tournament' )->willReturn( [] );
         $tournament_service->method( 'get_categorized_players_for_tournament' )->willReturn( [
-            'confirmed' => [], 'unpaid' => [], 'pending' => [], 'withdrawn' => []
+            'confirmed' => [], 'unpaid' => [], 'refund' => [], 'pending' => [], 'withdrawn' => []
         ] );
 
         $dispatcher->expects( self::once() )

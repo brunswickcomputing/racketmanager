@@ -317,4 +317,37 @@ final class Tournament_Repository_Find_By_Id_Test extends TestCase {
         $this->assertNull( $result );
         $this->assertFalse( wp_cache_get( 999, 'tournaments' ) );
     }
+
+    public function test_find_tournament_overview_counts_only_active_entries_in_the_left_join(): void {
+        $wpdb         = $this->createMock( wpdb::class );
+        $wpdb->prefix = 'wp_';
+        $captured_query = '';
+
+        $wpdb->expects( $this->once() )
+            ->method( 'prepare' )
+            ->willReturnCallback(
+                static function ( string $query, ...$args ): string {
+                    return str_replace( '%d', (string) $args[0], $query );
+                }
+            );
+        $wpdb->expects( $this->once() )
+            ->method( 'get_row' )
+            ->willReturnCallback(
+                static function ( string $query ) use ( &$captured_query ): object {
+                    $captured_query = $query;
+                    return (object) array( 'id' => 42, 'num_entries' => 2 );
+                }
+            );
+
+        $repository = new Tournament_Repository( db: $wpdb );
+        $overview   = $repository->find_tournament_overview( 42 );
+
+        self::assertSame( 2, $overview->num_entries );
+        self::assertStringContainsString( 'COUNT(DISTINCT te.player_id) as num_entries', $captured_query );
+        self::assertStringContainsString(
+            'LEFT JOIN `wp_racketmanager_tournament_entries` te ON te.tournament_id = t.id AND te.status != 3',
+            $captured_query
+        );
+        self::assertStringNotContainsString( 'WHERE te.status != 3', $captured_query );
+    }
 }

@@ -314,7 +314,7 @@ class Tournament_Repository implements Tournament_Repository_Interface {
                     LEFT JOIN `$clubs_table` c ON t.venue = c.id
                     left join `$this->competition_table` c2 on t.competition_id = c2.id
                     LEFT JOIN `$events_table` e ON e.competition_id = c2.id
-                    LEFT JOIN `$tournament_entries_table` te ON te.tournament_id = t.id
+                    LEFT JOIN `$tournament_entries_table` te ON te.tournament_id = t.id AND te.status != 3
                     WHERE t.id = %d
                     GROUP BY t.id",
                 $tournament_id

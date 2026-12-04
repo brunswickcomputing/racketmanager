@@ -286,7 +286,7 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         $this->competition_entry_service->expects( $this->once() )
             ->method( 'confirm_tournament_withdrawal' )
             ->with( 8, 3 )
-            ->willReturn( 1 );
+            ->willReturn( 1.0 );
         $this->adapter = $this->make_adapter();
 
         $response = $this->adapter->confirm_tournament_withdrawal( $post ?? [] );
@@ -752,12 +752,51 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         $this->competition_entry_service->expects( $this->once() )
             ->method( 'confirm_tournament_withdrawal' )
             ->with( 8, 3 )
-            ->willReturn( 1 );
+            ->willReturn( 1.0 );
         $adapter = $this->make_adapter();
 
         $response = $adapter->confirm_tournament_withdrawal( $post );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertStringContainsString( 'refund will be issued', $response->get_content() );
+    }
+
+    public function test_confirm_withdrawal_with_fractional_refund_returns_refund_message(): void {
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $post = [
+            'security'     => 'valid',
+            'tournamentId' => 8,
+            'playerId'     => 3,
+        ];
+        $this->competition_entry_service = $this->createMock( Competition_Entry_Service::class );
+        $this->competition_entry_service->expects( $this->once() )
+            ->method( 'confirm_tournament_withdrawal' )
+            ->with( 8, 3 )
+            ->willReturn( -0.40 );
+        $adapter = $this->make_adapter();
+
+        $response = $adapter->confirm_tournament_withdrawal( $post );
+        $this->assertSame( 200, $response->get_status_code() );
+        $this->assertStringContainsString( 'refund will be issued', $response->get_content() );
+    }
+
+    public function test_confirm_withdrawal_with_zero_refund_returns_standard_message(): void {
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $post = [
+            'security'     => 'valid',
+            'tournamentId' => 8,
+            'playerId'     => 3,
+        ];
+        $this->competition_entry_service = $this->createMock( Competition_Entry_Service::class );
+        $this->competition_entry_service->expects( $this->once() )
+            ->method( 'confirm_tournament_withdrawal' )
+            ->with( 8, 3 )
+            ->willReturn( 0.0 );
+        $adapter = $this->make_adapter();
+
+        $response = $adapter->confirm_tournament_withdrawal( $post );
+        $this->assertSame( 200, $response->get_status_code() );
+        $this->assertSame( 'Tournament withdrawal successful', $response->get_content() );
+        $this->assertStringNotContainsString( 'refund will be issued', $response->get_content() );
     }
 
     public function test_team_partner_with_camel_case_tournament_id_resolves_season(): void {

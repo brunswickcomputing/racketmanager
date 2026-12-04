@@ -93,6 +93,24 @@ class Finance_Service_Test extends TestCase {
         $this->assertInstanceOf( Finance_Service::class, $service );
     }
 
+    public function test_cancel_player_invoices_keeps_replacement_and_never_deletes_another_billable(): void {
+        $tournament = $this->createStub( Tournament::class );
+        $tournament->method( 'get_competition_id' )->willReturn( 1 );
+        $tournament->method( 'get_season' )->willReturn( 2026 );
+        $invoices = $this->createMock( Invoice_Repository_Interface::class );
+        $invoices->expects( self::once() )->method( 'find_by' )
+            ->with( [ 'billable' => 60, 'type' => 'player', 'status' => 'open', 'competition' => 1, 'season' => 2026 ] )
+            ->willReturn( [
+                (object) [ 'id' => 7, 'billable_id' => 60, 'billable_type' => 'player' ],
+                (object) [ 'id' => 900, 'billable_id' => 60, 'billable_type' => 'player' ],
+                (object) [ 'id' => 8, 'billable_id' => 61, 'billable_type' => 'player' ],
+                (object) [ 'id' => 9, 'billable_id' => 60, 'billable_type' => 'club' ],
+            ] );
+        $invoices->expects( self::once() )->method( 'delete' )->with( 7 )->willReturn( true );
+
+        $this->create_service( invoice_repo: $invoices )->cancel_player_invoices_by_tournament( 60, $tournament, 900 );
+    }
+
     public function test_create_tournament_payment_request_success(): void {
         $payment_gateway = $this->createMock( Payment_Gateway_Interface::class );
         $invoice_repo    = $this->createMock( Invoice_Repository_Interface::class );

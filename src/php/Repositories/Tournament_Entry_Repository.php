@@ -176,7 +176,7 @@ class Tournament_Entry_Repository implements Tournament_Entry_Repository_Interfa
      * Finds tournament entries for a tournament, optionally filtered by entry or payment status.
      *
      * @param int         $tournament_id Tournament identifier.
-     * @param string|null $status Optional status filter. Accepts pending, unpaid, confirmed, or withdrawn.
+     * @param string|null $status Optional status filter. Accepts active, pending, unpaid, refund, confirmed, or withdrawn.
      *
      * @return array List of matching tournament entry records.
      */
@@ -191,25 +191,43 @@ class Tournament_Entry_Repository implements Tournament_Entry_Repository_Interfa
         $search_terms             = array();
 
         $invoice_status_subquery = $this->wpdb->prepare(
-            "SELECT i.`status`
+            "SELECT CASE
+                WHEN COUNT(i.`id`) = 0 THEN NULL
+                WHEN SUM(IF(i.`status` <> 'paid', 1, 0)) = 0 THEN 'paid'
+                ELSE 'unpaid'
+             END
              FROM `$invoice_table` i
              JOIN `$charge_table` c ON i.charge_id = c.id
              JOIN `$tournament_table` t ON t.competition_id = c.competition_id AND t.season = c.season
              WHERE t.`id` = %d AND i.`billable_id` = te.`player_id`
-               AND i.`billable_type` = 'player'
-             LIMIT 1",
+               AND i.`billable_type` = 'player'",
+            $tournament_id
+        );
+
+        $invoice_amount_subquery = $this->wpdb->prepare(
+            "SELECT SUM(IF(i.`status` <> 'paid', i.`amount`, 0))
+             FROM `$invoice_table` i
+             JOIN `$charge_table` c ON i.charge_id = c.id
+             JOIN `$tournament_table` t ON t.competition_id = c.competition_id AND t.season = c.season
+             WHERE t.`id` = %d AND i.`billable_id` = te.`player_id`
+               AND i.`billable_type` = 'player'",
             $tournament_id
         );
 
         if ( $status ) {
-            if ( 'pending' === $status ) {
+            if ( 'active' === $status ) {
+                $search_terms[] = 'te.`status` != 3';
+            } elseif ( 'pending' === $status ) {
                 $search_terms[] = 'te.`status` = 0';
             } elseif ( 'unpaid' === $status ) {
                 $search_terms[] = 'te.`status` = 2';
-                $search_terms[] = "($invoice_status_subquery) != 'paid'";
+                $search_terms[] = "($invoice_amount_subquery) > 0";
+            } elseif ( 'refund' === $status ) {
+                $search_terms[] = 'te.`status` IN (2, 3)';
+                $search_terms[] = "($invoice_amount_subquery) < 0";
             } elseif ( 'confirmed' === $status ) {
                 $search_terms[] = 'te.`status` = 2';
-                $search_terms[] = "($invoice_status_subquery) = 'paid'";
+                $search_terms[] = "COALESCE(($invoice_amount_subquery), 0) = 0";
             } elseif ( 'withdrawn' === $status ) {
                 $search_terms[] = 'te.`status` = 3';
             }
@@ -227,7 +245,8 @@ class Tournament_Entry_Repository implements Tournament_Entry_Repository_Interfa
             te.club_id AS club_id,
             c.shortcode AS club_name,
             te.status,
-            ($invoice_status_subquery) AS invoice_status
+            ($invoice_status_subquery) AS invoice_status,
+            ($invoice_amount_subquery) AS invoice_amount
          FROM `$tournament_entries_table` te
              JOIN `$players_table` p ON p.ID = te.player_id
              JOIN `$usermeta_table` um_first ON p.ID = um_first.user_id

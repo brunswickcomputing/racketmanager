@@ -616,18 +616,49 @@ class Tournament_Service_Test extends TestCase {
                 'surname'        => 'Withdrawn',
                 'status'         => 3,
                 'invoice_status' => null,
+                'invoice_amount' => null,
             ],
             (object) [
                 'firstname'      => 'Connie',
                 'surname'        => 'Confirmed',
                 'status'         => 2,
                 'invoice_status' => 'paid',
+                'invoice_amount' => 0,
+            ],
+            (object) [
+                'firstname'      => 'Nina',
+                'surname'        => 'Nocharge',
+                'status'         => 2,
+                'invoice_status' => null,
+                'invoice_amount' => null,
+            ],
+            (object) [
+                'firstname'      => 'Zara',
+                'surname'        => 'Netzero',
+                'status'         => 2,
+                'invoice_status' => 'unpaid',
+                'invoice_amount' => 0,
             ],
             (object) [
                 'firstname'      => 'Ursula',
                 'surname'        => 'Unpaid',
                 'status'         => 2,
                 'invoice_status' => 'pending',
+                'invoice_amount' => 18.50,
+            ],
+            (object) [
+                'firstname'      => 'Frank',
+                'surname'        => 'Refund',
+                'status'         => 2,
+                'invoice_status' => 'pending',
+                'invoice_amount' => -12.50,
+            ],
+            (object) [
+                'firstname'      => 'Rita',
+                'surname'        => 'Refund',
+                'status'         => 3,
+                'invoice_status' => 'pending',
+                'invoice_amount' => -5.00,
             ],
         ];
 
@@ -643,12 +674,20 @@ class Tournament_Service_Test extends TestCase {
         self::assertIsArray( $categorized );
         self::assertArrayHasKey( 'confirmed', $categorized );
         self::assertArrayHasKey( 'unpaid', $categorized );
+        self::assertArrayHasKey( 'refund', $categorized );
         self::assertArrayHasKey( 'pending', $categorized );
         self::assertArrayHasKey( 'withdrawn', $categorized );
 
         self::assertSame( 'Confirmed, Connie', $categorized['confirmed']['C'][0]->index );
+        self::assertCount( 2, $categorized['confirmed']['N'] );
+        self::assertSame( 'Netzero, Zara', $categorized['confirmed']['N'][0]->index );
+        self::assertSame( 'Nocharge, Nina', $categorized['confirmed']['N'][1]->index );
         self::assertSame( 'Unpaid, Ursula', $categorized['unpaid']['U'][0]->index );
+        self::assertCount( 2, $categorized['refund']['R'] );
+        self::assertSame( 'Refund, Frank', $categorized['refund']['R'][0]->index );
+        self::assertSame( 'Refund, Rita', $categorized['refund']['R'][1]->index );
         self::assertSame( 'Pending, Dan', $categorized['pending']['P'][0]->index );
         self::assertSame( 'Withdrawn, Wendy', $categorized['withdrawn']['W'][0]->index );
+        self::assertCount( 1, $categorized['unpaid'] );
     }
 }

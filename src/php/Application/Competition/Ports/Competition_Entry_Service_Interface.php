@@ -44,9 +44,9 @@ interface Competition_Entry_Service_Interface {
      *
      * @param int|null $tournament_id Tournament ID.
      * @param int|null $player_id     Player ID.
-     * @return int
+     * @return float
      */
-    public function confirm_tournament_withdrawal( ?int $tournament_id, ?int $player_id ): int;
+    public function confirm_tournament_withdrawal( ?int $tournament_id, ?int $player_id ): float;
 
     /**
      * Request league entry.

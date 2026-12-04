@@ -7,6 +7,7 @@ use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use Racketmanager\Application\Club\Club_Message_Lookup;
 use Racketmanager\Application\Tournament\Tournament_Message_Lookup;
@@ -32,6 +33,7 @@ use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Accepted_Event;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Submitted_Event;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Withdrawn_Event;
+use Racketmanager\Domain\Tournament\Events\Tournament_Partner_Removed_Event;
 use Racketmanager\Domain\Value_Objects\Money;
 use Racketmanager\Domain\Tournament\Tournament_Entry;
 use Racketmanager\Infrastructure\Events\Simple_Domain_Event_Dispatcher;
@@ -57,6 +59,7 @@ use Racketmanager\RacketManager;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Competition_Entry_Service;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Finance_Service;
@@ -97,6 +100,7 @@ class Competition_Entry_Service_Test extends TestCase {
     private ?Competition $competition_to_return;
     private array $events_to_return = [];
     private ?Domain_Event_Dispatcher_Interface $event_dispatcher = null;
+    private Fixture_Repository_Interface|MockObject $fixture_repository;
 
     protected function setUp(): void {
         parent::setUp();
@@ -170,6 +174,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->club_service->method( 'get_club' )->willReturnCallback( fn( $cid = null ) => ! empty( $cid ) ? $this->club_to_return : throw new Club_Not_Found_Exception( Club_Message_Lookup::club_not_found( (int) $cid ) ) );
 
         $this->tournament_entry_repository = $this->createMock( Tournament_Entry_Repository::class );
+        $this->fixture_repository          = $this->createMock( Fixture_Repository_Interface::class );
 
         $this->service = $this->create_competition_entry_service();
     }
@@ -194,7 +199,8 @@ class Competition_Entry_Service_Test extends TestCase {
             option_service: $this->option_service,
             player_repository: $this->player_repository,
             event_repository: $this->event_repository,
-            event_dispatcher: $this->event_dispatcher
+            event_dispatcher: $this->event_dispatcher,
+            fixture_repository: $this->fixture_repository
         );
     }
 
@@ -1596,6 +1602,11 @@ class Competition_Entry_Service_Test extends TestCase {
         $raw->link = '/tournament/summer-2026';
         $raw->entry_link = '/tournament/summer-2026/entry';
         $tournament = Tournament::from_object( $raw );
+        // The helper models an open tournament regardless of today's date versus the fixed end date.
+        $tournament->set_is_complete( false );
+        $tournament->set_is_started( false );
+        $tournament->set_is_withdrawal( false );
+        $tournament->set_is_closed( false );
         $tournament->set_is_open( true );
         $this->tournament_repository->method( 'find_by_id' )->willReturnCallback( fn( $tid ) => (int) $tid === $id ? $tournament : null );
         return $tournament;
@@ -2012,34 +2023,265 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->assertContains( 'Tournament not open for entries', $result->get_error_messages() );
     }
 
-    public function test_tournament_entry_allows_admin_when_tournament_started_but_not_open(): void {
-        $tournament               = $this->create_tournament( 1, '2026', '2026-08-30' );
+    private function arrange_tournament_phase( string $phase, bool $is_admin ): Tournament {
+        $tournament = $this->create_tournament( 1, '2026', '2026-08-30' );
         $tournament->set_is_open( false );
-        $tournament->set_is_closed( false );
-        $tournament->set_is_started( true );
-        $tournament->set_closing_date( '2026-10-31' );
+        match ( $phase ) {
+            'closed'     => $tournament->set_is_closed( true ),
+            'withdrawal' => $tournament->set_is_withdrawal( true ),
+            'started'    => $tournament->set_is_started( true ),
+            'complete'   => $tournament->set_is_complete( true ),
+        };
+        $GLOBALS['wp_stubs_current_user_can'] = $is_admin;
 
-        $event = $this->create_tournament_event( 10, 'MS' );
-        $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( [ $event ] );
-        $this->competition_service->method( 'get_event_by_id' )->willReturn( $event );
+        return $tournament;
+    }
 
-        $player = $this->create_tournament_player( 10, 'M', 1990 );
-        $this->player_service->method( 'get_player' )->willReturn( $player );
+    /**
+     * Arrange collaborators for tournament entries. Teams are keyed by "{player_id}:{league_id}".
+     * League id of event N is 1000 + N.
+     */
+    private function arrange_tournament_entry_mocks( array $events, array $teams = [] ): void {
+        $events_by_id = [];
+        foreach ( $events as $event ) {
+            $events_by_id[ (int) $event->get_id() ] = $event;
+        }
+        $players = [
+            10 => $this->create_tournament_player( 10, 'M', 1990 ),
+            11 => $this->create_tournament_player( 11, 'M', 1990 ),
+            12 => $this->create_tournament_player( 12, 'M', 1990 ),
+        ];
+        $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( $events );
+        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback( fn( $id ) => $events_by_id[ (int) $id ] );
+        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => $players[ (int) $pid ] );
         $this->tournament_service->method( 'get_fees' )->willReturn( (object) [ 'event' => 10.0, 'competition' => 5.0 ] );
         $this->finance_service->method( 'get_tournament_paid_total_for_player' )->willReturn( 15.0 );
-        $this->league_team_repository->method( 'player_already_entered_league' )->willReturn( null );
+        $this->league_team_repository->method( 'player_already_entered_league' )->willReturnCallback(
+            fn( $pid, $lid, $season ) => $teams[ $pid . ':' . $lid ] ?? null
+        );
         $this->team_repository->method( 'find_team_by_players' )->willReturn( 1 );
+    }
 
-        $GLOBALS['wp_stubs_current_user_can'] = true;
+    /**
+     * @param bool $include_entry_record Also assert the tournament entry record itself is untouched (rejections only).
+     *                                   Confirming an existing entry legitimately updates that record.
+     */
+    private function expect_no_tournament_entry_writes( bool $include_entry_record = true ): void {
+        $this->league_team_repository->expects( $this->never() )->method( 'save' );
+        $this->league_team_repository->expects( $this->never() )->method( 'delete' );
+        $this->team_repository->expects( $this->never() )->method( 'save_with_players' );
+        $this->player_service->expects( $this->never() )->method( 'save_opt_in' );
+        if ( $include_entry_record ) {
+            $this->tournament_entry_repository->expects( $this->never() )->method( 'save' );
+        }
+    }
 
-        $dto = $this->create_tournament_entry_request(
+    private function create_existing_doubles_team( int $team_id, array $player_ids ): Team {
+        $team = $this->create_mock_team( $team_id, 'Doubles ' . $team_id );
+        $team->set_player_ids( $player_ids );
+
+        return $team;
+    }
+
+    public static function post_closing_new_entry_provider(): array {
+        $closed = 'Tournament entries are now closed';
+        $not_open = 'Tournament not open for entries';
+
+        return [
+            'non-admin during is_closed'         => [ 'closed', false, $closed ],
+            'non-admin during withdrawal'        => [ 'withdrawal', false, $closed ],
+            'admin during withdrawal'            => [ 'withdrawal', true, $closed ],
+            'admin after tournament started'     => [ 'started', true, $closed ],
+            'non-admin after tournament started' => [ 'started', false, $not_open ],
+            'admin when tournament complete'     => [ 'complete', true, $not_open ],
+            'non-admin when tournament complete' => [ 'complete', false, $not_open ],
+        ];
+    }
+
+    #[DataProvider( 'post_closing_new_entry_provider' )]
+    public function test_tournament_entry_rejects_new_entry_outside_admin_window( string $phase, bool $is_admin, string $message ): void {
+        $this->arrange_tournament_phase( $phase, $is_admin );
+        $this->arrange_tournament_entry_mocks( [ $this->create_tournament_event( 10, 'MS' ) ] );
+        $this->expect_no_tournament_entry_writes();
+
+        $result = $this->service->request_tournament_entry( $this->create_tournament_entry_request( [ 'event' => [ '10' ] ] ) );
+
+        $this->assertInstanceOf( WP_Error::class, $result );
+        $this->assertContains( $message, $result->get_error_messages() );
+    }
+
+    public function test_tournament_entry_allows_admin_new_entry_after_close_before_withdrawal_deadline(): void {
+        $this->arrange_tournament_phase( 'closed', true );
+        $this->arrange_tournament_entry_mocks( [ $this->create_tournament_event( 10, 'MS' ) ] );
+        $this->league_team_repository->expects( $this->once() )->method( 'save' );
+
+        $result = $this->service->request_tournament_entry( $this->create_tournament_entry_request( [ 'event' => [ '10' ] ] ) );
+
+        $this->assertInstanceOf( Tournament_Entry_Response_DTO::class, $result );
+    }
+
+    public static function post_closing_confirmation_phase_provider(): array {
+        return [
+            'is_closed'  => [ 'closed' ],
+            'withdrawal' => [ 'withdrawal' ],
+        ];
+    }
+
+    #[DataProvider( 'post_closing_confirmation_phase_provider' )]
+    public function test_tournament_entry_allows_non_admin_to_confirm_existing_singles_entry_after_close( string $phase ): void {
+        $this->arrange_tournament_phase( $phase, false );
+        $this->arrange_tournament_entry_mocks(
+            [ $this->create_tournament_event( 10, 'MS' ) ],
+            [ '10:1010' => (object) [ 'team_id' => 5, 'league_team_id' => 50 ] ]
+        );
+        $this->expect_no_tournament_entry_writes( false );
+
+        $result = $this->service->request_tournament_entry( $this->create_tournament_entry_request( [ 'event' => [ '10' ] ] ) );
+
+        $this->assertInstanceOf( Tournament_Entry_Response_DTO::class, $result );
+    }
+
+    #[DataProvider( 'post_closing_confirmation_phase_provider' )]
+    public function test_tournament_entry_rebuilds_existing_events_and_partner_when_post_close_form_posts_none( string $phase ): void {
+        $this->arrange_tournament_phase( $phase, false );
+        $doubles_team = (object) [ 'team_id' => 6, 'league_team_id' => 60 ];
+        $this->arrange_tournament_entry_mocks(
+            [ $this->create_tournament_event( 10, 'MS' ), $this->create_tournament_event( 20, 'MD' ) ],
             [
-                'playerId' => '10',
-                'event'    => [ '10' ],
+                '10:1010' => (object) [ 'team_id' => 5, 'league_team_id' => 50 ],
+                '10:1020' => $doubles_team,
+                '12:1020' => $doubles_team,
             ]
         );
+        $this->team_repository->method( 'find_by_id' )->willReturn( $this->create_existing_doubles_team( 6, [ 10, 12 ] ) );
+        $this->expect_no_tournament_entry_writes( false );
 
-        $result = $this->service->request_tournament_entry( $dto );
+        $result = $this->service->request_tournament_entry(
+            $this->create_tournament_entry_request( [ 'tournamentEvents' => '10,20', 'event' => [] ] )
+        );
+
+        $this->assertInstanceOf( Tournament_Entry_Response_DTO::class, $result );
+    }
+
+    public function test_tournament_entry_keeps_existing_partner_when_post_close_form_omits_partner(): void {
+        $this->arrange_tournament_phase( 'closed', false );
+        $doubles_team = (object) [ 'team_id' => 6, 'league_team_id' => 60 ];
+        $this->arrange_tournament_entry_mocks(
+            [ $this->create_tournament_event( 20, 'MD' ) ],
+            [ '10:1020' => $doubles_team, '12:1020' => $doubles_team ]
+        );
+        $this->team_repository->method( 'find_by_id' )->willReturn( $this->create_existing_doubles_team( 6, [ 10, 12 ] ) );
+        $this->expect_no_tournament_entry_writes( false );
+
+        $result = $this->service->request_tournament_entry( $this->create_tournament_entry_request( [ 'event' => [ '20' ] ] ) );
+
+        $this->assertInstanceOf( Tournament_Entry_Response_DTO::class, $result );
+    }
+
+    public function test_tournament_entry_post_close_with_no_existing_entries_and_no_events_is_rejected(): void {
+        $this->arrange_tournament_phase( 'closed', false );
+        $this->arrange_tournament_entry_mocks( [ $this->create_tournament_event( 10, 'MS' ) ] );
+        $this->expect_no_tournament_entry_writes();
+
+        $result = $this->service->request_tournament_entry( $this->create_tournament_entry_request( [ 'event' => [] ] ) );
+
+        $this->assertInstanceOf( WP_Error::class, $result );
+        $this->assertContains( 'You must select a event to enter', $result->get_error_messages() );
+    }
+
+    public function test_tournament_entry_rejects_non_admin_omitting_existing_event_after_close_without_withdrawing(): void {
+        $this->arrange_tournament_phase( 'closed', false );
+        $this->arrange_tournament_entry_mocks(
+            [ $this->create_tournament_event( 10, 'MS' ), $this->create_tournament_event( 11, 'MS' ) ],
+            [
+                '10:1010' => (object) [ 'team_id' => 5, 'league_team_id' => 50 ],
+                '10:1011' => (object) [ 'team_id' => 7, 'league_team_id' => 70 ],
+            ]
+        );
+        $this->league_team_repository->method( 'find_player_teams_by_player_for_events' )->willReturn( [ (object) [ 'id' => 70 ] ] );
+        $this->expect_no_tournament_entry_writes();
+
+        $result = $this->service->request_tournament_entry( $this->create_tournament_entry_request( [ 'event' => [ '10' ] ] ) );
+
+        $this->assertInstanceOf( WP_Error::class, $result );
+        $this->assertContains( 'Existing entries cannot be withdrawn after entries close', $result->get_error_messages() );
+    }
+
+    public function test_tournament_entry_rejects_non_admin_partner_change_after_close(): void {
+        $this->arrange_tournament_phase( 'closed', false );
+        $this->arrange_tournament_entry_mocks(
+            [ $this->create_tournament_event( 20, 'MD' ) ],
+            [ '10:1020' => (object) [ 'team_id' => 6, 'league_team_id' => 60 ] ]
+        );
+        $this->expect_no_tournament_entry_writes();
+
+        $result = $this->service->request_tournament_entry(
+            $this->create_tournament_entry_request( [ 'event' => [ '20' ], 'partnerId' => [ '20' => '11' ] ] )
+        );
+
+        $this->assertInstanceOf( WP_Error::class, $result );
+        $this->assertContains( 'Partner changes are not permitted after entries close', $result->get_error_messages() );
+    }
+
+    public static function admin_partner_change_closed_phase_provider(): array {
+        return [
+            'withdrawal' => [ 'withdrawal' ],
+            'started'    => [ 'started' ],
+        ];
+    }
+
+    #[DataProvider( 'admin_partner_change_closed_phase_provider' )]
+    public function test_tournament_entry_rejects_admin_partner_change_once_withdrawal_closed( string $phase ): void {
+        $this->arrange_tournament_phase( $phase, true );
+        $this->arrange_tournament_entry_mocks(
+            [ $this->create_tournament_event( 20, 'MD' ) ],
+            [ '10:1020' => (object) [ 'team_id' => 6, 'league_team_id' => 60 ] ]
+        );
+        $this->expect_no_tournament_entry_writes();
+
+        $result = $this->service->request_tournament_entry(
+            $this->create_tournament_entry_request( [ 'event' => [ '20' ], 'partnerId' => [ '20' => '11' ] ] )
+        );
+
+        $this->assertInstanceOf( WP_Error::class, $result );
+        $this->assertContains( 'Partner changes are not permitted after entries close', $result->get_error_messages() );
+    }
+
+    public function test_tournament_entry_rejects_admin_partner_change_when_fixtures_have_been_played(): void {
+        $this->arrange_tournament_phase( 'closed', true );
+        $this->arrange_tournament_entry_mocks(
+            [ $this->create_tournament_event( 20, 'MD' ) ],
+            [ '10:1020' => (object) [ 'team_id' => 6, 'league_team_id' => 60 ] ]
+        );
+        $played = (object) [ 'winner_id' => 6, 'status' => 1, 'date_result_entered' => '2026-06-01', 'home_points' => '1', 'away_points' => '0' ];
+        $this->fixture_repository->expects( $this->once() )
+            ->method( 'find_by_league_and_team' )
+            ->with( 1020, '2026', '6' )
+            ->willReturn( [ $played ] );
+        $this->expect_no_tournament_entry_writes();
+
+        $result = $this->service->request_tournament_entry(
+            $this->create_tournament_entry_request( [ 'event' => [ '20' ], 'partnerId' => [ '20' => '11' ] ] )
+        );
+
+        $this->assertInstanceOf( WP_Error::class, $result );
+        $this->assertContains( 'Partner cannot be changed because match play has already started', $result->get_error_messages() );
+    }
+
+    public function test_tournament_entry_allows_admin_partner_change_after_close_when_no_fixtures_played(): void {
+        $this->arrange_tournament_phase( 'closed', true );
+        $this->arrange_tournament_entry_mocks(
+            [ $this->create_tournament_event( 20, 'MD' ) ],
+            [ '10:1020' => (object) [ 'team_id' => 6, 'league_team_id' => 60 ] ]
+        );
+        $unplayed = (object) [ 'winner_id' => null, 'status' => null, 'date_result_entered' => null, 'home_points' => null, 'away_points' => null ];
+        $this->fixture_repository->method( 'find_by_league_and_team' )->willReturn( [ $unplayed ] );
+        $this->league_team_repository->expects( $this->once() )->method( 'delete' )->with( 60 );
+        $this->league_team_repository->expects( $this->once() )->method( 'save' );
+
+        $result = $this->service->request_tournament_entry(
+            $this->create_tournament_entry_request( [ 'event' => [ '20' ], 'partnerId' => [ '20' => '11' ] ] )
+        );
 
         $this->assertInstanceOf( Tournament_Entry_Response_DTO::class, $result );
     }
@@ -2599,7 +2841,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $refund = $this->service->confirm_tournament_withdrawal( 1, 50 );
 
-        $this->assertSame( 0, $refund );
+        $this->assertSame( 0.0, $refund );
         $this->assertNotNull( $captured_template );
         $this->assertSame( 'tournament-withdrawal', $captured_template['tpl'] );
         $this->assertInstanceOf( \Racketmanager\Domain\DTO\Tournament\Tournament_Date_DTO::class, $captured_template['args']['tournament_dates'] );
@@ -5055,7 +5297,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $refund = $this->service->confirm_tournament_withdrawal( 1, 50 );
 
-        $this->assertSame( 0, $refund );
+        $this->assertSame( 0.0, $refund );
         $this->assertSame( Tournament_Entry::STATUS_WITHDRAWN, $existing_entry->get_status() );
         $this->assertCount( 1, $dispatched_events );
         $withdrawn_event = $dispatched_events[0];
@@ -5220,7 +5462,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $refund = $this->service->confirm_tournament_withdrawal( 1, 50 );
 
-        $this->assertSame( 0, $refund );
+        $this->assertSame( 0.0, $refund );
         $this->assertSame( Tournament_Entry::STATUS_WITHDRAWN, $existing_entry->get_status() );
         $this->assertCount( 1, $dispatched_events, 'A save returning 0 (0 rows changed) must still be treated as successful and dispatch the event' );
     }
@@ -5272,7 +5514,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $refund = $this->service->confirm_tournament_withdrawal( 1, 50 );
 
-        $this->assertSame( 0, $refund );
+        $this->assertSame( 0.0, $refund );
         $this->assertCount( 0, $dispatched_events, 'Failed repository save (false) must not dispatch domain event' );
     }
 
@@ -5323,7 +5565,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $refund = $this->service->confirm_tournament_withdrawal( 1, 50 );
 
-        $this->assertSame( 0, $refund );
+        $this->assertSame( 0.0, $refund );
         $this->assertCount( 0, $dispatched_events, 'Withdrawing an already withdrawn entry must not emit duplicate withdrawn event' );
     }
 
@@ -5383,7 +5625,782 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->plugin->shortcodes = $shortcodes;
 
         $refund = $service->confirm_tournament_withdrawal( 1, 10 );
-        $this->assertSame( 0, $refund );
+        $this->assertSame( 0.0, $refund );
         $this->assertSame( Tournament_Entry::STATUS_WITHDRAWN, $entry->get_status() );
+    }
+
+    public function test_confirm_tournament_withdrawal_refunds_removed_partner_and_preserves_remaining_events(): void {
+        $scenario = $this->run_partner_withdrawal_scenario( 'MD', [ 11 ], 15.00, [ (object) [ 'status' => 'paid' ], (object) [ 'status' => 'open' ] ] );
+
+        self::assertCount( 1, $scenario['events'] );
+        $event = $scenario['events'][0];
+        self::assertInstanceOf( Tournament_Partner_Removed_Event::class, $event );
+        self::assertSame( 1, $event->tournament_id );
+        self::assertSame( 50, $event->player_id );
+        self::assertSame( 60, $event->partner_id );
+        self::assertSame( [ 'Tournament Event 10' ], $event->event_names );
+        self::assertSame( [ 'Tournament Event 11' ], $event->remaining_events );
+        self::assertSame( 5.25, $event->refund_amount );
+        self::assertSame( 101, $event->entry_id );
+
+        self::assertSame( Tournament_Entry::STATUS_CONFIRMED, $scenario['partner_entry']->get_status() );
+        self::assertSame( 975, $scenario['partner_entry']->get_fee_money()->get_cents() );
+        self::assertCount( 1, $scenario['invoices'] );
+        self::assertSame( 1, $scenario['invoices'][0]->num_teams );
+        self::assertSame( 15.00, $scenario['invoices'][0]->paid );
+        self::assertSame( -5.25, $scenario['invoices'][0]->total );
+        self::assertContains( 60, $scenario['cancelled_players'], 'Existing open invoices for the removed partner must be replaced.' );
+        self::assertSame( [ 'add:60', 'cancel:60' ], array_values( array_filter( $scenario['finance_calls'], static fn( string $call ): bool => ! str_ends_with( $call, ':50' ) ) ) );
+        self::assertSame( [ 900 ], $scenario['excluded_invoice_ids'] );
+    }
+
+    public function test_confirm_tournament_withdrawal_updates_unbilled_partner_with_remaining_event_without_invoice(): void {
+        $scenario = $this->run_partner_withdrawal_scenario( 'MD', [ 11 ], 0.0, [] );
+
+        self::assertCount( 1, $scenario['events'] );
+        self::assertSame( 0.0, $scenario['events'][0]->refund_amount );
+        self::assertSame( [ 'Tournament Event 11' ], $scenario['events'][0]->remaining_events );
+        self::assertSame( Tournament_Entry::STATUS_CONFIRMED, $scenario['partner_entry']->get_status() );
+        self::assertSame( 975, $scenario['partner_entry']->get_fee_money()->get_cents() );
+        self::assertSame( [], $scenario['invoices'], 'An unbilled partner must not receive a new invoice.' );
+        self::assertNotContains( 60, $scenario['cancelled_players'], 'There are no partner invoices to cancel.' );
+    }
+
+    public function test_confirm_tournament_withdrawal_replaces_open_invoice_with_positive_remaining_balance(): void {
+        $scenario = $this->run_partner_withdrawal_scenario( 'MD', [ 11 ], 0.0, [ (object) [ 'status' => 'open' ] ] );
+
+        self::assertCount( 1, $scenario['invoices'] );
+        self::assertSame( 0.0, $scenario['invoices'][0]->paid, 'Open invoices are not included in the paid total.' );
+        self::assertSame( 9.75, $scenario['invoices'][0]->total );
+        self::assertContains( 60, $scenario['cancelled_players'] );
+        self::assertSame( 0.0, $scenario['events'][0]->refund_amount );
+        self::assertSame( [ 900 ], $scenario['excluded_invoice_ids'] );
+    }
+
+    public function test_confirm_tournament_withdrawal_does_not_report_unpersisted_refund_or_cancel_old_invoices(): void {
+        $scenario = $this->run_partner_withdrawal_scenario( 'MD', [ 11 ], 15.00, [ (object) [ 'status' => 'paid' ] ], true, false );
+
+        self::assertSame( 0.0, $scenario['events'][0]->refund_amount );
+        self::assertNotContains( 60, $scenario['cancelled_players'] );
+        self::assertSame( [ 'add:60' ], array_values( array_filter( $scenario['finance_calls'], static fn( string $call ): bool => ! str_ends_with( $call, ':50' ) ) ) );
+    }
+
+    public function test_confirm_tournament_withdrawal_does_not_emit_partner_event_when_entry_save_fails(): void {
+        $scenario = $this->run_partner_withdrawal_scenario( 'MD', [ 11 ], 15.00, [ (object) [ 'status' => 'paid' ] ], true, true, false );
+
+        self::assertSame( [], $scenario['events'] );
+        self::assertSame( [], $scenario['invoices'] );
+        self::assertNotContains( 60, $scenario['cancelled_players'] );
+    }
+
+    public function test_confirm_tournament_withdrawal_withdraws_unbilled_partner_when_no_events_remain(): void {
+        $scenario = $this->run_partner_withdrawal_scenario( 'MD', [], 0.0, [] );
+
+        self::assertCount( 1, $scenario['events'] );
+        self::assertSame( [], $scenario['events'][0]->remaining_events );
+        self::assertSame( 0.0, $scenario['events'][0]->refund_amount );
+        self::assertSame( Tournament_Entry::STATUS_WITHDRAWN, $scenario['partner_entry']->get_status() );
+        self::assertSame( [], $scenario['invoices'] );
+        self::assertNotContains( 60, $scenario['cancelled_players'] );
+    }
+
+    public function test_confirm_tournament_withdrawal_does_not_reconcile_partner_for_singles_or_when_no_team_is_removed(): void {
+        $singles = $this->run_partner_withdrawal_scenario( 'MS', [], 0.0, [] );
+        self::assertSame( [], $singles['events'] );
+        self::assertSame( [], $singles['invoices'] );
+        self::assertFalse( $singles['partner_entry_saved'] );
+
+        $no_removal = $this->run_partner_withdrawal_scenario( 'MD', [], 0.0, [], false );
+        self::assertSame( [], $no_removal['events'] );
+        self::assertSame( [], $no_removal['invoices'] );
+        self::assertFalse( $no_removal['partner_entry_saved'] );
+    }
+
+    public static function admin_partner_swap_delete_provider(): array {
+        return [
+            'old league team deleted'      => [ true ],
+            'old league team delete fails' => [ false ],
+        ];
+    }
+
+    #[DataProvider( 'admin_partner_swap_delete_provider' )]
+    public function test_tournament_entry_admin_partner_swap_reconciles_removed_partner( bool $delete_succeeds ): void {
+        $GLOBALS['wp_stubs_get_current_user_id'] = 10;
+        $dispatcher = new Simple_Domain_Event_Dispatcher();
+        $this->event_dispatcher = $dispatcher;
+        $this->service = $this->create_competition_entry_service();
+
+        /** @var Tournament_Partner_Removed_Event[] $dispatched_events */
+        $dispatched_events = [];
+        $dispatcher->subscribe(
+            Tournament_Partner_Removed_Event::class,
+            static function ( Tournament_Partner_Removed_Event $event ) use ( &$dispatched_events ): void {
+                $dispatched_events[] = $event;
+            }
+        );
+
+        $tournament = $this->arrange_tournament_phase( 'closed', true );
+        $event10 = $this->create_tournament_event( 10, 'MD' );
+        $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
+        $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( [ $event10 ] );
+        $this->fixture_repository->method( 'find_by_league_and_team' )->willReturn( [] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $event10 );
+        $this->tournament_service->method( 'get_fees' )->willReturn( (object) [ 'event' => 10.0, 'competition' => 5.0 ] );
+
+        $player = $this->create_tournament_player( 10, 'M', 1990 );
+        $old_partner = $this->create_tournament_player( 60, 'M', 1990, 'old@test.local' );
+        $new_partner = $this->create_tournament_player( 70, 'M', 1990, 'new@test.local' );
+        $this->player_service->method( 'get_player' )->willReturnCallback(
+            static function ( int $id ) use ( $player, $old_partner, $new_partner ) {
+                return match ( $id ) {
+                    10 => $player,
+                    60 => $old_partner,
+                    70 => $new_partner,
+                    default => null,
+                };
+            }
+        );
+
+        // Player currently has a team entered for event 10 with old partner 60
+        $old_league_team = (object) [
+            'id'             => 55,
+            'team_id'        => 500,
+            'league_team_id' => 55,
+            'league_id'      => 1010,
+            'season'         => '2026',
+            'captain'        => 10,
+            'profile'        => Team_Profile::ACTIVE->value,
+        ];
+        $this->league_team_repository->method( 'player_already_entered_league' )
+            ->willReturnCallback(
+                static function ( int $player_id, int $league_id ) use ( $old_league_team ) {
+                    if ( 10 === $player_id && 1010 === $league_id ) {
+                        return $old_league_team;
+                    }
+                    return null; // new partner 70 has not entered
+                }
+            );
+
+        $old_team = $this->create_existing_doubles_team( 500, [ 10, 60 ] );
+        $this->team_repository->method( 'find_by_id' )->willReturnCallback(
+            static fn( int $id ) => 500 === $id ? $old_team : null
+        );
+        $this->team_repository->method( 'find_team_by_players' )->willReturnCallback(
+            static function ( array $players ) {
+                if ( in_array( 70, $players, true ) ) {
+                    return 501; // new team id
+                }
+                return 500;
+            }
+        );
+
+        $deleted_league_team_ids = [];
+        $this->league_team_repository->method( 'delete' )
+            ->willReturnCallback(
+                static function ( int $id ) use ( &$deleted_league_team_ids, $delete_succeeds ) {
+                    $deleted_league_team_ids[] = $id;
+                    return $delete_succeeds;
+                }
+            );
+
+        $this->league_team_repository->method( 'find_player_teams_by_player_for_events' )
+            ->willReturnCallback(
+                static function ( int $player_id, array $event_ids ) {
+                    // Partner 60 has no remaining events
+                    return [];
+                }
+            );
+
+        $old_partner_entry = Tournament_Entry::from_array(
+            [
+                'id'            => 101,
+                'tournament_id' => 1,
+                'player_id'     => 60,
+                'status'        => Tournament_Entry::STATUS_CONFIRMED,
+                'fee'           => '15.00',
+            ]
+        );
+        $this->tournament_entry_repository->method( 'find_by_tournament_and_player' )
+            ->willReturnCallback(
+                static function ( int $t_id, int $p_id ) use ( $old_partner_entry ) {
+                    if ( 60 === $p_id ) {
+                        return $old_partner_entry;
+                    }
+                    return null;
+                }
+            );
+        $this->tournament_entry_repository->method( 'save' )->willReturn( 1 );
+
+        $prior_invoice = new \Racketmanager\Domain\Finance\Invoice();
+        $prior_invoice->set_id( 801 );
+        $this->finance_service->method( 'get_invoices_by_criteria' )
+            ->willReturnCallback(
+                static function ( array $criteria ) use ( $prior_invoice ) {
+                    if ( 60 === ( $criteria['billable'] ?? null ) ) {
+                        return [ $prior_invoice ];
+                    }
+                    return [];
+                }
+            );
+        $this->finance_service->method( 'get_tournament_paid_total_for_player' )
+            ->willReturnCallback(
+                static function ( int $p_id ) {
+                    if ( 60 === $p_id ) {
+                        return 15.0; // fully paid 15.0, new fee = 0 => refund due 15.0
+                    }
+                    return 15.0;
+                }
+            );
+
+        $created_invoices = [];
+        $this->finance_service->method( 'add_player_invoice_for_tournament' )
+            ->willReturnCallback(
+                static function ( Tournament $t, Tournament_Invoice_Details_DTO $details ) use ( &$created_invoices ) {
+                    $created_invoices[] = $details;
+                    $inv = new \Racketmanager\Domain\Finance\Invoice();
+                    $inv->set_id( 905 );
+                    return $inv;
+                }
+            );
+
+        $cancelled_partner_invoices = [];
+        $this->finance_service->method( 'cancel_player_invoices_by_tournament' )
+            ->willReturnCallback(
+                static function ( ?int $p_id, Tournament $t, ?int $except_id = null ) use ( &$cancelled_partner_invoices ) {
+                    $cancelled_partner_invoices[] = [ 'player_id' => $p_id, 'except' => $except_id ];
+                }
+            );
+
+        $dto = $this->create_tournament_entry_request(
+            [
+                'playerId'         => '10',
+                'tournamentEvents' => '10',
+                'event'            => [ '10' ],
+                'partnerId'        => [ 10 => '70' ],
+                'partner'          => [ 10 => 'New Partner' ],
+            ]
+        );
+
+        $result = $this->service->request_tournament_entry( $dto );
+
+        if ( $result instanceof \WP_Error ) {
+            self::fail( 'Unexpected WP_Error: ' . $result->get_error_message() . ' details: ' . json_encode( $result->get_error_data() ) );
+        }
+
+        self::assertInstanceOf( Tournament_Entry_Response_DTO::class, $result );
+        self::assertContains( 55, $deleted_league_team_ids, 'Old league team must be deleted' );
+        $created_invoice_player_ids = array_map( static fn( Tournament_Invoice_Details_DTO $details ): int => $details->id, $created_invoices );
+        self::assertNotContains( 70, $created_invoice_player_ids, 'Reconciliation must not bill the new partner' );
+        self::assertNotContains( 70, array_column( $cancelled_partner_invoices, 'player_id' ), 'Reconciliation must not cancel the new partner invoices' );
+
+        if ( ! $delete_succeeds ) {
+            self::assertSame( [], $dispatched_events, 'No partner event when the old league team delete fails' );
+            self::assertNotContains( 60, $created_invoice_player_ids, 'No partner refund when the old league team delete fails' );
+            self::assertNotContains( 60, array_column( $cancelled_partner_invoices, 'player_id' ), 'No partner invoice cancel when the old league team delete fails' );
+            self::assertSame( Tournament_Entry::STATUS_CONFIRMED, $old_partner_entry->get_status() );
+            return;
+        }
+
+        self::assertSame( Tournament_Entry::STATUS_WITHDRAWN, $old_partner_entry->get_status() );
+        self::assertCount( 1, $dispatched_events, 'Exactly one removal event emitted for old partner' );
+        self::assertSame( 60, $dispatched_events[0]->partner_id );
+        self::assertSame( 10, $dispatched_events[0]->player_id );
+        self::assertSame( [ $event10->get_name() ], $dispatched_events[0]->event_names );
+        self::assertSame( 15.0, $dispatched_events[0]->refund_amount );
+        self::assertSame( [], $dispatched_events[0]->remaining_events );
+
+        $partner_invoices = array_values( array_filter( $created_invoices, static fn( Tournament_Invoice_Details_DTO $details ): bool => 60 === $details->id ) );
+        self::assertCount( 1, $partner_invoices, 'Old partner receives exactly one replacement invoice' );
+        self::assertSame( -15.0, $partner_invoices[0]->total, 'Replacement invoice carries the -15.00 refund balance' );
+        self::assertSame( [], $partner_invoices[0]->events );
+        self::assertSame(
+            [ [ 'player_id' => 60, 'except' => 905 ] ],
+            array_values( array_filter( $cancelled_partner_invoices, static fn( array $cancel ): bool => 60 === $cancel['player_id'] ) ),
+            'Old partner open invoices are cancelled excluding the persisted replacement'
+        );
+    }
+
+    public static function omitted_event_save_provider(): array {
+        return [
+            'league team withdrawal saved'  => [ true ],
+            'league team withdrawal fails'  => [ false ],
+        ];
+    }
+
+    #[DataProvider( 'omitted_event_save_provider' )]
+    public function test_tournament_entry_omitted_event_with_doubles_partner_reconciles_partner_and_deduplicates( bool $save_succeeds ): void {
+        $GLOBALS['wp_stubs_get_current_user_id'] = 10;
+        $dispatcher = new Simple_Domain_Event_Dispatcher();
+        $this->event_dispatcher = $dispatcher;
+        $this->service = $this->create_competition_entry_service();
+
+        /** @var Tournament_Partner_Removed_Event[] $dispatched_events */
+        $dispatched_events = [];
+        $dispatcher->subscribe(
+            Tournament_Partner_Removed_Event::class,
+            static function ( Tournament_Partner_Removed_Event $event ) use ( &$dispatched_events ): void {
+                $dispatched_events[] = $event;
+            }
+        );
+
+        $tournament = $this->create_tournament( 1, '2026', '2026-08-30' );
+        $event10 = $this->create_tournament_event( 10, 'MD' );
+        $event20 = $this->create_tournament_event( 20, 'XD' );
+        $event30 = $this->create_tournament_event( 30, 'MS' );
+        $events = [ $event10, $event20, $event30 ];
+
+        $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
+        $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( $events );
+        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback(
+            static fn( int $id ) => match ( $id ) {
+                10 => $event10,
+                20 => $event20,
+                30 => $event30,
+                default => null,
+            }
+        );
+        $this->tournament_service->method( 'get_fees' )->willReturn( (object) [ 'event' => 10.0, 'competition' => 5.0 ] );
+
+        $player = $this->create_tournament_player( 10, 'M', 1990 );
+        $partnerA = $this->create_tournament_player( 60, 'M', 1990, 'partnerA@test.local' );
+        $this->player_service->method( 'get_player' )->willReturnCallback(
+            static fn( int $id ) => match ( $id ) {
+                10 => $player,
+                60 => $partnerA,
+                default => null,
+            }
+        );
+
+        // Player was in event 10 and event 20 both with partnerA (60). Player now enters ONLY event 30 (singles).
+        $team10 = $this->createMock( League_Team::class );
+        $team10->method( 'get_team_id' )->willReturn( 510 );
+        $team10->method( 'get_league_id' )->willReturn( 1010 );
+        $team20 = $this->createMock( League_Team::class );
+        $team20->method( 'get_team_id' )->willReturn( 520 );
+        $team20->method( 'get_league_id' )->willReturn( 1020 );
+
+        $doubles_team10 = $this->create_existing_doubles_team( 510, [ 10, 60 ] );
+        $doubles_team20 = $this->create_existing_doubles_team( 520, [ 10, 60 ] );
+        $this->team_repository->method( 'find_by_id' )->willReturnCallback(
+            static fn( int $id ) => match ( $id ) {
+                510 => $doubles_team10,
+                520 => $doubles_team20,
+                default => null,
+            }
+        );
+
+        $this->league_team_repository->method( 'player_already_entered_league' )->willReturn( null );
+        $this->team_repository->method( 'find_team_by_players' )->willReturn( 530 );
+
+        $this->league_team_repository->method( 'find_player_teams_by_player_for_events' )
+            ->willReturnCallback(
+                static function ( int $p_id, array $event_ids ) use ( $team10, $team20 ) {
+                    if ( 10 === $p_id && in_array( 10, $event_ids, true ) && in_array( 20, $event_ids, true ) ) {
+                        return [ $team10, $team20 ];
+                    }
+                    if ( 60 === $p_id ) {
+                        // Partner 60 has no other active teams in this tournament
+                        return [];
+                    }
+                    return [];
+                }
+            );
+        $this->league_team_repository->method( 'save' )->willReturn( $save_succeeds );
+
+        $partnerA_entry = Tournament_Entry::from_array(
+            [
+                'id'            => 102,
+                'tournament_id' => 1,
+                'player_id'     => 60,
+                'status'        => Tournament_Entry::STATUS_CONFIRMED,
+                'fee'           => '25.00',
+            ]
+        );
+        $this->tournament_entry_repository->method( 'find_by_tournament_and_player' )
+            ->willReturnCallback(
+                static fn( int $t_id, int $p_id ) => 60 === $p_id ? $partnerA_entry : null
+            );
+        $this->tournament_entry_repository->method( 'save' )->willReturn( 1 );
+
+        // Partner 60 is unbilled (no prior invoices)
+        $this->finance_service->method( 'get_invoices_by_criteria' )->willReturn( [] );
+        $this->finance_service->method( 'get_tournament_paid_total_for_player' )->willReturn( 0.0 );
+        $created_invoice_player_ids = [];
+        $this->finance_service->method( 'add_player_invoice_for_tournament' )->willReturnCallback(
+            static function ( Tournament $t, Tournament_Invoice_Details_DTO $details ) use ( &$created_invoice_player_ids ): \Racketmanager\Domain\Finance\Invoice {
+                $created_invoice_player_ids[] = $details->id;
+                $invoice = new \Racketmanager\Domain\Finance\Invoice();
+                $invoice->set_id( 906 );
+
+                return $invoice;
+            }
+        );
+
+        // Submit entry with only event 30, omitting events 10 and 20
+        $dto = $this->create_tournament_entry_request(
+            [
+                'playerId'         => '10',
+                'tournamentEvents' => '10,20,30',
+                'event'            => [ '30' ],
+            ]
+        );
+
+        $result = $this->service->request_tournament_entry( $dto );
+
+        self::assertInstanceOf( Tournament_Entry_Response_DTO::class, $result );
+        self::assertNotContains( 60, $created_invoice_player_ids, 'Unbilled partner must not receive an invoice' );
+
+        if ( ! $save_succeeds ) {
+            self::assertSame( [], $dispatched_events, 'No partner event when the withdrawn league team save fails' );
+            self::assertSame( Tournament_Entry::STATUS_CONFIRMED, $partnerA_entry->get_status() );
+            return;
+        }
+
+        // Event should be dispatched ONCE for partner 60, grouping both removed event names
+        self::assertCount( 1, $dispatched_events );
+        self::assertSame( 60, $dispatched_events[0]->partner_id );
+        self::assertSame( [ $event10->get_name(), $event20->get_name() ], $dispatched_events[0]->event_names );
+        self::assertSame( 0.0, $dispatched_events[0]->refund_amount );
+        self::assertSame( [], $dispatched_events[0]->remaining_events );
+        self::assertSame( Tournament_Entry::STATUS_WITHDRAWN, $partnerA_entry->get_status() );
+    }
+
+    public function test_tournament_entry_partner_retains_entry_with_recalculated_fee_when_other_events_remain(): void {
+        $GLOBALS['wp_stubs_get_current_user_id'] = 10;
+        $dispatcher = new Simple_Domain_Event_Dispatcher();
+        $this->event_dispatcher = $dispatcher;
+        $this->service = $this->create_competition_entry_service();
+
+        /** @var Tournament_Partner_Removed_Event[] $dispatched_events */
+        $dispatched_events = [];
+        $dispatcher->subscribe(
+            Tournament_Partner_Removed_Event::class,
+            static function ( Tournament_Partner_Removed_Event $event ) use ( &$dispatched_events ): void {
+                $dispatched_events[] = $event;
+            }
+        );
+
+        $tournament = $this->create_tournament( 1, '2026', '2026-08-30' );
+        $event10 = $this->create_tournament_event( 10, 'MD' );
+        $event11 = $this->create_tournament_event( 11, 'MS' );
+        $events = [ $event10, $event11 ];
+
+        $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
+        $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( $events );
+        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback(
+            static fn( int $id ) => 10 === $id ? $event10 : $event11
+        );
+        $this->tournament_service->method( 'get_fees' )->willReturn( (object) [ 'event' => 10.0, 'competition' => 5.0 ] );
+
+        $player = $this->create_tournament_player( 10, 'M', 1990 );
+        $old_partner = $this->create_tournament_player( 60, 'M', 1990, 'old@test.local' );
+        $new_partner = $this->create_tournament_player( 70, 'M', 1990, 'new@test.local' );
+        $this->player_service->method( 'get_player' )->willReturnCallback(
+            static fn( int $id ) => match ( $id ) {
+                10 => $player,
+                60 => $old_partner,
+                70 => $new_partner,
+                default => null,
+            }
+        );
+
+        // Player currently has a team entered for event 10 with old partner 60
+        $old_league_team2 = (object) [
+            'id'             => 55,
+            'team_id'        => 500,
+            'league_team_id' => 55,
+            'league_id'      => 1010,
+            'season'         => '2026',
+            'captain'        => 10,
+            'profile'        => Team_Profile::ACTIVE->value,
+        ];
+        $this->league_team_repository->method( 'player_already_entered_league' )
+            ->willReturnCallback(
+                static function ( int $p_id, int $l_id ) use ( $old_league_team2 ) {
+                    if ( 10 === $p_id && 1010 === $l_id ) {
+                        return $old_league_team2;
+                    }
+                    return null;
+                }
+            );
+
+        $old_team = $this->create_existing_doubles_team( 500, [ 10, 60 ] );
+        $this->team_repository->method( 'find_by_id' )->willReturnCallback(
+            static fn( int $id ) => 500 === $id ? $old_team : null
+        );
+        $this->team_repository->method( 'find_team_by_players' )->willReturn( 501 );
+        $this->league_team_repository->method( 'delete' )->willReturn( true );
+
+        // Partner 60 remains entered in event 11!
+        $remaining_team = $this->createMock( League_Team::class );
+        $this->league_team_repository->method( 'find_player_teams_by_player_for_events' )
+            ->willReturnCallback(
+                static function ( int $p_id, array $event_ids ) use ( $remaining_team ) {
+                    if ( 60 === $p_id && in_array( 11, $event_ids, true ) ) {
+                        return [ $remaining_team ];
+                    }
+                    return [];
+                }
+            );
+
+        $old_partner_entry = Tournament_Entry::from_array(
+            [
+                'id'            => 101,
+                'tournament_id' => 1,
+                'player_id'     => 60,
+                'status'        => Tournament_Entry::STATUS_CONFIRMED,
+                'fee'           => '25.00',
+            ]
+        );
+        $this->tournament_entry_repository->method( 'find_by_tournament_and_player' )
+            ->willReturnCallback(
+                static fn( int $t_id, int $p_id ) => 60 === $p_id ? $old_partner_entry : null
+            );
+        $this->tournament_entry_repository->method( 'save' )->willReturn( 1 );
+
+        // Partner paid 25.0, new fee for 1 event = 10.0 + 5.0 comp fee = 15.0 => refund 10.0
+        $prior_invoice = new \Racketmanager\Domain\Finance\Invoice();
+        $prior_invoice->set_id( 801 );
+        $this->finance_service->method( 'get_invoices_by_criteria' )->willReturn( [ $prior_invoice ] );
+        $this->finance_service->method( 'get_tournament_paid_total_for_player' )
+            ->willReturnCallback( static fn( int $p_id ) => 60 === $p_id ? 25.0 : 0.0 );
+
+        $this->finance_service->method( 'add_player_invoice_for_tournament' )
+            ->willReturnCallback(
+                static function ( Tournament $t, Tournament_Invoice_Details_DTO $details ) {
+                    $inv = new \Racketmanager\Domain\Finance\Invoice();
+                    $inv->set_id( 920 );
+                    return $inv;
+                }
+            );
+
+        $dto = $this->create_tournament_entry_request(
+            [
+                'playerId'         => '10',
+                'tournamentEvents' => '10',
+                'event'            => [ '10' ],
+                'partnerId'        => [ 10 => '70' ],
+                'partner'          => [ 10 => 'New Partner' ],
+            ]
+        );
+
+        $result = $this->service->request_tournament_entry( $dto );
+
+        self::assertInstanceOf( Tournament_Entry_Response_DTO::class, $result );
+        self::assertCount( 1, $dispatched_events );
+        self::assertSame( 60, $dispatched_events[0]->partner_id );
+        self::assertSame( [ $event10->get_name() ], $dispatched_events[0]->event_names );
+        self::assertSame( [ $event11->get_name() ], $dispatched_events[0]->remaining_events );
+        self::assertSame( 10.0, $dispatched_events[0]->refund_amount );
+        self::assertSame( Tournament_Entry::STATUS_CONFIRMED, $old_partner_entry->get_status() );
+        self::assertSame( 15, $old_partner_entry->get_fee() );
+    }
+
+    /**
+     * Arrange and execute a full-withdrawal scenario with an optional doubles partner.
+     *
+     * @param string $withdrawal_event_type Event type of the event being withdrawn.
+     * @param array<int> $remaining_event_ids Event identifiers in which the partner remains active.
+     * @param float $paid_total Paid invoice total for the partner.
+     * @param array $prior_invoices Existing invoices found for the partner.
+     * @param bool $has_withdrawal_team Whether the withdrawing player has an active team row.
+     * @param bool $invoice_created Whether invoice creation succeeds.
+     * @param bool $partner_save_succeeds Whether the partner entry persists.
+     * @return array<string, mixed>
+     */
+    private function run_partner_withdrawal_scenario(
+        string $withdrawal_event_type,
+        array $remaining_event_ids,
+        float $paid_total,
+        array $prior_invoices,
+        bool $has_withdrawal_team = true,
+        bool $invoice_created = true,
+        bool $partner_save_succeeds = true
+    ): array {
+        $dispatcher = new Simple_Domain_Event_Dispatcher();
+        $this->event_dispatcher = $dispatcher;
+        $this->service = $this->create_competition_entry_service();
+
+        $dispatched_events = [];
+        $dispatcher->subscribe(
+            Tournament_Partner_Removed_Event::class,
+            static function ( Tournament_Partner_Removed_Event $event ) use ( &$dispatched_events ): void {
+                $dispatched_events[] = $event;
+            }
+        );
+
+        $tournament = $this->create_tournament( 1, '2026', '2026-08-30' );
+        $events     = [ $this->create_tournament_event( 10, $withdrawal_event_type ) ];
+        if ( in_array( 11, $remaining_event_ids, true ) ) {
+            $events[] = $this->create_tournament_event( 11, 'MS' );
+        }
+        $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
+        $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( $events );
+        $this->tournament_service->method( 'get_fees' )->willReturn( (object) [ 'event' => 7.25, 'competition' => 2.50 ] );
+
+        $withdrawing_player = $this->create_tournament_player( 50, 'M', 1990, 'withdrawing@test.local' );
+        $partner            = $this->create_tournament_player( 60, 'M', 1990, 'partner@test.local' );
+        $this->player_service->method( 'get_player' )->willReturnCallback(
+            static fn( $player_id ) => 50 === (int) $player_id ? $withdrawing_player : $partner
+        );
+
+        $partner_entry = Tournament_Entry::from_array(
+            [
+                'id'            => 101,
+                'tournament_id' => 1,
+                'player_id'     => 60,
+                'status'        => Tournament_Entry::STATUS_CONFIRMED,
+                'fee'           => '15.00',
+            ]
+        );
+        $this->tournament_entry_repository->method( 'find_by_tournament_and_player' )
+            ->willReturnCallback( static fn( $tournament_id, $player_id ) => 60 === (int) $player_id ? $partner_entry : null );
+        $partner_entry_saved = false;
+        $this->tournament_entry_repository->method( 'save' )
+            ->willReturnCallback(
+                static function ( Tournament_Entry $entry ) use ( &$partner_entry_saved, $partner_save_succeeds ): int|bool {
+                    $partner_entry_saved = 60 === $entry->get_player_id();
+                    return $partner_entry_saved && ! $partner_save_succeeds ? false : ( $entry->get_id() ?? 101 );
+                }
+            );
+
+        $withdrawal_team = $this->createMock( League_Team::class );
+        $withdrawal_team->method( 'get_team_id' )->willReturn( 500 );
+        $remaining_team = $this->createMock( League_Team::class );
+        $this->league_team_repository->method( 'find_player_teams_by_player_for_events' )
+            ->willReturnCallback(
+                static function ( int $player_id, array $event_ids ) use ( $has_withdrawal_team, $remaining_event_ids, $withdrawal_team, $remaining_team ): array {
+                    if ( 50 === $player_id && $has_withdrawal_team && [ 10 ] === $event_ids ) {
+                        return [ $withdrawal_team ];
+                    }
+                    if ( 60 === $player_id && count( array_intersect( $event_ids, $remaining_event_ids ) ) > 0 ) {
+                        return [ $remaining_team ];
+                    }
+                    return [];
+                }
+            );
+        $this->league_team_repository->method( 'save' )->willReturn( true );
+
+        if ( 'D' === substr( $withdrawal_event_type, 1, 1 ) && $has_withdrawal_team ) {
+            $team = $this->create_existing_doubles_team( 500, [ 50, 60 ] );
+            $this->team_repository->method( 'find_by_id' )->willReturn( $team );
+        }
+
+        $this->finance_service->method( 'get_tournament_paid_total_for_player' )
+            ->willReturnCallback( static fn( $player_id ) => 60 === (int) $player_id ? $paid_total : 0.0 );
+        $this->finance_service->method( 'get_invoices_by_criteria' )
+            ->willReturnCallback( static function ( array $criteria ) use ( $prior_invoices ): array {
+                self::assertSame( [ 'billable' => 60, 'type' => 'player', 'competition' => 1, 'season' => 2026 ], $criteria );
+                return $prior_invoices;
+            } );
+        $invoice_details = [];
+        $finance_calls = [];
+        $this->finance_service->method( 'add_player_invoice_for_tournament' )
+            ->willReturnCallback(
+                static function ( Tournament $invoice_tournament, Tournament_Invoice_Details_DTO $details ) use ( &$invoice_details, &$finance_calls, $invoice_created ): \Racketmanager\Domain\Finance\Invoice|bool {
+                    $invoice_details[] = $details;
+                    $finance_calls[] = 'add:' . $details->id;
+                    if ( 60 === $details->id && ! $invoice_created ) {
+                        return false;
+                    }
+                    $invoice = new \Racketmanager\Domain\Finance\Invoice();
+                    $invoice->set_id( 60 === $details->id ? 900 : 901 );
+                    return $invoice;
+                }
+            );
+        $cancelled_players = [];
+        $excluded_invoice_ids = [];
+        $this->finance_service->method( 'cancel_player_invoices_by_tournament' )
+            ->willReturnCallback(
+                static function ( ?int $player_id, Tournament $invoice_tournament, ?int $except_invoice_id = null ) use ( &$cancelled_players, &$excluded_invoice_ids, &$finance_calls ): void {
+                    $cancelled_players[] = $player_id;
+                    if ( 60 === $player_id ) {
+                        $excluded_invoice_ids[] = $except_invoice_id;
+                    }
+                    $finance_calls[] = 'cancel:' . $player_id;
+                }
+            );
+
+        $shortcodes = $this->createStub( \Racketmanager\Public\Shortcodes::class );
+        $shortcodes->method( 'load_template' )->willReturn( 'withdrawal-body' );
+        $this->plugin->shortcodes = $shortcodes;
+
+        $this->service->confirm_tournament_withdrawal( 1, 50 );
+
+        return [
+            'events'               => $dispatched_events,
+            'partner_entry'        => $partner_entry,
+            'partner_entry_saved'  => $partner_entry_saved,
+            'invoices'             => $invoice_details,
+            'cancelled_players'    => $cancelled_players,
+            'excluded_invoice_ids' => $excluded_invoice_ids,
+            'finance_calls'        => $finance_calls,
+            'withdrawing_player'   => $withdrawing_player,
+        ];
+    }
+    public function test_confirm_tournament_withdrawal_with_fractional_refund_amount(): void {
+        $tournament = $this->create_tournament( 1, '2026', '2026-08-30' );
+        $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
+        $event = $this->create_tournament_event( 10, 'MS' );
+        $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( [ $event ] );
+
+        $player = $this->create_tournament_player( 50, 'M', 1990, 'withdrawing@test.local' );
+        $this->player_service->method( 'get_player' )->willReturn( $player );
+
+        $entry = new \Racketmanager\Domain\Tournament\Tournament_Entry();
+        $entry->set_id( 99 );
+        $entry->set_tournament_id( 1 );
+        $entry->set_player_id( 50 );
+        $this->tournament_entry_repository->method( 'find_by_tournament_and_player' )->willReturn( $entry );
+
+        $withdrawal_team = $this->createMock( League_Team::class );
+        $this->league_team_repository->method( 'find_player_teams_by_player_for_events' )->willReturn( [ $withdrawal_team ] );
+        $this->league_team_repository->method( 'save' )->willReturn( true );
+
+        // Mock finance service to return 15.25 for a payment
+        $this->finance_service->method( 'get_tournament_paid_total_for_player' )->willReturn( 15.25 );
+        $this->finance_service->expects( $this->once() )->method( 'cancel_player_invoices_by_tournament' );
+
+        $shortcodes = $this->createStub( \Racketmanager\Public\Shortcodes::class );
+        $shortcodes->method( 'load_template' )->willReturn( 'withdrawal-body' );
+        $this->plugin->shortcodes = $shortcodes;
+        $this->service = $this->create_competition_entry_service();
+
+        $refund = $this->service->confirm_tournament_withdrawal( 1, 50 );
+
+        $this->assertSame( -15.25, $refund );
+    }
+
+    public function test_confirm_tournament_withdrawal_with_small_fractional_refund_amount(): void {
+        $tournament = $this->create_tournament( 1, '2026', '2026-08-30' );
+        $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
+        $event = $this->create_tournament_event( 10, 'MS' );
+        $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( [ $event ] );
+
+        $player = $this->create_tournament_player( 50, 'M', 1990, 'withdrawing@test.local' );
+        $this->player_service->method( 'get_player' )->willReturn( $player );
+
+        $entry = new \Racketmanager\Domain\Tournament\Tournament_Entry();
+        $entry->set_id( 99 );
+        $entry->set_tournament_id( 1 );
+        $entry->set_player_id( 50 );
+        $this->tournament_entry_repository->method( 'find_by_tournament_and_player' )->willReturn( $entry );
+
+        $withdrawal_team = $this->createMock( League_Team::class );
+        $this->league_team_repository->method( 'find_player_teams_by_player_for_events' )->willReturn( [ $withdrawal_team ] );
+        $this->league_team_repository->method( 'save' )->willReturn( true );
+
+        // Mock finance service to return 0.40 for a payment
+        $this->finance_service->method( 'get_tournament_paid_total_for_player' )->willReturn( 0.40 );
+        $this->finance_service->expects( $this->once() )->method( 'cancel_player_invoices_by_tournament' );
+
+        $shortcodes = $this->createStub( \Racketmanager\Public\Shortcodes::class );
+        $shortcodes->method( 'load_template' )->willReturn( 'withdrawal-body' );
+        $this->plugin->shortcodes = $shortcodes;
+        $this->service = $this->create_competition_entry_service();
+
+        $refund = $this->service->confirm_tournament_withdrawal( 1, 50 );
+
+        $this->assertSame( -0.40, $refund );
     }
 }

@@ -619,7 +619,7 @@ class Finance_Service implements Finance_Service_Interface {
                 $invoice->issue( $this->get_invoice_issue_date( $invoice ) );
             } catch ( DomainException $e ) {
                 // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log( sprintf( 'Failed to issue invoice %s: %s', (string) $invoice->get_id(), $e->getMessage() ) );
+                error_log( sprintf( 'Failed to issue invoice %s: %s', $invoice->get_id(), $e->getMessage() ) );
             }
         }
         $invoice->set_status_enum( Invoice_Status::SENT );
@@ -973,22 +973,28 @@ class Finance_Service implements Finance_Service_Interface {
      *
      * @param int|null   $player_id   Player ID.
      * @param Tournament $tournament Tournament entity.
+     * @param int|null   $except_invoice_id Newly created replacement invoice to retain.
      * @return void
      */
-    public function cancel_player_invoices_by_tournament( ?int $player_id, Tournament $tournament ): void {
+    public function cancel_player_invoices_by_tournament( ?int $player_id, Tournament $tournament, ?int $except_invoice_id = null ): void {
+        if ( null === $player_id ) {
+            return;
+        }
         $competition_id = $tournament->get_competition_id();
         $season         = $tournament->get_season();
         $invoices       = $this->invoice_repository->find_by(
             array(
-                'billable_type' => 'player',
-                'billable_id'   => $player_id,
-                'status'        => 'open',
-                'competition'   => $competition_id,
-                'season'        => $season,
+                'billable'    => $player_id,
+                'type'        => 'player',
+                'status'      => 'open',
+                'competition' => $competition_id,
+                'season'      => $season,
             )
         );
         foreach ( $invoices as $invoice ) {
-            $this->invoice_repository->delete( $invoice->id );
+            if ( (int) $invoice->billable_id === $player_id && 'player' === $invoice->billable_type && $invoice->id !== $except_invoice_id ) {
+                $this->invoice_repository->delete( $invoice->id );
+            }
         }
     }
 

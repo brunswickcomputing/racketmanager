@@ -32,12 +32,13 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         parent::tearDown();
     }
 
-    private function tournament( string $closing, bool $open, bool $closed, bool $started ): stdClass {
-        $tournament               = new stdClass();
-        $tournament->date_closing = $closing;
-        $tournament->is_open      = $open;
-        $tournament->is_closed    = $closed;
-        $tournament->is_started   = $started;
+    private function tournament( string $closing, bool $open, bool $closed, bool $started, bool $withdrawal = false ): stdClass {
+        $tournament                = new stdClass();
+        $tournament->date_closing  = $closing;
+        $tournament->is_open       = $open;
+        $tournament->is_closed     = $closed;
+        $tournament->is_started    = $started;
+        $tournament->is_withdrawal = $withdrawal;
         return $tournament;
     }
 
@@ -240,6 +241,15 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $GLOBALS['wp_stubs_current_user_can'] = false;
 
         $result = $this->validator->tournament_open( $this->tournament( '2026-10-31', false, true, false ) );
+
+        $this->assertFalse( $result->has_errors() );
+        $this->assertSame( [], $result->get_error_messages() );
+    }
+
+    public function test_tournament_open_passes_when_tournament_is_in_withdrawal_period(): void {
+        $GLOBALS['wp_stubs_current_user_can'] = false;
+
+        $result = $this->validator->tournament_open( $this->tournament( '2026-10-31', false, false, false, true ) );
 
         $this->assertFalse( $result->has_errors() );
         $this->assertSame( [], $result->get_error_messages() );

@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
+use ArrayAccess;
 use DateMalformedStringException;
 use LogicException;
 use Racketmanager\Application\Competition\Competition_Message_Lookup;
@@ -12,6 +13,7 @@ use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\DTO\Admin\Tournament\Tournament_Draw_Data_DTO;
 use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Domain\Finance\Charge_Factory;
+use Racketmanager\Domain\Scoring\Set_Score;
 use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Championship_Rounds_Request_DTO;
@@ -497,7 +499,7 @@ class Tournament_Service implements Tournament_Service_Interface {
         if ( $validator->has_errors() ) {
             $wp_error = new WP_Error();
             foreach ( $validator->get_error_fields() as $i => $field ) {
-                $wp_error->add( $field, $validator->get_error_messages()[$i] );
+                $wp_error->add( $field, $validator->get_error_messages()[ $i ] );
             }
             return $wp_error;
         }
@@ -985,7 +987,7 @@ class Tournament_Service implements Tournament_Service_Interface {
      *
      * @param int|null $tournament_id Tournament ID used to locate the tournament.
      *
-     * @return array Categorized player entries grouped by initial, with confirmed, unpaid, pending, and withdrawn keys.
+     * @return array Categorized player entries grouped by initial, with confirmed, unpaid, refund, pending, and withdrawn keys.
      * @throws Tournament_Not_Found_Exception If no tournament matching the given ID is found.
      */
     public function get_categorized_players_for_tournament( ?int $tournament_id ): array {
@@ -999,6 +1001,7 @@ class Tournament_Service implements Tournament_Service_Interface {
 
         $confirmed = array();
         $unpaid    = array();
+        $refund    = array();
         $pending   = array();
         $withdrawn = array();
 
@@ -1006,13 +1009,23 @@ class Tournament_Service implements Tournament_Service_Interface {
             $status = (int) $entry->status;
             if ( 0 === $status ) {
                 $pending[] = $entry;
-            } elseif ( 3 === $status ) {
+                continue;
+            }
+            if ( 3 === $status ) {
                 $withdrawn[] = $entry;
+            }
+            if ( ! in_array( $status, array( 2, 3 ), true ) ) {
+                continue;
+            }
+
+            $invoice_amount = (float) ( $entry->invoice_amount ?? 0 );
+            if ( $invoice_amount < 0.0 ) {
+                $refund[] = $entry;
             } elseif ( 2 === $status ) {
-                if ( 'paid' === $entry->invoice_status ) {
-                    $confirmed[] = $entry;
-                } else {
+                if ( $invoice_amount > 0.0 ) {
                     $unpaid[] = $entry;
+                } else {
+                    $confirmed[] = $entry;
                 }
             }
         }
@@ -1020,6 +1033,7 @@ class Tournament_Service implements Tournament_Service_Interface {
         return array(
             'confirmed' => Player_Index_Util::group_by_initial( $confirmed ),
             'unpaid'    => Player_Index_Util::group_by_initial( $unpaid ),
+            'refund'    => Player_Index_Util::group_by_initial( $refund ),
             'pending'   => Player_Index_Util::group_by_initial( $pending ),
             'withdrawn' => Player_Index_Util::group_by_initial( $withdrawn ),
         );
@@ -1127,7 +1141,7 @@ class Tournament_Service implements Tournament_Service_Interface {
                 }
                 $sets = ! empty( $fixture->custom['sets'] ) ? $fixture->custom['sets'] : array();
                 foreach ( $sets as $set ) {
-                    if ( is_object( $set ) && ! ( $set instanceof \ArrayAccess ) ) {
+                    if ( is_object( $set ) && ! ( $set instanceof ArrayAccess ) ) {
                         $set = Set_Score::from( $set );
                     }
                     if ( isset( $set['player1'] ) && '' !== $set['player1'] && isset( $set['player2'] ) && '' !== $set['player2'] ) {

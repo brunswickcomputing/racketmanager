@@ -20,11 +20,11 @@ class Withdraw_Tournament_Entry_Handler {
      * Handle the tournament withdrawal.
      *
      * @param Withdraw_Tournament_Entry_Command $command
-     * @return int
+     * @return float
      * @throws Tournament_Not_Found_Exception
      * @throws Player_Not_Found_Exception
      */
-    public function handle( Withdraw_Tournament_Entry_Command $command ): int {
+    public function handle( Withdraw_Tournament_Entry_Command $command ): float {
         return $this->competition_entry_service->confirm_tournament_withdrawal(
             $command->tournament_id,
             $command->player_id

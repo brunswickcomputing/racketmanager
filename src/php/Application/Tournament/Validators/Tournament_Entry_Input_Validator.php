@@ -156,7 +156,7 @@ final class Tournament_Entry_Input_Validator {
         $error_field = 'tournament';
         if ( empty( $tournament->date_closing ) ) {
             $this->add_error( $error_field, __( 'Tournament close date not set', 'racketmanager' ) );
-        } elseif ( ! $tournament->is_open && ! $tournament->is_closed && ( ! current_user_can( 'manage_racketmanager' ) || ! $tournament->is_started ) ) {
+        } elseif ( ! $tournament->is_open && ! $tournament->is_closed && ! ( $tournament->is_withdrawal ?? false ) && ( ! current_user_can( 'manage_racketmanager' ) || ! $tournament->is_started ) ) {
             $this->add_error( $error_field, __( 'Tournament not open for entries', 'racketmanager' ) );
         }
         return $this;

@@ -183,4 +183,75 @@ class Tournament_Entry_Repository_Test extends TestCase {
 
         $this->assertTrue( $this->repository->delete( 77 ) );
     }
+
+    public function test_find_by_tournament_filters_active_unpaid_and_refund_entries_without_duplicating_invoice_rows(): void {
+        $queries = array();
+        $this->wpdb->method( 'prepare' )
+            ->willReturnCallback(
+                static function ( string $query, ...$args ): string {
+                    return str_replace( '%d', (string) $args[0], $query );
+                }
+            );
+        $this->wpdb->method( 'get_results' )
+            ->willReturnCallback(
+                static function ( string $query ) use ( &$queries ): array {
+                    $queries[] = $query;
+                    return array();
+                }
+            );
+
+        $this->repository->find_by_tournament( 42, 'active' );
+        $this->repository->find_by_tournament( 42, 'unpaid' );
+        $this->repository->find_by_tournament( 42, 'refund' );
+        $this->repository->find_by_tournament( 42, 'confirmed' );
+
+        self::assertCount( 4, $queries );
+        self::assertStringContainsString( 'te.`status` != 3', $queries[0] );
+        self::assertStringNotContainsString( 'te.`status` IN (2, 3)', $queries[0] );
+
+        foreach ( array_slice( $queries, 1 ) as $query ) {
+            self::assertStringContainsString( 'SUM(IF(i.`status` <> \'paid\', i.`amount`, 0))', $query );
+            self::assertStringNotContainsString( 'LIMIT 1', $query );
+            self::assertSame( 3, substr_count( $query, 'FROM `wp_racketmanager_invoices`' ) );
+            self::assertStringContainsString( 'i.`billable_id` = te.`player_id`', $query );
+            self::assertStringContainsString( "i.`billable_type` = 'player'", $query );
+        }
+
+        self::assertStringContainsString( 'te.`status` = 2', $queries[1] );
+        self::assertStringContainsString( ') > 0', $queries[1] );
+        self::assertStringNotContainsString( ') < 0', $queries[1] );
+        self::assertStringContainsString( 'te.`status` IN (2, 3)', $queries[2] );
+        self::assertStringContainsString( ') < 0', $queries[2] );
+        self::assertStringNotContainsString( ') > 0', $queries[2] );
+
+        self::assertStringContainsString( 'te.`status` = 2', $queries[3] );
+        self::assertStringContainsString( 'COALESCE((SELECT SUM(', $queries[3] );
+        self::assertStringContainsString( '), 0) = 0', $queries[3] );
+        self::assertStringNotContainsString( ') = \'paid\'', $queries[3] );
+        self::assertStringNotContainsString( ') > 0', $queries[3] );
+        self::assertStringNotContainsString( ') < 0', $queries[3] );
+    }
+
+    public function test_find_by_tournament_confirmed_filter_treats_missing_invoices_as_zero_balance(): void {
+        $this->wpdb->method( 'prepare' )
+            ->willReturnCallback(
+                static function ( string $query, ...$args ): string {
+                    return str_replace( '%d', (string) $args[0], $query );
+                }
+            );
+        $captured = '';
+        $this->wpdb->method( 'get_results' )
+            ->willReturnCallback(
+                static function ( string $query ) use ( &$captured ): array {
+                    $captured = $query;
+                    return array();
+                }
+            );
+
+        $this->repository->find_by_tournament( 42, 'confirmed' );
+
+        self::assertStringContainsString( 'COALESCE((SELECT SUM(', $captured );
+        self::assertStringContainsString( '), 0) = 0', $captured );
+        self::assertStringContainsString( "WHEN COUNT(i.`id`) = 0 THEN NULL", $captured );
+    }
 }

@@ -479,7 +479,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Option_Service::class ),
                 $c->get( Player_Repository_Interface::class ),
                 $c->get( Event_Repository_Interface::class ),
-                $c->has( Domain_Event_Dispatcher_Interface::class ) ? $c->get( Domain_Event_Dispatcher_Interface::class ) : null
+                $c->has( Domain_Event_Dispatcher_Interface::class ) ? $c->get( Domain_Event_Dispatcher_Interface::class ) : null,
+                $c->has( Fixture_Repository_Interface::class ) ? $c->get( Fixture_Repository_Interface::class ) : null
             )
         );
         $container->alias( Competition_Entry_Service::class, Competition_Entry_Service_Interface::class );

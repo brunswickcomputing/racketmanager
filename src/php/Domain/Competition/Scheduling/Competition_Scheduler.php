@@ -109,7 +109,7 @@ final class Competition_Scheduler {
         }
 
         // Early validation: detect duplicate team IDs within any division/league.
-        foreach ( $divisions as $league_id => $division ) {
+        foreach ( $divisions as $division ) {
             $seen_team_ids = [];
             foreach ( $division->teams as $team ) {
                 $tid = $team->id;

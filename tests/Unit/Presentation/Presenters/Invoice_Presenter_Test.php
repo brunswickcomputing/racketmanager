@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Presentation\Presenters;
 
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Ports\Manage_Url_Resolver_Interface;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
 use Racketmanager\Presentation\View_Models\Invoice_Item_View_Model;
 use stdClass;
@@ -374,6 +375,74 @@ class Invoice_Presenter_Test extends TestCase {
         );
         $this->assertSame( 'Player', $vm_player->billable_type );
         $this->assertSame( 'Player Invoices', $vm_player->tab_title );
+    }
+
+    public function test_present_admin_invoices_list_resolves_edit_url_with_injected_resolver_in_admin_context(): void {
+        $invoices = [
+            (object) [
+                'id'             => 201,
+                'invoice_number' => 1001,
+                'charge_name'    => 'summer league',
+                'billable_name'  => 'Westcliff Hardcourt',
+                'amount'         => '75.25',
+                'status'         => 'paid',
+                'date_due'       => '2026-06-15',
+            ],
+        ];
+
+        $resolver = $this->createMock( Manage_Url_Resolver_Interface::class );
+        $resolver->expects( $this->once() )
+            ->method( 'get_url' )
+            ->with( 'finances', 'invoice', [ 'invoice' => '201', 'tab' => 'club-invoices' ] )
+            ->willReturn( 'https://example.com/wp-admin/admin.php?page=racketmanager-finances&view=invoice&invoice=201&tab=club-invoices' );
+
+        $presenter = new Invoice_Presenter( $resolver );
+        $vm = $presenter->present_admin_invoices_list(
+            invoices: $invoices,
+            charges: [],
+            clubs: [],
+            tab: 'club-invoices'
+        );
+
+        $this->assertCount( 1, $vm->invoices );
+        $this->assertSame(
+            'https://example.com/wp-admin/admin.php?page=racketmanager-finances&view=invoice&invoice=201&tab=club-invoices',
+            $vm->invoices[0]->edit_url
+        );
+    }
+
+    public function test_present_admin_invoices_list_resolves_edit_url_with_injected_resolver_in_portal_context(): void {
+        $invoices = [
+            (object) [
+                'id'             => 305,
+                'invoice_number' => 1002,
+                'charge_name'    => 'cup fee',
+                'billable_name'  => 'Leigh Road CC',
+                'amount'         => '24.75',
+                'status'         => 'sent',
+                'date_due'       => '2026-07-01',
+            ],
+        ];
+
+        $resolver = $this->createMock( Manage_Url_Resolver_Interface::class );
+        $resolver->expects( $this->once() )
+            ->method( 'get_url' )
+            ->with( 'finances', 'invoice', [ 'invoice' => '305', 'tab' => 'player-invoices' ] )
+            ->willReturn( 'https://example.com/manage/finances/invoice?invoice=305&tab=player-invoices' );
+
+        $presenter = new Invoice_Presenter( $resolver );
+        $vm = $presenter->present_admin_invoices_list(
+            invoices: $invoices,
+            charges: [],
+            clubs: [],
+            tab: 'player-invoices'
+        );
+
+        $this->assertCount( 1, $vm->invoices );
+        $this->assertSame(
+            'https://example.com/manage/finances/invoice?invoice=305&tab=player-invoices',
+            $vm->invoices[0]->edit_url
+        );
     }
 
     public function test_present_admin_charge_detail_and_club_charges(): void {

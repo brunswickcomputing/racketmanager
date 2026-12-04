@@ -20,6 +20,7 @@ use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interfac
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Handler;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
+use Racketmanager\Application\Ports\Manage_Url_Resolver_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
@@ -108,7 +109,12 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
 
         $container->set( Favourite_Presenter::class, fn( Simple_Container $c ): Favourite_Presenter => new Favourite_Presenter( $c->get( User_Favourites_Gateway_Interface::class ) ) );
 
-        $container->set( Invoice_Presenter_Interface::class, fn(): Invoice_Presenter_Interface => new Invoice_Presenter() );
+        $container->set(
+            Invoice_Presenter_Interface::class,
+            fn( Simple_Container $c ): Invoice_Presenter_Interface => new Invoice_Presenter(
+                $c->has( Manage_Url_Resolver_Interface::class ) ? $c->get( Manage_Url_Resolver_Interface::class ) : null
+            )
+        );
         $container->alias( Invoice_Presenter::class, Invoice_Presenter_Interface::class );
 
         $container->set( Message_Presenter_Interface::class, fn(): Message_Presenter_Interface => new Message_Presenter() );

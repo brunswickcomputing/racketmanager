@@ -19,6 +19,7 @@ use Racketmanager\Domain\DTO\Finance\Charge_Details_DTO;
 use Racketmanager\Domain\DTO\Finance\Invoice_Full_Details_DTO;
 use Racketmanager\Domain\Finance\Invoice;
 use Racketmanager\Domain\Player\Player;
+use Racketmanager\Application\Ports\Manage_Url_Resolver_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
@@ -598,6 +599,41 @@ class Finance_Templates_Test extends TestCase {
         $this->assertStringContainsString( 'sent', $html );
         $this->assertStringContainsString( '30-06-2026', $html );
         $this->assertStringContainsString( '<td class="text-end">£85.50</td>', $html );
+    }
+
+    public function test_admin_invoices_template_renders_portal_url_when_resolver_provided(): void {
+        $invoices_data = [
+            (object) [
+                'id'             => 502,
+                'invoice_number' => 2026002,
+                'charge_name'    => 'cup entry fee',
+                'billable_name'  => 'Leigh Road CC',
+                'amount'         => '45.00',
+                'status'         => 'open',
+                'date_due'       => '2026-07-15',
+            ],
+        ];
+
+        $resolver = $this->createMock( Manage_Url_Resolver_Interface::class );
+        $resolver->expects( $this->once() )
+            ->method( 'get_url' )
+            ->with( 'finances', 'invoice', [ 'invoice' => '502', 'tab' => 'club-invoices' ] )
+            ->willReturn( 'https://example.com/manage/finances/invoice?invoice=502&tab=club-invoices' );
+
+        $presenter = new Invoice_Presenter( $resolver );
+
+        $vm = $presenter->present_admin_invoices_list(
+            invoices: $invoices_data,
+            charges: [],
+            clubs: [],
+            tab: 'club-invoices',
+            status: 'open',
+            currency_code: 'GBP'
+        );
+
+        $html = $this->renderer->render_to_string( 'admin/finances/invoices', $vm, [ 'vm' => $vm ] );
+
+        $this->assertStringContainsString( 'href="https://example.com/manage/finances/invoice?invoice=502&tab=club-invoices"', $html );
     }
 
     public function test_admin_charge_detail_template_renders_form_and_club_breakdown(): void {

@@ -206,4 +206,58 @@ final class Tournament_Input_Validator_Test extends TestCase {
         $this->assertSame( [], $validator->get_error_messages() );
         $this->assertSame( 403, $validator->get_status() );
     }
+
+    public function test_entry_events_validation_with_null_and_empty(): void {
+        $comp_service = $this->createMock( Competition_Service_Interface::class );
+        $comp_service->expects( $this->never() )->method( 'get_events_for_competition' );
+
+        $validator = new Tournament_Input_Validator( competition_service: $comp_service );
+        $validator->entry_events( null, 10, '2026' );
+        $this->assertFalse( $validator->has_errors() );
+
+        $comp_service_empty = $this->createMock( Competition_Service_Interface::class );
+        $comp_service_empty->expects( $this->once() )
+            ->method( 'get_events_for_competition' )
+            ->with( 10, '2026' )
+            ->willReturn( [ (object) [ 'id' => 101 ], (object) [ 'id' => 102 ] ] );
+
+        $validator_empty = new Tournament_Input_Validator( competition_service: $comp_service_empty );
+        $validator_empty->entry_events( [], 10, '2026' );
+        $this->assertFalse( $validator_empty->has_errors() );
+    }
+
+    public function test_entry_events_validation_with_valid_and_invalid_ids(): void {
+        $comp_service = $this->createMock( Competition_Service_Interface::class );
+        $comp_service->expects( $this->exactly( 2 ) )
+            ->method( 'get_events_for_competition' )
+            ->with( 10, '2026' )
+            ->willReturn( [
+                (object) [ 'id' => 101, 'name' => 'Men\'s Singles' ],
+                (object) [ 'id' => 102, 'name' => 'Ladies\' Singles' ],
+            ] );
+
+        $valid = new Tournament_Input_Validator( competition_service: $comp_service );
+        $valid->entry_events( [ 101, 102 ], 10, '2026' );
+        $this->assertFalse( $valid->has_errors() );
+
+        $invalid = new Tournament_Input_Validator( competition_service: $comp_service );
+        $invalid->entry_events( [ 101, 999 ], 10, '2026' );
+        $this->assertTrue( $invalid->has_errors() );
+        $this->assertSame( [ 'tournament_entry_events' ], $invalid->get_error_fields() );
+        $this->assertSame( [ 'Invalid entry event selected' ], $invalid->get_error_messages() );
+    }
+
+    public function test_entry_events_validation_fails_closed_when_competition_lookup_throws(): void {
+        $comp_service = $this->createMock( Competition_Service_Interface::class );
+        $comp_service->expects( $this->once() )
+            ->method( 'get_events_for_competition' )
+            ->with( 999, '2026' )
+            ->willThrowException( new RuntimeException( 'Competition not found' ) );
+
+        $validator = new Tournament_Input_Validator( competition_service: $comp_service );
+        $validator->entry_events( [ 101 ], 999, '2026' );
+
+        $this->assertTrue( $validator->has_errors() );
+        $this->assertSame( [ 'tournament_entry_events' ], $validator->get_error_fields() );
+    }
 }

@@ -1217,8 +1217,8 @@ final class Admin_Templates_Render_Test extends TestCase {
             clubs: $clubs,
             competitions: $competitions,
             seasons: $seasons,
-            err_flds: array( 'tournamentName' ),
-            err_msgs: array( 'Name is required' ),
+            err_flds: array( 'tournamentName', 'tournament_entry_events' ),
+            err_msgs: array( 'Name is required', 'Select valid entry events' ),
             form_values: array(
                 'tournamentName'   => "O'Brien Championship",
                 'competition_id'   => 42,
@@ -1235,9 +1235,19 @@ final class Admin_Templates_Render_Test extends TestCase {
                 'dateClose'        => '2026-06-20',
                 'dateWithdraw'     => '2026-06-25',
             ),
+            available_events: array(
+                (object) array( 'id' => 101, 'name' => 'Open <Singles>' ),
+                (object) array( 'id' => 102, 'name' => 'Open Doubles' ),
+            ),
+            selected_entry_event_ids: array( 101 ),
         );
 
         $warnings = array();
+        $GLOBALS['wp_stubs_esc_html_callback'] = static fn ( $text ): string => str_replace(
+            array( '&', '<', '>' ),
+            array( '&amp;', '&lt;', '&gt;' ),
+            (string) $text
+        );
         $html     = $this->render_and_capture_warnings(
             fn() => $this->renderer->render_to_string( 'admin/tournament-edit', $vm ),
             $warnings
@@ -1246,6 +1256,12 @@ final class Admin_Templates_Render_Test extends TestCase {
         self::assertEmpty( $warnings, print_r( $warnings, true ) );
         self::assertStringContainsString( 'value="O\'Brien Championship"', $html );
         self::assertStringContainsString( 'invalid-feedback">Name is required</div>', $html );
+        self::assertStringContainsString( 'tournament_entry_events_set', $html );
+        self::assertSame( 2, substr_count( $html, 'name="tournament_entry_events[]"' ) );
+        self::assertMatchesRegularExpression( '/name="tournament_entry_events\[\]"[^>]*value="101"[^>]*checked="checked"/', $html );
+        self::assertDoesNotMatchRegularExpression( '/name="tournament_entry_events\[\]"[^>]*value="102"[^>]*checked="checked"/', $html );
+        self::assertStringContainsString( 'Open &lt;Singles&gt;', $html );
+        self::assertStringContainsString( 'invalid-feedback d-block">Select valid entry events</div>', $html );
         self::assertStringContainsString( 'value="NEW-CODE"', $html );
         self::assertStringContainsString( 'value="25.5"', $html );
         self::assertStringContainsString( 'value="12"', $html );
@@ -1258,6 +1274,46 @@ final class Admin_Templates_Render_Test extends TestCase {
         self::assertStringNotContainsString( 'value="Entity Tournament"', $html );
         self::assertStringNotContainsString( 'value="ORIG-CODE"', $html );
         self::assertStringNotContainsString( 'value="2025-05-25"', $html );
+
+        $empty_selection_vm = new Tournament_Modify_Page_View_Model(
+            edit: true,
+            form_title: 'Edit Tournament',
+            form_action: 'admin.php?page=racketmanager-tournaments',
+            tournament: $tournament,
+            fees: $fees,
+            clubs: $clubs,
+            competitions: $competitions,
+            seasons: $seasons,
+            form_values: array( 'tournament_entry_events' => array() ),
+            available_events: $vm->available_events,
+            selected_entry_event_ids: $vm->selected_entry_event_ids,
+        );
+        $empty_selection_html = $this->render_and_capture_warnings(
+            fn() => $this->renderer->render_to_string( 'admin/tournament-edit', $empty_selection_vm ),
+            $warnings
+        );
+        self::assertEmpty( $warnings, print_r( $warnings, true ) );
+        self::assertDoesNotMatchRegularExpression( '/name="tournament_entry_events\[\]"[^>]*checked="checked"/', $empty_selection_html );
+
+        $view_only_vm = new Tournament_Modify_Page_View_Model(
+            edit: false,
+            form_title: 'Add Tournament',
+            form_action: 'admin.php?page=racketmanager-tournaments',
+            tournament: $tournament,
+            fees: $fees,
+            clubs: $clubs,
+            competitions: $competitions,
+            seasons: $seasons,
+            available_events: $vm->available_events,
+            selected_entry_event_ids: $vm->selected_entry_event_ids,
+        );
+        $view_only_html = $this->render_and_capture_warnings(
+            fn() => $this->renderer->render_to_string( 'admin/tournament-edit', $view_only_vm ),
+            $warnings
+        );
+        self::assertEmpty( $warnings, print_r( $warnings, true ) );
+        self::assertStringNotContainsString( 'tournament_entry_events_set', $view_only_html );
+        self::assertStringNotContainsString( 'name="tournament_entry_events[]"', $view_only_html );
 
         // Postback form_values select state
         self::assertStringContainsString( '<option value="42"  selected="selected">Comp 42</option>', $html );

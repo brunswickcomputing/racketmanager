@@ -178,6 +178,46 @@ final class Tournament_Input_Validator implements Tournament_Validator_Interface
     }
 
     /**
+     * Validates that all selected entry events belong to the tournament's competition and season.
+     *
+     * An empty array is allowed (indicates deliberate selection of no events). Null is ignored (absent input).
+     *
+     * @param array|null      $entry_events Array of event IDs or null if not submitted.
+     * @param int|string|null $competition  Competition identifier.
+     * @param string|null     $season       Season name.
+     *
+     * @return self Current instance for method chaining.
+     */
+    public function entry_events( ?array $entry_events, int|string|null $competition, ?string $season ): self {
+        if ( null === $entry_events ) {
+            return $this;
+        }
+
+        if ( empty( $this->competition_service ) || empty( $competition ) || empty( $season ) ) {
+            $this->add_error( 'tournament_entry_events', __( 'Unable to validate entry events for this competition and season', 'racketmanager' ) );
+            return $this;
+        }
+
+        try {
+            $available_events = $this->competition_service->get_events_for_competition( $competition, $season );
+        } catch ( Throwable ) {
+            $this->add_error( 'tournament_entry_events', __( 'Unable to validate entry events for this competition and season', 'racketmanager' ) );
+            return $this;
+        }
+
+        $available_ids = array_map( 'intval', array_column( $available_events, 'id' ) );
+
+        foreach ( $entry_events as $event_id ) {
+            if ( ! in_array( (int) $event_id, $available_ids, true ) ) {
+                $this->add_error( 'tournament_entry_events', __( 'Invalid entry event selected', 'racketmanager' ) );
+                break;
+            }
+        }
+
+        return $this;
+    }
+
+    /**
      * Validates that a date is set and optionally occurs after a previous date.
      *
      * @param string|null $date Date value to validate.

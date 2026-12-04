@@ -119,6 +119,14 @@ final readonly class Get_Competition_Entry_Handler {
         }
 
         if ( $competition->is_tournament ) {
+            if ( ! $tournament ) {
+                return Competition_Entry_Result::error( __( 'Tournament not found', 'racketmanager' ) );
+            }
+
+            if ( ! $tournament->get_competition_object() ) {
+                $tournament->set_competition( $competition );
+            }
+
             if ( $query->player_id ) {
                 try {
                     $player = $this->player_service->get_player_by_name( $query->player_id );
@@ -131,10 +139,6 @@ final readonly class Get_Competition_Entry_Handler {
                 } catch ( Player_Not_Found_Exception $e ) {
                     return Competition_Entry_Result::error( $e->getMessage() );
                 }
-            }
-
-            if ( ! $tournament ) {
-                return Competition_Entry_Result::error( __( 'Tournament not found', 'racketmanager' ) );
             }
 
             return $this->build_tournament_entry( $tournament, $player, $query->template, $query->user_id, $query->is_admin );
@@ -462,7 +466,13 @@ final readonly class Get_Competition_Entry_Handler {
         $tournament->set_payments( $this->finance_service->get_tournament_paid_total_for_player( $player_id, $tournament_id ) );
 
         $player_entries = [];
-        $events         = $this->tournament_service->get_events_for_tournament( $tournament_id );
+        $raw_events     = $this->tournament_service->get_events_for_tournament( $tournament_id );
+        $events         = array_values(
+            array_filter(
+                $raw_events,
+                static fn( object $event ): bool => $tournament->is_event_allowed( $event, true, $raw_events )
+            )
+        );
         $c              = 0;
 
         foreach ( $events as $event ) {

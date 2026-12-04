@@ -95,6 +95,60 @@ class Tournament_Service_Test extends TestCase {
         self::assertSame( [ 'Venue is required' ], $result->get_error_messages( 'venue' ) );
     }
 
+    public function test_update_tournament_rejects_unavailable_entry_events_without_saving(): void {
+        $tournament_repository = $this->createMock( Tournament_Repository_Interface::class );
+        $tournament            = $this->make_entry_tournament( null );
+        $tournament->set_id( 42 );
+        $tournament_repository->expects( self::atLeastOnce() )->method( 'find_by_id' )->with( 42 )->willReturn( $tournament );
+        $tournament_repository->expects( self::never() )->method( 'save_with_charge' );
+
+        $competition_service = $this->createMock( Competition_Service::class );
+        $competition_service->method( 'get_by_id' )->willReturn( $this->createStub( \Racketmanager\Domain\Competition\Competition::class ) );
+        $competition_service->expects( self::atLeastOnce() )->method( 'get_events_for_competition' )
+            ->with( 1, '2026' )
+            ->willReturn( array( (object) array( 'id' => 101 ) ) );
+
+        $result = $this->make_entry_service( $competition_service, $tournament_repository )
+            ->update_tournament( $this->make_tournament_request( 12, 42, array( 999 ) ) );
+
+        self::assertInstanceOf( \WP_Error::class, $result );
+        self::assertSame( 'tournament_entry_events', $result->get_error_code() );
+    }
+
+    public function test_update_tournament_passes_valid_and_empty_entry_event_allowlists_to_repository(): void {
+        foreach ( array( array( 101 ), array() ) as $entry_events ) {
+            $tournament_repository = $this->createMock( Tournament_Repository_Interface::class );
+            $tournament            = $this->make_entry_tournament( null );
+            $tournament->set_id( 42 );
+            $tournament_repository->expects( self::atLeastOnce() )->method( 'find_by_id' )->with( 42 )->willReturn( $tournament );
+            $tournament_repository->expects( self::once() )
+                ->method( 'save_with_charge' )
+                ->with(
+                    self::callback(
+                        static function ( Tournament $saved_tournament ) use ( $entry_events ): bool {
+                            self::assertSame( $entry_events, $saved_tournament->get_allowlist_event_ids( true ) );
+                            return true;
+                        }
+                    ),
+                    self::anything(),
+                    self::anything()
+                )
+                ->willThrowException( new Database_Operation_Exception( 'Persistence reached' ) );
+
+            $competition_service = $this->createMock( Competition_Service::class );
+            $competition_service->method( 'get_by_id' )->willReturn( $this->createStub( \Racketmanager\Domain\Competition\Competition::class ) );
+            $competition_service->expects( self::atLeastOnce() )->method( 'get_events_for_competition' )
+                ->with( 1, '2026' )
+                ->willReturn( array( (object) array( 'id' => 101 ) ) );
+
+            $result = $this->make_entry_service( $competition_service, $tournament_repository )
+                ->update_tournament( $this->make_tournament_request( 12, 42, $entry_events ) );
+
+            self::assertInstanceOf( \WP_Error::class, $result );
+            self::assertSame( 'database_error', $result->get_error_code() );
+        }
+    }
+
     public function test_bulk_remove_tournaments_success(): void {
         $repo    = $this->createMock( Tournament_Repository_Interface::class );
         $service = $this->get_mocked_service( $repo );
@@ -378,8 +432,8 @@ class Tournament_Service_Test extends TestCase {
         return $this->make_entry_service( $competition_service, $tournament_repository );
     }
 
-    private function make_tournament_request( ?int $venue, ?int $id = null ): Tournament_Request_DTO {
-        return new Tournament_Request_DTO( [
+    private function make_tournament_request( ?int $venue, ?int $id = null, ?array $entry_events = null ): Tournament_Request_DTO {
+        $data = [
             'tournament_id' => $id,
             'tournamentName' => 'Tournament Test',
             'competition_id' => 1,
@@ -392,7 +446,13 @@ class Tournament_Service_Test extends TestCase {
             'dateWithdraw' => '2026-01-15',
             'dateStart' => '2026-02-01',
             'dateEnd' => '2026-02-10',
-        ] );
+        ];
+        if ( null !== $entry_events ) {
+            $data['tournament_entry_events_set'] = '1';
+            $data['tournament_entry_events']     = $entry_events;
+        }
+
+        return new Tournament_Request_DTO( $data );
     }
 
     public function test_get_unavailable_entry_events_resolves_submitted_ids_once_and_rejects_foreign_and_out_of_season(): void {

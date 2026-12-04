@@ -17,6 +17,8 @@
  *  $tournament_entry: object containing entry metadata
  *  $changes_allowed: whether the current user may change the entry (supplied by the handler)
  *  $withdrawal_allowed: whether the current user may withdraw from events (supplied by the handler)
+ *  $confirm_allowed: whether the current user may confirm a pending entry (supplied by the handler)
+ *  $entry_is_pending: whether the player's tournament entry is in pending status (supplied by the handler)
  */
 
 namespace Racketmanager;
@@ -30,9 +32,11 @@ use Racketmanager\Application\Common\Match_Type_Lookup;
 /** @var object $tournament_entry */
 /** @var bool|null $changes_allowed */
 /** @var bool|null $withdrawal_allowed */
+/** @var bool|null $confirm_allowed */
+/** @var bool|null $entry_is_pending */
 
-$player               = $player ?? ( $vm->player ?? ( $vars['player'] ?? null ) );
-$tournament           = $tournament ?? ( $vm->tournament ?? ( $vars['tournament'] ?? null ) );
+$player     = $player ?? ( $vm->player ?? ( $vars['player'] ?? null ) );
+$tournament = $tournament ?? ( $vm->tournament ?? ( $vars['tournament'] ?? null ) );
 if ( ! $player || ! $tournament ) {
     return;
 }
@@ -41,6 +45,8 @@ $player_entries       = $player_entries ?? ( $vm->player_entries ?? ( $vars['pla
 $tournament_entry     = $tournament_entry ?? ( $vm->tournament_entry ?? ( $vars['tournament_entry'] ?? null ) );
 $changes_allowed      = (bool) ( $changes_allowed ?? ( $vm->changes_allowed ?? ( $vars['changes_allowed'] ?? false ) ) );
 $withdrawal_allowed   = (bool) ( $withdrawal_allowed ?? ( $vm->withdrawal_allowed ?? ( $vars['withdrawal_allowed'] ?? false ) ) );
+$confirm_allowed      = (bool) ( $confirm_allowed ?? ( $vm->confirm_allowed ?? ( $vars['confirm_allowed'] ?? false ) ) );
+$entry_is_pending     = (bool) ( $entry_is_pending ?? ( $vm->entry_is_pending ?? ( $vars['entry_is_pending'] ?? false ) ) );
 $entry_status_message = $entry_status_message ?? ( $vm->entry_status_message ?? ( $vars['entry_status_message'] ?? null ) );
 $events               = $events ?? ( $vm->events ?? ( $vars['events'] ?? [] ) );
 $back_url             = $back_url ?? ( $vm->back_url ?? ( $vars['back_url'] ?? '' ) );
@@ -49,16 +55,21 @@ $date_closing         = $date_closing ?? ( $vm->date_closing ?? ( $vars['date_cl
 $date_closing_display = $date_closing_display ?? ( $vm->date_closing_display ?? ( $vars['date_closing_display'] ?? null ) );
 
 // Consumed by templates/includes/tournament-header.php (hides header "Enter" button).
-$entry_option       = false;
+$entry_option = false;
 
-$entered        = ! empty( $player_entries );
-$form_title     = $entered ? __( 'Entry details', 'racketmanager' ) : __( 'Enter online', 'racketmanager' );
-$readonly_attr  = $changes_allowed ? '' : 'readonly';
-$disabled_attr  = ( $changes_allowed || $withdrawal_allowed ) ? '' : 'disabled';
-$player_initial = substr( (string) ( $player->firstname ?? '' ), 0, 1 ) . substr( (string) ( $player->surname ?? '' ), 0, 1 );
-$has_age        = ! empty( $player->age );
-$player_age     = $has_age ? $player->age : __( 'Unknown', 'racketmanager' );
-$filter_age     = $has_age ? $player->age : 'unknown';
+$entered = ! empty( $player_entries );
+if ( $entered ) {
+    $form_title = ( $confirm_allowed && $entry_is_pending ) ? __( 'Confirm entry', 'racketmanager' ) : __( 'Entry details', 'racketmanager' );
+} else {
+    $form_title = __( 'Enter online', 'racketmanager' );
+}
+$readonly_attr      = ( $changes_allowed || $confirm_allowed ) ? '' : 'readonly';
+$disabled_attr      = ( $changes_allowed || $withdrawal_allowed || $confirm_allowed ) ? '' : 'disabled';
+$club_disabled_attr = ( $changes_allowed || $confirm_allowed ) ? '' : 'disabled';
+$player_initial     = substr( $player->firstname ?? '', 0, 1 ) . substr( (string) ( $player->surname ?? '' ), 0, 1 );
+$has_age            = ! empty( $player->age );
+$player_age         = $has_age ? $player->age : __( 'Unknown', 'racketmanager' );
+$filter_age         = $has_age ? $player->age : 'unknown';
 
 $gender = match ( $player->gender ) {
     'M'     => __( 'Male', 'racketmanager' ),
@@ -73,10 +84,24 @@ $alert_msg   = [];
 if ( ! $changes_allowed ) {
     if ( $tournament->is_closed ) {
         $alert_class = 'warning';
-        $alert_msg   = [
-            __( 'Tournament entries are now closed.', 'racketmanager' ),
-            __( 'You can still withdraw from events.', 'racketmanager' ),
-        ];
+        $alert_msg[] = __( 'Tournament entries are now closed.', 'racketmanager' );
+        if ( $confirm_allowed && $entry_is_pending ) {
+            $alert_msg[] = __( 'You can still confirm your entry or withdraw from events.', 'racketmanager' );
+        } else {
+            $alert_msg[] = __( 'You can still withdraw from events.', 'racketmanager' );
+        }
+    } elseif ( ! empty( $tournament->is_withdrawal ) ) {
+        $alert_class = 'info';
+        $alert_msg[] = __( 'Tournament entries and withdrawals are now closed.', 'racketmanager' );
+        if ( $confirm_allowed ) {
+            $alert_msg[] = __( 'You can still confirm your entry and pay any outstanding fees.', 'racketmanager' );
+        }
+    } elseif ( ! empty( $tournament->is_started ) ) {
+        $alert_class = 'info';
+        $alert_msg[] = __( 'Tournament has started. Entries and withdrawals are now closed.', 'racketmanager' );
+        if ( $confirm_allowed ) {
+            $alert_msg[] = __( 'You can still confirm your entry and pay any outstanding fees.', 'racketmanager' );
+        }
     } elseif ( ! $tournament->is_open ) {
         if ( $entered ) {
             $alert_class = 'info';
@@ -119,13 +144,15 @@ if ( ! $changes_allowed ) {
                             <?php
                             $closing_display = $tournament_dates->date_closing_display ?? ( $date_closing_display ?? '' );
                             $closing_date    = $tournament->date_closing ?? '';
-                            if ( ! empty( $closing_date ) && ! empty( $closing_display ) ) :
+                            if ( ! empty( $closing_date ) && ! empty( $closing_display ) ) {
                                 ?>
                                 <span class="hgroup__subheading">
                                     <?php esc_html_e( 'Entry deadline', 'racketmanager' ); ?>
                                     <time datetime="<?php echo esc_attr( $closing_date ); ?>"><?php echo esc_html( $closing_display ); ?></time>
                                 </span>
-                            <?php endif; ?>
+                                <?php
+                            }
+                            ?>
                         </div>
                         <div class="entry-subhead__aside">
                             <a href="/rules/tournament-rules/" target="_blank" class="btn btn-primary">
@@ -133,17 +160,25 @@ if ( ! $changes_allowed ) {
                             </a>
                         </div>
                     </div>
-                    <?php if ( ! $changes_allowed && ! empty( $alert_msg ) ) : ?>
+                    <?php
+                    if ( ! $changes_allowed && ! empty( $alert_msg ) ) {
+                        ?>
                         <div class="alert_rm mt-3 alert--<?php echo esc_attr( $alert_class ); ?>">
                             <div class="alert__body">
-                                <?php foreach ( $alert_msg as $msg ) : ?>
+                                <?php
+                                foreach ( $alert_msg as $msg ) {
+                                    ?>
                                     <div class="alert__body-inner">
                                         <?php echo esc_html( $msg ); ?>
                                     </div>
-                                <?php endforeach; ?>
+                                    <?php
+                                }
+                                ?>
                             </div>
                         </div>
-                    <?php endif; ?>
+                        <?php
+                    }
+                    ?>
                     <div class="individual-entry__body">
                         <div id="personal-details">
                             <div class="media">
@@ -175,7 +210,7 @@ if ( ! $changes_allowed ) {
                                                 $rating      = $player->wtn;
                                                 $help_text   = __( 'World Tennis Number for', 'racketmanager' );
                                                 $match_types = Match_Type_Lookup::all();
-                                                foreach ( $match_types as $match_type => $description ) :
+                                                foreach ( $match_types as $match_type => $description ) {
                                                     $rating_value = $rating[ $match_type ] ?? '';
                                                     $tooltip_text = sprintf( '%s %s', $help_text, $description );
                                                     ?>
@@ -185,9 +220,10 @@ if ( ! $changes_allowed ) {
                                                             <span class="tag-pair__value"><?php echo esc_html( $rating_value ); ?></span>
                                                         </span>
                                                     </li>
-                                                <?php endforeach; ?>
-                                            </ul>
-                                        </div>
+                                                    <?php
+                                                }
+                                                ?>
+                                        </ul>
                                     </div>
                                 </div>
                             </div>
@@ -197,9 +233,13 @@ if ( ! $changes_allowed ) {
                                 <div id="playerDetails">
                                     <div class="hgroup">
                                         <h4 class="hgroup__heading"><?php esc_html_e( 'My details', 'racketmanager' ); ?></h4>
-                                        <?php if ( $changes_allowed ) : ?>
+                                        <?php
+                                        if ( $changes_allowed || $confirm_allowed ) {
+                                            ?>
                                             <p class="hgroup__subheading"><?php esc_html_e( 'Check if your details are correct, and change them if necessary', 'racketmanager' ); ?></p>
-                                        <?php endif; ?>
+                                            <?php
+                                        }
+                                        ?>
                                     </div>
                                     <div class="row">
                                         <div id="contactDetails" class="col-12 col-md-6">
@@ -232,31 +272,46 @@ if ( ! $changes_allowed ) {
                                                         <dd class="list__value">
                                                             <?php
                                                             $membership_count = count( $club_memberships );
-                                                            if ( 1 === $membership_count ) :
+                                                            if ( 1 === $membership_count ) {
                                                                 $single_club_name = $club_memberships[0]->club_display_name ?? '';
                                                                 ?>
                                                                 <span class="form-control"><?php echo esc_html( $single_club_name ); ?></span>
                                                                 <input type="hidden" id="clubId" name="clubId" value="<?php echo esc_attr( $club_memberships[0]->club_id ); ?>" />
-                                                            <?php elseif ( 0 === $membership_count ) : ?>
+                                                                <?php
+                                                            } elseif ( 0 === $membership_count ) {
+                                                                ?>
                                                                 <span class="form-control"><?php esc_html_e( 'No club', 'racketmanager' ); ?></span>
                                                                 <input type="hidden" id="clubId" name="clubId" value="" />
-                                                            <?php else :
+                                                                <?php
+                                                            } else {
                                                                 $selected_club_id = $tournament_entry->club_id ?? null;
                                                                 ?>
                                                                 <label for="clubId" class="visually-hidden"><?php esc_html_e( 'Club', 'racketmanager' ); ?></label>
-                                                                <select class="form-select" size="1" name="clubId" id="clubId" <?php echo $readonly_attr; ?>>
+                                                                <select class="form-select" size="1" name="clubId" id="clubId" <?php echo $club_disabled_attr; ?>>
                                                                     <option value="" disabled <?php selected( empty( $selected_club_id ) ); ?>><?php esc_html_e( 'Select club', 'racketmanager' ); ?></option>
-                                                                    <?php foreach ( $club_memberships as $club_player ) :
+                                                                    <?php
+                                                                    foreach ( $club_memberships as $club_player ) {
                                                                         $membership_club_id   = $club_player->club_id ?? ( $club_player->id ?? 0 );
                                                                         $membership_club_name = $club_player->club_display_name ?? '';
                                                                         ?>
-                                                                        <option value="<?php echo esc_attr( $membership_club_id ); ?>" <?php selected( (int) $membership_club_id, (int) $selected_club_id ); ?>>
+                                                                        <option value="<?php echo esc_attr( $membership_club_id ); ?>" <?php selected( $membership_club_id, (int) $selected_club_id ); ?>>
                                                                             <?php echo esc_html( $membership_club_name ); ?>
                                                                         </option>
-                                                                    <?php endforeach; ?>
+                                                                        <?php
+                                                                    }
+                                                                    ?>
                                                                 </select>
+                                                                <?php
+                                                                if ( '' !== $club_disabled_attr ) {
+                                                                    ?>
+                                                                    <input type="hidden" name="clubId" value="<?php echo esc_attr( (string) $selected_club_id ); ?>" />
+                                                                    <?php
+                                                                }
+                                                                ?>
                                                                 <div id="clubIdFeedback" class="invalid-feedback"></div>
-                                                            <?php endif; ?>
+                                                                <?php
+                                                            }
+                                                            ?>
                                                         </dd>
                                                     </div>
                                                     <div class="list__item">
@@ -276,14 +331,18 @@ if ( ! $changes_allowed ) {
                                 <div id="entryDetails">
                                     <div class="hgroup" id="event">
                                         <h4 class="hgroup__heading"><?php esc_html_e( 'Events', 'racketmanager' ); ?></h4>
-                                        <?php if ( ! empty( $tournament->num_entries ) ) : ?>
+                                        <?php
+                                        if ( ! empty( $tournament->num_entries ) ) {
+                                            ?>
                                             <p class="hgroup__subheading">
                                                 <?php
                                                 /* translators: %d: maximum number of events. */
                                                 echo esc_html( sprintf( __( 'You may enter a maximum of %d events.', 'racketmanager' ), $tournament->num_entries ) );
                                                 ?>
                                             </p>
-                                        <?php endif; ?>
+                                            <?php
+                                        }
+                                        ?>
                                         <p class="hgroup__subheading">
                                             <?php
                                             /* Translators: %1$s: gender %2$s age. */
@@ -300,7 +359,7 @@ if ( ! $changes_allowed ) {
                                     $tournament_events = [];
                                     $events_entered    = 0;
 
-                                    if ( empty( $events ) ) :
+                                    if ( empty( $events ) ) {
                                         ?>
                                         <div class="row">
                                             <div class="col-12">
@@ -313,9 +372,9 @@ if ( ! $changes_allowed ) {
                                                 </div>
                                             </div>
                                         </div>
-                                    <?php
-                                    else :
-                                        foreach ( $events as $event ) :
+                                        <?php
+                                    } else {
+                                        foreach ( $events as $event ) {
                                             $is_doubles     = ( substr( $event->type, 1, 1 ) === 'D' );
                                             $event_entered  = isset( $player_entries[ $event->id ] );
                                             $event_disabled = ! $changes_allowed;
@@ -348,21 +407,33 @@ if ( ! $changes_allowed ) {
                                                     <div class="container">
                                                         <div class="row tournament-entry--row">
                                                             <div class="col-6 <?php echo $is_doubles ? 'is-doubles' : ''; ?>" id="conditional-event-<?php echo esc_attr( $event->id ); ?>">
-                                                                <?php if ( $is_doubles ) : ?>
+                                                                <?php
+                                                                if ( $is_doubles ) {
+                                                                    ?>
                                                                     <input type="hidden" name="partner[<?php echo esc_attr( $event->id ); ?>]" id="partner-<?php echo esc_attr( $event->id ); ?>" value="<?php echo esc_attr( $partner_id ); ?>" />
                                                                     <input type="hidden" name="partnerId[<?php echo esc_attr( $event->id ); ?>]" id="partnerId-<?php echo esc_attr( $event->id ); ?>" value="<?php echo esc_attr( $partner_id ); ?>" />
-                                                                    <?php if ( $changes_allowed ) : ?>
+                                                                    <?php
+                                                                    if ( $changes_allowed ) {
+                                                                        ?>
                                                                         <a href="#" class="tournamentEventEntry" data-event-id="<?php echo esc_attr( $event->id ); ?>" data-action="open-partner-modal">
                                                                             <span id="partnerName-<?php echo esc_attr( $event->id ); ?>"><?php echo esc_html( $partner_name ); ?></span>
                                                                         </a>
-                                                                    <?php else : ?>
+                                                                        <?php
+                                                                    } else {
+                                                                        ?>
                                                                         <span id="partnerName-<?php echo esc_attr( $event->id ); ?>"><?php echo esc_html( $partner_name ); ?></span>
-                                                                    <?php endif; ?>
+                                                                        <?php
+                                                                    }
+                                                                    ?>
                                                                     <div id="partner-<?php echo esc_attr( $event->id ); ?>Feedback" class="invalid-feedback"></div>
-                                                                <?php endif; ?>
+                                                                    <?php
+                                                                }
+                                                                ?>
                                                             </div>
                                                             <div class="col-6">
-                                                                <?php if ( $tournament->fees->event > '' ) : ?>
+                                                                <?php
+                                                                if ( $tournament->fees->event > '' ) {
+                                                                    ?>
                                                                     <span class="event-price" id="event-price-fmt-<?php echo esc_attr( $event->id ); ?>">
                                                                         <?php
                                                                         if ( $event_entered ) {
@@ -371,7 +442,9 @@ if ( ! $changes_allowed ) {
                                                                         ?>
                                                                     </span>
                                                                     <input type="hidden" class="event-price-amt" name="event-price[<?php echo esc_attr( $event->id ); ?>]" id="event-price-<?php echo esc_attr( $event->id ); ?>" value="<?php echo $event_entered ? esc_attr( $tournament->fees->event ) : ''; ?>" />
-                                                                <?php endif; ?>
+                                                                    <?php
+                                                                }
+                                                                ?>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -379,8 +452,8 @@ if ( ! $changes_allowed ) {
                                             </div>
                                             <?php
                                             $tournament_events[] = $event->id;
-                                        endforeach;
-                                    endif;
+                                        }
+                                    }
                                     ?>
                                     <input type="hidden" name="eventsEntered" id="eventsEntered" value="<?php echo esc_attr( $events_entered ); ?>" />
                                     <input type="hidden" name="tournamentEvents" value="<?php echo esc_attr( implode( ',', $tournament_events ) ); ?>" />
@@ -437,30 +510,42 @@ if ( ! $changes_allowed ) {
                             </div>
                             <input type="hidden" name="priceCostTotal" id="priceCostTotal" value="<?php echo esc_attr( $fee_total ); ?>" />
                         </div>
-                        <?php if ( ! empty( $tournament->payments ) ) : ?>
+                        <?php
+                        if ( ! empty( $tournament->payments ) ) {
+                            ?>
                             <div class="price-row">
                                 <div class="price-cost" id="pricePaidTotalFmt">
                                     <?php echo esc_html__( 'Paid:', 'racketmanager' ) . ' '; ?><?php the_currency_amount( $tournament->payments ); ?>
                                 </div>
                                 <input type="hidden" name="pricePaidTotal" id="pricePaidTotal" value="<?php echo esc_attr( $tournament->payments ); ?>" />
                             </div>
-                        <?php endif; ?>
+                            <?php
+                        }
+                        ?>
                         <div class="btn__group">
-                            <?php if ( $changes_allowed || $withdrawal_allowed ) : ?>
+                            <?php
+                            if ( $changes_allowed || $withdrawal_allowed || $confirm_allowed ) {
+                                ?>
                                 <div class="individual-entry__submit">
                                     <button type="submit" class="btn btn-primary" id="entrySubmit" name="entrySubmit" data-type="tournament" data-action="entry-submit">
-                                        <?php esc_html_e( 'Enter', 'racketmanager' ); ?>
+                                        <?php echo esc_html( ( $confirm_allowed && $entry_is_pending ) ? __( 'Confirm entry', 'racketmanager' ) : __( 'Enter', 'racketmanager' ) ); ?>
                                     </button>
                                 </div>
-                            <?php endif; ?>
+                                <?php
+                            }
+                            ?>
                             <a href="<?php echo esc_url( $back_url ); ?>" class="btn btn--cancel">
                                 <?php esc_html_e( 'Back', 'racketmanager' ); ?>
                             </a>
-                            <?php if ( $withdrawal_allowed ) : ?>
+                            <?php
+                            if ( $withdrawal_allowed ) {
+                                ?>
                                 <a class="btn btn--withdraw" id="tournamentWithdraw" data-action="withdraw-tournament">
                                     <?php esc_html_e( 'Withdraw', 'racketmanager' ); ?>
                                 </a>
-                            <?php endif; ?>
+                                <?php
+                            }
+                            ?>
                         </div>
                     </div>
                 </div>

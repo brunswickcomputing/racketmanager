@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Competition\Queries\Tournament_Entry_Access;
 use Racketmanager\Domain\Club\Club_Player;
 use Racketmanager\Domain\DTO\Club\Club_Player_DTO;
+use Racketmanager\Domain\Tournament\Tournament_Entry;
 use Racketmanager\Tests\Helpers\Club_Test_Factory;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use Racketmanager\Tests\Helpers\Player_Test_Factory;
@@ -115,10 +116,17 @@ final class Entry_Tournament_Template_Test extends TestCase {
             is_closed: (bool) $tournament->is_closed,
             user_id: (int) ( $GLOBALS['wp_stubs_current_user_id'] ?? 0 ),
             player_id: (int) $player->id,
-            can_manage: (bool) ( $GLOBALS['wp_stubs_current_user_can'] ?? false )
+            can_manage: (bool) ( $GLOBALS['wp_stubs_current_user_can'] ?? false ),
+            is_withdrawal: (bool) ( $tournament->is_withdrawal ?? false ),
+            is_started: (bool) ( $tournament->is_started ?? false ),
+            entered: null !== $tournament_entry,
+            entry_is_pending: $tournament_entry instanceof Tournament_Entry && $tournament_entry->is_pending(),
+            entry_is_withdrawn: $tournament_entry instanceof Tournament_Entry && $tournament_entry->is_withdrawn()
         );
         $changes_allowed    = $context['changes_allowed'] ?? $access->changes_allowed;
         $withdrawal_allowed = $context['withdrawal_allowed'] ?? $access->withdrawal_allowed;
+        $confirm_allowed    = $context['confirm_allowed'] ?? $access->confirm_allowed;
+        $entry_is_pending   = $context['entry_is_pending'] ?? $access->entry_is_pending;
 
         ob_start();
         include $this->template_path;
@@ -309,17 +317,17 @@ final class Entry_Tournament_Template_Test extends TestCase {
                 'can_submit'                   => false,
                 'can_withdraw'                 => false,
             ],
-            'manager not open tournament is editable without alerts' => [
+            'manager not open tournament is read-only because admin edits need the closed phase' => [
                 'user_id'                      => 99,
                 'user_can'                     => true,
                 'is_open'                      => false,
                 'is_closed'                    => false,
                 'entries'                      => [],
-                'expected_alert_class'         => null,
-                'expected_alert_texts'         => [],
-                'expected_readonly'            => false,
-                'expected_acceptance_disabled' => false,
-                'can_submit'                   => true,
+                'expected_alert_class'         => self::ALERT_WARNING,
+                'expected_alert_texts'         => [ self::MSG_NOT_CURRENTLY_OPEN ],
+                'expected_readonly'            => true,
+                'expected_acceptance_disabled' => true,
+                'can_submit'                   => false,
                 'can_withdraw'                 => false,
             ],
             'manager closed tournament is editable without alerts' => [
@@ -543,29 +551,29 @@ final class Entry_Tournament_Template_Test extends TestCase {
         self::assertMatchesRegularExpression( self::option_pattern( '2', self::CLUB_WESTCLIFF, true ), $html );
     }
 
-    public function test_multiple_club_memberships_readonly_attribute(): void {
+    public function test_multiple_club_memberships_disabled_attribute(): void {
         $memberships = [
             $this->create_club_player_dto( 1, self::CLUB_LEIGH, self::CLUB_CODE_LTC ),
             $this->create_club_player_dto( 2, self::CLUB_WESTCLIFF, self::CLUB_CODE_WTC ),
         ];
 
-        // Test readonly (changes NOT allowed: own player on closed/not-open tournament)
+        // Test disabled (changes NOT allowed: own player on closed/not-open tournament)
         $GLOBALS['wp_stubs_current_user_id']  = 42;
         $GLOBALS['wp_stubs_current_user_can'] = false;
         $html_readonly = $this->render_template( [
             'tournament'       => $this->create_default_tournament( [ 'is_open' => false, 'is_closed' => false ] ),
             'club_memberships' => $memberships,
         ] );
-        $this->assert_element_attribute( $html_readonly, self::ID_CLUB_ID, self::ATTR_READONLY, true );
+        $this->assert_element_attribute( $html_readonly, self::ID_CLUB_ID, self::ATTR_DISABLED, true );
 
-        // Test NOT readonly (changes allowed: own player on open tournament)
+        // Test NOT disabled (changes allowed: own player on open tournament)
         $GLOBALS['wp_stubs_current_user_id']  = 42;
         $GLOBALS['wp_stubs_current_user_can'] = false;
         $html_editable = $this->render_template( [
             'tournament'       => $this->create_default_tournament( [ 'is_open' => true ] ),
             'club_memberships' => $memberships,
         ] );
-        $this->assert_element_attribute( $html_editable, self::ID_CLUB_ID, self::ATTR_READONLY, false );
+        $this->assert_element_attribute( $html_editable, self::ID_CLUB_ID, self::ATTR_DISABLED, false );
     }
 
     public function test_singles_and_doubles_event_rendering_when_editable(): void {
@@ -793,5 +801,208 @@ final class Entry_Tournament_Template_Test extends TestCase {
         self::assertMatchesRegularExpression( '/<input class="form-check-input" id="acceptance" name="acceptance" type="checkbox" role="switch" aria-checked="false"\s*\/>/', $html );
         self::assertStringContainsString( '<a href="/rules/tournament-rules" target="_blank">the rules of the tournament</a>', $html );
         self::assertStringContainsString( 'I agree to abide by <a href="/rules/tournament-rules" target="_blank">the rules of the tournament</a>.', $html );
+    }
+
+    public function test_pending_confirmation_ui_after_closing(): void {
+        $GLOBALS['wp_stubs_current_user_id']  = 42;
+        $GLOBALS['wp_stubs_current_user_can'] = false;
+
+        $tournament = $this->create_default_tournament( [
+            'is_open'       => false,
+            'is_closed'     => true,
+            'is_withdrawal' => false,
+            'is_started'    => false,
+        ] );
+
+        $events = [
+            (object) [
+                'id'   => 102,
+                'name' => self::EVENT_MENS_DOUBLES,
+                'type' => self::EVENT_CODE_MD,
+            ],
+        ];
+
+        $player_entries = [
+            102 => (object) [
+                'partner_id'   => 88,
+                'partner_name' => 'Andy Murray',
+            ],
+        ];
+
+        // When confirm_allowed is true and entry_is_pending is true:
+        $html = $this->render_template( [
+            'tournament'         => $tournament,
+            'events'             => $events,
+            'player_entries'     => $player_entries,
+            'changes_allowed'    => false,
+            'withdrawal_allowed' => true,
+            'confirm_allowed'    => true,
+            'entry_is_pending'   => true,
+        ] );
+
+        // 1. Heading is "Confirm entry"
+        self::assertStringContainsString( '<h3 class="hgroup__heading">', $html );
+        self::assertStringContainsString( 'Confirm entry', $html );
+
+        // 2. Submit button text is "Confirm entry"
+        self::assertMatchesRegularExpression( '/<button[^>]*id="entrySubmit"[^>]*>\s*Confirm entry\s*<\/button>/', $html );
+
+        // 3. Contact fields are editable (not readonly)
+        $this->assert_element_attribute( $html, self::ID_CONTACT_NO, self::ATTR_READONLY, false );
+
+        // 4. Partner is IMMUTABLE: no partner modal link (data-action="open-partner-modal"), static span rendered
+        self::assertStringNotContainsString( 'data-action="open-partner-modal"', $html );
+        self::assertStringContainsString( '<span id="partnerName-102">Andy Murray</span>', $html );
+
+        // 5. Alert message confirms pending entry can be confirmed
+        self::assertStringContainsString( 'Tournament entries are now closed.', $html );
+        self::assertStringContainsString( 'You can still confirm your entry or withdraw from events.', $html );
+
+        // When confirmed already (entry_is_pending is false):
+        $html_confirmed = $this->render_template( [
+            'tournament'         => $tournament,
+            'events'             => $events,
+            'player_entries'     => $player_entries,
+            'changes_allowed'    => false,
+            'withdrawal_allowed' => true,
+            'confirm_allowed'    => false,
+            'entry_is_pending'   => false,
+        ] );
+
+        // Heading is "Entry details", button text is "Enter"
+        self::assertStringContainsString( 'Entry details', $html_confirmed );
+        self::assertMatchesRegularExpression( '/<button[^>]*id="entrySubmit"[^>]*>\s*Enter\s*<\/button>/', $html_confirmed );
+        // Contact fields are readonly when neither changes nor confirm are allowed
+        $this->assert_element_attribute( $html_confirmed, self::ID_CONTACT_NO, self::ATTR_READONLY, true );
+    }
+
+    private function create_pending_entry(): Tournament_Entry {
+        return Tournament_Entry::create( 1, 42, 0, 5, 1 );
+    }
+
+    private function create_partnered_events(): array {
+        return [
+            (object) [
+                'id'   => 102,
+                'name' => self::EVENT_MENS_DOUBLES,
+                'type' => self::EVENT_CODE_MD,
+            ],
+        ];
+    }
+
+    private function create_partnered_entries(): array {
+        return [
+            102 => (object) [
+                'partner_id'   => 88,
+                'partner_name' => 'Andy Murray',
+            ],
+        ];
+    }
+
+    public function test_own_pending_player_can_confirm_in_withdrawal_phase_without_changing_partner(): void {
+        $GLOBALS['wp_stubs_current_user_id']  = 42;
+        $GLOBALS['wp_stubs_current_user_can'] = false;
+
+        $html = $this->render_template( [
+            'tournament'       => $this->create_default_tournament( [ 'is_open' => false, 'is_closed' => false, 'is_withdrawal' => true ] ),
+            'events'           => $this->create_partnered_events(),
+            'player_entries'   => $this->create_partnered_entries(),
+            'tournament_entry' => $this->create_pending_entry(),
+        ] );
+
+        self::assertStringContainsString( 'Tournament entries and withdrawals are now closed.', $html );
+        self::assertStringContainsString( 'You can still confirm your entry and pay any outstanding fees.', $html );
+        self::assertMatchesRegularExpression( '/<button[^>]*id="entrySubmit"[^>]*>\s*Confirm entry\s*<\/button>/', $html );
+        $this->assert_element_attribute( $html, self::ID_CONTACT_NO, self::ATTR_READONLY, false );
+        $this->assert_element_attribute( $html, self::ID_ACCEPTANCE, self::ATTR_DISABLED, false );
+        $this->assert_element_attribute( $html, self::ID_EVENT_102, self::ATTR_DISABLED, true );
+        self::assertStringNotContainsString( 'data-action="open-partner-modal"', $html );
+        self::assertStringContainsString( '<span id="partnerName-102">Andy Murray</span>', $html );
+        self::assertStringNotContainsString( 'id="tournamentWithdraw"', $html );
+    }
+
+    public function test_own_pending_player_cannot_confirm_once_started(): void {
+        $GLOBALS['wp_stubs_current_user_id']  = 42;
+        $GLOBALS['wp_stubs_current_user_can'] = false;
+
+        $html = $this->render_template( [
+            'tournament'       => $this->create_default_tournament( [ 'is_open' => false, 'is_closed' => false, 'is_started' => true ] ),
+            'events'           => $this->create_partnered_events(),
+            'player_entries'   => $this->create_partnered_entries(),
+            'tournament_entry' => $this->create_pending_entry(),
+        ] );
+
+        self::assertStringContainsString( 'Tournament has started. Entries and withdrawals are now closed.', $html );
+        self::assertStringNotContainsString( 'You can still confirm your entry', $html );
+        self::assertStringContainsString( 'Entry details', $html );
+        self::assertStringNotContainsString( 'Confirm entry', $html );
+        self::assertStringNotContainsString( 'id="entrySubmit"', $html );
+        $this->assert_element_attribute( $html, self::ID_CONTACT_NO, self::ATTR_READONLY, true );
+        $this->assert_element_attribute( $html, self::ID_EVENT_102, self::ATTR_DISABLED, true );
+        self::assertStringNotContainsString( 'id="tournamentWithdraw"', $html );
+    }
+
+    public function test_admin_can_confirm_pending_entry_once_started_without_changing_partner(): void {
+        $GLOBALS['wp_stubs_current_user_id']  = 99;
+        $GLOBALS['wp_stubs_current_user_can'] = true;
+
+        $html = $this->render_template( [
+            'tournament'       => $this->create_default_tournament( [ 'is_open' => false, 'is_closed' => false, 'is_started' => true ] ),
+            'events'           => $this->create_partnered_events(),
+            'player_entries'   => $this->create_partnered_entries(),
+            'tournament_entry' => $this->create_pending_entry(),
+        ] );
+
+        self::assertStringContainsString( 'Tournament has started', $html );
+        self::assertMatchesRegularExpression( '/<button[^>]*id="entrySubmit"[^>]*>\s*Confirm entry\s*<\/button>/', $html );
+        $this->assert_element_attribute( $html, self::ID_CONTACT_NO, self::ATTR_READONLY, false );
+        self::assertStringNotContainsString( 'data-action="open-partner-modal"', $html );
+    }
+
+    public function test_outsider_is_read_only_in_withdrawal_phase(): void {
+        $GLOBALS['wp_stubs_current_user_id']  = 7;
+        $GLOBALS['wp_stubs_current_user_can'] = false;
+
+        $html = $this->render_template( [
+            'tournament'       => $this->create_default_tournament( [ 'is_open' => false, 'is_closed' => false, 'is_withdrawal' => true ] ),
+            'events'           => $this->create_partnered_events(),
+            'player_entries'   => $this->create_partnered_entries(),
+            'tournament_entry' => $this->create_pending_entry(),
+        ] );
+
+        self::assertStringNotContainsString( 'You can still confirm your entry', $html );
+        self::assertStringNotContainsString( 'id="entrySubmit"', $html );
+        self::assertStringNotContainsString( 'id="tournamentWithdraw"', $html );
+        $this->assert_element_attribute( $html, self::ID_CONTACT_NO, self::ATTR_READONLY, true );
+        $this->assert_element_attribute( $html, self::ID_ACCEPTANCE, self::ATTR_DISABLED, true );
+        $this->assert_element_attribute( $html, self::ID_EVENT_102, self::ATTR_DISABLED, true );
+    }
+
+    public function test_club_select_is_disabled_for_read_only_entry_and_enabled_for_confirmation(): void {
+        $club_memberships = [
+            $this->create_club_player_dto( 1, self::CLUB_LEIGH_FULL, self::CLUB_CODE_LTC ),
+            $this->create_club_player_dto( 2, self::CLUB_WESTCLIFF_FULL, self::CLUB_CODE_WTC ),
+        ];
+
+        $GLOBALS['wp_stubs_current_user_id']  = 7;
+        $GLOBALS['wp_stubs_current_user_can'] = false;
+        $read_only_html = $this->render_template( [
+            'tournament'        => $this->create_default_tournament( [ 'is_open' => false, 'is_closed' => false, 'is_withdrawal' => true ] ),
+            'club_memberships'  => $club_memberships,
+            'tournament_entry'  => (object) [ 'club_id' => 1 ],
+        ] );
+        $this->assert_element_attribute( $read_only_html, self::ID_CLUB_ID, self::ATTR_DISABLED, true );
+        self::assertMatchesRegularExpression( '/<input type="hidden" name="clubId" value="1"\s*\/>/', $read_only_html );
+
+        $GLOBALS['wp_stubs_current_user_id']  = 42;
+        $confirm_html = $this->render_template( [
+            'tournament'        => $this->create_default_tournament( [ 'is_open' => false, 'is_closed' => false, 'is_withdrawal' => true ] ),
+            'events'            => $this->create_partnered_events(),
+            'player_entries'    => $this->create_partnered_entries(),
+            'club_memberships'  => $club_memberships,
+            'tournament_entry'  => $this->create_pending_entry(),
+        ] );
+        $this->assert_element_attribute( $confirm_html, self::ID_CLUB_ID, self::ATTR_DISABLED, false );
+        self::assertDoesNotMatchRegularExpression( '/<input type="hidden" name="clubId"/', $confirm_html );
     }
 }

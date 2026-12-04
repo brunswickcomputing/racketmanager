@@ -15,6 +15,8 @@ use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Season_Service;
 use Racketmanager\Services\Tournament_Service;
+use Racketmanager\Domain\Tournament\Tournament;
+use RuntimeException;
 use stdClass;
 use WP_Error;
 
@@ -370,5 +372,157 @@ class Tournament_Admin_Controller_Test extends TestCase {
         self::assertArrayNotHasKey( 'tournamentName', $form_values );
         self::assertArrayNotHasKey( 'competition_id', $form_values );
         self::assertSame( 2026, $form_values['season'] );
+    }
+
+    public function test_get_existing_tournament_populates_available_events_and_entry_events(): void {
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+
+        $tournament_service  = $this->createMock( Tournament_Service::class );
+        $club_service        = $this->createMock( Club_Service::class );
+        $competition_service = $this->createMock( Competition_Service::class );
+        $season_service      = $this->createMock( Season_Service::class );
+        $dispatcher          = $this->createMock( Tournament_Action_Dispatcher::class );
+        $guard               = $this->createMock( Action_Guard_Interface::class );
+
+        $tournament_id = 456;
+        $tournament = new Tournament();
+        $tournament->set_id( $tournament_id );
+        $tournament->set_competition_id( 10 );
+        $tournament->set_season( '2026' );
+        $tournament->set_information( (object) array(
+            'entry_events' => array( 101, 103 ),
+        ) );
+
+        $tournament_service->expects( self::once() )
+            ->method( 'get_tournament_and_fees' )
+            ->with( $tournament_id )
+            ->willReturn( array(
+                'tournament' => $tournament,
+                'fees'       => new stdClass(),
+            ) );
+
+        $event1 = (object) array( 'id' => 101, 'name' => 'Men\'s Singles' );
+        $event2 = (object) array( 'id' => 102, 'name' => 'Ladies\' Singles' );
+        $event3 = (object) array( 'id' => 103, 'name' => 'Men\'s Doubles' );
+
+        $competition_service->expects( self::once() )
+            ->method( 'get_events_for_competition' )
+            ->with( 10, '2026' )
+            ->willReturn( array( $event1, $event2, $event3 ) );
+
+        $club_service->method( 'get_clubs' )->willReturn( array() );
+        $competition_service->method( 'get_tournament_competitions' )->willReturn( array() );
+        $season_service->method( 'get_all_seasons' )->willReturn( array() );
+
+        $controller = new Tournament_Admin_Controller(
+            $tournament_service,
+            $club_service,
+            $competition_service,
+            $season_service,
+            $dispatcher,
+            $guard
+        );
+
+        $result = $controller->modify_page( array( 'tournament' => (string) $tournament_id ), array() );
+
+        self::assertArrayHasKey( 'view_model', $result );
+        $vm = $result['view_model'];
+        self::assertInstanceOf( Tournament_Modify_Page_View_Model::class, $vm );
+        self::assertCount( 3, $vm->available_events );
+        self::assertSame( array( 101, 103 ), $vm->selected_entry_event_ids );
+        self::assertFalse( property_exists( $tournament, 'entry_events' ) );
+
+        $template_vars = $vm->to_template_vars();
+        self::assertArrayHasKey( 'available_events', $template_vars );
+        self::assertSame( $vm->available_events, $template_vars['available_events'] );
+        self::assertSame( array( 101, 103 ), $template_vars['selected_entry_event_ids'] );
+    }
+
+    public function test_get_existing_tournament_falls_back_to_no_available_events_when_competition_lookup_fails(): void {
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+
+        $tournament_service  = $this->createMock( Tournament_Service::class );
+        $club_service        = $this->createMock( Club_Service::class );
+        $competition_service = $this->createMock( Competition_Service::class );
+        $season_service      = $this->createMock( Season_Service::class );
+        $dispatcher          = $this->createMock( Tournament_Action_Dispatcher::class );
+        $guard               = $this->createMock( Action_Guard_Interface::class );
+        $tournament          = new Tournament();
+        $tournament->set_id( 456 );
+        $tournament->set_competition_id( 999 );
+        $tournament->set_season( '2026' );
+        $tournament->set_information( (object) array( 'entry_events' => array( 101 ) ) );
+
+        $tournament_service->method( 'get_tournament_and_fees' )->willReturn( array(
+            'tournament' => $tournament,
+            'fees'       => new stdClass(),
+        ) );
+        $competition_service->expects( self::once() )->method( 'get_events_for_competition' )
+            ->with( 999, '2026' )
+            ->willThrowException( new RuntimeException( 'Competition not found' ) );
+        $club_service->method( 'get_clubs' )->willReturn( array() );
+        $competition_service->method( 'get_tournament_competitions' )->willReturn( array() );
+        $season_service->method( 'get_all_seasons' )->willReturn( array() );
+
+        $controller = new Tournament_Admin_Controller(
+            $tournament_service,
+            $club_service,
+            $competition_service,
+            $season_service,
+            $dispatcher,
+            $guard
+        );
+
+        $result = $controller->modify_page( array( 'tournament' => '456' ), array() );
+
+        self::assertSame( array(), $result['view_model']->available_events );
+    }
+
+    public function test_post_error_preserves_submitted_entry_events(): void {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+
+        $tournament_service  = $this->createMock( Tournament_Service::class );
+        $club_service        = $this->createMock( Club_Service::class );
+        $competition_service = $this->createMock( Competition_Service::class );
+        $season_service      = $this->createMock( Season_Service::class );
+        $dispatcher          = $this->createMock( Tournament_Action_Dispatcher::class );
+        $guard               = $this->createMock( Action_Guard_Interface::class );
+
+        $post_data = array(
+            'tournament_id'                => '456',
+            'tournamentName'               => 'Summer Open',
+            'competition_id'               => '10',
+            'season'                       => '2026',
+            'tournament_entry_events_set'  => '1',
+            'tournament_entry_events'      => array( '101', '102' ),
+        );
+
+        $wp_error      = new WP_Error( 'invalid_dates', 'Invalid date range' );
+        $action_result = new Tournament_Action_Result_DTO(
+            intent: Tournament_Action_Result_DTO::INTENT_EDIT,
+            message: 'Validation failed',
+            message_type: Admin_Message_Type::ERROR,
+            raw_error: $wp_error
+        );
+
+        $dispatcher->method( 'handle' )->willReturn( $action_result );
+        $club_service->method( 'get_clubs' )->willReturn( array() );
+        $competition_service->method( 'get_tournament_competitions' )->willReturn( array() );
+        $season_service->method( 'get_all_seasons' )->willReturn( array() );
+
+        $controller = new Tournament_Admin_Controller(
+            $tournament_service,
+            $club_service,
+            $competition_service,
+            $season_service,
+            $dispatcher,
+            $guard
+        );
+
+        $result      = $controller->modify_page( array(), $post_data );
+        $form_values = $result['view_model']->form_values;
+
+        self::assertArrayHasKey( 'tournament_entry_events', $form_values );
+        self::assertSame( array( 101, 102 ), $form_values['tournament_entry_events'] );
     }
 }

@@ -1433,6 +1433,9 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             if ( ! empty( $tournament->competition_id ) ) {
                 try {
                     $competition = $this->competition_service->get_by_id( (int) $tournament->competition_id );
+                    if ( null === $tournament->get_competition() ) {
+                        $tournament->set_competition( $competition );
+                    }
                     $seasons     = $competition->seasons ?? ( method_exists( $competition, 'get_seasons' ) ? $competition->get_seasons() : null );
                     if ( is_object( $seasons ) && method_exists( $seasons, 'all' ) ) {
                         $seasons = $seasons->all();
@@ -1464,15 +1467,38 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 $validator = $validator->club_membership( null );
             }
 
-            $allowed_event_ids   = [];
-            $end_date_str        = ! empty( $tournament->date_end ) ? $tournament->date_end : ( ! empty( $tournament->date_start ) ? (string) $tournament->date_start : '' );
-            $tournament_end_year = (int) substr( $end_date_str, 0, 4 );
+            $allowed_event_ids    = [];
+            $disallowed_event_ids = [];
+            $end_date_str         = ! empty( $tournament->date_end ) ? $tournament->date_end : ( ! empty( $tournament->date_start ) ? (string) $tournament->date_start : '' );
+            $tournament_end_year  = (int) substr( $end_date_str, 0, 4 );
             if ( $player ) {
                 try {
                     $tournament_events = $this->tournament_service->get_events_for_tournament( $tournament->get_id() );
+
                     foreach ( $tournament_events as $t_event ) {
+                        // Same availability rule as the entry form and unavailable-event validation.
+                        $is_allowed = $tournament->is_event_allowed( $t_event, true, $tournament_events );
+
                         if ( $this->is_player_eligible_for_event( $player, $t_event, $tournament_end_year ) ) {
-                            $allowed_event_ids[] = (int) $t_event->get_id();
+                            if ( $is_allowed ) {
+                                $allowed_event_ids[] = (int) $t_event->get_id();
+                            } else {
+                                $disallowed_event_ids[] = (int) $t_event->get_id();
+                            }
+                        }
+                    }
+
+                    if ( ! empty( $disallowed_event_ids ) ) {
+                        $existing_disallowed = $this->league_team_repository->find_player_teams_by_player_for_events(
+                            $player_id,
+                            $disallowed_event_ids,
+                            (int) $tournament->season
+                        );
+                        if ( ! empty( $existing_disallowed ) ) {
+                            $validator->set_errors(
+                                'event',
+                                __( 'You have an existing entry in an event that is no longer available for this tournament. Please contact the organiser.', 'racketmanager' )
+                            );
                         }
                     }
                 } catch ( Throwable ) {

@@ -105,6 +105,49 @@ final class Tournament_Test extends TestCase {
         $this->assertEquals( 32, $tournament->num_entries );
     }
 
+    public function test_update_from_request_preserves_absent_allowlist_and_persists_empty_or_selected_events(): void {
+        $tournament = new Tournament();
+        $information = (object) array(
+            'preserved'    => 'existing data',
+            'entry_events' => array( 9 ),
+        );
+        $tournament->set_information( $information );
+
+        $make_request = static fn ( ?array $entry_events ): Tournament_Update_DTO => new Tournament_Update_DTO(
+            name: 'Updated Tournament',
+            competition_id: 1,
+            season: '2025',
+            venue: 1,
+            date_open: '2025-01-01',
+            date_closing: '2025-01-02',
+            date_withdrawal: '2025-01-03',
+            date_start: '2025-01-04',
+            date_end: '2025-01-05',
+            competition_code: 'TEST',
+            grade: 'A',
+            num_entries: 4,
+            entry_events: $entry_events,
+        );
+
+        $tournament->update_from_request( $make_request( null ) );
+
+        self::assertSame( $information, $tournament->get_information() );
+        self::assertSame( array( 9 ), $tournament->get_allowlist_event_ids( true ) );
+
+        $tournament->update_from_request( $make_request( array() ) );
+
+        self::assertNotSame( $information, $tournament->get_information() );
+        self::assertSame( 'existing data', $tournament->get_information()->preserved );
+        self::assertSame( array(), $tournament->get_information()->entry_events );
+        self::assertSame( array(), $tournament->get_allowlist_event_ids( true ) );
+
+        $tournament->update_from_request( $make_request( array( 101, 102, 101 ) ) );
+
+        self::assertSame( 'existing data', $tournament->get_information()->preserved );
+        self::assertSame( array( 101, 102 ), $tournament->get_information()->entry_events );
+        self::assertSame( array( 101, 102 ), $tournament->get_allowlist_event_ids( true ) );
+    }
+
     public function test_calculate_default_match_dates(): void {
         $data = new stdClass();
         $data->id = 1;

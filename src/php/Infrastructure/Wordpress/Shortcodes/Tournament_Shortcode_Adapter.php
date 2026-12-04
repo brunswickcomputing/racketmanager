@@ -159,7 +159,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
             'tournament_seo_name' => $tournament_seo_name,
             'season'              => $tournament?->season,
             'entry_option'        => true,
-            'tournament_header'   => $tournament ? $this->tournament_presenter->present_header( $tournament, true ) : null,
+            'tournament_header'   => $tournament ? $this->tournament_presenter->present_header( $tournament, true, current_user_can( 'manage_racketmanager' ) ) : null,
         ];
 
         return Shortcode_View_Model::for_template(

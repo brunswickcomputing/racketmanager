@@ -10,6 +10,7 @@ interface Tournament_Validator_Interface {
     public function venue( ?int $venue ): self;
     public function grade( ?string $grade ): self;
     public function num_entries( ?int $num_entries ): self;
+    public function entry_events( ?array $entry_events, int|string|null $competition, ?string $season ): self;
     public function date( ?string $date, ?string $type = null, ?string $prev_date = null, ?string $prev_type = null ): self;
     public function has_errors(): bool;
     public function get_error_fields(): array;

@@ -29,7 +29,8 @@ readonly class Tournament_Update_DTO {
         public ?string $date_end = null,
         public ?string $competition_code = null,
         public ?string $grade = null,
-        public ?int $num_entries = null
+        public ?int $num_entries = null,
+        public ?array $entry_events = null
     ) {
     }
 }

@@ -36,6 +36,7 @@ use Racketmanager\Application\Competition\Queries\Get_Competitions_Handler;
 use Racketmanager\Application\Competition\Queries\Tournament_Entry_Access;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Domain\Club\Club;
+use Racketmanager\Domain\Tournament\Tournament_Entry;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Service_Missing_Exception;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
@@ -488,15 +489,21 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
             'season'           => $result->season,
             'back_url'         => $tournament_presenter->get_link( $tournament ),
         ];
+        $tournament_entry             = $result->tournament_entry;
         $access                       = Tournament_Entry_Access::resolve(
             is_open: $tournament?->is_open ?? false,
             is_closed: $tournament?->is_closed ?? false,
             user_id: $result->user_id,
             player_id: $result->player?->id ?? 0,
-            can_manage: $result->can_manage
+            can_manage: $result->can_manage,
+            is_withdrawal: $tournament?->is_withdrawal ?? false,
+            is_started: $tournament?->is_started ?? false,
+            entered: null !== $tournament_entry,
+            entry_is_pending: $tournament_entry instanceof Tournament_Entry && $tournament_entry->is_pending(),
+            entry_is_withdrawn: $tournament_entry instanceof Tournament_Entry && $tournament_entry->is_withdrawn()
         );
         $vars                         = array_merge( $vars, $access->to_vars() );
-        $vars['tournament_header']    = $tournament_presenter->present_header( $tournament );
+        $vars['tournament_header']    = $tournament_presenter->present_header( $tournament, false, $result->can_manage );
         $tournament_dates             = $tournament_presenter->present_dates( $tournament );
         $vars['tournament_dates']     = $tournament_dates;
         $vars['date_closing_display'] = $tournament_dates->date_closing_display;

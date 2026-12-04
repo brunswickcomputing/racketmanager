@@ -148,6 +148,56 @@ final class Tournament_Presenter_Test extends TestCase {
 		$this->assertSame( '15/07/2026', $dt_header->date_end_display );
 	}
 
+	public function test_present_header_entry_button_visibility_by_phase_and_admin_capability(): void {
+		$presenter = new Tournament_Presenter( 'd/m/Y' );
+
+		// Open phase: entry button visible for both admin and non-admin when entry_option is true
+		$open_tournament = (object) [
+			'name'          => 'Open Tournament',
+			'is_open'       => true,
+			'is_closed'     => false,
+			'is_withdrawal' => false,
+			'is_started'    => false,
+		];
+		$this->assertTrue( $presenter->present_header( $open_tournament, true, false )->show_entry_button );
+		$this->assertTrue( $presenter->present_header( $open_tournament, true, true )->show_entry_button );
+		$this->assertFalse( $presenter->present_header( $open_tournament, false, true )->show_entry_button );
+
+		// Closed phase: entry button visible ONLY for admin
+		$closed_tournament = (object) [
+			'name'          => 'Closed Tournament',
+			'is_open'       => false,
+			'is_closed'     => true,
+			'is_withdrawal' => false,
+			'is_started'    => false,
+		];
+		$this->assertFalse( $presenter->present_header( $closed_tournament, true, false )->show_entry_button );
+		$this->assertTrue( $presenter->present_header( $closed_tournament, true, true )->show_entry_button );
+		$this->assertSame( '/tournament/entry-form/closed-tournament/', $presenter->present_header( $closed_tournament, true, true )->entry_url );
+
+		// Withdrawal phase: entry button hidden for ALL users (including admin)
+		$withdrawal_tournament = (object) [
+			'name'          => 'Withdrawal Tournament',
+			'is_open'       => false,
+			'is_closed'     => false,
+			'is_withdrawal' => true,
+			'is_started'    => false,
+		];
+		$this->assertFalse( $presenter->present_header( $withdrawal_tournament, true, false )->show_entry_button );
+		$this->assertFalse( $presenter->present_header( $withdrawal_tournament, true, true )->show_entry_button );
+
+		// Started phase: entry button hidden for ALL users (including admin)
+		$started_tournament = (object) [
+			'name'          => 'Started Tournament',
+			'is_open'       => false,
+			'is_closed'     => false,
+			'is_withdrawal' => false,
+			'is_started'    => true,
+		];
+		$this->assertFalse( $presenter->present_header( $started_tournament, true, false )->show_entry_button );
+		$this->assertFalse( $presenter->present_header( $started_tournament, true, true )->show_entry_button );
+	}
+
 	public function test_present_match_card_sets_with_home_and_away_winners_and_tiebreaks(): void {
 		$fixture = Fixture_Test_Factory::create(
 			id: 501,

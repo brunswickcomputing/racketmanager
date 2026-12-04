@@ -31,12 +31,13 @@ readonly class Tournament_Request_DTO {
     public ?string $competition_code;
     public ?string $grade;
     public ?int $num_entries;
+    public ?array $entry_events;
     public stdClass $fees;
 
     /**
      * Tournament_Request_DTO constructor.
      *
-     * @param array $data
+     * @param array $data Request payload containing tournament and fee fields.
      */
     public function __construct( array $data ) {
         $this->id               = isset( $data['tournament_id'] ) ? absint( $data['tournament_id'] ) : null;
@@ -53,7 +54,53 @@ readonly class Tournament_Request_DTO {
         $this->competition_code = isset( $data['competition_code'] ) ? sanitize_text_field( wp_unslash( $data['competition_code'] ) ) : null;
         $this->grade            = isset( $data['grade'] ) ? sanitize_text_field( wp_unslash( $data['grade'] ) ) : null;
         $this->num_entries      = isset( $data['num_entries'] ) ? intval( $data['num_entries'] ) : null;
+        $this->entry_events     = $this->get_entry_events_data( $data );
         $this->fees             = $this->get_fees_data( $data );
+    }
+
+    /**
+     * Parse submitted entry event allowlist.
+     *
+     * Returns null when the fieldset was not submitted (absent), or an array of unique integer IDs
+     * (empty array if the fieldset was submitted with no events selected).
+     *
+     * @param array $data Request data containing the marker and submitted event IDs.
+     *
+     * @return array|null
+     */
+    private function get_entry_events_data( array $data ): ?array {
+        if ( ! isset( $data['tournament_entry_events_set'] ) ) {
+            return null;
+        }
+
+        if ( isset( $data['tournament_entry_events'] ) && is_array( $data['tournament_entry_events'] ) ) {
+            $raw_events = wp_unslash( $data['tournament_entry_events'] );
+
+            return array_values(
+                array_unique(
+                    array_map(
+                        static function ( mixed $event_id ): int {
+                            if ( is_int( $event_id ) && $event_id >= 0 ) {
+                                return $event_id;
+                            }
+
+                            if ( is_string( $event_id ) && ctype_digit( $event_id ) ) {
+                                return (int) $event_id;
+                            }
+
+                            return 0;
+                        },
+                        $raw_events
+                    )
+                )
+            );
+        }
+
+        if ( array_key_exists( 'tournament_entry_events', $data ) ) {
+            return array( 0 );
+        }
+
+        return array();
     }
 
     /**
@@ -74,7 +121,8 @@ readonly class Tournament_Request_DTO {
             date_end: $this->date_end,
             competition_code: $this->competition_code,
             grade: $this->grade,
-            num_entries: $this->num_entries
+            num_entries: $this->num_entries,
+            entry_events: $this->entry_events
         );
     }
 

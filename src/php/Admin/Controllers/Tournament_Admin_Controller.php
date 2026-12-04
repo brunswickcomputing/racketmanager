@@ -225,6 +225,33 @@ final readonly class Tournament_Admin_Controller {
         $form_title  = empty( $edit ) ? __( 'Add Tournament', 'racketmanager' ) : __( 'Edit Tournament', 'racketmanager' );
         $form_action = empty( $edit ) ? __( 'Add', 'racketmanager' ) : __( 'Update', 'racketmanager' );
 
+        $available_events         = array();
+        $selected_entry_event_ids = array();
+        $competition_id           = $tournament->competition_id ?? ( method_exists( $tournament, 'get_competition_id' ) ? $tournament->get_competition_id() : null );
+        $season                   = $tournament->season ?? ( method_exists( $tournament, 'get_season' ) ? $tournament->get_season() : null );
+
+        if ( ! empty( $competition_id ) && ! empty( $season ) ) {
+            try {
+                $available_events = $this->competition_service->get_events_for_competition( $competition_id, $season );
+            } catch ( Throwable ) {
+                $available_events = array();
+            }
+
+            $allowlist_event_ids = null;
+            if ( method_exists( $tournament, 'get_allowlist_event_ids' ) ) {
+                $allowlist_event_ids = $tournament->get_allowlist_event_ids( true );
+            } else {
+                $information = $tournament->information ?? ( method_exists( $tournament, 'get_information' ) ? $tournament->get_information() : null );
+                if ( is_object( $information ) && property_exists( $information, 'entry_events' ) ) {
+                    $allowlist_event_ids = is_array( $information->entry_events ) ? $information->entry_events : array();
+                }
+            }
+
+            $selected_entry_event_ids = null === $allowlist_event_ids
+                ? array_map( 'intval', array_column( $available_events, 'id' ) )
+                : array_values( array_unique( array_map( 'intval', $allowlist_event_ids ) ) );
+        }
+
         return new Tournament_Modify_Page_View_Model(
             edit: $edit,
             form_title: $form_title,
@@ -234,6 +261,8 @@ final readonly class Tournament_Admin_Controller {
             clubs: $clubs,
             competitions: $competitions,
             seasons: $seasons,
+            available_events: $available_events,
+            selected_entry_event_ids: $selected_entry_event_ids,
         );
     }
 
@@ -308,6 +337,8 @@ final readonly class Tournament_Admin_Controller {
             form_values: $this->sanitize_form_values( $post ),
             err_flds: $error->get_error_codes(),
             err_msgs: $error->get_error_messages(),
+            available_events: $vm->available_events,
+            selected_entry_event_ids: $vm->selected_entry_event_ids,
         );
     }
 
@@ -361,6 +392,34 @@ final readonly class Tournament_Admin_Controller {
 
             $unslashed           = wp_unslash( (string) $raw );
             $sanitized[ $field ] = $this->sanitize_field_value( $field, $unslashed );
+        }
+
+        if ( isset( $post['tournament_entry_events_set'] ) ) {
+            if ( isset( $post['tournament_entry_events'] ) && is_array( $post['tournament_entry_events'] ) ) {
+                $raw_events                           = wp_unslash( $post['tournament_entry_events'] );
+                $sanitized['tournament_entry_events'] = array_values(
+                    array_unique(
+                        array_map(
+                            static function ( mixed $event_id ): int {
+                                if ( is_int( $event_id ) && $event_id >= 0 ) {
+                                    return $event_id;
+                                }
+
+                                if ( is_string( $event_id ) && ctype_digit( $event_id ) ) {
+                                    return (int) $event_id;
+                                }
+
+                                return 0;
+                            },
+                            $raw_events
+                        )
+                    )
+                );
+            } elseif ( array_key_exists( 'tournament_entry_events', $post ) ) {
+                $sanitized['tournament_entry_events'] = array( 0 );
+            } else {
+                $sanitized['tournament_entry_events'] = array();
+            }
         }
 
         return $sanitized;

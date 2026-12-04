@@ -15,21 +15,25 @@ $vm = isset( $vm ) && ( $vm instanceof Tournament_Modify_Page_View_Model ) ? $vm
 
 // BC fallback: allow legacy locals if $vm isn't provided.
 if ( $vm ) {
-    $form_title   = $vm->form_title;
-    $edit         = $vm->edit;
-    $competitions = $vm->competitions;
-    $clubs        = $vm->clubs;
-    $form_action  = $vm->form_action;
-    $tournament   = $vm->tournament;
-    $seasons      = $vm->seasons;
-    $fees         = $vm->fees;
-    $form_values  = $vm->form_values;
-    $err_flds     = $vm->err_flds;
-    $err_msgs     = $vm->err_msgs;
+    $form_title               = $vm->form_title;
+    $edit                     = $vm->edit;
+    $competitions             = $vm->competitions;
+    $clubs                    = $vm->clubs;
+    $form_action              = $vm->form_action;
+    $tournament               = $vm->tournament;
+    $seasons                  = $vm->seasons;
+    $fees                     = $vm->fees;
+    $form_values              = $vm->form_values;
+    $err_flds                 = $vm->err_flds;
+    $err_msgs                 = $vm->err_msgs;
+    $available_events         = $vm->available_events;
+    $selected_entry_event_ids = $vm->selected_entry_event_ids;
 } else {
-    $form_values = $form_values ?? ( $vars['form_values'] ?? array() );
-    $err_flds    = $err_flds ?? ( $vars['err_flds'] ?? array() );
-    $err_msgs    = $err_msgs ?? ( $vars['err_msgs'] ?? array() );
+    $form_values              = $form_values ?? ( $vars['form_values'] ?? array() );
+    $err_flds                 = $err_flds ?? ( $vars['err_flds'] ?? array() );
+    $err_msgs                 = $err_msgs ?? ( $vars['err_msgs'] ?? array() );
+    $available_events         = $available_events ?? ( $vars['available_events'] ?? array() );
+    $selected_entry_event_ids = $selected_entry_event_ids ?? ( $vars['selected_entry_event_ids'] ?? array_column( $available_events, 'id' ) );
 }
 
 /** @var string  $form_title */
@@ -258,6 +262,52 @@ if ( $vm ) {
                 </div>
             </div>
         </fieldset>
+        <?php
+        if ( $edit ) {
+            $entry_events_selected = $form_values['tournament_entry_events'] ?? $selected_entry_event_ids;
+            $event_error_index     = array_search( 'tournament_entry_events', $err_flds, true );
+            $event_error           = false !== $event_error_index;
+            $event_error_message   = $event_error ? ( $err_msgs[ $event_error_index ] ?? null ) : null;
+            ?>
+            <fieldset class="form-control mb-3 <?php echo $event_error ? 'is-invalid' : ''; ?>">
+                <legend><?php esc_html_e( 'Events available for entry', 'racketmanager' ); ?></legend>
+                <input type="hidden" name="tournament_entry_events_set" value="1" />
+                <?php
+                if ( empty( $available_events ) ) {
+                    ?>
+                    <p><?php esc_html_e( 'No events are associated with this tournament season.', 'racketmanager' ); ?></p>
+                    <?php
+                } else {
+                    ?>
+                    <div class="row g-3">
+                        <?php
+                        foreach ( $available_events as $event ) {
+                            $is_checked = in_array( (int) $event->id, (array) $entry_events_selected, true );
+                            ?>
+                            <div class="col-md-6 col-lg-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="tournament_entry_events[]" id="tournament-entry-event-<?php echo esc_attr( (string) $event->id ); ?>" value="<?php echo esc_attr( (string) $event->id ); ?>" <?php checked( $is_checked ); ?> />
+                                    <label class="form-check-label" for="tournament-entry-event-<?php echo esc_attr( (string) $event->id ); ?>"><?php echo esc_html( $event->name ); ?></label>
+                                </div>
+                            </div>
+                            <?php
+                        }
+                        ?>
+                    </div>
+                    <?php
+                }
+                ?>
+                <?php
+                if ( $event_error ) {
+                    ?>
+                    <div class="invalid-feedback d-block"><?php echo esc_html( $event_error_message ); ?></div>
+                    <?php
+                }
+                ?>
+            </fieldset>
+            <?php
+        }
+        ?>
         <fieldset class="form-control mb-3">
             <legend><?php esc_html_e( 'Fees', 'racketmanager' ); ?></legend>
             <input type="hidden" name="feeId" value="<?php echo empty( $fees->id ) ? null : esc_attr( $fees->id ); ?>" />

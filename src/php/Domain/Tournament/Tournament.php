@@ -1050,6 +1050,10 @@ class Tournament {
         $this->set_grade( $request->grade );
         $this->set_num_entries( $request->num_entries );
 
+        if ( null !== $request->entry_events ) {
+            $this->set_entry_events( $request->entry_events );
+        }
+
         return $this;
     }
 

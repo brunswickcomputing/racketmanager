@@ -137,16 +137,21 @@ readonly class Tournament_Presenter {
      *
      * @param object $tournament Tournament-like object providing name, venue, date, window, and entry status data.
      * @param bool   $entry_option Whether entry actions should be enabled when the tournament is open.
+     * @param bool   $can_manage Whether the current user has administrative permissions to enter when closed.
      *
      * @return Tournament_Header_View_Model Tournament header display model.
      */
-    public function present_header( object $tournament, bool $entry_option = false ): Tournament_Header_View_Model {
+    public function present_header( object $tournament, bool $entry_option = false, bool $can_manage = false ): Tournament_Header_View_Model {
         $name       = $this->resolve_tournament_name( $tournament );
         $venue_name = $this->resolve_venue_name( $tournament );
 
         [ $has_date_range, $date_start_display, $date_end_display ] = $this->resolve_header_date_range( $tournament );
 
-        $show_entry_button = $entry_option && $this->resolve_is_open( $tournament );
+        $is_open           = $this->resolve_is_open( $tournament );
+        $is_closed         = $this->resolve_is_closed( $tournament );
+        $is_withdrawal     = $this->resolve_is_withdrawal( $tournament );
+        $is_started        = $this->resolve_is_started( $tournament );
+        $show_entry_button = $entry_option && ( $is_open || ( $can_manage && $is_closed && ! $is_withdrawal && ! $is_started ) );
         $entry_url         = $show_entry_button ? $this->build_entry_url( $name ) : null;
 
         return new Tournament_Header_View_Model(
@@ -207,6 +212,54 @@ readonly class Tournament_Presenter {
         }
 
         return ! empty( $tournament->is_open );
+    }
+
+    /**
+     * Resolves whether the tournament is currently closed using an is_closed method when available,
+     * falling back to an is_closed property value.
+     *
+     * @param object $tournament Tournament-like object providing an is_closed method or compatible property.
+     *
+     * @return bool True when the tournament is considered closed, otherwise false.
+     */
+    private function resolve_is_closed( object $tournament ): bool {
+        if ( method_exists( $tournament, 'is_closed' ) ) {
+            return (bool) $tournament->is_closed();
+        }
+
+        return ! empty( $tournament->is_closed );
+    }
+
+    /**
+     * Resolves whether the tournament is in the withdrawal phase using an is_withdrawal method when available,
+     * falling back to an is_withdrawal property value.
+     *
+     * @param object $tournament Tournament-like object providing an is_withdrawal method or compatible property.
+     *
+     * @return bool True when the tournament is in the withdrawal phase, otherwise false.
+     */
+    private function resolve_is_withdrawal( object $tournament ): bool {
+        if ( method_exists( $tournament, 'is_withdrawal' ) ) {
+            return (bool) $tournament->is_withdrawal();
+        }
+
+        return ! empty( $tournament->is_withdrawal );
+    }
+
+    /**
+     * Resolves whether the tournament has started using an is_started method when available,
+     * falling back to an is_started property value.
+     *
+     * @param object $tournament Tournament-like object providing an is_started method or compatible property.
+     *
+     * @return bool True when the tournament has started, otherwise false.
+     */
+    private function resolve_is_started( object $tournament ): bool {
+        if ( method_exists( $tournament, 'is_started' ) ) {
+            return (bool) $tournament->is_started();
+        }
+
+        return ! empty( $tournament->is_started );
     }
 
     /**

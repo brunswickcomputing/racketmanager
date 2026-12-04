@@ -1632,7 +1632,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $raw->name = 'Tournament Event ' . $id;
         $raw->type = $type;
         $raw->num_rubbers = 1;
-        $raw->seasons = '[]';
+        $raw->seasons = '[{"name":"2026"}]';
         $raw->competition_id = 1;
         $raw->settings = array(
             'age_limit'          => $age_limit,
@@ -6402,5 +6402,267 @@ class Competition_Entry_Service_Test extends TestCase {
         $refund = $this->service->confirm_tournament_withdrawal( 1, 50 );
 
         $this->assertSame( -0.40, $refund );
+    }
+
+    private function create_hydrated_tournament_event( int $id, string $type = 'MS', ?int $age_limit = null, int $age_offset = 0, string $season = '2026' ): Event {
+        $raw                 = new stdClass();
+        $raw->id             = $id;
+        $raw->name           = 'Tournament Event ' . $id;
+        $raw->type           = $type;
+        $raw->num_rubbers    = 1;
+        $raw->seasons        = json_encode( [ [ 'name' => $season ] ] );
+        $raw->competition_id = 1;
+        $raw->settings       = array(
+            'age_limit'          => $age_limit,
+            'age_offset'         => $age_offset,
+            'match_days_allowed' => [ '1' => '1', '2' => '1' ],
+            'primary_league'     => 1000 + $id,
+            'league_index'       => [ ( 1000 + $id ) => '1' ],
+        );
+        return Event::from_object( $raw );
+    }
+
+    public function test_tournament_entry_rejects_resubmission_when_player_has_active_entry_in_hidden_disallowed_event(): void {
+        $tournament = $this->create_tournament( 1, '2026', '2026-08-30' );
+        $tournament->set_entry_events( [ 10 ] ); // Event 11 is disallowed
+
+        $event10 = $this->create_hydrated_tournament_event( 10, 'MS' );
+        $event11 = $this->create_hydrated_tournament_event( 11, 'MS' );
+        $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( [ $event10, $event11 ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback( fn( $id ) => (int) $id === 10 ? $event10 : $event11 );
+
+        $player = $this->create_tournament_player( 70, 'M', 1990 );
+        $this->player_service->method( 'get_player' )->willReturn( $player );
+
+        // Player has an active existing team in disallowed event 11
+        $disallowed_team = $this->createMock( League_Team::class );
+        $disallowed_team->method( 'get_profile_enum' )->willReturn( Team_Profile::ACTIVE );
+        $this->league_team_repository->method( 'find_player_teams_by_player_for_events' )
+            ->willReturnCallback(
+                function ( $player_id, array $event_ids, $season ) use ( $disallowed_team ): array {
+                    if ( in_array( 11, $event_ids, true ) ) {
+                        return [ $disallowed_team ];
+                    }
+                    return [];
+                }
+            );
+
+        // Guard must prevent team mutation and invoice changes
+        $this->league_team_repository->expects( $this->never() )->method( 'save' );
+        $this->finance_service->expects( $this->never() )->method( 'cancel_player_invoices_by_tournament' );
+        $this->finance_service->expects( $this->never() )->method( 'add_player_invoice_for_tournament' );
+        $this->tournament_entry_repository->expects( $this->never() )->method( 'save' );
+
+        // Form resubmission payload from filtered UI (only shows allowed event 10)
+        $dto = $this->create_tournament_entry_request(
+            [
+                'playerId'         => '70',
+                'tournamentEvents' => '10',
+                'event'            => [ '10' ],
+            ]
+        );
+
+        $result = $this->service->request_tournament_entry( $dto );
+
+        $this->assertInstanceOf( WP_Error::class, $result );
+        $this->assertContains( 'event', $result->get_error_codes() );
+        $this->assertContains(
+            'You have an existing entry in an event that is no longer available for this tournament. Please contact the organiser.',
+            $result->get_error_messages()
+        );
+    }
+
+    /**
+     * Builds a resubmission where the player holds (or does not hold) an active team in event 11,
+     * with event 11 hidden by the supplied season and/or tournament allowlists.
+     *
+     * @param array|null $season_allowlist     Season entry_events (null = absent).
+     * @param array|null $tournament_allowlist Tournament entry_events (null = absent).
+     * @param bool       $has_active_team      Whether the player has an active team in event 11.
+     */
+    private function submit_resubmission_with_hidden_event( ?array $season_allowlist, ?array $tournament_allowlist, bool $has_active_team ): Tournament_Entry_Response_DTO|WP_Error {
+        $tournament = $this->create_tournament( 1, '2026', '2026-08-30' );
+        if ( null !== $tournament_allowlist ) {
+            $tournament->set_entry_events( $tournament_allowlist );
+        }
+        $this->create_competition( [], null === $season_allowlist ? [] : [ 'entry_events' => $season_allowlist ] );
+
+        $event10 = $this->create_hydrated_tournament_event( 10, 'MS' );
+        $event11 = $this->create_hydrated_tournament_event( 11, 'MS' );
+        $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( [ $event10, $event11 ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback( fn( $id ) => (int) $id === 10 ? $event10 : $event11 );
+
+        $player = $this->create_tournament_player( 70, 'M', 1990 );
+        $this->player_service->method( 'get_player' )->willReturn( $player );
+        $this->tournament_service->method( 'get_fees' )->willReturn( (object) [ 'event' => 10.0, 'competition' => 5.0 ] );
+        $this->team_repository->method( 'find_team_by_players' )->willReturn( 170 );
+
+        $player_team10 = (object) [ 'team_id' => 170, 'league_team_id' => 501 ];
+        $this->league_team_repository->method( 'player_already_entered_league' )
+            ->willReturnCallback( fn( $pid, $lid, $season ) => (int) $lid === 1010 ? $player_team10 : null );
+
+        $team11 = $this->createMock( League_Team::class );
+        $team11->method( 'get_profile_enum' )->willReturn( Team_Profile::ACTIVE );
+        $this->league_team_repository->method( 'find_player_teams_by_player_for_events' )
+            ->willReturnCallback(
+                static fn( $pid, array $event_ids, $season ): array => $has_active_team && in_array( 11, $event_ids, true ) ? [ $team11 ] : []
+            );
+
+        if ( $has_active_team ) {
+            $this->league_team_repository->expects( $this->never() )->method( 'save' );
+            $this->finance_service->expects( $this->never() )->method( 'cancel_player_invoices_by_tournament' );
+            $this->finance_service->expects( $this->never() )->method( 'add_player_invoice_for_tournament' );
+            $this->tournament_entry_repository->expects( $this->never() )->method( 'save' );
+        } else {
+            $this->finance_service->method( 'add_player_invoice_for_tournament' )->willReturn( new \Racketmanager\Domain\Finance\Invoice() );
+        }
+
+        return $this->service->request_tournament_entry(
+            $this->create_tournament_entry_request(
+                [
+                    'playerId'         => '70',
+                    'tournamentEvents' => '10',
+                    'event'            => [ '10' ],
+                ]
+            )
+        );
+    }
+
+    private function assert_hidden_event_entry_rejected( Tournament_Entry_Response_DTO|WP_Error $result ): void {
+        $this->assertInstanceOf( WP_Error::class, $result );
+        $this->assertContains( 'event', $result->get_error_codes() );
+        $this->assertContains(
+            'You have an existing entry in an event that is no longer available for this tournament. Please contact the organiser.',
+            $result->get_error_messages()
+        );
+    }
+
+    public function test_tournament_entry_rejects_resubmission_when_season_allowlist_hides_event_with_active_team(): void {
+        $result = $this->submit_resubmission_with_hidden_event( [ 10 ], null, true );
+
+        $this->assert_hidden_event_entry_rejected( $result );
+    }
+
+    public function test_tournament_entry_rejects_resubmission_when_season_allowlist_narrows_explicit_tournament_allowlist(): void {
+        // Tournament allowlist still lists 11, but the season allowlist (also applied by the form) hides it.
+        $result = $this->submit_resubmission_with_hidden_event( [ 10 ], [ 10, 11 ], true );
+
+        $this->assert_hidden_event_entry_rejected( $result );
+    }
+
+    public static function hidden_event_without_active_team_provider(): array {
+        return [
+            'season allowlist only'          => [ [ 10 ], null ],
+            'season narrows tournament list' => [ [ 10 ], [ 10, 11 ] ],
+            'tournament allowlist only'      => [ null, [ 10 ] ],
+        ];
+    }
+
+    #[DataProvider( 'hidden_event_without_active_team_provider' )]
+    public function test_tournament_entry_allows_resubmission_when_hidden_event_has_no_active_team( ?array $season_allowlist, ?array $tournament_allowlist ): void {
+        $result = $this->submit_resubmission_with_hidden_event( $season_allowlist, $tournament_allowlist, false );
+
+        $this->assertInstanceOf( Tournament_Entry_Response_DTO::class, $result );
+    }
+
+    public function test_tournament_entry_withdraws_permitted_visible_event_when_explicitly_deselected(): void {
+        $tournament = $this->create_tournament( 1, '2026', '2026-08-30' );
+        $tournament->set_entry_events( [ 10, 11 ] ); // Both 10 and 11 allowed
+
+        $event10 = $this->create_hydrated_tournament_event( 10, 'MS' );
+        $event11 = $this->create_hydrated_tournament_event( 11, 'MS' );
+        $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( [ $event10, $event11 ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback( fn( $id ) => (int) $id === 10 ? $event10 : $event11 );
+
+        $player = $this->create_tournament_player( 70, 'M', 1990 );
+        $this->player_service->method( 'get_player' )->willReturn( $player );
+        $this->tournament_service->method( 'get_fees' )->willReturn( (object) [ 'event' => 10.0, 'competition' => 5.0 ] );
+        // Player previously paid 25.0 (for 2 events). Dropping to 1 event leaves fee due = -10.0 (refund outstanding).
+        $this->finance_service->method( 'get_tournament_paid_total_for_player' )->willReturn( 25.0 );
+        $this->team_repository->method( 'find_team_by_players' )->willReturn( 170 );
+
+        // Player already entered in event 10, and has an existing team in event 11
+        $player_team10 = (object) [ 'team_id' => 170, 'league_team_id' => 501 ];
+        $this->league_team_repository->method( 'player_already_entered_league' )
+            ->willReturnCallback( fn( $pid, $lid, $season ) => (int) $lid === 1010 ? $player_team10 : null );
+
+        $team11_to_withdraw = $this->createMock( League_Team::class );
+        $team11_to_withdraw->method( 'get_league_id' )->willReturn( 1011 );
+        $team11_to_withdraw->method( 'get_team_id' )->willReturn( 171 );
+        $team11_to_withdraw->expects( $this->once() )->method( 'set_entered_state' )->with( Team_Profile::WITHDRAWN );
+
+        $this->league_team_repository->method( 'find_player_teams_by_player_for_events' )
+            ->willReturnCallback(
+                function ( $pid, array $event_ids, $season ) use ( $team11_to_withdraw ): array {
+                    if ( in_array( 11, $event_ids, true ) ) {
+                        return [ $team11_to_withdraw ];
+                    }
+                    return [];
+                }
+            );
+
+        $this->league_team_repository->expects( $this->once() )->method( 'save' )->with( $team11_to_withdraw )->willReturn( 502 );
+
+        // Old invoice cancelled and new invoice created for event 10 only
+        $this->finance_service->expects( $this->once() )->method( 'cancel_player_invoices_by_tournament' );
+        $this->finance_service->expects( $this->once() )->method( 'add_player_invoice_for_tournament' )
+            ->willReturn( new \Racketmanager\Domain\Finance\Invoice() );
+
+        // User explicitly submits only event 10, omitting visible event 11
+        $dto = $this->create_tournament_entry_request(
+            [
+                'playerId'         => '70',
+                'tournamentEvents' => '10,11',
+                'event'            => [ '10' ],
+            ]
+        );
+
+        $result = $this->service->request_tournament_entry( $dto );
+
+        $this->assertInstanceOf( Tournament_Entry_Response_DTO::class, $result );
+    }
+
+    public function test_tournament_entry_closed_phase_rejects_withdrawal_of_existing_entry(): void {
+        $tournament = $this->create_tournament( 1, '2026', '2026-08-30' );
+        $tournament->set_is_closed( true );
+        $tournament->set_is_open( false );
+
+        $event10 = $this->create_hydrated_tournament_event( 10, 'MS' );
+        $event11 = $this->create_hydrated_tournament_event( 11, 'MS' );
+        $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( [ $event10, $event11 ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback( fn( $id ) => (int) $id === 10 ? $event10 : $event11 );
+
+        $player = $this->create_tournament_player( 70, 'M', 1990 );
+        $this->player_service->method( 'get_player' )->willReturn( $player );
+
+        $player_team10 = (object) [ 'team_id' => 170, 'league_team_id' => 501 ];
+        $this->league_team_repository->method( 'player_already_entered_league' )
+            ->willReturnCallback( fn( $pid, $lid, $season ) => (int) $lid === 1010 ? $player_team10 : null );
+
+        $team11 = $this->createMock( League_Team::class );
+        $this->league_team_repository->expects( $this->once() )
+            ->method( 'find_player_teams_by_player_for_events' )
+            ->with( 70, [ 11 ], 2026 )
+            ->willReturn( [ $team11 ] );
+
+        $this->league_team_repository->expects( $this->never() )->method( 'save' );
+        $this->finance_service->expects( $this->never() )->method( 'cancel_player_invoices_by_tournament' );
+
+        $dto = $this->create_tournament_entry_request(
+            [
+                'playerId'         => '70',
+                'tournamentEvents' => '10,11',
+                'event'            => [ '10' ],
+            ]
+        );
+
+        $result = $this->service->request_tournament_entry( $dto );
+
+        $this->assertInstanceOf( WP_Error::class, $result );
+        $this->assertContains( 'event', $result->get_error_codes() );
+        $this->assertContains(
+            'Existing entries cannot be withdrawn after entries close',
+            $result->get_error_messages()
+        );
     }
 }

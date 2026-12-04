@@ -168,12 +168,67 @@ final class Entry_Tournament_Handler_Permissions_Test extends TestCase {
         $this->assertFalse( $zero_user->is_own_player, 'An anonymous user must never match a missing player' );
         $this->assertFalse( $zero_user->has_permission );
 
-        $admin_between = Tournament_Entry_Access::resolve( false, false, 1, 7, true );
-        $this->assertTrue( $admin_between->changes_allowed );
-        $this->assertFalse( $admin_between->withdrawal_allowed );
+        $admin_closed = Tournament_Entry_Access::resolve( false, true, 1, 7, true, entered: true );
+        $this->assertTrue( $admin_closed->changes_allowed );
+        $this->assertTrue( $admin_closed->withdrawal_allowed );
+
+        $admin_unphased = Tournament_Entry_Access::resolve( false, false, 1, 7, true );
+        $this->assertFalse( $admin_unphased->changes_allowed, 'Admins may only edit during the closed phase' );
+        $this->assertFalse( $admin_unphased->withdrawal_allowed );
     }
 
-    private function create_handler( bool $open ): Get_Competition_Entry_Handler {
+    /**
+     * @return array<string, array{int, bool, string, ?int, bool, bool, bool}>
+     */
+    public static function phase_and_pending_provider(): array {
+        // user id, is admin, phase, entry status, expected changes, expected withdrawal, expected confirm.
+        return [
+            'own player, open, pending'              => [ self::PLAYER_ID, false, 'open', 0, true, true, false ],
+            'own player, open, no entry'              => [ self::PLAYER_ID, false, 'open', null, true, false, false ],
+            'own player, closed, pending'             => [ self::PLAYER_ID, false, 'close', 0, false, true, true ],
+            'own player, closed, no entry'            => [ self::PLAYER_ID, false, 'close', null, false, false, false ],
+            'own player, closed, unpaid'              => [ self::PLAYER_ID, false, 'close', 1, false, true, false ],
+            'own player, closed, withdrawn'           => [ self::PLAYER_ID, false, 'close', 3, false, false, false ],
+            'own player, closed, invoice-pending'     => [ self::PLAYER_ID, false, 'close', 4, false, true, false ],
+            'own player, withdrawal, pending'         => [ self::PLAYER_ID, false, 'withdraw', 0, false, false, true ],
+            'own player, started, pending'            => [ self::PLAYER_ID, false, 'start', 0, false, false, false ],
+            'own player, withdrawal, confirmed'       => [ self::PLAYER_ID, false, 'withdraw', 2, false, false, false ],
+            'administrator, closed, pending'         => [ self::OTHER_ID, true, 'close', 0, true, true, true ],
+            'administrator, closed, no entry'         => [ self::OTHER_ID, true, 'close', null, true, false, false ],
+            'administrator, closed, unpaid'           => [ self::OTHER_ID, true, 'close', 1, true, true, false ],
+            'administrator, closed, withdrawn'        => [ self::OTHER_ID, true, 'close', 3, true, false, false ],
+            'administrator, withdrawal, pending'      => [ self::OTHER_ID, true, 'withdraw', 0, false, false, true ],
+            'administrator, started, pending'         => [ self::OTHER_ID, true, 'start', 0, false, false, true ],
+            'outsider, open, pending'                  => [ self::OTHER_ID, false, 'open', 0, false, false, false ],
+            'outsider, closed, pending'                => [ self::OTHER_ID, false, 'close', 0, false, false, false ],
+            'outsider, withdrawal, pending'            => [ self::OTHER_ID, false, 'withdraw', 0, false, false, false ],
+            'outsider, started, pending'               => [ self::OTHER_ID, false, 'start', 0, false, false, false ],
+            'administrator, open, pending'             => [ self::OTHER_ID, true, 'open', 0, true, true, false ],
+            'administrator, completed, pending'        => [ self::OTHER_ID, true, 'end', 0, false, false, false ],
+        ];
+    }
+
+    #[DataProvider( 'phase_and_pending_provider' )]
+    public function test_entry_permissions_follow_phase_and_pending_status(
+        int $user_id,
+        bool $is_admin,
+        string $phase,
+        ?int $entry_status,
+        bool $expected_changes,
+        bool $expected_withdrawal,
+        bool $expected_confirm
+    ): void {
+        $handler = $this->create_handler( 'open' === $phase, $phase, $entry_status );
+        $vm      = $this->present_entry( $handler, new Get_Competition_Entry_Query( tournament_name: 'Summer Open', user_id: $user_id, is_admin: $is_admin ) );
+
+        $this->assertFalse( $vm->is_error() );
+        $this->assertSame( $expected_changes, $vm->vars['changes_allowed'], "Changes allowed mismatch" );
+        $this->assertSame( $expected_withdrawal, $vm->vars['withdrawal_allowed'], "Withdrawal allowed mismatch" );
+        $this->assertSame( $expected_confirm, $vm->vars['confirm_allowed'], "Confirm allowed mismatch for entry status: $entry_status, phase: $phase" );
+    }
+
+    private function create_handler( bool $open, ?string $phase = null, ?int $entry_status = 1 ): Get_Competition_Entry_Handler {
+        $phase ??= $open ? 'open' : 'close';
         $club_service         = $this->createStub( Club_Service::class );
         $player_service       = $this->createStub( Player_Service::class );
         $comp_service         = $this->createStub( Competition_Service::class );
@@ -183,9 +238,19 @@ final class Entry_Tournament_Handler_Permissions_Test extends TestCase {
 
         $today        = new DateTimeImmutable( 'today', new DateTimeZone( 'UTC' ) );
         $date_open    = $today->modify( '-20 days' )->format( 'Y-m-d' );
-        $date_closing = $open ? $today->modify( '+10 days' )->format( 'Y-m-d' ) : $today->modify( '-5 days' )->format( 'Y-m-d' );
-        $date_start   = $today->modify( '+30 days' )->format( 'Y-m-d' );
-        $date_end     = $today->modify( '+37 days' )->format( 'Y-m-d' );
+        $date_closing    = $today->modify( match ( $phase ) {
+            'open'  => '+10 days',
+            'close' => '-5 days',
+            default => '-10 days',
+        } )->format( 'Y-m-d' );
+        $date_withdrawal = match ( $phase ) {
+            'withdraw' => $today->modify( '-2 days' )->format( 'Y-m-d' ),
+            'start'    => $today->modify( '-5 days' )->format( 'Y-m-d' ),
+            'end'      => $today->modify( '-5 days' )->format( 'Y-m-d' ),
+            default    => null,
+        };
+        $date_start      = in_array( $phase, [ 'start', 'end' ], true ) ? $today->modify( '-2 days' )->format( 'Y-m-d' ) : $today->modify( '+30 days' )->format( 'Y-m-d' );
+        $date_end        = 'end' === $phase ? $today->modify( '-1 days' )->format( 'Y-m-d' ) : ( 'start' === $phase ? $today->modify( '+7 days' )->format( 'Y-m-d' ) : $today->modify( '+37 days' )->format( 'Y-m-d' ) );
 
         $competition = Competition_Test_Factory::create(
             id: 8,
@@ -205,10 +270,10 @@ final class Entry_Tournament_Handler_Permissions_Test extends TestCase {
             'date_start'     => $date_start,
             'date_end'       => $date_end,
             'date_closing'   => $date_closing,
+            'date_withdrawal' => $date_withdrawal,
             'fees'           => (object) [ 'competition' => 5, 'event' => 10 ],
         ] );
-        $this->assertSame( $open, $tournament->is_open, 'Fixture tournament phase must match the requested state' );
-        $this->assertSame( ! $open, $tournament->is_closed );
+        $this->assertSame( $phase, $tournament->current_phase, 'Fixture tournament phase must match the requested state' );
 
         $player = Player_Test_Factory::create_sparse( [
             'id'            => self::PLAYER_ID,
@@ -231,14 +296,15 @@ final class Entry_Tournament_Handler_Permissions_Test extends TestCase {
         $registration_service->method( 'get_clubs_for_player' )->willReturn( [
             new Club_Player_DTO( $player, Club_Test_Factory::create( id: 1, name: 'Leigh Tennis Club', shortcode: 'LTC' ), new Club_Player() ),
         ] );
-        $comp_entry_service->method( 'get_tournament_entry_by_tournament_and_player' )->willReturn( Tournament_Entry::from_object( (object) [
+        $tournament_entry = null === $entry_status ? null : Tournament_Entry::from_object( (object) [
             'id'            => 10,
             'tournament_id' => 1,
             'player_id'     => self::PLAYER_ID,
-            'status'        => 1,
+            'status'        => $entry_status,
             'fee'           => 15,
             'club_id'       => 1,
-        ] ) );
+        ] );
+        $comp_entry_service->method( 'get_tournament_entry_by_tournament_and_player' )->willReturn( $tournament_entry );
 
         return new Get_Competition_Entry_Handler(
             club_entry_selection: new Club_Entry_Selection_Service( $club_service, $player_service ),

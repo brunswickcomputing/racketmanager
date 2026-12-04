@@ -141,6 +141,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
     public function test_tournament_handler_renders_header_dates_entry_link_and_optional_venue(): void {
         $had_wp_query = array_key_exists( 'wp_query', $GLOBALS );
         $previous_wp_query = $GLOBALS['wp_query'] ?? null;
+        $previous_can_user = $GLOBALS['wp_stubs_current_user_can'] ?? null;
         $GLOBALS['wp_query'] = (object) [ 'post' => (object) [ 'ID' => 77 ] ];
 
         try {
@@ -156,6 +157,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
                 $tournament->set_start_date( '2026-06-01' );
                 $tournament->set_end_date( '2026-06-07' );
                 $tournament->set_is_open( $is_open );
+                $tournament->set_is_closed( ! $is_open );
 
                 $competition = Competition_Test_Factory::create();
                 $competition->set_age_group( 'seniors' );
@@ -183,11 +185,19 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
             $this->assertStringContainsString( 'href="/tournament/entry-form/summer-open/"', $open_html );
             $this->assertStringContainsString( '>Enter</span>', $open_html );
 
+            $GLOBALS['wp_stubs_current_user_can'] = false;
             [ $closed_view, $closed_html ] = $render_page( false, '' );
             $this->assertFalse( $closed_view->vars['tournament_header']->show_entry_button );
             $this->assertStringNotContainsString( '>Enter</span>', $closed_html );
             $this->assertSame( 1, substr_count( $closed_html, '<small class="media__subheading">' ) );
+
+            $GLOBALS['wp_stubs_current_user_can'] = true;
+            [ $admin_closed_view, $admin_closed_html ] = $render_page( false, '' );
+            $this->assertTrue( $admin_closed_view->vars['tournament_header']->show_entry_button );
+            $this->assertStringContainsString( '>Enter</span>', $admin_closed_html );
+            $this->assertStringContainsString( 'href="/tournament/entry-form/summer-open/"', $admin_closed_html );
         } finally {
+            $GLOBALS['wp_stubs_current_user_can'] = $previous_can_user;
             if ( $had_wp_query ) {
                 $GLOBALS['wp_query'] = $previous_wp_query;
             } else {

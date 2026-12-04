@@ -420,6 +420,8 @@ class Entry_And_Match_Templates_Test extends TestCase {
                     $this->set_id( 301 );
                     $this->set_name( "Men's Singles" );
                     $this->set_type( 'MS' );
+                    $this->set_competition_id( 8 );
+                    $this->set_seasons( [ '2026' => [ 'name' => '2026' ] ] );
                 }
                 public function get_id(): int {
                     return 301;

@@ -490,6 +490,7 @@ class Tournament_Service implements Tournament_Service_Interface {
                   ->venue( $tournament->venue )
                   ->grade( $tournament->grade )
                   ->num_entries( $tournament->num_entries )
+                  ->entry_events( $tournament->entry_events, $tournament->competition_id, $tournament->season )
                   ->date( $tournament->date_open, 'open' )
                   ->date( $tournament->date_closing, 'closing', $tournament->date_open, 'open' )
                   ->date( $tournament->date_withdrawal, 'withdrawal', $tournament->date_closing, 'closing' )

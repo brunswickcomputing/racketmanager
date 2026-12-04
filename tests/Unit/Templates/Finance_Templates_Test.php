@@ -688,6 +688,36 @@ class Finance_Templates_Test extends TestCase {
         $this->assertStringContainsString( 'selected="selected">Final</option>', $html );
         $this->assertStringContainsString( 'test-invoice-rendered-output', $html );
         $this->assertStringContainsString( 'admin.php?page=racketmanager-finances&view=club-invoices', $html );
+        $this->assertStringContainsString( 'action="https://example.test/wp-admin/admin.php?page=racketmanager-finances&view=invoice&invoice=88&tab=club-invoices"', $html );
+    }
+
+    public function test_admin_invoice_page_template_renders_action_for_player_invoices(): void {
+        $invoice = (object) [
+            'id'             => 99,
+            'charge_name'    => 'tournament entry',
+            'billable_name'  => 'John Doe',
+            'invoice'        => new class() {
+                public string $billable_type = 'player';
+                public function get_id(): int {
+                    return 99; }
+                public function get_invoice_number(): string {
+                    return '2026099'; }
+                public function get_status(): string {
+                    return 'final'; }
+                public function get_purchase_order(): string {
+                    return ''; }
+            },
+        ];
+
+        $vm = $this->presenter->present_admin_invoice_page(
+            invoice: $invoice,
+            invoice_view: '<div>Player Invoice Details</div>'
+        );
+
+        $html = $this->renderer->render_to_string( 'admin/finances/invoice', $vm, [ 'vm' => $vm ] );
+
+        $this->assertStringContainsString( 'admin.php?page=racketmanager-finances&view=player-invoices', $html );
+        $this->assertStringContainsString( 'action="https://example.test/wp-admin/admin.php?page=racketmanager-finances&view=invoice&invoice=99&tab=player-invoices"', $html );
     }
 
     public function test_admin_show_charges_and_show_invoices_tab_templates_render(): void {

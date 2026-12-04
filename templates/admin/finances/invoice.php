@@ -37,7 +37,7 @@ $invoice_form_action = manage_url(
     'invoice',
     array(
         'invoice' => (string) $invoice_id,
-        'view'    => $view,
+        'tab'     => $view,
     )
 );
 ?>

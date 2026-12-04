@@ -243,6 +243,17 @@ final readonly class Admin_Competition_Page_Presenter {
                     $current_season->$target = floatval( $form[ $key ] );
                 }
             }
+            if ( isset( $form['entry_events'] ) && is_array( $form['entry_events'] ) ) {
+                $current_season->entry_events = array_values( array_map( 'intval', $form['entry_events'] ) );
+            }
+        }
+
+        $available_events = $this->competition_service->get_events_for_competition(
+            (int) $competition->get_id(),
+            null !== $season && '' !== $season ? $season : null
+        );
+        if ( null !== $current_season && isset( $current_season->entry_events ) ) {
+            $current_season->entry_events = array_values( array_map( 'intval', $current_season->entry_events ) );
         }
 
         $clubs = $this->club_service->get_clubs();
@@ -254,6 +265,7 @@ final readonly class Admin_Competition_Page_Presenter {
             clubs: is_array( $clubs ) ? $clubs : array(),
             edit_mode: $edit_mode,
             errors: $this->errors( $flash_data ),
+            available_events: $available_events,
         );
     }
 

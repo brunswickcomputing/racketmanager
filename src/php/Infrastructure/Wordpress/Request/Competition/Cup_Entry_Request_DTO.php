@@ -1,12 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * Cup_Entry_Request_DTO API: Cup_Entry_Request_DTO class
- *
- * @author Paul Moffat
- * @package RacketManager
- * @subpackage Infrastructure/Wordpress/Request
- */
 
 namespace Racketmanager\Infrastructure\Wordpress\Request\Competition;
 
@@ -23,17 +16,25 @@ readonly class Cup_Entry_Request_DTO {
     public ?string $comments;
     /** @var array<int, stdClass> Map of [event_id] => team_object */
     public array $events_entered;
+    public ?int $user_id;
+    public bool $is_admin;
 
     /**
-     * Cup_Entry_Request_DTO constructor.
+     * Initialises a cup entry from submitted data or explicit constructor values.
      *
-     * @param array $data
-     * @param int|null $competition_id
-     * @param string|null $season
-     * @param int|null $club_id
-     * @param bool $acceptance
-     * @param string|null $comments
-     * @param array<int, stdClass> $events_entered
+     * When submitted data is provided, it takes precedence over matching explicit arguments, sanitises supported fields, and parses submitted event rows before assigning object state.
+     *
+     * @param array<string, mixed> $data Submitted entry data keyed by form field name.
+     * @param int|null             $competition_id Competition ID used when not supplied in submitted data.
+     * @param string|null          $season Season identifier used when not supplied in submitted data.
+     * @param int|null             $club_id Club ID used when not supplied in submitted data.
+     * @param bool                 $acceptance Whether the entry terms have been accepted.
+     * @param string|null          $comments Optional entry comments used when not supplied in submitted data.
+     * @param array<int, mixed>    $events_entered Pre-parsed entered events used when submitted event data is absent.
+     * @param int|null             $user_id User ID associated with the entry.
+     * @param bool                 $is_admin Whether the entry is being created or managed by an administrator.
+     *
+     * @return void
      */
     public function __construct(
         array $data = [],
@@ -42,7 +43,9 @@ readonly class Cup_Entry_Request_DTO {
         ?int $club_id = null,
         bool $acceptance = false,
         ?string $comments = null,
-        array $events_entered = []
+        array $events_entered = [],
+        ?int $user_id = null,
+        bool $is_admin = false
     ) {
         if ( ! empty( $data ) ) {
             $this->competition_id = isset( $data['competitionId'] ) ? absint( $data['competitionId'] ) : ( isset( $data['competition_id'] ) ? absint( $data['competition_id'] ) : $competition_id );
@@ -50,9 +53,11 @@ readonly class Cup_Entry_Request_DTO {
             $this->club_id        = isset( $data['clubId'] ) ? absint( $data['clubId'] ) : ( isset( $data['club_id'] ) ? absint( $data['club_id'] ) : $club_id );
             $this->comments       = isset( $data['commentDetails'] ) ? sanitize_textarea_field( wp_unslash( $data['commentDetails'] ) ) : ( isset( $data['comments'] ) ? sanitize_textarea_field( wp_unslash( $data['comments'] ) ) : $comments );
             $this->acceptance     = isset( $data['acceptance'] ) ? (bool) $data['acceptance'] : $acceptance;
+            $this->user_id        = $user_id;
+            $this->is_admin       = $is_admin;
 
-            $selected_event_ids   = array_map( 'absint', (array) ( $data['event'] ?? [] ) );
-            $this->events_entered = ! empty( $selected_event_ids ) ? $this->parse_cup_data( $data, $selected_event_ids ) : $events_entered;
+            $raw_events           = (array) ( $data['event'] ?? [] );
+            $this->events_entered = ! empty( $raw_events ) ? $this->parse_cup_data( $data, $raw_events ) : $events_entered;
         } else {
             $this->competition_id = $competition_id;
             $this->season         = $season;
@@ -60,40 +65,53 @@ readonly class Cup_Entry_Request_DTO {
             $this->acceptance     = $acceptance;
             $this->comments       = $comments;
             $this->events_entered = $events_entered;
+            $this->user_id        = $user_id;
+            $this->is_admin       = $is_admin;
         }
     }
 
     /**
-     * Parse cup data from input
+     * Organises submitted cup data by selected event ID.
      *
-     * @param array $data
-     * @param array $selected_events
+     * Non-scalar event identifiers are grouped under the `invalid_event` key, while scalar identifiers are normalised before mapping their row data.
      *
-     * @return array
+     * @param array $data Submitted cup form data keyed by field name and event ID.
+     * @param array $selected_events Raw selected event identifiers to parse.
+     *
+     * @return array<int|string, stdClass> Parsed cup rows keyed by normalized event ID or `invalid_event`.
      */
     private function parse_cup_data( array $data, array $selected_events ): array {
         $organized = [];
 
-        foreach ( $selected_events as $event_id ) {
-            // Map the data into a clean object using the event_id as the primary key
-            $organized[ $event_id ] = $this->map_cup_row( $data, $event_id );
+        foreach ( $selected_events as $raw_event_id ) {
+            if ( ! is_scalar( $raw_event_id ) ) {
+                $organized['invalid_event'] = new stdClass();
+                continue;
+            }
+            $raw_event_str = trim( (string) $raw_event_id );
+            $is_valid_id   = '' !== $raw_event_str && ctype_digit( $raw_event_str ) && (int) $raw_event_str > 0;
+            $event_id      = $is_valid_id ? (int) $raw_event_str : $raw_event_str;
+            // Map the data into a clean object using the event_id as the primary key.
+            $organized[ $event_id ] = $this->map_cup_row( $data, (int) $event_id );
         }
 
         return $organized;
     }
 
     /**
-     * Map input data for a team within an event
+     * Maps submitted cup data for an event into a sanitised row object.
      *
-     * @param array $data
-     * @param int $e_id
+     * The returned captain ID may be an integer, a sanitised string for non-numeric scalar input, null when omitted, or "invalid" when the submitted value is non-scalar.
      *
-     * @return stdClass
+     * @param array<string, array<int, mixed>> $data Submitted cup data keyed by field name and event ID.
+     * @param int                              $e_id Event ID used to select the nested submitted values.
+     *
+     * @return stdClass Sanitized row containing team, captain, contact, and match scheduling fields.
      */
     private function map_cup_row( array $data, int $e_id ): stdClass {
         $row = new stdClass();
 
-        // Internal helper to fetch and sanitize nested POST values [field][event]
+        // Internal helper to fetch and sanitise nested POST values [field][event].
         $fetch = function ( $key, $is_int = false ) use ( $data, $e_id ) {
             $val = $data[ $key ][ $e_id ] ?? '';
             $val = wp_unslash( $val );
@@ -101,9 +119,19 @@ readonly class Cup_Entry_Request_DTO {
             return $is_int ? absint( $val ) : sanitize_text_field( $val );
         };
 
-        $row->team_id    = $fetch( 'team', true );
-        $row->captain    = $fetch( 'captain' );
-        $row->captain_id = $fetch( 'captainId', true );
+        $row->team_id   = $fetch( 'team', true );
+        $row->captain   = $fetch( 'captain' );
+        $raw_captain_id = $data['captainId'][ $e_id ] ?? null;
+        if ( null !== $raw_captain_id && '' !== $raw_captain_id ) {
+            if ( ! is_scalar( $raw_captain_id ) ) {
+                $row->captain_id = 'invalid';
+            } else {
+                $raw_captain_str = trim( (string) wp_unslash( $raw_captain_id ) );
+                $row->captain_id = ( ctype_digit( $raw_captain_str ) && (int) $raw_captain_str >= 0 ) ? (int) $raw_captain_str : $raw_captain_str;
+            }
+        } else {
+            $row->captain_id = null;
+        }
         $row->phone      = $fetch( 'contactno' );
         $row->email      = sanitize_email( $data['contactemail'][ $e_id ] ?? '' );
         $row->match_day  = $fetch( 'matchday', true );
@@ -111,5 +139,4 @@ readonly class Cup_Entry_Request_DTO {
 
         return $row;
     }
-
 }

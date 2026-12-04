@@ -22,6 +22,7 @@ use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Application\Common\Event_Type_Lookup;
 use Racketmanager\Application\Common\Match_Day_Lookup;
 use stdClass;
 use function array_column;
@@ -225,6 +226,22 @@ final readonly class Get_Competition_Entry_Handler {
         return is_string( $date ) && '' !== $date ? $date : null;
     }
 
+    private function resolve_entry_events( object $competition, ?string $season ): array {
+        if ( $competition instanceof Competition ) {
+            return $this->competition_service->get_entry_events( $competition, $season );
+        }
+        $comp_id = method_exists( $competition, 'get_id' ) ? $competition->get_id() : ( $competition->id ?? null );
+        if ( ! $comp_id ) {
+            return [];
+        }
+        try {
+            $comp_entity = $this->competition_service->get_by_id( (int) $comp_id );
+            return $this->competition_service->get_entry_events( $comp_entity, $season );
+        } catch ( Competition_Not_Found_Exception ) {
+            return [];
+        }
+    }
+
     /**
      * Builds a cup competition entry result for the given competition, season, and club.
      *
@@ -237,8 +254,7 @@ final readonly class Get_Competition_Entry_Handler {
      * @return Competition_Entry_Result Cup competition entry result containing competition, club, event, team, match day, closing date, and template data.
      */
     private function build_cup_entry( object $competition, string $season, array $competition_season, object $club, string $template ): Competition_Entry_Result {
-        $comp_id = method_exists( $competition, 'get_id' ) ? $competition->get_id() : ( $competition->id ?? null );
-        $events  = $comp_id ? $this->competition_service->get_events_for_competition( (int) $comp_id ) : [];
+        $events  = $this->resolve_entry_events( $competition, $season );
         $club_id = method_exists( $club, 'get_id' ) ? $club->get_id() : ( $club->id ?? 0 );
         $entry   = is_array( $club->entry ?? null ) ? $club->entry : [];
         $initial = $entry;
@@ -308,8 +324,7 @@ final readonly class Get_Competition_Entry_Handler {
      * @return Competition_Entry_Result League entry result containing competition, club, event, match day, closing date, and template data.
      */
     private function build_league_entry( object $competition, string $season, array $competition_season, object $club, string $template ): Competition_Entry_Result {
-        $comp_id = method_exists( $competition, 'get_id' ) ? $competition->get_id() : ( $competition->id ?? null );
-        $events  = $comp_id ? $this->competition_service->get_events_for_competition( (int) $comp_id ) : [];
+        $events  = $this->resolve_entry_events( $competition, $season );
         $club_id = method_exists( $club, 'get_id' ) ? $club->get_id() : ( $club->id ?? 0 );
         $entry   = is_array( $club->entry ?? null ) ? $club->entry : [];
         $initial = $entry;
@@ -345,10 +360,7 @@ final readonly class Get_Competition_Entry_Handler {
                 }
                 $event_teams[ $c ] = $event_team;
             }
-            $event_type = $event->type;
-            if ( 'LD' === $event->type ) {
-                $event_type = 'XD';
-            }
+            $event_type = Event_Type_Lookup::team_type_for_event( $event->type );
             $teams = $this->team_service->get_teams_for_club( (int) $club_id, $event_type );
             $key   = 0;
             foreach ( $teams as $team ) {

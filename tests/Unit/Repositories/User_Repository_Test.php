@@ -29,6 +29,7 @@ class User_Repository_Test extends TestCase {
             $GLOBALS['wp_stubs_cache_deleted'],
             $GLOBALS['wp_stubs_wp_update_user'],
             $GLOBALS['wp_stubs_wp_update_user_error'],
+            $GLOBALS['wp_stubs_wp_update_user_callback'],
             $GLOBALS['wp_stubs_wp_set_password'],
             $GLOBALS['wp_stubs_wp_set_auth_cookie'],
             $GLOBALS['wp_stubs_update_user_meta']
@@ -282,6 +283,170 @@ class User_Repository_Test extends TestCase {
         $this->assertSame( [ '1' ], $GLOBALS['wp_stubs_user_meta'][12]['racketmanager_opt_in'] );
     }
 
+    public function test_save_fallback_on_wp_update_user_error_updates_display_name_when_email_fails(): void {
+        $GLOBALS['wp_stubs_userdata'][60] = (object) [
+            'data' => (object) [
+                'ID'           => '60',
+                'user_email'   => 'old60@example.test',
+                'display_name' => 'Old Name',
+            ],
+        ];
+        $GLOBALS['wp_stubs_user_meta'][60]['first_name'] = [ 'Old' ];
+        $GLOBALS['wp_stubs_user_meta'][60]['last_name']  = [ 'Name' ];
+        $GLOBALS['wp_stubs_wp_update_user']             = [];
+
+        // When updating with email, simulate failure on the first call, then succeed on retry without email.
+        $GLOBALS['wp_stubs_wp_update_user_callback'] = function ( $userdata ) {
+            if ( ! empty( $userdata['user_email'] ) ) {
+                return new \WP_Error( 'email_exists', 'Email already exists' );
+            }
+            return (int) ( $userdata['ID'] ?? 0 );
+        };
+
+        $user = User_Factory::from_array(
+            [
+                'id'           => 60,
+                'email'        => 'new60@example.test',
+                'display_name' => 'Initial Name',
+                'firstname'    => 'Alice',
+                'surname'      => 'Smith',
+            ]
+        );
+
+        $result = $this->repository->save( $user );
+
+        // Should return 60 because display_name and meta were updated even though email failed.
+        $this->assertSame( 60, $result );
+        // $core_update retried without user_email, updating display_name.
+        $this->assertCount( 2, $GLOBALS['wp_stubs_wp_update_user'] );
+        $this->assertSame( 'new60@example.test', $GLOBALS['wp_stubs_wp_update_user'][0]['user_email'] ?? null );
+        $this->assertArrayNotHasKey( 'user_email', $GLOBALS['wp_stubs_wp_update_user'][1] );
+        $this->assertSame( 'Alice Smith', $GLOBALS['wp_stubs_wp_update_user'][1]['display_name'] );
+        $this->assertSame( 'Alice Smith', $user->display_name );
+    }
+
+    public function test_save_returns_zero_when_only_email_update_fails(): void {
+        $GLOBALS['wp_stubs_userdata'][61] = (object) [
+            'data' => (object) [
+                'ID'           => '61',
+                'user_email'   => 'old61@example.test',
+                'display_name' => 'Alice Smith',
+            ],
+        ];
+        $GLOBALS['wp_stubs_user_meta'][61]['first_name']    = [ 'Alice' ];
+        $GLOBALS['wp_stubs_user_meta'][61]['last_name']     = [ 'Smith' ];
+        $GLOBALS['wp_stubs_user_meta'][61]['contactno']     = [ '111' ];
+        $GLOBALS['wp_stubs_user_meta'][61]['gender']        = [ 'M' ];
+        $GLOBALS['wp_stubs_user_meta'][61]['btm']           = [ '12345' ];
+        $GLOBALS['wp_stubs_user_meta'][61]['year_of_birth'] = [ '1990' ];
+        $GLOBALS['wp_stubs_wp_update_user']                 = [];
+        $GLOBALS['wp_stubs_update_user_meta']               = [];
+
+        $GLOBALS['wp_stubs_wp_update_user_callback'] = function ( $userdata ) {
+            if ( ! empty( $userdata['user_email'] ) ) {
+                return new \WP_Error( 'email_exists', 'Email already exists' );
+            }
+            return (int) ( $userdata['ID'] ?? 0 );
+        };
+
+        $user = User_Factory::from_array(
+            [
+                'id'            => 61,
+                'email'         => 'new61@example.test',
+                'firstname'     => 'Alice',
+                'surname'       => 'Smith',
+                'contactno'     => '111',
+                'gender'        => 'M',
+                'btm'           => '12345',
+                'year_of_birth' => '1990',
+            ]
+        );
+
+        // Email failure with no display name change: no retry, nothing else changes, so save reports no change.
+        $this->assertSame( 0, $this->repository->save( $user ) );
+        $this->assertCount( 1, $GLOBALS['wp_stubs_wp_update_user'] );
+        $this->assertSame( 'new61@example.test', $GLOBALS['wp_stubs_wp_update_user'][0]['user_email'] ?? null );
+        $this->assertSame( [], $GLOBALS['wp_stubs_update_user_meta'] );
+    }
+
+    public function test_update_core_user_returns_true_for_display_name_fallback(): void {
+        $GLOBALS['wp_stubs_userdata'][62] = (object) [
+            'data' => (object) [
+                'ID'           => '62',
+                'user_email'   => 'old62@example.test',
+                'display_name' => 'Old Name',
+            ],
+        ];
+        $GLOBALS['wp_stubs_wp_update_user'] = [];
+
+        $GLOBALS['wp_stubs_wp_update_user_callback'] = function ( $userdata ) {
+            if ( ! empty( $userdata['user_email'] ) ) {
+                return new \WP_Error( 'email_exists', 'Email already exists' );
+            }
+            return (int) ( $userdata['ID'] ?? 0 );
+        };
+
+        $user = User_Factory::from_array(
+            [
+                'id'        => 62,
+                'email'     => 'new62@example.test',
+                'firstname' => 'Alice',
+                'surname'   => 'Smith',
+            ]
+        );
+
+        // Calls the private core helper directly so its own result is asserted, independent of metadata writes.
+        $method = new \ReflectionMethod( $this->repository, 'update_core_user' );
+        $this->assertTrue( $method->invoke( $this->repository, 62, $user, 'old62@example.test', 'Old', 'Name' ) );
+        $this->assertCount( 2, $GLOBALS['wp_stubs_wp_update_user'] );
+        $this->assertSame( 'Alice Smith', $user->display_name );
+    }
+
+    public function test_save_meta_ordering_and_comparison_preserves_evaluation(): void {
+        $GLOBALS['wp_stubs_user_meta'][70]['first_name']    = [ 'First' ];
+        $GLOBALS['wp_stubs_user_meta'][70]['last_name']     = [ 'Last' ];
+        $GLOBALS['wp_stubs_user_meta'][70]['contactno']     = [ '111' ];
+        $GLOBALS['wp_stubs_user_meta'][70]['gender']        = [ 'M' ];
+        $GLOBALS['wp_stubs_user_meta'][70]['btm']           = [ '12345' ];
+        $GLOBALS['wp_stubs_user_meta'][70]['year_of_birth'] = [ '1990' ];
+        $GLOBALS['wp_stubs_update_user_meta']               = [];
+
+        // 1. Same values: no meta updates.
+        $user_same = User_Factory::from_array(
+            [
+                'id'            => 70,
+                'firstname'     => 'First',
+                'surname'       => 'Last',
+                'contactno'     => '111',
+                'gender'        => 'M',
+                'btm'           => '12345',
+                'year_of_birth' => '1990',
+            ]
+        );
+        $this->assertSame( 0, $this->repository->save( $user_same ) );
+        $this->assertSame( [], $GLOBALS['wp_stubs_update_user_meta'] );
+
+        // 2. Updated values: check order of meta writes (first_name, last_name, contactno, gender, btm, year_of_birth).
+        $user_diff = User_Factory::from_array(
+            [
+                'id'            => 70,
+                'firstname'     => 'NewFirst',
+                'surname'       => 'NewLast',
+                'contactno'     => '222',
+                'gender'        => 'F',
+                'btm'           => 67890,
+                'year_of_birth' => 1995,
+            ]
+        );
+        $this->assertSame( 70, $this->repository->save( $user_diff ) );
+
+        $meta_keys = array_column( $GLOBALS['wp_stubs_update_user_meta'], 1 );
+        $this->assertSame(
+            [ 'first_name', 'last_name', 'contactno', 'gender', 'btm', 'year_of_birth' ],
+            $meta_keys
+        );
+    }
+
     public function test_update_contact_returns_false_on_wp_error(): void {
         $GLOBALS['wp_stubs_wp_update_user_error'] = 'bad email';
         $user = User_Factory::from_array(
@@ -293,5 +458,21 @@ class User_Repository_Test extends TestCase {
 
         $this->assertFalse( $this->repository->update_contact( $user, '07700', 'new@example.test' ) );
         unset( $GLOBALS['wp_stubs_wp_update_user_error'] );
+    }
+
+    public function test_find_handles_non_existent_locked_user(): void {
+        $id = 170;
+        $locked_user_id = 999;
+        $GLOBALS['wp_stubs_users'][ $id ]    = (object) [ 'ID' => $id ];
+        $GLOBALS['wp_stubs_userdata'][ $id ] = (object) [ 'ID' => $id ];
+
+        // Locked user 999 does not exist.
+        $GLOBALS['wp_stubs_user_meta'][ $id ]['locked_user']    = [ (string) $locked_user_id ];
+        $GLOBALS['wp_stubs_users_not_found'][ $locked_user_id ] = true;
+
+        $user = $this->repository->find( $id );
+
+        $this->assertNotNull( $user );
+        $this->assertSame( '', $user->locked_user_name );
     }
 }

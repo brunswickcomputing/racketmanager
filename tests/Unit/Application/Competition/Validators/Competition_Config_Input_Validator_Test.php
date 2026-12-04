@@ -205,7 +205,7 @@ final class Competition_Config_Input_Validator_Test extends TestCase {
     }
 
     public function test_match_day_restriction_restricted_to_weekdays_only(): void {
-        $allowed_weekdays = [ 1 => true, 3 => true, 5 => true ];
+        $allowed_weekdays = [ 1 => true, 3 => true, 4 => true ];
 
         $v_valid = new Competition_Config_Input_Validator();
         $v_valid->match_day_restriction(
@@ -261,6 +261,35 @@ final class Competition_Config_Input_Validator_Test extends TestCase {
         $this->assertContains( 'max_start_time_weekend', $v_invalid->get_error_fields() );
         $this->assertNotContains( 'max_start_time_weekday', $v_invalid->get_error_fields() );
         $this->assertNotContains( 'min_start_time_weekday', $v_invalid->get_error_fields() );
+    }
+
+    public function test_match_day_restriction_treats_day_five_as_weekend_only(): void {
+        $allowed_saturday = [ 5 => true ];
+
+        $v_invalid = new Competition_Config_Input_Validator();
+        $v_invalid->match_day_restriction(
+            true,
+            $allowed_saturday,
+            [
+                'weekday' => null,
+                'weekend' => null,
+            ]
+        );
+        $this->assertContains( 'min_start_time_weekend', $v_invalid->get_error_fields() );
+        $this->assertContains( 'max_start_time_weekend', $v_invalid->get_error_fields() );
+        $this->assertNotContains( 'min_start_time_weekday', $v_invalid->get_error_fields() );
+        $this->assertNotContains( 'max_start_time_weekday', $v_invalid->get_error_fields() );
+
+        $v_valid = new Competition_Config_Input_Validator();
+        $v_valid->match_day_restriction(
+            true,
+            $allowed_saturday,
+            [
+                'weekday' => null,
+                'weekend' => [ 'min' => '10:00', 'max' => '16:00' ],
+            ]
+        );
+        $this->assertFalse( $v_valid->has_errors() );
     }
 
     public function test_match_day_restriction_restricted_to_both_weekdays_and_weekends(): void {

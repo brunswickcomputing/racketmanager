@@ -32,6 +32,10 @@ readonly class Get_Competition_Dropdown_Handler {
     public function handle( Get_Competition_Dropdown_Query $query ): Competition_Dropdown_Result {
         try {
             $events = $this->competition_service->get_events_for_competition( $query->competition_id );
+            if ( null !== $query->season && '' !== $query->season ) {
+                $competition = $this->competition_service->get_by_id( $query->competition_id );
+                $events      = $this->competition_service->get_frontend_events( $competition, $query->season );
+            }
         } catch ( Competition_Not_Found_Exception $e ) {
             return Competition_Dropdown_Result::error( $e->getMessage() );
         }

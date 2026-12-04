@@ -495,7 +495,7 @@ final class Competition_Config_Input_Validator implements Competition_Config_Val
 
         $periods = [];
         foreach ( array_keys( $match_days_allowed ) as $day ) {
-            $periods[ $day <= 5 ? 'weekday' : 'weekend' ] = true;
+            $periods[ $day < 5 ? 'weekday' : 'weekend' ] = true;
         }
 
         return array_keys( $periods );

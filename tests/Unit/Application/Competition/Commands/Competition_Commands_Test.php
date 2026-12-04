@@ -6,9 +6,15 @@ namespace Racketmanager\Tests\Unit\Application\Competition\Commands;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Competition\Commands\Submit_Cup_Entry_Command;
 use Racketmanager\Application\Competition\Commands\Submit_Cup_Entry_Handler;
+use Racketmanager\Application\Competition\Commands\Submit_Club_Entry_Authorizer;
 use Racketmanager\Application\Competition\Commands\Submit_League_Entry_Command;
 use Racketmanager\Application\Competition\Commands\Submit_League_Entry_Handler;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
+use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
+use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Ports\Settings_Service_Interface;
+use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Request_Parser;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition\Cup_Entry_Request_DTO;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition\League_Entry_Request_DTO;
@@ -17,6 +23,104 @@ use WP_Error;
 require_once dirname( __DIR__, 4 ) . '/wp-stubs.php';
 
 final class Competition_Commands_Test extends TestCase {
+
+    public function test_submit_parsers_ignore_spoofed_identity_and_use_server_identity(): void {
+        $post = [ 'clubId' => '45', 'user_id' => 999, 'is_admin' => true ];
+        foreach ( [
+            Competition_Request_Parser::submit_league_entry( $post, 7, false ),
+            Competition_Request_Parser::submit_cup_entry( $post, 7, false ),
+        ] as $command ) {
+            $this->assertSame( 7, $command->user_id );
+            $this->assertFalse( $command->is_admin );
+            $this->assertSame( 7, $command->to_request_dto()->user_id );
+            $this->assertFalse( $command->to_request_dto()->is_admin );
+        }
+    }
+
+    public function test_unauthorised_club_submission_does_not_enter_or_withdraw_teams(): void {
+        $service = $this->createMock( Competition_Entry_Service_Interface::class );
+        $service->expects( $this->never() )->method( 'request_league_entry' );
+        $service->expects( $this->never() )->method( 'request_cup_entry' );
+        $players = $this->createStub( Player_Service_Interface::class );
+        $players->method( 'find_all_associated_clubs' )->willReturn( [] );
+        $authorizer = $this->authorizer( $players );
+
+        foreach ( [
+            [ new Submit_League_Entry_Handler( $service, $authorizer ), new Submit_League_Entry_Command( 1, '2026', 45, null, true, missed_event_ids: [ 10 ], user_id: 7 ) ],
+            [ new Submit_Cup_Entry_Handler( $service, $authorizer ), new Submit_Cup_Entry_Command( 1, '2026', 45, true, null, user_id: 7 ) ],
+        ] as [ $handler, $command ] ) {
+            $result = $handler->handle( $command );
+            $this->assertInstanceOf( WP_Error::class, $result );
+            $this->assertSame( 'User not authorised for club entry for this competition', $result->get_error_message() );
+        }
+    }
+
+    public function test_admin_cannot_submit_entry_for_non_affiliated_club(): void {
+        $service = $this->createMock( Competition_Entry_Service_Interface::class );
+        $service->expects( $this->never() )->method( 'request_league_entry' );
+        $service->expects( $this->never() )->method( 'request_cup_entry' );
+        $players = $this->createStub( Player_Service_Interface::class );
+        $clubs = $this->createMock( Club_Service_Interface::class );
+        $clubs->expects( $this->exactly( 2 ) )->method( 'get_clubs' )
+            ->with( [ 'type' => 'affiliated', 'club' => 99, 'count' => true ] )->willReturn( 0 );
+        $authorizer = $this->authorizer( $players, $clubs );
+
+        foreach ( [
+            [ new Submit_League_Entry_Handler( $service, $authorizer ), new Submit_League_Entry_Command( 1, '2026', 99, null, true, user_id: 1, is_admin: true ) ],
+            [ new Submit_Cup_Entry_Handler( $service, $authorizer ), new Submit_Cup_Entry_Command( 1, '2026', 99, true, null, user_id: 1, is_admin: true ) ],
+        ] as [ $handler, $command ] ) {
+            $result = $handler->handle( $command );
+            $this->assertInstanceOf( WP_Error::class, $result );
+            $this->assertSame( 'User not authorised for club entry for this competition', $result->get_error_message() );
+        }
+    }
+
+    public function test_user_without_player_record_gets_authorisation_error(): void {
+        $service = $this->createMock( Competition_Entry_Service_Interface::class );
+        $service->expects( $this->never() )->method( 'request_league_entry' );
+        $service->expects( $this->never() )->method( 'request_cup_entry' );
+        $players = $this->createStub( Player_Service_Interface::class );
+        $players->method( 'find_all_associated_clubs' )->willThrowException( new Player_Not_Found_Exception( 'Player not found' ) );
+        $authorizer = $this->authorizer( $players );
+
+        foreach ( [
+            [ new Submit_League_Entry_Handler( $service, $authorizer ), new Submit_League_Entry_Command( 1, '2026', 45, null, true, user_id: 88, is_admin: false ) ],
+            [ new Submit_Cup_Entry_Handler( $service, $authorizer ), new Submit_Cup_Entry_Command( 1, '2026', 45, true, null, user_id: 88, is_admin: false ) ],
+        ] as [ $handler, $command ] ) {
+            $result = $handler->handle( $command );
+            $this->assertInstanceOf( WP_Error::class, $result );
+            $this->assertSame( 'User not authorised for club entry for this competition', $result->get_error_message() );
+        }
+    }
+
+    private function authorizer( Player_Service_Interface $players, ?Club_Service_Interface $clubs = null ): Submit_Club_Entry_Authorizer {
+        $settings = $this->createStub( Settings_Service_Interface::class );
+        $settings->method( 'get_field' )->willReturn( 'secretary' );
+        return new Submit_Club_Entry_Authorizer(
+            new Club_Entry_Selection_Service( $clubs ?? $this->createStub( Club_Service_Interface::class ), $players ),
+            $settings
+        );
+    }
+
+    public function test_match_secretary_and_admin_may_submit_their_own_club_entries(): void {
+        $players = $this->createMock( Player_Service_Interface::class );
+        $players->expects( $this->once() )->method( 'find_all_associated_clubs' )
+            ->with( 7, 'secretary', 45 )->willReturn( [ (object) [ 'id' => 45 ] ] );
+        $clubs = $this->createMock( Club_Service_Interface::class );
+        $clubs->expects( $this->once() )->method( 'get_clubs' )
+            ->with( [ 'type' => 'affiliated', 'club' => 45, 'count' => true ] )->willReturn( 1 );
+        $authorizer = $this->authorizer( $players, $clubs );
+        $service = $this->createMock( Competition_Entry_Service_Interface::class );
+        $service->expects( $this->once() )->method( 'request_league_entry' )->willReturn( true );
+        $service->expects( $this->once() )->method( 'request_cup_entry' )->willReturn( true );
+
+        $this->assertTrue( ( new Submit_League_Entry_Handler( $service, $authorizer ) )->handle(
+            new Submit_League_Entry_Command( 1, '2026', 45, null, true, user_id: 7 )
+        ) );
+        $this->assertTrue( ( new Submit_Cup_Entry_Handler( $service, $authorizer ) )->handle(
+            new Submit_Cup_Entry_Command( 1, '2026', 45, true, null, user_id: 9, is_admin: true )
+        ) );
+    }
 
     public function test_submit_cup_entry_command_from_post_and_to_request_dto(): void {
         $post = [
@@ -114,13 +218,16 @@ final class Competition_Commands_Test extends TestCase {
             ->with( $this->isInstanceOf( Cup_Entry_Request_DTO::class ) )
             ->willReturn( true );
 
-        $handler = new Submit_Cup_Entry_Handler( $service );
+        $players = $this->createStub( Player_Service_Interface::class );
+        $players->method( 'find_all_associated_clubs' )->willReturn( [ (object) [ 'id' => 2 ] ] );
+        $handler = new Submit_Cup_Entry_Handler( $service, $this->authorizer( $players ) );
         $command = new Submit_Cup_Entry_Command(
             competition_id: 1,
             season: '2026',
             club_id: 2,
             acceptance: true,
-            comments: 'Cup test'
+            comments: 'Cup test',
+            user_id: 7
         );
 
         $result = $handler->handle( $command );
@@ -134,13 +241,16 @@ final class Competition_Commands_Test extends TestCase {
             ->method( 'request_cup_entry' )
             ->willReturn( $error );
 
-        $handler = new Submit_Cup_Entry_Handler( $service );
+        $players = $this->createStub( Player_Service_Interface::class );
+        $players->method( 'find_all_associated_clubs' )->willReturn( [ (object) [ 'id' => 2 ] ] );
+        $handler = new Submit_Cup_Entry_Handler( $service, $this->authorizer( $players ) );
         $command = new Submit_Cup_Entry_Command(
             competition_id: 1,
             season: '2026',
             club_id: 2,
             acceptance: true,
-            comments: null
+            comments: null,
+            user_id: 7
         );
 
         $result = $handler->handle( $command );
@@ -255,14 +365,17 @@ final class Competition_Commands_Test extends TestCase {
             ->with( $this->isInstanceOf( League_Entry_Request_DTO::class ) )
             ->willReturn( true );
 
-        $handler = new Submit_League_Entry_Handler( $service );
+        $players = $this->createStub( Player_Service_Interface::class );
+        $players->method( 'find_all_associated_clubs' )->willReturn( [ (object) [ 'id' => 20 ] ] );
+        $handler = new Submit_League_Entry_Handler( $service, $this->authorizer( $players ) );
         $command = new Submit_League_Entry_Command(
             competition_id: 10,
             season: '2026',
             club_id: 20,
             comments: 'League test',
             acceptance: true,
-            num_courts_available: 3
+            num_courts_available: 3,
+            user_id: 7
         );
 
         $result = $handler->handle( $command );

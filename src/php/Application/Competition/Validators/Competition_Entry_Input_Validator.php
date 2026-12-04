@@ -115,6 +115,29 @@ final class Competition_Entry_Input_Validator {
         return $this;
     }
 
+    /**
+     * Validate that every entered event is on the season's entry allowlist.
+     *
+     * A null allowlist means none is configured (all season events allowed); an empty array
+     * means entries are closed for every event. Event keys must be strictly numeric.
+     *
+     * @param array      $events            Entered events keyed by event id.
+     * @param array|null $allowed_event_ids Allowed event ids, or null when no allowlist is configured.
+     */
+    public function events_allowed( array $events, ?array $allowed_event_ids ): self {
+        if ( null === $allowed_event_ids || empty( $events ) ) {
+            return $this;
+        }
+        $allowed_event_ids = array_map( 'intval', $allowed_event_ids );
+        foreach ( array_keys( $events ) as $event_key ) {
+            if ( ( ! is_int( $event_key ) && ! ctype_digit( (string) $event_key ) ) || (int) $event_key < 1 || ! in_array( (int) $event_key, $allowed_event_ids, true ) ) {
+                $this->add_error( 'event', __( 'One or more selected events are not available for this season', 'racketmanager' ) );
+                break;
+            }
+        }
+        return $this;
+    }
+
     public function events_missing_teams( array|null|int $events ): self {
         if ( ! empty( $events ) ) {
             foreach ( (array) $events as $event_id ) {
@@ -167,10 +190,13 @@ final class Competition_Entry_Input_Validator {
         return $this->withdrawn_team( $field_ref );
     }
 
-    public function captain( ?string $captain, ?string $contactno, ?string $contactemail, string $field_ref ): self {
+    public function captain( ?string $captain, ?string $contactno, ?string $contactemail, string $field_ref, mixed $captain_id = null ): self {
         if ( empty( $captain ) ) {
             $this->add_error( 'captain-' . $field_ref, __( 'Captain not selected', 'racketmanager' ) );
         } else {
+            if ( null === $captain_id || '' === $captain_id || ! is_numeric( $captain_id ) || (int) $captain_id <= 0 || (string) (int) $captain_id !== (string) $captain_id ) {
+                $this->add_error( 'captainId-' . $field_ref, __( 'Captain ID must be numeric', 'racketmanager' ) );
+            }
             if ( empty( $contactno ) ) {
                 $this->add_error( 'contactno-' . $field_ref, __( 'Telephone number required', 'racketmanager' ) );
             }

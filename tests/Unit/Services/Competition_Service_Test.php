@@ -7,6 +7,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Type;
+use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\Season_Collection;
 use Racketmanager\Domain\Competition\Competition_Settings;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
@@ -30,6 +31,7 @@ class Competition_Service_Test extends TestCase {
     private $competition_repository;
     private $league_repository;
     private $league_team_repository;
+    private $event_repository;
     private $app;
 
     protected function setUp(): void {
@@ -37,6 +39,7 @@ class Competition_Service_Test extends TestCase {
         
         $this->app = $this->createMock( RacketManager::class );
         $this->competition_repository = $this->createMock( Competition_Repository_Interface::class );
+        $this->event_repository = $this->createMock( Event_Repository_Interface::class );
         $this->league_repository = $this->createMock( League_Repository_Interface::class );
         $this->league_team_repository = $this->createMock( League_Team_Repository_Interface::class );
         
@@ -44,7 +47,7 @@ class Competition_Service_Test extends TestCase {
             $this->app,
             $this->competition_repository,
             $this->createMock( Club_Repository_Interface::class ),
-            $this->createMock( Event_Repository_Interface::class ),
+            $this->event_repository,
             $this->league_repository,
             $this->league_team_repository,
             $this->createMock( Season_Repository_Interface::class ),
@@ -108,6 +111,24 @@ class Competition_Service_Test extends TestCase {
 
         $result = $this->service->get_competition( 'Test Comp', 'name' );
         $this->assertSame( $competition, $result );
+    }
+
+    public function test_get_events_for_competition_filters_by_non_numeric_season_name(): void {
+        $competition = Competition_Test_Factory::create( id: 7, name: 'Test Competition', type: Competition_Type::LEAGUE );
+        $summer_event = $this->createStub( Event::class );
+        $summer_event->method( 'get_season_by_name' )->willReturnCallback(
+            static fn( $season ): ?array => 'Summer 2025' === $season ? [ 'name' => 'Summer 2025' ] : null
+        );
+        $winter_event = $this->createStub( Event::class );
+        $winter_event->method( 'get_season_by_name' )->willReturn( null );
+
+        $this->competition_repository->expects( self::once() )->method( 'find_by_id' )->with( 7 )->willReturn( $competition );
+        $this->event_repository->expects( self::once() )->method( 'find_by_competition_id' )->with( 7 )->willReturn( [ (object) [ 'id' => 10 ], (object) [ 'id' => 20 ] ] );
+        $this->event_repository->method( 'find_by_id' )->willReturnMap( [ [ 10, $summer_event ], [ 20, $winter_event ] ] );
+
+        $events = $this->service->get_events_for_competition( 7, 'Summer 2025' );
+
+        $this->assertSame( [ $summer_event ], $events );
     }
 
     public function test_get_competition_preserves_hyphenated_name(): void {

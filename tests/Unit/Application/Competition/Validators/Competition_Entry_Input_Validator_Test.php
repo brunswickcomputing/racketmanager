@@ -199,6 +199,23 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
         $this->assertCount( 2, $validator_weekend->get_error_fields() );
     }
 
+    public function test_match_time_weekday_boundary_uses_weekend_bounds_for_saturday_and_weekday_bounds_for_friday(): void {
+        $start_times = [
+            'weekday' => [ 'min' => '18:00', 'max' => '20:00' ],
+            'weekend' => [ 'min' => '09:00', 'max' => '16:00' ],
+        ];
+
+        $saturday = new Competition_Entry_Input_Validator();
+        $saturday->match_time( '10:00', 'team1', 5, $start_times );
+        $this->assertFalse( $saturday->has_errors() );
+        $this->assertSame( [], $saturday->get_error_messages() );
+
+        $friday = new Competition_Entry_Input_Validator();
+        $friday->match_time( '10:00', 'team1', 4, $start_times );
+        $this->assertSame( [ 'matchtime-team1' ], $friday->get_error_fields() );
+        $this->assertSame( [ 'Match time less than earliest start' ], $friday->get_error_messages() );
+    }
+
     public function test_set_errors_and_get_details(): void {
         $validator = new Competition_Entry_Input_Validator();
         $validator->set_errors( 'clubId', 'Club not found', 404 );
@@ -285,6 +302,30 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
         $passing = new Competition_Entry_Input_Validator();
         $passing->court_needs( 2, $court_data, '0', '19:00:00' );
         $this->assertFalse( $passing->has_errors() );
+    }
+
+    public function test_court_needs_multi_division_and_multi_event_capacity_calculation(): void {
+        // 3 teams on same day/time requiring 2 rubbers each (courts = 6, teams = 3)
+        // court_needs = 6 / 3 = 2 courts per match.
+        // ceil(3 / 2) = 2 concurrent home matches -> requires 2 * 2 = 4 courts.
+        $court_data = [ 'courts' => 6, 'teams' => 3 ];
+
+        $insufficient = new Competition_Entry_Input_Validator();
+        $insufficient->court_needs( 3, $court_data, '2', '19:00:00' );
+        $this->assertTrue( $insufficient->has_errors() );
+        $this->assertContains( 'numCourtsAvailable', $insufficient->get_error_fields() );
+        $this->assertStringContainsString( 'You need 4 courts', $insufficient->get_error_messages()[0] );
+
+        $exact = new Competition_Entry_Input_Validator();
+        $exact->court_needs( 4, $court_data, '2', '19:00:00' );
+        $this->assertFalse( $exact->has_errors() );
+
+        // 4 teams on same day/time requiring 2 rubbers each (courts = 8, teams = 4)
+        // ceil(4 / 2) = 2 concurrent matches -> requires 2 * 2 = 4 courts.
+        $court_data_4 = [ 'courts' => 8, 'teams' => 4 ];
+        $sufficient_4 = new Competition_Entry_Input_Validator();
+        $sufficient_4->court_needs( 4, $court_data_4, '3', '19:00:00' );
+        $this->assertFalse( $sufficient_4->has_errors() );
     }
 
     public function test_num_courts_available(): void {
@@ -488,6 +529,33 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
 
         $this->expectException( \LogicException::class );
         $validator->email( 'test@example.com' );
+    }
+
+    public function test_captain_validation_accepts_valid_numeric_captain_id_and_rejects_malformed(): void {
+        $validator = new Competition_Entry_Input_Validator();
+        $validator->captain( 'John Doe', '0123456789', 'john@example.com', '10-101', 42 );
+        $this->assertFalse( $validator->has_errors() );
+
+        $validator_str_digit = new Competition_Entry_Input_Validator();
+        $validator_str_digit->captain( 'John Doe', '0123456789', 'john@example.com', '10-101', '42' );
+        $this->assertFalse( $validator_str_digit->has_errors() );
+
+        $validator_empty_id = new Competition_Entry_Input_Validator();
+        $validator_empty_id->captain( 'John Doe', '0123456789', 'john@example.com', '10-101', null );
+        $this->assertTrue( $validator_empty_id->has_errors() );
+        $this->assertContains( 'captainId-10-101', $validator_empty_id->get_error_fields() );
+
+        $validator_malformed = new Competition_Entry_Input_Validator();
+        $validator_malformed->captain( 'John Doe', '0123456789', 'john@example.com', '10-101', 'abc' );
+        $this->assertTrue( $validator_malformed->has_errors() );
+        $this->assertContains( 'captainId-10-101', $validator_malformed->get_error_fields() );
+        $this->assertContains( 'Captain ID must be numeric', $validator_malformed->get_error_messages() );
+
+        $validator_negative = new Competition_Entry_Input_Validator();
+        $validator_negative->captain( 'John Doe', '0123456789', 'john@example.com', '10-101', -5 );
+        $this->assertTrue( $validator_negative->has_errors() );
+        $this->assertContains( 'captainId-10-101', $validator_negative->get_error_fields() );
+        $this->assertContains( 'Captain ID must be numeric', $validator_negative->get_error_messages() );
     }
 
     public function test_last_status_wins_consistently_across_error_methods(): void {

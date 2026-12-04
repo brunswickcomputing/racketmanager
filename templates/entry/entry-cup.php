@@ -10,6 +10,7 @@
 
 namespace Racketmanager;
 
+use Racketmanager\Application\Common\Event_Type_Lookup;
 use Racketmanager\Domain\Competition\Event;
 use stdClass;
 
@@ -167,11 +168,12 @@ $additional_information = __( 'Additional information', 'racketmanager' );
                                                 <div id="event-<?php echo esc_html( $event->id ); ?>Feedback" class="invalid-feedback"></div>
                                             </div>
                                             <?php
-                                            if ( 'MD' === $event->type ) {
+                                            $event_team_type = Event_Type_Lookup::team_type_for_event( $event->type );
+                                            if ( 'MD' === $event_team_type ) {
                                                 $team_list = $mens_teams;
-                                            } elseif ( 'WD' === $event->type ) {
+                                            } elseif ( 'WD' === $event_team_type ) {
                                                 $team_list = $ladies_teams;
-                                            } elseif ( 'XD' === $event->type ) {
+                                            } elseif ( 'XD' === $event_team_type ) {
                                                 $team_list = $mixed_teams;
                                             } else {
                                                 $team_list = array();

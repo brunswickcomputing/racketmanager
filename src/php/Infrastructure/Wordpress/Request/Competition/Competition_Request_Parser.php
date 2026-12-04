@@ -40,10 +40,12 @@ final class Competition_Request_Parser {
      * Parse submit cup entry command from POST data.
      *
      * @param array<string, mixed> $post
+     * @param int|null $user_id Authenticated user ID, not POST data.
+     * @param bool $is_admin Authenticated admin capability.
      * @return Submit_Cup_Entry_Command
      */
-    public static function submit_cup_entry( array $post ): Submit_Cup_Entry_Command {
-        $dto = new Cup_Entry_Request_DTO( $post );
+    public static function submit_cup_entry( array $post, ?int $user_id = null, bool $is_admin = false ): Submit_Cup_Entry_Command {
+        $dto = new Cup_Entry_Request_DTO( $post, user_id: $user_id, is_admin: $is_admin );
 
         return new Submit_Cup_Entry_Command(
             competition_id: $dto->competition_id,
@@ -51,7 +53,9 @@ final class Competition_Request_Parser {
             club_id: $dto->club_id,
             acceptance: $dto->acceptance,
             comments: $dto->comments,
-            events_entered: $dto->events_entered
+            events_entered: $dto->events_entered,
+            user_id: $dto->user_id,
+            is_admin: $dto->is_admin
         );
     }
 
@@ -59,10 +63,12 @@ final class Competition_Request_Parser {
      * Parse submit league entry command from POST data.
      *
      * @param array<string, mixed> $post
+     * @param int|null $user_id Authenticated user ID, not POST data.
+     * @param bool $is_admin Authenticated admin capability.
      * @return Submit_League_Entry_Command
      */
-    public static function submit_league_entry( array $post ): Submit_League_Entry_Command {
-        $dto = new League_Entry_Request_DTO( $post );
+    public static function submit_league_entry( array $post, ?int $user_id = null, bool $is_admin = false ): Submit_League_Entry_Command {
+        $dto = new League_Entry_Request_DTO( $post, user_id: $user_id, is_admin: $is_admin );
 
         return new Submit_League_Entry_Command(
             competition_id: $dto->competition_id,
@@ -74,7 +80,9 @@ final class Competition_Request_Parser {
             events_entered: $dto->events_entered,
             missed_event_ids: $dto->missed_event_ids,
             missed_team_ids: $dto->missed_team_ids,
-            empty_event_ids: $dto->empty_event_ids
+            empty_event_ids: $dto->empty_event_ids,
+            user_id: $dto->user_id,
+            is_admin: $dto->is_admin
         );
     }
 
@@ -485,7 +493,8 @@ final class Competition_Request_Parser {
 
         return new Get_Competition_Dropdown_Query(
             competition_id: is_scalar( $id ) && is_numeric( $id ) && (int) $id > 0 ? (int) $id : null,
-            template: $template
+            template: $template,
+            season: is_scalar( $atts['season'] ?? null ) && '' !== trim( wp_strip_all_tags( (string) $atts['season'] ) ) ? trim( wp_strip_all_tags( (string) $atts['season'] ) ) : null
         );
     }
 }

@@ -9,7 +9,10 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Competition\Commands\Submit_Cup_Entry_Handler;
+use Racketmanager\Application\Competition\Commands\Submit_Club_Entry_Authorizer;
 use Racketmanager\Application\Competition\Commands\Submit_League_Entry_Handler;
+use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
+use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Application\General\DTOs\Alert_Result;
 use Racketmanager\Application\General\DTOs\Player_Search_Result;
 use Racketmanager\Application\General\Queries\Get_Alert_Handler;
@@ -87,6 +90,7 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $this->validator_events = [];
         $this->install_validator_container();
         $this->security_service          = $this->createStub( Security_Service_Interface::class );
+        $this->security_service->method( 'get_current_user_id' )->willReturn( 7 );
         $this->competition_service       = $this->createStub( Competition_Service::class );
         $this->competition_entry_service = $this->createStub( Competition_Entry_Service::class );
         $this->team_service              = $this->createStub( Team_Service::class );
@@ -175,13 +179,25 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
             $this->rubber_repository,
             search_players_handler: $search_players_handler,
             get_player_details_handler: $get_player_details_handler,
-            submit_cup_entry_handler: new Submit_Cup_Entry_Handler( $this->competition_entry_service ),
-            submit_league_entry_handler: new Submit_League_Entry_Handler( $this->competition_entry_service ),
+            submit_cup_entry_handler: new Submit_Cup_Entry_Handler( $this->competition_entry_service, $this->entry_authorizer() ),
+            submit_league_entry_handler: new Submit_League_Entry_Handler( $this->competition_entry_service, $this->entry_authorizer() ),
             update_player_handler: new Update_Player_Handler( $this->player_service ),
             team_repository: $this->team_repository,
             player_repository: $this->player_repository,
             event_repository: $this->event_repository,
             view_presenter: $include_view_presenter ? $view_presenter : null
+        );
+    }
+
+    private function entry_authorizer(): Submit_Club_Entry_Authorizer {
+        $players = $this->createStub( \Racketmanager\Application\Player\Ports\Player_Service_Interface::class );
+        $players->method( 'find_all_associated_clubs' )->willReturnCallback( static fn( int $user_id, string $type, ?int $club_id ): array => [ (object) [ 'id' => $club_id ] ] );
+        $settings = $this->createStub( Settings_Service_Interface::class );
+        $settings->method( 'get_field' )->willReturn( 'secretary' );
+
+        return new Submit_Club_Entry_Authorizer(
+            new Club_Entry_Selection_Service( $this->createStub( \Racketmanager\Application\Club\Ports\Club_Service_Interface::class ), $players ),
+            $settings
         );
     }
 
@@ -1108,8 +1124,8 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
             rubber_repository: $this->rubber_repository,
             search_players_handler: $this->createStub( Search_Players_Handler::class ),
             get_player_details_handler: $this->createStub( Get_Player_Details_Handler::class ),
-            submit_cup_entry_handler: new Submit_Cup_Entry_Handler( $this->competition_entry_service ),
-            submit_league_entry_handler: new Submit_League_Entry_Handler( $this->competition_entry_service ),
+            submit_cup_entry_handler: new Submit_Cup_Entry_Handler( $this->competition_entry_service, $this->entry_authorizer() ),
+            submit_league_entry_handler: new Submit_League_Entry_Handler( $this->competition_entry_service, $this->entry_authorizer() ),
             update_player_handler: $update_handler,
             team_repository: $this->team_repository,
             player_repository: $this->player_repository
@@ -1163,8 +1179,8 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
             rubber_repository: $this->rubber_repository,
             search_players_handler: $search_handler,
             get_player_details_handler: $this->createStub( Get_Player_Details_Handler::class ),
-            submit_cup_entry_handler: new Submit_Cup_Entry_Handler( $this->competition_entry_service ),
-            submit_league_entry_handler: new Submit_League_Entry_Handler( $this->competition_entry_service ),
+            submit_cup_entry_handler: new Submit_Cup_Entry_Handler( $this->competition_entry_service, $this->entry_authorizer() ),
+            submit_league_entry_handler: new Submit_League_Entry_Handler( $this->competition_entry_service, $this->entry_authorizer() ),
             update_player_handler: new Update_Player_Handler( $this->player_service ),
             team_repository: $this->team_repository,
             player_repository: $this->player_repository,
@@ -1245,8 +1261,8 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
             rubber_repository: $this->rubber_repository,
             search_players_handler: $this->createStub( Search_Players_Handler::class ),
             get_player_details_handler: $details_handler,
-            submit_cup_entry_handler: new Submit_Cup_Entry_Handler( $this->competition_entry_service ),
-            submit_league_entry_handler: new Submit_League_Entry_Handler( $this->competition_entry_service ),
+            submit_cup_entry_handler: new Submit_Cup_Entry_Handler( $this->competition_entry_service, $this->entry_authorizer() ),
+            submit_league_entry_handler: new Submit_League_Entry_Handler( $this->competition_entry_service, $this->entry_authorizer() ),
             update_player_handler: new Update_Player_Handler( $this->player_service ),
             team_repository: $this->team_repository,
             player_repository: $this->player_repository
@@ -1298,8 +1314,8 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
                 fixture_repository: $this->fixture_repository,
                 rubber_repository: $this->rubber_repository,
                 search_players_handler: $this->createStub( Search_Players_Handler::class ),
-                submit_cup_entry_handler: new Submit_Cup_Entry_Handler( $this->competition_entry_service ),
-                submit_league_entry_handler: new Submit_League_Entry_Handler( $this->competition_entry_service ),
+                submit_cup_entry_handler: new Submit_Cup_Entry_Handler( $this->competition_entry_service, $this->entry_authorizer() ),
+                submit_league_entry_handler: new Submit_League_Entry_Handler( $this->competition_entry_service, $this->entry_authorizer() ),
                 update_player_handler: new Update_Player_Handler( $this->player_service ),
                 team_repository: $this->team_repository,
                 player_repository: $this->player_repository
@@ -1426,6 +1442,8 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
             'competitionId'       => 5,
             'season'              => '2026',
             'clubId'              => 12,
+            'user_id'             => 999,
+            'is_admin'            => true,
             'commentDetails'      => 'Entering cup',
             'acceptance'          => '1',
             'event'               => [ 101 ],
@@ -1445,6 +1463,8 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
                 return $dto->competition_id === 5
                     && $dto->season === '2026'
                     && $dto->club_id === 12
+                    && $dto->user_id === 7
+                    && $dto->is_admin === false
                     && $dto->comments === 'Entering cup'
                     && $dto->acceptance === true
                     && isset( $dto->events_entered[101] )
@@ -1487,6 +1507,8 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
             'competitionId'       => 6,
             'season'              => '2026',
             'clubId'              => 14,
+            'user_id'             => 999,
+            'is_admin'            => true,
             'numCourtsAvailable'  => 4,
             'commentDetails'      => 'League comments',
             'acceptance'          => '1',
@@ -1510,6 +1532,8 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
                 return $dto->competition_id === 6
                     && $dto->season === '2026'
                     && $dto->club_id === 14
+                    && $dto->user_id === 7
+                    && $dto->is_admin === false
                     && $dto->num_courts_available === 4
                     && $dto->comments === 'League comments'
                     && $dto->acceptance === true

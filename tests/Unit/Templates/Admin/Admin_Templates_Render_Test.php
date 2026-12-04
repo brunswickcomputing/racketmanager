@@ -191,6 +191,7 @@ final class Admin_Templates_Render_Test extends TestCase {
             'fee_competition' => 45.0,
             'fee_event' => 15.0,
             'fee_lead_time' => 14,
+            'entry_events' => null,
         );
 
         $errors = new Error_Bag(
@@ -208,6 +209,7 @@ final class Admin_Templates_Render_Test extends TestCase {
             clubs: array(),
             edit_mode: true,
             errors: $errors,
+            available_events: [ (object) [ 'id' => 10, 'name' => 'Open Singles' ], (object) [ 'id' => 20, 'name' => 'Open Doubles' ] ],
         );
 
         $html = $this->renderer->render_to_string( 'admin/includes/season-edit', $vm );
@@ -218,6 +220,21 @@ final class Admin_Templates_Render_Test extends TestCase {
         self::assertStringContainsString( 'Start date is required', $html );
         self::assertStringContainsString( 'End date is required', $html );
         self::assertStringContainsString( 'is-invalid', $html );
+        self::assertMatchesRegularExpression( '/id="entry-event-10"[^>]*checked="checked"/', $html );
+
+        $current_season->entry_events = [];
+        $empty_allowlist_vm           = new Season_Modify_Page_View_Model(
+            competition: $competition,
+            season: '2025',
+            current_season: $current_season,
+            seasons: array(),
+            clubs: array(),
+            edit_mode: true,
+            available_events: [ (object) [ 'id' => 10, 'name' => 'Open Singles' ], (object) [ 'id' => 20, 'name' => 'Open Doubles' ] ],
+        );
+        $empty_allowlist_html = $this->renderer->render_to_string( 'admin/includes/season-edit', $empty_allowlist_vm );
+
+        self::assertDoesNotMatchRegularExpression( '/id="entry-event-10"[^>]*checked="checked"/', $empty_allowlist_html );
     }
 
     public function test_render_finance_charge_template_with_errors_and_values(): void {

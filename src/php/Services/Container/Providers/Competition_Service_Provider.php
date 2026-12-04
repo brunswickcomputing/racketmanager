@@ -6,6 +6,7 @@ namespace Racketmanager\Services\Container\Providers;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Competition\Commands\Submit_Cup_Entry_Handler;
+use Racketmanager\Application\Competition\Commands\Submit_Club_Entry_Authorizer;
 use Racketmanager\Application\Competition\Commands\Submit_League_Entry_Handler;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
@@ -91,10 +92,6 @@ use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\Infrastructure\Wordpress\Shortcodes\Competition_Shortcode_Adapter;
-use Racketmanager\Infrastructure\Wordpress\Shortcodes\Event_Shortcode_Adapter;
-use Racketmanager\Infrastructure\Wordpress\Shortcodes\League_Shortcode_Adapter;
-use Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter;
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Competition_Repository;
 use Racketmanager\Repositories\Event_Repository;
@@ -129,7 +126,6 @@ use Racketmanager\Services\Competition\Promotion_Relegation_Service;
 use Racketmanager\Services\Competition_Entry_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Container\Simple_Container;
-use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
 use Racketmanager\Services\Fixture\Fixture_Relation_Lookup;
 use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Notification\Notification_Service;
@@ -137,6 +133,7 @@ use Racketmanager\Services\Notify_Service;
 use Racketmanager\Services\Result_Service;
 use Racketmanager\Services\Standings\Standings_Service;
 use Racketmanager\Services\Tournament_Service;
+use wpdb;
 
 /**
  * Service provider for Competition, Event, League, and Tournament bounded context.
@@ -235,7 +232,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         $container->set(
             League_Repository::class,
             fn( Simple_Container $c ): League_Repository => new League_Repository(
-                $c->has_definition( \wpdb::class ) ? $c->get( \wpdb::class ) : null,
+                $c->has_definition( wpdb::class ) ? $c->get( wpdb::class ) : null,
                 fn() => $c->get( Event_Repository_Interface::class )
             )
         );
@@ -988,16 +985,25 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
     private function register_command_handlers( Simple_Container $container ): void {
         // Command Handlers.
         $container->set(
+            Submit_Club_Entry_Authorizer::class,
+            fn( Simple_Container $c ): Submit_Club_Entry_Authorizer => new Submit_Club_Entry_Authorizer(
+                $c->get( Club_Entry_Selection_Service::class ),
+                $c->get( Settings_Service_Interface::class )
+            )
+        );
+        $container->set(
             Submit_Cup_Entry_Handler::class,
             fn( Simple_Container $c ): Submit_Cup_Entry_Handler => new Submit_Cup_Entry_Handler(
-                $c->get( Competition_Entry_Service_Interface::class )
+                $c->get( Competition_Entry_Service_Interface::class ),
+                $c->get( Submit_Club_Entry_Authorizer::class )
             )
         );
 
         $container->set(
             Submit_League_Entry_Handler::class,
             fn( Simple_Container $c ): Submit_League_Entry_Handler => new Submit_League_Entry_Handler(
-                $c->get( Competition_Entry_Service_Interface::class )
+                $c->get( Competition_Entry_Service_Interface::class ),
+                $c->get( Submit_Club_Entry_Authorizer::class )
             )
         );
 

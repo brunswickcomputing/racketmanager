@@ -425,6 +425,87 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         self::assertNotContains( 'rm_close_entries', $scheduled_hooks );
     }
 
+    public function test_competition_season_handler_add_season_accepts_selected_competition_events_before_cascade(): void {
+        $GLOBALS['wp_scheduled_events'] = [];
+        $season_year                    = $this->test_season_year();
+
+        $comp_service = $this->createMock( Competition_Service::class );
+        $competition  = new Competition(
+            name: 'League 10',
+            type: 'league',
+            age_group: 'open',
+            seasons: [],
+            settings: [],
+            id: 10
+        );
+        $this->stub_competition_lookup( $comp_service, $competition );
+        $comp_service->method( 'get_events_for_competition' )->willReturnCallback(
+            static fn( $competition_id, $season = null ): array => null === $season
+                ? [ (object) [ 'id' => 101 ], (object) [ 'id' => 102 ] ]
+                : []
+        );
+        $comp_service->expects( self::once() )->method( 'add_season' )->willReturn( true );
+
+        $dispatcher = $this->create_season_dispatcher( $comp_service );
+        $result     = $dispatcher->handle(
+            [],
+            $this->season_post(
+                [
+                    'addSeason'              => '1',
+                    'competition_id'         => '10',
+                    'season'                 => $season_year,
+                    'homeAway'               => 'true',
+                    'fixedMatchDates'        => 'true',
+                    'entry_events_submitted' => '1',
+                    'entry_events'           => [ '101' ],
+                ]
+            )
+        );
+
+        self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
+        self::assertSame( 'Season added to competition', $result->message );
+    }
+
+    public function test_competition_season_handler_add_season_rejects_event_outside_competition(): void {
+        $season_year = $this->test_season_year();
+
+        $comp_service = $this->createMock( Competition_Service::class );
+        $competition  = new Competition(
+            name: 'League 10',
+            type: 'league',
+            age_group: 'open',
+            seasons: [],
+            settings: [],
+            id: 10
+        );
+        $this->stub_competition_lookup( $comp_service, $competition );
+        $comp_service->method( 'get_events_for_competition' )->willReturnCallback(
+            static fn( $competition_id, $season = null ): array => null === $season
+                ? [ (object) [ 'id' => 101 ] ]
+                : []
+        );
+        $comp_service->expects( self::never() )->method( 'add_season' );
+
+        $dispatcher = $this->create_season_dispatcher( $comp_service );
+        $result     = $dispatcher->handle(
+            [],
+            $this->season_post(
+                [
+                    'addSeason'              => '1',
+                    'competition_id'         => '10',
+                    'season'                 => $season_year,
+                    'homeAway'               => 'true',
+                    'fixedMatchDates'        => 'true',
+                    'entry_events_submitted' => '1',
+                    'entry_events'           => [ '999' ],
+                ]
+            )
+        );
+
+        self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+        self::assertArrayHasKey( 'entry_events', $result->flash_data['errors'] ?? [] );
+    }
+
     public function test_competition_season_handler_edit_cup_season_updates_round_length_and_home_away_diff(): void {
         $comp_service    = $this->createMock( Competition_Service::class );
         $season_year     = $this->test_season_year();

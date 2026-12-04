@@ -6,15 +6,12 @@ namespace Racketmanager\Application\Common;
 use function __;
 
 /**
- * Application lookup for localized event types.
- *
- * @package RacketManager
- * @subpackage Application\Common
+ * Provides static lookup helpers for tennis event type labels and team type mappings.
  */
 class Event_Type_Lookup {
 
     /**
-     * Get all event types with localized labels.
+     * Get all event types with localised labels.
      *
      * @return array<string, string>
      */
@@ -40,7 +37,7 @@ class Event_Type_Lookup {
     }
 
     /**
-     * Get localized event type label.
+     * Get localised event type label.
      *
      * @param string $type Event type code.
      * @return string Localized event type label or 'Unknown'.
@@ -48,5 +45,17 @@ class Event_Type_Lookup {
     public static function label( string $type ): string {
         $types = self::all();
         return $types[ $type ] ?? __( 'Unknown', 'racketmanager' );
+    }
+
+    /**
+     * Map event type to the corresponding club team type.
+     *
+     * In particular, 'LD' (The League / Ladies and Mixed) competitions use 'XD' club teams.
+     *
+     * @param string $event_type Event type code.
+     * @return string Corresponding club team type code.
+     */
+    public static function team_type_for_event( string $event_type ): string {
+        return 'LD' === $event_type ? 'XD' : $event_type;
     }
 }

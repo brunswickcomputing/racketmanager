@@ -57,6 +57,7 @@ use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Domain\Tournament\Ports\Tournament_Entry_Repository_Interface;
 use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;
+use Racketmanager\Application\Common\Event_Type_Lookup;
 use Racketmanager\Application\Common\Match_Day_Lookup;
 use Racketmanager\Application\Competition\Validators\Competition_Entry_Input_Validator;
 use Racketmanager\Application\Tournament\Validators\Tournament_Entry_Input_Validator;
@@ -92,12 +93,12 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      * Constructor
      *
      * @param RacketManager                          $plugin_instance             Plugin instance.
-     * @param Club_Repository_Interface                        $club_repository             Club repository.
-     * @param League_Repository_Interface                      $league_repository           League repository.
-     * @param League_Team_Repository_Interface                 $league_team_repository      League team repository.
-     * @param Team_Repository_Interface                        $team_repository             Team repository.
-     * @param Tournament_Repository_Interface                  $tournament_repository       Tournament repository.
-     * @param Tournament_Entry_Repository_Interface            $tournament_entry_repository Tournament entry repository.
+     * @param Club_Repository_Interface              $club_repository             Club repository.
+     * @param League_Repository_Interface            $league_repository           League repository.
+     * @param League_Team_Repository_Interface       $league_team_repository      League team repository.
+     * @param Team_Repository_Interface              $team_repository             Team repository.
+     * @param Tournament_Repository_Interface        $tournament_repository       Tournament repository.
+     * @param Tournament_Entry_Repository_Interface  $tournament_entry_repository Tournament entry repository.
      * @param Club_Service                           $club_service                Club service.
      * @param Competition_Service                    $competition_service         Competition service.
      * @param Finance_Service                        $finance_service             Finance service.
@@ -283,10 +284,13 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                     $return->error = true;
                     $msg[]         = __( 'No leagues found for event', 'racketmanager' ) . ' ' . $event->name;
                 } elseif ( count( $event->get_seasons() ) > 1 ) {
-                    $constitution = $this->event_query_service->get_constitution( $event, array(
-                        'season' => $season,
-                        'count'  => true,
-                    ) );
+                    $constitution = $this->event_query_service->get_constitution(
+                        $event,
+                        array(
+                            'season' => $season,
+                            'count'  => true,
+                        )
+                    );
                     if ( ! $constitution ) {
                         $return->error = true;
                         $msg[]         = __( 'Constitution not set', 'racketmanager' ) . ' ' . $event->name;
@@ -322,22 +326,26 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                     $email_subject   = $this->racketmanager->site_name . ' - ' . ucwords( $competition_name ) . ' ' . __( 'Entry Open', 'racketmanager' ) . ' - ' . $club->name;
                     $email_to        = $match_secretary->display_name . ' <' . $match_secretary->email . '>';
                     $action_url      = $url . Seo_Slug::encode( $club->shortcode ) . '/';
-                    $email_message   = $this->racketmanager->shortcodes->load_template( 'competition-entry-open', array(
-                        'email_subject'        => $email_subject,
-                        'from_email'           => $from_email,
-                        'action_url'           => $action_url,
-                        'site_url'             => $this->racketmanager->site_url ?? '',
-                        'organisation'         => $organisation_name,
-                        'is_championship'      => $is_championship,
-                        'competition'          => $competition_name,
-                        'addressee'            => $match_secretary->display_name,
-                        'season_dtls'          => $season_dtls,
-                        'date_closing_display' => $date_closing_display,
-                        'date_start_display'   => $date_start_display,
-                        'date_end_display'     => $date_end_display,
-                    ), 'email' );
+                    $email_message   = $this->racketmanager->shortcodes->load_template(
+                        'competition-entry-open',
+                        array(
+                            'email_subject'        => $email_subject,
+                            'from_email'           => $from_email,
+                            'action_url'           => $action_url,
+                            'site_url'             => $this->racketmanager->site_url ?? '',
+                            'organisation'         => $organisation_name,
+                            'is_championship'      => $is_championship,
+                            'competition'          => $competition_name,
+                            'addressee'            => $match_secretary->display_name,
+                            'season_dtls'          => $season_dtls,
+                            'date_closing_display' => $date_closing_display,
+                            'date_start_display'   => $date_start_display,
+                            'date_end_display'     => $date_end_display,
+                        ),
+                        'email'
+                    );
                     $this->mailer->send( $email_to, $email_subject, $email_message, $headers );
-                    ++ $messages_sent;
+                    ++$messages_sent;
                 }
                 if ( $messages_sent ) {
                     /* translation: %d number of messages sent */
@@ -381,7 +389,6 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         }
 
         return $venue_name;
-
     }
 
     /**
@@ -429,23 +436,27 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 $email_subject   = $this->racketmanager->site_name . ' - ' . ucwords( $competition_name ) . ' ' . __( 'Entries Closing Soon', 'racketmanager' ) . ' - ' . $club->name;
                 $email_to        = $match_secretary->display_name . ' <' . $match_secretary->email . '>';
                 $action_url      = $url . Seo_Slug::encode( $club->shortcode ) . '/';
-                $email_message   = $this->racketmanager->shortcodes->load_template( 'competition-entry-open', array(
-                    'email_subject'        => $email_subject,
-                    'from_email'           => $from_email,
-                    'action_url'           => $action_url,
-                    'site_url'             => $this->racketmanager->site_url ?? '',
-                    'organisation'         => $organisation_name,
-                    'is_championship'      => $is_championship,
-                    'competition'          => $competition_name,
-                    'addressee'            => $match_secretary->display_name,
-                    'season_dtls'          => $season_dtls,
-                    'days_remaining'       => $days_remaining,
-                    'date_closing_display' => $date_closing_display,
-                    'date_start_display'   => $date_start_display,
-                    'date_end_display'     => $date_end_display,
-                ), 'email' );
+                $email_message   = $this->racketmanager->shortcodes->load_template(
+                    'competition-entry-open',
+                    array(
+                        'email_subject'        => $email_subject,
+                        'from_email'           => $from_email,
+                        'action_url'           => $action_url,
+                        'site_url'             => $this->racketmanager->site_url ?? '',
+                        'organisation'         => $organisation_name,
+                        'is_championship'      => $is_championship,
+                        'competition'          => $competition_name,
+                        'addressee'            => $match_secretary->display_name,
+                        'season_dtls'          => $season_dtls,
+                        'days_remaining'       => $days_remaining,
+                        'date_closing_display' => $date_closing_display,
+                        'date_start_display'   => $date_start_display,
+                        'date_end_display'     => $date_end_display,
+                    ),
+                    'email'
+                );
                 $this->mailer->send( $email_to, $email_subject, $email_message, $headers );
-                ++ $messages_sent;
+                ++$messages_sent;
             }
             /* translation: %d number of messages sent */
             $return->msg = sprintf( __( '%d match secretaries notified', 'racketmanager' ), $messages_sent );
@@ -500,17 +511,20 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         if ( empty( $validator->error ) ) {
             $validator = $validator->season_set( $request->season, $competition->get_seasons() );
             $competition->set_current_season( $request->season );
-            $validator             = $validator->competition_open( $competition );
-            $start_times           = $this->get_start_times( $competition->settings );
-            $club                  = $this->club_repository->find_by_id( (int) $request->club_id );
+            $validator   = $validator->competition_open( $competition );
+            $start_times = $this->get_start_times( $competition->settings );
+            $club        = $this->club_repository->find_by_id( (int) $request->club_id );
             if ( ! $club ) {
                 $validator->set_errors( 'club', __( 'Club not found', 'racketmanager' ) );
             }
+            $allowed_events        = $this->competition_service->get_entry_events( $competition, $request->season );
+            $allowed_event_ids     = array_map( static fn( $ev ): int => (int) ( is_object( $ev ) ? ( $ev->id ?? ( method_exists( $ev, 'get_id' ) ? $ev->get_id() : 0 ) ) : $ev ), $allowed_events );
             $validator             = $validator->events_entry( $request->events_entered );
+            $validator             = $validator->events_allowed( $request->events_entered, $allowed_event_ids );
             $validator             = $validator->num_courts_available( $request->num_courts_available );
             $match_day_restriction = isset( $competition->settings['match_day_restriction'] );
             $weekend_allowed       = isset( $competition->settings['match_day_weekends'] );
-            for ( $i = 0; $i < 7; ++ $i ) {
+            for ( $i = 0; $i < 7; ++$i ) {
                 $competition_days['teams'][ $i ]     = array();
                 $competition_days['available'][ $i ] = array();
             }
@@ -518,6 +532,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             $event_type_allowed_days  = array();
             $event_type_teams         = array();
             $courts_needed            = array();
+            $filtered_withdrawn_teams = array();
 
             foreach ( $request->events_entered as $event_id => $teams ) {
                 try {
@@ -557,14 +572,34 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 $event_entry->type = $event->get_type();
 
                 // Check withdrawn teams for hierarchy
-                $withdrawn_teams        = $request->missed_team_ids[ $event_id ] ?? array();
-                $withdrawn_team_numbers = array();
+                $withdrawn_teams           = $request->missed_team_ids[ $event_id ] ?? array();
+                $withdrawn_team_numbers    = array();
+                $actual_withdrawn_team_ids = array();
                 if ( ! empty( $withdrawn_teams ) ) {
-                    foreach ( $withdrawn_teams as $withdrawn_team_id ) {
-                        $withdrawn_team_obj       = $this->team_repository->find_by_id( (int) $withdrawn_team_id );
-                        $withdrawn_team_title     = $withdrawn_team_obj ? ( $withdrawn_team_obj->title ?? $withdrawn_team_obj->get_name() ) : '';
-                        $withdrawn_team_numbers[] = $this->parse_team_number( $withdrawn_team_title );
+                    $eligible_rows = $this->league_team_repository->find_teams_to_withdraw_from_league(
+                        (int) $request->club_id,
+                        (string) $request->season,
+                        (int) $event_id,
+                        array_map( 'intval', $withdrawn_teams )
+                    );
+                    $eligible_ids  = array();
+                    foreach ( $eligible_rows as $eligible_row ) {
+                        if ( Team_Profile::WITHDRAWN !== $eligible_row->get_profile_enum() ) {
+                            $eligible_ids[ $eligible_row->get_team_id() ] = true;
+                        }
                     }
+                    foreach ( $withdrawn_teams as $withdrawn_team_id ) {
+                        if ( ! isset( $eligible_ids[ (int) $withdrawn_team_id ] ) ) {
+                            continue;
+                        }
+                        $actual_withdrawn_team_ids[] = (int) $withdrawn_team_id;
+                        $withdrawn_team_obj          = $this->team_repository->find_by_id( (int) $withdrawn_team_id );
+                        $withdrawn_team_title        = $withdrawn_team_obj ? ( $withdrawn_team_obj->title ?? $withdrawn_team_obj->get_name() ) : '';
+                        $withdrawn_team_numbers[]    = $this->parse_team_number( $withdrawn_team_title );
+                    }
+                }
+                if ( ! empty( $actual_withdrawn_team_ids ) ) {
+                    $filtered_withdrawn_teams[ $event_id ] = $actual_withdrawn_team_ids;
                 }
                 $min_withdrawn_num = ! empty( $withdrawn_team_numbers ) ? min( $withdrawn_team_numbers ) : null;
 
@@ -580,14 +615,19 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                     $field_ref    = $event_id . '-' . $team_id;
                     $validator    = $validator->match_day( $match_day, $field_ref, $match_day_restriction, $event_days );
                     $validator    = $validator->match_time( $match_time, $field_ref, $match_day, $start_times );
-                    $validator    = $validator->captain( $captain, $contactno, $contactemail, $field_ref );
+                    $validator    = $validator->captain( $captain, $contactno, $contactemail, $field_ref, $captain_id );
                     if ( $match_day_restriction && $weekend_allowed && ( '5' === (string) $match_day || '6' === (string) $match_day ) ) {
-                        ++ $weekend_matches[ $event->type ];
+                        ++$weekend_matches[ $event->type ];
                     }
 
                     $team_obj  = $this->team_repository->find_by_id( (int) $team_id );
                     $validator = $validator->team_exists( $team_obj, $field_ref );
                     if ( ! $team_obj ) {
+                        continue;
+                    }
+                    $expected_type = Event_Type_Lookup::team_type_for_event( (string) $event->get_type() );
+                    if ( $club && ( $team_obj->club_id !== (int) $request->club_id || $team_obj->get_type() !== $expected_type ) ) {
+                        $validator->set_errors( 'teamEvent-' . $field_ref, __( 'Team does not belong to this club and event', 'racketmanager' ) );
                         continue;
                     }
 
@@ -604,8 +644,8 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                             $validator = $validator->team_duplicate( $field_ref );
                         }
                     }
-                    $team_title = $team_obj->title ?? $team_obj->get_name();
-                    $team_num   = $this->parse_team_number( $team_title );
+                    $team_title                         = $team_obj->title ?? $team_obj->get_name();
+                    $team_num                           = $this->parse_team_number( $team_title );
                     $event_type_teams[ $event->type ][] = array(
                         'team_id'     => $team_id,
                         'team_number' => $team_num,
@@ -622,7 +662,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                             if ( ! isset( $competition_days['teams'][ $match_day ][ $event->type ] ) ) {
                                 $competition_days['teams'][ $match_day ][ $event->type ] = 0;
                             }
-                            ++ $competition_days['teams'][ $match_day ][ $event->type ];
+                            ++$competition_days['teams'][ $match_day ][ $event->type ];
                             $competition_days['available'][ $match_day ] = $request->num_courts_available / ( $event->num_rubbers ?: 2 );
                         }
                         if ( ! empty( $match_time ) && strlen( $match_time ) === 5 ) {
@@ -642,17 +682,19 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                         $courts_needed[ $week ][ $match_day ][ $match_time ]['teams']  += 1;
                         $courts_needed[ $week ][ $match_day ][ $match_time ]['courts'] += $event->num_rubbers;
 
-                        $event_entry->team[] = Team_Entry_DTO::from_array( array(
-                            'id'         => $team_id,
-                            'team_name'  => $team_name,
-                            'match_day'  => $match_day,
-                            'match_time' => $match_time,
-                            'captain_id' => $captain_id,
-                            'captain'    => $captain,
-                            'telephone'  => $contactno,
-                            'email'      => $contactemail,
-                            'existing'   => empty( $league_id ),
-                        ) );
+                        $event_entry->team[] = Team_Entry_DTO::from_array(
+                            array(
+                                'id'         => $team_id,
+                                'team_name'  => $team_name,
+                                'match_day'  => $match_day,
+                                'match_time' => $match_time,
+                                'captain_id' => $captain_id,
+                                'captain'    => $captain,
+                                'telephone'  => $contactno,
+                                'email'      => $contactemail,
+                                'existing'   => empty( $league_id ),
+                            )
+                        );
                     }
                 }
                 $club_entry->events[] = $event_entry;
@@ -702,17 +744,17 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                             foreach ( $permitted_days as $match_day ) {
                                 $i = intval( $match_day );
                                 if ( $i < 5 ) {
-                                    ++ $allowed_days_for_event;
+                                    ++$allowed_days_for_event;
                                     $day_teams          = $competition_days['teams'][ $i ] ?? array();
                                     $total_teams_on_day = array_sum( $day_teams );
                                     $available_slots    = ! empty( $competition_days['available'][ $i ] ) ? $competition_days['available'][ $i ] : ( $request->num_courts_available / 2 );
                                     if ( $total_teams_on_day > 0 && $available_slots > 0 ) {
                                         $free_slots = ( $total_teams_on_day / 2 ) / $available_slots;
                                         if ( $free_slots < 1 ) {
-                                            ++ $underfilled_days;
+                                            ++$underfilled_days;
                                         }
                                     } else {
-                                        ++ $underfilled_days;
+                                        ++$underfilled_days;
                                     }
                                 }
                             }
@@ -729,7 +771,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             $club_entry->season           = $request->season;
             $club_entry->comments         = $request->comments;
             $club_entry->withdrawn_events = $request->missed_event_ids;
-            $club_entry->withdrawn_teams  = $request->missed_team_ids;
+            $club_entry->withdrawn_teams  = $filtered_withdrawn_teams;
             $club_entry->competition      = $competition;
 
             return $this->league_entry_valid( $request->club_id, $club_entry );
@@ -778,7 +820,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     /**
      * Handle valid league entries
      *
-     * @param int $club_id
+     * @param int    $club_id
      * @param object $club_entry
      *
      * @return bool
@@ -851,7 +893,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 } else {
                     $league_id               = $this->league_repository->get_lowest_league_id_by_event( $event_id );
                     $league_team             = new stdClass();
-                    $league_team->team_id    = $team_entry->team_id;
+                    $league_team->team_id    = $team_entry->id ?? $team_entry->team_id ?? null;
                     $league_team->league_id  = $league_id;
                     $league_team->season     = $club_entry->season;
                     $league_team->captain    = $team_entry->captain_id;
@@ -912,10 +954,10 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     /**
      * Withdraw teams from an event
      *
-     * @param int $club_id
+     * @param int    $club_id
      * @param string $season
-     * @param int $event_id
-     * @param array $teams
+     * @param int    $event_id
+     * @param array  $teams
      *
      * @return int
      */
@@ -934,13 +976,13 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      * Send the entry form
      * *
      *
-     * @param int $club_id
-     * @param array $template_args
+     * @param int    $club_id
+     * @param array  $template_args
      * @param object $club_entry
      * @param string $email_from
      * @param string $template
      * @param string $email_subject
-     * @param array $headers
+     * @param array  $headers
      *
      * @return void
      */
@@ -978,11 +1020,14 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             $validator->mark_error( $e->getMessage() );
         }
         if ( empty( $validator->error ) ) {
-            $validator   = $validator->season_set( $request->season, $competition->get_seasons() );
-            $validator   = $validator->competition_open( $competition );
-            $start_times = $this->get_start_times( $competition->settings );
-            $validator   = $validator->club( null === $request->club_id ? null : (string) $request->club_id );
-            $validator   = $validator->events_entry( $request->events_entered );
+            $validator         = $validator->season_set( $request->season, $competition->get_seasons() );
+            $validator         = $validator->competition_open( $competition );
+            $start_times       = $this->get_start_times( $competition->settings );
+            $validator         = $validator->club( null === $request->club_id ? null : (string) $request->club_id );
+            $allowed_events    = $this->competition_service->get_entry_events( $competition, $request->season );
+            $allowed_event_ids = array_map( static fn( $ev ): int => (int) ( is_object( $ev ) ? ( $ev->id ?? ( method_exists( $ev, 'get_id' ) ? $ev->get_id() : 0 ) ) : $ev ), $allowed_events );
+            $validator         = $validator->events_entry( $request->events_entered );
+            $validator         = $validator->events_allowed( $request->events_entered, $allowed_event_ids );
             foreach ( $request->events_entered as $event_id => $team ) {
                 try {
                     $event = $this->competition_service->get_event_by_id( $event_id );
@@ -1009,10 +1054,19 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                     $validator = $validator->team( $team_id );
                     continue;
                 }
+                if ( ! $team_details ) {
+                    $validator = $validator->team( $team_id );
+                    continue;
+                }
+                $expected_type = Event_Type_Lookup::team_type_for_event( (string) $event->get_type() );
+                if ( $team_details->club_id !== (int) $request->club_id || $team_details->get_type() !== $expected_type ) {
+                    $validator->set_errors( 'teamEvent-' . $field_ref, __( 'Team does not belong to this club and event', 'racketmanager' ) );
+                    continue;
+                }
 
                 $validator = $validator->match_day( $match_day, $field_ref );
                 $validator = $validator->match_time( $match_time, $field_ref, $match_day, $start_times );
-                $validator = $validator->captain( $captain, $contactno, $contactemail, $field_ref );
+                $validator = $validator->captain( $captain, $contactno, $contactemail, $field_ref, $captain_id );
                 $league_id = $this->event_query_service->get_primary_league_id( $event );
                 if ( empty( $league_id ) || $league_id <= 0 ) {
                     $validator->set_errors( 'event-' . $event_id, __( 'No league configured for event', 'racketmanager' ) );
@@ -1023,17 +1077,19 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 $event_entry->id      = $event_id;
                 $event_entry->name    = $event->get_name();
                 $event_entry->type    = $event->get_type();
-                $event_entry->team    = Team_Entry_DTO::from_array( array(
-                    'id'         => $team_id,
-                    'team_name'  => $team_details->get_name(),
-                    'match_day'  => $match_day,
-                    'match_time' => $match_time,
-                    'captain_id' => $captain_id,
-                    'captain'    => $captain,
-                    'telephone'  => $contactno,
-                    'email'      => $contactemail,
-                    'league_id'  => $league_id,
-                ) );
+                $event_entry->team    = Team_Entry_DTO::from_array(
+                    array(
+                        'id'         => $team_id,
+                        'team_name'  => $team_details->get_name(),
+                        'match_day'  => $match_day,
+                        'match_time' => $match_time,
+                        'captain_id' => $captain_id,
+                        'captain'    => $captain,
+                        'telephone'  => $contactno,
+                        'email'      => $contactemail,
+                        'league_id'  => $league_id,
+                    )
+                );
                 $club_entry->events[] = $event_entry;
 
             }
@@ -1055,7 +1111,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     /**
      * Handle valid cup entry for a club
      *
-     * @param int $club_id club id.
+     * @param int    $club_id club id.
      * @param object $club_entry club cup entry object.
      */
     public function cup_entry_valid( int $club_id, object $club_entry ): void {
@@ -1177,20 +1233,24 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         foreach ( $players as $player ) {
             $email_to      = $player->fullname . ' <' . $player->email . '>';
             $action_url    = $url;
-            $email_message = $this->racketmanager->shortcodes->load_template( 'tournament-entry-open', array(
-                    'email_subject'  => $email_subject,
-                    'from_email'     => $from_email,
-                    'action_url'     => $action_url,
-                    'organisation'   => $organisation_name,
-                    'tournament'     => $tournament,
+            $email_message = $this->racketmanager->shortcodes->load_template(
+                'tournament-entry-open',
+                array(
+                    'email_subject'    => $email_subject,
+                    'from_email'       => $from_email,
+                    'action_url'       => $action_url,
+                    'organisation'     => $organisation_name,
+                    'tournament'       => $tournament,
                     'tournament_dates' => $this->present_tournament_dates( $tournament ),
-                    'addressee'      => $player->fullname,
-                    'days_remaining' => $remaining,
-                    'type'           => $type,
-                    'account_link'   => $account_link,
-                ), 'email' );
+                    'addressee'        => $player->fullname,
+                    'days_remaining'   => $remaining,
+                    'type'             => $type,
+                    'account_link'     => $account_link,
+                ),
+                'email'
+            );
             $this->mailer->send( $email_to, $email_subject, $email_message, $headers );
-            ++ $messages_sent;
+            ++$messages_sent;
         }
         if ( $notify_clubs ) {
             $base_subject = $email_subject;
@@ -1199,18 +1259,22 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 $email_subject = $base_subject . ' - ' . $club->name;
                 $email_to      = $club->match_secretary->display_name . ' <' . $club->match_secretary->email . '>';
                 $action_url    = $url . Seo_Slug::encode( $club->shortcode ) . '/';
-                $email_message = $this->racketmanager->shortcodes->load_template( 'tournament-entry-open', array(
-                        'email_subject' => $email_subject,
-                        'from_email'    => $from_email,
-                        'action_url'    => $action_url,
-                        'organisation'  => $organisation_name,
-                        'tournament'    => $tournament,
+                $email_message = $this->racketmanager->shortcodes->load_template(
+                    'tournament-entry-open',
+                    array(
+                        'email_subject'    => $email_subject,
+                        'from_email'       => $from_email,
+                        'action_url'       => $action_url,
+                        'organisation'     => $organisation_name,
+                        'tournament'       => $tournament,
                         'tournament_dates' => $this->present_tournament_dates( $tournament ),
-                        'addressee'     => $club->match_secretary->display_name,
-                        'type'          => 'club',
-                    ), 'email' );
+                        'addressee'        => $club->match_secretary->display_name,
+                        'type'             => 'club',
+                    ),
+                    'email'
+                );
                 $this->mailer->send( $email_to, $email_subject, $email_message, $headers );
-                ++ $messages_sent;
+                ++$messages_sent;
             }
         }
         if ( $confirm_fees ) {
@@ -1223,7 +1287,6 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         }
 
         return $messages_sent;
-
     }
 
     public function notify_tournament_entry_open_reminder( int $tournament_id ): int {
@@ -1266,7 +1329,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             }
             $validator = $validator->email( $request->email, $player_id );
             $validator = $validator->btm( '' === $request->lta_number ? null : (int) $request->lta_number, $player_id );
-            $club = null;
+            $club      = null;
             if ( ! empty( $request->club_id ) ) {
                 try {
                     $club = $this->club_service->get_club( $request->club_id );
@@ -1337,10 +1400,10 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 } else {
                     $entry->is_doubles = false;
                 }
-                $entry->event_type                   = $event->get_type();
-                $entry->event_name                   = $event->get_name();
-                $entry->team_id                      = $player_team->team_id ?? null;
-                $entry->league_team_id               = $player_team->league_team_id ?? null;
+                $entry->event_type                    = $event->get_type();
+                $entry->event_name                    = $event->get_name();
+                $entry->team_id                       = $player_team->team_id ?? null;
+                $entry->league_team_id                = $player_team->league_team_id ?? null;
                 $validated_entries[ (int) $event_id ] = $entry;
             }
             $validator = $validator->entry_acceptance( $request->acceptance );
@@ -1477,13 +1540,15 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                     return new WP_Error( 'entry_error', __( 'No league configured for event', 'racketmanager' ), array( 'status' => 500 ) );
                 }
                 // add team to league team table
-                $league_team = League_Team_Factory::from_array( array(
-                    'team_id'   => $team_id,
-                    'league_id' => (int) $entry->league_id,
-                    'season'    => (string) $tournament->season,
-                    'captain'   => $player_id,
-                    'profile'   => Team_Profile::ACTIVE->value,
-                ) );
+                $league_team = League_Team_Factory::from_array(
+                    array(
+                        'team_id'   => $team_id,
+                        'league_id' => (int) $entry->league_id,
+                        'season'    => (string) $tournament->season,
+                        'captain'   => $player_id,
+                        'profile'   => Team_Profile::ACTIVE->value,
+                    )
+                );
                 $this->league_team_repository->save( $league_team );
                 $updates = true;
             }
@@ -1692,7 +1757,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             $tournament = $this->tournament_service->get_tournament( $tournament_id );
             $partner    = $this->player_service->get_player( $partner_id );
             $event      = $this->competition_service->get_event_by_id( $event_id );
-        } catch ( Tournament_Not_Found_Exception|Player_Not_Found_Exception|Event_Not_Found_Exception $e ) {
+        } catch ( Tournament_Not_Found_Exception | Player_Not_Found_Exception | Event_Not_Found_Exception $e ) {
             $validator->set_errors( $err_field, $e->getMessage(), 404 );
         }
         if ( empty( $validator->error ) ) {
@@ -1713,9 +1778,9 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         }
 
         // Perform age check (Since we didn't return above, we know they are in the same team or no team)
-//        if ( isset( $partner ) && $partner->age < $event->min_age) {
-//            $validator->set_errors( $err_field, __( 'Partner does not meet the age requirement.', 'racketmanager' ) );
-//        }
+        // if ( isset( $partner ) && $partner->age < $event->min_age) {
+        // $validator->set_errors( $err_field, __( 'Partner does not meet the age requirement.', 'racketmanager' ) );
+        // }
         return true;
     }
 
@@ -1723,7 +1788,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         try {
             $tournament = $this->tournament_service->get_tournament( $tournament_id );
             $player     = $this->player_service->get_player( $player_id );
-        } catch ( Tournament_Not_Found_Exception|Player_Not_Found_Exception ) {
+        } catch ( Tournament_Not_Found_Exception | Player_Not_Found_Exception ) {
             return 0;
         }
         $amount_refund    = 0;
@@ -1755,26 +1820,26 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             $invoice_details = new Tournament_Invoice_Details_DTO( $player_id, $player->get_fullname(), array(), 0, 0, $amount_paid );
             $this->finance_service->add_player_invoice_for_tournament( $tournament, $invoice_details );
         }
-        $email_to                         = $player->display_name . ' <' . $player->email . '>';
-        $email_from                       = $this->option_service->get_confirmation_email( 'tournament' );
-        $email_subject                    = $this->racketmanager->site_name . ' - ' . $tournament->name . ' ' . __( 'Tournament Withdrawal', 'racketmanager' );
-        $action_url                       = rtrim( $this->racketmanager->site_url, '/' ) . '/entry-form/' . Seo_Slug::encode( $tournament->name ) . '-tournament/';
-        $t_link                           = '/tournament/' . Seo_Slug::encode( $tournament->name ) . '/';
-        $tournament_link                  = '<a href="' . $this->racketmanager->site_url . $t_link . '">' . $tournament->name . '</a>';
-        $headers                          = array();
-        $secretary_email                  = __( 'Tournament Secretary', 'racketmanager' ) . ' <' . $email_from . '>';
-        $headers[]                        = RACKETMANAGER_FROM_EMAIL . $secretary_email;
-        $headers[]                        = RACKETMANAGER_CC_EMAIL . $secretary_email;
-        $template                         = 'tournament-withdrawal';
-        $template_args['tournament']      = $tournament;
+        $email_to                          = $player->display_name . ' <' . $player->email . '>';
+        $email_from                        = $this->option_service->get_confirmation_email( 'tournament' );
+        $email_subject                     = $this->racketmanager->site_name . ' - ' . $tournament->name . ' ' . __( 'Tournament Withdrawal', 'racketmanager' );
+        $action_url                        = rtrim( $this->racketmanager->site_url, '/' ) . '/entry-form/' . Seo_Slug::encode( $tournament->name ) . '-tournament/';
+        $t_link                            = '/tournament/' . Seo_Slug::encode( $tournament->name ) . '/';
+        $tournament_link                   = '<a href="' . $this->racketmanager->site_url . $t_link . '">' . $tournament->name . '</a>';
+        $headers                           = array();
+        $secretary_email                   = __( 'Tournament Secretary', 'racketmanager' ) . ' <' . $email_from . '>';
+        $headers[]                         = RACKETMANAGER_FROM_EMAIL . $secretary_email;
+        $headers[]                         = RACKETMANAGER_CC_EMAIL . $secretary_email;
+        $template                          = 'tournament-withdrawal';
+        $template_args['tournament']       = $tournament;
         $template_args['tournament_dates'] = $this->present_tournament_dates( $tournament );
-        $template_args['tournament_name'] = $tournament->name;
-        $template_args['tournament_link'] = $tournament_link;
-        $template_args['action_url']      = $action_url;
-        $template_args['organisation']    = $this->racketmanager->site_name;
-        $template_args['player']          = $player;
-        $template_args['contact_email']   = $email_from;
-        $email_message                    = $this->racketmanager->shortcodes->load_template( $template, $template_args, 'email' );
+        $template_args['tournament_name']  = $tournament->name;
+        $template_args['tournament_link']  = $tournament_link;
+        $template_args['action_url']       = $action_url;
+        $template_args['organisation']     = $this->racketmanager->site_name;
+        $template_args['player']           = $player;
+        $template_args['contact_email']    = $email_from;
+        $email_message                     = $this->racketmanager->shortcodes->load_template( $template, $template_args, 'email' );
         $this->mailer->send( $email_to, $email_subject, $email_message, $headers );
 
         return $amount_refund;
@@ -1782,7 +1847,6 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
 
     public function get_player_teams_for_event( int $event_id, int $player_id, int $season ): array {
         return $this->league_team_repository->find_player_teams_by_player_for_events( $player_id, array( $event_id ), $season );
-
     }
 
     private function present_tournament_dates( Tournament $tournament ): Tournament_Date_DTO {
@@ -1807,5 +1871,4 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             date_end_display: $end_display
         );
     }
-
 }

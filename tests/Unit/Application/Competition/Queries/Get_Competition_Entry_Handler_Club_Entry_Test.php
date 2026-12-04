@@ -81,6 +81,7 @@ class Get_Competition_Entry_Handler_Club_Entry_Test extends TestCase {
         );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
         $comp_service->method( 'get_events_for_competition' )->willReturn( [ $event ] );
+        $comp_service->method( 'get_entry_events' )->willReturn( [ $event ] );
 
         $team_service = $this->createStub( Team_Service_Interface::class );
         $team_service->method( 'get_teams_for_club' )->willReturn( [] );

@@ -22,6 +22,7 @@ use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Competition\Season_Collection;
 use Racketmanager\Domain\Enums\Team_Profile;
 use Racketmanager\Domain\Team\Team;
+use Racketmanager\Infrastructure\Wordpress\Request\Competition\Cup_Entry_Request_DTO;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition\League_Entry_Request_DTO;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Entry_Request_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Entry_Response_DTO;
@@ -94,6 +95,7 @@ class Competition_Entry_Service_Test extends TestCase {
     private RacketManager $plugin;
     private ?Club $club_to_return;
     private ?Competition $competition_to_return;
+    private array $events_to_return = [];
     private ?Domain_Event_Dispatcher_Interface $event_dispatcher = null;
 
     protected function setUp(): void {
@@ -111,7 +113,13 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->competition_service = $this->createMock( Competition_Service::class );
         $this->competition_to_return = null;
         $this->competition_service->method( 'get_by_id' )->willReturnCallback( fn() => $this->competition_to_return );
+        $this->competition_service->method( 'get_entry_events' )->willReturnCallback(
+            fn( Competition $comp, $season = null ) => $comp->get_entry_events( $season, $this->event_repository->find_by_competition_id( (int) $comp->id ) )
+        );
         $this->event_repository = $this->createMock( Event_Repository_Interface::class );
+        $this->event_repository->method( 'find_by_competition_id' )->willReturnCallback(
+            fn( int $cid ) => ! empty( $this->events_to_return ) ? $this->events_to_return : [ $this->create_event( 10 ) ]
+        );
         $this->league_repository = $this->createStub( League_Repository::class );
         $this->league_repository->method( 'find_by_id' )->willReturnCallback(
             function ( $id ) {
@@ -199,19 +207,22 @@ class Competition_Entry_Service_Test extends TestCase {
         parent::tearDown();
     }
 
-    private function create_competition( array $settings = [] ): Competition {
+    private function create_competition( array $settings = [], array $season_overrides = [] ): Competition {
         $competition = Competition_Test_Factory::create(
             id: 1,
             name: 'Summer League',
             type: Competition_Type::LEAGUE,
             seasons: Competition_Test_Factory::season_map(
                 '2026',
-                [
-                    'date_open'    => gmdate( 'Y-m-d', strtotime( '-7 days' ) ),
-                    'date_closing' => gmdate( 'Y-m-d', strtotime( '+30 days' ) ),
-                    'date_start'   => gmdate( 'Y-m-d', strtotime( '+60 days' ) ),
-                    'date_end'     => gmdate( 'Y-m-d', strtotime( '+180 days' ) ),
-                ]
+                array_merge(
+                    [
+                        'date_open'    => gmdate( 'Y-m-d', strtotime( '-7 days' ) ),
+                        'date_closing' => gmdate( 'Y-m-d', strtotime( '+30 days' ) ),
+                        'date_start'   => gmdate( 'Y-m-d', strtotime( '+60 days' ) ),
+                        'date_end'     => gmdate( 'Y-m-d', strtotime( '+180 days' ) ),
+                    ],
+                    $season_overrides
+                )
             ),
             settings: array_merge(
                 [
@@ -242,15 +253,17 @@ class Competition_Entry_Service_Test extends TestCase {
         $raw->type = $type;
         $raw->num_rubbers = $num_rubbers;
         $raw->settings = array( 'match_days_allowed' => [ '1' => '1', '2' => '1', '5' => '1', '6' => '1' ] );
-        $raw->seasons = '[]';
+        $raw->seasons = '[{"name":"2026"}]';
         $raw->competition_id = 1;
         return Event::from_object( $raw );
     }
 
-    private function create_mock_team( int $id, string $title ): Team {
+    private function create_mock_team( int $id, string $title, int $club_id = 1, string $type = 'MD' ): Team {
         $team = new Team();
         $team->set_id( $id );
         $team->set_title( $title );
+        $team->set_club_id( $club_id );
+        $team->set_type( $type );
         return $team;
     }
 
@@ -337,10 +350,117 @@ class Competition_Entry_Service_Test extends TestCase {
         return new Tournament_Entry_Request_DTO( $data );
     }
 
+    public function test_request_league_entry_rejects_event_outside_season_allowlist(): void {
+        $this->create_competition( [], [ 'entry_events' => [ 99 ] ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ), $this->create_mock_team( 102, 'Club Team 2' ) );
+
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $this->create_league_entry_data() ) );
+
+        $this->assert_league_entry_error( $result, 'event', 'One or more selected events are not available for this season' );
+    }
+
+    public function test_request_league_entry_rejects_every_event_when_allowlist_is_explicitly_empty(): void {
+        $this->create_competition( [], [ 'entry_events' => [] ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ), $this->create_mock_team( 102, 'Club Team 2' ) );
+
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $this->create_league_entry_data() ) );
+
+        $this->assert_league_entry_error( $result, 'event', 'One or more selected events are not available for this season' );
+    }
+
+    public function test_request_league_entry_does_not_flag_allowlist_error_for_allowed_events(): void {
+        $this->create_competition( [], [ 'entry_events' => [ 10 ] ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ), $this->create_mock_team( 102, 'Club Team 2' ) );
+
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $this->create_league_entry_data() ) );
+
+        $this->assertTrue( $result );
+    }
+
+    public function test_request_league_entry_does_not_flag_allowlist_error_for_unconfigured_events(): void {
+        $this->create_competition( [], [ 'entry_events' => null ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ), $this->create_mock_team( 102, 'Club Team 2' ) );
+
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $this->create_league_entry_data() ) );
+
+        $this->assertTrue( $result );
+    }
+
+    public function test_request_league_entry_does_not_flag_allowlist_error_for_default_season(): void {
+        $this->create_competition( [], [] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ), $this->create_mock_team( 102, 'Club Team 2' ) );
+
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $this->create_league_entry_data() ) );
+
+        $this->assertTrue( $result );
+    }
+
+    public function test_request_league_entry_rejects_malformed_event_id_from_request_dto(): void {
+        $this->create_competition( [], [ 'entry_events' => null ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
+
+        $request = new League_Entry_Request_DTO( $this->create_league_entry_data( [ 'event' => [ '10abc' ] ] ) );
+        $result  = $this->service->request_league_entry( $request );
+
+        $this->assert_league_entry_error( $result, 'event', 'One or more selected events are not available for this season' );
+    }
+
+    public function test_request_cup_entry_rejects_event_outside_season_allowlist(): void {
+        $competition = $this->create_competition( [], [ 'entry_events' => [ 99 ] ] );
+        $competition->set_is_open( true );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
+
+        $request = new Cup_Entry_Request_DTO(
+            [
+                'competitionId' => '1',
+                'season'        => '2026',
+                'clubId'        => '1',
+                'acceptance'    => '1',
+                'event'         => [ '10' ],
+            ]
+        );
+        $result = $this->service->request_cup_entry( $request );
+
+        $this->assertInstanceOf( WP_Error::class, $result );
+        $this->assertContains( 'event', $result->get_error_codes() );
+        $this->assertContains( 'One or more selected events are not available for this season', $result->get_error_messages() );
+    }
+
+    public function test_request_cup_entry_rejects_malformed_event_id_from_request_dto(): void {
+        $this->create_competition( [], [ 'entry_events' => null ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
+
+        $request = new Cup_Entry_Request_DTO(
+            [
+                'competitionId' => '1',
+                'season'        => '2026',
+                'clubId'        => '1',
+                'acceptance'    => '1',
+                'event'         => [ '10abc' ],
+            ]
+        );
+        $result = $this->service->request_cup_entry( $request );
+
+        $this->assertInstanceOf( WP_Error::class, $result );
+        $this->assertContains( 'event', $result->get_error_codes() );
+        $this->assertContains( 'One or more selected events are not available for this season', $result->get_error_messages() );
+    }
+
     public function test_request_league_entry_flags_withdrawn_team_hierarchy_violation(): void {
         $this->create_competition();
         $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
         $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ), $this->create_mock_team( 102, 'Club Team 2' ) );
+        $active_team = $this->createStub( League_Team::class );
+        $active_team->method( 'get_team_id' )->willReturn( 101 );
+        $active_team->method( 'get_profile_enum' )->willReturn( Team_Profile::ACTIVE );
+        $this->league_team_repository->method( 'find_teams_to_withdraw_from_league' )->willReturn( [ $active_team ] );
+        $this->league_team_repository->expects( $this->never() )->method( 'save' );
+        $this->competition_service->expects( $this->never() )->method( 'set_court_availability' );
 
         $post_data = $this->create_league_entry_data(
             [
@@ -362,6 +482,196 @@ class Competition_Entry_Service_Test extends TestCase {
             'teamEvent-10-102',
             'A higher ranked team cannot be withdrawn if there are still active lower ranked teams'
         );
+    }
+
+    public function test_request_league_entry_rejects_foreign_club_team_without_mutation(): void {
+        $this->create_competition();
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Other Club Team 1', 42 ) );
+        $this->league_team_repository->expects( $this->never() )->method( 'save' );
+        $this->league_team_repository->expects( $this->never() )->method( 'find_teams_to_withdraw_from_league' );
+        $this->competition_service->expects( $this->never() )->method( 'set_court_availability' );
+
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $this->create_single_team_league_entry_data() ) );
+
+        $this->assert_league_entry_error( $result, 'teamEvent-10-101', 'Team does not belong to this club and event' );
+    }
+
+    public function test_request_league_entry_allows_pending_or_new_team_withdrawal(): void {
+        $this->create_competition();
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ), $this->create_mock_team( 102, 'Club Team 2' ) );
+        $this->setup_match_secretary_and_notifications();
+
+        $pending_team = $this->createMock( League_Team::class );
+        $pending_team->method( 'get_team_id' )->willReturn( 102 );
+        $pending_team->method( 'get_profile_enum' )->willReturn( Team_Profile::PENDING );
+        $pending_team->expects( $this->once() )->method( 'set_entered_state' )->with( Team_Profile::WITHDRAWN );
+        $pending_team->expects( $this->once() )->method( 'set_status' )->with( 'W' );
+
+        $this->league_team_repository->expects( $this->exactly( 2 ) )
+            ->method( 'find_teams_to_withdraw_from_league' )
+            ->with( 1, '2026', 10, [ 102 ] )->willReturn( [ $pending_team ] );
+
+        $active_row = $this->createMock( League_Team::class );
+        $active_row->method( 'get_profile_enum' )->willReturn( Team_Profile::ACTIVE );
+        $this->league_team_repository->method( 'find_by_event_id' )
+            ->willReturn( [ $active_row ] );
+        $this->league_team_repository->expects( $this->atLeastOnce() )->method( 'save' );
+
+        $post = $this->create_single_team_league_entry_data( 101, 'Club Team 1', [
+            'event_teams'  => [ 10 => '101,102' ],
+            'missed_teams' => [ 10 => [ '102' ] ],
+        ] );
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post ) );
+
+        $this->assertTrue( $result );
+    }
+
+    public function test_request_league_entry_silently_ignores_non_enrolled_missed_teams(): void {
+        $this->create_competition();
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ), $this->create_mock_team( 102, 'Club Team 2' ) );
+        $this->setup_match_secretary_and_notifications();
+
+        // 102 has no row for this event in find_teams_to_withdraw_from_league
+        $this->league_team_repository->expects( $this->once() )
+            ->method( 'find_teams_to_withdraw_from_league' )
+            ->with( 1, '2026', 10, [ 102 ] )->willReturn( [] );
+
+        $active_row = $this->createMock( League_Team::class );
+        $active_row->method( 'get_profile_enum' )->willReturn( Team_Profile::ACTIVE );
+        $this->league_team_repository->method( 'find_by_event_id' )
+            ->willReturn( [ $active_row ] );
+        $this->league_team_repository->expects( $this->atLeastOnce() )->method( 'save' );
+
+        $post = $this->create_single_team_league_entry_data( 101, 'Club Team 1', [
+            'event_teams'  => [ 10 => '101,102' ],
+            'missed_teams' => [ 10 => [ '102' ] ],
+        ] );
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post ) );
+
+        $this->assertTrue( $result );
+    }
+
+    public function test_request_league_entry_with_ld_event_accepts_xd_club_teams(): void {
+        $this->create_competition();
+        $event = $this->create_event( 10 );
+        $event->set_type( 'LD' );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $event );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1', 1, 'XD' ) );
+        $this->setup_match_secretary_and_notifications();
+
+        $active_row = $this->createMock( League_Team::class );
+        $active_row->method( 'get_profile_enum' )->willReturn( Team_Profile::ACTIVE );
+        $this->league_team_repository->method( 'find_by_event_id' )
+            ->willReturn( [ $active_row ] );
+        $this->league_team_repository->expects( $this->atLeastOnce() )->method( 'save' );
+
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $this->create_single_team_league_entry_data() ) );
+
+        $this->assertTrue( $result );
+    }
+
+    public function test_request_cup_entry_with_ld_event_accepts_xd_club_teams(): void {
+        $competition = $this->create_competition();
+        $competition->set_is_open( true );
+        $event = $this->create_event( 10 );
+        $event->set_type( 'LD' );
+        $event->set_primary_league( 100 );
+        $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+        $this->competition_service->method( 'get_entry_events' )->willReturn( [ $event ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $event );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1', 1, 'XD' ) );
+        $this->setup_match_secretary_and_notifications();
+
+        $request = new Cup_Entry_Request_DTO(
+            [
+                'competitionId' => '1',
+                'season'        => '2026',
+                'clubId'        => '1',
+                'acceptance'    => '1',
+                'event'         => [ 10 ],
+                'team'          => [ 10 => 101 ],
+                'captain'       => [ 10 => 'Alice' ],
+                'captainId'     => [ 10 => '1' ],
+                'contactno'     => [ 10 => '0123456789' ],
+                'contactemail'  => [ 10 => 'alice@test.local' ],
+                'matchday'      => [ 10 => 1 ],
+                'matchtime'     => [ 10 => '19:00:00' ],
+            ]
+        );
+
+        $result = $this->service->request_cup_entry( $request );
+
+        $this->assertTrue( $result );
+    }
+
+    public function test_request_league_entry_with_ld_event_still_rejects_foreign_club(): void {
+        $this->create_competition();
+        $event = $this->create_event( 10 );
+        $event->set_type( 'LD' );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $event );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Other Club Team 1', 42, 'XD' ) );
+        $this->league_team_repository->expects( $this->never() )->method( 'save' );
+
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $this->create_single_team_league_entry_data() ) );
+
+        $this->assert_league_entry_error( $result, 'teamEvent-10-101', 'Team does not belong to this club and event' );
+    }
+
+    public function test_request_league_entry_rejects_malformed_captain_id(): void {
+        $this->create_competition();
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ) );
+
+        $post_data = $this->create_single_team_league_entry_data(
+            101,
+            'Club Team 1',
+            [
+                'captainId' => [ 10 => [ 101 => 'not-a-number' ] ],
+            ]
+        );
+
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+
+        $this->assert_league_entry_error(
+            $result,
+            'captainId-10-101',
+            'Captain ID must be numeric'
+        );
+    }
+
+    public function test_request_cup_entry_rejects_malformed_captain_id(): void {
+        $competition = $this->create_competition();
+        $event = $this->create_event( 10 );
+        $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+        $this->competition_service->method( 'get_entry_events' )->willReturn( [ $event ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $event );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ) );
+
+        $request = new Cup_Entry_Request_DTO(
+            [
+                'competitionId' => '1',
+                'season'        => '2026',
+                'clubId'        => '1',
+                'acceptance'    => '1',
+                'event'         => [ 10 ],
+                'team'          => [ 10 => 101 ],
+                'captain'       => [ 10 => 'Alice' ],
+                'captainId'     => [ 10 => 'malformed-cap-id' ],
+                'contactno'     => [ 10 => '0123456789' ],
+                'contactemail'  => [ 10 => 'alice@test.local' ],
+                'matchday'      => [ 10 => 1 ],
+                'matchtime'     => [ 10 => '19:00:00' ],
+            ]
+        );
+
+        $result = $this->service->request_cup_entry( $request );
+
+        $this->assertInstanceOf( WP_Error::class, $result );
+        $this->assertContains( 'captainId-10', $result->get_error_codes() );
+        $this->assertContains( 'Captain ID must be numeric', $result->get_error_messages() );
     }
 
     public function test_request_league_entry_flags_weekend_match_ranking_violation(): void {
@@ -426,6 +736,59 @@ class Competition_Entry_Service_Test extends TestCase {
             'event',
             'Weekend games not allowed when free weekday slots'
         );
+    }
+
+    public function test_weekend_free_weekday_check_uses_competition_days_when_event_days_are_empty(): void {
+        $competition = $this->create_competition();
+        $competition->set_match_days_allowed( [ 0 => true ] );
+        $event = $this->create_event( 10 );
+        $event->apply_settings( [ 'match_days_allowed' => [] ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $event );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ) );
+
+        $post_data = $this->create_single_team_league_entry_data(
+            101,
+            'Club Team 1',
+            [
+                'matchday'  => [ 10 => [ 101 => '5' ] ],
+                'matchtime' => [ 10 => [ 101 => '14:00:00' ] ],
+            ]
+        );
+
+        $league_team = $this->createMock( League_Team::class );
+        $league_team->method( 'get_profile_enum' )->willReturn( Team_Profile::ACTIVE );
+        $this->league_team_repository->method( 'find_by_event_id' )->willReturn( [ $league_team ] );
+        $this->league_team_repository->expects( $this->once() )->method( 'save' );
+        $this->competition_service->expects( $this->once() )->method( 'set_court_availability' );
+        $this->setup_match_secretary_and_notifications();
+
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+
+        $this->assertTrue( $result );
+    }
+
+    public function test_weekend_free_weekday_check_defaults_to_monday_through_friday_when_days_are_unconfigured(): void {
+        $competition = $this->create_competition();
+        $competition->set_match_days_allowed( [] );
+        $event = $this->create_event( 10 );
+        $event->apply_settings( [ 'match_days_allowed' => [] ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $event );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ) );
+
+        $post_data = $this->create_single_team_league_entry_data(
+            101,
+            'Club Team 1',
+            [
+                'matchday'  => [ 10 => [ 101 => '5' ] ],
+                'matchtime' => [ 10 => [ 101 => '14:00:00' ] ],
+            ]
+        );
+
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+
+        $this->assertInstanceOf( WP_Error::class, $result );
+        $this->assertSame( [ 'event' ], $result->get_error_codes() );
+        $this->assertSame( [ 'Weekend games not allowed when free weekday slots' ], $result->get_error_messages() );
     }
 
     public function test_forged_post_title_cannot_bypass_team_number_rules(): void {
@@ -503,6 +866,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->create_competition();
         $event1 = $this->create_event( 10, 'MD' );
         $event2 = $this->create_event( 20, 'MD' );
+        $this->events_to_return = [ $event1, $event2 ];
 
         $this->competition_service->method( 'get_event_by_id' )->willReturnCallback(
             function ( $id ) use ( $event1, $event2 ) {
@@ -538,11 +902,104 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
 
-        $this->assert_league_entry_error(
-            $result,
-            'matchday-20-101',
-            'Only the highest numbered team(s) can play at the weekend'
+        $this->assertInstanceOf( WP_Error::class, $result );
+        $this->assertSame( [ 'matchday-20-101' ], $result->get_error_codes() );
+        $this->assertSame( [ 'Only the highest numbered team(s) can play at the weekend' ], $result->get_error_messages() );
+    }
+
+    public function test_weekend_free_weekday_slots_are_counted_across_same_type_events(): void {
+        $this->create_competition();
+        $event1 = $this->create_event( 10, 'MD' );
+        $event1->apply_settings( [ 'match_days_allowed' => [ '0' => '1', '1' => '1', '2' => '1', '5' => '1' ] ] );
+        $event2 = $this->create_event( 20, 'MD' );
+        $event2->apply_settings( [ 'match_days_allowed' => [ '0' => '1', '1' => '1', '2' => '1', '5' => '1' ] ] );
+        $this->events_to_return = [ $event1, $event2 ];
+        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback(
+            fn( $id ) => match ( (int) $id ) {
+                10 => $event1,
+                20 => $event2,
+                default => null,
+            }
         );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ), $this->create_mock_team( 102, 'Club Team 2' ) );
+
+        $post_data = [
+            'competitionId'        => '1',
+            'season'               => '2026',
+            'clubId'               => '1',
+            'acceptance'           => '1',
+            'numCourtsAvailable'   => '4',
+            'competition_events'   => '10,20',
+            'event'                => [ 10, 20 ],
+            'event_teams'          => [ 10 => '102', 20 => '101' ],
+            'teamEvent'            => [ 10 => [ 102 ], 20 => [ 101 ] ],
+            'teamEventTitle'       => [ 10 => [ 102 => 'Club Team 2' ], 20 => [ 101 => 'Club Team 1' ] ],
+            'captain'              => [ 10 => [ 102 => 'Jane' ], 20 => [ 101 => 'John' ] ],
+            'captainId'            => [ 10 => [ 102 => '2' ], 20 => [ 101 => '1' ] ],
+            'contactno'            => [ 10 => [ 102 => '0987654321' ], 20 => [ 101 => '0123456789' ] ],
+            'contactemail'         => [ 10 => [ 102 => 'jane@test.local' ], 20 => [ 101 => 'john@test.local' ] ],
+            'matchday'             => [ 10 => [ 102 => '5' ], 20 => [ 101 => '0' ] ],
+            'matchtime'            => [ 10 => [ 102 => '14:00:00' ], 20 => [ 101 => '19:00:00' ] ],
+        ];
+
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+
+        $this->assertInstanceOf( WP_Error::class, $result );
+        $this->assertSame( [ 'event' ], $result->get_error_codes() );
+        $this->assertSame( [ 'Weekend games not allowed when free weekday slots' ], $result->get_error_messages() );
+    }
+
+    public function test_weekend_free_weekday_check_accepts_same_type_events_when_only_one_weekday_is_allowed(): void {
+        $this->create_competition();
+        $event1 = $this->create_event( 10, 'MD' );
+        $event1->apply_settings( [ 'match_days_allowed' => [ '0' => '1', '5' => '1' ] ] );
+        $event2 = $this->create_event( 20, 'MD' );
+        $event2->apply_settings( [ 'match_days_allowed' => [ '0' => '1', '5' => '1' ] ] );
+        $this->events_to_return = [ $event1, $event2 ];
+        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback(
+            fn( $id ) => match ( (int) $id ) {
+                10 => $event1,
+                20 => $event2,
+                default => null,
+            }
+        );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ), $this->create_mock_team( 102, 'Club Team 2' ) );
+
+        $post_data = [
+            'competitionId'        => '1',
+            'season'               => '2026',
+            'clubId'               => '1',
+            'acceptance'           => '1',
+            'numCourtsAvailable'   => '4',
+            'competition_events'   => '10,20',
+            'event'                => [ 10, 20 ],
+            'event_teams'          => [ 10 => '102', 20 => '101' ],
+            'teamEvent'            => [ 10 => [ 102 ], 20 => [ 101 ] ],
+            'teamEventTitle'       => [ 10 => [ 102 => 'Club Team 2' ], 20 => [ 101 => 'Club Team 1' ] ],
+            'captain'              => [ 10 => [ 102 => 'Jane' ], 20 => [ 101 => 'John' ] ],
+            'captainId'            => [ 10 => [ 102 => '2' ], 20 => [ 101 => '1' ] ],
+            'contactno'            => [ 10 => [ 102 => '0987654321' ], 20 => [ 101 => '0123456789' ] ],
+            'contactemail'         => [ 10 => [ 102 => 'jane@test.local' ], 20 => [ 101 => 'john@test.local' ] ],
+            'matchday'             => [ 10 => [ 102 => '5' ], 20 => [ 101 => '0' ] ],
+            'matchtime'            => [ 10 => [ 102 => '14:00:00' ], 20 => [ 101 => '19:00:00' ] ],
+        ];
+
+        $league_team_1 = $this->createMock( League_Team::class );
+        $league_team_1->method( 'get_profile_enum' )->willReturn( Team_Profile::ACTIVE );
+        $league_team_1->method( 'get_league_id' )->willReturn( 1001 );
+        $league_team_2 = $this->createMock( League_Team::class );
+        $league_team_2->method( 'get_profile_enum' )->willReturn( Team_Profile::ACTIVE );
+        $league_team_2->method( 'get_league_id' )->willReturn( 2001 );
+        $this->league_team_repository->method( 'find_by_event_id' )->willReturnCallback(
+            fn( $event_id, $season, $team_id ) => 101 === (int) $team_id ? [ $league_team_1 ] : [ $league_team_2 ]
+        );
+        $this->league_team_repository->expects( $this->exactly( 2 ) )->method( 'save' );
+        $this->competition_service->expects( $this->once() )->method( 'set_court_availability' )->with( 1, 1, 4 );
+        $this->setup_match_secretary_and_notifications();
+
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+
+        $this->assertTrue( $result );
     }
 
     public function test_highest_numbered_team_is_allowed_to_play_at_the_weekend(): void {
@@ -641,6 +1098,154 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->league_team_repository->expects( $this->once() )->method( 'save' )->with( $league_team_div1 );
         $this->competition_service->expects( $this->once() )->method( 'set_court_availability' )->with( 1, 1, 4 );
+        $this->setup_match_secretary_and_notifications();
+
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+
+        $this->assertTrue( $result );
+    }
+
+    public function test_court_capacity_across_multiple_events_on_same_matchday_and_time_exceeding_capacity_is_rejected(): void {
+        $this->create_competition();
+        $event1 = $this->create_event( 10, 'MD', 2 ); // 2 rubbers
+        $event1->apply_settings( [ 'match_days_allowed' => [ '0' => '1', '1' => '1' ] ] );
+        $event2 = $this->create_event( 20, 'WD', 2 ); // 2 rubbers
+        $event2->apply_settings( [ 'match_days_allowed' => [ '0' => '1', '1' => '1' ] ] );
+
+        $this->events_to_return = [ $event1, $event2 ];
+        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback(
+            fn( $id ) => match ( (int) $id ) {
+                10 => $event1,
+                20 => $event2,
+                default => null,
+            }
+        );
+
+        $this->setup_mock_teams(
+            $this->create_mock_team( 101, 'Club Team 1' ),
+            $this->create_mock_team( 201, 'Club Team 2' )
+        );
+
+        $post_data = [
+            'competitionId'      => '1',
+            'season'             => '2026',
+            'clubId'             => '1',
+            'acceptance'         => '1',
+            'numCourtsAvailable' => '1', // Only 1 court available
+            'competition_events' => '10,20',
+            'event'              => [ 10, 20 ],
+            'event_teams'        => [ 10 => '101', 20 => '201' ],
+            'teamEvent'          => [ 10 => [ 101 ], 20 => [ 201 ] ],
+            'teamEventTitle'     => [ 10 => [ 101 => 'Club Team 1' ], 20 => [ 201 => 'Club Team 2' ] ],
+            'captain'            => [ 10 => [ 101 => 'John' ], 20 => [ 201 => 'Jane' ] ],
+            'captainId'          => [ 10 => [ 101 => '1' ], 20 => [ 201 => '2' ] ],
+            'contactno'          => [ 10 => [ 101 => '0123456789' ], 20 => [ 201 => '0987654321' ] ],
+            'contactemail'       => [ 10 => [ 101 => 'john@test.local' ], 20 => [ 201 => 'jane@test.local' ] ],
+            'matchday'           => [ 10 => [ 101 => '0' ], 20 => [ 201 => '0' ] ], // Monday
+            'matchtime'          => [ 10 => [ 101 => '19:00:00' ], 20 => [ 201 => '19:00:00' ] ],
+        ];
+
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+
+        $this->assert_league_entry_error(
+            $result,
+            'numCourtsAvailable',
+            'There are not enough courts available for Monday at 19:00:00. You need 2 courts.'
+        );
+    }
+
+    public function test_court_capacity_across_multiple_events_on_same_matchday_and_time_within_capacity_is_accepted(): void {
+        $this->create_competition();
+        $event1 = $this->create_event( 10, 'MD', 2 );
+        $event1->apply_settings( [ 'match_days_allowed' => [ '0' => '1', '1' => '1' ] ] );
+        $event2 = $this->create_event( 20, 'WD', 2 );
+        $event2->apply_settings( [ 'match_days_allowed' => [ '0' => '1', '1' => '1' ] ] );
+
+        $this->events_to_return = [ $event1, $event2 ];
+        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback(
+            fn( $id ) => match ( (int) $id ) {
+                10 => $event1,
+                20 => $event2,
+                default => null,
+            }
+        );
+
+        $this->setup_mock_teams(
+            $this->create_mock_team( 101, 'Club Team 1' ),
+            $this->create_mock_team( 201, 'Club Team 2', type: 'WD' )
+        );
+
+        $post_data = [
+            'competitionId'      => '1',
+            'season'             => '2026',
+            'clubId'             => '1',
+            'acceptance'         => '1',
+            'numCourtsAvailable' => '2', // Exactly 2 courts available
+            'competition_events' => '10,20',
+            'event'              => [ 10, 20 ],
+            'event_teams'        => [ 10 => '101', 20 => '201' ],
+            'teamEvent'          => [ 10 => [ 101 ], 20 => [ 201 ] ],
+            'teamEventTitle'     => [ 10 => [ 101 => 'Club Team 1' ], 20 => [ 201 => 'Club Team 2' ] ],
+            'captain'            => [ 10 => [ 101 => 'John' ], 20 => [ 201 => 'Jane' ] ],
+            'captainId'          => [ 10 => [ 101 => '1' ], 20 => [ 201 => '2' ] ],
+            'contactno'          => [ 10 => [ 101 => '0123456789' ], 20 => [ 201 => '0987654321' ] ],
+            'contactemail'       => [ 10 => [ 101 => 'john@test.local' ], 20 => [ 201 => 'jane@test.local' ] ],
+            'matchday'           => [ 10 => [ 101 => '0' ], 20 => [ 201 => '0' ] ],
+            'matchtime'          => [ 10 => [ 101 => '19:00:00' ], 20 => [ 201 => '19:00:00' ] ],
+        ];
+
+        $league_team_1 = $this->createMock( League_Team::class );
+        $league_team_1->method( 'get_profile_enum' )->willReturn( Team_Profile::ACTIVE );
+        $league_team_1->method( 'get_league_id' )->willReturn( 1001 );
+
+        $league_team_2 = $this->createMock( League_Team::class );
+        $league_team_2->method( 'get_profile_enum' )->willReturn( Team_Profile::ACTIVE );
+        $league_team_2->method( 'get_league_id' )->willReturn( 2001 );
+
+        $this->league_team_repository->method( 'find_by_event_id' )
+            ->willReturnCallback(
+                fn( $event_id, $season, $team_id ) => match ( (int) $team_id ) {
+                    101 => [ $league_team_1 ],
+                    201 => [ $league_team_2 ],
+                    default => [],
+                }
+            );
+
+        $this->league_team_repository->expects( $this->exactly( 2 ) )->method( 'save' );
+        $this->competition_service->expects( $this->once() )->method( 'set_court_availability' )->with( 1, 1, 2 );
+        $this->setup_match_secretary_and_notifications();
+
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+
+        $this->assertTrue( $result );
+    }
+
+    public function test_friday_is_weekday_boundary_less_than_five(): void {
+        $this->create_competition();
+        $event = $this->create_event( 10 );
+        $event->apply_settings( [ 'match_days_allowed' => [ '4' => '1', '5' => '1' ] ] ); // Friday (4) and Saturday (5)
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $event );
+
+        $this->setup_mock_teams(
+            $this->create_mock_team( 101, 'Club Team 1' ),
+            $this->create_mock_team( 102, 'Club Team 2' )
+        );
+
+        // Team 1 on Friday (day 4), Team 2 on Saturday (day 5)
+        // Team 1 is lower number, so playing on weekday (Friday < 5) while Team 2 (higher number) plays on weekend (Saturday 5).
+        // This is valid!
+        $post_data = $this->create_league_entry_data(
+            [
+                'matchday'  => [ 10 => [ 101 => '4', 102 => '5' ] ],
+                'matchtime' => [ 10 => [ 101 => '19:00:00', 102 => '14:00:00' ] ],
+            ]
+        );
+
+        $league_team = $this->createMock( League_Team::class );
+        $league_team->method( 'get_profile_enum' )->willReturn( Team_Profile::ACTIVE );
+        $this->league_team_repository->method( 'find_by_event_id' )->willReturn( [ $league_team ] );
+        $this->league_team_repository->expects( $this->exactly( 2 ) )->method( 'save' );
+        $this->competition_service->expects( $this->once() )->method( 'set_court_availability' );
         $this->setup_match_secretary_and_notifications();
 
         $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
@@ -872,6 +1477,108 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->assertSame( 'Team is already registered in conflicting divisions', $result->get_error_message( 'teamEvent-10-101' ) );
         $this->assertSame( 'Only the highest numbered team(s) can play at the weekend', $result->get_error_message( 'matchday-10-101' ) );
         $this->assertSame( [ 'status' => 400 ], $result->get_error_data( 'teamEvent-10-101' ) );
+    }
+
+    public function test_request_league_entry_authorized_valid_team_withdrawal_flow(): void {
+        $this->create_competition();
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
+        $team101 = $this->create_mock_team( 101, 'Club Team 1' );
+        $team102 = $this->create_mock_team( 102, 'Club Team 2' );
+        $this->setup_mock_teams( $team101, $team102 );
+        $this->setup_match_secretary_and_notifications();
+
+        // Team 102 is being withdrawn, team 101 is entered (hierarchy respected)
+        $post_data = $this->create_single_team_league_entry_data( 101, 'Club Team 1', [
+            'event_teams'  => [ 10 => '101,102' ],
+            'missed_teams' => [ 10 => [ '102' ] ],
+        ] );
+
+        $withdrawn_row = $this->createMock( League_Team::class );
+        $withdrawn_row->method( 'get_profile_enum' )->willReturn( Team_Profile::ACTIVE );
+        $withdrawn_row->method( 'get_team_id' )->willReturn( 102 );
+        $withdrawn_row->expects( $this->once() )->method( 'set_entered_state' )->with( Team_Profile::WITHDRAWN );
+        $withdrawn_row->expects( $this->once() )->method( 'set_status' )->with( 'W' );
+
+        $this->league_team_repository->expects( $this->exactly( 2 ) )
+            ->method( 'find_teams_to_withdraw_from_league' )
+            ->with( 1, '2026', 10, [ 102 ] )
+            ->willReturn( [ $withdrawn_row ] );
+
+        $active_row = $this->createMock( League_Team::class );
+        $active_row->method( 'get_profile_enum' )->willReturn( Team_Profile::ACTIVE );
+        $this->league_team_repository->method( 'find_by_event_id' )
+            ->willReturn( [ $active_row ] );
+
+        $this->league_team_repository->expects( $this->atLeastOnce() )
+            ->method( 'save' );
+
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $this->assertTrue( $result );
+    }
+
+    public function test_request_league_entry_whole_event_withdrawal_flow(): void {
+        $this->create_competition();
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
+        $team101 = $this->create_mock_team( 101, 'Club Team 1' );
+        $this->setup_mock_teams( $team101 );
+        $this->setup_match_secretary_and_notifications();
+
+        // Event 10 has entered team 101; Event 20 is completely withdrawn (missed_event_ids)
+        $post_data = $this->create_single_team_league_entry_data( 101, 'Club Team 1', [
+            'competition_events' => '10,20',
+            'event'              => [ 10 ],
+            'missed_events'      => [ '20' ],
+        ] );
+
+        $event20_team = $this->createMock( League_Team::class );
+        $event20_team->expects( $this->once() )->method( 'set_entered_state' )->with( Team_Profile::WITHDRAWN );
+        $event20_team->expects( $this->once() )->method( 'set_status' )->with( 'W' );
+
+        $this->league_team_repository->expects( $this->once() )
+            ->method( 'find_teams_to_withdraw_from_league' )
+            ->with( 1, '2026', 20, [] )
+            ->willReturn( [ $event20_team ] );
+
+        $active_row = $this->createMock( League_Team::class );
+        $active_row->method( 'get_profile_enum' )->willReturn( Team_Profile::ACTIVE );
+        $this->league_team_repository->method( 'find_by_event_id' )
+            ->willReturn( [ $active_row ] );
+
+        $this->league_team_repository->expects( $this->atLeastOnce() )
+            ->method( 'save' );
+
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $this->assertTrue( $result );
+    }
+
+    public function test_request_league_entry_does_not_mutate_or_withdraw_on_validation_failure(): void {
+        $this->create_competition();
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
+        $team101 = $this->create_mock_team( 101, 'Club Team 1' );
+        $team102 = $this->create_mock_team( 102, 'Club Team 2' );
+        $this->setup_mock_teams( $team101, $team102 );
+
+        // Hierarchy violation: withdrawing Team 1 (101) while Team 2 (102) remains entered
+        $post_data = $this->create_single_team_league_entry_data( 102, 'Club Team 2', [
+            'event_teams'  => [ 10 => '101,102' ],
+            'missed_teams' => [ 10 => [ '101' ] ],
+        ] );
+
+        $active_row = $this->createMock( League_Team::class );
+        $active_row->method( 'get_profile_enum' )->willReturn( Team_Profile::ACTIVE );
+        $active_row->method( 'get_team_id' )->willReturn( 101 );
+
+        // Only the validation check runs (during validation), not the mutation call
+        $this->league_team_repository->method( 'find_teams_to_withdraw_from_league' )
+            ->willReturn( [ $active_row ] );
+
+        // Must never save or set court availability when validation fails
+        $this->league_team_repository->expects( $this->never() )->method( 'save' );
+        $this->competition_service->expects( $this->never() )->method( 'set_court_availability' );
+
+        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $this->assertInstanceOf( WP_Error::class, $result );
+        $this->assertContains( 'teamEvent-10-102', $result->get_error_codes() );
     }
 
     private function create_tournament( int $id = 1, string $season = '2026', string $end_date = '2026-08-30' ): Tournament {
@@ -3503,6 +4210,8 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $team = new Team();
         $team->set_id( 100 );
+        $team->set_club_id( 5 );
+        $team->set_type( 'MD' );
         $team->set_name( 'Test Team' );
         $this->team_repository->method( 'find_by_id' )->willReturn( $team );
 

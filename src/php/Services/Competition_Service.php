@@ -219,12 +219,12 @@ class Competition_Service implements Competition_Service_Interface {
         return $this->competition_repository->find_by( $criteria );
     }
 
-    public function get_events_for_competition( null|int|string $competition_id, ?int $season = null ): array {
+    public function get_events_for_competition( null|int|string $competition_id, null|int|string $season = null ): array {
         $competition = $this->get_by_id( $competition_id );
         $events      = $this->event_repository->find_by_competition_id( $competition->get_id() );
         foreach ( $events as $i => $event ) {
             $event = $this->get_event_by_id( $event->id );
-            if ( $season && empty( $event->get_season_by_name( (string) $season ) ) ) {
+            if ( null !== $season && '' !== (string) $season && empty( $event->get_season_by_name( (string) $season ) ) ) {
                 unset( $events[ $i ] );
             } else {
                 $events[ $i ] = $event;

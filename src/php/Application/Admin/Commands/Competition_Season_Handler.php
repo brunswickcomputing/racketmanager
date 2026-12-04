@@ -17,8 +17,25 @@ use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use stdClass;
+use Throwable;
 
+/**
+ * Coordinates competition season administration workflows.
+ *
+ * Validates competition and season input, resolves related competition data, prepares season date and entry-event state, and returns action results for admin UI messaging instead of surfacing expected validation failures as exceptions.
+ */
 final readonly class Competition_Season_Handler {
+    /**
+     * Creates a service instance with its competition, finance, season, event, and validator dependencies.
+     *
+     * @param Competition_Service_Interface                  $competition_service Competition service used to manage competition data.
+     * @param Finance_Service_Interface                      $finance_service Finance service used to handle competition-related financial operations.
+     * @param Competition_Season_Service_Interface           $competition_season_service Season service used to manage competition season data.
+     * @param Event_Repository_Interface                     $event_repository Event repository used to access event records.
+     * @param Competition_Config_Validator_Factory_Interface $validator_factory Factory used to create competition configuration validators.
+     *
+     * @return void
+     */
     public function __construct(
         private Competition_Service_Interface $competition_service,
         private Finance_Service_Interface $finance_service,
@@ -28,10 +45,25 @@ final readonly class Competition_Season_Handler {
     ) {
     }
 
+    /**
+     * Creates a competition configuration validator instance.
+     *
+     * @return Competition_Config_Validator_Interface Validator used to validate competition configuration data.
+     */
     private function get_validator(): Competition_Config_Validator_Interface {
         return $this->validator_factory->create();
     }
 
+    /**
+     * Handles adding a season to a competition.
+     *
+     * Validates the competition, season, entry events, and date data before scheduling season opening activities; returns an error result with flash form data when validation fails.
+     *
+     * @param Add_Competition_Season_Command $command Command containing the competition identifier, season value, season data, and submitted form data.
+     *
+     * @return Action_Result_DTO Result describing whether the season was added, including admin message details and any redirect query parameters or validation flash data.
+     * @throws Throwable When validation fails.
+     */
     public function handle_add_season( Add_Competition_Season_Command $command ): Action_Result_DTO {
         $competition_id = $command->competition_id;
         $season         = $command->season;
@@ -39,7 +71,7 @@ final readonly class Competition_Season_Handler {
         $validator = $this->get_validator();
         $validator = $validator->competition( $competition_id );
         if ( ! $validator->has_errors() ) {
-            $validator = $validator->season( $season !== null && '' !== $season ? (string) $season : null );
+            $validator = $validator->season( null !== $season && '' !== $season ? $season : null );
         }
 
         if ( $validator->has_errors() ) {
@@ -58,8 +90,20 @@ final readonly class Competition_Season_Handler {
             );
         }
 
-        $current_season = (object) $command->season_data;
-        $dates_result   = $this->set_competition_dates( $current_season, $competition );
+        $current_season      = (object) $command->season_data;
+        $entry_events_result = $this->validate_entry_events( $current_season, (int) $competition->id, null );
+        if ( ! empty( $entry_events_result->error ) ) {
+            return new Action_Result_DTO(
+                message: $entry_events_result->err_msgs[0] ?? __( 'Invalid entry events', 'racketmanager' ),
+                message_type: Admin_Message_Type::ERROR,
+                flash_data: array(
+                    'errors'    => array( 'entry_events' => $entry_events_result->err_msgs[0] ?? __( 'Invalid entry events', 'racketmanager' ) ),
+                    'form_data' => $command->form_data,
+                ),
+            );
+        }
+
+        $dates_result = $this->set_competition_dates( $current_season, $competition );
 
         if ( ! empty( $dates_result->error ) ) {
             $err_flds = $dates_result->err_flds ?? array();
@@ -91,6 +135,15 @@ final readonly class Competition_Season_Handler {
         );
     }
 
+    /**
+     * Handles an admin request to edit a competition season.
+     *
+     * Validates the competition, season, entry events, and season dates before applying date updates, returning an action result with admin messages, flash validation data, or redirect query parameters.
+     *
+     * @param Edit_Competition_Season_Command $command Command containing the competition identifier, season identifier, submitted season data, and form data.
+     *
+     * @return Action_Result_DTO Result describing validation failure, successful update, or no-op status.
+     */
     public function handle_edit_season( Edit_Competition_Season_Command $command ): Action_Result_DTO {
         $competition_id = $command->competition_id;
         $season         = $command->season;
@@ -98,7 +151,7 @@ final readonly class Competition_Season_Handler {
         $validator = $this->get_validator();
         $validator = $validator->competition( $competition_id );
         if ( ! $validator->has_errors() ) {
-            $validator = $validator->season( $season !== null && '' !== $season ? (string) $season : null );
+            $validator = $validator->season( null !== $season && '' !== $season ? $season : null );
         }
 
         if ( $validator->has_errors() ) {
@@ -117,8 +170,20 @@ final readonly class Competition_Season_Handler {
             );
         }
 
-        $current_season = (object) $command->season_data;
-        $dates_result   = $this->set_competition_dates( $current_season, $competition );
+        $current_season      = (object) $command->season_data;
+        $entry_events_result = $this->validate_entry_events( $current_season, (int) $competition->id, $season );
+        if ( ! empty( $entry_events_result->error ) ) {
+            return new Action_Result_DTO(
+                message: $entry_events_result->err_msgs[0] ?? __( 'Invalid entry events', 'racketmanager' ),
+                message_type: Admin_Message_Type::ERROR,
+                flash_data: array(
+                    'errors'    => array( 'entry_events' => $entry_events_result->err_msgs[0] ?? __( 'Invalid entry events', 'racketmanager' ) ),
+                    'form_data' => $command->form_data,
+                ),
+            );
+        }
+
+        $dates_result = $this->set_competition_dates( $current_season, $competition );
 
         if ( ! empty( $dates_result->error ) ) {
             $err_flds = $dates_result->err_flds ?? array();
@@ -159,6 +224,18 @@ final readonly class Competition_Season_Handler {
         );
     }
 
+    /**
+     * Validates and applies season date and fixture settings for a competition.
+     *
+     * Updates the competition season settings only when validation passes, applying league-specific validation rules for team limits and promotion/relegation settings, or venue validation for non-league competitions.
+     *
+     * @param object      $current_season Season settings to validate and persist.
+     * @param Competition $competition Competition that determines the applicable validation rules.
+     *
+     * @return object Validation details when validation fails, or an object containing the update result when it succeeds.
+     *
+     * @throws Throwable If validator creation, validation, or season settings persistence fails.
+     */
     private function set_competition_dates( object $current_season, Competition $competition ): object {
         $return    = new stdClass();
         $validator = $this->get_validator();
@@ -197,6 +274,18 @@ final readonly class Competition_Season_Handler {
         return $return;
     }
 
+    /**
+     * Updates stored settings for the current competition season.
+     *
+     * May update related finance charge details, schedule invoice delivery, recalculate match dates when league match-day counts change, and persist season changes through the competition service.
+     *
+     * @param object      $current_season Incoming season settings to compare against the stored competition season.
+     * @param Competition $competition Competition whose matching season settings should be updated.
+     *
+     * @return bool True when season settings were persisted as updated, false when no stored season changes were required.
+     *
+     * @throws Throwable If date calculation, finance charge retrieval/update, invoice scheduling, match-date generation, or competition persistence fails.
+     */
     private function update_competition_season_settings( object $current_season, Competition $competition ): bool {
         $updates = false;
         if ( ! empty( $current_season->fee_lead_time ) ) {
@@ -311,6 +400,14 @@ final readonly class Competition_Season_Handler {
                 $updates         = true;
                 $season['grade'] = $current_season->grade;
             }
+            if ( property_exists( $current_season, 'entry_events' ) ) {
+                $existing_entry_events = isset( $season['entry_events'] ) ? (array) $season['entry_events'] : null;
+                $new_entry_events      = null !== $current_season->entry_events ? (array) $current_season->entry_events : null;
+                if ( $existing_entry_events !== $new_entry_events ) {
+                    $updates                = true;
+                    $season['entry_events'] = $new_entry_events;
+                }
+            }
             if ( $updates ) {
                 if ( ! empty( $match_days_change ) ) {
                     $season['match_dates'] = $this->set_match_dates( $current_season );
@@ -357,6 +454,17 @@ final readonly class Competition_Season_Handler {
         return (bool) $updates;
     }
 
+    /**
+     * Builds the scheduled match dates for a season.
+     *
+     * Applies the configured round interval from the season start date and, for home-and-away seasons, optionally inserts the configured home-away gap at the halfway point.
+     *
+     * @param object{date_start: string, round_length: int, num_match_days?: int|string|null, home_away?: mixed, home_away_diff?: int|string|null} $season Season scheduling data used to calculate match dates.
+     *
+     * @return array<int, string> Zero-based list of calculated match dates.
+     *
+     * @throws \Exception When a match date cannot be amended.
+     */
     private function set_match_dates( object $season ): array {
         $match_dates  = array();
         $date_start   = $season->date_start;
@@ -380,6 +488,17 @@ final readonly class Competition_Season_Handler {
         return $match_dates;
     }
 
+    /**
+     * Schedules opening activities for a competition season.
+     *
+     * Returns without scheduling when the competition cannot be found, schedules team competition emails,
+     * and schedules team ratings only for competitions that use team entries.
+     *
+     * @param int    $competition_id Competition identifier.
+     * @param object $season Season data used to schedule opening activities.
+     *
+     * @return void
+     */
     private function schedule_open_activities( int $competition_id, object $season ): void {
         try {
             $competition = $this->competition_service->get_competition( $competition_id );
@@ -393,21 +512,33 @@ final readonly class Competition_Season_Handler {
         }
     }
 
+    /**
+     * Schedules team competition notification emails for the season opening and reminder dates.
+     *
+     * Clears any existing matching WordPress cron events before scheduling new ones, and logs scheduling failures instead of throwing when WordPress returns false or a WP_Error.
+     *
+     * @param int                                                                      $competition_id Competition identifier used in the scheduled event arguments.
+     * @param object{name: mixed, date_open?: string|null, date_closing?: string|null} $season Season data containing the season name and optional opening and closing dates.
+     *
+     * @return void
+     *
+     * @throws Throwable If clearing scheduled events or amending the reminder date fails.
+     */
     private function schedule_team_competition_emails( int $competition_id, object $season ): void {
-        $today           = gmdate( 'Y-m-d' );
-        $schedule_args   = array( $competition_id, intval( $season->name ) );
+        $today         = gmdate( 'Y-m-d' );
+        $schedule_args = array( $competition_id, intval( $season->name ) );
 
         if ( ! empty( $season->date_open ) && $today <= $season->date_open ) {
-            $schedule_date   = strtotime( $season->date_open );
-            $day             = intval( gmdate( 'd', $schedule_date ) );
-            $month           = intval( gmdate( 'm', $schedule_date ) );
-            $year            = intval( gmdate( 'Y', $schedule_date ) );
-            $schedule_start  = mktime( 0, 0, 1, $month, $day, $year );
-            $schedule_name   = 'rm_notify_team_entry_open';
+            $schedule_date  = strtotime( $season->date_open );
+            $day            = intval( gmdate( 'd', $schedule_date ) );
+            $month          = intval( gmdate( 'm', $schedule_date ) );
+            $year           = intval( gmdate( 'Y', $schedule_date ) );
+            $schedule_start = mktime( 0, 0, 1, $month, $day, $year );
+            $schedule_name  = 'rm_notify_team_entry_open';
             Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
             $res = wp_schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
             if ( false === $res || is_wp_error( $res ) ) {
-                error_log( sprintf( 'Failed to schedule %s event', $schedule_name ) );
+                error_log( sprintf( 'Failed to schedule %s event', $schedule_name ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             }
         }
 
@@ -421,11 +552,21 @@ final readonly class Competition_Season_Handler {
             Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
             $res = wp_schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
             if ( false === $res || is_wp_error( $res ) ) {
-                error_log( sprintf( 'Failed to schedule %s event', $schedule_name ) );
+                error_log( sprintf( 'Failed to schedule %s event', $schedule_name ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             }
         }
     }
 
+    /**
+     * Schedules team rating calculation for a competition season.
+     *
+     * Clears any existing matching rating calculation event before scheduling a new single WordPress cron event for the season closing date, or for the current UTC hour when no closing date is set.
+     *
+     * @param int                                                          $competition_id Competition identifier passed to the scheduled rating calculation.
+     * @param object{date_closing?: string|null, name: int|string|numeric} $season Season data containing the optional closing date and season name.
+     *
+     * @return void
+     */
     private function schedule_team_ratings( int $competition_id, object $season ): void {
         if ( empty( $season->date_closing ) ) {
             $day            = intval( gmdate( 'd' ) );
@@ -441,12 +582,24 @@ final readonly class Competition_Season_Handler {
             $schedule_start = mktime( 23, 59, 0, $month, $day, $year );
         }
 
-        $schedule_name   = 'rm_calculate_team_ratings';
-        $schedule_args   = array( $competition_id, intval( $season->name ) );
+        $schedule_name = 'rm_calculate_team_ratings';
+        $schedule_args = array( $competition_id, intval( $season->name ) );
         Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
         wp_schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
     }
 
+    /**
+     * Schedules a single invoice-send event for a future charge date.
+     *
+     * Silently skips missing charges and charges dated today or earlier, and replaces any
+     * existing scheduled invoice-send event for the same charge before scheduling a new one.
+     *
+     * @param int $charge_id Charge ID to schedule invoice sending for.
+     *
+     * @return void
+     *
+     * @throws Throwable If retrieving the charge or updating the scheduled event fails with an uncaught exception.
+     */
     private function schedule_invoice_send( int $charge_id ): void {
         try {
             $charge = $this->finance_service->get_charge( $charge_id );
@@ -459,14 +612,71 @@ final readonly class Competition_Season_Handler {
             return;
         }
 
-        $schedule_date   = strtotime( $charge->date );
-        $day             = intval( gmdate( 'd', $schedule_date ) );
-        $month           = intval( gmdate( 'm', $schedule_date ) );
-        $year            = intval( gmdate( 'Y', $schedule_date ) );
-        $schedule_start  = mktime( 0, 0, 1, $month, $day, $year );
-        $schedule_name   = 'rm_send_invoices';
-        $schedule_args   = array( $charge_id );
+        $schedule_date  = strtotime( $charge->date );
+        $day            = intval( gmdate( 'd', $schedule_date ) );
+        $month          = intval( gmdate( 'm', $schedule_date ) );
+        $year           = intval( gmdate( 'Y', $schedule_date ) );
+        $schedule_start = mktime( 0, 0, 1, $month, $day, $year );
+        $schedule_name  = 'rm_send_invoices';
+        $schedule_args  = array( $charge_id );
         Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
         wp_schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
+    }
+
+    /**
+     * Validates selected entry events against the events available for a competition season.
+     *
+     * Treats a missing, null, or empty entry_events property as valid, and records the
+     * first format or availability error in the returned validation result.
+     *
+     * @param object          $current_season Season data object with an optional entry_events array of positive integer event IDs.
+     * @param int             $competition_id Competition ID used to retrieve available events.
+     * @param string|int|null $season Season identifier used to scope event lookup; an empty string is treated as null.
+     *
+     * @return stdClass Validation result containing error, err_flds, and err_msgs properties.
+     *
+     * @throws Throwable If available events cannot be retrieved from the competition service.
+     */
+    private function validate_entry_events( object $current_season, int $competition_id, string|int|null $season ): stdClass {
+        $result           = new stdClass();
+        $result->error    = false;
+        $result->err_flds = array();
+        $result->err_msgs = array();
+
+        if ( ! property_exists( $current_season, 'entry_events' ) || null === $current_season->entry_events ) {
+            return $result;
+        }
+
+        if ( ! is_array( $current_season->entry_events ) ) {
+            $result->error      = true;
+            $result->err_flds[] = 'entry_events';
+            $result->err_msgs[] = __( 'Invalid entry events format', 'racketmanager' );
+            return $result;
+        }
+
+        if ( empty( $current_season->entry_events ) ) {
+            return $result;
+        }
+
+        $available_events = $this->competition_service->get_events_for_competition(
+            $competition_id,
+            null !== $season && '' !== (string) $season ? $season : null
+        );
+
+        $valid_event_ids = array_map(
+            static fn( $ev ): int => (int) ( is_object( $ev ) ? ( $ev->id ?? ( method_exists( $ev, 'get_id' ) ? $ev->get_id() : 0 ) ) : $ev ),
+            $available_events
+        );
+
+        foreach ( $current_season->entry_events as $event_id ) {
+            if ( ! is_int( $event_id ) || $event_id <= 0 || ! in_array( $event_id, $valid_event_ids, true ) ) {
+                $result->error      = true;
+                $result->err_flds[] = 'entry_events';
+                $result->err_msgs[] = __( 'One or more selected entry events are not available for this competition season', 'racketmanager' );
+                return $result;
+            }
+        }
+
+        return $result;
     }
 }

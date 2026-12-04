@@ -63,6 +63,41 @@ final class League_Team_Action_Dispatcher_Test extends TestCase {
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
     }
 
+    public function test_withdraw_bulk_requires_del_teams_before_any_mutation(): void {
+        $league_service = $this->createMock( League_Service::class );
+        $league_service->expects( self::never() )->method( 'withdraw_team' );
+        $guard = $this->createMock( Action_Guard_Interface::class );
+        $guard->expects( self::once() )->method( 'assert_allowed' )
+            ->with( 'racketmanager_nonce', 'racketmanager_teams-bulk', 'del_teams' )
+            ->willThrowException( new Invalid_Status_Exception( 'Permission denied' ) );
+
+        $dispatcher = new League_Team_Action_Dispatcher( $league_service, $guard, $this->standings_service, team_repository: $this->team_repository );
+        $result = $dispatcher->handle( [ 'league_id' => '5' ], [
+            'doAction' => '1',
+            'action' => 'withdraw',
+            'team' => [ '10', '12' ],
+        ], $this->createStub( League::class ) );
+
+        self::assertSame( 'Permission denied', $result->message );
+        self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+    }
+
+    public function test_invalid_bulk_team_id_cannot_partly_withdraw_or_delete(): void {
+        $league_service = $this->createMock( League_Service::class );
+        $league_service->expects( self::never() )->method( 'withdraw_team' );
+        $league_service->expects( self::never() )->method( 'delete_team' );
+        $dispatcher = new League_Team_Action_Dispatcher( $league_service, $this->createStub( Action_Guard_Interface::class ), $this->standings_service, team_repository: $this->team_repository );
+
+        foreach ( [ 'withdraw', 'delete' ] as $action ) {
+            $result = $dispatcher->handle( [ 'league_id' => '5' ], [
+                'doAction' => '1',
+                'action' => $action,
+                'team' => [ '10', '12abc' ],
+            ], $this->createStub( League::class ) );
+            self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+        }
+    }
+
     public function test_delete_teams_success(): void {
         $league_service = $this->createMock( League_Service::class );
         $guard          = $this->createStub( Action_Guard_Interface::class );

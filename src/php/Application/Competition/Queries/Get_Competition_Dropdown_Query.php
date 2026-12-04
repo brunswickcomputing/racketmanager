@@ -15,11 +15,13 @@ final readonly class Get_Competition_Dropdown_Query {
      *
      * @param int|null $competition_id The competition identifier, or null when not set.
      * @param string   $template The template value.
+     * @param string|null $season Optional season name; when set, events are restricted to the season's frontend allowlist.
      *
      * @return void
      */
     public function __construct(
         public ?int $competition_id,
-        public string $template = ''
+        public string $template = '',
+        public ?string $season = null
     ) {}
 }

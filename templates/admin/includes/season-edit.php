@@ -13,13 +13,14 @@ use Racketmanager\Application\Common\Event_Grade_Lookup;
 use stdClass;
 
 /** @var Season_Modify_Page_View_Model $vm */
-$competition    = $vm->competition;
-$season         = $vm->season ? strval( $vm->season ) : null;
-$current_season = $vm->current_season;
-$seasons        = $vm->seasons;
-$clubs          = $vm->clubs;
-$edit_mode      = $vm->edit_mode;
-$form_errors    = $vm->errors;
+$competition      = $vm->competition;
+$season           = $vm->season ? strval( $vm->season ) : null;
+$current_season   = $vm->current_season;
+$seasons          = $vm->seasons;
+$clubs            = $vm->clubs;
+$available_events = $vm->available_events;
+$edit_mode        = $vm->edit_mode;
+$form_errors      = $vm->errors;
 if ( ! isset( $validator ) ) {
     $validator           = new stdClass();
     $validator->err_flds = array();
@@ -45,9 +46,25 @@ if ( empty( $edit_mode ) ) {
 } else {
     $add_season    = false;
     $modify_season = true;
-    $action_form   = manage_url( $comp_type, 'modify', [ 'competition_id' => (string) $competition->id, 'season' => (string) $current_season->name ] );
+    $action_form   = manage_url(
+        $comp_type,
+        'modify',
+        [
+            'competition_id' => (string) $competition->id,
+            'season'         => (string) $current_season->name,
+        ]
+    );
     $action_text   = __( 'Modify season', 'racketmanager' );
-    $breadcrumb   .= '<a href="' . esc_url( manage_url( $comp_type, 'overview', [ 'competition_id' => (string) $competition->id, 'season' => (string) $season ] ) ) . '">' . esc_html( (string) $season ) . '</a> &raquo; ';
+    $breadcrumb   .= '<a href="' . esc_url(
+        manage_url(
+            $comp_type,
+            'overview',
+            [
+                'competition_id' => (string) $competition->id,
+                'season'         => (string) $season,
+            ]
+        )
+    ) . '">' . esc_html( (string) $season ) . '</a> &raquo; ';
     /* translators: %s: competition name */
     $form_title  = sprintf( __( 'Modify season for %s', 'racketmanager' ), $competition->name );
     $form_action = __( 'Update', 'racketmanager' );
@@ -647,6 +664,28 @@ $msg         = null;
                     </div>
                 </div>
             </div>
+        </fieldset>
+        <fieldset class="form-control mb-3">
+            <legend><?php esc_html_e( 'Events available for entry', 'racketmanager' ); ?></legend>
+            <input type="hidden" name="entry_events_submitted" value="1" />
+            <?php if ( empty( $available_events ) ) { ?>
+                <p><?php esc_html_e( 'No events are associated with this season.', 'racketmanager' ); ?></p>
+            <?php } else { ?>
+                <div class="row g-3">
+                    <?php
+                    $is_unconfigured = ! isset( $current_season->entry_events );
+                    foreach ( $available_events as $event ) {
+                        $is_checked = $is_unconfigured || in_array( (int) $event->id, (array) $current_season->entry_events, true );
+                        ?>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="entry_events[]" id="entry-event-<?php echo esc_attr( (string) $event->id ); ?>" value="<?php echo esc_attr( (string) $event->id ); ?>" <?php checked( $is_checked ); ?> />
+                                <label class="form-check-label" for="entry-event-<?php echo esc_attr( (string) $event->id ); ?>"><?php echo esc_html( $event->name ); ?></label>
+                            </div>
+                        </div>
+                    <?php } ?>
+                </div>
+            <?php } ?>
         </fieldset>
 
         <input type="hidden" name="competition_id" id="competition_id" value="<?php echo esc_html( $competition->id ); ?>" />

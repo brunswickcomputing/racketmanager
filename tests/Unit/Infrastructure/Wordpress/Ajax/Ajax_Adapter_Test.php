@@ -616,8 +616,20 @@ class Ajax_Adapter_Test extends TestCase {
             get_player_details_handler: new \Racketmanager\Application\Player\Queries\Get_Player_Details_Handler(
                 $this->createStub( \Racketmanager\Repositories\Interfaces\Player_Repository_Interface::class )
             ),
-            submit_cup_entry_handler: new \Racketmanager\Application\Competition\Commands\Submit_Cup_Entry_Handler( $entry_service ),
-            submit_league_entry_handler: new \Racketmanager\Application\Competition\Commands\Submit_League_Entry_Handler( $entry_service ),
+            submit_cup_entry_handler: new \Racketmanager\Application\Competition\Commands\Submit_Cup_Entry_Handler(
+                $entry_service,
+                new \Racketmanager\Application\Competition\Commands\Submit_Club_Entry_Authorizer(
+                    $this->createStub( \Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service::class ),
+                    $this->createStub( \Racketmanager\Application\Ports\Settings_Service_Interface::class )
+                )
+            ),
+            submit_league_entry_handler: new \Racketmanager\Application\Competition\Commands\Submit_League_Entry_Handler(
+                $entry_service,
+                new \Racketmanager\Application\Competition\Commands\Submit_Club_Entry_Authorizer(
+                    $this->createStub( \Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service::class ),
+                    $this->createStub( \Racketmanager\Application\Ports\Settings_Service_Interface::class )
+                )
+            ),
             update_player_handler: new \Racketmanager\Application\Player\Commands\Update_Player_Handler( $player_service ),
             team_repository: $this->createStub( \Racketmanager\Repositories\Interfaces\Team_Repository_Interface::class ),
             player_repository: $this->createStub( \Racketmanager\Repositories\Interfaces\Player_Repository_Interface::class ),

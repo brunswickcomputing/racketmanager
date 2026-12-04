@@ -9,18 +9,37 @@ use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
+use Throwable;
 use function is_numeric;
 use function __;
 
 /**
  * Handler for resolving [competition-events] shortcode data into a view model.
  */
-class Get_Competition_Events_Handler {
+readonly class Get_Competition_Events_Handler {
+    /**
+     * Initialises the instance with competition and season services.
+     *
+     * @param Competition_Service_Interface        $competition_service The competition service dependency.
+     * @param Competition_Season_Service_Interface $competition_season_service The competition season service dependency.
+     *
+     * @return void
+     */
     public function __construct(
-        private readonly Competition_Service_Interface $competition_service,
-        private readonly Competition_Season_Service_Interface $competition_season_service
+        private Competition_Service_Interface $competition_service,
+        private Competition_Season_Service_Interface $competition_season_service
     ) {}
 
+    /**
+     * Handles a competition events query and returns the resolved competition events result.
+     *
+     * Resolves the current season on the competition before loading events, which may update the competition instance state.
+     *
+     * @param Get_Competition_Events_Query $query Query containing the competition identifier, optional season, and template variant.
+     *
+     * @return Competition_Events_Result Result containing the competition events data, or an error result when the competition or season cannot be resolved.
+     * @throws Throwable If an uncaught dependency, slug decoding, season resolution, or filtering error occurs.
+     */
     public function handle( Get_Competition_Events_Query $query ): Competition_Events_Result {
         $comp_id = $query->competition_id ?? $query->competition_name;
         if ( null === $comp_id || '' === $comp_id ) {
@@ -37,14 +56,10 @@ class Get_Competition_Events_Handler {
             return Competition_Events_Result::error( $e->getMessage() );
         }
 
-        if ( ! $competition ) {
-            return Competition_Events_Result::error( __( 'Competition not found', 'racketmanager' ) );
-        }
-
         $this->competition_season_service->resolve_current_season( $competition, (string) ( $query->season ?? '' ) );
 
         $season_name = $competition->current_season['name'] ?? null;
-        $season_int  = $query->season ?? ( ( null !== $season_name && is_numeric( $season_name ) ) ? (int) $season_name : null );
+        $season_int  = $query->season ?? ( ( is_numeric( $season_name ) ) ? (int) $season_name : null );
 
         try {
             $events = $this->competition_service->get_events_with_details_for_competition( (int) $competition->get_id(), $season_int );
@@ -52,12 +67,39 @@ class Get_Competition_Events_Handler {
             return Competition_Events_Result::error( $e->getMessage() );
         }
 
+        $events = $this->filter_by_allowlist( $competition, $season_name, $events );
+
         $template = '' !== $query->template ? 'events-' . $query->template : 'events';
 
         return new Competition_Events_Result(
             competition: $competition,
-            events: $events ?? [],
+            events: $events,
             template: $template
+        );
+    }
+
+    /**
+     * Restrict events to the season's frontend allowlist. An unset or empty allowlist shows all events.
+     *
+     * @param object      $competition Competition.
+     * @param string|null $season_name Season name.
+     * @param array       $events      Events with details.
+     *
+     * @return array
+     */
+    private function filter_by_allowlist( object $competition, ?string $season_name, array $events ): array {
+        $season_config = null !== $season_name ? $competition->get_season_config( $season_name ) : null;
+        $allowlist     = is_array( $season_config ) ? ( $season_config['entry_events'] ?? null ) : null;
+        if ( ! is_array( $allowlist ) || empty( $allowlist ) ) {
+            return $events;
+        }
+        $allowed_ids = array_map( 'intval', $allowlist );
+
+        return array_values(
+            array_filter(
+                $events,
+                static fn( $event ): bool => in_array( (int) ( is_array( $event ) ? ( $event['id'] ?? 0 ) : ( $event->id ?? 0 ) ), $allowed_ids, true )
+            )
         );
     }
 }

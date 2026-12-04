@@ -111,10 +111,10 @@ interface Competition_Service_Interface {
      * Get events for a competition.
      *
      * @param int|string|null $competition_id Competition ID.
-     * @param int|null        $season         Season year.
+     * @param int|string|null $season         Season identifier.
      * @return array
      */
-    public function get_events_for_competition( null|int|string $competition_id, ?int $season = null ): array;
+    public function get_events_for_competition( null|int|string $competition_id, null|int|string $season = null ): array;
 
     /**
      * Get all events of a competition entity.

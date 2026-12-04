@@ -203,7 +203,7 @@ class Frontend_Ajax_Adapter {
         if ( empty( $validator->error ) ) {
             $field_ref    = $event_id . '-' . $team_id;
             $team_details = $this->get_team_input( $field_ref, $request );
-            $validator    = $validator->captain( ! empty( $team_details->captain_id ) ? (string) $team_details->captain_id : null, $team_details->contactno, $team_details->contactemail, $field_ref );
+            $validator    = $validator->captain( ! empty( $team_details->captain_id ) ? (string) $team_details->captain_id : null, $team_details->contactno, $team_details->contactemail, $field_ref, $team_details->captain_id );
             $validator    = $validator->telephone( $team_details->contactno, $field_ref );
             $validator    = $validator->email( $team_details->contactemail, ! empty( $team_details->captain_id ) ? (int) $team_details->captain_id : null, true, $field_ref );
             $validator    = $validator->match_day( $team_details->match_day, $field_ref );
@@ -360,7 +360,11 @@ class Frontend_Ajax_Adapter {
         if ( ! is_user_logged_in() ) {
             $validator = $validator->logged_in_entry();
         } else {
-            $command = Competition_Request_Parser::submit_cup_entry( $request );
+            $command = Competition_Request_Parser::submit_cup_entry(
+                $request,
+                $this->security_service->get_current_user_id(),
+                $this->security_service->current_user_can( 'manage_racketmanager' )
+            );
             try {
                 $response = $this->submit_cup_entry_handler->handle( $command );
                 if ( is_wp_error( $response ) ) {
@@ -410,7 +414,11 @@ class Frontend_Ajax_Adapter {
         if ( ! is_user_logged_in() ) {
             $validator = $validator->logged_in_entry();
         } else {
-            $command = Competition_Request_Parser::submit_league_entry( $request );
+            $command = Competition_Request_Parser::submit_league_entry(
+                $request,
+                $this->security_service->get_current_user_id(),
+                $this->security_service->current_user_can( 'manage_racketmanager' )
+            );
             try {
                 $response = $this->submit_league_entry_handler->handle( $command );
                 if ( is_wp_error( $response ) ) {

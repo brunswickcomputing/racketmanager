@@ -154,19 +154,23 @@ final class Competition_Season_Modify_Admin_Controller_Test extends TestCase {
 
     public function test_get_edit_season_page_returns_view_model_without_info_message(): void {
         $competition = $this->createStub( Competition::class );
-        $competition->method( 'get_seasons' )->willReturn( array( '2025' => array( 'name' => '2025' ) ) );
-        $competition->method( 'get_season_by_name' )->willReturn( array( 'name' => '2025' ) );
+        $competition->method( 'get_id' )->willReturn( 1 );
+        $competition->method( 'get_seasons' )->willReturn( array( 'Summer 2025' => array( 'name' => 'Summer 2025' ) ) );
+        $competition->method( 'get_season_by_name' )->willReturn( array( 'name' => 'Summer 2025', 'entry_events' => null ) );
 
         $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+        $this->competition_service->expects( self::once() )->method( 'get_events_for_competition' )->with( 1, 'Summer 2025' )->willReturn( [ (object) [ 'id' => 10 ], (object) [ 'id' => 20 ] ] );
 
         $result = $this->controller->season_modify_page(
-            array( 'competition_id' => '1', 'season' => '2025' ),
+            array( 'competition_id' => '1', 'season' => 'Summer 2025' ),
             array()
         );
 
         self::assertArrayHasKey( 'view_model', $result );
         self::assertInstanceOf( Season_Modify_Page_View_Model::class, $result['view_model'] );
         self::assertArrayNotHasKey( 'message', $result );
+        self::assertNull( $result['view_model']->current_season->entry_events );
+        self::assertCount( 2, $result['view_model']->available_events );
     }
 
     public function test_post_season_modify_dispatches_and_redirects(): void {
@@ -190,5 +194,240 @@ final class Competition_Season_Modify_Admin_Controller_Test extends TestCase {
         self::assertArrayHasKey( 'redirect', $result );
         self::assertStringContainsString( 'page=racketmanager-leagues', $result['redirect'] );
         self::assertNotNull( $result['message'] );
+    }
+
+    public function test_post_season_modify_persists_entry_events(): void {
+        $this->guard->method( 'assert_allowed' );
+
+        $competition = \Racketmanager\Tests\Helpers\Competition_Test_Factory::create(
+            id: 1,
+            name: 'Test Tournament',
+            type: \Racketmanager\Domain\Competition\Competition_Type::LEAGUE,
+            seasons: [
+                '2025' => [
+                    'name'         => '2025',
+                    'date_open'    => '2025-01-01',
+                    'date_closing' => '2025-02-01',
+                    'date_start'   => '2025-03-01',
+                    'date_end'     => '2025-04-01',
+                    'entry_events' => [ 10 ],
+                ],
+            ]
+        );
+        $this->competition_service->method( 'get_competition' )->willReturn( $competition );
+        $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+        $this->competition_service->method( 'get_events_for_competition' )->willReturnCallback(
+            static fn( $competition_id, $season = null ): array => null !== $season ? [ (object) [ 'id' => 10 ], (object) [ 'id' => 20 ] ] : []
+        );
+
+        $updated_season = null;
+        $this->competition_service->method( 'update_season' )->willReturnCallback(
+            function ( $comp, $season ) use ( &$updated_season ) {
+                $updated_season = $season;
+                return true;
+            }
+        );
+
+        $result = $this->controller->season_modify_page(
+            [ 'competition_id' => '1' ],
+            [
+                'editSeason'             => '1',
+                'competition_id'         => '1',
+                'season'                 => '2025',
+                'dateOpen'               => '2025-01-01',
+                'dateClose'              => '2025-02-01',
+                'dateStart'              => '2025-03-01',
+                'dateEnd'                => '2025-04-01',
+                'grade'                  => 'A',
+                'max_teams'              => '10',
+                'teams_per_club'         => '2',
+                'teams_prom_relg'        => '2',
+                'lowest_promotion'       => '1',
+                'num_match_days'         => '10',
+                'round_length'           => '7',
+                'entry_events_submitted' => '1',
+                'entry_events'           => [ '20' ],
+            ]
+        );
+
+        self::assertNotNull( $updated_season );
+        self::assertSame( [ 20 ], $updated_season['entry_events'] );
+    }
+
+    public function test_post_season_modify_with_all_checkboxes_unchecked_persists_empty_allowlist(): void {
+        $this->guard->method( 'assert_allowed' );
+
+        $competition = \Racketmanager\Tests\Helpers\Competition_Test_Factory::create(
+            id: 1,
+            name: 'Test Tournament',
+            type: \Racketmanager\Domain\Competition\Competition_Type::LEAGUE,
+            seasons: [
+                '2025' => [
+                    'name'         => '2025',
+                    'date_open'    => '2025-01-01',
+                    'date_closing' => '2025-02-01',
+                    'date_start'   => '2025-03-01',
+                    'date_end'     => '2025-04-01',
+                    'entry_events' => [ 10 ],
+                ],
+            ]
+        );
+        $this->competition_service->method( 'get_competition' )->willReturn( $competition );
+        $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+        $this->competition_service->method( 'get_events_for_competition' )->willReturnCallback(
+            static fn( $competition_id, $season = null ): array => null !== $season ? [ (object) [ 'id' => 10 ] ] : []
+        );
+
+        $updated_season = null;
+        $this->competition_service->method( 'update_season' )->willReturnCallback(
+            function ( $comp, $season ) use ( &$updated_season ) {
+                $updated_season = $season;
+                return true;
+            }
+        );
+
+        $result = $this->controller->season_modify_page(
+            [ 'competition_id' => '1' ],
+            [
+                'editSeason'             => '1',
+                'competition_id'         => '1',
+                'season'                 => '2025',
+                'dateOpen'               => '2025-01-01',
+                'dateClose'              => '2025-02-01',
+                'dateStart'              => '2025-03-01',
+                'dateEnd'                => '2025-04-01',
+                'grade'                  => 'A',
+                'max_teams'              => '10',
+                'teams_per_club'         => '2',
+                'teams_prom_relg'        => '2',
+                'lowest_promotion'       => '1',
+                'num_match_days'         => '10',
+                'round_length'           => '7',
+                'entry_events_submitted' => '1',
+            ]
+        );
+
+        self::assertNotNull( $updated_season );
+        self::assertSame( [], $updated_season['entry_events'] );
+    }
+
+    public function test_post_season_modify_persists_unchanged_entry_event_list(): void {
+        $updated_season = $this->submit_season_edit( [ 10 ], true, [ '10' ] );
+
+        self::assertNotNull( $updated_season );
+        self::assertSame( [ 10 ], $updated_season['entry_events'] );
+    }
+
+    public function test_post_season_modify_without_allowlist_marker_preserves_null_configuration(): void {
+        $updated_season = $this->submit_season_edit( null, false );
+
+        self::assertNotNull( $updated_season );
+        self::assertArrayHasKey( 'entry_events', $updated_season );
+        self::assertNull( $updated_season['entry_events'] );
+    }
+
+    public function test_post_season_modify_rejects_entry_event_not_belonging_to_competition(): void {
+        $this->guard->method( 'assert_allowed' );
+
+        $competition = \Racketmanager\Tests\Helpers\Competition_Test_Factory::create(
+            id: 1,
+            name: 'Test League',
+            type: \Racketmanager\Domain\Competition\Competition_Type::LEAGUE,
+            seasons: [ 'Summer 2025' => [ 'name' => 'Summer 2025' ] ]
+        );
+        $this->competition_service->method( 'get_competition' )->willReturn( $competition );
+        $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+        $this->competition_service->expects( self::once() )->method( 'get_events_for_competition' )->with( 1, 'Summer 2025' )->willReturn( [ (object) [ 'id' => 10 ] ] );
+
+        $result = $this->controller->season_modify_page(
+            [ 'competition_id' => '1' ],
+            [
+                'editSeason'             => '1',
+                'competition_id'         => '1',
+                'season'                 => 'Summer 2025',
+                'dateOpen'               => '2025-01-01',
+                'dateClose'              => '2025-02-01',
+                'dateStart'              => '2025-03-01',
+                'dateEnd'                => '2025-04-01',
+                'entry_events_submitted' => '1',
+                'entry_events'           => [ '999' ],
+            ]
+        );
+
+        self::assertTrue( $result['message_type'] ); // In legacy admin format, true = error
+        self::assertStringContainsString( 'One or more selected entry events are not available', $result['message'] );
+    }
+
+    private function submit_season_edit( ?array $stored_entry_events, bool $submit_entry_events, array $entry_events = [] ): ?array {
+        $this->guard->method( 'assert_allowed' );
+
+        $competition = \Racketmanager\Tests\Helpers\Competition_Test_Factory::create(
+            id: 1,
+            name: 'Test League',
+            type: \Racketmanager\Domain\Competition\Competition_Type::LEAGUE,
+            seasons: [
+                '2025' => [
+                    'name'              => '2025',
+                    'date_open'         => '2025-01-01',
+                    'date_closing'      => '2025-02-01',
+                    'date_start'        => '2025-03-01',
+                    'date_end'          => '2025-04-01',
+                    'max_teams'         => 10,
+                    'teams_per_club'    => 2,
+                    'teams_prom_relg'   => 2,
+                    'lowest_promotion'  => 1,
+                    'num_match_days'    => 10,
+                    'round_length'      => 7,
+                    'home_away_diff'    => 1,
+                    'filler_weeks'      => 1,
+                    'fixed_match_dates' => true,
+                    'home_away'         => true,
+                    'grade'             => 'B',
+                    'entry_events'      => $stored_entry_events,
+                ],
+            ]
+        );
+        $this->competition_service->method( 'get_competition' )->willReturn( $competition );
+        $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+        $this->competition_service->method( 'get_events_for_competition' )->willReturnCallback(
+            static fn( $competition_id, $season = null ): array => null !== $season ? [ (object) [ 'id' => 10 ], (object) [ 'id' => 20 ] ] : []
+        );
+
+        $updated_season = null;
+        $this->competition_service->method( 'update_season' )->willReturnCallback(
+            function ( $comp, $season ) use ( &$updated_season ) {
+                $updated_season = $season;
+                return true;
+            }
+        );
+
+        $post = [
+            'editSeason'        => '1',
+            'competition_id'    => '1',
+            'season'            => '2025',
+            'dateOpen'          => '2025-01-01',
+            'dateClose'         => '2025-02-01',
+            'dateStart'         => '2025-03-01',
+            'dateEnd'           => '2025-04-01',
+            'grade'             => 'A',
+            'max_teams'         => '10',
+            'teams_per_club'    => '2',
+            'teams_prom_relg'   => '2',
+            'lowest_promotion'  => '1',
+            'num_match_days'    => '10',
+            'round_length'      => '7',
+            'home_away_diff'    => '1',
+            'filler_weeks'      => '1',
+            'homeAway'          => 'true',
+            'fixedMatchDates'   => 'true',
+        ];
+        if ( $submit_entry_events ) {
+            $post['entry_events_submitted'] = '1';
+            $post['entry_events']           = $entry_events;
+        }
+
+        $this->controller->season_modify_page( [ 'competition_id' => '1' ], $post );
+
+        return $updated_season;
     }
 }

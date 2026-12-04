@@ -144,8 +144,9 @@ final class Layer_Rules_Test extends TestCase {
         self::assertTrue( $rule->applies_to( $path ), "$rule_id should apply to $path" );
         self::assertNotEmpty( $violations, sprintf( 'Rule `%s` did not detect the offending snippet.', $rule_id ) );
         $details = array_map( static fn( Violation $v ): string => $v->detail, $violations );
-        self::assertTrue(
-            [] !== array_filter( $details, static fn( string $d ): bool => str_contains( $d, $expected_detail ) ),
+        self::assertNotSame(
+            [],
+            array_filter( $details, static fn( string $d ): bool => str_contains( $d, $expected_detail ) ),
             // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode
             sprintf( 'Rule `%s` reported %s, expected a detail containing `%s`.', $rule_id, json_encode( $details ), $expected_detail )
         );
@@ -427,19 +428,19 @@ final class Layer_Rules_Test extends TestCase {
         self::assertCount( 21, Layer_Rules::DOMAIN_ENTITY_FILES );
 
         foreach ( Layer_Rules::DOMAIN_ENTITIES as $entity_class ) {
-            $from_obj_code = "<?php\nnamespace Racketmanager\\Services;\nclass Dummy_Service { function f( \$row ) { return \\{$entity_class}::from_object( \$row ); } }";
+            $from_obj_code = "<?php\nnamespace Racketmanager\\Services;\nclass Dummy_Service { function f( \$row ) { return \\$entity_class::from_object( \$row ); } }";
             $file_obj      = Source_Scanner::scan_source( $from_obj_code, $path );
             $violations    = $evaluator->evaluate( $rule, [ $path => $file_obj ] );
 
-            self::assertCount( 1, $violations, "Failed to catch from_object for entity {$entity_class}" );
-            self::assertStringContainsString( "{$entity_class}::from_object()", $violations[0]->detail );
+            self::assertCount( 1, $violations, "Failed to catch from_object for entity $entity_class" );
+            self::assertStringContainsString( "$entity_class::from_object()", $violations[0]->detail );
 
-            $from_arr_code = "<?php\nnamespace Racketmanager\\Services;\nclass Dummy_Service { function f( array \$data ) { return \\{$entity_class}::from_array( \$data ); } }";
+            $from_arr_code = "<?php\nnamespace Racketmanager\\Services;\nclass Dummy_Service { function f( array \$data ) { return \\$entity_class::from_array( \$data ); } }";
             $file_arr      = Source_Scanner::scan_source( $from_arr_code, $path );
             $violations    = $evaluator->evaluate( $rule, [ $path => $file_arr ] );
 
-            self::assertCount( 1, $violations, "Failed to catch from_array for entity {$entity_class}" );
-            self::assertStringContainsString( "{$entity_class}::from_array()", $violations[0]->detail );
+            self::assertCount( 1, $violations, "Failed to catch from_array for entity $entity_class" );
+            self::assertStringContainsString( "$entity_class::from_array()", $violations[0]->detail );
         }
     }
 

@@ -54,11 +54,14 @@ final class Rest_Routes_Test extends TestCase {
         $league_repository = $this->createStub( League_Repository_Interface::class );
         $league_repository->method( 'find_all' )->willReturn( [] );
         $container->set( League_Repository_Interface::class, $league_repository );
-        $container->set( League_Query_Service::class, new League_Query_Service(
-            $this->createStub( League_Repository_Interface::class ),
-            $this->createStub( Fixture_Repository_Interface::class ),
-            $this->createStub( Rubber_Repository_Interface::class )
-        ) );
+        $container->set(
+            League_Query_Service::class,
+            new League_Query_Service(
+                $this->createStub( League_Repository_Interface::class ),
+                $this->createStub( Fixture_Repository_Interface::class ),
+                $this->createStub( Rubber_Repository_Interface::class )
+            )
+        );
 
         $this->plugin->container = $container;
         $GLOBALS['racketmanager'] = $this->plugin;
@@ -73,7 +76,7 @@ final class Rest_Routes_Test extends TestCase {
     public function test_constructor_registers_rest_api_init_action(): void {
         $routes = new Rest_Routes( $this->plugin );
 
-        self::assertTrue( has_action( 'rest_api_init', [ $routes, 'register_rest_routes' ] ) !== false );
+        self::assertNotFalse( has_action( 'rest_api_init', [ $routes, 'register_rest_routes' ] ) );
     }
 
     public function test_register_rest_routes_registers_all_endpoints(): void {

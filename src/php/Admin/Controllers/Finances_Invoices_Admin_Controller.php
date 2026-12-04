@@ -1,26 +1,35 @@
 <?php
 declare( strict_types=1 );
-/**
- * Finances Invoices Admin Controller
- *
- * Handles display and bulk actions for club and player invoices.
- *
- * @package RacketManager
- * @subpackage Admin/Controllers
- */
 
 namespace Racketmanager\Admin\Controllers;
 
 use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
-use Racketmanager\Admin\View_Models\Finances_Invoices_Page_View_Model;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
 use Racketmanager\Services\Admin\Finance\Finance_Invoice_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Finance_Service;
+use Throwable;
 
+/**
+ * Coordinates the admin invoice screen for viewing and processing finance invoices.
+ *
+ * Dispatches submitted invoice actions before building redirect responses, and verifies the current
+ * user can edit leagues before preparing invoice list data for display.
+ */
 final readonly class Finances_Invoices_Admin_Controller {
 
+    /**
+     * Creates a finance invoice handler with the required services and collaborators.
+     *
+     * @param Finance_Service                   $finance_service Service used to access finance data.
+     * @param Club_Service                      $club_service Service used to access club data.
+     * @param Finance_Invoice_Action_Dispatcher $finance_invoice_dispatcher Dispatcher used to run finance invoice actions.
+     * @param Action_Guard_Interface            $action_guard Guard used to authorize or validate actions.
+     * @param Invoice_Presenter                 $invoice_presenter Presenter used to format invoice data.
+     *
+     * @return void
+     */
     public function __construct(
         private Finance_Service $finance_service,
         private Club_Service $club_service,
@@ -31,11 +40,18 @@ final readonly class Finances_Invoices_Admin_Controller {
     }
 
     /**
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
-     * @param string               $tab 'club-invoices'|'player-invoices'
+     * Build invoice page response data for the selected finance tab.
      *
-     * @return array{view_model?: Finances_Invoices_Page_View_Model, redirect?: string, message?: string, message_type?: bool|string, flash_data?: array<string, mixed>}
+     * Handles posted invoice actions by dispatching them and returning redirect metadata; otherwise,
+     * verifies the current user capability and prepares the invoice list view model.
+     *
+     * @param array<string, mixed> $query Request query parameters used for filtering and redirects.
+     * @param array<string, mixed> $post Posted form data used to trigger invoice actions.
+     * @param string               $tab Invoice tab identifier.
+     *
+     * @return array{redirect: string, message: mixed, message_type: mixed, flash_data: mixed}|array{view_model: mixed}
+     *
+     * @throws Throwable If an invoice action, capability check, service lookup, or presenter operation fails.
      */
     public function invoices_page( array $query, array $post, string $tab = 'club-invoices' ): array {
         if ( isset( $post['doActionInvoices'] ) && isset( $post['action'] ) ) {
@@ -98,11 +114,13 @@ final readonly class Finances_Invoices_Admin_Controller {
     }
 
     /**
-     * Get charges for invoices
+     * Retrieves finance charges for invoices matching the given entry type.
      *
-     * @param string $type
+     * @param string $type Finance charge entry type used to filter the results.
      *
-     * @return array
+     * @return array<int|string, mixed> Finance charges ordered by season descending and competition ID ascending.
+     *
+     * @throws Throwable If the finance service fails to retrieve the charges.
      */
     private function get_finance_charges_for_invoices( string $type ): array {
         $args = array(

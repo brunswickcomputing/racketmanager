@@ -1,16 +1,9 @@
 <?php
-/**
- * Finance invoice action dispatcher
- *
- * @package RacketManager
- * @subpackage Services/Admin/Finance
- */
 
 declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Finance;
 
-use Racketmanager\Application\Finance\Commands\Action_Invoice_Command;
 use Racketmanager\Application\Finance\Commands\Action_Invoice_Handler;
 use Racketmanager\Infrastructure\Wordpress\Request\Finance\Finance_Request_Parser;
 use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
@@ -21,8 +14,23 @@ use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
 use Racketmanager\Exceptions\Invoice_Not_Updated_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Finance_Service;
+use Throwable;
 
+/**
+ * Dispatches invoice administration requests to the appropriate bulk-action or save handler.
+ *
+ * The dispatcher validates nonce and capability requirements, sanitises request data, updates invoice state through the finance service or invoice action handler, and returns an action result containing admin messages, redirect query parameters, and optional flash form data.
+ */
 final readonly class Finance_Invoice_Action_Dispatcher {
+    /**
+     * Initialise the invoice action handler dependencies.
+     *
+     * @param Finance_Service        $finance_service Service for finance-related operations.
+     * @param Action_Guard_Interface $action_guard Guard that authorizes or validates actions.
+     * @param Action_Invoice_Handler $action_invoice_handler Handler for invoice-specific actions.
+     *
+     * @return void
+     */
     public function __construct(
         private Finance_Service $finance_service,
         private Action_Guard_Interface $action_guard,
@@ -31,8 +39,16 @@ final readonly class Finance_Invoice_Action_Dispatcher {
     }
 
     /**
-     * @param array<string, mixed> $query Typically $_GET
-     * @param array<string, mixed> $post  Typically $_POST
+     * Handles the requested invoice action.
+     *
+     * Bulk invoice actions take precedence over single invoice saves when both request flags are present.
+     *
+     * @param array<string, mixed> $query Query parameters for the action request.
+     * @param array<string, mixed> $post Posted form data for the action request.
+     *
+     * @return Action_Result_DTO Result of the handled action, or an empty result when no supported action is requested.
+     *
+     * @throws Throwable If a delegated action handler fails.
      */
     public function handle( array $query, array $post ): Action_Result_DTO {
         if ( isset( $post['doActionInvoices'] ) && isset( $post['action'] ) ) {
@@ -47,8 +63,14 @@ final readonly class Finance_Invoice_Action_Dispatcher {
     }
 
     /**
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
+     * Handles bulk invoice actions and returns an admin action result.
+     *
+     * Validates the bulk action nonce and capability before dispatching each selected invoice action; individual invoice failures are collected into the returned message instead of aborting the batch.
+     *
+     * @param array<string, mixed> $query Request query parameters used to resolve the current admin view.
+     * @param array<string, mixed> $post Submitted form data containing selected invoice IDs and the bulk action.
+     *
+     * @return Action_Result_DTO Result message, message type, and redirect query parameters for the admin response.
      */
     private function handle_bulk_action_invoices( array $query, array $post ): Action_Result_DTO {
         $view = isset( $query['view'] ) ? sanitize_text_field( wp_unslash( strval( $query['view'] ) ) ) : 'club-invoices';
@@ -82,7 +104,7 @@ final readonly class Finance_Invoice_Action_Dispatcher {
                 $command    = Finance_Request_Parser::action_invoice( $invoice_id, $action );
                 $msg        = $this->action_invoice_handler->handle( $command );
                 $messages[] = $msg;
-            } catch ( Invoice_Not_Found_Exception|Invalid_Argument_Exception $e ) {
+            } catch ( Invoice_Not_Found_Exception | Invalid_Argument_Exception $e ) {
                 $messages[]    = $e->getMessage();
                 $message_error = true;
             }
@@ -98,8 +120,14 @@ final readonly class Finance_Invoice_Action_Dispatcher {
     }
 
     /**
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
+     * Handles an invoice save request and returns the admin action result.
+     *
+     * Validates permissions, resolves the invoice ID from request data, sanitises submitted fields, and attempts to update the invoice status and purchase order.
+     *
+     * @param array<string, mixed> $query Query parameters used to resolve the invoice context.
+     * @param array<string, mixed> $post Submitted form data containing invoice fields.
+     *
+     * @return Action_Result_DTO Result message, redirect query parameters, and optional flash validation data.
      */
     private function handle_save_invoice( array $query, array $post ): Action_Result_DTO {
         $invoice_id = isset( $post['invoice_id'] ) && '' !== strval( $post['invoice_id'] )
@@ -112,7 +140,10 @@ final readonly class Finance_Invoice_Action_Dispatcher {
             return new Action_Result_DTO(
                 message: $e->getMessage(),
                 message_type: Admin_Message_Type::ERROR,
-                query_params: array( 'view' => 'invoice', 'invoice' => $invoice_id ),
+                query_params: array(
+                    'view'    => 'invoice',
+                    'invoice' => $invoice_id,
+                ),
             );
         }
 
@@ -132,7 +163,10 @@ final readonly class Finance_Invoice_Action_Dispatcher {
             return new Action_Result_DTO(
                 message: __( 'Please select an invoice status', 'racketmanager' ),
                 message_type: Admin_Message_Type::ERROR,
-                query_params: array( 'view' => 'invoice', 'invoice' => $invoice_id ),
+                query_params: array(
+                    'view'    => 'invoice',
+                    'invoice' => $invoice_id,
+                ),
                 flash_data: array(
                     'errors'    => array( 'status' => __( 'Please select an invoice status', 'racketmanager' ) ),
                     'form_data' => $form_data,
@@ -150,7 +184,10 @@ final readonly class Finance_Invoice_Action_Dispatcher {
                 return new Action_Result_DTO(
                     message: __( 'Error updating invoice', 'racketmanager' ),
                     message_type: Admin_Message_Type::ERROR,
-                    query_params: array( 'view' => 'invoice', 'invoice' => $invoice_id ),
+                    query_params: array(
+                        'view'    => 'invoice',
+                        'invoice' => $invoice_id,
+                    ),
                     flash_data: array(
                         'errors'    => $errors,
                         'form_data' => $form_data,
@@ -161,25 +198,40 @@ final readonly class Finance_Invoice_Action_Dispatcher {
             return new Action_Result_DTO(
                 message: __( 'Invoice updated', 'racketmanager' ),
                 message_type: Admin_Message_Type::SUCCESS,
-                query_params: array( 'view' => 'invoice', 'invoice' => $invoice_id ),
+                query_params: array(
+                    'view'    => 'invoice',
+                    'invoice' => $invoice_id,
+                ),
             );
         } catch ( Invoice_Not_Found_Exception $e ) {
             return new Action_Result_DTO(
                 message: $e->getMessage(),
                 message_type: Admin_Message_Type::ERROR,
-                query_params: array( 'view' => 'invoice', 'invoice' => $invoice_id ),
+                query_params: array(
+                    'view'    => 'invoice',
+                    'invoice' => $invoice_id,
+                ),
             );
         } catch ( Invoice_Not_Updated_Exception $e ) {
             return new Action_Result_DTO(
                 message: $e->getMessage(),
                 message_type: Admin_Message_Type::WARNING,
-                query_params: array( 'view' => 'invoice', 'invoice' => $invoice_id ),
+                query_params: array(
+                    'view'    => 'invoice',
+                    'invoice' => $invoice_id,
+                ),
             );
         }
     }
 
     /**
-     * Recursively sanitize input values
+     * Sanitises scalar values and array contents recursively.
+     *
+     * Converts array keys and scalar values to sanitised strings, and replaces non-scalar, non-array values with null.
+     *
+     * @param mixed $value Value to sanitize.
+     *
+     * @return array<array-key, mixed>|string|null Sanitized array, sanitized scalar string, or null for unsupported values.
      */
     private function sanitize_recursive( mixed $value ): mixed {
         if ( is_array( $value ) ) {
@@ -197,8 +249,11 @@ final readonly class Finance_Invoice_Action_Dispatcher {
     }
 
     /**
-     * @param array<string, mixed> $post
-     * @return array<string, mixed>
+     * Filters and sanitises whitelisted form fields.
+     *
+     * @param array<string, mixed> $post Submitted form data keyed by field name.
+     *
+     * @return array{invoice_id?: mixed, status?: mixed, purchaseOrder?: mixed} Sanitized whitelisted form data.
      */
     private function sanitize_form_data( array $post ): array {
         $whitelist = array( 'invoice_id', 'status', 'purchaseOrder' );

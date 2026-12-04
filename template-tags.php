@@ -11,6 +11,7 @@ use Racketmanager\Application\League\DTOs\League_View_State;
 use Racketmanager\Application\Ports\Manage_Url_Resolver_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Infrastructure\Wordpress\Request\Request_Context;
+use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Presentation\Formatters\Currency_Formatter;
 use Racketmanager\Presentation\Formatters\Date_Time_Formatter;
@@ -855,7 +856,7 @@ if ( ! function_exists( 'Racketmanager\manage_url' ) ) {
             return $racketmanager->container->get( Manage_Url_Resolver_Interface::class )->get_url( $section, $view, $query_args );
         }
 
-        $route_mapper = new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper();
+        $route_mapper = new Manage_Route_Mapper();
         $admin_page   = $route_mapper->section_to_admin_page( $section );
         $query        = array( 'page' => $admin_page );
         if ( '' !== $view ) {

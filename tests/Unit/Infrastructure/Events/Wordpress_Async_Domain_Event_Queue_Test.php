@@ -10,8 +10,8 @@ use Racketmanager\Infrastructure\Events\Wordpress_Async_Domain_Event_Queue;
 
 final class Wordpress_Async_Domain_Event_Queue_Test extends TestCase {
     public function test_enqueue_schedules_wp_event(): void {
-        $event = $this->createMock( Domain_Event_Interface::class );
-        $dispatcher = $this->createMock( Domain_Event_Dispatcher_Interface::class );
+        $event = $this->createStub( Domain_Event_Interface::class );
+        $dispatcher = $this->createStub( Domain_Event_Dispatcher_Interface::class );
 
         $queue = new Wordpress_Async_Domain_Event_Queue( $dispatcher );
         $result = $queue->enqueue( $event, 60 );
@@ -20,7 +20,7 @@ final class Wordpress_Async_Domain_Event_Queue_Test extends TestCase {
     }
 
     public function test_process_async_event_dispatches_unserialized_event(): void {
-        $event = $this->createMock( Domain_Event_Interface::class );
+        $event = $this->createStub( Domain_Event_Interface::class );
         $dispatcher = $this->createMock( Domain_Event_Dispatcher_Interface::class );
         $dispatcher->expects( $this->once() )
             ->method( 'dispatch' )

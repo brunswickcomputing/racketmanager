@@ -76,15 +76,12 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
         // Repositories.
         $container->set( Club_Repository_Interface::class, fn(): Club_Repository_Interface => new Club_Repository() );
         $container->alias( Club_Repository::class, Club_Repository_Interface::class );
-        $container->alias( \Racketmanager\Repositories\Interfaces\Club_Repository_Interface::class, Club_Repository_Interface::class );
 
         $container->set( Registration_Repository_Interface::class, fn(): Registration_Repository_Interface => new Registration_Repository() );
         $container->alias( Registration_Repository::class, Registration_Repository_Interface::class );
-        $container->alias( \Racketmanager\Repositories\Interfaces\Registration_Repository_Interface::class, Registration_Repository_Interface::class );
 
         $container->set( Club_Role_Repository_Interface::class, fn( Simple_Container $c ): Club_Role_Repository_Interface => new Club_Role_Repository( $c->get( User_Repository_Interface::class ) ) );
         $container->alias( Club_Role_Repository::class, Club_Role_Repository_Interface::class );
-        $container->alias( \Racketmanager\Repositories\Interfaces\Club_Role_Repository_Interface::class, Club_Role_Repository_Interface::class );
 
         $container->set(
             Team_Repository_Interface::class,
@@ -95,7 +92,6 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
             )
         );
         $container->alias( Team_Repository::class, Team_Repository_Interface::class );
-        $container->alias( \Racketmanager\Repositories\Interfaces\Team_Repository_Interface::class, Team_Repository_Interface::class );
 
         // Services.
         $container->set(

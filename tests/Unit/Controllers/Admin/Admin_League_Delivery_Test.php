@@ -82,15 +82,15 @@ final class Admin_League_Delivery_Test extends TestCase {
         $league->set_num_teams_total( 8 );
         $league->set_season( '2026' );
         $GLOBALS['wp_stubs_leagues'][42] = $league;
-        $repository = $this->createMock( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class );
+        $repository = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
         $repository->method( 'query_league_teams' )->willReturn( 8 );
         $repository->expects( self::once() )->method( 'query_matches' )
             ->with( 42, self::callback( static fn( array $args ): bool => 'semi' === $args['final'] ), false )
             ->willReturn( array() );
         $this->container->set( League_Query_Service_Interface::class, new \Racketmanager\Services\Competition\League_Query_Service(
             $repository,
-            $this->createStub( \Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface::class ),
-            $this->createStub( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class )
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class )
         ) );
         $this->rebuild_screen();
         ob_start();
@@ -206,13 +206,13 @@ final class Admin_League_Delivery_Test extends TestCase {
         $league_std->set_is_championship( false );
         $league_std->set_num_teams_total( 6 );
 
-        $league_repository = $this->createStub( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class );
+        $league_repository = $this->createStub( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
         $league_repository->method( 'query_matches' )->willReturn( 30 );
         $this->container->set( League_Repository_Interface::class, fn() => $league_repository );
         $this->container->set( League_Query_Service_Interface::class, new \Racketmanager\Services\Competition\League_Query_Service(
             $league_repository,
-            $this->createStub( \Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface::class ),
-            $this->createStub( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class )
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class )
         ) );
 
         $event                  = new \Racketmanager\Domain\Competition\Event();
@@ -297,20 +297,20 @@ final class Admin_League_Delivery_Test extends TestCase {
         $event->set_current_season( array( 'name' => '2026' ) );
         $event->expects( self::once() )->method( 'get_seasons' )->willReturn( array( array( 'name' => '2026' ) ) );
 
-        $event_repository = $this->createMock( \Racketmanager\Repositories\Interfaces\Event_Repository_Interface::class );
+        $event_repository = $this->createMock( \Racketmanager\Domain\Competition\Ports\Event_Repository_Interface::class );
         $event_repository->expects( self::once() )->method( 'query_leagues' )->willReturn( array( $league1 ) );
         $event_repository->expects( self::once() )->method( 'query_teams' )
             ->with( 10, self::callback( static fn( array $args ): bool => true === $args['count'] && '2026' === $args['season'] ) )
             ->willReturn( 6 );
         $event_repository->expects( self::once() )->method( 'query_constitution' )->willReturn( array( $team1 ) );
-        $league_repository = $this->createStub( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class );
+        $league_repository = $this->createStub( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
         $league_repository->method( 'find_by_id' )->willReturn( $league1 );
         $league_repository->method( 'query_league_teams' )->willReturn( 6 );
         $this->container->set( League_Repository_Interface::class, fn() => $league_repository );
         $this->container->set( League_Query_Service_Interface::class, new \Racketmanager\Services\Competition\League_Query_Service(
             $league_repository,
-            $this->createStub( \Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface::class ),
-            $this->createStub( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class )
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class )
         ) );
         $this->container->set(
             Event_Query_Service_Interface::class,

@@ -388,7 +388,7 @@ final class Production_Hydration_Regression_Test extends TestCase {
             ->with( 7 )
             ->willReturn( $club_obj );
 
-        $player_repo = $this->createStub( \Racketmanager\Repositories\Interfaces\Player_Repository_Interface::class );
+        $player_repo = $this->createStub( \Racketmanager\Domain\Player\Ports\Player_Repository_Interface::class );
 
         $service = new Event_Query_Service(
             event_repository: $event_repo,

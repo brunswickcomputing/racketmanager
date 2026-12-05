@@ -94,7 +94,7 @@ final class Source_Scanner_Test extends TestCase {
         $template = $this->file( 'procedural_template.php' );
 
         self::assertContains( 'Racketmanager\Repositories\Club_Repository', $template->import_names() );
-        self::assertContains( 'Racketmanager\Repositories\Interfaces\Club_Repository_Interface', $template->import_names() );
+        self::assertContains( 'Racketmanager\Domain\Club\Ports\Club_Repository_Interface', $template->import_names() );
         self::assertContains( 'Racketmanager\get_event', $template->import_names() );
         self::assertContains( 'Racketmanager\un_seo_url', $template->import_names() );
 
@@ -131,7 +131,7 @@ final class Source_Scanner_Test extends TestCase {
         }
         self::assertContains( 'Racketmanager\Repositories\Club_Repository', $contexts['import'] );
         self::assertContains( 'Racketmanager\Repositories\Club_Repository', $contexts['new'] );
-        self::assertContains( 'Racketmanager\Repositories\Interfaces\Club_Repository_Interface', $contexts['instanceof'] );
+        self::assertContains( 'Racketmanager\Domain\Club\Ports\Club_Repository_Interface', $contexts['instanceof'] );
     }
 
     public function test_static_call_records_class_and_method(): void {
@@ -150,7 +150,7 @@ final class Source_Scanner_Test extends TestCase {
         foreach ( $service->class_references as $reference ) {
             $by_context[ $reference['context'] ][] = $reference['class'];
         }
-        self::assertContains( 'Racketmanager\Repositories\Interfaces\Club_Repository_Interface', $by_context['type'] );
+        self::assertContains( 'Racketmanager\Domain\Club\Ports\Club_Repository_Interface', $by_context['type'] );
         self::assertContains( 'Racketmanager\Tests\Fixtures\Architecture\Typed\Club_Hydration_Data', $by_context['type'] );
         self::assertContains( 'RuntimeException', $by_context['catch'] );
         self::assertContains( 'InvalidArgumentException', $by_context['catch'] );
@@ -183,7 +183,7 @@ final class Source_Scanner_Test extends TestCase {
     public function test_typed_constructor_params_resolve_class_names(): void {
         $service = $this->file( 'clean_service.php' );
 
-        self::assertSame( 'Racketmanager\Repositories\Interfaces\Club_Repository_Interface', $service->constructor_params[0]['type'] );
+        self::assertSame( 'Racketmanager\Domain\Club\Ports\Club_Repository_Interface', $service->constructor_params[0]['type'] );
         self::assertSame( [ 'Racketmanager\Tests\Fixtures\Architecture\Typed\Club_Hydration_Data', 'int' ], $service->constructor_params[1]['types'] );
     }
 

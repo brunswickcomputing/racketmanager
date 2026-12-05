@@ -171,7 +171,7 @@ final class League_Admin_Delivery_Test extends TestCase {
         $guard = $this->createMock( Action_Guard_Interface::class );
         $guard->method( 'assert_allowed' )->willThrowException( new \Racketmanager\Exceptions\Invalid_Status_Exception( 'Security token invalid' ) );
 
-        $event_repo = $this->createStub( \Racketmanager\Repositories\Interfaces\Event_Repository_Interface::class );
+        $event_repo = $this->createStub( \Racketmanager\Domain\Competition\Ports\Event_Repository_Interface::class );
         $result     = ( new League_Setup_Action_Dispatcher(
             $competition_service,
             $guard,

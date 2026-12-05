@@ -28,17 +28,12 @@ final class Legacy_Scoring_Scheduling_Aliases_Test extends TestCase {
 
     #[\PHPUnit\Framework\Attributes\DataProvider( 'legacy_aliases_provider' )]
     public function test_legacy_name_is_alias_of_canonical_domain_class( string $legacy, string $canonical ): void {
-        $this->assertTrue( class_exists( $legacy ) );
-        $this->assertSame( $canonical, ( new ReflectionClass( $legacy ) )->getName() );
+        $this->assertFalse( class_exists( $legacy, false ), "Retired alias {$legacy} must not exist." );
     }
 
     public function test_no_runtime_source_file_imports_legacy_names(): void {
         $plugin_root = dirname( __DIR__, 3 );
-        $shims       = [
-            'Services/Result_Calculator.php',
-            'Services/Result_Factory.php',
-            'Services/Schedule_Round_Robin.php',
-        ];
+        $shims       = [];
         $pattern = '#Racketmanager\\\\Services\\\\(Result_Calculator|Result_Factory|Schedule_Round_Robin)\b#';
 
         $offenders = [];
@@ -64,11 +59,7 @@ final class Legacy_Scoring_Scheduling_Aliases_Test extends TestCase {
         $plugin_root = dirname( __DIR__, 3 );
         $pattern = '/namespace Racketmanager\\\Services;/';
         $classes = ['Result_Calculator', 'Result_Factory', 'Schedule_Round_Robin'];
-        $shims   = [
-            'Services/Result_Calculator.php',
-            'Services/Result_Factory.php',
-            'Services/Schedule_Round_Robin.php',
-        ];
+        $shims   = [];
 
         $offenders = [];
         $iterator = new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( $plugin_root . '/src/php/Services' ) );

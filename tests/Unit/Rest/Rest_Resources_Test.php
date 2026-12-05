@@ -679,7 +679,7 @@ class Rest_Resources_Test extends TestCase {
             ->willReturn( array( $team_item ) );
         $league_repo->expects( self::once() )->method( 'find_by_name' )->with( 'premier league' )->willReturn( $league );
         $league_repo->expects( self::once() )->method( 'find_by_id' )->with( 10 )->willReturn( $league );
-        $league_team_repo = $this->createMock( \Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface::class );
+        $league_team_repo = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface::class );
         $league_team_repo->expects( self::once() )->method( 'find_by_id' )->with( 1 )->willReturn( $league_team );
         $this->plugin->container->set( League_Repository_Interface::class, fn() => $league_repo );
         $this->plugin->container->set( League_Team_Repository_Interface::class, fn() => $league_team_repo );

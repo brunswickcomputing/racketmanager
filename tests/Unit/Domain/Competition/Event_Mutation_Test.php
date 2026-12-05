@@ -121,13 +121,13 @@ class Event_Mutation_Test extends TestCase {
 
 		$comp_service = new Competition_Service(
 			$this->createStub( RacketManager::class ),
-			$this->createStub( \Racketmanager\Repositories\Interfaces\Competition_Repository_Interface::class ),
-			$this->createStub( \Racketmanager\Repositories\Interfaces\Club_Repository_Interface::class ),
+			$this->createStub( \Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface::class ),
+			$this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ),
 			$this->event_repository,
-			$this->createStub( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class ),
+			$this->createStub( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class ),
 			$this->createStub( League_Team_Repository_Interface::class ),
-			$this->createStub( \Racketmanager\Repositories\Interfaces\Season_Repository_Interface::class ),
-			$this->createStub( \Racketmanager\Repositories\Interfaces\Team_Repository_Interface::class )
+			$this->createStub( \Racketmanager\Domain\Season\Ports\Season_Repository_Interface::class ),
+			$this->createStub( \Racketmanager\Domain\Team\Ports\Team_Repository_Interface::class )
 		);
 		$comp_service->delete_event( $this->event );
 	}

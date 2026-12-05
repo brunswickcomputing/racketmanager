@@ -10,7 +10,7 @@
 
 namespace Racketmanager;
 
-use Racketmanager\Repositories\{Club_Repository, Interfaces\Club_Repository_Interface};
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface; use Racketmanager\Repositories\Club_Repository;
 use function Racketmanager\{get_event, un_seo_url};
 
 global $racketmanager;

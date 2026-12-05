@@ -165,10 +165,10 @@ final class Public_Links_Modernization_Test extends TestCase {
         $event->leagues = [ $league ];
 
         $notif_presenter = new Notification_Presenter(
-            team_repository: $this->createStub( \Racketmanager\Repositories\Interfaces\Team_Repository_Interface::class ),
-            club_repository: $this->createStub( \Racketmanager\Repositories\Interfaces\Club_Repository_Interface::class ),
-            tournament_repository: $this->createStub( \Racketmanager\Repositories\Interfaces\Tournament_Repository_Interface::class ),
-            fixture_repository: $this->createStub( \Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface::class ),
+            team_repository: $this->createStub( \Racketmanager\Domain\Team\Ports\Team_Repository_Interface::class ),
+            club_repository: $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ),
+            tournament_repository: $this->createStub( \Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface::class ),
+            fixture_repository: $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
             fixture_link_service: $this->createStub( \Racketmanager\Services\Fixture\Fixture_Link_Service::class ),
             team_service: $this->createStub( Team_Service::class ),
             competition_service: $this->createStub( Competition_Service::class ),

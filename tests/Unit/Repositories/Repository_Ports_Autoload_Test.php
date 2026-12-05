@@ -58,14 +58,11 @@ final class Repository_Ports_Autoload_Test extends TestCase {
         Tournament_Repository_Interface::class,
     ];
 
-    public function test_legacy_interfaces_are_identical_to_canonical_ports(): void {
+    public function test_legacy_interfaces_are_retired_and_canonical_ports_are_pure(): void {
         self::assertCount( 24, self::PORTS );
         foreach ( self::PORTS as $canonical ) {
             $legacy = 'Racketmanager\\Repositories\\Interfaces\\' . substr( $canonical, strrpos( $canonical, '\\' ) + 1 );
-            self::assertTrue( interface_exists( $legacy ), $legacy );
-            self::assertSame( $canonical, ( new ReflectionClass( $legacy ) )->getName() );
-            $mock = $this->createStub( $canonical );
-            self::assertInstanceOf( $legacy, $mock );
+            self::assertFalse( interface_exists( $legacy, false ), "Retired interface $legacy must not exist." );
 
             $port_file = ( new ReflectionClass( $canonical ) )->getFileName();
             self::assertIsString( $port_file );
@@ -79,11 +76,7 @@ final class Repository_Ports_Autoload_Test extends TestCase {
             }
 
             $shim_file = dirname( __DIR__, 3 ) . '/src/php/Repositories/Interfaces/' . substr( $legacy, strrpos( $legacy, '\\' ) + 1 ) . '.php';
-            $shim_source = file_get_contents( $shim_file );
-            self::assertIsString( $shim_source );
-            self::assertStringContainsString( '@deprecated 11.0.0 Use \\' . $canonical, $shim_source );
-            self::assertSame( 1, substr_count( $shim_source, 'class_alias(' ), $shim_file );
-            self::assertDoesNotMatchRegularExpression( '/\binterface\s+\w+\s*(?:extends|\{)/', $shim_source );
+            self::assertFileDoesNotExist( $shim_file );
         }
     }
 

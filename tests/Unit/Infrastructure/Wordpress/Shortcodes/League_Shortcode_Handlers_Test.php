@@ -163,7 +163,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
         $handler = new Get_League_Championship_Handler(
             $league_service,
             $fixture_repo,
-            $this->createStub( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
             $this->league_query_service()
         );
         $adapter = $this->create_league_adapter(
@@ -217,14 +217,14 @@ class League_Shortcode_Handlers_Test extends TestCase {
         $leagues->method( 'get_league' )->willReturn( $league );
         $fixtures = $this->createMock( Fixture_Repository_Interface::class );
         $fixtures->expects( $this->once() )->method( 'find_by_id' )->with( 78 )->willReturn( $fixture );
-        $rubbers = $this->createMock( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class );
+        $rubbers = $this->createMock( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class );
         $rubbers->expects( $this->once() )->method( 'find_by_fixture_id' )->with( 78 )->willReturn( [ $rubber ] );
-        $query_league_repository = $this->createStub( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class );
+        $query_league_repository = $this->createStub( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
         $query_league_repository->method( 'query_matches' )->willReturn( [ (object) [ 'id' => 78 ] ] );
         $query_fixtures = $this->createStub( Fixture_Repository_Interface::class );
         $query_fixtures->method( 'find_by_id' )->willReturn( $fixture );
         $competition = $this->createStub( Competition_Service::class );
-        $league_repository = $this->createStub( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class );
+        $league_repository = $this->createStub( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
         $league_repository->method( 'find_by_id' )->willReturn( $league );
         $competition->method( 'get_league_repository' )->willReturn( $league_repository );
         $teams = $this->createStub( Team_Service::class );
@@ -357,7 +357,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
 
         $team_presenter = new Team_Details_Presenter( new Wp_Option_Gateway(), new Settings_Service() );
         $stub_fixtures  = new \ArrayObject();
-        $query_league_repository = $this->createStub( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class );
+        $query_league_repository = $this->createStub( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
         $query_league_repository->method( 'query_matches' )->willReturnCallback( static fn(): array => array_map( static fn( $fixture ) => (object) [ 'id' => $fixture->id ], $stub_fixtures->getArrayCopy() ) );
         $query_fixtures = $this->createStub( Fixture_Repository_Interface::class );
         $query_fixtures->method( 'find_by_id' )->willReturnCallback(
@@ -628,7 +628,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
         $league_service = $this->createStub( League_Service::class );
         $renderer       = $this->create_renderer();
 
-        $league_repository = $this->createMock( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class );
+        $league_repository = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
         $league_repository->expects( $this->exactly( 2 ) )
             ->method( 'get_match_day' )
             ->with( 1, '', 'current' )
@@ -767,7 +767,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
         };
         $league_service = $this->createStub( League_Service::class );
         $league_service->method( 'get_league' )->willReturn( $league );
-        $league_repo = $this->createStub( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class );
+        $league_repo = $this->createStub( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
         $league_repo->method( 'query_league_teams' )->willReturnCallback(
             static fn( int $league_id, array $args, bool $count = false ): array|int => $count ? 2 : [
                 (object) [ 'table_id' => 10, 'id' => 10, 'title' => 'Red Team' ],
@@ -776,7 +776,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
         );
         $red_team = \Racketmanager\Domain\Competition\League_Team::from_object( (object) [ 'table_id' => 10, 'id' => 10, 'title' => 'Red Team' ] );
         $blue_team = \Racketmanager\Domain\Competition\League_Team::from_object( (object) [ 'table_id' => 20, 'id' => 20, 'title' => 'Blue Team' ] );
-        $league_team_repo = $this->createStub( \Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface::class );
+        $league_team_repo = $this->createStub( \Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface::class );
         $league_team_repo->method( 'find_by_id' )->willReturnMap( [ [ 10, $red_team ], [ 20, $blue_team ] ] );
         $options = $this->createStub( Option_Gateway_Interface::class );
         $options->method( 'get_option' )->willReturn( 'd/m/Y' );
@@ -866,7 +866,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
         $league_service = $this->createStub( League_Service::class );
         $league_service->method( 'get_league' )->willReturn( $league );
         $teams_call_count = 0;
-        $league_repo      = $this->createStub( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class );
+        $league_repo      = $this->createStub( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
         $league_repo->method( 'query_league_teams' )->willReturnCallback(
             function ( int $league_id, array $args, bool $count = false ) use ( &$teams_call_count ): array|int {
                 if ( ! $count ) {
@@ -883,7 +883,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
         );
         $alpha_team = \Racketmanager\Domain\Competition\League_Team::from_object( (object) [ 'table_id' => 10, 'id' => 10, 'title' => 'Alpha Team' ] );
         $beta_team  = \Racketmanager\Domain\Competition\League_Team::from_object( (object) [ 'table_id' => 20, 'id' => 20, 'title' => 'Beta Team' ] );
-        $league_team_repo = $this->createStub( \Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface::class );
+        $league_team_repo = $this->createStub( \Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface::class );
         $league_team_repo->method( 'find_by_id' )->willReturnMap( [ [ 10, $alpha_team ], [ 20, $beta_team ] ] );
         $options = $this->createStub( Option_Gateway_Interface::class );
         $options->method( 'get_option' )->willReturn( 'd/m/Y' );

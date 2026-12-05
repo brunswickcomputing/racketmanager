@@ -379,7 +379,7 @@ final class Domain_Architecture_Purity_Test extends TestCase {
 <?php
 namespace Example {
 	use Racketmanager\Application\Use_Case;
-	function build( \Racketmanager\Repositories\Interfaces\Repository_Interface $repository ): \Racketmanager\Services\Example_Service {
+	function build( \Racketmanager\Repositories\Examples\Repository_Example $repository ): \Racketmanager\Services\Example_Service {
 		return new \Racketmanager\Infrastructure\Adapter();
 	}
 }

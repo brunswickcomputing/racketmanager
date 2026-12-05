@@ -8,7 +8,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Fixtures\Architecture;
 
-use Racketmanager\Repositories\Interfaces\Club_Repository_Interface;
+use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Tests\Fixtures\Architecture\Typed\Club_Hydration_Data;
 
 final readonly class Clean_Service {

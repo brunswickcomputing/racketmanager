@@ -103,7 +103,7 @@ final class Admin_League_Regression_Test extends TestCase {
 		$league          = $this->createStub( \Racketmanager\Domain\Competition\League::class );
 		League_Test_Factory::set_property( $league, 'id', 7 );
 
-		$league_team_repository = $this->createMock( \Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface::class );
+		$league_team_repository = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface::class );
 		$league_team_repository->expects( self::once() )->method( 'hydrate' )->with( $raw_row )->willReturn( $hydrated );
 
 		$league_query_service = $this->createMock( League_Query_Service::class );
@@ -160,7 +160,7 @@ final class Admin_League_Regression_Test extends TestCase {
 		$raw_leigh = $this->league_table_row( 22, 'Leigh 2', 2 );
 		$leigh     = League_Team::from_object( $this->league_table_row( 22, 'Leigh 2', 2 ) );
 
-		$league_team_repository = $this->createMock( \Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface::class );
+		$league_team_repository = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface::class );
 		$league_team_repository->expects( self::once() )->method( 'hydrate' )->with( $raw_leigh )->willReturn( $leigh );
 		$this->container->set( League_Team_Repository_Interface::class, fn() => $league_team_repository );
 
@@ -220,7 +220,7 @@ final class Admin_League_Regression_Test extends TestCase {
 		$league->set_num_teams_count( 2 );
 		$GLOBALS['wp_stubs_leagues'][43] = $league;
 
-		$league_team_repository = $this->createMock( \Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface::class );
+		$league_team_repository = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface::class );
 		$this->container->set( League_Team_Repository_Interface::class, fn() => $league_team_repository );
 
 		$pagination = '<nav class="pagination-links"><a class="page-numbers" href="?match_paged=2">2</a></nav>';

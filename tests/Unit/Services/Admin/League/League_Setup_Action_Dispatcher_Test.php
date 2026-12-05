@@ -19,7 +19,7 @@ require_once __DIR__ . '/../../../../wp-stubs.php';
 final class League_Setup_Action_Dispatcher_Test extends TestCase {
 
     private function create_dispatcher( Competition_Service $competition_service, Action_Guard_Interface $guard ): League_Setup_Action_Dispatcher {
-        $event_repo = $this->createStub( \Racketmanager\Repositories\Interfaces\Event_Repository_Interface::class );
+        $event_repo = $this->createStub( \Racketmanager\Domain\Competition\Ports\Event_Repository_Interface::class );
         return new League_Setup_Action_Dispatcher(
             $competition_service,
             $guard,

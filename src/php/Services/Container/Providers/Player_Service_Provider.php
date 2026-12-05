@@ -74,15 +74,12 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
         // Repositories.
         $container->set( Player_Repository_Interface::class, fn(): Player_Repository_Interface => new Player_Repository() );
         $container->alias( Player_Repository::class, Player_Repository_Interface::class );
-        $container->alias( \Racketmanager\Repositories\Interfaces\Player_Repository_Interface::class, Player_Repository_Interface::class );
 
         $container->set( Player_Error_Repository_Interface::class, fn(): Player_Error_Repository_Interface => new Player_Error_Repository() );
         $container->alias( Player_Error_Repository::class, Player_Error_Repository_Interface::class );
-        $container->alias( \Racketmanager\Repositories\Interfaces\Player_Error_Repository_Interface::class, Player_Error_Repository_Interface::class );
 
         $container->set( Player_Statistics_Repository_Interface::class, fn(): Player_Statistics_Repository_Interface => new Player_Statistics_Repository() );
         $container->alias( Player_Statistics_Repository::class, Player_Statistics_Repository_Interface::class );
-        $container->alias( \Racketmanager\Repositories\Interfaces\Player_Statistics_Repository_Interface::class, Player_Statistics_Repository_Interface::class );
 
         // Services.
         $container->set(

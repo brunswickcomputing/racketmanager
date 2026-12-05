@@ -86,6 +86,35 @@ final class Alias_Map {
         'Racketmanager\Services\Contracts\Data_Exporter_Interface'            => 'Racketmanager\Application\Export\Ports\Data_Exporter_Interface',
         'Racketmanager\Services\Contracts\Wtn_Api_Client_Interface'           => 'Racketmanager\Domain\Ports\Rating_Gateway_Interface',
         'Racketmanager\Services\Export\DTO\Export_Criteria'                   => 'Racketmanager\Domain\DTO\Export\Export_Criteria',
+        'Racketmanager\Application\Export\DTO\Export_Criteria'                => 'Racketmanager\Domain\DTO\Export\Export_Criteria',
+        'Racketmanager\Services\Result_Calculator'                            => 'Racketmanager\Domain\Scoring\Services\Result_Calculator',
+        'Racketmanager\Services\Result_Factory'                               => 'Racketmanager\Domain\Result\Result_Factory',
+        'Racketmanager\Services\Schedule_Round_Robin'                         => 'Racketmanager\Domain\Competition\Scheduling\Round_Robin_Scheduler',
+        'Racketmanager\Admin\Controllers\Tournament_Contact_Admin_Controller' => 'Racketmanager\Admin\Controllers\Contact_Admin_Controller',
+        'Racketmanager\Repositories\Interfaces\Charge_Repository_Interface'   => 'Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\Club_Repository_Interface'     => 'Racketmanager\Domain\Club\Ports\Club_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\Club_Role_Repository_Interface' => 'Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\Competition_Repository_Interface' => 'Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\Event_Repository_Interface'    => 'Racketmanager\Domain\Competition\Ports\Event_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface'  => 'Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\Invoice_Repository_Interface'  => 'Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\League_Repository_Interface'   => 'Racketmanager\Domain\Competition\Ports\League_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface' => 'Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\Message_Repository_Interface'  => 'Racketmanager\Domain\Communication\Ports\Message_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\Player_Error_Repository_Interface' => 'Racketmanager\Domain\Player\Ports\Player_Error_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\Player_Repository_Interface'   => 'Racketmanager\Domain\Player\Ports\Player_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\Player_Statistics_Repository_Interface' => 'Racketmanager\Domain\Player\Ports\Player_Statistics_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\Registration_Repository_Interface' => 'Racketmanager\Domain\Club\Ports\Registration_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\Repository_Interface'          => 'Racketmanager\Domain\Ports\Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\Result_Repository_Interface'   => 'Racketmanager\Domain\Result\Ports\Result_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface' => 'Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\Results_Report_Repository_Interface' => 'Racketmanager\Domain\Communication\Ports\Results_Report_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface'   => 'Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\Season_Repository_Interface'   => 'Racketmanager\Domain\Season\Ports\Season_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\Team_Repository_Interface'     => 'Racketmanager\Domain\Team\Ports\Team_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\Tournament_Entry_Repository_Interface' => 'Racketmanager\Domain\Tournament\Ports\Tournament_Entry_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\Tournament_Repository_Interface' => 'Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface',
+        'Racketmanager\Repositories\Interfaces\User_Repository_Interface'     => 'Racketmanager\Domain\Player\Ports\User_Repository_Interface',
     ];
 
     /**
@@ -93,9 +122,7 @@ final class Alias_Map {
      *
      * @var array<string, string>
      */
-    public const array TRANSITIONAL_ALIASES = [
-        'Racketmanager\Application\Export\DTO\Export_Criteria' => 'Racketmanager\Domain\DTO\Export\Export_Criteria',
-    ];
+    public const array TRANSITIONAL_ALIASES = [];
 
     /**
      * Catalogue of 2 retired admin view model aliases from Legacy_View_Model_Aliases.php.

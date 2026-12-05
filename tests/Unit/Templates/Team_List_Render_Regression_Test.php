@@ -334,7 +334,7 @@ class Team_List_Render_Regression_Test extends TestCase {
         $team_service  = $this->createStub( Team_Service::class );
 
         $hadleigh_club            = \Racketmanager\Tests\Helpers\Club_Test_Factory::create( 77, 'Hadleigh Tennis Club', 'Hadleigh TC' );
-        $hadleigh_club_repository = $this->createStub( \Racketmanager\Repositories\Interfaces\Club_Repository_Interface::class );
+        $hadleigh_club_repository = $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class );
         $hadleigh_club_repository->method( 'find_by_id' )->willReturn( $hadleigh_club );
 
         $adapter = new \Racketmanager\Infrastructure\Wordpress\Shortcodes\Event_Shortcode_Adapter(
@@ -374,7 +374,7 @@ class Team_List_Render_Regression_Test extends TestCase {
                 null,
                 null,
                 $hadleigh_club_repository,
-                $this->createStub( \Racketmanager\Repositories\Interfaces\Player_Repository_Interface::class )
+                $this->createStub( \Racketmanager\Domain\Player\Ports\Player_Repository_Interface::class )
             )
         );
 

@@ -21,8 +21,6 @@ use Racketmanager\Domain\Team\Team;
 use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Competition_Repository_Interface as Legacy_Competition_Repository_Interface;
-use Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface as Legacy_Fixture_Repository_Interface;
 use Racketmanager\Repositories\League_Repository;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Entry_Service;
@@ -69,9 +67,7 @@ trait Creates_Test_Container {
         $container->set( Fixture_Service_Interface::class, fn() => $this->createStub( Fixture_Service::class ) );
         $container->set( Fixture_Detail_Service_Interface::class, fn() => $this->createStub( Fixture_Detail_Service::class ) );
         $container->set( Competition_Repository_Interface::class, fn() => $this->createStub( Competition_Repository_Interface::class ) );
-        $container->alias( Legacy_Competition_Repository_Interface::class, Competition_Repository_Interface::class );
         $container->set( Fixture_Repository_Interface::class, fn() => $this->createStub( Fixture_Repository_Interface::class ) );
-        $container->alias( Legacy_Fixture_Repository_Interface::class, Fixture_Repository_Interface::class );
 
         return $container;
     }

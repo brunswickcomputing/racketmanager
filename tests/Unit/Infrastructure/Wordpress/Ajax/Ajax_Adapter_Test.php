@@ -214,7 +214,7 @@ class Ajax_Adapter_Test extends TestCase {
         $event->set_id( 30 );
         $event->method( 'get_seasons' )->willReturn( [ '2026' => [ 'name' => '2026' ] ] );
 
-        $event_repository = $this->createMock( \Racketmanager\Repositories\Interfaces\Event_Repository_Interface::class );
+        $event_repository = $this->createMock( \Racketmanager\Domain\Competition\Ports\Event_Repository_Interface::class );
         $event_repository->expects( $this->exactly( 2 ) )->method( 'find_by_id' )->with( 30 )->willReturn( $event );
 
         $adapter = $this->create_frontend_adapter( $event_repository );
@@ -549,7 +549,7 @@ class Ajax_Adapter_Test extends TestCase {
         $this->assertCount( 1, $res['x'] );
     }
 
-    private function create_frontend_adapter( ?\Racketmanager\Repositories\Interfaces\Event_Repository_Interface $event_repository = null ): Frontend_Ajax_Adapter {
+    private function create_frontend_adapter( ?\Racketmanager\Domain\Competition\Ports\Event_Repository_Interface $event_repository = null ): Frontend_Ajax_Adapter {
         $sec_service  = $this->createStub( Security_Service_Interface::class );
         $sec_service->method( 'verify_nonce' )->willReturn( true );
 
@@ -595,7 +595,7 @@ class Ajax_Adapter_Test extends TestCase {
 
         $fixture_repo = $this->createStub( Fixture_Repository_Interface::class );
 
-        $league_repo = $this->createStub( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class );
+        $league_repo = $this->createStub( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
         $league_repo->method( 'find_by_id' )->willReturnCallback(
             static fn( $id ) => $GLOBALS['wp_stubs_leagues'][ (int) $id ] ?? null
         );
@@ -611,10 +611,10 @@ class Ajax_Adapter_Test extends TestCase {
             $club_service,
             $tourn_service,
             $fixture_repo,
-            $this->createStub( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
             search_players_handler: $this->createStub( \Racketmanager\Application\Player\Queries\Search_Players_Handler::class ),
             get_player_details_handler: new \Racketmanager\Application\Player\Queries\Get_Player_Details_Handler(
-                $this->createStub( \Racketmanager\Repositories\Interfaces\Player_Repository_Interface::class )
+                $this->createStub( \Racketmanager\Domain\Player\Ports\Player_Repository_Interface::class )
             ),
             submit_cup_entry_handler: new \Racketmanager\Application\Competition\Commands\Submit_Cup_Entry_Handler(
                 $entry_service,
@@ -631,10 +631,10 @@ class Ajax_Adapter_Test extends TestCase {
                 )
             ),
             update_player_handler: new \Racketmanager\Application\Player\Commands\Update_Player_Handler( $player_service ),
-            team_repository: $this->createStub( \Racketmanager\Repositories\Interfaces\Team_Repository_Interface::class ),
-            player_repository: $this->createStub( \Racketmanager\Repositories\Interfaces\Player_Repository_Interface::class ),
+            team_repository: $this->createStub( \Racketmanager\Domain\Team\Ports\Team_Repository_Interface::class ),
+            player_repository: $this->createStub( \Racketmanager\Domain\Player\Ports\Player_Repository_Interface::class ),
             league_repository: $league_repo,
-            event_repository: $event_repository ?? $this->createStub( \Racketmanager\Repositories\Interfaces\Event_Repository_Interface::class )
+            event_repository: $event_repository ?? $this->createStub( \Racketmanager\Domain\Competition\Ports\Event_Repository_Interface::class )
         );
     }
 }

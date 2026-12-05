@@ -108,7 +108,7 @@ final class Admin_Result_Delivery_Test extends TestCase {
                 array(
                     'competition_service'               => $this->competition_service,
                     'season_service'                    => $this->season_service,
-                    'league_repository'                 => $this->createStub( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class ),
+                    'league_repository'                 => $this->createStub( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class ),
                     'fixture_repository'                => $fixture_repo,
                     'results_checker_action_dispatcher' => $this->dispatcher,
                     'option_service'                    => $option_service,

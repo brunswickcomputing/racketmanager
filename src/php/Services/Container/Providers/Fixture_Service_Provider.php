@@ -46,7 +46,6 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Fixture_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Fixture_Shortcode_Controller;
-use Racketmanager\Infrastructure\Wordpress\Shortcodes\Matches_Shortcode_Adapter;
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Fixture_Repository;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
@@ -157,7 +156,6 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
             )
         );
         $container->alias( Fixture_Repository::class, Fixture_Repository_Interface::class );
-        $container->alias( \Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface::class, Fixture_Repository_Interface::class );
 
         $container->set(
             Rubber_Repository_Interface::class,
@@ -168,15 +166,12 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
             )
         );
         $container->alias( Rubber_Repository::class, Rubber_Repository_Interface::class );
-        $container->alias( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class, Rubber_Repository_Interface::class );
 
         $container->set( Results_Checker_Repository_Interface::class, fn(): Results_Checker_Repository_Interface => new Results_Checker_Repository() );
         $container->alias( Results_Checker_Repository::class, Results_Checker_Repository_Interface::class );
-        $container->alias( \Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface::class, Results_Checker_Repository_Interface::class );
 
         $container->set( Results_Report_Repository_Interface::class, fn(): Results_Report_Repository_Interface => new Results_Report_Repository() );
         $container->alias( Results_Report_Repository::class, Results_Report_Repository_Interface::class );
-        $container->alias( \Racketmanager\Repositories\Interfaces\Results_Report_Repository_Interface::class, Results_Report_Repository_Interface::class );
 
         $container->set(
             Result_Repository_Interface::class,
@@ -185,7 +180,6 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
             )
         );
         $container->alias( Result_Repository::class, Result_Repository_Interface::class );
-        $container->alias( \Racketmanager\Repositories\Interfaces\Result_Repository_Interface::class, Result_Repository_Interface::class );
     }
 
     /**
@@ -497,7 +491,6 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
                 $c->get( Fixture_Shortcode_Adapter::class )
             )
         );
-
 
         // AJAX Controller. Adapter is registered in Presentation_Service_Provider.
         $container->set(

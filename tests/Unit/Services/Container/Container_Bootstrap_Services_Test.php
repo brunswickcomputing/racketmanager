@@ -444,9 +444,9 @@ class Container_Bootstrap_Services_Test extends TestCase {
 
     public function test_container_resolves_message_shortcode_components(): void {
         $this->assertTrue( $this->container->has( Message_Repository_Interface::class ) );
-        $this->assertInstanceOf( \Racketmanager\Repositories\Interfaces\Message_Repository_Interface::class, $this->container->get( Message_Repository_Interface::class ) );
+        $this->assertInstanceOf( \Racketmanager\Domain\Communication\Ports\Message_Repository_Interface::class, $this->container->get( Message_Repository_Interface::class ) );
         $this->assertTrue( $this->container->has( User_Repository_Interface::class ) );
-        $this->assertInstanceOf( \Racketmanager\Repositories\Interfaces\User_Repository_Interface::class, $this->container->get( User_Repository_Interface::class ) );
+        $this->assertInstanceOf( \Racketmanager\Domain\Player\Ports\User_Repository_Interface::class, $this->container->get( User_Repository_Interface::class ) );
 
         $handlers = [
             Get_Messages_Handler::class,
@@ -523,91 +523,91 @@ class Container_Bootstrap_Services_Test extends TestCase {
     public function test_container_resolves_all_domain_repository_interfaces_and_classes_to_canonical_instances(): void {
         $repository_mappings = [
             'club_repository'              => [
-                \Racketmanager\Repositories\Interfaces\Club_Repository_Interface::class,
+                \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class,
                 \Racketmanager\Repositories\Club_Repository::class,
             ],
             'registration_repository'      => [
-                \Racketmanager\Repositories\Interfaces\Registration_Repository_Interface::class,
+                \Racketmanager\Domain\Club\Ports\Registration_Repository_Interface::class,
                 \Racketmanager\Repositories\Registration_Repository::class,
             ],
             'club_role_repository'         => [
-                \Racketmanager\Repositories\Interfaces\Club_Role_Repository_Interface::class,
+                \Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface::class,
                 \Racketmanager\Repositories\Club_Role_Repository::class,
             ],
             'team_repository'              => [
-                \Racketmanager\Repositories\Interfaces\Team_Repository_Interface::class,
+                \Racketmanager\Domain\Team\Ports\Team_Repository_Interface::class,
                 \Racketmanager\Repositories\Team_Repository::class,
             ],
             'competition_repository'       => [
-                \Racketmanager\Repositories\Interfaces\Competition_Repository_Interface::class,
+                \Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface::class,
                 \Racketmanager\Repositories\Competition_Repository::class,
             ],
             'event_repository'             => [
-                \Racketmanager\Repositories\Interfaces\Event_Repository_Interface::class,
+                \Racketmanager\Domain\Competition\Ports\Event_Repository_Interface::class,
                 \Racketmanager\Repositories\Event_Repository::class,
             ],
             'league_team_repository'       => [
-                \Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface::class,
+                \Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface::class,
                 \Racketmanager\Repositories\League_Team_Repository::class,
             ],
             'tournament_repository'        => [
-                \Racketmanager\Repositories\Interfaces\Tournament_Repository_Interface::class,
+                \Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface::class,
                 \Racketmanager\Repositories\Tournament_Repository::class,
             ],
             'tournament_entry_repository'  => [
-                \Racketmanager\Repositories\Interfaces\Tournament_Entry_Repository_Interface::class,
+                \Racketmanager\Domain\Tournament\Ports\Tournament_Entry_Repository_Interface::class,
                 \Racketmanager\Repositories\Tournament_Entry_Repository::class,
             ],
             'fixture_repository'           => [
-                \Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface::class,
+                \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class,
                 \Racketmanager\Repositories\Fixture_Repository::class,
             ],
             'rubber_repository'            => [
-                \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class,
+                \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class,
                 \Racketmanager\Repositories\Rubber_Repository::class,
             ],
             'results_checker_repository'   => [
-                \Racketmanager\Repositories\Interfaces\Results_Checker_Repository_Interface::class,
+                \Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface::class,
                 \Racketmanager\Repositories\Results_Checker_Repository::class,
             ],
             'results_report_repository'    => [
-                \Racketmanager\Repositories\Interfaces\Results_Report_Repository_Interface::class,
+                \Racketmanager\Domain\Communication\Ports\Results_Report_Repository_Interface::class,
                 \Racketmanager\Repositories\Results_Report_Repository::class,
             ],
             'result_repository'            => [
-                \Racketmanager\Repositories\Interfaces\Result_Repository_Interface::class,
+                \Racketmanager\Domain\Result\Ports\Result_Repository_Interface::class,
                 \Racketmanager\Repositories\Result_Repository::class,
             ],
             'player_repository'            => [
-                \Racketmanager\Repositories\Interfaces\Player_Repository_Interface::class,
+                \Racketmanager\Domain\Player\Ports\Player_Repository_Interface::class,
                 \Racketmanager\Repositories\Player_Repository::class,
             ],
             'player_error_repository'      => [
-                \Racketmanager\Repositories\Interfaces\Player_Error_Repository_Interface::class,
+                \Racketmanager\Domain\Player\Ports\Player_Error_Repository_Interface::class,
                 \Racketmanager\Repositories\Player_Error_Repository::class,
             ],
             'player_statistics_repository' => [
-                \Racketmanager\Repositories\Interfaces\Player_Statistics_Repository_Interface::class,
+                \Racketmanager\Domain\Player\Ports\Player_Statistics_Repository_Interface::class,
                 \Racketmanager\Repositories\Player_Statistics_Repository::class,
             ],
             'season_repository'            => [
-                \Racketmanager\Repositories\Interfaces\Season_Repository_Interface::class,
+                \Racketmanager\Domain\Season\Ports\Season_Repository_Interface::class,
                 \Racketmanager\Repositories\Season_Repository::class,
             ],
             'charge_repository'            => [
-                \Racketmanager\Repositories\Interfaces\Charge_Repository_Interface::class,
+                \Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface::class,
                 \Racketmanager\Repositories\Charge_Repository::class,
             ],
             'invoice_repository'           => [
-                \Racketmanager\Repositories\Interfaces\Invoice_Repository_Interface::class,
+                \Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface::class,
                 \Racketmanager\Repositories\Invoice_Repository::class,
             ],
             'user_repository'              => [
-                \Racketmanager\Repositories\Interfaces\User_Repository_Interface::class,
+                \Racketmanager\Domain\Player\Ports\User_Repository_Interface::class,
                 \Racketmanager\Repositories\User_Repository::class,
             ],
             'message_repository'           => [
-                \Racketmanager\Repositories\Interfaces\Message_Repository_Interface::class,
+                \Racketmanager\Domain\Communication\Ports\Message_Repository_Interface::class,
                 \Racketmanager\Repositories\Message_Repository::class,
             ],
         ];
@@ -627,7 +627,7 @@ class Container_Bootstrap_Services_Test extends TestCase {
             $this->assertSame( $from_interface, $from_concrete, "Instance mismatch for $interface_class vs $concrete_class" );
         }
         $league = $this->container->get( League_Repository_Interface::class );
-        $this->assertSame( $league, $this->container->get( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class ) );
+        $this->assertSame( $league, $this->container->get( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class ) );
         $this->assertSame( $this->container->get( League_Repository::class ), ( new \ReflectionProperty( $league, 'repository' ) )->getValue( $league ) );
     }
 
@@ -876,9 +876,9 @@ class Container_Bootstrap_Services_Test extends TestCase {
 
 final class Bootstrap_Autowire_Test_Consumer {
     public function __construct(
-        public \Racketmanager\Repositories\Interfaces\Club_Repository_Interface $club_repo,
-        public \Racketmanager\Repositories\Interfaces\Player_Repository_Interface $player_repo,
-        public \Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface $fixture_repo,
+        public \Racketmanager\Domain\Club\Ports\Club_Repository_Interface $club_repo,
+        public \Racketmanager\Domain\Player\Ports\Player_Repository_Interface $player_repo,
+        public \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface $fixture_repo,
         public \Racketmanager\Services\Club_Service $club_service,
     ) {}
 }

@@ -167,7 +167,7 @@ namespace Racketmanager\Tests\Integration\Public {
                 $this->createStub( Matches_List_Presenter::class ),
                 new Get_Match_Score_Handler( $detail_service ),
                 new Get_Match_Header_Handler( $detail_service ),
-                new Get_Match_Detail_Handler( $detail_service, $this->createStub( Player_Service::class ), $this->createStub( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class ) ),
+                new Get_Match_Detail_Handler( $detail_service, $this->createStub( Player_Service::class ), $this->createStub( Rubber_Repository_Interface::class ) ),
                 new Match_Shortcode_Presenter( new Shortcode_View_Presenter( new Shortcode_Template_Renderer( $renderer, new Club_Presenter(), new Player_Presenter() ) ), new Fixture_Presenter( $link_service, $this->createStub( Option_Gateway_Interface::class ), $renderer ), $this->createStub( Player_Service::class ) )
             );
             $this->container->set( Matches_Shortcode_Adapter::class, fn() => $this->shortcode );

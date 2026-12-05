@@ -699,8 +699,7 @@ final class Layer_Rules {
                 [ self::SRC, self::TEMPLATES, 'functions.php', self::TEMPLATE_TAGS ],
                 Rule_Kind::FORBIDDEN_CLASS_REFERENCE,
                 Alias_Map::alias_names(),
-                Rule_Mode::STRICT,
-                [ self::SRC . 'Application/Export/DTO/Export_Criteria.php' ]
+                Rule_Mode::STRICT
             ),
             new Layer_Rule(
                 'all.strict_types',

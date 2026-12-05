@@ -648,7 +648,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
 
     public function test_save_constitution_insert_invokes_league_repository_and_returns_success(): void {
         $guard             = $this->createStub( Action_Guard_Interface::class );
-        $league_repository = $this->createMock( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class );
+        $league_repository = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
 
         $league_repository->expects( self::once() )
             ->method( 'add_team_to_league' )
@@ -689,7 +689,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
 
     public function test_save_constitution_insert_failure_returns_no_updates(): void {
         $guard             = $this->createStub( Action_Guard_Interface::class );
-        $league_repository = $this->createMock( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class );
+        $league_repository = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
 
         $league_repository->expects( self::once() )
             ->method( 'add_team_to_league' )
@@ -730,7 +730,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
 
     public function test_add_teams_invokes_league_repository_and_returns_success(): void {
         $guard             = $this->createStub( Action_Guard_Interface::class );
-        $league_repository = $this->createMock( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class );
+        $league_repository = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
 
         $league_repository->expects( self::once() )
             ->method( 'add_team_to_league' )
@@ -767,7 +767,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
     }
 
     public function test_add_teams_returns_error_when_league_not_found(): void {
-        $league_repository = $this->createMock( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class );
+        $league_repository = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
         $league_repository->expects( self::once() )->method( 'find_by_id' )->with( 404 )->willReturn( null );
         $league_repository->expects( self::never() )->method( 'add_team_to_league' );
 
@@ -798,7 +798,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
 
     public function test_add_teams_failure_returns_error(): void {
         $guard             = $this->createStub( Action_Guard_Interface::class );
-        $league_repository = $this->createMock( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class );
+        $league_repository = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
 
         $league_repository->expects( self::once() )
             ->method( 'add_team_to_league' )

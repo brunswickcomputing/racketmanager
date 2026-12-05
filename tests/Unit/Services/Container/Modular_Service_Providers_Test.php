@@ -315,7 +315,7 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertTrue( $container->has( \Racketmanager\Services\Competition\Promotion_Relegation_Service::class ) );
         $this->assertTrue( $container->has( Tournament_Service_Interface::class ) );
         $this->assertTrue( $container->has( Tournament_Entry_Repository_Interface::class ) );
-        $this->assertTrue( $container->has( \Racketmanager\Repositories\Interfaces\Tournament_Entry_Repository_Interface::class ) );
+        $this->assertTrue( $container->has( \Racketmanager\Domain\Tournament\Ports\Tournament_Entry_Repository_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Audit_Listener::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Withdrawn_Listener::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Accepted_Listener::class ) );

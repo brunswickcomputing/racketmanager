@@ -139,7 +139,7 @@ class Competition_Notification_Service_Test extends TestCase {
         $competition->set_is_player_entry( false );
         $event = Event::from_object( (object) [ 'id' => 93, 'name' => 'Mens Doubles', 'type' => 'doubles', 'competition_id' => 10, 'seasons' => '{"2026":{"name":"2026"}}' ] );
         $event->set_season( '2026' );
-        $repository = $this->createMock( \Racketmanager\Repositories\Interfaces\Event_Repository_Interface::class );
+        $repository = $this->createMock( \Racketmanager\Domain\Competition\Ports\Event_Repository_Interface::class );
         $repository->expects( $this->once() )->method( 'find_by_competition_id' )->with( 10 )->willReturn( [ $event ] );
         $repository->expects( $this->once() )->method( 'query_teams' )
             ->with( 93, $this->callback( static fn( array $args ): bool => '2026' === $args['season'] ) )
@@ -196,7 +196,7 @@ class Competition_Notification_Service_Test extends TestCase {
         $event->set_id( 5 );
         $event->set_current_season( [ 'name' => '2026' ] );
 
-        $event_repository = $this->createMock( \Racketmanager\Repositories\Interfaces\Event_Repository_Interface::class );
+        $event_repository = $this->createMock( \Racketmanager\Domain\Competition\Ports\Event_Repository_Interface::class );
         $event_repository->expects( $this->once() )
             ->method( 'find_by_competition_id' )
             ->with( 31 )

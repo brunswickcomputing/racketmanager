@@ -17,12 +17,7 @@
   "autoload": {
     "psr-4": {
       "Racketmanager\\": "src/php/"
-    },
-    "files": [
-      "src/php/Services/Result_Calculator.php",
-      "src/php/Services/Result_Factory.php",
-      "src/php/Services/Schedule_Round_Robin.php"
-    ]
+    }
   },
   "autoload-dev": {
     "psr-4": {

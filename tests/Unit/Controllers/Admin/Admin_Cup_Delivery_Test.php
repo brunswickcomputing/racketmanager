@@ -494,7 +494,7 @@ final class Admin_Cup_Delivery_Test extends TestCase {
         $this->flash_store->method( 'pop' )->willReturn( array() );
 
         $club            = \Racketmanager\Domain\Club\Club::from_object( (object) array( 'id' => 7, 'name' => 'Venue Club', 'shortcode' => 'VEN' ) );
-        $club_repository = $this->createMock( \Racketmanager\Repositories\Interfaces\Club_Repository_Interface::class );
+        $club_repository = $this->createMock( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class );
         $club_repository->expects( self::once() )->method( 'find_by_id' )->with( 7 )->willReturn( $club );
         $this->container->set( Club_Repository_Interface::class, fn() => $club_repository );
         $this->screen = $this->create_screen();
@@ -533,8 +533,8 @@ final class Admin_Cup_Delivery_Test extends TestCase {
         $this->container->set( League_Repository_Interface::class, fn() => $league_repository );
         $this->container->set( League_Query_Service_Interface::class, new \Racketmanager\Services\Competition\League_Query_Service(
             $league_repository,
-            $this->createStub( \Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface::class ),
-            $this->createStub( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class )
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class )
         ) );
         $this->screen = $this->create_screen();
     }
@@ -700,8 +700,8 @@ final class Admin_Cup_Delivery_Test extends TestCase {
         $league_repository->method( 'query_matches' )->willReturn( 14 );
         $this->container->set( League_Query_Service_Interface::class, new \Racketmanager\Services\Competition\League_Query_Service(
             $league_repository,
-            $this->createStub( \Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface::class ),
-            $this->createStub( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class )
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class )
         ) );
         $this->screen = $this->create_screen();
 
@@ -711,7 +711,7 @@ final class Admin_Cup_Delivery_Test extends TestCase {
             public function __construct( array $leagues_list ) {
                 $this->leagues_list = $leagues_list;
             }
-            public function get_leagues( array $args = [], ?\Racketmanager\Repositories\Interfaces\Event_Repository_Interface $event_repository = null ): array {
+            public function get_leagues( array $args = [], ?\Racketmanager\Domain\Competition\Ports\Event_Repository_Interface $event_repository = null ): array {
                 return $this->leagues_list;
             }
         };
@@ -828,7 +828,7 @@ final class Admin_Cup_Delivery_Test extends TestCase {
         $fixture->set_away_team( 'W2' );
         $fixture->set_date( '2024-05-01' );
 
-        $fixture_repo = $this->createStub( \Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface::class );
+        $fixture_repo = $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class );
         $fixture_repo->method( 'find_by_id' )->willReturn( $fixture );
         $this->container->set( Fixture_Repository_Interface::class, fn() => $fixture_repo );
 

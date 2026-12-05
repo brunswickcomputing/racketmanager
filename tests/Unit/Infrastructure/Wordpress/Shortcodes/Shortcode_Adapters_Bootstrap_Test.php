@@ -619,8 +619,8 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             $overrides['view_presenter'] ?? $this->createStub( Shortcode_View_Presenter::class ),
             $overrides['competition_presenter'] ?? $this->createStub( Competition_Shortcode_Presenter::class ),
             $overrides['event_query_service'] ?? $this->createStub( \Racketmanager\Services\Competition\Event_Query_Service::class ),
-            $overrides['event_repository'] ?? $this->createStub( \Racketmanager\Repositories\Interfaces\Event_Repository_Interface::class ),
-            $overrides['team_repository'] ?? $this->createStub( \Racketmanager\Repositories\Interfaces\Team_Repository_Interface::class ),
+            $overrides['event_repository'] ?? $this->createStub( \Racketmanager\Domain\Competition\Ports\Event_Repository_Interface::class ),
+            $overrides['team_repository'] ?? $this->createStub( \Racketmanager\Domain\Team\Ports\Team_Repository_Interface::class ),
             club_presenter: $overrides['real_club_presenter'] ?? new \Racketmanager\Presentation\Presenters\Club_Presenter(),
             player_presenter: $overrides['player_presenter'] ?? new \Racketmanager\Presentation\Presenters\Player_Presenter(),
             invoice_presenter: $overrides['invoice_presenter'] ?? new \Racketmanager\Presentation\Presenters\Invoice_Presenter(),
@@ -844,10 +844,10 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             $overrides['template_renderer'] ?? $this->createStub( Shortcode_Template_Renderer::class ),
             $overrides['event_query_service'] ?? $this->createStub( \Racketmanager\Services\Competition\Event_Query_Service::class ),
             $overrides['league_query_service'] ?? $this->createStub( \Racketmanager\Services\Competition\League_Query_Service::class ),
-            $overrides['team_repository'] ?? $this->createStub( \Racketmanager\Repositories\Interfaces\Team_Repository_Interface::class ),
-            $overrides['league_repository'] ?? $this->createStub( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class ),
-            $overrides['event_repository'] ?? $this->createStub( \Racketmanager\Repositories\Interfaces\Event_Repository_Interface::class ),
-            $overrides['competition_repository'] ?? $this->createStub( \Racketmanager\Repositories\Interfaces\Competition_Repository_Interface::class )
+            $overrides['team_repository'] ?? $this->createStub( \Racketmanager\Domain\Team\Ports\Team_Repository_Interface::class ),
+            $overrides['league_repository'] ?? $this->createStub( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class ),
+            $overrides['event_repository'] ?? $this->createStub( \Racketmanager\Domain\Competition\Ports\Event_Repository_Interface::class ),
+            $overrides['competition_repository'] ?? $this->createStub( \Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface::class )
         );
     }
 
@@ -964,7 +964,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         $presenter->expects( $this->once() )->method( 'render' )->willReturn( $dummy_output );
 
         $order_of_play_presenter = new \Racketmanager\Presentation\Presenters\Order_Of_Play_Presenter(
-            $this->createStub( \Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
             $this->createStub( \Racketmanager\Services\Competition_Service::class ),
             $this->createStub( \Racketmanager\Services\Team_Service::class ),
             $this->createStub( \Racketmanager\Application\Ports\Option_Gateway_Interface::class )

@@ -76,7 +76,7 @@ class Tournament_Shortcode_Adapter_Test extends TestCase {
             array_key_exists( 'order_of_play_presenter', $overrides )
                 ? $overrides['order_of_play_presenter']
                 : new Order_Of_Play_Presenter(
-                    $this->createStub( \Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface::class ),
+                    $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
                     $this->createStub( Competition_Service::class ),
                     $this->createStub( \Racketmanager\Services\Team_Service::class )
                 )

@@ -82,7 +82,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 				parent::__construct( 'Test Competition', Competition_Type::LEAGUE, 'open', id: 5 );
 			}
 
-			public function get_matches( array $match_args = array(), ?\Racketmanager\Repositories\Interfaces\Competition_Repository_Interface $competition_repository = null ): array {
+			public function get_matches( array $match_args = array(), ?\Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface $competition_repository = null ): array {
 				return $this->repository->find_matches( 5, $match_args );
 			}
 		};
@@ -561,7 +561,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 				parent::__construct( 'Test Competition', Competition_Type::LEAGUE, 'open', id: 5 );
 			}
 
-			public function get_matches( array $match_args = array(), ?\Racketmanager\Repositories\Interfaces\Competition_Repository_Interface $competition_repository = null ): array {
+			public function get_matches( array $match_args = array(), ?\Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface $competition_repository = null ): array {
 				return $this->repository->find_matches( 5, $match_args );
 			}
 		};

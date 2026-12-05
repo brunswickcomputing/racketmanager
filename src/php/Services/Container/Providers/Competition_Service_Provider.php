@@ -196,7 +196,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( Competition_Repository::class, Competition_Repository_Interface::class );
-        $container->alias( \Racketmanager\Repositories\Interfaces\Competition_Repository_Interface::class, Competition_Repository_Interface::class );
 
         $container->set(
             Event_Repository_Interface::class,
@@ -206,7 +205,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( Event_Repository::class, Event_Repository_Interface::class );
-        $container->alias( \Racketmanager\Repositories\Interfaces\Event_Repository_Interface::class, Event_Repository_Interface::class );
 
         $container->set(
             League_Team_Repository_Interface::class,
@@ -218,7 +216,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( League_Team_Repository::class, League_Team_Repository_Interface::class );
-        $container->alias( \Racketmanager\Repositories\Interfaces\League_Team_Repository_Interface::class, League_Team_Repository_Interface::class );
 
         $container->set(
             Tournament_Repository_Interface::class,
@@ -227,14 +224,12 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( Tournament_Repository::class, Tournament_Repository_Interface::class );
-        $container->alias( \Racketmanager\Repositories\Interfaces\Tournament_Repository_Interface::class, Tournament_Repository_Interface::class );
 
         $container->set(
             Tournament_Entry_Repository_Interface::class,
             fn(): Tournament_Entry_Repository_Interface => new Tournament_Entry_Repository()
         );
         $container->alias( Tournament_Entry_Repository::class, Tournament_Entry_Repository_Interface::class );
-        $container->alias( \Racketmanager\Repositories\Interfaces\Tournament_Entry_Repository_Interface::class, Tournament_Entry_Repository_Interface::class );
 
         $container->set(
             League_Repository::class,
@@ -250,7 +245,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 fn() => $c->get( League_Query_Service_Interface::class )
             )
         );
-        $container->alias( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class, League_Repository_Interface::class );
     }
 
     /**

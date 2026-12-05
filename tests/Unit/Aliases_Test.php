@@ -52,15 +52,15 @@ final class Aliases_Test extends TestCase {
     }
 
     public function test_alias_catalogue_contains_retired_and_transitional_entries(): void {
-        $this->assertCount( 62, Alias_Map::RETIRED_ALIASES );
-        $this->assertCount( 1, Alias_Map::TRANSITIONAL_ALIASES );
-        $this->assertCount( 63, Alias_Map::load() );
+        $this->assertCount( 91, Alias_Map::RETIRED_ALIASES );
+        $this->assertCount( 0, Alias_Map::TRANSITIONAL_ALIASES );
+        $this->assertCount( 91, Alias_Map::load() );
     }
 
     public function test_strict_rule_alias_names_include_both_view_model_aliases(): void {
         $names = Alias_Map::alias_names();
 
-        $this->assertCount( 65, $names );
+        $this->assertCount( 93, $names );
         $this->assertSame(
             [ ...array_keys( Alias_Map::load() ), ...array_keys( Alias_Map::RETIRED_VIEW_MODEL_ALIASES ) ],
             $names
@@ -70,15 +70,8 @@ final class Aliases_Test extends TestCase {
     }
 
     public function test_transitional_export_criteria_alias_preserves_identity(): void {
-        $alias  = array_key_first( Alias_Map::TRANSITIONAL_ALIASES );
-        $target = Alias_Map::TRANSITIONAL_ALIASES[ $alias ];
-
-        $this->assertTrue( class_exists( $alias ) );
-        $this->assertSame( $target, ( new ReflectionClass( $alias ) )->getName() );
-        $this->assertInstanceOf( Export_Criteria::class, new $alias() );
-
-        $shim = dirname( __DIR__, 2 ) . '/src/php/Application/Export/DTO/Export_Criteria.php';
-        $this->assertStringContainsString( '@deprecated 11.0.0', (string) file_get_contents( $shim ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+        $this->assertFileDoesNotExist( dirname( __DIR__, 2 ) . '/src/php/Application/Export/DTO/Export_Criteria.php' );
+        $this->assertFalse( class_exists( 'Racketmanager\Application\Export\DTO\Export_Criteria', false ) );
     }
 
     /**
@@ -153,6 +146,7 @@ final class Aliases_Test extends TestCase {
             realpath( $plugin_root . '/tests/Architecture/Support_Test/Layer_Rules_Test.php' ),
             realpath( $plugin_root . '/tests/Architecture/Ports_Location_Test.php' ),
             realpath( $plugin_root . '/tests/Architecture/Support_Test/Architecture_Test_Case_Test.php' ),
+            realpath( $plugin_root . '/tests/Unit/Domain/Legacy_Scoring_Scheduling_Aliases_Test.php' ),
         ];
 
         $dir        = new \RecursiveDirectoryIterator( $plugin_root . '/tests' );

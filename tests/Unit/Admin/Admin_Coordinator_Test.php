@@ -356,7 +356,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $league      = \Racketmanager\Domain\Competition\League::from_object( (object) array( 'id' => 42, 'title' => 'Division 1' ), $event );
         $league->set_season( '2026' );
 
-        $league_repository = $this->createMock( \Racketmanager\Repositories\Interfaces\League_Repository_Interface::class );
+        $league_repository = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
         $league_repository->expects( self::once() )->method( 'find_by_id' )->with( 42 )->willReturn( $league );
         $league_repository->expects( self::once() )->method( 'find_names' )->willReturn( array( (object) array( 'id' => 42, 'name' => 'Division 1' ) ) );
 
@@ -365,13 +365,13 @@ final class Admin_Coordinator_Test extends TestCase {
         $fixture->set_league_id( 42 );
         $fixture->set_season( '2026' );
 
-        $fixture_repository = $this->createMock( \Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface::class );
+        $fixture_repository = $this->createMock( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class );
         $fixture_repository->expects( self::once() )->method( 'find_by_post' )->with( 5 )->willReturn( $fixture );
 
         $container = new Simple_Container();
         $container->set( League_Repository_Interface::class, fn() => $league_repository );
         $container->set( Fixture_Repository_Interface::class, fn() => $fixture_repository );
-        $container->set( \Racketmanager\Repositories\Interfaces\Fixture_Repository_Interface::class, fn() => $fixture_repository );
+        $container->set( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class, fn() => $fixture_repository );
 
         $GLOBALS['post'] = (object) array( 'ID' => 5 );
 

@@ -366,7 +366,7 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
                 'players' => [ 'home' => [ 1 => (object) [ 'user_id' => 9 ] ] ],
             ]
         );
-        $rubbers = $this->createStub( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class );
+        $rubbers = $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class );
         $league  = $this->createStub( League::class );
         League_Test_Factory::set_property( $league, 'num_rubbers', 4 );
         $dto     = $this->details_dto( $fixture, $league );
@@ -531,7 +531,7 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
         );
     }
 
-    private function build_native_adapter( Fixture_Detail_Service_Interface $service, ?Player_Service $players = null, ?View_Renderer_Interface $renderer = null, ?\Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface $rubbers = null ): Matches_Shortcode_Adapter {
+    private function build_native_adapter( Fixture_Detail_Service_Interface $service, ?Player_Service $players = null, ?View_Renderer_Interface $renderer = null, ?\Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface $rubbers = null ): Matches_Shortcode_Adapter {
         return $this->new_adapter(
             $renderer ?? new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ),
             $service,
@@ -550,7 +550,7 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
         Get_Daily_Matches_Handler $daily,
         Get_Latest_Results_Handler $latest,
         Matches_List_Presenter $list_presenter,
-        ?\Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface $rubbers = null
+        ?\Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface $rubbers = null
     ): Matches_Shortcode_Adapter {
         return new Matches_Shortcode_Adapter(
             $daily,
@@ -558,7 +558,7 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
             $list_presenter,
             new Get_Match_Score_Handler( $service ),
             new Get_Match_Header_Handler( $service ),
-            new Get_Match_Detail_Handler( $service, $players, $rubbers ?? $this->createStub( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class ) ),
+            new Get_Match_Detail_Handler( $service, $players, $rubbers ?? $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ) ),
             new Match_Shortcode_Presenter( new Shortcode_View_Presenter( new Shortcode_Template_Renderer( $renderer, new Club_Presenter(), new Player_Presenter() ) ), new Fixture_Presenter( new Fixture_Link_Service(), $this->createStub( Option_Gateway_Interface::class ), $renderer ), $players ),
             new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Query_Vars()
         );

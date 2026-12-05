@@ -20,7 +20,7 @@ final class Alias_Map_Test extends TestCase {
     public function test_reads_the_production_alias_map_without_executing_it(): void {
         $map = Alias_Map::load();
 
-        self::assertCount( 63, $map );
+        self::assertCount( 91, $map );
         self::assertSame( 'Racketmanager\Domain\Player\User', $map['Racketmanager\Domain\User'] );
         self::assertSame( 'Racketmanager\Domain\Club\Club', $map['Racketmanager\Domain\Club'] );
         self::assertSame( 'Racketmanager\Application\Club\Commands\Update_Club_Command', $map['Racketmanager\Domain\DTO\Club\Update_Club_Command'] );

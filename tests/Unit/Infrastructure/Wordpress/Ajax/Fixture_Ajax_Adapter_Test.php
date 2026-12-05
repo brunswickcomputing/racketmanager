@@ -397,7 +397,7 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
 
         $rubber = new \Racketmanager\Domain\Fixture\Rubber();
         $rubber->set_match_id( 123 );
-        $rubber_repo      = $this->createMock( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class );
+        $rubber_repo      = $this->createMock( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class );
         $rubber_repo->expects( $this->once() )->method( 'find_by_id' )->with( 456 )->willReturn( $rubber );
         $this->adapter = $this->make_adapter( [
             'rubber_repository' => $rubber_repo,
@@ -471,7 +471,7 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
             'modal'     => 'someModal',
         ];
 
-        $rubber_repo = $this->createMock( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class );
+        $rubber_repo = $this->createMock( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class );
         $rubber_repo->expects( $this->once() )->method( 'find_by_id' )->with( 999 )->willReturn( null );
         $this->adapter = $this->make_adapter( [
             'rubber_repository' => $rubber_repo,
@@ -502,7 +502,7 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
 
         $rubber = new \Racketmanager\Domain\Fixture\Rubber();
         $rubber->set_match_id( 123 );
-        $rubber_repo = $this->createMock( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class );
+        $rubber_repo = $this->createMock( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class );
         $rubber_repo->expects( $this->once() )->method( 'find_by_id' )->with( 456 )->willReturn( $rubber );
         $this->adapter = $this->make_adapter( [
             'rubber_repository' => $rubber_repo,
@@ -535,7 +535,7 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
 
         $rubber = new \Racketmanager\Domain\Fixture\Rubber();
         $rubber->set_match_id( 123 );
-        $rubber_repo = $this->createMock( \Racketmanager\Repositories\Interfaces\Rubber_Repository_Interface::class );
+        $rubber_repo = $this->createMock( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class );
         $rubber_repo->expects( $this->once() )->method( 'find_by_id' )->with( 456 )->willReturn( $rubber );
         $this->adapter = $this->make_adapter( [
             'rubber_repository' => $rubber_repo,

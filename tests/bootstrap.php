@@ -58,7 +58,3 @@ if ( ! class_exists( 'Racketmanager\\Admin\\Presenters\\Admin_Message_Mapper' ) 
 if ( ! class_exists( 'Racketmanager\\Services\\Admin\\Tournament\\Tournament_Contact_Action_Dispatcher' ) ) {
     require_once __DIR__ . '/../src/php/Services/Admin/Tournament/Tournament_Contact_Action_Dispatcher.php';
 }
-
-if ( ! class_exists( 'Racketmanager\\Admin\\Controllers\\Tournament_Contact_Admin_Controller' ) ) {
-    require_once __DIR__ . '/../src/php/Admin/Controllers/Tournament_Contact_Admin_Controller.php';
-}

@@ -137,9 +137,7 @@ final class Rule_Evaluator_Test extends TestCase {
 
         self::assertSame(
             [
-                self::FIXTURES . 'clean_service.php:11 — use Racketmanager\Repositories\Interfaces\Club_Repository_Interface',
                 self::FIXTURES . 'procedural_template.php:13 — use Racketmanager\Repositories\Club_Repository',
-                self::FIXTURES . 'procedural_template.php:13 — use Racketmanager\Repositories\Interfaces\Club_Repository_Interface',
                 self::FIXTURES . 'untyped_entity.php:12 — use Racketmanager\Repositories\Club_Repository',
             ],
             $this->describe( $violations )

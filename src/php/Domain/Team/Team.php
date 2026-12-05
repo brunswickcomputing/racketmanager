@@ -11,6 +11,7 @@ namespace Racketmanager\Domain\Team;
 
 use Racketmanager\Domain\DTO\Team\Team_Hydration_DTO;
 use Racketmanager\Domain\Enums\Team_Profile;
+use Racketmanager\Domain\Value_Objects\Team_Id;
 
 /**
  * Class to implement the Team domain entity
@@ -22,6 +23,15 @@ class Team {
      * @var int|null
      */
     public private(set) ?int $id = null;
+
+    /**
+     * Get typed Team_Id Value Object if ID is set.
+     *
+     * @return Team_Id|null
+     */
+    public function team_id(): ?Team_Id {
+        return null !== $this->id ? Team_Id::try_from( $this->id ) : null;
+    }
 
     /**
      * Title variable

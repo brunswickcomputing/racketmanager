@@ -4,23 +4,26 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Tournament\Listeners;
 
 use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Partner_Removed_Email_Handler;
+use Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface;
 use Racketmanager\Domain\Tournament\Events\Tournament_Partner_Removed_Event;
 
 /**
  * Listener for Tournament_Partner_Removed_Event.
  *
- * Dispatches the partner removed email notification and fires the legacy WordPress action hook.
+ * Dispatches the partner removed email notification (synchronously or asynchronously) and fires the legacy WordPress action hook.
  */
 final readonly class Tournament_Partner_Removed_Listener {
     /**
      * Initialises the object with the tournament partner removal email handler.
      *
      * @param Send_Tournament_Partner_Removed_Email_Handler $handler Handles tournament partner removal email delivery.
+     * @param Async_Domain_Event_Queue_Interface|null        $queue   Optional background event queue.
      *
      * @return void
      */
     public function __construct(
         private Send_Tournament_Partner_Removed_Email_Handler $handler,
+        private ?Async_Domain_Event_Queue_Interface $queue = null,
     ) {}
 
     /**
@@ -30,7 +33,11 @@ final readonly class Tournament_Partner_Removed_Listener {
      * @return void
      */
     public function __invoke( Tournament_Partner_Removed_Event $event ): void {
-        $this->handler->handle( $event );
+        if ( null !== $this->queue ) {
+            $this->queue->enqueue( $event );
+        } else {
+            $this->handler->handle( $event );
+        }
 
         do_action(
             'racketmanager_tournament_partner_removed',

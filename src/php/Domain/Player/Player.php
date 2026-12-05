@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Domain\Player;
 
 use Racketmanager\Domain\DTO\Player\Player_Hydration_DTO;
+use Racketmanager\Domain\Value_Objects\Player_Id;
 
 /**
  * Class to implement the Player object
@@ -23,7 +24,16 @@ class Player {
     public private(set) ?int $id = null;
 
     /**
-     * Id alias for WordPress user compatibility.
+     * Get typed Player_Id Value Object if ID is set.
+     *
+     * @return Player_Id|null
+     */
+    public function player_id(): ?Player_Id {
+        return null !== $this->id ? Player_Id::try_from( $this->id ) : null;
+    }
+
+    /**
+     * 'Id' alias for WordPress user compatibility.
      *
      * @var ?int
      */
@@ -591,7 +601,7 @@ class Player {
     }
 
     /**
-     * Set the matches collection.
+     * Set the collection of matches.
      *
      * @param array $matches Matches to assign.
      *
@@ -602,7 +612,7 @@ class Player {
     }
 
     /**
-     * Set the stats data.
+     * Set the data for stats.
      *
      * @param array $stats Stats data to set.
      *

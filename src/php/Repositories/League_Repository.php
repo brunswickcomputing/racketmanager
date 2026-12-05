@@ -80,8 +80,8 @@ class League_Repository implements League_Repository_Interface {
         /** @var League $entity */
         $data        = array(
             'title'    => $entity->get_name(),
-            'settings' => maybe_serialize( $entity->get_settings() ),
-            'seasons'  => maybe_serialize( $entity->get_seasons() ),
+            'settings' => wp_json_encode( $entity->get_settings() ),
+            'seasons'  => wp_json_encode( $entity->get_seasons() ),
             'sequence' => $entity->sequence,
             'event_id' => $entity->get_event_id(),
         );
@@ -702,7 +702,7 @@ class League_Repository implements League_Repository_Interface {
             'draw_matches'   => $data['draw_matches'] ?? 0,
             'lost_matches'   => $data['lost_matches'] ?? 0,
             'diff'           => $data['diff'] ?? 0,
-            'custom'         => maybe_serialize( $data['custom'] ?? [] ),
+            'custom'         => ! empty( $data['custom'] ) ? wp_json_encode( $data['custom'] ) : null,
         );
         return $this->wpdb->update(
             $table,
@@ -855,7 +855,7 @@ class League_Repository implements League_Repository_Interface {
         $snapshot = $this->cache_invalidator->capture_snapshot( $league_id );
         $result   = $this->wpdb->update(
             $this->table_name,
-            array( 'seasons' => maybe_serialize( $seasons ) ),
+            array( 'seasons' => wp_json_encode( $seasons ) ),
             array( 'id' => $league_id ),
             array( '%s' ),
             array( '%d' )

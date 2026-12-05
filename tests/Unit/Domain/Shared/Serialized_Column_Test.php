@@ -9,6 +9,30 @@ use Racketmanager\Domain\Shared\Serialized_Column;
 
 final class Serialized_Column_Test extends TestCase {
 
+    public function test_decode_json_first_decodes_json(): void {
+        $data = array( 'age_limit' => 'open', 'age_offset' => 2 );
+        $json = wp_json_encode( $data );
+
+        $this->assertSame( $data, Serialized_Column::decode_json_first( $json ) );
+    }
+
+    public function test_decode_json_first_falls_back_to_serialized(): void {
+        $data = array( 'age_limit' => 'open', 'age_offset' => 2 );
+        // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Testing legacy serialized fallback.
+        $serialized = serialize( $data );
+
+        $this->assertSame( $data, Serialized_Column::decode_json_first( $serialized ) );
+    }
+
+    public function test_decode_json_first_handles_scalars_and_null(): void {
+        $this->assertNull( Serialized_Column::decode_json_first( null ) );
+        $this->assertSame( '', Serialized_Column::decode_json_first( '' ) );
+        $this->assertSame( 42, Serialized_Column::decode_json_first( 42 ) );
+        $this->assertSame( array( 1, 2 ), Serialized_Column::decode_json_first( array( 1, 2 ) ) );
+        $this->assertSame( 'raw string', Serialized_Column::decode_json_first( 'raw string' ) );
+        $this->assertFalse( Serialized_Column::decode_json_first( 'b:0;' ) );
+    }
+
     public function test_decodes_serialized_array(): void {
         $value = serialize( array( 'age_limit' => 'open', 'age_offset' => 2, 'nested' => array( 'a' => 1 ) ) );
 

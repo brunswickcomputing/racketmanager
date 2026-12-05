@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
+use Racketmanager\Domain\Shared\Serialized_Column;
 use Racketmanager\Infrastructure\Wordpress\Page_Installer;
 use Racketmanager\RacketManager;
 use wpdb;
@@ -75,6 +76,7 @@ class Upgrade {
         $this->v10_0_17();
         $this->v10_0_18();
         $this->v10_0_19();
+        $this->v10_0_20();
 
         /*
         * Update version and dbversion
@@ -626,6 +628,100 @@ class Upgrade {
             $exists = $this->wpdb->get_var( "SHOW COLUMNS FROM `$table` LIKE 'date_result_confirmed'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- internal table name.
             if ( empty( $exists ) ) {
                 $this->wpdb->query( "ALTER TABLE `$table` ADD `date_result_confirmed` DATETIME NULL DEFAULT NULL AFTER `date_result_entered`;" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- internal table name.
+            }
+        }
+    }
+
+    /**
+     * Upgrade to 10.0.20
+     * Comprehensive migration of legacy PHP serialized columns to JSON format across all tables.
+     *
+     * @return void
+     */
+    private function v10_0_20(): void {
+        $version = '10.0.20';
+        if ( version_compare( $this->installed, $version, '<' ) ) {
+            $this->show_upgrade_step( $version );
+            $tables_and_columns = array(
+                'racketmanager_events'       => array( 'settings' ),
+                'racketmanager_leagues'      => array( 'settings', 'seasons', 'custom' ),
+                'racketmanager_fixtures'     => array( 'custom', 'comments' ),
+                'racketmanager_rubbers'      => array( 'custom' ),
+                'racketmanager_results'      => array( 'custom' ),
+                'racketmanager_league_teams' => array( 'custom', 'roster' ),
+                'racketmanager_tournaments'  => array( 'information', 'order_of_play' ),
+            );
+
+            foreach ( $tables_and_columns as $table_suffix => $columns ) {
+                $table = $this->wpdb->prefix . $table_suffix;
+                $this->migrate_table_columns_to_json( $table, $columns );
+            }
+        }
+    }
+
+    /**
+     * Migrate specified columns in a database table from serialized PHP to JSON strings.
+     *
+     * @param string   $table   Table name.
+     * @param string[] $columns Columns to migrate.
+     * @return void
+     */
+    private function migrate_table_columns_to_json( string $table, array $columns ): void {
+        $table_exists = $this->wpdb->get_var( $this->wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) );
+        if ( ! $table_exists ) {
+            return;
+        }
+
+        $valid_columns = array();
+        foreach ( $columns as $column ) {
+            $column_exists = $this->wpdb->get_var( "SHOW COLUMNS FROM `$table` LIKE '$column'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            if ( ! empty( $column_exists ) ) {
+                $valid_columns[] = $column;
+            }
+        }
+
+        if ( empty( $valid_columns ) ) {
+            return;
+        }
+
+        $column_select = implode( ', ', array_map( static fn( string $col ) => "`$col`", $valid_columns ) );
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+        $rows = $this->wpdb->get_results( "SELECT `id`, $column_select FROM `$table`" );
+        if ( empty( $rows ) ) {
+            return;
+        }
+
+        foreach ( $rows as $row ) {
+            $update_data = array();
+            foreach ( $valid_columns as $column ) {
+                $raw = $row->$column;
+                if ( null === $raw || '' === $raw ) {
+                    continue;
+                }
+
+                if ( is_string( $raw ) ) {
+                    $trimmed = trim( $raw );
+                    // Check if already valid JSON.
+                    json_decode( $trimmed, true );
+                    if ( JSON_ERROR_NONE === json_last_error() ) {
+                        continue;
+                    }
+
+                    if ( Serialized_Column::is_serialized( $trimmed ) ) {
+                        $decoded = Serialized_Column::unserialize_safe( $trimmed, array( \stdClass::class ) );
+                        if ( false !== $decoded ) {
+                            $update_data[ $column ] = wp_json_encode( $decoded );
+                        }
+                    }
+                }
+            }
+
+            if ( ! empty( $update_data ) ) {
+                $this->wpdb->update(
+                    $table,
+                    $update_data,
+                    array( 'id' => $row->id )
+                );
             }
         }
     }

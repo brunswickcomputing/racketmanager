@@ -160,7 +160,7 @@ class Tournament_Repository implements Tournament_Repository_Interface {
             'numcourts'        => $entity->get_num_courts(),
             'starttime'        => $entity->get_start_time(),
             'timeincrement'    => $entity->get_time_increment(),
-            'orderofplay'      => maybe_serialize( $entity->get_order_of_play() ),
+            'orderofplay'      => ! empty( $entity->get_order_of_play() ) ? wp_json_encode( $entity->get_order_of_play() ) : null,
             'information'      => wp_json_encode( $entity->get_information() ),
         );
         $data_format = array(

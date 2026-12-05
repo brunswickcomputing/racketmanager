@@ -10,6 +10,7 @@ use Racketmanager\Domain\Scoring\Set_Normalizer;
 use Racketmanager\Domain\Scoring\Set_Score;
 use Racketmanager\Domain\Value_Objects\Points;
 use Racketmanager\Domain\Value_Objects\Team_Slot;
+use Racketmanager\Domain\Shared\Serialized_Column;
 use Throwable;
 
 /**
@@ -238,27 +239,26 @@ readonly class Fixture_Hydration_DTO {
     }
 
     /**
-     * Unserializes a serialized string value for a fixture hydration field.
+     * Unserializes a serialized or JSON-encoded string value for a fixture hydration field.
      *
-     * @param mixed  $value The value to inspect and unserialize when serialized.
+     * @param mixed  $value The value to inspect and decode.
      * @param string $field The fixture hydration field name used for error reporting.
      *
-     * @return mixed The original value when not serialized, or the unserialized value.
+     * @return mixed The original value when not serialized/JSON, or the decoded value.
      * @throws InvalidArgumentException | Throwable If the serialized value cannot be unserialized.
      */
     private static function unserialize_value( mixed $value, string $field ): mixed {
         if ( ! is_string( $value ) ) {
             return $value;
         }
-        if ( ! self::is_serialized( $value ) ) {
-            return $value;
-        }
-        $unserialized = @unserialize( $value, array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize
-        if ( false === $unserialized && 'b:0;' !== $value ) {
+
+        $decoded = Serialized_Column::decode_json_first( $value, false );
+        if ( false === $decoded && 'b:0;' !== trim( $value ) && self::is_serialized( $value ) ) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing exception message in domain layer.
             throw new InvalidArgumentException( sprintf( 'Unable to unserialize Fixture hydration field "%s".', $field ) );
         }
-        return $unserialized;
+
+        return $decoded;
     }
 
     /**

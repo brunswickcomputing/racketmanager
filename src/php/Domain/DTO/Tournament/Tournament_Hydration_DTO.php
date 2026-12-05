@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\DTO\Tournament;
 
+use Racketmanager\Domain\Shared\Serialized_Column;
 use stdClass;
 
 /**
@@ -71,24 +72,15 @@ readonly class Tournament_Hydration_DTO {
     public static function from_object( object $data ): self {
         $information = $data->information ?? null;
         if ( is_string( $information ) ) {
-            if ( str_starts_with( $information, 'a:' ) || str_starts_with( $information, 'O:' ) || str_starts_with( $information, 's:' ) ) {
-                $unserialized = @unserialize( $information );
-            } else {
-                $unserialized = false;
-            }
-            if ( is_array( $unserialized ) || is_object( $unserialized ) ) {
-                $information = $unserialized;
-            } else {
-                $decoded     = json_decode( $information, false );
-                $information = ( null !== $decoded && false !== $decoded ) ? $decoded : $information;
-            }
+            $decoded     = Serialized_Column::decode_json_first( $information );
+            $information = ( null !== $decoded && false !== $decoded ) ? $decoded : $information;
         }
 
         $order_of_play = $data->order_of_play ?? ( $data->orderofplay ?? null );
-        if ( is_string( $order_of_play ) && ( str_starts_with( $order_of_play, 'a:' ) || str_starts_with( $order_of_play, 'O:' ) || str_starts_with( $order_of_play, 's:' ) ) ) {
-            $unserialized = @unserialize( $order_of_play );
-            if ( is_array( $unserialized ) ) {
-                $order_of_play = $unserialized;
+        if ( is_string( $order_of_play ) ) {
+            $decoded = Serialized_Column::decode_json_first( $order_of_play );
+            if ( is_array( $decoded ) ) {
+                $order_of_play = $decoded;
             }
         }
 

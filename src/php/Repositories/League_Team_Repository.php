@@ -203,7 +203,7 @@ class League_Team_Repository implements League_Team_Repository_Interface {
             'profile'        => $entity->get_profile(),
             'status'         => $entity->get_status(),
             'rating'         => $entity->get_rating(),
-            'custom'         => maybe_serialize( $entity->get_custom() ),
+            'custom'         => ! empty( $entity->get_custom() ) ? wp_json_encode( $entity->get_custom() ) : null,
         );
         $data_format = array(
             '%d',
@@ -495,7 +495,7 @@ class League_Team_Repository implements League_Team_Repository_Interface {
                 'points_2_plus'  => $points_2_plus,
                 'points_2_minus' => $points_2_minus,
                 'add_points'     => $add_points,
-                'custom'         => maybe_serialize( $custom ),
+                'custom'         => ! empty( $custom ) ? wp_json_encode( $custom ) : null,
             ),
             array( 'id' => $table_id ),
             array( '%d', '%d', '%d', '%d', '%f', '%f', '%d', '%d', '%f', '%s' ),

@@ -321,7 +321,7 @@ class League_Team_Repository_Test extends TestCase {
                     'points_2_plus'  => 16,
                     'points_2_minus' => 4,
                     'add_points'     => 3.0,
-                    'custom'         => serialize( [ 'bonus' => true ] ),
+                    'custom'         => wp_json_encode( [ 'bonus' => true ] ),
                 ],
                 [ 'id' => 105 ],
                 [ '%d', '%d', '%d', '%d', '%f', '%f', '%d', '%d', '%f', '%s' ],

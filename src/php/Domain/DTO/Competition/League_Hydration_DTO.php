@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Domain\DTO\Competition;
 
 use InvalidArgumentException;
+use Racketmanager\Domain\Shared\Serialized_Column;
 
 /**
  * Data Transfer Object for hydrating a League entity from raw data.
@@ -67,22 +68,14 @@ class League_Hydration_DTO {
     public static function from_object( object $data ): self {
         $seasons = $data->seasons ?? [];
         if ( is_string( $seasons ) ) {
-            $unserialized = self::decode_serialized_array( $seasons );
-            if ( is_array( $unserialized ) ) {
-                $seasons = $unserialized;
-            } else {
-                $seasons = json_decode( $seasons, true ) ?: [];
-            }
+            $decoded = Serialized_Column::decode_json_first( $seasons );
+            $seasons = is_array( $decoded ) ? $decoded : [];
         }
 
         $settings = $data->settings ?? [];
         if ( is_string( $settings ) ) {
-            $unserialized = self::decode_serialized_array( $settings );
-            if ( is_array( $unserialized ) ) {
-                $settings = $unserialized;
-            } else {
-                $settings = json_decode( $settings, true ) ?: [];
-            }
+            $decoded_settings = Serialized_Column::decode_json_first( $settings );
+            $settings         = is_array( $decoded_settings ) ? $decoded_settings : [];
         }
 
         $name = (string) ( $data->name ?? ( $data->title ?? '' ) );
@@ -106,23 +99,5 @@ class League_Hydration_DTO {
      */
     public static function from_array( array $data ): self {
         return self::from_object( (object) $data );
-    }
-
-    /**
-     * Decodes a serialized PHP array string when the provided value matches the expected serialized array format.
-     *
-     * @param mixed $value Value to inspect and decode.
-     *
-     * @return mixed Unserialized array data when the value is a serialized array string, the original value when it is not, or false if unserialization fails.
-     */
-    private static function decode_serialized_array( mixed $value ): mixed {
-        if ( ! is_string( $value ) ) {
-            return $value;
-        }
-        $serialized = trim( $value );
-        if ( ! preg_match( '/^a:\d+:\{.*\}$/sD', $serialized ) ) {
-            return $value;
-        }
-        return @unserialize( $serialized );
     }
 }

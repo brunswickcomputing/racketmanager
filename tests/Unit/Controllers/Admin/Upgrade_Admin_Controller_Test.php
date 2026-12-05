@@ -20,7 +20,7 @@ use wpdb;
 require_once __DIR__ . '/../../../wp-stubs.php';
 
 if ( ! defined( 'RACKETMANAGER_DBVERSION' ) ) {
-    define( 'RACKETMANAGER_DBVERSION', '10.0.19' );
+    define( 'RACKETMANAGER_DBVERSION', '10.0.20' );
 }
 
 #[AllowMockObjectsWithoutExpectations]
@@ -119,6 +119,7 @@ final class Upgrade_Admin_Controller_Test extends TestCase {
         self::assertFalse( $result['message_type'] );
         self::assertStringStartsWith( 'Upgrade successful', $result['message'] );
         self::assertStringContainsString( '<p>starting 10.0.19 upgrade</p>', $result['message'] );
+        self::assertStringContainsString( '<p>starting 10.0.20 upgrade</p>', $result['message'] );
     }
 
     public function test_post_upgrade_reports_database_errors_instead_of_success(): void {
@@ -132,6 +133,7 @@ final class Upgrade_Admin_Controller_Test extends TestCase {
         self::assertStringContainsString( 'Duplicate column name', $result['message'] );
         self::assertStringNotContainsString( 'Upgrade successful', $result['message'] );
         self::assertStringContainsString( '<p>starting 10.0.19 upgrade</p>', $result['message'] );
+        self::assertStringContainsString( '<p>starting 10.0.20 upgrade</p>', $result['message'] );
     }
 
     public function test_post_upgrade_reports_exceptions_and_restores_output_buffer(): void {

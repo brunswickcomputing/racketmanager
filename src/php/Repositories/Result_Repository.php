@@ -48,7 +48,7 @@ class Result_Repository implements Result_Repository_Interface {
         $away_points = $data['away_points'] ?? 0;
         $winner_id   = $data['winner_id'] ?? 0;
         $loser_id    = $data['loser_id'] ?? 0;
-        $custom      = isset( $data['custom'] ) ? maybe_serialize( $data['custom'] ) : '';
+        $custom      = ! empty( $data['custom'] ) ? wp_json_encode( $data['custom'] ) : null;
         $confirmed   = $data['confirmed'] ?? 'Y';
         $status      = $data['status'] ?? 0;
 

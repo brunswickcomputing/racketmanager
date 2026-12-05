@@ -176,7 +176,7 @@ readonly class League_Team_Hydration_DTO {
             team_type: self::string( $row['team_type'] ?? null ),
             league_status: self::string( $row['league_status'] ?? null ),
             custom: $custom,
-            roster: array_key_exists( 'roster', $row ) ? Serialized_Column::decode_legacy( $row['roster'] ) : null,
+            roster: array_key_exists( 'roster', $row ) ? Serialized_Column::decode_json_first( $row['roster'] ) : null,
             players: isset( $row['players'] ) && is_array( $row['players'] ) ? $row['players'] : null,
             sets_won: self::int( $row['sets_won'] ?? null ),
             sets_allowed: self::int( $row['sets_allowed'] ?? null ),

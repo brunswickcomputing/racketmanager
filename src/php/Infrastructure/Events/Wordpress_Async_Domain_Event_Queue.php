@@ -6,7 +6,9 @@ namespace Racketmanager\Infrastructure\Events;
 use Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Events\Domain_Event_Interface;
+use Racketmanager\Domain\Shared\Serialized_Column;
 
+// phpcs:disable WordPress.WP.CapitalPDangit.MisspelledClassName -- Existing class name kept for backward compatibility.
 /**
  * WordPress background queue adapter using Action Scheduler or WP-Cron.
  */
@@ -37,25 +39,58 @@ final class Wordpress_Async_Domain_Event_Queue implements Async_Domain_Event_Que
      * @return bool True if enqueued, false otherwise.
      */
     public function enqueue( Domain_Event_Interface $event, int $delay = 0 ): bool {
+        // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- PHP serialization required to preserve polymorphic Domain_Event_Interface instances across background runners.
         $serialized = serialize( $event );
 
-        if ( function_exists( 'as_enqueue_async_action' ) ) {
-            if ( $delay > 0 && function_exists( 'as_schedule_single_action' ) ) {
-                as_schedule_single_action( time() + $delay, self::ACTION_HOOK, [ 'event' => $serialized ] );
-            } else {
-                as_enqueue_async_action( self::ACTION_HOOK, [ 'event' => $serialized ] );
-            }
+        if ( $this->enqueue_via_action_scheduler( $serialized, $delay ) ) {
             return true;
         }
 
-        if ( function_exists( 'wp_schedule_single_event' ) ) {
-            $timestamp = time() + max( 0, $delay );
-            wp_schedule_single_event( $timestamp, self::ACTION_HOOK, [ 'event' => $serialized ] );
+        if ( $this->enqueue_via_wp_cron( $serialized, $delay ) ) {
             return true;
         }
 
         // Fallback: If no background queue runtime is active, execute synchronously.
         $this->dispatcher->dispatch( $event );
+        return true;
+    }
+
+    /**
+     * Attempt to schedule the event using Action Scheduler.
+     *
+     * @param string $serialized Serialized domain event.
+     * @param int    $delay      Delay in seconds.
+     * @return bool True if scheduled, false if Action Scheduler is unavailable.
+     */
+    private function enqueue_via_action_scheduler( string $serialized, int $delay ): bool {
+        if ( ! function_exists( 'as_enqueue_async_action' ) ) {
+            return false;
+        }
+
+        if ( $delay > 0 && function_exists( 'as_schedule_single_action' ) ) {
+            as_schedule_single_action( time() + $delay, self::ACTION_HOOK, [ 'event' => $serialized ] );
+        } else {
+            as_enqueue_async_action( self::ACTION_HOOK, [ 'event' => $serialized ] );
+        }
+
+        return true;
+    }
+
+    /**
+     * Attempt to schedule the event using WP-Cron.
+     *
+     * @param string $serialized Serialized domain event.
+     * @param int    $delay      Delay in seconds.
+     * @return bool True if scheduled, false if WP-Cron is unavailable.
+     */
+    private function enqueue_via_wp_cron( string $serialized, int $delay ): bool {
+        if ( ! function_exists( 'wp_schedule_single_event' ) ) {
+            return false;
+        }
+
+        $timestamp = time() + max( 0, $delay );
+        wp_schedule_single_event( $timestamp, self::ACTION_HOOK, [ 'event' => $serialized ] );
+
         return true;
     }
 
@@ -72,7 +107,8 @@ final class Wordpress_Async_Domain_Event_Queue implements Async_Domain_Event_Que
             return;
         }
 
-        $event = @unserialize( $serialized, [ 'allowed_classes' => true ] );
+        // Safe deserialization of domain events from queue payloads without error suppression notices.
+        $event = Serialized_Column::unserialize_safe( $serialized, true );
 
         if ( $event instanceof Domain_Event_Interface ) {
             $this->dispatcher->dispatch( $event );

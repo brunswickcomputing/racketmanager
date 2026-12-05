@@ -65,7 +65,7 @@ class Rubber_Repository implements Rubber_Repository_Interface {
             'winner_id'     => $entity->get_winner_id(),
             'loser_id'      => $entity->get_loser_id(),
             'post_id'       => $entity->get_post_id(),
-            'custom'        => maybe_serialize( $entity->get_custom() ),
+            'custom'        => ! empty( $entity->get_custom() ) ? wp_json_encode( $entity->get_custom() ) : null,
             'status'        => $entity->get_status(),
         );
 

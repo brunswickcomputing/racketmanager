@@ -25,7 +25,7 @@ use wpdb;
 require_once __DIR__ . '/../../wp-stubs.php';
 
 if ( ! defined( 'RACKETMANAGER_DBVERSION' ) ) {
-    define( 'RACKETMANAGER_DBVERSION', '10.0.19' );
+    define( 'RACKETMANAGER_DBVERSION', '10.0.20' );
 }
 
 final class Upgrade_Test extends TestCase {
@@ -81,10 +81,10 @@ final class Upgrade_Test extends TestCase {
         $db->expects( self::never() )->method( 'query' );
         $db->expects( self::never() )->method( 'get_results' );
 
-        $plugin = $this->make_plugin( RACKETMANAGER_DBVERSION );
+        $plugin = $this->make_plugin( '10.0.20' );
         $plugin->expects( self::once() )
             ->method( 'update_plugin_options' )
-            ->with( [ 'dbversion' => RACKETMANAGER_DBVERSION, 'keep' => 'me' ] );
+            ->with( [ 'dbversion' => '10.0.20', 'keep' => 'me' ] );
 
         $GLOBALS['racketmanager'] = null;
         $this->expectOutputString( '' );
@@ -95,9 +95,8 @@ final class Upgrade_Test extends TestCase {
     public function test_v10_0_19_adds_date_result_confirmed_column_when_missing(): void {
         $db         = $this->createMock( wpdb::class );
         $db->prefix = 'wp_';
-        $db->expects( self::once() )
+        $db->expects( self::atLeastOnce() )
             ->method( 'get_var' )
-            ->with( "SHOW COLUMNS FROM `wp_racketmanager_matches` LIKE 'date_result_confirmed'" )
             ->willReturn( null );
         $db->expects( self::once() )
             ->method( 'query' )
@@ -108,7 +107,7 @@ final class Upgrade_Test extends TestCase {
             ->method( 'update_plugin_options' )
             ->with( [ 'dbversion' => RACKETMANAGER_DBVERSION, 'keep' => 'me' ] );
 
-        $this->expectOutputString( '<p>starting 10.0.19 upgrade</p>' );
+        $this->expectOutputString( '<p>starting 10.0.19 upgrade</p><p>starting 10.0.20 upgrade</p>' );
 
         ( new Upgrade( $plugin, $db ) )->run();
     }
@@ -116,13 +115,15 @@ final class Upgrade_Test extends TestCase {
     public function test_v10_0_19_skips_alter_when_column_already_exists(): void {
         $db         = $this->createMock( wpdb::class );
         $db->prefix = 'wp_';
-        $db->expects( self::once() )->method( 'get_var' )->willReturn( 'date_result_confirmed' );
+        $db->expects( self::atLeastOnce() )
+            ->method( 'get_var' )
+            ->willReturnCallback( static fn( $sql ) => str_contains( (string) $sql, 'date_result_confirmed' ) ? 'date_result_confirmed' : null );
         $db->expects( self::never() )->method( 'query' );
 
         $plugin = $this->make_plugin( '10.0.18' );
         $plugin->expects( self::once() )->method( 'update_plugin_options' );
 
-        $this->expectOutputString( '<p>starting 10.0.19 upgrade</p>' );
+        $this->expectOutputString( '<p>starting 10.0.19 upgrade</p><p>starting 10.0.20 upgrade</p>' );
 
         ( new Upgrade( $plugin, $db ) )->run();
     }
@@ -154,7 +155,8 @@ final class Upgrade_Test extends TestCase {
             ->with(
                 self::logicalAnd(
                     self::stringStartsWith( 'Upgrade successful' ),
-                    self::stringContains( '<p>starting 10.0.19 upgrade</p>' )
+                    self::stringContains( '<p>starting 10.0.19 upgrade</p>' ),
+                    self::stringContains( '<p>starting 10.0.20 upgrade</p>' )
                 ),
                 false
             );

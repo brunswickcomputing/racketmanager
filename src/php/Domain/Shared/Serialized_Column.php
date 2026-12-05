@@ -72,6 +72,35 @@ final class Serialized_Column {
     }
 
     /**
+     * Decode a column value preferring JSON, falling back safely to serialized PHP if needed.
+     *
+     * @param mixed      $value           Raw column value.
+     * @param array|bool $allowed_classes Classes allowed to be unserialized (default stdClass only).
+     *
+     * @return mixed Decoded value.
+     */
+    public static function decode_json_first( mixed $value, array|bool $allowed_classes = array( stdClass::class ) ): mixed {
+        if ( ! is_string( $value ) || '' === trim( $value ) ) {
+            return $value;
+        }
+
+        $trimmed = trim( $value );
+        $decoded = json_decode( $trimmed, true );
+        if ( JSON_ERROR_NONE === json_last_error() ) {
+            return $decoded;
+        }
+
+        if ( self::is_serialized( $trimmed ) ) {
+            if ( 'b:0;' === $trimmed ) {
+                return false;
+            }
+            return self::unserialize_safe( $trimmed, $allowed_classes );
+        }
+
+        return $value;
+    }
+
+    /**
      * Safely unserialize PHP serialized data without raising warnings on malformed input.
      *
      * @param string     $serialized      Serialized string.
@@ -92,15 +121,14 @@ final class Serialized_Column {
     /**
      * Decode a column value and strip slashes from every string it contains.
      *
-     * Equivalent to the legacy `stripslashes_deep( maybe_unserialize( $value ) )` hydration, including
-     * the `false` result for malformed serialized strings (see {@see decode_legacy()}).
+     * Decodes JSON first, falling back to legacy serialized strings, and unslashes strings.
      *
      * @param mixed $value Raw column value.
      *
      * @return mixed
      */
     public static function decode_unslashed( mixed $value ): mixed {
-        return self::unslash( self::decode_legacy( $value ) );
+        return self::unslash( self::decode_json_first( $value ) );
     }
 
     /**
@@ -144,7 +172,7 @@ final class Serialized_Column {
      * @return array
      */
     public static function decode_array( mixed $value ): array {
-        $decoded = self::decode( $value );
+        $decoded = self::decode_json_first( $value );
         if ( null === $decoded || '' === $decoded || false === $decoded ) {
             return array();
         }

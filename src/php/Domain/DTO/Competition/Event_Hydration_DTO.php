@@ -72,19 +72,15 @@ readonly class Event_Hydration_DTO {
     public static function from_object( object $data ): self {
         $settings = $data->settings ?? [];
         if ( is_string( $settings ) ) {
-            $unserialized = self::decode_serialized_array( $settings );
-            if ( is_array( $unserialized ) ) {
-                $settings = $unserialized;
-            } else {
-                $settings = json_decode( $settings, true ) ?: [];
-            }
+            $decoded  = Serialized_Column::decode_json_first( $settings );
+            $settings = is_array( $decoded ) ? $decoded : [];
         }
 
         $seasons = $data->seasons ?? [];
         if ( is_string( $seasons ) ) {
-            $unserialized = self::decode_serialized_array( $seasons );
-            if ( is_array( $unserialized ) ) {
-                $seasons = $unserialized;
+            $decoded = Serialized_Column::decode_json_first( $seasons );
+            if ( is_array( $decoded ) ) {
+                $seasons = $decoded;
             }
         }
 

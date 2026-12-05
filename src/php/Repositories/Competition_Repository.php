@@ -18,6 +18,7 @@ use Racketmanager\Domain\DTO\Competition\Competition_Overview_DTO;
 use Racketmanager\Domain\DTO\Competition\Competition_Summary_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Shared\Serialized_Column;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
@@ -504,7 +505,7 @@ class Competition_Repository implements Competition_Repository_Interface {
             wp_cache_set( md5( $sql ), $teams, 'teams' );
         }
         foreach ( $teams as $team ) {
-            $team->roster       = maybe_unserialize( $team->roster );
+            $team->roster       = Serialized_Column::decode_json_first( $team->roster );
             $team->club         = empty( $team->club_id ) ? null : $this->get_club_repository()->find_by_id( $team->club_id );
             $team->title        = $team->name;
             $team->player_count = $this->find_players(

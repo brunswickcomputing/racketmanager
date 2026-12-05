@@ -112,7 +112,7 @@ class Event_Repository implements Event_Repository_Interface {
                 $this->table_name,
                 array(
                     'name'           => $entity->get_name(),
-                    'settings'       => maybe_serialize( $entity->get_settings() ),
+                    'settings'       => wp_json_encode( $entity->get_settings() ),
                     // Persist seasons as JSON.
                     'seasons'        => $entity->get_seasons_json(),
                     'type'           => $entity->get_type(),
@@ -140,7 +140,7 @@ class Event_Repository implements Event_Repository_Interface {
                 $this->table_name,
                 array(
                     'name'           => $entity->get_name(),
-                    'settings'       => maybe_serialize( $entity->get_settings() ),
+                    'settings'       => wp_json_encode( $entity->get_settings() ),
                     // Persist seasons as JSON.
                     'seasons'        => $entity->get_seasons_json(),
                     'type'           => $entity->get_type(),
@@ -459,7 +459,7 @@ class Event_Repository implements Event_Repository_Interface {
                 $event->num_rubbers,
                 $event->num_sets,
                 $event->type,
-                maybe_serialize( $settings )
+                wp_json_encode( $settings )
             )
         );
         return (int) $this->wpdb->insert_id;
@@ -514,7 +514,7 @@ class Event_Repository implements Event_Repository_Interface {
         $result = $this->wpdb->query(
             $this->wpdb->prepare(
                 "UPDATE $this->table_name SET `settings` = %s, `num_rubbers` = %d, `num_sets` = %d, `type` = %s WHERE `id` = %d",
-                maybe_serialize( $settings ),
+                wp_json_encode( $settings ),
                 $num_rubbers,
                 $num_sets,
                 $type,

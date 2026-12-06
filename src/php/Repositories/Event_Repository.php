@@ -17,17 +17,18 @@ use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Repositories\Support\Query_Builder;
+use Throwable;
 
 /**
  * Class to implement the Event repository
  */
 class Event_Repository implements Event_Repository_Interface {
-    private ?object $wpdb       = null;
+    private ?object $wpdb;
     private ?string $table_name = null;
     private ?Competition_Repository_Interface $competition_repository;
 
     /**
-     * Initializes the repository with an optional database connection and competition repository.
+     * Initialises the repository with an optional database connection and competition repository.
      *
      * @param object|null                           $db Optional database connection object.
      * @param Competition_Repository_Interface|null $competition_repository Optional competition repository instance.
@@ -66,7 +67,7 @@ class Event_Repository implements Event_Repository_Interface {
      */
     private function hydrate_event( object $row ): Event {
         $event = Event_Factory::from_object( $row, $this->resolve_competition( $row ) );
-        $event->set_league_count( $this->count_leagues( (int) $event->id ) );
+        $event->set_league_count( $this->count_leagues( $event->id ) );
 
         return $event;
     }
@@ -195,7 +196,7 @@ class Event_Repository implements Event_Repository_Interface {
             }
             $row = $this->wpdb->get_row(
                 $this->wpdb->prepare(
-                    "SELECT `name`, `id`, `num_sets`, `num_rubbers`, `type`, `settings`, `seasons`, `competition_id` FROM $this->table_name WHERE $search LIMIT 1",
+                    "SELECT `name`, `id`, `num_sets`, `num_rubbers`, `type`, `settings`, `seasons`, `competition_id` FROM $this->table_name WHERE $search LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
                     $id
                 )
             );
@@ -376,7 +377,6 @@ class Event_Repository implements Event_Repository_Interface {
             return false;
         }
         $existing = wp_cache_get( $id, 'events' );
-        $deleted  = false;
         if ( method_exists( $this->wpdb, 'delete' ) ) {
             $deleted = $this->wpdb->delete( $this->table_name, array( 'id' => $id ), array( '%d' ) ) !== false;
         } else {
@@ -485,7 +485,7 @@ class Event_Repository implements Event_Repository_Interface {
                 $id
             )
         );
-        if ( $result !== false ) {
+        if ( false !== $result ) {
             wp_cache_delete( $id, 'events' );
             wp_cache_delete( $name, 'events' );
             if ( $existing instanceof Event && ! empty( $existing->name ) ) {
@@ -521,7 +521,7 @@ class Event_Repository implements Event_Repository_Interface {
                 $id
             )
         );
-        if ( $result !== false ) {
+        if ( false !== $result ) {
             wp_cache_delete( $id, 'events' );
             return true;
         }
@@ -540,14 +540,32 @@ class Event_Repository implements Event_Repository_Interface {
             return 0;
         }
         $leagues_table = $this->get_leagues_table();
-        return (int) $this->wpdb->get_var(
-            $this->wpdb->prepare(
-                "SELECT COUNT(ID) FROM $leagues_table WHERE `event_id` = %d",
-                $event_id
-            )
+        $sql           = $this->wpdb->prepare(
+            "SELECT COUNT(ID) FROM $leagues_table WHERE `event_id` = %d",
+            $event_id
         );
+        $cache_key     = md5( $sql );
+        $cache_value   = wp_cache_get( $cache_key, 'leagues' );
+        if ( false !== $cache_value ) {
+            return (int) $cache_value;
+        }
+        $cache_value = (int) $this->wpdb->get_var( $sql );
+        wp_cache_set( $cache_key, $cache_value, 'leagues' );
+        return $cache_value;
     }
 
+    /**
+     * Queries leagues for an event using the supplied filters and pagination options.
+     *
+     * Reads from and writes query results to the WordPress object cache when returning league rows.
+     *
+     * @param int                                                                                                                     $event_id Event identifier to query leagues for.
+     * @param array{offset?: int, limit?: int, orderby?: array<string, string>, consolation?: bool, count?: bool, season?: int|false} $args Optional query arguments.
+     *
+     * @return array<int, object>|int List of league result objects, or the matching league count when count mode is enabled.
+     *
+     * @throws Throwable If query building, database access, or cache operations throw an exception.
+     */
     public function query_leagues( int $event_id, array $args = [] ): array|int {
         if ( ! $this->wpdb ) {
             return $args['count'] ?? false ? 0 : [];
@@ -631,12 +649,12 @@ class Event_Repository implements Event_Repository_Interface {
         $rubber_players_table = $this->table( 'racketmanager_rubber_players' );
         $matches_table        = $this->table( 'racketmanager_matches' );
         $club_players_table   = $this->table( 'racketmanager_club_players' );
-        $users_table          = isset( $this->wpdb->users ) ? $this->wpdb->users : $this->table( 'users' );
+        $users_table          = $this->wpdb->users ?? $this->table( 'users' );
 
         $sql1            = "SELECT p.ID AS `player_id`, p.`display_name` AS `fullname`, ro.`id` AS `roster_id`, ro.`club_id` FROM $club_players_table AS ro, $users_table AS p WHERE ro.`player_id` = p.`ID`";
         $sql2            = "FROM $teams_table AS t, $rubbers_table AS r, $rubber_players_table AS rp, $matches_table AS m, $club_players_table AS ro WHERE r.`winner_id` != 0 AND r.`id` = rp.`rubber_id` AND ((rp.`player_team` = 'home' AND rp.`club_player_id` = ro.`id` AND m.`home_team` = t.`id`) OR (rp.`player_team` = 'away' AND rp.`club_player_id` = ro.`id` AND m.`away_team` = t.`id`)) AND ro.`club_id` = t.`club_id` AND r.`match_id` = m.`id` ";
         $search_terms2   = array();
-        $search_terms2[] = $this->wpdb->prepare( "m.`league_id` IN (SELECT `id` FROM $leagues_table WHERE `event_id` = '%d')", $event_id );
+        $search_terms2[] = $this->wpdb->prepare( "m.`league_id` IN (SELECT `id` FROM $leagues_table WHERE `event_id` = %d)", $event_id );
 
         if ( $season ) {
             $search_terms2[] = $this->wpdb->prepare( 'm.`season` = %s', wp_strip_all_tags( $season ) );
@@ -752,7 +770,7 @@ class Event_Repository implements Event_Repository_Interface {
 
         $search = Query_Builder::search_string( $search_terms );
         $order  = Query_Builder::order_by_string( $orderby );
-        $sql    = "SELECT DISTINCT B.`id`, B.`title`, A.`captain`, B.`club_id`, B.`stadium`, B.`home`, B.`roster`, B.`profile`, A.`group`, A.`match_day`, A.`match_time` FROM $teams_table B, $league_teams_table A WHERE B.id = A.team_id AND A.league_id in (select `id` from $leagues_table WHERE `event_id` = " . intval( $event_id ) . ') AND A.season = ' . $this->wpdb->prepare( '%s', $season ) . " $search $order";
+        $sql    = "SELECT DISTINCT B.`id`, B.`title`, A.`captain`, B.`club_id`, B.`stadium`, B.`home`, B.`roster`, B.`profile`, A.`group`, A.`match_day`, A.`match_time` FROM $teams_table B, $league_teams_table A WHERE B.id = A.team_id AND A.league_id in (select `id` from $leagues_table WHERE `event_id` = " . $event_id . ') AND A.season = ' . $this->wpdb->prepare( '%s', $season ) . " $search $order";
 
         $teams = wp_cache_get( md5( $sql ), 'teams' );
         if ( ! $teams ) {
@@ -1287,7 +1305,7 @@ class Event_Repository implements Event_Repository_Interface {
                 $club
             )
         );
-        return $result !== false;
+        return false !== $result;
     }
 
     /**
@@ -1314,7 +1332,7 @@ class Event_Repository implements Event_Repository_Interface {
                 $team
             )
         );
-        return $result !== false;
+        return false !== $result;
     }
 
     /**
@@ -1535,7 +1553,7 @@ class Event_Repository implements Event_Repository_Interface {
                 $id
             )
         );
-        if ( $result !== false ) {
+        if ( false !== $result ) {
             wp_cache_delete( $id, 'events' );
             return true;
         }
@@ -1562,6 +1580,6 @@ class Event_Repository implements Event_Repository_Interface {
                 $season
             )
         );
-        return $result !== false;
+        return false !== $result;
     }
 }

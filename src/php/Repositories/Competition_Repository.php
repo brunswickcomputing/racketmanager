@@ -82,15 +82,15 @@ class Competition_Repository implements Competition_Repository_Interface {
         $this->event_repository_resolver   = $event_repository_resolver;
         $this->rubber_repository_resolver  = $rubber_repository_resolver instanceof Closure ? $rubber_repository_resolver : null;
         $this->rubber_repository           = $rubber_repository_resolver instanceof Rubber_Repository_Interface ? $rubber_repository_resolver : null;
-        $this->wpdb                             = $wpdb;
-        $this->table_name                       = $this->wpdb->prefix . 'racketmanager_competitions';
-        $this->events_table                     = $this->wpdb->prefix . 'racketmanager_events';
-        $this->fixtures_table                   = $this->wpdb->prefix . 'racketmanager_matches';
-        $this->leagues_table                    = $this->wpdb->prefix . 'racketmanager_leagues';
-        $this->league_teams_table               = $this->wpdb->prefix . 'racketmanager_league_teams';
-        $this->rubber_players_table             = $this->wpdb->prefix . 'racketmanager_rubber_players';
-        $this->rubbers_table                    = $this->wpdb->prefix . 'racketmanager_rubbers';
-        $this->teams_table                      = $this->wpdb->prefix . 'racketmanager_teams';
+        $this->wpdb                        = $wpdb;
+        $this->table_name                  = $this->wpdb->prefix . 'racketmanager_competitions';
+        $this->events_table                = $this->wpdb->prefix . 'racketmanager_events';
+        $this->fixtures_table              = $this->wpdb->prefix . 'racketmanager_matches';
+        $this->leagues_table               = $this->wpdb->prefix . 'racketmanager_leagues';
+        $this->league_teams_table          = $this->wpdb->prefix . 'racketmanager_league_teams';
+        $this->rubber_players_table        = $this->wpdb->prefix . 'racketmanager_rubber_players';
+        $this->rubbers_table               = $this->wpdb->prefix . 'racketmanager_rubbers';
+        $this->teams_table                 = $this->wpdb->prefix . 'racketmanager_teams';
     }
 
     /**
@@ -761,7 +761,12 @@ class Competition_Repository implements Competition_Repository_Interface {
         }
         $sql .= $this->wpdb->prepare( ' LIMIT %d, %d', $offset, $limit );
 
-        $rows = $this->wpdb->get_results( $sql );
+        $cache_key = md5( $sql );
+        $rows      = wp_cache_get( $cache_key, 'fixtures' );
+        if ( false === $rows ) {
+            $rows = $this->wpdb->get_results( $sql );
+            wp_cache_set( $cache_key, $rows, 'fixtures' );
+        }
 
         $fixture_repo = $this->get_fixture_repository();
         $league_repo  = $this->get_league_repository();

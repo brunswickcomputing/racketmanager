@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories;
 
+use LogicException;
 use Racketmanager\Application\Player\Services\Club_Player_DTO_Assembler;
 use Racketmanager\Domain\Fixture\Rubber;
 use Racketmanager\Domain\Fixture\Rubber_Factory;
@@ -52,6 +53,15 @@ class Rubber_Repository implements Rubber_Repository_Interface {
         $this->club_repository         = $club_repository;
     }
 
+    /**
+     * Save a rubber entity.
+     *
+     * Creates a new database row when the entity has no ID, updates the existing row otherwise, assigns the new ID to the entity after insertion, and refreshes the rubbers cache on success.
+     *
+     * @param Object $entity The rubber entity to insert or update.
+     *
+     * @return bool|int The new insert ID on creation, true on successful update, or false on failure.
+     */
     public function save( object $entity ): bool|int {
         /** @var Rubber $entity */
         $data = array(
@@ -70,28 +80,27 @@ class Rubber_Repository implements Rubber_Repository_Interface {
         );
 
         $format = array(
-            '%s', // date
-            '%d', // match_id
-            '%d', // rubber_number
-            '%s', // type
-            '%s', // group
-            '%f', // home_points
-            '%f', // away_points
-            '%s', // winner_id
-            '%s', // loser_id
-            '%d', // post_id
-            '%s', // custom
-            '%d', // status
+            '%s', // date.
+            '%d', // match_id.
+            '%d', // rubber_number.
+            '%s', // type.
+            '%s', // group.
+            '%f', // home_points.
+            '%f', // away_points.
+            '%s', // winner_id.
+            '%s', // loser_id.
+            '%d', // post_id.
+            '%s', // custom.
+            '%d', // status.
         );
 
         if ( empty( $entity->get_id() ) ) {
             $inserted = $this->wpdb->insert( $this->table_name, $data, $format );
             if ( $inserted ) {
-                $entity->set_id( (int) $this->wpdb->insert_id );
+                $entity->set_id( $this->wpdb->insert_id );
                 wp_cache_set( $entity->get_id(), $entity, 'rubbers' );
-                return (int) $this->wpdb->insert_id;
+                return $this->wpdb->insert_id;
             }
-            return false;
         } else {
             $updated = $this->wpdb->update(
                 $this->table_name,
@@ -108,10 +117,20 @@ class Rubber_Repository implements Rubber_Repository_Interface {
                 wp_cache_set( $entity->get_id(), $entity, 'rubbers' );
                 return true;
             }
-            return false;
         }
+
+        return false;
     }
 
+    /**
+     * Find a rubber by its ID.
+     *
+     * Hydrates the rubber with its players and stores the result in the object cache on cache misses.
+     *
+     * @param int|string|null $id Rubber ID to locate.
+     *
+     * @return Rubber|null
+     */
     public function find_by_id( $id ): ?Rubber {
         if ( empty( $id ) ) {
             return null;
@@ -139,9 +158,9 @@ class Rubber_Repository implements Rubber_Repository_Interface {
     }
 
     /**
-     * Find all rubbers for a given fixture ID.
+     * Find rubbers by fixture ID, optionally filtered by player ID.
      *
-     * @param int $fixture_id
+     * @param int      $fixture_id Fixture ID to locate.
      * @param int|null $player_id Optional player ID to filter by.
      *
      * @return Rubber[]
@@ -149,13 +168,13 @@ class Rubber_Repository implements Rubber_Repository_Interface {
     public function find_by_fixture_id( int $fixture_id, ?int $player_id = null ): array {
         if ( $player_id ) {
             $sql = $this->wpdb->prepare(
-                "SELECT r.`id`, r.`match_id`, r.`group`, DATE_FORMAT(r.`date`, '%%Y-%%m-%%d %%H:%%i') AS date, DATE_FORMAT(r.`date`, '%%e') AS day, DATE_FORMAT(r.`date`, '%%c') AS month, DATE_FORMAT(r.`date`, '%%Y') AS year, DATE_FORMAT(r.`date`, '%%H') AS `hour`, DATE_FORMAT(r.`date`, '%%i') AS `minutes`, r.`home_points`, r.`away_points`, r.`winner_id`, r.`loser_id`, r.`post_id`, r.`type`, r.`custom`, r.`rubber_number`, r.`status` FROM $this->table_name r, $this->players_table_name rp WHERE r.`match_id` = %d AND r.`id` = rp.`rubber_id` AND rp.`player_id` = %d ORDER BY r.`date` ASC, r.`id` ASC",
+                "SELECT r.`id`, r.`match_id`, r.`group`, DATE_FORMAT(r.`date`, '%%Y-%%m-%%d %%H:%%i') AS date, DATE_FORMAT(r.`date`, '%%e') AS day, DATE_FORMAT(r.`date`, '%%c') AS month, DATE_FORMAT(r.`date`, '%%Y') AS year, DATE_FORMAT(r.`date`, '%%H') AS `hour`, DATE_FORMAT(r.`date`, '%%i') AS `minutes`, r.`home_points`, r.`away_points`, r.`winner_id`, r.`loser_id`, r.`post_id`, r.`type`, r.`custom`, r.`rubber_number`, r.`status` FROM $this->table_name r, $this->players_table_name rp WHERE r.`match_id` = %d AND r.`id` = rp.`rubber_id` AND rp.`player_id` = %d ORDER BY r.`date` , r.`id` ",
                 $fixture_id,
                 $player_id
             );
         } else {
             $sql = $this->wpdb->prepare(
-                "SELECT r.`id`, r.`match_id`, r.`group`, DATE_FORMAT(r.`date`, '%%Y-%%m-%%d %%H:%%i') AS date, DATE_FORMAT(r.`date`, '%%e') AS day, DATE_FORMAT(r.`date`, '%%c') AS month, DATE_FORMAT(r.`date`, '%%Y') AS year, DATE_FORMAT(r.`date`, '%%H') AS `hour`, DATE_FORMAT(r.`date`, '%%i') AS `minutes`, r.`home_points`, r.`away_points`, r.`winner_id`, r.`loser_id`, r.`post_id`, r.`type`, r.`custom`, r.`rubber_number`, r.`status` FROM $this->table_name r WHERE r.`match_id` = %d ORDER BY r.`date` ASC, r.`id` ASC",
+                "SELECT r.`id`, r.`match_id`, r.`group`, DATE_FORMAT(r.`date`, '%%Y-%%m-%%d %%H:%%i') AS date, DATE_FORMAT(r.`date`, '%%e') AS day, DATE_FORMAT(r.`date`, '%%c') AS month, DATE_FORMAT(r.`date`, '%%Y') AS year, DATE_FORMAT(r.`date`, '%%H') AS `hour`, DATE_FORMAT(r.`date`, '%%i') AS `minutes`, r.`home_points`, r.`away_points`, r.`winner_id`, r.`loser_id`, r.`post_id`, r.`type`, r.`custom`, r.`rubber_number`, r.`status` FROM $this->table_name r WHERE r.`match_id` = %d ORDER BY r.`date` , r.`id` ",
                 $fixture_id
             );
         }
@@ -177,7 +196,7 @@ class Rubber_Repository implements Rubber_Repository_Interface {
     /**
      * Count rubbers for a given fixture ID.
      *
-     * @param int $fixture_id
+     * @param int      $fixture_id Fixture ID to locate.
      * @param int|null $player_id Optional player ID to filter by.
      *
      * @return int
@@ -203,7 +222,7 @@ class Rubber_Repository implements Rubber_Repository_Interface {
     /**
      * Delete rubbers for a given fixture ID.
      *
-     * @param int $fixture_id
+     * @param int $fixture_id Fixture ID to delete.
      * @return bool
      */
     public function delete_by_fixture_id( int $fixture_id ): bool {
@@ -222,13 +241,13 @@ class Rubber_Repository implements Rubber_Repository_Interface {
     /**
      * Update rubber dates for a given fixture ID.
      *
-     * @param int $fixture_id
-     * @param string $date
+     * @param int    $fixture_id Fixture ID to update.
+     * @param string $date       New date for the rubbers.
      * @return bool
      */
     public function update_date_by_fixture_id( int $fixture_id, string $date ): bool {
         $canonical_date = Fixture_Time_Parser::to_mysql_datetime( $date );
-        $updated = $this->wpdb->update(
+        $updated        = $this->wpdb->update(
             $this->table_name,
             array( 'date' => $canonical_date ),
             array( 'match_id' => $fixture_id ),
@@ -242,7 +261,7 @@ class Rubber_Repository implements Rubber_Repository_Interface {
     /**
      * Delete a rubber by its ID.
      *
-     * @param int $id
+     * @param int $id Rubber ID to delete.
      *
      * @return bool True on success, false on failure.
      */
@@ -256,9 +275,10 @@ class Rubber_Repository implements Rubber_Repository_Interface {
     /**
      * Save players for a given rubber.
      *
-     * @param int $rubber_id
-     * @param array $players
+     * @param int   $rubber_id Rubber ID to save players for.
+     * @param array $players A list of players to save.
      * @return bool
+     * @throws LogicException When registration repository is not set.
      */
     public function save_players( int $rubber_id, array $players ): bool {
 
@@ -281,12 +301,12 @@ class Rubber_Repository implements Rubber_Repository_Interface {
 
                 if ( $club_player_id && ! $player_id ) {
                     if ( ! $this->registration_repository ) {
-                        throw new \LogicException( 'Registration_Repository_Interface is required to save players by ID.' );
+                        throw new LogicException( 'Registration_Repository_Interface is required to save players by ID.' );
                     }
                     $club_player = $this->registration_repository->find( $club_player_id );
                     if ( $club_player ) {
                         $player_id      = (int) $club_player->get_player_id();
-                        $club_player_id = (int) ( $club_player->get_id() ?? $club_player_id );
+                        $club_player_id = $club_player->get_id() ?? $club_player_id;
                     }
                 }
 
@@ -314,7 +334,7 @@ class Rubber_Repository implements Rubber_Repository_Interface {
     /**
      * Delete players for a given rubber.
      *
-     * @param int $rubber_id
+     * @param int $rubber_id Rubber ID to delete players for.
      * @return bool
      */
     public function delete_players( int $rubber_id ): bool {
@@ -328,7 +348,7 @@ class Rubber_Repository implements Rubber_Repository_Interface {
     /**
      * Reset rubber result in database and cache.
      *
-     * @param int $rubber_id
+     * @param int $rubber_id Rubber ID to reset result for.
      * @return bool
      */
     public function reset_result( int $rubber_id ): bool {
@@ -339,35 +359,43 @@ class Rubber_Repository implements Rubber_Repository_Interface {
                 $rubber_id
             )
         );
-        $rubber = wp_cache_get( $rubber_id, 'rubbers' );
+        $rubber  = wp_cache_get( $rubber_id, 'rubbers' );
         if ( $rubber instanceof Rubber ) {
             $rubber->reset_result();
             wp_cache_set( $rubber_id, $rubber, 'rubbers' );
         } else {
             wp_cache_delete( $rubber_id, 'rubbers' );
         }
-        return $updated !== false;
+        return false !== $updated;
     }
 
     /**
      * Find players for a given rubber.
      *
-     * @param int $rubber_id
+     * @param int $rubber_id Rubber ID to find players for.
      * @return array
+     * @throws LogicException When registration, player, and club repository interfaces are not set.
      */
     public function find_players_by_rubber_id( int $rubber_id ): array {
 
-        $results = $this->wpdb->get_results(
-            $this->wpdb->prepare(
-                "SELECT `id`, `player_ref`, `player_team`, `player_id`, `club_player_id` FROM $this->players_table_name WHERE `rubber_id` = %d",
-                $rubber_id
-            )
+        $sql = $this->wpdb->prepare(
+            "SELECT `id`, `player_ref`, `player_team`, `player_id`, `club_player_id` FROM $this->players_table_name WHERE `rubber_id` = %d",
+            $rubber_id
         );
+
+        $cache_key = md5( $sql );
+        $results   = wp_cache_get( $cache_key, 'rubbers' );
+        if ( false === $results ) {
+            $results = $this->wpdb->get_results(
+                $sql
+            );
+            wp_cache_set( $cache_key, $results, 'rubbers' );
+        }
 
         $players = array();
         if ( is_array( $results ) && ! empty( $results ) ) {
             if ( ! $this->registration_repository || ! $this->player_repository || ! $this->club_repository ) {
-                throw new \LogicException( 'Registration, player, and club repository interfaces are required to hydrate rubber players.' );
+                throw new LogicException( 'Registration, player, and club repository interfaces are required to hydrate rubber players.' );
             }
             $dto_assembler         = new Club_Player_DTO_Assembler( $this->player_repository, $this->club_repository );
             $results_checker_table = $this->wpdb->prefix . 'racketmanager_results_checker';
@@ -383,13 +411,17 @@ class Rubber_Repository implements Rubber_Repository_Interface {
                 $registered_player->description = null;
                 $registered_player->class       = null;
 
-                $player_errors = $this->wpdb->get_results(
-                    $this->wpdb->prepare(
-                        "SELECT `description` FROM $results_checker_table WHERE `rubber_id` = %d AND `player_id` = %d AND (`status` IS NULL OR `status` != 1)",
-                        $rubber_id,
-                        $player->player_id,
-                    )
+                $sql           = $this->wpdb->prepare(
+                    "SELECT `description` FROM $results_checker_table WHERE `rubber_id` = %d AND `player_id` = %d AND (`status` IS NULL OR `status` != 1)",
+                    $rubber_id,
+                    $player->player_id,
                 );
+                $cache_key     = md5( $sql );
+                $player_errors = wp_cache_get( $cache_key, 'results_checker' );
+                if ( false === $player_errors ) {
+                    $player_errors = $this->wpdb->get_results( $sql );
+                    wp_cache_set( $cache_key, $player_errors, 'results_checker' );
+                }
                 if ( $player_errors ) {
                     $registered_player->class = 'is-ineligible';
                     foreach ( $player_errors as $player_error ) {

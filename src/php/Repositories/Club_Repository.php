@@ -384,6 +384,7 @@ class Club_Repository implements Club_Repository_Interface {
             )
         );
         wp_cache_flush_group( 'clubs' );
+        wp_cache_flush_group( 'club_players' );
         return false !== $deleted;
     }
 
@@ -527,7 +528,12 @@ class Club_Repository implements Club_Repository_Interface {
         $search             = Query_Builder::search_string( $search_terms, true );
         $club_players_table = $this->wpdb->prefix . 'racketmanager_club_players';
         $sql                = "SELECT COUNT(ID) FROM $club_players_table " . $search;
-        $count              = $this->wpdb->get_var( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+        $cache_key          = md5( $sql );
+        $count              = wp_cache_get( $cache_key, 'club_players' );
+        if ( false === $count ) {
+            $count = $this->wpdb->get_var( $sql );
+            wp_cache_set( $cache_key, (int) $count, 'club_players' );
+        }
 
         return (int) $count > 0;
     }

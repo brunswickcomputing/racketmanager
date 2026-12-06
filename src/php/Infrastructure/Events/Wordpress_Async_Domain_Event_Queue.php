@@ -16,11 +16,29 @@ final class Wordpress_Async_Domain_Event_Queue implements Async_Domain_Event_Que
     public const string ACTION_HOOK = 'racketmanager_async_domain_event';
 
     /**
-     * @param Domain_Event_Dispatcher_Interface $dispatcher Synchronous dispatcher used when executing queued events.
+     * Dedicated event handlers mapped by domain event class name.
+     *
+     * @var array<class-string<Domain_Event_Interface>, callable(Domain_Event_Interface): void>
+     */
+    private array $handlers = [];
+
+    /**
+     * @param Domain_Event_Dispatcher_Interface $dispatcher Synchronous dispatcher used when executing unmapped queued events.
      */
     public function __construct(
         private readonly Domain_Event_Dispatcher_Interface $dispatcher
     ) {}
+
+    /**
+     * Register a dedicated handler callable for an event class when processed asynchronously or via sync fallback.
+     *
+     * @param string   $event_class The event class name.
+     * @param callable $handler     The handler callable receiving the domain event.
+     * @return void
+     */
+    public function register_async_handler( string $event_class, callable $handler ): void {
+        $this->handlers[ $event_class ] = $handler;
+    }
 
     /**
      * Register the WordPress action hook for async event execution.
@@ -50,8 +68,8 @@ final class Wordpress_Async_Domain_Event_Queue implements Async_Domain_Event_Que
             return true;
         }
 
-        // Fallback: If no background queue runtime is active, execute synchronously.
-        $this->dispatcher->dispatch( $event );
+        // Fallback: If no background queue runtime is active, execute directly via registered handler or dispatcher.
+        $this->execute_event( $event );
         return true;
     }
 
@@ -60,20 +78,22 @@ final class Wordpress_Async_Domain_Event_Queue implements Async_Domain_Event_Que
      *
      * @param string $serialized Serialized domain event.
      * @param int    $delay      Delay in seconds.
-     * @return bool True if scheduled, false if Action Scheduler is unavailable.
+     * @return bool True if scheduled, false if Action Scheduler is unavailable or scheduling failed.
      */
     private function enqueue_via_action_scheduler( string $serialized, int $delay ): bool {
         if ( ! function_exists( 'as_enqueue_async_action' ) ) {
             return false;
         }
 
+        $args = [ $serialized ];
+
         if ( $delay > 0 && function_exists( 'as_schedule_single_action' ) ) {
-            as_schedule_single_action( time() + $delay, self::ACTION_HOOK, [ 'event' => $serialized ] );
+            $action_id = as_schedule_single_action( time() + $delay, self::ACTION_HOOK, $args );
         } else {
-            as_enqueue_async_action( self::ACTION_HOOK, [ 'event' => $serialized ] );
+            $action_id = as_enqueue_async_action( self::ACTION_HOOK, $args );
         }
 
-        return true;
+        return ! empty( $action_id );
     }
 
     /**
@@ -81,7 +101,7 @@ final class Wordpress_Async_Domain_Event_Queue implements Async_Domain_Event_Que
      *
      * @param string $serialized Serialized domain event.
      * @param int    $delay      Delay in seconds.
-     * @return bool True if scheduled, false if WP-Cron is unavailable.
+     * @return bool True if scheduled, false if WP-Cron is unavailable or scheduling failed.
      */
     private function enqueue_via_wp_cron( string $serialized, int $delay ): bool {
         if ( ! function_exists( 'wp_schedule_single_event' ) ) {
@@ -89,9 +109,9 @@ final class Wordpress_Async_Domain_Event_Queue implements Async_Domain_Event_Que
         }
 
         $timestamp = time() + max( 0, $delay );
-        wp_schedule_single_event( $timestamp, self::ACTION_HOOK, [ 'event' => $serialized ] );
+        $result    = wp_schedule_single_event( $timestamp, self::ACTION_HOOK, [ $serialized ] );
 
-        return true;
+        return false !== $result && ! is_wp_error( $result );
     }
 
     /**
@@ -111,7 +131,24 @@ final class Wordpress_Async_Domain_Event_Queue implements Async_Domain_Event_Que
         $event = Serialized_Column::unserialize_safe( $serialized, true );
 
         if ( $event instanceof Domain_Event_Interface ) {
-            $this->dispatcher->dispatch( $event );
+            $this->execute_event( $event );
         }
+    }
+
+    /**
+     * Execute an event either by invoking its registered direct async handler or by delegating to the dispatcher.
+     *
+     * @param Domain_Event_Interface $event The domain event to execute.
+     * @return void
+     */
+    private function execute_event( Domain_Event_Interface $event ): void {
+        $event_class = $event::class;
+
+        if ( isset( $this->handlers[ $event_class ] ) ) {
+            ( $this->handlers[ $event_class ] )( $event );
+            return;
+        }
+
+        $this->dispatcher->dispatch( $event );
     }
 }

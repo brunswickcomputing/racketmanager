@@ -17,7 +17,7 @@ final readonly class Tournament_Partner_Removed_Listener {
      * Initialises the object with the tournament partner removal email handler.
      *
      * @param Send_Tournament_Partner_Removed_Email_Handler $handler Handles tournament partner removal email delivery.
-     * @param Async_Domain_Event_Queue_Interface|null        $queue   Optional background event queue.
+     * @param Async_Domain_Event_Queue_Interface|null       $queue   Optional background event queue.
      *
      * @return void
      */

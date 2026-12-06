@@ -35,11 +35,13 @@ use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface;
+use Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\Ports\Rating_Gateway_Interface;
 use Racketmanager\Application\Account\Ports\User_Favourites_Gateway_Interface;
 use Racketmanager\Infrastructure\Events\Simple_Domain_Event_Dispatcher;
+use Racketmanager\Infrastructure\Events\Wordpress_Async_Domain_Event_Queue;
 use Racketmanager\Infrastructure\Gateways\Account\Wp_User_Favourites_Gateway;
 use Racketmanager\Infrastructure\Gateways\Mail\Wp_Mailer;
 use Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway;
@@ -161,6 +163,9 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set( Domain_Event_Dispatcher_Interface::class, fn(): Domain_Event_Dispatcher_Interface => new Simple_Domain_Event_Dispatcher() );
         $container->alias( Simple_Domain_Event_Dispatcher::class, Domain_Event_Dispatcher_Interface::class );
 
+        $container->set( Async_Domain_Event_Queue_Interface::class, fn( Simple_Container $c ): Async_Domain_Event_Queue_Interface => new Wordpress_Async_Domain_Event_Queue( $c->get( Domain_Event_Dispatcher_Interface::class ) ) );
+        $container->alias( Wordpress_Async_Domain_Event_Queue::class, Async_Domain_Event_Queue_Interface::class );
+
         $container->set( Rating_Gateway_Interface::class, fn(): Rating_Gateway_Interface => new Lta_Wtn_Gateway_Adapter() );
         $container->alias( Lta_Wtn_Gateway_Adapter::class, Rating_Gateway_Interface::class );
 
@@ -280,7 +285,12 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set( Charge_Repository_Interface::class, fn(): Charge_Repository_Interface => new Charge_Repository() );
         $container->alias( Charge_Repository::class, Charge_Repository_Interface::class );
 
-        $container->set( Invoice_Repository_Interface::class, fn(): Invoice_Repository_Interface => new Invoice_Repository() );
+        $container->set(
+            Invoice_Repository_Interface::class,
+            fn( Simple_Container $c ): Invoice_Repository_Interface => new Invoice_Repository(
+                $c->has( Domain_Event_Dispatcher_Interface::class ) ? $c->get( Domain_Event_Dispatcher_Interface::class ) : null
+            )
+        );
         $container->alias( Invoice_Repository::class, Invoice_Repository_Interface::class );
 
         $container->set(

@@ -9,6 +9,8 @@ use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface;
+use Racketmanager\Infrastructure\Events\Wordpress_Async_Domain_Event_Queue;
 use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
 use Racketmanager\Public_Api;
 use Racketmanager\RacketManager;
@@ -36,6 +38,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
         Competition_Service_Interface::class       => Competition_Service::class,
         Competition_Entry_Service_Interface::class => Competition_Entry_Service::class,
         Finance_Service_Interface::class           => Finance_Service::class,
+        Async_Domain_Event_Queue_Interface::class  => Wordpress_Async_Domain_Event_Queue::class,
     ];
 
     private string $temp_dir = '';
@@ -124,6 +127,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
             [ 'action', 'rm_notify_tournament_entry_reminder', [ $services[ Competition_Entry_Service_Interface::class ], 'notify_tournament_entry_open_reminder' ], 10, 1 ],
             [ 'action', 'rm_notify_tournament_finalists', [ $services[ Tournament_Service_Interface::class ], 'notify_finalists_for_tournament' ], 10, 1 ],
             [ 'action', 'rm_send_invoices', [ $services[ Finance_Service_Interface::class ], 'send_invoices_for_charge' ], 10, 1 ],
+            [ 'action', Wordpress_Async_Domain_Event_Queue::ACTION_HOOK, [ $services[ Async_Domain_Event_Queue_Interface::class ], 'process_async_event' ], 10, 1 ],
         ];
 
         $actual = array_map(
@@ -171,7 +175,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
         self::assertSame( 2, $actions['racketmanager_report_fixture_result'][0]['accepted_args'] );
 
         $total = array_sum( array_map( 'count', $actions ) ) + array_sum( array_map( 'count', $filters ) );
-        self::assertSame( 24, $total );
+        self::assertSame( 25, $total );
         self::assertTrue( $bootstrap->is_booted( $app ) );
     }
 
@@ -244,14 +248,23 @@ final class Plugin_Bootstrap_Test extends TestCase {
     public function test_discover_sport_registrars_includes_only_lowercase_registrar_scripts(): void {
         $plugin_dir = $this->create_temp_dir();
         $theme_dir  = $plugin_dir . '/theme';
+        // phpcs:ignore WordPress.WP.AlternativeFunctions
         mkdir( $plugin_dir . '/src/php/sports', 0777, true );
+        // phpcs:ignore WordPress.WP.AlternativeFunctions
         mkdir( $theme_dir . '/Sports', 0777, true );
+        // phpcs:ignore WordPress.WP.AlternativeFunctions
         file_put_contents( $plugin_dir . '/src/php/sports/tennis.php', '<?php' );
+        // phpcs:ignore WordPress.WP.AlternativeFunctions
         file_put_contents( $plugin_dir . '/src/php/sports/League_Tennis.php', '<?php' );
+        // phpcs:ignore WordPress.WP.AlternativeFunctions
         file_put_contents( $plugin_dir . '/src/php/sports/.hidden.php', '<?php' );
+        // phpcs:ignore WordPress.WP.AlternativeFunctions
         file_put_contents( $plugin_dir . '/src/php/sports/readme.txt', 'x' );
+        // phpcs:ignore WordPress.WP.AlternativeFunctions
         mkdir( $plugin_dir . '/src/php/sports/nested.php' );
+        // phpcs:ignore WordPress.WP.AlternativeFunctions
         file_put_contents( $theme_dir . '/Sports/padel.php', '<?php' );
+        // phpcs:ignore WordPress.WP.AlternativeFunctions
         file_put_contents( $theme_dir . '/Sports/Competition_Padel.php', '<?php' );
         $GLOBALS['wp_stubs_stylesheet_directory'] = $theme_dir;
 
@@ -265,9 +278,12 @@ final class Plugin_Bootstrap_Test extends TestCase {
 
     public function test_load_libraries_requires_registrars_and_functions_once(): void {
         $plugin_dir = $this->create_temp_dir();
+        // phpcs:ignore WordPress.WP.AlternativeFunctions
         mkdir( $plugin_dir . '/src/php/sports', 0777, true );
         $counter = '$GLOBALS["plugin_bootstrap_test_loaded"][] = basename( __FILE__ );';
+        // phpcs:ignore WordPress.WP.AlternativeFunctions
         file_put_contents( $plugin_dir . '/src/php/sports/squash.php', '<?php ' . $counter );
+        // phpcs:ignore WordPress.WP.AlternativeFunctions
         file_put_contents( $plugin_dir . '/functions.php', '<?php ' . $counter );
         $GLOBALS['wp_stubs_stylesheet_directory'] = $plugin_dir . '/missing-theme';
         $GLOBALS['plugin_bootstrap_test_loaded']  = [];
@@ -285,6 +301,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
 
     public function test_boot_loads_libraries_and_registers_hooks(): void {
         $plugin_dir = $this->create_temp_dir();
+        // phpcs:ignore WordPress.WP.AlternativeFunctions
         file_put_contents( $plugin_dir . '/functions.php', '<?php $GLOBALS["plugin_bootstrap_test_boot"] = true;' );
         $GLOBALS['wp_stubs_stylesheet_directory'] = '';
 
@@ -375,6 +392,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
     }
 
     public function test_racketmanager_constructor_delegates_hook_registration_to_bootstrap(): void {
+        // phpcs:ignore WordPress.WP.AlternativeFunctions
         $source = (string) file_get_contents( dirname( __DIR__, 5 ) . '/src/php/RacketManager.php' );
         preg_match( '/function __construct\(\) \{(.*?)\n    \}/s', $source, $constructor );
 
@@ -389,17 +407,21 @@ final class Plugin_Bootstrap_Test extends TestCase {
         $prev_wpdb = $GLOBALS['wpdb'] ?? null;
         try {
             $plugin_dir = $this->create_temp_dir();
+            // phpcs:ignore WordPress.WP.AlternativeFunctions
             mkdir( $plugin_dir . '/src/php/sports', 0777, true );
+            // phpcs:ignore WordPress.WP.AlternativeFunctions
             file_put_contents( $plugin_dir . '/template-tags.php', '<?php' );
+            // phpcs:ignore WordPress.WP.AlternativeFunctions
             file_put_contents( $plugin_dir . '/functions.php', '<?php' );
             $GLOBALS['wp_stubs_stylesheet_directory'] = $plugin_dir . '/missing-theme';
 
-            $recording_wpdb = new class {
+            $recording_wpdb = new class() {
                 public bool $show_errors_called = false;
                 public function show_errors(): void {
                     $this->show_errors_called = true;
                 }
             };
+            // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
             $GLOBALS['wpdb'] = $recording_wpdb;
 
             $bootstrap = new Plugin_Bootstrap( new Simple_Container(), $plugin_dir . '/' );
@@ -409,6 +431,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
 
             self::assertTrue( $recording_wpdb->show_errors_called );
         } finally {
+            // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
             $GLOBALS['wpdb'] = $prev_wpdb;
         }
     }
@@ -429,21 +452,22 @@ final class Plugin_Bootstrap_Test extends TestCase {
         return [ $app, $container, $services ];
     }
 
-    private function assert_callable_method( string $class, string $method, int $accepted_args, string $hook ): void {
-        self::assertTrue( method_exists( $class, $method ), "[$hook] {$class}::{$method}() does not exist" );
-        $reflection = new ReflectionMethod( $class, $method );
-        self::assertTrue( $reflection->isPublic(), "[$hook] {$class}::{$method}() must be public" );
-        self::assertFalse( $reflection->isStatic(), "[$hook] {$class}::{$method}() must be an instance method" );
+    private function assert_callable_method( string $class_name, string $method, int $accepted_args, string $hook ): void {
+        self::assertTrue( method_exists( $class_name, $method ), "[$hook] {$class_name}::{$method}() does not exist" );
+        $reflection = new ReflectionMethod( $class_name, $method );
+        self::assertTrue( $reflection->isPublic(), "[$hook] {$class_name}::{$method}() must be public" );
+        self::assertFalse( $reflection->isStatic(), "[$hook] {$class_name}::{$method}() must be an instance method" );
         // WordPress passes at most accepted_args arguments, so required parameters must not exceed it.
         self::assertLessThanOrEqual(
             $accepted_args,
             $reflection->getNumberOfRequiredParameters(),
-            "[$hook] {$class}::{$method}() requires more parameters than accepted_args"
+            "[$hook] {$class_name}::{$method}() requires more parameters than accepted_args"
         );
     }
 
     private function create_temp_dir(): string {
         $this->temp_dir = sys_get_temp_dir() . '/rm_plugin_bootstrap_' . uniqid( '', true );
+        // phpcs:ignore WordPress.WP.AlternativeFunctions
         mkdir( $this->temp_dir, 0777, true );
 
         return $this->temp_dir;
@@ -455,8 +479,10 @@ final class Plugin_Bootstrap_Test extends TestCase {
         }
         foreach ( array_diff( (array) scandir( $dir ), [ '.', '..' ] ) as $entry ) {
             $path = $dir . '/' . $entry;
+            // phpcs:ignore WordPress.WP.AlternativeFunctions
             is_dir( $path ) ? $this->remove_directory( $path ) : unlink( $path );
         }
+        // phpcs:ignore WordPress.WP.AlternativeFunctions
         rmdir( $dir );
     }
 }

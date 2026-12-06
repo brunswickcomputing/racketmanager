@@ -227,7 +227,7 @@ final readonly class Cup_Overview_Admin_Controller {
 
         $cup_season->is_active  = isset( $cup_season->date_closing ) && $cup_season->date_closing <= gmdate( 'Y-m-d' );
         $cup_season->is_open    = false;
-        $cup_season->venue_name = isset( $cup_season->venue ) ? $this->resolve_venue_name( $cup_season->venue ) : null;
+        $cup_season->venue_name = ! empty( $cup_season->venue ) ? $this->resolve_venue_name( (int) $cup_season->venue ) : null;
         $cup_season->entries    = $this->competition_service->get_clubs_for_competition( $competition_id, $season );
 
         return $cup_season;
@@ -236,10 +236,11 @@ final readonly class Cup_Overview_Admin_Controller {
     /**
      * Resolves club venue shortcode for a given venue identifier.
      *
-     * @param string $venue Venue club identifier.
+     * @param int $venue Venue club identifier.
+     *
      * @return string|null Club shortcode or null if not found.
      */
-    private function resolve_venue_name( string $venue ): ?string {
+    private function resolve_venue_name( int $venue ): ?string {
         try {
             $venue_club = $this->club_service->get_club( $venue );
             return $venue_club->shortcode;

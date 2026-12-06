@@ -97,7 +97,7 @@ final readonly class Manage_Route_Mapper {
     ];
 
     /**
-     * Normalize section slug alias (e.g. 'doc' -> 'documentation').
+     * Normalise section slug alias (e.g. 'doc' -> 'documentation').
      *
      * @param string $section Section slug.
      *
@@ -148,7 +148,7 @@ final readonly class Manage_Route_Mapper {
     }
 
     /**
-     * Check whether a section slug is recognized.
+     * Check whether a section slug is recognised.
      *
      * @param string $section Section slug.
      *

@@ -3,7 +3,9 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Fixture\Listeners;
 
+use Racketmanager\Application\Fixture\Notifications\Notify_Fixture_Result_Favourites_Handler;
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Notifier_Interface;
+use Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface;
 use Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 
@@ -16,16 +18,30 @@ use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
  */
 final readonly class Fixture_Result_Recorded_Listener {
 
+    private ?Notify_Fixture_Result_Favourites_Handler $handler;
+
     /**
      * Fixture_Result_Recorded_Listener constructor.
      *
-     * @param Fixture_Result_Notifier_Interface|null $notifier           Notifier port for favourites notifications.
-     * @param Fixture_Repository_Interface|null      $fixture_repository Fixture repository for loading fixture aggregate.
+     * @param Fixture_Result_Notifier_Interface|null        $notifier           Notifier port for favourites notifications.
+     * @param Fixture_Repository_Interface|null             $fixture_repository Fixture repository for loading fixture aggregate.
+     * @param Async_Domain_Event_Queue_Interface|null       $queue              Optional async event queue.
+     * @param Notify_Fixture_Result_Favourites_Handler|null $handler            Optional favourites notification handler.
      */
     public function __construct(
         private ?Fixture_Result_Notifier_Interface $notifier = null,
         private ?Fixture_Repository_Interface $fixture_repository = null,
-    ) {}
+        private ?Async_Domain_Event_Queue_Interface $queue = null,
+        ?Notify_Fixture_Result_Favourites_Handler $handler = null,
+    ) {
+        if ( null !== $handler ) {
+            $this->handler = $handler;
+        } elseif ( null !== $this->notifier && null !== $this->fixture_repository ) {
+            $this->handler = new Notify_Fixture_Result_Favourites_Handler( $this->notifier, $this->fixture_repository );
+        } else {
+            $this->handler = null;
+        }
+    }
 
     /**
      * Handle the event.
@@ -48,21 +64,18 @@ final readonly class Fixture_Result_Recorded_Listener {
         );
 
         if (
-            null === $this->notifier
-            || null === $this->fixture_repository
+            null === $this->handler
             || -1 === $event->home_team_id
             || -1 === $event->away_team_id
         ) {
             return;
         }
 
-        $fixture = $this->fixture_repository->find_by_id( $event->fixture_id );
-        if (
-            null !== $fixture
-            && '-1' !== (string) $fixture->get_home_team()
-            && '-1' !== (string) $fixture->get_away_team()
-        ) {
-            $this->notifier->notify_favourites( $fixture );
+        if ( null !== $this->queue ) {
+            $this->queue->enqueue( $event );
+            return;
         }
+
+        $this->handler->handle( $event );
     }
 }

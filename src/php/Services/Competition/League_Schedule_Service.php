@@ -13,6 +13,7 @@ use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Exceptions\Plugin_Exception;
 use Racketmanager\Services\Fixture_Service;
 use Racketmanager\Application\Common\Match_Day_Lookup;
 use Racketmanager\Domain\Competition\Scheduling\Round_Robin_Scheduler;
@@ -195,12 +196,12 @@ class League_Schedule_Service implements League_Schedule_Service_Interface {
      * @param string $season Season.
      * @param bool   $is_box Whether to use box format.
      * @return void
-     * @throws RuntimeException If Fixture_Service collaborator is not available.
+     * @throws Plugin_Exception If Fixture_Service collaborator is not available.
      */
     public function create_match_schedule( League $league, array $rounds, array $teams, array $match_dates, string $season, bool $is_box ): void {
         $fixture_service = $this->get_fixture_service();
         if ( ! $fixture_service ) {
-            throw new RuntimeException( 'Cannot create match schedule: Fixture_Service collaborator is required.' );
+            throw new Plugin_Exception( 'Cannot create match schedule: Fixture_Service collaborator is required.' );
         }
 
         $num_rounds = count( $rounds );

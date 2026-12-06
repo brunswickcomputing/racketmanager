@@ -7,6 +7,7 @@ use BadMethodCallException;
 use DomainException;
 use InvalidArgumentException;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Entry_Hydration_DTO;
+use Racketmanager\Domain\Events\Records_Events_Interface;
 use Racketmanager\Domain\Shared\Record_Events;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Accepted_Event;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Submitted_Event;
@@ -29,7 +30,7 @@ use Racketmanager\Domain\Value_Objects\Player_Id;
  * @method static self from_object(object $data)
  * @method static self from_array(array $data)
  */
-class Tournament_Entry {
+class Tournament_Entry implements Records_Events_Interface {
     use Record_Events;
 
     public const int STATUS_PENDING         = 0;

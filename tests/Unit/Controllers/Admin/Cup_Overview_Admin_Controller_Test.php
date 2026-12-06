@@ -69,7 +69,7 @@ final class Cup_Overview_Admin_Controller_Test extends TestCase {
             id: 1,
             name: 'Senior Cup',
             type: Competition_Type::CUP,
-            seasons: Competition_Test_Factory::season_map( '2026', array( 'date_closing' => '2999-12-31', 'venue' => 'wtc' ) )
+            seasons: Competition_Test_Factory::season_map( '2026', array( 'date_closing' => '2999-12-31', 'venue' => 130 ) )
         );
 
         $champ_ref = new \ReflectionClass( Championship::class );
@@ -116,7 +116,7 @@ final class Cup_Overview_Admin_Controller_Test extends TestCase {
         $club_service = $this->createMock( Club_Service::class );
         $club_service->expects( self::once() )
             ->method( 'get_club' )
-            ->with( 'wtc' )
+            ->with( 130 )
             ->willReturn( Club::from_object( (object) array( 'id' => 1, 'shortcode' => 'Westcliff' ) ) );
 
         $controller = $this->resolve_controller( Cup_Overview_Admin_Controller::class, array(
@@ -142,7 +142,7 @@ final class Cup_Overview_Admin_Controller_Test extends TestCase {
             id: 1,
             name: 'Senior Cup',
             type: Competition_Type::CUP,
-            seasons: Competition_Test_Factory::season_map( '2026', array( 'date_closing' => '2020-01-01', 'venue' => 'unknown' ) )
+            seasons: Competition_Test_Factory::season_map( '2026', array( 'date_closing' => '2020-01-01', 'venue' => 999 ) )
         );
 
         $competition_service = $this->createMock( Competition_Service::class );
@@ -170,8 +170,54 @@ final class Cup_Overview_Admin_Controller_Test extends TestCase {
         $club_service = $this->createMock( Club_Service::class );
         $club_service->expects( self::once() )
             ->method( 'get_club' )
-            ->with( 'unknown' )
+            ->with( 999 )
             ->willThrowException( new Club_Not_Found_Exception( 'Club not found' ) );
+
+        $controller = $this->resolve_controller( Cup_Overview_Admin_Controller::class, array(
+            'competition_service' => $competition_service,
+            'club_service'        => $club_service,
+        ) );
+
+        $result = $controller->overview_page( array( 'competition_id' => '1', 'season' => '2026' ), array() );
+
+        self::assertInstanceOf( Cup_Overview_Page_View_Model::class, $result['view_model'] );
+        self::assertTrue( $result['view_model']->cup_season->is_active );
+        self::assertNull( $result['view_model']->cup_season->venue_name );
+    }
+
+    public function test_get_builds_overview_view_model_when_venue_is_empty(): void {
+        $competition = Competition_Test_Factory::create(
+            id: 1,
+            name: 'Senior Cup',
+            type: Competition_Type::CUP,
+            seasons: Competition_Test_Factory::season_map( '2026', array( 'date_closing' => '2020-01-01', 'venue' => 0 ) )
+        );
+
+        $competition_service = $this->createMock( Competition_Service::class );
+        $competition_service->expects( self::once() )
+            ->method( 'get_competition_by_season' )
+            ->with( 1, 2026 )
+            ->willReturn( $competition );
+        $competition_service->expects( self::once() )
+            ->method( 'get_events_for_competition' )
+            ->with( 1, 2026 )
+            ->willReturn( array() );
+        $competition_service->expects( self::once() )
+            ->method( 'get_competition_overview' )
+            ->with( 1, 2026 )
+            ->willReturn(
+                new \Racketmanager\Domain\DTO\Competition\Competition_Overview_DTO(
+                    (object) array( 'id' => 1, 'name' => 'Senior Cup', 'settings' => '{}', 'num_events' => 0, 'num_teams' => 0, 'num_clubs' => 0, 'num_players' => 0 )
+                )
+            );
+        $competition_service->expects( self::once() )
+            ->method( 'get_clubs_for_competition' )
+            ->with( 1, 2026 )
+            ->willReturn( array() );
+
+        $club_service = $this->createMock( Club_Service::class );
+        $club_service->expects( self::never() )
+            ->method( 'get_club' );
 
         $controller = $this->resolve_controller( Cup_Overview_Admin_Controller::class, array(
             'competition_service' => $competition_service,

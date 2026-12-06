@@ -11,9 +11,11 @@ declare( strict_types=1 );
 namespace Racketmanager\Repositories;
 
 use Racketmanager\Domain\DTO\Finance\Invoice_Details_DTO;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Finance\Invoice;
 use Racketmanager\Domain\Finance\Invoice_Factory;
 use Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface;
+use Racketmanager\Repositories\Concerns\Dispatches_Recorded_Events;
 use Racketmanager\Repositories\Support\Query_Builder;
 use wpdb;
 
@@ -21,17 +23,21 @@ use wpdb;
  * Class to implement the Invoice repository
  */
 class Invoice_Repository implements Invoice_Repository_Interface {
+    use Dispatches_Recorded_Events;
 
     private wpdb $wpdb;
     private string $table_name;
 
     /**
      * Constructor.
+     *
+     * @param Domain_Event_Dispatcher_Interface|null $dispatcher Optional domain event dispatcher.
      */
-    public function __construct() {
+    public function __construct( ?Domain_Event_Dispatcher_Interface $dispatcher = null ) {
         global $wpdb;
         $this->wpdb       = $wpdb;
         $this->table_name = $this->wpdb->prefix . 'racketmanager_invoices';
+        $this->dispatcher = $dispatcher;
     }
 
     /**
@@ -241,14 +247,18 @@ class Invoice_Repository implements Invoice_Repository_Interface {
                 $data,
                 $data_format,
             );
-            $entity->set_id( $this->wpdb->insert_id );
-            wp_cache_set( $entity->get_id(), $entity, 'invoices' );
+            if ( false !== $result ) {
+                $entity->set_id( $this->wpdb->insert_id );
+                wp_cache_set( $entity->get_id(), $entity, 'invoices' );
+                $this->dispatch_events( $entity );
+                return true;
+            }
 
-            return false !== $result;
+            return false;
         } else {
             wp_cache_set( $entity->get_id(), $entity, 'invoices' );
 
-            return $this->wpdb->update(
+            $result = $this->wpdb->update(
                 $this->table_name,
                 $data, // Data to update.
                 array(
@@ -259,6 +269,12 @@ class Invoice_Repository implements Invoice_Repository_Interface {
                     '%d',
                 ) // Where format.
             );
+
+            if ( false !== $result ) {
+                $this->dispatch_events( $entity );
+            }
+
+            return $result;
         }
     }
 

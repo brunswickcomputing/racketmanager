@@ -1565,6 +1565,9 @@ namespace {
 
     if ( ! function_exists( 'wp_schedule_single_event' ) ) {
         function wp_schedule_single_event( $timestamp, $hook, $args = [], $wp_error = false ) {
+            if ( isset( $GLOBALS['wp_stubs_schedule_single_event_callback'] ) ) {
+                return $GLOBALS['wp_stubs_schedule_single_event_callback']( $timestamp, $hook, $args, $wp_error );
+            }
             $GLOBALS['wp_scheduled_events'][] = [
                 'timestamp' => $timestamp,
                 'hook'      => $hook,
@@ -1572,6 +1575,52 @@ namespace {
                 'wp_error'  => $wp_error,
             ];
             return true;
+        }
+    }
+
+    if ( ! function_exists( 'as_enqueue_async_action' ) ) {
+        /**
+         * Stubs Action Scheduler async enqueue function.
+         *
+         * @param string               $hook Action hook name.
+         * @param array<string, mixed> $args Arguments.
+         * @param string               $group Group name.
+         * @return int Action ID.
+         */
+        function as_enqueue_async_action( string $hook, array $args = [], string $group = '' ): int {
+            if ( isset( $GLOBALS['wp_stubs_as_enqueue_async_action_callback'] ) ) {
+                return (int) $GLOBALS['wp_stubs_as_enqueue_async_action_callback']( $hook, $args, $group );
+            }
+            $GLOBALS['as_enqueued_async_actions'][] = [
+                'hook'  => $hook,
+                'args'  => $args,
+                'group' => $group,
+            ];
+            return 1;
+        }
+    }
+
+    if ( ! function_exists( 'as_schedule_single_action' ) ) {
+        /**
+         * Stubs Action Scheduler single action schedule function.
+         *
+         * @param int                  $timestamp Execution timestamp.
+         * @param string               $hook Action hook name.
+         * @param array<string, mixed> $args Arguments.
+         * @param string               $group Group name.
+         * @return int Action ID.
+         */
+        function as_schedule_single_action( int $timestamp, string $hook, array $args = [], string $group = '' ): int {
+            if ( isset( $GLOBALS['wp_stubs_as_schedule_single_action_callback'] ) ) {
+                return (int) $GLOBALS['wp_stubs_as_schedule_single_action_callback']( $timestamp, $hook, $args, $group );
+            }
+            $GLOBALS['as_scheduled_single_actions'][] = [
+                'timestamp' => $timestamp,
+                'hook'      => $hook,
+                'args'      => $args,
+                'group'     => $group,
+            ];
+            return 1;
         }
     }
 

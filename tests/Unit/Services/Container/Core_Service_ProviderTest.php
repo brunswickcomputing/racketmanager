@@ -26,10 +26,12 @@ use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
+use Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\Ports\Rating_Gateway_Interface;
 use Racketmanager\Infrastructure\Events\Simple_Domain_Event_Dispatcher;
+use Racketmanager\Infrastructure\Events\Wordpress_Async_Domain_Event_Queue;
 use Racketmanager\Infrastructure\Gateways\Account\Wp_User_Favourites_Gateway;
 use Racketmanager\Infrastructure\Gateways\Mail\Wp_Mailer;
 use Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway;
@@ -156,6 +158,10 @@ class Core_Service_ProviderTest extends TestCase {
     public function test_registers_gateways_and_infrastructure_by_canonical_ids(): void {
         $this->assertTrue( $this->container->has( Domain_Event_Dispatcher_Interface::class ) );
         $this->assertTrue( $this->container->has( Simple_Domain_Event_Dispatcher::class ) );
+
+        $this->assertTrue( $this->container->has( Async_Domain_Event_Queue_Interface::class ) );
+        $this->assertTrue( $this->container->has( Wordpress_Async_Domain_Event_Queue::class ) );
+        $this->assertInstanceOf( Wordpress_Async_Domain_Event_Queue::class, $this->container->get( Async_Domain_Event_Queue_Interface::class ) );
 
         $this->assertFalse( $this->container->has( 'rating_gateway' ) );
         $this->assertTrue( $this->container->has( Rating_Gateway_Interface::class ) );
@@ -287,7 +293,6 @@ class Core_Service_ProviderTest extends TestCase {
 
         $this->assertTrue( $this->container->has( Message_Repository_Interface::class ) );
         $this->assertTrue( $this->container->has( Message_Repository::class ) );
-
     }
 
     public function test_registers_services_and_exports_by_canonical_ids(): void {

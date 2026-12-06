@@ -12,11 +12,13 @@ namespace Racketmanager\Repositories;
 
 use DomainException;
 use Racketmanager\Domain\DTO\Export\Export_Criteria;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Fixture\Fixture_Time_Parser;
 use Racketmanager\Domain\Fixture\Rubber;
 use Racketmanager\Exceptions\Repository_Missing_Exception;
+use Racketmanager\Repositories\Concerns\Dispatches_Recorded_Events;
 use Racketmanager\Repositories\Concerns\Wpdb_Transactions;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
@@ -31,6 +33,7 @@ use wpdb;
  */
 class Fixture_Repository implements Fixture_Repository_Interface {
     use Wpdb_Transactions;
+    use Dispatches_Recorded_Events;
 
     /**
      * SQL WHERE clause keyword with surrounding whitespace.
@@ -75,16 +78,18 @@ class Fixture_Repository implements Fixture_Repository_Interface {
     /**
      * Constructor.
      *
-     * @param wpdb|null                        $db                Database object.
-     * @param Rubber_Repository_Interface|null $rubber_repository Rubber repository.
-     * @param League_Repository_Interface|null $league_repository League repository.
-     * @param Team_Repository_Interface|null   $team_repository   Team repository.
+     * @param wpdb|null                              $db                Database object.
+     * @param Rubber_Repository_Interface|null       $rubber_repository Rubber repository.
+     * @param League_Repository_Interface|null       $league_repository League repository.
+     * @param Team_Repository_Interface|null         $team_repository   Team repository.
+     * @param Domain_Event_Dispatcher_Interface|null $dispatcher        Domain event dispatcher.
      */
     public function __construct(
         ?wpdb $db = null,
         ?Rubber_Repository_Interface $rubber_repository = null,
         ?League_Repository_Interface $league_repository = null,
-        ?Team_Repository_Interface $team_repository = null
+        ?Team_Repository_Interface $team_repository = null,
+        ?Domain_Event_Dispatcher_Interface $dispatcher = null
     ) {
         global $wpdb;
         $this->wpdb              = $db ?? $wpdb;
@@ -92,6 +97,7 @@ class Fixture_Repository implements Fixture_Repository_Interface {
         $this->rubber_repository = $rubber_repository;
         $this->league_repository = $league_repository;
         $this->team_repository   = $team_repository;
+        $this->dispatcher        = $dispatcher;
     }
 
     /**
@@ -105,6 +111,7 @@ class Fixture_Repository implements Fixture_Repository_Interface {
 
         if ( false !== $result && $entity instanceof Fixture ) {
             $this->invalidate_fixture_cache( (int) $entity->get_id() );
+            $this->dispatch_events( $entity );
         }
 
         return $result;
@@ -285,13 +292,15 @@ class Fixture_Repository implements Fixture_Repository_Interface {
             $this->commit();
             $this->invalidate_fixture_cache( (int) $fixture->get_id() );
             $fixture->clear_dirty_rubbers();
-            return $result;
         } catch ( Throwable $e ) {
             $this->rollback();
             $this->invalidate_rubbers_cache( $rubbers );
             $this->invalidate_fixture_cache( (int) $fixture->get_id() );
             throw $e;
         }
+
+        $this->dispatch_events( $fixture );
+        return $result;
     }
 
     /**

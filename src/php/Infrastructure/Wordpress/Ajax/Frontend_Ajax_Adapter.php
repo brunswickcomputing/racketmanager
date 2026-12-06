@@ -7,6 +7,7 @@ use DomainException;
 use Exception;
 use LogicException;
 use Racketmanager\Application\Competition\Commands\Submit_Cup_Entry_Handler;
+use Racketmanager\Exceptions\Plugin_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Request_Parser;
 use Racketmanager\Application\Competition\Commands\Submit_League_Entry_Handler;
 use Racketmanager\Application\General\DTOs\Player_Search_Result;
@@ -44,7 +45,6 @@ use Racketmanager\Application\Competition\Validators\Competition_Entry_Input_Val
 use Racketmanager\Application\Player\Validators\Player_Input_Validator;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Public_Api;
-use RuntimeException;
 use stdClass;
 use Throwable;
 use function is_user_logged_in;
@@ -458,7 +458,7 @@ class Frontend_Ajax_Adapter {
      *
      * @return Response Raw response containing the rendered search results or alert markup, or a nonce failure response.
      *
-     * @throws RuntimeException When the search presenter is not available.
+     * @throws Plugin_Exception When the search presenter is not available.
      */
     public function search_players( array $request = [] ): Response {
         $security_error = $this->nonce_failure_non_modal_html_response( $request );
@@ -485,7 +485,7 @@ class Frontend_Ajax_Adapter {
         }
 
         if ( ! $this->view_presenter ) {
-            throw new RuntimeException( 'Search presenter is required for Frontend_Ajax_Adapter::search_players' );
+            throw new Plugin_Exception( 'Search presenter is required for Frontend_Ajax_Adapter::search_players' );
         }
 
         return $this->response_factory->create_raw_response( $this->view_presenter->render( $vm ) );
@@ -503,7 +503,7 @@ class Frontend_Ajax_Adapter {
      * @param array $request Request data containing the target reference, target ID, tab name, and optional link or season values.
      *
      * @return Response Raw response containing rendered tab content or an error message.
-     * @throws Exception When the target, tab, link ID, or target reference is invalid or missing.
+     * @throws Plugin_Exception When the target, tab, link ID, or target reference is invalid or missing.
      */
     public function tab_data( array $request = [] ): Response {
         $security_error = $this->nonce_failure_plain_text_response( $request );
@@ -572,7 +572,6 @@ class Frontend_Ajax_Adapter {
                                 }
                             }
                             $target_id_for_function = $target->id ?? ( method_exists( $target, 'get_id' ) ? $target->get_id() : $target_id );
-                            $tag_name               = null;
                             $tag_args               = $args;
                             switch ( $target_ref ) {
                                 case 'competition':
@@ -607,7 +606,7 @@ class Frontend_Ajax_Adapter {
                                     $tag_args['league_id'] = $target_id_for_function;
                                     break;
                                 default:
-                                    throw new Exception( 'Unexpected value' );
+                                    throw new Plugin_Exception( 'Unexpected value' );
                             }
 
                             if ( null !== $tag_name ) {

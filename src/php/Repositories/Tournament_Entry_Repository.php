@@ -10,9 +10,11 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories;
 
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Tournament\Tournament_Entry;
 use Racketmanager\Domain\Tournament\Tournament_Entry_Factory;
 use Racketmanager\Domain\Tournament\Ports\Tournament_Entry_Repository_Interface;
+use Racketmanager\Repositories\Concerns\Dispatches_Recorded_Events;
 use Racketmanager\Repositories\Support\Query_Builder;
 use wpdb;
 
@@ -20,6 +22,7 @@ use wpdb;
  * Class to implement the Tournament Entry repository
  */
 class Tournament_Entry_Repository implements Tournament_Entry_Repository_Interface {
+    use Dispatches_Recorded_Events;
 
     private wpdb $wpdb;
     private string $table_name;
@@ -27,12 +30,14 @@ class Tournament_Entry_Repository implements Tournament_Entry_Repository_Interfa
     /**
      * Initialises the tournament entries database handler.
      *
+     * @param Domain_Event_Dispatcher_Interface|null $dispatcher Optional domain event dispatcher.
      * @return void
      */
-    public function __construct() {
+    public function __construct( ?Domain_Event_Dispatcher_Interface $dispatcher = null ) {
         global $wpdb;
         $this->wpdb       = $wpdb;
         $this->table_name = $this->wpdb->prefix . 'racketmanager_tournament_entries';
+        $this->dispatcher = $dispatcher;
     }
 
     /**
@@ -143,11 +148,13 @@ class Tournament_Entry_Repository implements Tournament_Entry_Repository_Interfa
             $entity->set_id( $insert_id );
             wp_cache_set( $insert_id, $entity, 'tournament_entries' );
 
+            $this->dispatch_events( $entity );
+
             return $insert_id;
         } else {
             wp_cache_set( $entity->get_id(), $entity, 'tournament_entries' );
 
-            return $this->wpdb->update(
+            $result = $this->wpdb->update(
                 $this->table_name,
                 $data, // Data to update.
                 array(
@@ -158,6 +165,12 @@ class Tournament_Entry_Repository implements Tournament_Entry_Repository_Interfa
                     '%d',
                 ) // Where format.
             );
+
+            if ( false !== $result ) {
+                $this->dispatch_events( $entity );
+            }
+
+            return $result;
         }
     }
 

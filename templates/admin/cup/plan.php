@@ -19,6 +19,22 @@ $order_of_play  = $vm->order_of_play;
 $column_width   = $vm->column_width;
 $max_schedules  = $vm->max_schedules;
 $schedule_slots = $vm->schedule_slots;
+$plan_action    = Public_Api::manage_url(
+    'cups',
+    'plan',
+    [
+        'competition_id' => (string) $competition->id,
+        'season'         => $season,
+    ]
+);
+$config_action  = Public_Api::manage_url(
+    'cups',
+    'plan',
+    [
+        'competition_id' => (string) $competition->id,
+        'season'         => $season,
+    ]
+);
 ?>
 <script type='text/javascript'>
 (function () {
@@ -37,10 +53,10 @@ $schedule_slots = $vm->schedule_slots;
 <div class="container">
     <div class='row justify-content-end'>
         <div class='col-auto racketmanager_breadcrumb'>
-            <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $competition->get_type() . 's' ) ); ?>"><?php echo esc_html( ucfirst( $competition->get_type() ) ); ?>s</a> &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $competition->get_type() . 's', 'seasons', [ 'competition_id' => (string) $competition->id ] ) ); ?>"><?php echo esc_html( $competition->name ); ?></a> &raquo; <a href="
+            <a href="<?php echo esc_url( Public_Api::manage_url( $competition->get_type() . 's' ) ); ?>"><?php echo esc_html( ucfirst( $competition->get_type() ) ); ?>s</a> &raquo; <a href="<?php echo esc_url( Public_Api::manage_url( $competition->get_type() . 's', 'seasons', [ 'competition_id' => (string) $competition->id ] ) ); ?>"><?php echo esc_html( $competition->name ); ?></a> &raquo; <a href="
             <?php
             echo esc_url(
-                \Racketmanager\Public_Api::manage_url(
+                Public_Api::manage_url(
                     $competition->get_type() . 's',
                     'overview',
                     [
@@ -84,20 +100,7 @@ $schedule_slots = $vm->schedule_slots;
     </ul>
     <div class="tab-content">
         <div class="tab-pane fade" id="config" role="tabpanel" aria-labelledby="config-tab">
-            <form id="cupDetails" class="form-control" method="POST" action="
-            <?php
-            echo esc_url(
-                \Racketmanager\Public_Api::manage_url(
-                    'cups',
-                    'plan',
-                    [
-                        'competition_id' => (string) $competition->id,
-                        'season'         => $season,
-                    ]
-                )
-            );
-            ?>
-            ">
+            <form id="cupDetails" class="form-control" method="POST" action="<?php echo esc_url( $plan_action ); ?>">
                 <?php wp_nonce_field( 'racketmanager_cup', 'racketmanager_cup-nonce' ); ?>
                 <input type="hidden" name="competition_id" value="<?php echo esc_attr( $competition->id ); ?>" />
                 <input type="hidden" name="season" value="<?php echo esc_attr( $season ); ?>" />
@@ -211,20 +214,7 @@ $schedule_slots = $vm->schedule_slots;
             if ( $max_schedules ) {
                 ?>
                 <h2><?php esc_html_e( 'Schedule', 'racketmanager' ); ?></h2>
-                <form id="cup-planner" method="post" action="
-                <?php
-                echo esc_url(
-                    \Racketmanager\Public_Api::manage_url(
-                        'cups',
-                        'plan',
-                        [
-                            'competition_id' => (string) $competition->id,
-                            'season'         => $season,
-                        ]
-                    )
-                );
-                ?>
-                                                                ">
+                <form id="cup-planner" method="post" action="<?php echo esc_url( $config_action ); ?>">
                     <?php wp_nonce_field( 'racketmanager_cup-planner', 'racketmanager_cup-planner-nonce' ); ?>
                     <input type="hidden" name="numFinals" value="<?php echo esc_attr( count( $vm->final_matches ) ); ?>" />
                     <input type="hidden" name="numCourts" value="<?php echo esc_attr( $cup_season->num_courts ); ?>" />

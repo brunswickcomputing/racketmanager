@@ -71,6 +71,7 @@ use Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Accepted_Lis
 use Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Audit_Listener;
 use Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Withdrawn_Listener;
 use Racketmanager\Application\Tournament\Listeners\Tournament_Partner_Removed_Listener;
+use Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface;
 use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Partner_Removed_Email_Handler;
 use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Payment_Receipt_Email_Handler;
 use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Pending_Entry_Email_Handler;
@@ -227,7 +228,9 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
 
         $container->set(
             Tournament_Entry_Repository_Interface::class,
-            fn(): Tournament_Entry_Repository_Interface => new Tournament_Entry_Repository()
+            fn( Simple_Container $c ): Tournament_Entry_Repository_Interface => new Tournament_Entry_Repository(
+                $c->has( Domain_Event_Dispatcher_Interface::class ) ? $c->get( Domain_Event_Dispatcher_Interface::class ) : null
+            )
         );
         $container->alias( Tournament_Entry_Repository::class, Tournament_Entry_Repository_Interface::class );
 
@@ -513,9 +516,23 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         $container->set(
             Tournament_Partner_Removed_Listener::class,
             fn( Simple_Container $c ): Tournament_Partner_Removed_Listener => new Tournament_Partner_Removed_Listener(
-                $c->get( Send_Tournament_Partner_Removed_Email_Handler::class )
+                $c->get( Send_Tournament_Partner_Removed_Email_Handler::class ),
+                $c->has( Async_Domain_Event_Queue_Interface::class ) ? $c->get( Async_Domain_Event_Queue_Interface::class ) : null
             )
         );
+
+        if ( $container->has( Async_Domain_Event_Queue_Interface::class ) ) {
+            /** @var Async_Domain_Event_Queue_Interface $queue */
+            $queue = $container->get( Async_Domain_Event_Queue_Interface::class );
+            $queue->register_async_handler(
+                Tournament_Partner_Removed_Event::class,
+                function ( Tournament_Partner_Removed_Event $event ) use ( $container ): void {
+                    /** @var Send_Tournament_Partner_Removed_Email_Handler $handler */
+                    $handler = $container->get( Send_Tournament_Partner_Removed_Email_Handler::class );
+                    $handler->handle( $event );
+                }
+            );
+        }
 
         if ( $container->has( Domain_Event_Dispatcher_Interface::class ) ) {
             /** @var Domain_Event_Dispatcher_Interface $dispatcher */

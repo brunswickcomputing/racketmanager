@@ -15,27 +15,48 @@ use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\RacketManager;
 
 final class Tournament_Partner_Removed_Listener_Test extends TestCase {
-    private function create_handler(): Send_Tournament_Partner_Removed_Email_Handler {
+    private function create_handler( ?Player_Repository_Interface $player_repository = null ): Send_Tournament_Partner_Removed_Email_Handler {
         return new Send_Tournament_Partner_Removed_Email_Handler(
             $this->createStub( Tournament_Repository_Interface::class ),
-            $this->createStub( Player_Repository_Interface::class ),
+            $player_repository ?? $this->createStub( Player_Repository_Interface::class ),
             $this->createStub( Mailer_Interface::class ),
             $this->createStub( Option_Service::class ),
             $this->createStub( RacketManager::class )
         );
     }
 
+    protected function tearDown(): void {
+        unset( $GLOBALS['wp_stubs_do_action_callback'] );
+        parent::tearDown();
+    }
+
     public function test_listener_handles_event_synchronously_when_no_queue(): void {
-        $handler = $this->create_handler();
+        $player_repository = $this->createMock( Player_Repository_Interface::class );
+        $player_repository->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( 3 )
+            ->willReturn( null );
+        $handler = $this->create_handler( $player_repository );
         $event   = new Tournament_Partner_Removed_Event( 1, 2, 3, [ 'Mens Doubles' ], 10.0 );
+
+        $action_fired = false;
+        $GLOBALS['wp_stubs_do_action_callback'] = function ( string $hook, ...$args ) use ( &$action_fired ): void {
+            if ( 'racketmanager_tournament_partner_removed' === $hook ) {
+                $action_fired = true;
+                $this->assertSame( [ 1, 2, 3, [ 'Mens Doubles' ], 10.0 ], $args );
+            }
+        };
 
         $listener = new Tournament_Partner_Removed_Listener( $handler );
         $listener( $event );
-        $this->assertTrue( true );
+        $this->assertTrue( $action_fired );
     }
 
-    public function test_listener_enqueues_event_when_queue_provided(): void {
-        $handler = $this->create_handler();
+    public function test_listener_enqueues_event_when_queue_provided_and_skips_email_handler(): void {
+        $player_repository = $this->createMock( Player_Repository_Interface::class );
+        $player_repository->expects( $this->never() )
+            ->method( 'find_by_id' );
+        $handler = $this->create_handler( $player_repository );
         $queue   = $this->createMock( Async_Domain_Event_Queue_Interface::class );
         $event   = new Tournament_Partner_Removed_Event( 1, 2, 3, [ 'Mens Doubles' ], 10.0 );
 
@@ -43,7 +64,16 @@ final class Tournament_Partner_Removed_Listener_Test extends TestCase {
             ->method( 'enqueue' )
             ->with( $event );
 
+        $action_count = 0;
+        $GLOBALS['wp_stubs_do_action_callback'] = function ( string $hook ) use ( &$action_count ): void {
+            if ( 'racketmanager_tournament_partner_removed' === $hook ) {
+                ++$action_count;
+            }
+        };
+
         $listener = new Tournament_Partner_Removed_Listener( $handler, $queue );
         $listener( $event );
+
+        $this->assertSame( 1, $action_count );
     }
 }

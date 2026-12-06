@@ -660,6 +660,7 @@ class Competition_Repository implements Competition_Repository_Interface {
             'offset'    => 0,
             'limit'     => 99999999,
             'season'    => false,
+            'final'     => false,
             'orderby'   => [
                 'league_id' => 'ASC',
                 'id'        => 'ASC',
@@ -672,6 +673,7 @@ class Competition_Repository implements Competition_Repository_Interface {
         $offset   = $args['offset'];
         $limit    = $args['limit'];
         $season   = $args['season'];
+        $final    = $args['final'];
         $orderby  = $args['orderby'];
         $count    = $args['count'];
 
@@ -700,6 +702,10 @@ class Competition_Repository implements Competition_Repository_Interface {
 
         if ( $player_id ) {
             $search_terms[] = $this->wpdb->prepare( 'rp.`player_id` = %d', $player_id );
+        }
+
+        if ( $final ) {
+            $search_terms[] = $this->wpdb->prepare( 'm.`final` = %s', $final );
         }
 
         $search = Query_Builder::search_string( $search_terms, true );

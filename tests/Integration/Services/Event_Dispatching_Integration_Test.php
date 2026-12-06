@@ -41,6 +41,7 @@ use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
 use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 use Racketmanager\Domain\Communication\Ports\Results_Report_Repository_Interface;
+use Racketmanager\Repositories\Fixture_Repository;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Finance_Service;
 use Racketmanager\Services\Fixture\Fixture_Finalization_Service;
@@ -52,6 +53,14 @@ use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Result_Service;
 use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\RacketManager;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
+use Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface;
+use Racketmanager\Domain\Tournament\Events\Tournament_Partner_Removed_Event;
+use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Partner_Removed_Email_Handler;
+use Racketmanager\Services\Container\Container_Bootstrap;
+use Racketmanager\Services\Container\Simple_Container;
+use Racketmanager\Infrastructure\Events\Wordpress_Async_Domain_Event_Queue;
+use wpdb;
 
 /**
  * End-to-end checks that the real production transitions persist first and only then dispatch domain events
@@ -69,14 +78,28 @@ final class Event_Dispatching_Integration_Test extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
-        $this->action_calls                     = [];
+        $this->action_calls = [];
+        $GLOBALS['action_calls'] = [];
+        $GLOBALS['as_enqueued_async_actions'] = [];
+        $GLOBALS['as_scheduled_single_actions'] = [];
+        $GLOBALS['wp_scheduled_events'] = [];
+
         $GLOBALS['wp_stubs_do_action_callback'] = function ( string $hook, ...$args ): void {
             $this->action_calls[ $hook ][] = $args;
         };
     }
 
     protected function tearDown(): void {
-        unset( $GLOBALS['wp_stubs_do_action_callback'] );
+        unset(
+            $GLOBALS['action_calls'],
+            $GLOBALS['as_enqueued_async_actions'],
+            $GLOBALS['as_scheduled_single_actions'],
+            $GLOBALS['wp_scheduled_events'],
+            $GLOBALS['wp_stubs_do_action_callback'],
+            $GLOBALS['wp_stubs_as_enqueue_async_action_callback'],
+            $GLOBALS['wp_stubs_as_schedule_single_action_callback'],
+            $GLOBALS['wp_stubs_schedule_single_event_callback']
+        );
         parent::tearDown();
     }
 
@@ -539,8 +562,8 @@ final class Event_Dispatching_Integration_Test extends TestCase {
         try {
             $this->create_result_service( $fixture_repo, $dispatcher )->apply_to_fixture( $fixture, $result, 'Y' );
             $this->fail( 'Expected Database_Operation_Exception' );
-        } catch ( Database_Operation_Exception ) {
-            // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch Expected result
+        } catch ( Database_Operation_Exception $e ) {
+            $this->assertNotEmpty( $e->getMessage() );
         }
 
         $finalization = new Fixture_Finalization_Service( null, null, null, $dispatcher );
@@ -748,5 +771,548 @@ final class Event_Dispatching_Integration_Test extends TestCase {
         $finalization->finalize( $fixture, $league, $this->create_result(), true );
 
         $this->assertSame( [ 'standings', 'reporting' ], $execution_order );
+    }
+
+    public function test_repository_save_dispatches_events_directly_to_subscribed_listener(): void {
+        $dispatcher = new Simple_Domain_Event_Dispatcher();
+        $dispatched_events = [];
+
+        $dispatcher->subscribe(
+            Fixture_Result_Recorded_Event::class,
+            function ( Fixture_Result_Recorded_Event $event ) use ( &$dispatched_events ): void {
+                $dispatched_events[] = $event;
+            }
+        );
+
+        $wpdb = $this->createMock( wpdb::class );
+        $wpdb->prefix = 'wp_';
+        $wpdb->expects( $this->once() )
+            ->method( 'update' )
+            ->willReturn( 1 );
+
+        $fixture_repo = new Fixture_Repository(
+            db: $wpdb,
+            dispatcher: $dispatcher
+        );
+
+        $fixture = Fixture_Factory::from_object(
+            (object) [
+                'id'        => 555,
+                'league_id' => 10,
+                'season'    => '2026',
+            ]
+        );
+
+        $event = new Fixture_Result_Recorded_Event(
+            fixture_id: 555,
+            league_id: 10,
+            season: '2026',
+            home_points: 4.0,
+            away_points: 2.0
+        );
+
+        $fixture->record_event( $event );
+
+        $result = $fixture_repo->save( $fixture );
+
+        $this->assertTrue( $result );
+        $this->assertCount( 1, $dispatched_events );
+        $this->assertSame( $event, $dispatched_events[0] );
+        $this->assertFalse( $fixture->has_domain_events() );
+    }
+
+    private function create_test_partner_email_handler( callable $on_handle ): Send_Tournament_Partner_Removed_Email_Handler {
+        $mailer = $this->createMock( Mailer_Interface::class );
+        $mailer->method( 'send' )->willReturnCallback(
+            function ( ...$args ) use ( $on_handle ): bool {
+                $on_handle( ...$args );
+                return true;
+            }
+        );
+
+        $partner = $this->createStub( \Racketmanager\Domain\Player\Player::class );
+        $partner->method( 'get_email' )->willReturn( 'partner@example.com' );
+        $partner->method( 'get_fullname' )->willReturn( 'Partner Player' );
+
+        $player = $this->createStub( \Racketmanager\Domain\Player\Player::class );
+        $player->method( 'get_fullname' )->willReturn( 'Primary Player' );
+
+        $player_repo = $this->createStub( \Racketmanager\Domain\Player\Ports\Player_Repository_Interface::class );
+        $player_repo->method( 'find_by_id' )->willReturnCallback(
+            static function ( int $id ) use ( $partner, $player ) {
+                return 30 <= $id ? $partner : $player;
+            }
+        );
+
+        $tournament = $this->createStub( \Racketmanager\Domain\Tournament\Tournament::class );
+        $tournament->method( 'get_name' )->willReturn( 'Test Tournament' );
+
+        $tournament_repo = $this->createStub( \Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface::class );
+        $tournament_repo->method( 'find_by_id' )->willReturn( $tournament );
+
+        $option_service = $this->createStub( Option_Service::class );
+        $option_service->method( 'get_confirmation_email' )->willReturn( 'admin@example.com' );
+
+        $racketmanager = $this->createStub( RacketManager::class );
+        $racketmanager->site_url = 'https://example.com';
+        $racketmanager->site_name = 'Test Site';
+        $shortcodes = $this->createStub( \Racketmanager\Public\Shortcodes::class );
+        $shortcodes->method( 'load_template' )->willReturn( 'email body' );
+        $racketmanager->shortcodes = $shortcodes;
+
+        return new Send_Tournament_Partner_Removed_Email_Handler(
+            $tournament_repo,
+            $player_repo,
+            $mailer,
+            $option_service,
+            $racketmanager
+        );
+    }
+
+    public function test_tournament_partner_removed_async_flow_via_action_scheduler(): void {
+        $GLOBALS['as_enqueued_async_actions'] = [];
+        $GLOBALS['as_scheduled_single_actions'] = [];
+        $GLOBALS['wp_scheduled_events'] = [];
+
+        $container = Container_Bootstrap::boot();
+
+        $email_sent_count = 0;
+        $handler = $this->create_test_partner_email_handler(
+            function () use ( &$email_sent_count ): void {
+                ++$email_sent_count;
+            }
+        );
+        $container->set( Send_Tournament_Partner_Removed_Email_Handler::class, fn(): Send_Tournament_Partner_Removed_Email_Handler => $handler );
+
+        /** @var Domain_Event_Dispatcher_Interface $dispatcher */
+        $dispatcher = $container->get( Domain_Event_Dispatcher_Interface::class );
+        /** @var Async_Domain_Event_Queue_Interface $queue */
+        $queue = $container->get( Async_Domain_Event_Queue_Interface::class );
+
+        $event = new Tournament_Partner_Removed_Event(
+            tournament_id: 10,
+            player_id: 20,
+            partner_id: 30,
+            event_names: [ 'Mixed Doubles' ],
+            refund_amount: 15.0
+        );
+
+        // Step 1: Initial dispatch during HTTP request / service operation.
+        $dispatcher->dispatch( $event );
+
+        // Handler NOT yet called in background flow.
+        $this->assertSame( 0, $email_sent_count );
+
+        // Legacy hook was called exactly once synchronously.
+        $this->assertArrayHasKey( 'racketmanager_tournament_partner_removed', $this->action_calls );
+        $this->assertCount( 1, $this->action_calls['racketmanager_tournament_partner_removed'] );
+
+        // Action was enqueued into Action Scheduler.
+        $this->assertCount( 1, $GLOBALS['as_enqueued_async_actions'] );
+        $captured_payload = $GLOBALS['as_enqueued_async_actions'][0]['args'];
+
+        // Step 2: Background worker execution (Action Scheduler hook runs process_async_event).
+        call_user_func_array( [ $queue, 'process_async_event' ], array_values( $captured_payload ) );
+
+        // Handler called exactly once in background worker.
+        $this->assertSame( 1, $email_sent_count );
+
+        // Legacy hook was NOT fired again during background execution (still count 1).
+        $this->assertCount( 1, $this->action_calls['racketmanager_tournament_partner_removed'] );
+        // No second enqueue happened (still count 1).
+        $this->assertCount( 1, $GLOBALS['as_enqueued_async_actions'] );
+    }
+
+    public function test_tournament_partner_removed_async_flow_via_wp_cron(): void {
+        $GLOBALS['as_enqueued_async_actions'] = [];
+        $GLOBALS['as_scheduled_single_actions'] = [];
+        $GLOBALS['wp_scheduled_events'] = [];
+        $GLOBALS['wp_stubs_as_enqueue_async_action_callback'] = static fn(): int => 0;
+
+        $container = Container_Bootstrap::boot();
+
+        $email_sent_count = 0;
+        $handler = $this->create_test_partner_email_handler(
+            function () use ( &$email_sent_count ): void {
+                ++$email_sent_count;
+            }
+        );
+        $container->set( Send_Tournament_Partner_Removed_Email_Handler::class, fn(): Send_Tournament_Partner_Removed_Email_Handler => $handler );
+
+        /** @var Domain_Event_Dispatcher_Interface $dispatcher */
+        $dispatcher = $container->get( Domain_Event_Dispatcher_Interface::class );
+        /** @var Async_Domain_Event_Queue_Interface $queue */
+        $queue = $container->get( Async_Domain_Event_Queue_Interface::class );
+
+        $event = new Tournament_Partner_Removed_Event(
+            tournament_id: 11,
+            player_id: 21,
+            partner_id: 31,
+            event_names: [ 'Open Doubles' ],
+            refund_amount: 25.0
+        );
+
+        $dispatcher->dispatch( $event );
+
+        // Handler NOT yet called in background flow.
+        $this->assertSame( 0, $email_sent_count );
+
+        // Legacy hook called once synchronously.
+        $this->assertArrayHasKey( 'racketmanager_tournament_partner_removed', $this->action_calls );
+        $this->assertCount( 1, $this->action_calls['racketmanager_tournament_partner_removed'] );
+
+        // Scheduled in WP-Cron.
+        $this->assertCount( 1, $GLOBALS['wp_scheduled_events'] );
+        $cron_args = $GLOBALS['wp_scheduled_events'][0]['args'];
+
+        // Worker executes cron payload.
+        call_user_func_array( [ $queue, 'process_async_event' ], $cron_args );
+
+        // Handler called exactly once in cron worker.
+        $this->assertSame( 1, $email_sent_count );
+
+        // Legacy hook still only called once.
+        $this->assertCount( 1, $this->action_calls['racketmanager_tournament_partner_removed'] );
+        $this->assertCount( 1, $GLOBALS['wp_scheduled_events'] );
+    }
+
+    public function test_tournament_partner_removed_sync_fallback_executes_handler_and_action_once_without_loop(): void {
+        $GLOBALS['as_enqueued_async_actions'] = [];
+        $GLOBALS['as_scheduled_single_actions'] = [];
+        $GLOBALS['wp_scheduled_events'] = [];
+        $GLOBALS['wp_stubs_as_enqueue_async_action_callback'] = static fn(): int => 0;
+        $GLOBALS['wp_stubs_schedule_single_event_callback']   = static fn(): bool => false;
+
+        $container = Container_Bootstrap::boot();
+
+        $email_sent_count = 0;
+        $handler = $this->create_test_partner_email_handler(
+            function () use ( &$email_sent_count ): void {
+                ++$email_sent_count;
+            }
+        );
+        $container->set( Send_Tournament_Partner_Removed_Email_Handler::class, fn(): Send_Tournament_Partner_Removed_Email_Handler => $handler );
+
+        /** @var Domain_Event_Dispatcher_Interface $dispatcher */
+        $dispatcher = $container->get( Domain_Event_Dispatcher_Interface::class );
+
+        $event = new Tournament_Partner_Removed_Event(
+            tournament_id: 12,
+            player_id: 22,
+            partner_id: 32,
+            event_names: [ 'Veterans Doubles' ],
+            refund_amount: 0.0
+        );
+
+        // Dispatches synchronously through fallback: handler called once, no loop, hook called once.
+        $dispatcher->dispatch( $event );
+
+        $this->assertSame( 1, $email_sent_count );
+        $this->assertArrayHasKey( 'racketmanager_tournament_partner_removed', $this->action_calls );
+        $this->assertCount( 1, $this->action_calls['racketmanager_tournament_partner_removed'] );
+        $this->assertEmpty( $GLOBALS['as_enqueued_async_actions'] );
+        $this->assertEmpty( $GLOBALS['wp_scheduled_events'] );
+    }
+
+    public function test_fixture_result_favourites_notification_async_flow_via_action_scheduler(): void {
+        $GLOBALS['as_enqueued_async_actions'] = [];
+        $GLOBALS['as_scheduled_single_actions'] = [];
+        $GLOBALS['wp_scheduled_events'] = [];
+
+        $container = Container_Bootstrap::boot();
+
+        $fixture_data = (object) [
+            'id'        => 501,
+            'home_team' => 10,
+            'away_team' => 20,
+        ];
+        $fixture = Fixture_Factory::from_object( $fixture_data );
+
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 501 )->willReturn( $fixture );
+        $container->set( Fixture_Repository_Interface::class, fn(): Fixture_Repository_Interface => $fixture_repo );
+
+        $notifications_count = 0;
+        $notifier = $this->createMock( Fixture_Result_Notifier_Interface::class );
+        $notifier->expects( $this->once() )
+            ->method( 'notify_favourites' )
+            ->with( $fixture )
+            ->willReturnCallback(
+                function () use ( &$notifications_count ): void {
+                    ++$notifications_count;
+                }
+            );
+        $container->set( Fixture_Result_Notifier_Interface::class, fn(): Fixture_Result_Notifier_Interface => $notifier );
+
+        /** @var Domain_Event_Dispatcher_Interface $dispatcher */
+        $dispatcher = $container->get( Domain_Event_Dispatcher_Interface::class );
+        /** @var Async_Domain_Event_Queue_Interface $queue */
+        $queue = $container->get( Async_Domain_Event_Queue_Interface::class );
+
+        $event = new Fixture_Result_Recorded_Event(
+            fixture_id: 501,
+            league_id: 5,
+            season: '2026',
+            home_points: 6.0,
+            away_points: 2.0,
+            winner_id: 10,
+            loser_id: 20,
+            is_walkover: false,
+            sets: [],
+            home_team_id: 10,
+            away_team_id: 20
+        );
+
+        // Step 1: Initial dispatch.
+        $dispatcher->dispatch( $event );
+
+        // Favourites notifier NOT called immediately.
+        $this->assertSame( 0, $notifications_count );
+
+        // Legacy hook was called exactly once synchronously.
+        $this->assertArrayHasKey( 'racketmanager_fixture_result_recorded', $this->action_calls );
+        $this->assertCount( 1, $this->action_calls['racketmanager_fixture_result_recorded'] );
+
+        // Enqueued into Action Scheduler.
+        $this->assertCount( 1, $GLOBALS['as_enqueued_async_actions'] );
+        $payload = $GLOBALS['as_enqueued_async_actions'][0]['args'];
+
+        // Step 2: Background worker runs process_async_event.
+        call_user_func_array( [ $queue, 'process_async_event' ], array_values( $payload ) );
+
+        // Favourites notifier called exactly once in background worker.
+        $this->assertSame( 1, $notifications_count );
+
+        // Legacy hook was NOT fired again during background run.
+        $this->assertCount( 1, $this->action_calls['racketmanager_fixture_result_recorded'] );
+        // No loop / duplicate enqueue.
+        $this->assertCount( 1, $GLOBALS['as_enqueued_async_actions'] );
+    }
+
+    public function test_fixture_result_favourites_notification_async_flow_via_wp_cron(): void {
+        $GLOBALS['as_enqueued_async_actions'] = [];
+        $GLOBALS['as_scheduled_single_actions'] = [];
+        $GLOBALS['wp_scheduled_events'] = [];
+        $GLOBALS['wp_stubs_as_enqueue_async_action_callback'] = static fn(): int => 0;
+
+        $container = Container_Bootstrap::boot();
+
+        $fixture_data = (object) [
+            'id'        => 502,
+            'home_team' => 11,
+            'away_team' => 21,
+        ];
+        $fixture = Fixture_Factory::from_object( $fixture_data );
+
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 502 )->willReturn( $fixture );
+        $container->set( Fixture_Repository_Interface::class, fn(): Fixture_Repository_Interface => $fixture_repo );
+
+        $notifications_count = 0;
+        $notifier = $this->createMock( Fixture_Result_Notifier_Interface::class );
+        $notifier->expects( $this->once() )
+            ->method( 'notify_favourites' )
+            ->with( $fixture )
+            ->willReturnCallback(
+                function () use ( &$notifications_count ): void {
+                    ++$notifications_count;
+                }
+            );
+        $container->set( Fixture_Result_Notifier_Interface::class, fn(): Fixture_Result_Notifier_Interface => $notifier );
+
+        /** @var Domain_Event_Dispatcher_Interface $dispatcher */
+        $dispatcher = $container->get( Domain_Event_Dispatcher_Interface::class );
+        /** @var Async_Domain_Event_Queue_Interface $queue */
+        $queue = $container->get( Async_Domain_Event_Queue_Interface::class );
+
+        $event = new Fixture_Result_Recorded_Event(
+            fixture_id: 502,
+            league_id: 5,
+            season: '2026',
+            home_points: 5.0,
+            away_points: 3.0,
+            winner_id: 11,
+            loser_id: 21,
+            is_walkover: false,
+            sets: [],
+            home_team_id: 11,
+            away_team_id: 21
+        );
+
+        $dispatcher->dispatch( $event );
+
+        $this->assertSame( 0, $notifications_count );
+        $this->assertArrayHasKey( 'racketmanager_fixture_result_recorded', $this->action_calls );
+        $this->assertCount( 1, $this->action_calls['racketmanager_fixture_result_recorded'] );
+
+        $this->assertCount( 1, $GLOBALS['wp_scheduled_events'] );
+        $cron_args = $GLOBALS['wp_scheduled_events'][0]['args'];
+
+        call_user_func_array( [ $queue, 'process_async_event' ], $cron_args );
+
+        $this->assertSame( 1, $notifications_count );
+        $this->assertCount( 1, $this->action_calls['racketmanager_fixture_result_recorded'] );
+        $this->assertCount( 1, $GLOBALS['wp_scheduled_events'] );
+    }
+
+    public function test_fixture_result_favourites_sync_fallback_executes_notifier_and_hook_once(): void {
+        $GLOBALS['as_enqueued_async_actions'] = [];
+        $GLOBALS['as_scheduled_single_actions'] = [];
+        $GLOBALS['wp_scheduled_events'] = [];
+        $GLOBALS['wp_stubs_as_enqueue_async_action_callback'] = static fn(): int => 0;
+        $GLOBALS['wp_stubs_schedule_single_event_callback']   = static fn(): bool => false;
+
+        $container = Container_Bootstrap::boot();
+
+        $fixture_data = (object) [
+            'id'        => 503,
+            'home_team' => 12,
+            'away_team' => 22,
+        ];
+        $fixture = Fixture_Factory::from_object( $fixture_data );
+
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 503 )->willReturn( $fixture );
+        $container->set( Fixture_Repository_Interface::class, fn(): Fixture_Repository_Interface => $fixture_repo );
+
+        $notifications_count = 0;
+        $notifier = $this->createMock( Fixture_Result_Notifier_Interface::class );
+        $notifier->expects( $this->once() )
+            ->method( 'notify_favourites' )
+            ->with( $fixture )
+            ->willReturnCallback(
+                function () use ( &$notifications_count ): void {
+                    ++$notifications_count;
+                }
+            );
+        $container->set( Fixture_Result_Notifier_Interface::class, fn(): Fixture_Result_Notifier_Interface => $notifier );
+
+        /** @var Domain_Event_Dispatcher_Interface $dispatcher */
+        $dispatcher = $container->get( Domain_Event_Dispatcher_Interface::class );
+
+        $event = new Fixture_Result_Recorded_Event(
+            fixture_id: 503,
+            league_id: 5,
+            season: '2026',
+            home_points: 4.0,
+            away_points: 4.0,
+            winner_id: null,
+            loser_id: null,
+            is_walkover: false,
+            sets: [],
+            home_team_id: 12,
+            away_team_id: 22
+        );
+
+        $dispatcher->dispatch( $event );
+
+        $this->assertSame( 1, $notifications_count );
+        $this->assertArrayHasKey( 'racketmanager_fixture_result_recorded', $this->action_calls );
+        $this->assertCount( 1, $this->action_calls['racketmanager_fixture_result_recorded'] );
+        $this->assertEmpty( $GLOBALS['as_enqueued_async_actions'] );
+        $this->assertEmpty( $GLOBALS['wp_scheduled_events'] );
+    }
+
+    public function test_fixture_result_walkover_enqueues_and_notifies_favourites_in_background(): void {
+        $GLOBALS['as_enqueued_async_actions'] = [];
+        $GLOBALS['as_scheduled_single_actions'] = [];
+        $GLOBALS['wp_scheduled_events'] = [];
+
+        $container = Container_Bootstrap::boot();
+
+        $fixture_data = (object) [
+            'id'        => 504,
+            'home_team' => 10,
+            'away_team' => 20,
+        ];
+        $fixture = Fixture_Factory::from_object( $fixture_data );
+
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 504 )->willReturn( $fixture );
+        $container->set( Fixture_Repository_Interface::class, fn(): Fixture_Repository_Interface => $fixture_repo );
+
+        $notifications_count = 0;
+        $notifier = $this->createMock( Fixture_Result_Notifier_Interface::class );
+        $notifier->expects( $this->once() )
+            ->method( 'notify_favourites' )
+            ->with( $fixture )
+            ->willReturnCallback(
+                function () use ( &$notifications_count ): void {
+                    ++$notifications_count;
+                }
+            );
+        $container->set( Fixture_Result_Notifier_Interface::class, fn(): Fixture_Result_Notifier_Interface => $notifier );
+
+        /** @var Domain_Event_Dispatcher_Interface $dispatcher */
+        $dispatcher = $container->get( Domain_Event_Dispatcher_Interface::class );
+        /** @var Async_Domain_Event_Queue_Interface $queue */
+        $queue = $container->get( Async_Domain_Event_Queue_Interface::class );
+
+        $event = new Fixture_Result_Recorded_Event(
+            fixture_id: 504,
+            league_id: 5,
+            season: '2026',
+            home_points: 6.0,
+            away_points: 0.0,
+            winner_id: 10,
+            loser_id: 20,
+            is_walkover: true,
+            sets: [],
+            home_team_id: 10,
+            away_team_id: 20
+        );
+
+        $dispatcher->dispatch( $event );
+
+        $this->assertSame( 0, $notifications_count );
+        $this->assertArrayHasKey( 'racketmanager_fixture_result_recorded', $this->action_calls );
+        $this->assertCount( 1, $this->action_calls['racketmanager_fixture_result_recorded'] );
+        $this->assertCount( 1, $GLOBALS['as_enqueued_async_actions'] );
+
+        $payload = $GLOBALS['as_enqueued_async_actions'][0]['args'];
+        call_user_func_array( [ $queue, 'process_async_event' ], array_values( $payload ) );
+
+        $this->assertSame( 1, $notifications_count );
+        $this->assertCount( 1, $this->action_calls['racketmanager_fixture_result_recorded'] );
+    }
+
+    public function test_fixture_result_with_bye_team_does_not_enqueue_and_skips_favourites_notification(): void {
+        $GLOBALS['as_enqueued_async_actions'] = [];
+        $GLOBALS['as_scheduled_single_actions'] = [];
+        $GLOBALS['wp_scheduled_events'] = [];
+
+        $container = Container_Bootstrap::boot();
+
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo->expects( $this->never() )->method( 'find_by_id' );
+        $container->set( Fixture_Repository_Interface::class, fn(): Fixture_Repository_Interface => $fixture_repo );
+
+        $notifier = $this->createMock( Fixture_Result_Notifier_Interface::class );
+        $notifier->expects( $this->never() )->method( 'notify_favourites' );
+        $container->set( Fixture_Result_Notifier_Interface::class, fn(): Fixture_Result_Notifier_Interface => $notifier );
+
+        /** @var Domain_Event_Dispatcher_Interface $dispatcher */
+        $dispatcher = $container->get( Domain_Event_Dispatcher_Interface::class );
+
+        $event = new Fixture_Result_Recorded_Event(
+            fixture_id: 505,
+            league_id: 5,
+            season: '2026',
+            home_points: 6.0,
+            away_points: 0.0,
+            winner_id: 10,
+            loser_id: -1,
+            is_walkover: false,
+            sets: [],
+            home_team_id: 10,
+            away_team_id: -1
+        );
+
+        $dispatcher->dispatch( $event );
+
+        $this->assertArrayHasKey( 'racketmanager_fixture_result_recorded', $this->action_calls );
+        $this->assertCount( 1, $this->action_calls['racketmanager_fixture_result_recorded'] );
+        $this->assertEmpty( $GLOBALS['as_enqueued_async_actions'] );
+        $this->assertEmpty( $GLOBALS['wp_scheduled_events'] );
     }
 }

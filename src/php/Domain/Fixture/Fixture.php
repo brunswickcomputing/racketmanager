@@ -17,6 +17,7 @@ use Racketmanager\Domain\DTO\Fixture\Fixture_Hydration_DTO;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Team_Club_DTO;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Team_Slot_DTO;
 use Racketmanager\Domain\Enums\Fixture_Status;
+use Racketmanager\Domain\Events\Records_Events_Interface;
 use Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event;
 use Racketmanager\Domain\Fixture\Events\Fixture_Scheduled_Event;
 use Racketmanager\Domain\Result\Result;
@@ -35,7 +36,7 @@ use Racketmanager\Domain\Value_Objects\Team_Slot;
  * @Entity
  * @package Racketmanager\Domain
  */
-class Fixture {
+class Fixture implements Records_Events_Interface {
     use Record_Events;
 
     /**
@@ -1727,6 +1728,7 @@ class Fixture {
     public function record_result( Result $result ): void {
         $status = $result->get_status();
         if ( null !== $status && null === Fixture_Status::try_from_value( $status ) ) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             throw new InvalidArgumentException( sprintf( 'Invalid fixture status code: %d.', $status ) );
         }
 
@@ -1734,6 +1736,7 @@ class Fixture {
         $loser_id  = $result->get_loser_id();
 
         if ( null !== $winner_id && null !== $loser_id && $winner_id === $loser_id && $winner_id > 0 ) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             throw new InvalidArgumentException( sprintf( 'Winner ID and Loser ID cannot be identical (%d).', $winner_id ) );
         }
 
@@ -1741,9 +1744,8 @@ class Fixture {
         $away_id = is_numeric( $this->away_team ) ? (int) $this->away_team : null;
 
         if ( null !== $home_id && $home_id > 0 && null !== $away_id && $away_id > 0 && null !== $winner_id && $winner_id > 0 && $winner_id !== $home_id && $winner_id !== $away_id ) {
-            throw new InvalidArgumentException(
-                sprintf( 'Winner ID %d does not match home team (%d) or away team (%d).', $winner_id, $home_id, $away_id )
-            );
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            throw new InvalidArgumentException( sprintf( 'Winner ID %d does not match home team (%d) or away team (%d).', $winner_id, $home_id, $away_id ) );
         }
 
         $prev_home_points = $this->home_points;

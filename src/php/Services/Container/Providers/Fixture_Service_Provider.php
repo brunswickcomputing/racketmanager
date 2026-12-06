@@ -10,6 +10,7 @@ use Racketmanager\Application\Fixture\Listeners\Fixture_Result_Recorded_Listener
 use Racketmanager\Application\Fixture\Listeners\Fixture_Scheduled_Listener;
 use Racketmanager\Application\Fixture\Listeners\Schedule_Fixture_Report_Listener;
 use Racketmanager\Application\Fixture\Listeners\Update_League_Standings_Listener;
+use Racketmanager\Application\Fixture\Notifications\Notify_Fixture_Result_Favourites_Handler;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interface;
@@ -34,6 +35,7 @@ use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
+use Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Fixture\Events\Fixture_Result_Finalized_Event;
 use Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event;
@@ -152,7 +154,8 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
             fn( Simple_Container $c ): Fixture_Repository_Interface => new Fixture_Repository(
                 rubber_repository: $c->get( Rubber_Repository_Interface::class ),
                 league_repository: $c->get( League_Repository::class ),
-                team_repository: $c->get( Team_Repository_Interface::class )
+                team_repository: $c->get( Team_Repository_Interface::class ),
+                dispatcher: $c->has( Domain_Event_Dispatcher_Interface::class ) ? $c->get( Domain_Event_Dispatcher_Interface::class ) : null
             )
         );
         $container->alias( Fixture_Repository::class, Fixture_Repository_Interface::class );
@@ -424,12 +427,35 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         );
 
         $container->set(
-            Fixture_Result_Recorded_Listener::class,
-            fn( Simple_Container $c ): Fixture_Result_Recorded_Listener => new Fixture_Result_Recorded_Listener(
+            Notify_Fixture_Result_Favourites_Handler::class,
+            fn( Simple_Container $c ): Notify_Fixture_Result_Favourites_Handler => new Notify_Fixture_Result_Favourites_Handler(
                 $c->get( Fixture_Result_Notifier_Interface::class ),
                 $c->get( Fixture_Repository_Interface::class )
             )
         );
+
+        $container->set(
+            Fixture_Result_Recorded_Listener::class,
+            fn( Simple_Container $c ): Fixture_Result_Recorded_Listener => new Fixture_Result_Recorded_Listener(
+                $c->get( Fixture_Result_Notifier_Interface::class ),
+                $c->get( Fixture_Repository_Interface::class ),
+                $c->has( Async_Domain_Event_Queue_Interface::class ) ? $c->get( Async_Domain_Event_Queue_Interface::class ) : null,
+                $c->get( Notify_Fixture_Result_Favourites_Handler::class )
+            )
+        );
+
+        if ( $container->has( Async_Domain_Event_Queue_Interface::class ) ) {
+            /** @var Async_Domain_Event_Queue_Interface $queue */
+            $queue = $container->get( Async_Domain_Event_Queue_Interface::class );
+            $queue->register_async_handler(
+                Fixture_Result_Recorded_Event::class,
+                function ( Fixture_Result_Recorded_Event $event ) use ( $container ): void {
+                    /** @var Notify_Fixture_Result_Favourites_Handler $handler */
+                    $handler = $container->get( Notify_Fixture_Result_Favourites_Handler::class );
+                    $handler->handle( $event );
+                }
+            );
+        }
 
         $container->set(
             Update_League_Standings_Listener::class,

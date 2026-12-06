@@ -14,6 +14,7 @@ use DateTimeImmutable;
 use DomainException;
 use Racketmanager\Domain\DTO\Finance\Invoice_Hydration_DTO;
 use Racketmanager\Domain\Enums\Invoice_Status;
+use Racketmanager\Domain\Events\Records_Events_Interface;
 use Racketmanager\Domain\Finance\Events\Invoice_Issued_Event;
 use Racketmanager\Domain\Shared\Record_Events;
 use Racketmanager\Domain\Tournament\Currency;
@@ -25,7 +26,7 @@ use Racketmanager\Domain\Value_Objects\Money;
  *
  * @Entity
  */
-class Invoice {
+class Invoice implements Records_Events_Interface {
     use Record_Events;
 
     /**

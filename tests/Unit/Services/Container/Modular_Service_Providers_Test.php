@@ -162,6 +162,7 @@ class Modular_Service_Providers_Test extends TestCase {
 
         $wpdb_mock = $this->createStub( wpdb::class );
         $wpdb_mock->prefix = 'wp_';
+        // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
         $GLOBALS['wpdb'] = $wpdb_mock;
 
         $this->app = $this->createStub( RacketManager::class );
@@ -296,6 +297,31 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertContains( \Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event::class, $subscribed );
     }
 
+    public function test_fixture_service_provider_wires_result_recorded_listener_with_queue_and_registers_handler(): void {
+        $queue = $this->createMock( \Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface::class );
+        $queue->expects( $this->once() )
+            ->method( 'register_async_handler' )
+            ->with(
+                $this->equalTo( \Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event::class ),
+                $this->isCallable()
+            );
+
+        $container = new Simple_Container();
+        $container->set( \Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface::class, fn(): \Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface => $queue );
+
+        $provider = new Fixture_Service_Provider( $this->app );
+        $provider->register( $container );
+
+        $container->set( \Racketmanager\Application\Fixture\Ports\Fixture_Result_Notifier_Interface::class, fn(): \Racketmanager\Application\Fixture\Ports\Fixture_Result_Notifier_Interface => $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Result_Notifier_Interface::class ) );
+        $container->set( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class, fn(): \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface => $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ) );
+
+        $handler = $container->get( \Racketmanager\Application\Fixture\Notifications\Notify_Fixture_Result_Favourites_Handler::class );
+        $this->assertInstanceOf( \Racketmanager\Application\Fixture\Notifications\Notify_Fixture_Result_Favourites_Handler::class, $handler );
+
+        $listener = $container->get( \Racketmanager\Application\Fixture\Listeners\Fixture_Result_Recorded_Listener::class );
+        $this->assertInstanceOf( \Racketmanager\Application\Fixture\Listeners\Fixture_Result_Recorded_Listener::class, $listener );
+    }
+
     public function test_competition_service_provider_registers_expected_keys(): void {
         $container = new Simple_Container();
         $provider  = new Competition_Service_Provider( $this->app );
@@ -319,7 +345,38 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertTrue( $container->has( \Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Audit_Listener::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Withdrawn_Listener::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Accepted_Listener::class ) );
+        $this->assertTrue( $container->has( \Racketmanager\Application\Tournament\Listeners\Tournament_Partner_Removed_Listener::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Tournament\Notifications\Send_Tournament_Payment_Receipt_Email_Handler::class ) );
+    }
+
+    public function test_competition_service_provider_wires_partner_removed_listener_with_queue_and_registers_handler(): void {
+        $queue = $this->createMock( \Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface::class );
+        $queue->expects( $this->once() )
+            ->method( 'register_async_handler' )
+            ->with(
+                $this->equalTo( \Racketmanager\Domain\Tournament\Events\Tournament_Partner_Removed_Event::class ),
+                $this->isCallable()
+            );
+
+        $container = new Simple_Container();
+        $container->set( \Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface::class, fn(): \Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface => $queue );
+
+        $handler = new \Racketmanager\Application\Tournament\Notifications\Send_Tournament_Partner_Removed_Email_Handler(
+            $this->createStub( \Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Player\Ports\Player_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Mail\Mailer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
+            $this->app
+        );
+
+        $provider = new Competition_Service_Provider( $this->app );
+        $provider->register( $container );
+
+        // Override handler factory after register so resolving Tournament_Partner_Removed_Listener doesn't invoke default Send_Tournament_Partner_Removed_Email_Handler factory which needs Player_Repository_Interface.
+        $container->set( \Racketmanager\Application\Tournament\Notifications\Send_Tournament_Partner_Removed_Email_Handler::class, fn(): \Racketmanager\Application\Tournament\Notifications\Send_Tournament_Partner_Removed_Email_Handler => $handler );
+
+        $listener = $container->get( \Racketmanager\Application\Tournament\Listeners\Tournament_Partner_Removed_Listener::class );
+        $this->assertInstanceOf( \Racketmanager\Application\Tournament\Listeners\Tournament_Partner_Removed_Listener::class, $listener );
     }
 
     public function test_competition_service_provider_subscribes_tournament_entry_listeners_when_dispatcher_present(): void {
@@ -647,6 +704,18 @@ class Modular_Service_Providers_Test extends TestCase {
         $finance_service = $container->get( \Racketmanager\Application\Ports\Finance_Service_Interface::class );
         $ref_finance     = new \ReflectionProperty( \Racketmanager\Services\Finance_Service::class, 'event_dispatcher' );
         $this->assertSame( $dispatcher, $ref_finance->getValue( $finance_service ) );
+
+        $tournament_entry_repo = $container->get( \Racketmanager\Domain\Tournament\Ports\Tournament_Entry_Repository_Interface::class );
+        $ref_tournament_entry  = new \ReflectionProperty( \Racketmanager\Repositories\Tournament_Entry_Repository::class, 'dispatcher' );
+        $this->assertSame( $dispatcher, $ref_tournament_entry->getValue( $tournament_entry_repo ) );
+
+        $invoice_repo = $container->get( \Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface::class );
+        $ref_invoice  = new \ReflectionProperty( \Racketmanager\Repositories\Invoice_Repository::class, 'dispatcher' );
+        $this->assertSame( $dispatcher, $ref_invoice->getValue( $invoice_repo ) );
+
+        $fixture_repo = $container->get( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class );
+        $ref_fixture  = new \ReflectionProperty( \Racketmanager\Repositories\Fixture_Repository::class, 'dispatcher' );
+        $this->assertSame( $dispatcher, $ref_fixture->getValue( $fixture_repo ) );
     }
 
     public function test_container_boot_wires_shared_league_query_service_for_five_consumers(): void {

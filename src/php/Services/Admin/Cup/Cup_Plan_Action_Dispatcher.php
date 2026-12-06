@@ -171,7 +171,7 @@ class Cup_Plan_Action_Dispatcher {
 
         $competition_id = isset( $post['competition_id'] ) ? intval( $post['competition_id'] ) : ( isset( $query['competition_id'] ) ? intval( $query['competition_id'] ) : null );
         $season         = isset( $post['season'] ) ? intval( $post['season'] ) : ( isset( $query['season'] ) ? intval( $query['season'] ) : null );
-        $matches        = $post['match'] ?? null;
+        $matches        = (array) ( $post['match'] ?? array() );
 
         try {
             $updates = $this->competition_service->reset_plan( $competition_id, $season, $matches );

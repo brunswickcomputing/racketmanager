@@ -22,6 +22,7 @@ use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Championship_Round
 use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 use Racketmanager\Domain\DTO\Competition\Competition_Overview_DTO;
 use Racketmanager\Domain\Competition\Event;
+use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Competition_Not_Updated_Exception;
 use Racketmanager\Exceptions\Database_Operation_Exception;
@@ -496,17 +497,16 @@ class Competition_Service implements Competition_Service_Interface {
             $order_of_play[ $i ]['matches']    = $matches[ $i ];
             $num_matches                       = count( $matches[ $i ] );
             for ( $m = 0; $m < $num_matches; $m++ ) {
-                $match_id = trim( $matches[ $i ][ $m ] );
+                $match_id = trim( (string) $matches[ $i ][ $m ] );
                 if ( ! empty( $match_id ) ) {
                     $time  = strtotime( $start_times[ $i ] ) + $match_times[ $i ][ $m ];
                     $match = $this->fixture_repository?->find_by_id( (int) $match_id );
                     if ( $match ) {
-                        $month    = str_pad( $match->month, 2, '0', STR_PAD_LEFT );
-                        $day      = str_pad( $match->day, 2, '0', STR_PAD_LEFT );
-                        $date     = $match->year . '-' . $month . '-' . $day . ' ' . gmdate( 'H:i', $time );
-                        $location = $courts[ $i ];
-                        $match->set_match_date_in_db( $date );
-                        $match->set_location( $location );
+                        $base_date = $this->extract_match_base_date( $match, $current_season );
+                        $date      = $base_date . ' ' . gmdate( 'H:i', $time );
+                        $location  = $courts[ $i ];
+                        $match->set_finals_data( $date, $location );
+                        $this->fixture_repository?->save( $match );
                     }
                 }
             }
@@ -539,21 +539,36 @@ class Competition_Service implements Competition_Service_Interface {
         $seasons        = $competition->get_seasons();
         $updates        = false;
         $result         = false;
-        if ( $matches ) {
-            foreach ( $matches as $match_id ) {
-                $match = $this->fixture_repository?->find_by_id( intval( $match_id ) );
+
+        $match_ids = array();
+        if ( ! empty( $matches ) ) {
+            array_walk_recursive(
+                $matches,
+                static function ( $value ) use ( &$match_ids ): void {
+                    if ( null !== $value && '' !== $value ) {
+                        $match_ids[] = intval( $value );
+                    }
+                }
+            );
+        }
+
+        if ( ! empty( $match_ids ) ) {
+            foreach ( $match_ids as $match_id ) {
+                if ( empty( $match_id ) ) {
+                    continue;
+                }
+                $match = $this->fixture_repository?->find_by_id( $match_id );
                 if ( $match ) {
-                    $month    = str_pad( $match->month, 2, '0', STR_PAD_LEFT );
-                    $day      = str_pad( $match->day, 2, '0', STR_PAD_LEFT );
-                    $date     = $match->year . '-' . $month . '-' . $day . ' 00:00';
-                    $location = '';
-                    $match->set_match_date_in_db( $date );
-                    $match->set_location( $location );
+                    $base_date  = $this->extract_match_base_date( $match, $current_season );
+                    $reset_date = $base_date ? ( $base_date . ' 00:00' ) : '00:00';
+                    $match->reset_finals_data( $reset_date );
+                    $this->fixture_repository?->save( $match );
                     $updates = true;
                 }
             }
         }
-        if ( $updates ) {
+
+        if ( $updates || ! empty( $current_season['orderofplay'] ) ) {
             $current_season['orderofplay'] = array();
             $seasons[ $season ]            = $current_season;
             $competition->set_seasons( $seasons );
@@ -563,6 +578,34 @@ class Competition_Service implements Competition_Service_Interface {
             }
         }
         return (int) $result;
+    }
+
+    /**
+     * Extract match base date formatted as YYYY-MM-DD
+     *
+     * @param Fixture      $match
+     * @param array|object $current_season
+     *
+     * @return string
+     */
+    private function extract_match_base_date( Fixture $match, array|object $current_season ): string {
+        $raw_date = $match->get_date();
+        if ( ! empty( $raw_date ) && '0000-00-00' !== substr( $raw_date, 0, 10 ) ) {
+            return substr( $raw_date, 0, 10 );
+        }
+
+        $season_date = null;
+        if ( is_array( $current_season ) ) {
+            $season_date = $current_season['date_end'] ?? $current_season['date_start'] ?? null;
+        } elseif ( is_object( $current_season ) ) {
+            $season_date = $current_season->date_end ?? $current_season->date_start ?? null;
+        }
+
+        if ( ! empty( $season_date ) ) {
+            return substr( (string) $season_date, 0, 10 );
+        }
+
+        return gmdate( 'Y-m-d' );
     }
 
     public function remove( $competition_id ): void {

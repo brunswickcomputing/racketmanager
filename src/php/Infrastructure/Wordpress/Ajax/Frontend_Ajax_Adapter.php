@@ -46,6 +46,7 @@ use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Public_Api;
 use RuntimeException;
 use stdClass;
+use Throwable;
 use function is_user_logged_in;
 
 /**
@@ -347,6 +348,7 @@ class Frontend_Ajax_Adapter {
      * @param array $request Request data used to submit the cup entry.
      *
      * @return Response Response indicating success, nonce failure, login requirement, or validation error.
+     * @throws Throwable When an unexpected error occurs during cup entry submission.
      */
     public function cup_entry( array $request = [] ): Response {
         $security_error = $this->nonce_failure_response( $request, self::NONCE_FIELD, 'racketmanager_cup-entry' );
@@ -401,6 +403,7 @@ class Frontend_Ajax_Adapter {
      * @param array $request Request data used to submit the league entry.
      *
      * @return Response Response indicating success, nonce failure, authentication failure, or validation error.
+     * @throws Throwable When an unexpected error occurs during cup entry submission.
      */
     public function league_entry( array $request = [] ): Response {
         $security_error = $this->nonce_failure_response( $request, self::NONCE_FIELD, 'racketmanager_league-entry' );
@@ -500,6 +503,7 @@ class Frontend_Ajax_Adapter {
      * @param array $request Request data containing the target reference, target ID, tab name, and optional link or season values.
      *
      * @return Response Raw response containing rendered tab content or an error message.
+     * @throws Exception When the target, tab, link ID, or target reference is invalid or missing.
      */
     public function tab_data( array $request = [] ): Response {
         $security_error = $this->nonce_failure_plain_text_response( $request );
@@ -592,7 +596,7 @@ class Frontend_Ajax_Adapter {
                                     }
                                     break;
                                 case 'league':
-                                    $league_tag_map = [
+                                    $league_tag_map        = [
                                         'standings'  => 'standings',
                                         'matches'    => 'matches',
                                         'crosstable' => 'crosstable',
@@ -602,6 +606,8 @@ class Frontend_Ajax_Adapter {
                                     $tag_name              = $league_tag_map[ $tab_name ] ?? ( 'league-' . $tab_name );
                                     $tag_args['league_id'] = $target_id_for_function;
                                     break;
+                                default:
+                                    throw new Exception( 'Unexpected value' );
                             }
 
                             if ( null !== $tag_name ) {

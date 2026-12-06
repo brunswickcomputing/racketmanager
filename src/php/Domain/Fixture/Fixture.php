@@ -17,11 +17,11 @@ use Racketmanager\Domain\DTO\Fixture\Fixture_Hydration_DTO;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Team_Club_DTO;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Team_Slot_DTO;
 use Racketmanager\Domain\Enums\Fixture_Status;
-use Racketmanager\Domain\Events\Domain_Event_Interface;
 use Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event;
 use Racketmanager\Domain\Fixture\Events\Fixture_Scheduled_Event;
 use Racketmanager\Domain\Result\Result;
 use Racketmanager\Domain\Scoring\Score;
+use Racketmanager\Domain\Shared\Record_Events;
 use Racketmanager\Domain\Value_Objects\Match_Day;
 use Racketmanager\Domain\Value_Objects\Points;
 use Racketmanager\Domain\Value_Objects\Season;
@@ -36,6 +36,7 @@ use Racketmanager\Domain\Value_Objects\Team_Slot;
  * @package Racketmanager\Domain
  */
 class Fixture {
+    use Record_Events;
 
     /**
      * Fixture title
@@ -66,13 +67,6 @@ class Fixture {
     public private(set) ?int $id = null;
 
     /**
-     * Recorded domain events pending dispatch.
-     *
-     * @var array<int, Domain_Event_Interface>
-     */
-    private array $domain_events = array();
-
-    /**
      * Group
      *
      * @var string|null
@@ -82,7 +76,7 @@ class Fixture {
     /**
      * Date
      *
-     * @var string|null
+     * @var Fixture_Date|null
      */
     private ?Fixture_Date $fixture_date = null;
     public private(set) ?string $date {
@@ -93,7 +87,7 @@ class Fixture {
     /**
      * Date original
      *
-     * @var string|null
+     * @var Fixture_Date|null
      */
     private ?Fixture_Date $original_fixture_date = null;
     public private(set) ?string $date_original {
@@ -104,7 +98,7 @@ class Fixture {
     /**
      * Home team
      *
-     * @var string|int|null
+     * @var Team_Slot|null
      */
     private ?Team_Slot $home_team_slot = null;
     public private(set) string|int|null $home_team {
@@ -115,7 +109,7 @@ class Fixture {
     /**
      * Away team
      *
-     * @var string|int|null
+     * @var Team_Slot|null
      */
     private ?Team_Slot $away_team_slot = null;
     public private(set) string|int|null $away_team {
@@ -185,7 +179,7 @@ class Fixture {
      * @var string|null
      */
     private ?Points $home_points_value = null;
-    private ?Score $result_score = null;
+    private ?Score $result_score       = null;
     public private(set) ?string $home_points {
         get => $this->home_points_value?->to_string();
         set {
@@ -724,18 +718,38 @@ class Fixture {
         return $this->away_team_slot?->team_id();
     }
 
+    /**
+     * Returns the home team slot.
+     *
+     * @return Team_Slot|null
+     */
     public function get_home_team_slot(): ?Team_Slot {
         return $this->home_team_slot;
     }
 
+    /**
+     * Returns the fixture date value.
+     *
+     * @return Fixture_Date|null
+     */
     public function get_fixture_date_value(): ?Fixture_Date {
         return $this->fixture_date;
     }
 
+    /**
+     * Gets the original fixture date value.
+     *
+     * @return Fixture_Date|null
+     */
     public function get_original_fixture_date_value(): ?Fixture_Date {
         return $this->original_fixture_date;
     }
 
+    /**
+     * Gets the away team slot.
+     *
+     * @return Team_Slot|null
+     */
     public function get_away_team_slot(): ?Team_Slot {
         return $this->away_team_slot;
     }
@@ -950,29 +964,62 @@ class Fixture {
         return $this->home_points;
     }
 
+    /**
+     * Gets the home points value.
+     *
+     * @return Points|null
+     */
     public function get_home_points_value(): ?Points {
         return $this->home_points_value;
     }
 
+    /**
+     * Gets the away points value.
+     *
+     * @return Points|null
+     */
     public function get_away_points_value(): ?Points {
         return $this->away_points_value;
     }
 
+    /**
+     * Return the home tie points value.
+     *
+     * @return Points|null
+     */
     public function get_home_tie_points_value(): ?Points {
         return $this->home_tie_points_value;
     }
 
+    /**
+     * Gets the away tie points value.
+     *
+     * @return Points|null
+     */
     public function get_away_tie_points_value(): ?Points {
         return $this->away_tie_points_value;
     }
 
+    /**
+     * Gets the result score.
+     *
+     * @return Score|null
+     */
     public function get_result_score(): ?Score {
         return $this->result_score;
     }
 
+    /**
+     * Refreshes the cached result score from the current home and away point values.
+     *
+     * Sets the result score to a new Score only when both point values are present and non-negative;
+     * otherwise clears it.
+     *
+     * @return void
+     */
     private function refresh_result_score(): void {
-        $home = $this->home_points_value?->number();
-        $away = $this->away_points_value?->number();
+        $home               = $this->home_points_value?->number();
+        $away               = $this->away_points_value?->number();
         $this->result_score = null !== $home && null !== $away && $home >= 0.0 && $away >= 0.0
             ? new Score( home_points: $home, away_points: $away )
             : null;
@@ -1693,12 +1740,10 @@ class Fixture {
         $home_id = is_numeric( $this->home_team ) ? (int) $this->home_team : null;
         $away_id = is_numeric( $this->away_team ) ? (int) $this->away_team : null;
 
-        if ( null !== $home_id && $home_id > 0 && null !== $away_id && $away_id > 0 && null !== $winner_id && $winner_id > 0 ) {
-            if ( $winner_id !== $home_id && $winner_id !== $away_id ) {
-                throw new InvalidArgumentException(
-                    sprintf( 'Winner ID %d does not match home team (%d) or away team (%d).', $winner_id, $home_id, $away_id )
-                );
-            }
+        if ( null !== $home_id && $home_id > 0 && null !== $away_id && $away_id > 0 && null !== $winner_id && $winner_id > 0 && $winner_id !== $home_id && $winner_id !== $away_id ) {
+            throw new InvalidArgumentException(
+                sprintf( 'Winner ID %d does not match home team (%d) or away team (%d).', $winner_id, $home_id, $away_id )
+            );
         }
 
         $prev_home_points = $this->home_points;
@@ -2110,36 +2155,6 @@ class Fixture {
     }
 
     /**
-     * Record a domain event.
-     *
-     * @param Domain_Event_Interface $event Event to record.
-     * @return void
-     */
-    public function record_event( Domain_Event_Interface $event ): void {
-        $this->domain_events[] = $event;
-    }
-
-    /**
-     * Pull all recorded domain events and clear the internal buffer.
-     *
-     * @return array<int, Domain_Event_Interface>
-     */
-    public function pull_domain_events(): array {
-        $events              = $this->domain_events;
-        $this->domain_events = array();
-        return $events;
-    }
-
-    /**
-     * Check whether there are any recorded domain events.
-     *
-     * @return bool
-     */
-    public function has_domain_events(): bool {
-        return ! empty( $this->domain_events );
-    }
-
-    /**
      * @return string|null
      */
     public function get_link(): ?string {
@@ -2198,16 +2213,17 @@ class Fixture {
      *
      * Validates rubber membership in this fixture and controls mutations on the Rubber entity.
      *
-     * @param Rubber          $rubber      The rubber entity.
-     * @param float|int|null  $home_points Home points.
-     * @param float|int|null  $away_points Away points.
-     * @param int|null        $winner_id   Winner ID.
-     * @param int|null        $loser_id    Loser ID.
-     * @param int|null        $status      Status enum integer or null.
-     * @param array           $custom      Custom metadata (sets, stats, etc.).
-     * @param array           $players     Assigned players.
+     * @param Rubber         $rubber      The rubber entity.
+     * @param float|int|null $home_points Home points.
+     * @param float|int|null $away_points Away points.
+     * @param int|null       $winner_id   Winner ID.
+     * @param int|null       $loser_id    Loser ID.
+     * @param int|null       $status      Status enum integer or null.
+     * @param array          $custom      Custom metadata (sets, stats, etc.).
+     * @param array          $players     Assigned players.
+     *
      * @return void
-     * @throws \DomainException If the rubber does not belong to this fixture.
+     * @throws DomainException If the rubber does not belong to this fixture.
      */
     public function record_rubber_result(
         Rubber $rubber,
@@ -2219,8 +2235,8 @@ class Fixture {
         array $custom = array(),
         array $players = array()
     ): void {
-        if ( (int) $rubber->get_match_id() !== (int) $this->get_id() ) {
-            throw new \DomainException( 'Rubber does not belong to this fixture' );
+        if ( $rubber->get_match_id() !== (int) $this->get_id() ) {
+            throw new DomainException( 'Rubber does not belong to this fixture' );
         }
 
         $rubber->record_result(
@@ -2242,16 +2258,17 @@ class Fixture {
      * Reset rubber results on this aggregate and mark them dirty for persistence.
      *
      * @param Rubber[] $rubbers Rubbers belonging to this fixture.
+     *
      * @return void
-     * @throws \DomainException If any rubber does not belong to this fixture.
+     * @throws DomainException If any rubber does not belong to this fixture.
      */
     public function reset_rubber_results( array $rubbers ): void {
         foreach ( $rubbers as $rubber ) {
             if ( ! $rubber instanceof Rubber ) {
                 continue;
             }
-            if ( (int) $rubber->get_match_id() !== (int) $this->get_id() ) {
-                throw new \DomainException( 'Rubber does not belong to this fixture' );
+            if ( $rubber->get_match_id() !== (int) $this->get_id() ) {
+                throw new DomainException( 'Rubber does not belong to this fixture' );
             }
             $rubber->reset_result();
             $this->track_dirty_rubber( $rubber );
@@ -2266,16 +2283,17 @@ class Fixture {
      *
      * @param Rubber $rubber  The rubber entity.
      * @param array  $players Assigned players array.
+     *
      * @return void
-     * @throws \DomainException If the rubber does not belong to this fixture, or if the fixture already has an entered or confirmed result.
+     * @throws DomainException If the rubber does not belong to this fixture, or if the fixture already has an entered or confirmed result.
      */
     public function assign_rubber_players( Rubber $rubber, array $players ): void {
-        if ( (int) $rubber->get_match_id() !== (int) $this->get_id() ) {
-            throw new \DomainException( 'Rubber does not belong to this fixture' );
+        if ( $rubber->get_match_id() !== (int) $this->get_id() ) {
+            throw new DomainException( 'Rubber does not belong to this fixture' );
         }
 
         if ( $this->is_result_confirmed() || $this->is_result_entered() ) {
-            throw new \DomainException( 'Cannot assign players to a fixture with an entered or confirmed result' );
+            throw new DomainException( 'Cannot assign players to a fixture with an entered or confirmed result' );
         }
 
         $rubber->assign_players( $players );

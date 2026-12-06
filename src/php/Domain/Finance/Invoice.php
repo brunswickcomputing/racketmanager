@@ -14,8 +14,8 @@ use DateTimeImmutable;
 use DomainException;
 use Racketmanager\Domain\DTO\Finance\Invoice_Hydration_DTO;
 use Racketmanager\Domain\Enums\Invoice_Status;
-use Racketmanager\Domain\Events\Domain_Event_Interface;
 use Racketmanager\Domain\Finance\Events\Invoice_Issued_Event;
+use Racketmanager\Domain\Shared\Record_Events;
 use Racketmanager\Domain\Tournament\Currency;
 use Racketmanager\Domain\Value_Objects\Json_Encoder;
 use Racketmanager\Domain\Value_Objects\Money;
@@ -26,19 +26,14 @@ use Racketmanager\Domain\Value_Objects\Money;
  * @Entity
  */
 class Invoice {
+    use Record_Events;
+
     /**
      * Id
      *
      * @var int|null
      */
     public private(set) ?int $id = null;
-
-    /**
-     * Recorded domain events pending dispatch.
-     *
-     * @var array<int, Domain_Event_Interface>
-     */
-    private array $domain_events = array();
 
     /**
      * Invoice number
@@ -619,34 +614,5 @@ class Invoice {
         );
 
         return $this;
-    }
-
-    /**
-     * Record a domain event.
-     *
-     * @param Domain_Event_Interface $event Event to record.
-     */
-    public function record_event( Domain_Event_Interface $event ): void {
-        $this->domain_events[] = $event;
-    }
-
-    /**
-     * Pull all recorded domain events and clear the internal buffer.
-     *
-     * @return array<int, Domain_Event_Interface>
-     */
-    public function pull_domain_events(): array {
-        $events              = $this->domain_events;
-        $this->domain_events = array();
-        return $events;
-    }
-
-    /**
-     * Check whether there are any recorded domain events.
-     *
-     * @return bool
-     */
-    public function has_domain_events(): bool {
-        return ! empty( $this->domain_events );
     }
 }

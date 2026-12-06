@@ -7,7 +7,7 @@ use BadMethodCallException;
 use DomainException;
 use InvalidArgumentException;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Entry_Hydration_DTO;
-use Racketmanager\Domain\Events\Domain_Event_Interface;
+use Racketmanager\Domain\Shared\Record_Events;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Accepted_Event;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Submitted_Event;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Withdrawn_Event;
@@ -30,6 +30,8 @@ use Racketmanager\Domain\Value_Objects\Player_Id;
  * @method static self from_array(array $data)
  */
 class Tournament_Entry {
+    use Record_Events;
+
     public const int STATUS_PENDING         = 0;
     public const int STATUS_UNPAID          = 1;
     public const int STATUS_CONFIRMED       = 2;
@@ -96,13 +98,6 @@ class Tournament_Entry {
      * @var object|null
      */
     public private(set) ?object $club = null;
-
-    /**
-     * Recorded domain events pending dispatch.
-     *
-     * @var array<int, Domain_Event_Interface>
-     */
-    private array $domain_events = array();
 
     /**
      * Whether the entry was newly created and its submission has not yet been recorded.
@@ -377,35 +372,6 @@ class Tournament_Entry {
      */
     public function is_for_player( int $player_id ): bool {
         return isset( $this->player_id ) && $this->player_id === $player_id;
-    }
-
-    /**
-     * Record a domain event.
-     *
-     * @param Domain_Event_Interface $event Event to record.
-     */
-    public function record_event( Domain_Event_Interface $event ): void {
-        $this->domain_events[] = $event;
-    }
-
-    /**
-     * Pull all recorded domain events and clear the internal buffer.
-     *
-     * @return array<int, Domain_Event_Interface>
-     */
-    public function pull_domain_events(): array {
-        $events              = $this->domain_events;
-        $this->domain_events = array();
-        return $events;
-    }
-
-    /**
-     * Check whether there are any recorded domain events.
-     *
-     * @return bool
-     */
-    public function has_domain_events(): bool {
-        return ! empty( $this->domain_events );
     }
 
     /**

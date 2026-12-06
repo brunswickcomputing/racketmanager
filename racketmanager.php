@@ -56,9 +56,12 @@ if ( file_exists( $autoload_path ) ) {
 // -----------------------------------------------------------------------------
 // I18n
 // -----------------------------------------------------------------------------
-add_action( 'init', static function (): void {
-    load_plugin_textdomain( 'racketmanager', false, 'racketmanager/languages' );
-} );
+add_action(
+    'init',
+    static function (): void {
+        load_plugin_textdomain( 'racketmanager', false, 'racketmanager/languages' );
+    }
+);
 
 // -----------------------------------------------------------------------------
 // Activation / Deactivation
@@ -66,9 +69,14 @@ add_action( 'init', static function (): void {
 register_activation_hook( __FILE__, array( 'Racketmanager\\Activator', 'activate' ) );
 register_deactivation_hook( __FILE__, array( 'Racketmanager\\Activator', 'deactivate' ) );
 
-// -----------------------------------------------------------------------------
-// DB table name globals (kept for BC with existing code that references $wpdb->racketmanager_*)
-// -----------------------------------------------------------------------------
+/**
+ * Defines Racketmanager table names on the global WordPress database object.
+ *
+ * Mutates the global $wpdb instance by adding plugin-specific table-name properties
+ * derived from the current WordPress table prefix.
+ *
+ * @return void
+ */
 function define_tables(): void {
     global $wpdb;
     $wpdb->racketmanager                      = $wpdb->prefix . 'racketmanager_leagues';
@@ -97,9 +105,13 @@ function define_tables(): void {
 }
 add_action( 'plugins_loaded', __NAMESPACE__ . '\\define_tables', 0 );
 
-// -----------------------------------------------------------------------------
-// Output buffering for exports (kept behavior)
-// -----------------------------------------------------------------------------
+/**
+ * Starts output buffering when an export request is detected.
+ *
+ * Checks the request superglobals for the export flag and opens an output buffer so export output can be captured or controlled later in the request lifecycle.
+ *
+ * @return void
+ */
 function maybe_buffer_export(): void {
     if ( isset( $_POST['racketmanager_export'] ) || isset( $_GET['racketmanager_export'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
         ob_start();
@@ -110,10 +122,14 @@ add_action( 'init', __NAMESPACE__ . '\\maybe_buffer_export' );
 // -----------------------------------------------------------------------------
 // Bootstrap core on plugins_loaded
 // -----------------------------------------------------------------------------
-add_action( 'plugins_loaded', function () {
-    // Initialize RacketManager core, expose $racketmanager global, and resolve Admin coordinator in dashboard.
-    Plugin_Bootstrap::launch();
-}, 5 );
+add_action(
+    'plugins_loaded',
+    function () {
+        // Initialize RacketManager core, expose $racketmanager global, and resolve Admin coordinator in dashboard.
+        Plugin_Bootstrap::launch();
+    },
+    5
+);
 
 // -----------------------------------------------------------------------------
 // WP-CLI Support

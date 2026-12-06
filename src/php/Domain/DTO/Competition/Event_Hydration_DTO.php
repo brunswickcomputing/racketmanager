@@ -70,57 +70,24 @@ readonly class Event_Hydration_DTO {
      * @return self
      */
     public static function from_object( object $data ): self {
-        $settings = $data->settings ?? [];
-        if ( is_string( $settings ) ) {
-            $decoded  = Serialized_Column::decode_json_first( $settings );
-            $settings = is_array( $decoded ) ? $decoded : [];
-        }
-
-        $seasons = $data->seasons ?? [];
-        if ( is_string( $seasons ) ) {
-            $decoded = Serialized_Column::decode_json_first( $seasons );
-            if ( is_array( $decoded ) ) {
-                $seasons = $decoded;
-            }
-        }
-
-        $raw_name = $data->name ?? ( $data->title ?? '' );
-        $name     = is_scalar( $raw_name ) ? (string) $raw_name : '';
-
-        $raw_type = $data->type ?? ( $data->event_type ?? '' );
-        $type     = is_scalar( $raw_type ) ? (string) $raw_type : '';
-
-        $matches = isset( $data->matches ) && is_array( $data->matches ) ? $data->matches : [];
-        $stages  = isset( $data->stages ) && is_array( $data->stages ) ? $data->stages : [];
-        $rounds  = isset( $data->rounds ) && is_array( $data->rounds ) ? $data->rounds : [];
-
-        $champion  = isset( $data->champion ) && is_numeric( $data->champion ) ? (int) $data->champion : null;
-        $runner_up = isset( $data->runner_up ) && is_numeric( $data->runner_up ) ? (int) $data->runner_up : null;
-
-        $parent_league = ( $data->parent_league ?? null ) instanceof League ? $data->parent_league : null;
-
-        $draw           = isset( $data->draw ) && is_scalar( $data->draw ) ? (string) $data->draw : null;
-        $status         = isset( $data->status ) && is_scalar( $data->status ) ? (string) $data->status : '';
-        $primary_league = isset( $data->primary_league ) && is_numeric( $data->primary_league ) ? (int) $data->primary_league : null;
-
         return new self(
-            id: isset( $data->id ) && is_numeric( $data->id ) ? (int) $data->id : null,
-            name: $name,
-            type: $type,
-            num_sets: isset( $data->num_sets ) && is_numeric( $data->num_sets ) ? (int) $data->num_sets : null,
-            num_rubbers: isset( $data->num_rubbers ) && is_numeric( $data->num_rubbers ) ? (int) $data->num_rubbers : null,
-            competition_id: isset( $data->competition_id ) && is_numeric( $data->competition_id ) && (int) $data->competition_id > 0 ? (int) $data->competition_id : null,
-            settings: (array) $settings,
-            seasons: $seasons,
-            matches: $matches,
-            stages: $stages,
-            rounds: $rounds,
-            champion: $champion,
-            runner_up: $runner_up,
-            parent_league: $parent_league,
-            draw: $draw,
-            status: $status,
-            primary_league: $primary_league
+            id: self::nullable_int( $data->id ?? null ),
+            name: self::scalar_string( $data->name ?? ( $data->title ?? '' ) ),
+            type: self::scalar_string( $data->type ?? ( $data->event_type ?? '' ) ),
+            num_sets: self::nullable_int( $data->num_sets ?? null ),
+            num_rubbers: self::nullable_int( $data->num_rubbers ?? null ),
+            competition_id: self::positive_int( $data->competition_id ?? null ),
+            settings: self::decode_serialized_array( $data->settings ?? [] ),
+            seasons: self::decode_serialized_seasons( $data->seasons ?? [] ),
+            matches: self::array( $data->matches ?? null ),
+            stages: self::array( $data->stages ?? null ),
+            rounds: self::array( $data->rounds ?? null ),
+            champion: self::nullable_int( $data->champion ?? null ),
+            runner_up: self::nullable_int( $data->runner_up ?? null ),
+            parent_league: self::parent_league( $data->parent_league ?? null ),
+            draw: self::nullable_string( $data->draw ?? null ),
+            status: self::scalar_string( $data->status ?? '' ),
+            primary_league: self::nullable_int( $data->primary_league ?? null )
         );
     }
 
@@ -135,20 +102,95 @@ readonly class Event_Hydration_DTO {
     }
 
     /**
-     * Decode only legacy PHP-serialized arrays; leave JSON and malformed values unchanged.
+     * Decodes a string, array, or object into an array.
      *
-     * @param mixed $value Serialized or raw string.
-     * @return mixed
+     * @param mixed $value Value to decode.
+     * @return array
      */
-    private static function decode_serialized_array( mixed $value ): mixed {
-        if ( ! is_string( $value ) ) {
+    private static function decode_serialized_array( mixed $value ): array {
+        if ( is_string( $value ) ) {
+            $decoded = Serialized_Column::decode_json_first( $value );
+            return is_array( $decoded ) ? $decoded : [];
+        }
+        return is_array( $value ) ? $value : [];
+    }
+
+    /**
+     * Decodes seasons data, decoding serialized/JSON strings if possible, otherwise retaining the raw value.
+     *
+     * @param mixed $value Seasons value.
+     * @return array|string
+     */
+    private static function decode_serialized_seasons( mixed $value ): array|string {
+        if ( is_string( $value ) ) {
+            $decoded = Serialized_Column::decode_json_first( $value );
+            if ( is_array( $decoded ) ) {
+                return $decoded;
+            }
             return $value;
         }
-        $serialized = trim( $value );
-        if ( ! preg_match( '/^a:\d+:\{.*\}$/sD', $serialized ) ) {
-            return $value;
-        }
-        $unserialized = Serialized_Column::unserialize_safe( $serialized, false );
-        return false === $unserialized ? $value : $unserialized;
+        return is_array( $value ) ? $value : [];
+    }
+
+    /**
+     * Converts a numeric value to an integer, or returns null.
+     *
+     * @param mixed $value Value to convert.
+     * @return int|null
+     */
+    private static function nullable_int( mixed $value ): ?int {
+        return is_numeric( $value ) ? (int) $value : null;
+    }
+
+    /**
+     * Converts a numeric value to a positive integer, or returns null.
+     *
+     * @param mixed $value Value to convert.
+     * @return int|null
+     */
+    private static function positive_int( mixed $value ): ?int {
+        return is_numeric( $value ) && (int) $value > 0 ? (int) $value : null;
+    }
+
+    /**
+     * Converts a scalar value to a string, or returns a default string.
+     *
+     * @param mixed  $value Value to convert.
+     * @param string $default_value Default value.
+     *
+     * @return string
+     */
+    private static function scalar_string( mixed $value, string $default_value = '' ): string {
+        return is_scalar( $value ) ? (string) $value : $default_value;
+    }
+
+    /**
+     * Converts a scalar value to a string, or returns null.
+     *
+     * @param mixed $value Value to convert.
+     * @return string|null
+     */
+    private static function nullable_string( mixed $value ): ?string {
+        return is_scalar( $value ) ? (string) $value : null;
+    }
+
+    /**
+     * Validates that a value is an array, or returns an empty array.
+     *
+     * @param mixed $value Value to validate.
+     * @return array
+     */
+    private static function array( mixed $value ): array {
+        return is_array( $value ) ? $value : [];
+    }
+
+    /**
+     * Validates that a value is a League instance, or returns null.
+     *
+     * @param mixed $value Value to validate.
+     * @return League|null
+     */
+    private static function parent_league( mixed $value ): ?League {
+        return $value instanceof League ? $value : null;
     }
 }

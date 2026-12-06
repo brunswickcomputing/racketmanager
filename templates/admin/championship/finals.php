@@ -60,8 +60,8 @@ if ( ! empty( $tournament ) || 'racketmanager-tournaments' === $page ) {
 <div class="championship-block">
     <div class="row justify-content-start gx-3 mb-3">
         <div class="col-auto mb-3 mb-md-0">
-            <form action="<?php echo esc_url( manage_url( $finals_section, $view ?? 'draw' ) ); ?>" method="get" class="form-control">
-                <?php if ( ! is_manage_portal_context() ) : ?>
+            <form action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $finals_section, $view ?? 'draw' ) ); ?>" method="get" class="form-control">
+                <?php if ( ! \Racketmanager\Public_Api::is_manage_portal_context() ) : ?>
                     <input type="hidden" name="page" value="<?php echo esc_html( $page ); ?>" />
                     <input type="hidden" name="view" value="<?php echo esc_html( $view ); ?>" />
                 <?php endif; ?>
@@ -95,8 +95,8 @@ if ( ! empty( $tournament ) || 'racketmanager-tournaments' === $page ) {
             </form>
         </div>
         <div class="col-12 col-md-auto">
-            <form action="<?php echo esc_url( manage_url( $finals_section, 'fixtures' ) ); ?>" method="get" class="form-control">
-                <?php if ( ! is_manage_portal_context() ) : ?>
+            <form action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $finals_section, 'fixtures' ) ); ?>" method="get" class="form-control">
+                <?php if ( ! \Racketmanager\Public_Api::is_manage_portal_context() ) : ?>
                     <input type="hidden" name="page" value="<?php echo esc_html( $page ); ?>" />
                     <input type="hidden" name="view" value="fixtures" />
                 <?php endif; ?>
@@ -165,7 +165,7 @@ if ( ! empty( $tournament ) || 'racketmanager-tournaments' === $page ) {
     }
     ?>
 
-    <form method="post" action="<?php echo esc_url( manage_url( $finals_section, $view ?? 'draw', $finals_post_args ) ); ?>">
+    <form method="post" action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $finals_section, $view ?? 'draw', $finals_post_args ) ); ?>">
         <?php wp_nonce_field( 'racketmanager_update-finals', 'racketmanager_nonce' ); ?>
         <input type="hidden" name="league_id" value="<?php echo esc_html( $league->id ); ?>" />
         <input type="hidden" name="season" value="<?php echo esc_html( $league->current_season['name'] ); ?>" />

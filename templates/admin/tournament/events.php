@@ -50,7 +50,7 @@ if ( $vm ) {
                         foreach ( $event as $league ) {
                             ?>
                             <tr>
-                                <td><a href="<?php echo esc_url( manage_url( 'tournaments', 'draw', [ 'tournament' => (string) $tournament->id, 'league' => (string) $league->league_id, 'season' => (string) $tournament->season ] ) ); ?>"><?php echo esc_html( $league->league_name ); ?></a></td>
+                                <td><a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments', 'draw', [ 'tournament' => (string) $tournament->id, 'league' => (string) $league->league_id, 'season' => (string) $tournament->season ] ) ); ?>"><?php echo esc_html( $league->league_name ); ?></a></td>
                                 <td><?php echo esc_html( $league->total_entries ); ?></td>
                                 <td>
                                     <?php

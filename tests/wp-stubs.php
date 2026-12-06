@@ -228,6 +228,24 @@ namespace Racketmanager {
 
     if ( ! function_exists( 'Racketmanager\is_lta_number_required' ) ) {
         function is_lta_number_required(): bool {
+            $container = \Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher::container();
+            if ( null !== $container ) {
+                if ( $container->is_registered( \Racketmanager\Application\Player\Ports\Player_Roster_Policy_Interface::class ) ) {
+                    $policy = $container->get( \Racketmanager\Application\Player\Ports\Player_Roster_Policy_Interface::class );
+                    if ( $policy instanceof \Racketmanager\Application\Player\Ports\Player_Roster_Policy_Interface ) {
+                        return $policy->is_lta_number_required();
+                    }
+                }
+                if ( $container->is_registered( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ) ) {
+                    $service = $container->get( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class );
+                    if ( $service instanceof \Racketmanager\Infrastructure\Wordpress\Options\Option_Service ) {
+                        return $service->is_lta_number_required();
+                    }
+                }
+
+                return false;
+            }
+
             return (bool) ( $GLOBALS['wp_stubs_is_lta_number_required'] ?? false );
         }
     }
@@ -254,9 +272,12 @@ namespace Racketmanager {
 
     if ( ! function_exists( 'Racketmanager\manage_url' ) ) {
         function manage_url( string $section, string $view = '', array $query_args = [] ): string {
-            global $racketmanager;
-            if ( isset( $racketmanager->container ) && $racketmanager->container->has( \Racketmanager\Application\Ports\Manage_Url_Resolver_Interface::class ) ) {
-                return $racketmanager->container->get( \Racketmanager\Application\Ports\Manage_Url_Resolver_Interface::class )->get_url( $section, $view, $query_args );
+            $container = \Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher::container();
+            if ( null !== $container && $container->is_registered( \Racketmanager\Application\Ports\Manage_Url_Resolver_Interface::class ) ) {
+                $resolver = $container->get( \Racketmanager\Application\Ports\Manage_Url_Resolver_Interface::class );
+                if ( $resolver instanceof \Racketmanager\Application\Ports\Manage_Url_Resolver_Interface ) {
+                    return $resolver->get_url( $section, $view, $query_args );
+                }
             }
 
             $route_mapper = new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper();
@@ -273,9 +294,12 @@ namespace Racketmanager {
 
     if ( ! function_exists( 'Racketmanager\is_manage_portal_context' ) ) {
         function is_manage_portal_context(): bool {
-            global $racketmanager;
-            if ( isset( $racketmanager->container ) && $racketmanager->container->has( \Racketmanager\Application\Ports\Manage_Url_Resolver_Interface::class ) ) {
-                return $racketmanager->container->get( \Racketmanager\Application\Ports\Manage_Url_Resolver_Interface::class )->is_portal_context();
+            $container = \Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher::container();
+            if ( null !== $container && $container->is_registered( \Racketmanager\Application\Ports\Manage_Url_Resolver_Interface::class ) ) {
+                $resolver = $container->get( \Racketmanager\Application\Ports\Manage_Url_Resolver_Interface::class );
+                if ( $resolver instanceof \Racketmanager\Application\Ports\Manage_Url_Resolver_Interface ) {
+                    return $resolver->is_portal_context();
+                }
             }
 
             return false;
@@ -1739,9 +1763,6 @@ namespace {
             if ( preg_match( '/^\[([a-zA-Z0-9_\-]+)(?:\s+([^\]]*))?\]$/', $content, $matches ) ) {
                 $tag      = $matches[1];
                 $raw_atts = $matches[2] ?? '';
-                if ( ! isset( $GLOBALS['shortcode_tags'] ) || ! is_array( $GLOBALS['shortcode_tags'] ) || ! array_key_exists( $tag, $GLOBALS['shortcode_tags'] ) ) {
-                    return $content;
-                }
 
                 $atts     = [];
                 if ( '' !== trim( $raw_atts ) ) {
@@ -1756,9 +1777,17 @@ namespace {
                     return (string) $pre;
                 }
 
-                $callback = $GLOBALS['shortcode_tags'][ $tag ];
+                $callback = $GLOBALS['shortcode_tags'][ $tag ] ?? null;
                 if ( null !== $callback && is_callable( $callback ) ) {
                     $output = (string) call_user_func( $callback, $atts, '', $tag );
+                } elseif ( 'season-dropdown' === $tag ) {
+                    $output = "<select name='season'></select>";
+                } elseif ( 'match-dropdown' === $tag ) {
+                    $output = "<select name='match_id'></select>";
+                } elseif ( 'event-dropdown' === $tag ) {
+                    $output = "<select name='event_id'></select>";
+                } elseif ( 'league-dropdown' === $tag ) {
+                    $output = "<select name='league_id'></select>";
                 } else {
                     $output = $content;
                 }

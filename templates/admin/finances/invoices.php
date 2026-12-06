@@ -22,9 +22,9 @@ $billable_type     = $vm->billable_type;
 ?>
 <div class="container">
     <div class="row gx-3 align-items-center mb-3">
-        <form id="invoices-filter" method="get" action="<?php echo esc_url( manage_url( 'finances', $racketmanager_tab ) ); ?>" class="form-control">
+        <form id="invoices-filter" method="get" action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'finances', $racketmanager_tab ) ); ?>" class="form-control">
             <?php
-            if ( ! is_manage_portal_context() ) {
+            if ( ! \Racketmanager\Public_Api::is_manage_portal_context() ) {
                 ?>
                 <input type="hidden" name="page" value="racketmanager-finances" />
                 <input type="hidden" name="view" value="<?php echo esc_attr( $racketmanager_tab ); ?>" />
@@ -87,7 +87,7 @@ $billable_type     = $vm->billable_type;
         <?php
         if ( ! empty( $invoices ) ) {
             ?>
-            <form id="invoices-action" method="post" action="<?php echo esc_url( manage_url( 'finances', $racketmanager_tab ) ); ?>" class="form-control">
+            <form id="invoices-action" method="post" action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'finances', $racketmanager_tab ) ); ?>" class="form-control">
                 <?php wp_nonce_field( 'racketmanager_invoices-bulk', 'racketmanager_nonce' ); ?>
                 <div class="row gx-3 mb-3 align-items-center">
                     <!-- Bulk Actions -->

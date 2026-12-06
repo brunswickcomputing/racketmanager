@@ -54,7 +54,7 @@ if ( $draw_vm ) {
                 <a class="nav-link" href="
                 <?php
                 echo esc_url(
-                    manage_url(
+                    \Racketmanager\Public_Api::manage_url(
                         'tournaments',
                         'setup-event',
                         [
@@ -74,7 +74,7 @@ if ( $draw_vm ) {
                 <a class="nav-link" href="
                 <?php
                 echo esc_url(
-                    manage_url(
+                    \Racketmanager\Public_Api::manage_url(
                         'cups',
                         'setup-event',
                         [

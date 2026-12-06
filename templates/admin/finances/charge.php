@@ -37,12 +37,12 @@ $msg        = null;
 <div class="container">
     <div class="row justify-content-end">
         <div class="col-auto racketmanager_breadcrumb">
-            <a href="<?php echo esc_url( manage_url( 'finances' ) ); ?>"><?php esc_html_e( 'RacketManager Finances', 'racketmanager' ); ?></a> &raquo; <a href="<?php echo esc_url( manage_url( 'finances', 'charges' ) ); ?>"><?php esc_html_e( 'Charges', 'racketmanager' ); ?></a> &raquo; <?php echo esc_html( $form_title ); ?>
+            <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'finances' ) ); ?>"><?php esc_html_e( 'RacketManager Finances', 'racketmanager' ); ?></a> &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'finances', 'charges' ) ); ?>"><?php esc_html_e( 'Charges', 'racketmanager' ); ?></a> &raquo; <?php echo esc_html( $form_title ); ?>
         </div>
     </div>
     <div class="row mb-3">
         <h1><?php echo esc_html( $form_title ); ?></h1>
-        <form method="post" action="<?php echo esc_url( manage_url( 'finances', 'charge', ! empty( $charge->id ) ? array( 'charges' => (string) $charge->id ) : array() ) ); ?>" enctype="multipart/form-data" name="charges_edit" class="form-control">
+        <form method="post" action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'finances', 'charge', ! empty( $charge->id ) ? array( 'charges' => (string) $charge->id ) : array() ) ); ?>" enctype="multipart/form-data" name="charges_edit" class="form-control">
             <?php wp_nonce_field( 'racketmanager_manage-charges', 'racketmanager_nonce' ); ?>
             <fieldset class="row gx-3 mb-3">
                 <legend><?php esc_html_e( 'Competition', 'racketmanager' ); ?></legend>
@@ -234,9 +234,9 @@ $msg        = null;
             <?php
             if ( $club_charges ) {
                 ?>
-                <form action="<?php echo esc_url( manage_url( 'finances', 'charge', array( 'charges' => (string) $charge->id ) ) ); ?>" method="post" enctype="multipart/form-data" name="clubcharges" class="form-control">
+                <form action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'finances', 'charge', array( 'charges' => (string) $charge->id ) ) ); ?>" method="post" enctype="multipart/form-data" name="clubcharges" class="form-control">
                     <?php wp_nonce_field( 'racketmanager_charges-bulk', 'racketmanager_nonce' ); ?>
-                    <?php if ( ! is_manage_portal_context() ) : ?>
+                    <?php if ( ! \Racketmanager\Public_Api::is_manage_portal_context() ) : ?>
                         <input type="hidden" name="view" value="charge" />
                     <?php endif; ?>
                     <div class="row fw-bold">
@@ -277,6 +277,6 @@ $msg        = null;
         ?>
     </div>
     <div class="mb-3">
-        <a href="<?php echo esc_url( manage_url( 'finances', 'charges' ) ); ?>" class="btn btn-secondary"><?php esc_html_e( 'Back to charges', 'racketmanager' ); ?></a>
+        <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'finances', 'charges' ) ); ?>" class="btn btn-secondary"><?php esc_html_e( 'Back to charges', 'racketmanager' ); ?></a>
     </div>
 </div>

@@ -378,6 +378,66 @@ class Ajax_Adapter_Test extends TestCase {
         $this->assertSame( 'Tab not valid', $res2->get_content() );
     }
 
+    public function test_tab_data_dispatches_via_template_tag_dispatcher_when_function_not_defined(): void {
+        $adapter = $this->create_frontend_adapter();
+
+        $comp = Competition_Test_Factory::create( id: 10 );
+        $GLOBALS['test_competition_obj'] = $comp;
+
+        // Competition tab 'overview'
+        $res = $adapter->tab_data(
+            [
+                'security' => 'valid_nonce',
+                'target'   => 'competition',
+                'targetId' => 10,
+                'tab'      => 'overview',
+            ]
+        );
+        $this->assertStringContainsString( "[competition-overview id='10']", (string) $res->get_content() );
+
+        // League tab 'standings'
+        $league = League_Test_Factory::from_object( (object) [ 'id' => 20, 'title' => 'Division 1' ] );
+        $GLOBALS['wp_stubs_leagues'][20] = $league;
+        $res_league = $adapter->tab_data(
+            [
+                'security' => 'valid_nonce',
+                'target'   => 'league',
+                'targetId' => 20,
+                'tab'      => 'standings',
+            ]
+        );
+        $this->assertStringContainsString( 'league_id=\'20\'', (string) $res_league->get_content() );
+        $this->assertStringContainsString( '[standings', (string) $res_league->get_content() );
+
+        // Event tab 'matches'
+        $event = new Event();
+        $event->set_id( 30 );
+        $GLOBALS['test_event_obj'] = $event;
+        $res_event = $adapter->tab_data(
+            [
+                'security' => 'valid_nonce',
+                'target'   => 'event',
+                'targetId' => 30,
+                'tab'      => 'matches',
+            ]
+        );
+        $this->assertStringContainsString( "[event-matches id='30']", (string) $res_event->get_content() );
+
+        // Tournament tab 'order_of_play'
+        $tournament = $this->createStub( Tournament::class );
+        $tournament->method( 'get_id' )->willReturn( 40 );
+        $GLOBALS['test_tournament_obj'] = $tournament;
+        $res_tourn = $adapter->tab_data(
+            [
+                'security' => 'valid_nonce',
+                'target'   => 'tournament',
+                'targetId' => 40,
+                'tab'      => 'order_of_play',
+            ]
+        );
+        $this->assertStringContainsString( "[orderofplay tournament_id='40']", (string) $res_tourn->get_content() );
+    }
+
     public function test_tournament_ajax_adapter_returns_400_with_season_error(): void {
         $sec_service  = $this->createStub( Security_Service_Interface::class );
         $sec_service->method( 'verify_nonce' )->willReturn( true );

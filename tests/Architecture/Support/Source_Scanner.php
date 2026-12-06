@@ -23,7 +23,6 @@ final class Source_Scanner {
         'src/php',
         'templates',
         'functions.php',
-        'template-tags.php',
     ];
 
     /** @var array<string, array<string, Source_File>> Memoised results keyed by absolute root path. */

@@ -74,19 +74,7 @@ if ( ! empty( $remaining_events ) ) {
 require $paragraph;
 
 if ( $refund_amount > 0 ) {
-    if ( function_exists( 'get_currency_amount' ) ) {
-        $formatted_refund = function_exists( '\Racketmanager\get_currency_amount' )
-            ? get_currency_amount( (string) $refund_amount )
-            : ( \get_currency_amount( (string) $refund_amount ) );
-    } elseif ( class_exists( '\Racketmanager\Presentation\Formatters\Currency_Formatter' ) ) {
-        $formatted_refund = function_exists( '\Racketmanager\get_currency_amount' )
-            ? get_currency_amount( (string) $refund_amount )
-            : ( ( Currency_Formatter::format_currency( $refund_amount ) ) );
-    } else {
-        $formatted_refund = function_exists( '\Racketmanager\get_currency_amount' )
-            ? get_currency_amount( (string) $refund_amount )
-            : ( ( sprintf( '£%.2f', $refund_amount ) ) );
-    }
+    $formatted_refund = Currency_Formatter::format_currency( $refund_amount );
 
     $paragraph_text = sprintf(
         /* translators: %s: formatted refund amount */

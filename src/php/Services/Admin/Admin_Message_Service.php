@@ -9,8 +9,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin;
 
-use function Racketmanager\show_alert;
 use Racketmanager\Application\Admin\Ports\Flash_Message_Store_Interface;
+use Racketmanager\Public_Api;
 
 /**
  * Service to handle admin UI notifications (both flash and current request).
@@ -72,7 +72,7 @@ final class Admin_Message_Service {
             return;
         }
 
-        echo show_alert( $this->current_message['message'], $this->current_message['type'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo Public_Api::show_alert( $this->current_message['message'], $this->current_message['type'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         $this->current_message = null;
     }
 

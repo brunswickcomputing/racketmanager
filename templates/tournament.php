@@ -16,6 +16,7 @@
 namespace Racketmanager;
 
 use Racketmanager\Domain\DTO\Tournament\Tournament_Details_DTO;
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 
 /** @var Tournament_Details_DTO $tournament_details */
 /** @var array $tournaments */
@@ -76,13 +77,13 @@ $tournament_seo_name = $tournament_seo_name ?? $vars['tournament_seo_name'] ?? $
                     <div class="tab-pane <?php echo $option['selected'] ? 'active' : 'fade'; ?>" id="<?php echo esc_attr( $option['name'] ); ?>" role="tabpanel" aria-labelledby="<?php echo esc_attr( $option['name'] ); ?>-tab">
                         <?php
                         if ( $option['selected'] ) {
-                            $function_name = 'Racketmanager\tournament_' . $option['name'];
-                            if ( function_exists( $function_name ) ) {
-                                $function_name( $tournament->id, array() );
-                            } else {
-                                /* translators: %s: function name */
-                                printf( esc_html__( 'function %s does not exist', 'racketmanager' ), esc_attr( $function_name ) );
-                            }
+                            $tag_name = 'tournament-' . $option['name'];
+                            echo Template_Tag_Dispatcher::render(
+                                $tag_name,
+                                [
+                                    'id' => $tournament->id,
+                                ]
+                            );
                         }
                         ?>
                     </div>

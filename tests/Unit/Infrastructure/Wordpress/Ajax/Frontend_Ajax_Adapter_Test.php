@@ -1575,7 +1575,7 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
             'eventId'  => 2,
         ] );
         $this->assertSame( 200, $response->get_status_code() );
-        $this->assertStringContainsString( 'modal-team-edit', (string) $response->get_content() );
+        $this->assertStringContainsString( 'team-edit', (string) $response->get_content() );
     }
 
     public function test_get_event_team_match_dropdown_direct_input(): void {
@@ -1586,6 +1586,6 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
             'teamId'   => 1,
         ] );
         $this->assertSame( 200, $response->get_status_code() );
-        $this->assertStringContainsString( 'team_matches', (string) $response->get_content() );
+        $this->assertStringContainsString( 'event-team-matches', (string) $response->get_content() );
     }
 }

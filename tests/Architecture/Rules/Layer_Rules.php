@@ -34,7 +34,6 @@ final class Layer_Rules {
     public const string PUBLIC         = 'src/php/Public/';
     public const string SRC            = 'src/php/';
     public const string TEMPLATES      = 'templates/';
-    public const string TEMPLATE_TAGS  = 'template-tags.php';
 
     /** Superglobals that signal HTTP-request parsing in a layer that must not know about HTTP. */
     private const array SUPERGLOBALS = [ '_POST', '_GET', '_REQUEST', '_SERVER', '_COOKIE', '_FILES' ];
@@ -473,7 +472,7 @@ final class Layer_Rules {
                 'domain.no_lenient_from_object',
                 'Production code must hydrate Domain entities via validating factories, not Entity::from_object() or from_array()',
                 'Call the validating factory (e.g. Club_Factory::from_object() / Club_Factory::from_array()) instead of the legacy entity forwarders (audit L1, P2-8/8a done).',
-                [ self::SRC, 'functions.php', self::TEMPLATE_TAGS ],
+                [ self::SRC, 'functions.php' ],
                 Rule_Kind::FORBIDDEN_STATIC_CALL,
                 [
                     'classes' => self::DOMAIN_ENTITIES,
@@ -677,9 +676,9 @@ final class Layer_Rules {
         return [
             new Layer_Rule(
                 'all.no_legacy_helper_calls',
-                'Layered code and template-tags.php must not call retired root helper functions (get_league, get_event, get_team, get_club, get_player, get_league_team, get_user, get_message, seo_url, un_seo_url, get_*_repository_for_helpers, get_*_query_service)',
+                'Layered code must not call retired root helper functions (get_league, get_event, get_team, get_club, get_player, get_league_team, get_user, get_message, seo_url, un_seo_url, get_*_repository_for_helpers, get_*_query_service)',
                 'Use Public_Api, the Domain repository ports, *_Query_Service, or Domain\Shared\Seo_Slug; helpers were retired in v11.0 (audit L6, P2-7, Item 17 done).',
-                [ self::SRC, self::TEMPLATE_TAGS ],
+                [ self::SRC ],
                 Rule_Kind::FORBIDDEN_FUNCTION_CALL,
                 self::LEGACY_HELPERS,
                 Rule_Mode::STRICT
@@ -688,7 +687,7 @@ final class Layer_Rules {
                 'all.no_deprecated_helper_calls',
                 'Nothing may call a retired helper (get_match, get_rubber, get_competition, match_add_players, get_club_role, to_legacy_user)',
                 'Use Public_Api, the repository ports, or domain services; helpers were retired in v11.0 (audit §6.2).',
-                [ self::SRC, self::TEMPLATES, self::TEMPLATE_TAGS ],
+                [ self::SRC, self::TEMPLATES ],
                 Rule_Kind::FORBIDDEN_FUNCTION_CALL,
                 self::DEPRECATED_HELPERS,
                 Rule_Mode::STRICT
@@ -722,7 +721,7 @@ final class Layer_Rules {
                 'all.no_alias_class_references',
                 'No code may reference a retired or transitional class alias outside its compatibility shim',
                 'Reference the canonical PSR-4 target class listed in Alias_Map; compatibility aliases are only retained in their documented shims (audit §6.1).',
-                [ self::SRC, self::TEMPLATES, 'functions.php', self::TEMPLATE_TAGS ],
+                [ self::SRC, self::TEMPLATES, 'functions.php' ],
                 Rule_Kind::FORBIDDEN_CLASS_REFERENCE,
                 Alias_Map::alias_names(),
                 Rule_Mode::STRICT
@@ -782,7 +781,7 @@ final class Layer_Rules {
             new Layer_Rule(
                 'templates.no_globals_or_db',
                 'Templates must not read $wpdb or superglobals',
-                'Backlog P3-14: compute the value in the controller/query handler and expose it on the $vm view model (audit L10).',
+                'Compute values in controllers/services or resolve via container instead of accessing $wpdb or superglobals directly (audit L10).',
                 [ self::TEMPLATES ],
                 Rule_Kind::FORBIDDEN_VARIABLE,
                 [ 'wpdb', ...self::SUPERGLOBALS ],
@@ -791,10 +790,19 @@ final class Layer_Rules {
             new Layer_Rule(
                 'templates.no_global_racketmanager',
                 'Templates must not use the global $racketmanager service locator',
-                'Backlog P3-14: resolve the service in the shortcode/admin adapter and pass the result through the view model (audit L10).',
+                'Resolve services via the container (Plugin_Bootstrap::container() / Template_Tag_Dispatcher::container()) or pass through $vm (audit L10).',
                 [ self::TEMPLATES ],
                 Rule_Kind::FORBIDDEN_GLOBAL,
                 [ 'racketmanager' ],
+                Rule_Mode::STRICT
+            ),
+            new Layer_Rule(
+                'templates.no_do_shortcode',
+                'Templates must not invoke do_shortcode directly',
+                'Dispatch shortcodes via Template_Tag_Dispatcher::render() or pass formatted output via $vm; direct do_shortcode() bypasses the presentation pipeline and template tag dispatcher.',
+                [ self::TEMPLATES ],
+                Rule_Kind::FORBIDDEN_FUNCTION_CALL,
+                [ 'do_shortcode' ],
                 Rule_Mode::STRICT
             ),
             new Layer_Rule(

@@ -36,7 +36,7 @@ $tournament         = $tournament ?? $vars['tournament'] ?? ( isset( $vm ) ? ( $
         <form id="leagues-filter" method="post" action="
         <?php
         echo esc_url(
-            manage_url(
+            \Racketmanager\Public_Api::manage_url(
                 $competition_type . 's',
                 'event',
                 [
@@ -112,7 +112,7 @@ $tournament         = $tournament ?? $vars['tournament'] ?? ( isset( $vm ) ? ( $
                                     <a href="
                                     <?php
                                     echo esc_url(
-                                        manage_url(
+                                        \Racketmanager\Public_Api::manage_url(
                                             $competition_type . 's',
                                             'league',
                                             [
@@ -144,7 +144,7 @@ $tournament         = $tournament ?? $vars['tournament'] ?? ( isset( $vm ) ? ( $
                                     <a href="
                                     <?php
                                     echo esc_url(
-                                        manage_url(
+                                        \Racketmanager\Public_Api::manage_url(
                                             $competition_type . 's',
                                             'event',
                                             [
@@ -191,7 +191,7 @@ $tournament         = $tournament ?? $vars['tournament'] ?? ( isset( $vm ) ? ( $
             $add_league_args['edit_league'] = (string) $league_id;
         }
         ?>
-        <form action="<?php echo esc_url( manage_url( $competition_type . 's', 'event', $add_league_args ) ); ?>" method="post" class="form-control">
+        <form action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $competition_type . 's', 'event', $add_league_args ) ); ?>" method="post" class="form-control">
             <?php wp_nonce_field( 'racketmanager_add-league', 'racketmanager_nonce' ); ?>
             <input type="hidden" name="event_id" value="<?php echo esc_html( $event_id ); ?>" />
             <input type="hidden" name="league_id" value="<?php echo esc_html( $league_id ); ?>" />

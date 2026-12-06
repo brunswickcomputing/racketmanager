@@ -56,7 +56,7 @@ $competition_events = $competition_events ?? $vars['competition_events'] ?? $vm-
                             <td><a href="
                             <?php
                             echo esc_url(
-                                manage_url(
+                                \Racketmanager\Public_Api::manage_url(
                                     $competition->get_type() . 's',
                                     'event',
                                     [

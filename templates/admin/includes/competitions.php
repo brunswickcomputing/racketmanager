@@ -29,8 +29,8 @@ if ( isset( $vm ) && ( $vm instanceof Index_Page_View_Model || $vm instanceof Co
 ?>
 <div class="container">
     <div class="row justify-content-between mb-3">
-        <form id="competitions-list-filter" method="get" action="<?php echo esc_url( ! empty( $action_url ) ? $action_url : manage_url( 'competitions' ) ); ?>" class="form-control">
-            <?php if ( ! is_manage_portal_context() ) : ?>
+        <form id="competitions-list-filter" method="get" action="<?php echo esc_url( ! empty( $action_url ) ? $action_url : \Racketmanager\Public_Api::manage_url( 'competitions' ) ); ?>" class="form-control">
+            <?php if ( ! \Racketmanager\Public_Api::is_manage_portal_context() ) : ?>
                 <input type="hidden" name="page" value="<?php echo esc_attr( $page_name ); ?>" />
                 <?php if ( 'competitions' === $view_name ) : ?>
                     <input type="hidden" name="view" value="competitions" />
@@ -55,7 +55,7 @@ if ( isset( $vm ) && ( $vm instanceof Index_Page_View_Model || $vm instanceof Co
     </div>
 </div>
 <div class="form-control" id="competitions">
-    <form id="competitions-filter" method="post" action="<?php echo esc_url( ! empty( $action_url ) ? $action_url : manage_url( 'competitions' ) ); ?>">
+    <form id="competitions-filter" method="post" action="<?php echo esc_url( ! empty( $action_url ) ? $action_url : \Racketmanager\Public_Api::manage_url( 'competitions' ) ); ?>">
         <?php wp_nonce_field( 'racketmanager_competitions-bulk', 'racketmanager_nonce' ); ?>
         <div class="row gx-3 mb-3 align-items-center">
             <!-- Bulk Actions -->
@@ -107,7 +107,7 @@ if ( isset( $vm ) && ( $vm instanceof Index_Page_View_Model || $vm instanceof Co
                             <?php echo esc_html( (string) $comp_id ); ?>
                         </td>
                         <td class="">
-                            <a href="<?php echo esc_url( manage_url( (string) $comp_type . 's', $page_link, [ 'competition_id' => (string) $comp_id ] ) ); ?>">
+                            <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( (string) $comp_type . 's', $page_link, [ 'competition_id' => (string) $comp_id ] ) ); ?>">
                                 <?php echo esc_html( (string) $comp_name ); ?>
                             </a>
                         </td>

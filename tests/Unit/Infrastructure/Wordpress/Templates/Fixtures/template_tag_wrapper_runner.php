@@ -12,7 +12,6 @@
 declare( strict_types=1 );
 
 require dirname( __DIR__, 6 ) . '/vendor/autoload.php';
-require dirname( __DIR__, 6 ) . '/template-tags.php';
 
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Services\Container\Simple_Container;
@@ -47,10 +46,9 @@ $cases   = json_decode( (string) file_get_contents( $argv[1] ), true, 512, JSON_
 $results = array();
 foreach ( $cases as $case ) {
     Recording_Adapter::$calls = array();
-    $function                 = 'Racketmanager\\' . $case['fn'];
     ob_start();
     try {
-        $function( ...$case['call_args'] );
+        Template_Tag_Dispatcher::render( $case['tag'], $case['args'] );
         $results[] = Recording_Adapter::$calls[0] ?? array( 'error' => 'adapter not called' );
     } catch ( Throwable $e ) {
         $results[] = array( 'error' => get_class( $e ) . ': ' . $e->getMessage() );

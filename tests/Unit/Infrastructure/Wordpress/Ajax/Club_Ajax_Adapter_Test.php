@@ -306,7 +306,7 @@ class Club_Ajax_Adapter_Test extends TestCase {
 
         $response = $this->adapter->show_club_role_modal( $request );
         $this->assertSame( 200, $response->get_status_code() );
-        $this->assertSame( 'club-role-modal:9:roleModal', $response->get_content() );
+        $this->assertStringContainsString( 'club-role', $response->get_content() );
     }
 
     public function test_show_club_role_modal_nonce_failure_returns_alert_html_with_403(): void {

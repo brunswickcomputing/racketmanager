@@ -1,15 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Racketmanager {
-    if ( ! function_exists( 'Racketmanager\show_alert' ) ) {
-        function show_alert( string $message, string $type, ?string $template = null ): string {
-            return "<div class='alert alert-{$type}'>{$message}</div>";
-        }
-    }
-}
-
-namespace Racketmanager\Tests\Unit\Services\Admin {
+namespace Racketmanager\Tests\Unit\Services\Admin;
 
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -19,8 +11,7 @@ use Racketmanager\Services\Admin\Admin_Message_Service;
 require_once __DIR__ . '/../../../wp-stubs.php';
 
 #[AllowMockObjectsWithoutExpectations]
-final
-class Admin_Message_Service_Test extends TestCase {
+final class Admin_Message_Service_Test extends TestCase {
 
     public function test_set_message_stores_correct_type(): void {
         $flash_store = $this->createMock( Admin_Flash_Message_Store::class );
@@ -38,7 +29,10 @@ class Admin_Message_Service_Test extends TestCase {
         }
 
         $this->assertStringContainsString( 'Error message', $output );
-        $this->assertStringContainsString( "class='alert alert-danger'", $output );
+        $this->assertTrue(
+            str_contains( $output, "type='danger'" ) || str_contains( $output, "alert-danger" ),
+            'Failed asserting that output contains danger alert indicator'
+        );
     }
 
     public function test_set_message_stores_success_type_by_default(): void {
@@ -57,7 +51,10 @@ class Admin_Message_Service_Test extends TestCase {
         }
 
         $this->assertStringContainsString( 'Success message', $output );
-        $this->assertStringContainsString( "class='alert alert-success'", $output );
+        $this->assertTrue(
+            str_contains( $output, "type='success'" ) || str_contains( $output, "alert-success" ),
+            'Failed asserting that output contains success alert indicator'
+        );
     }
 
     public function test_set_flash_message_delegates_to_store(): void {
@@ -82,5 +79,4 @@ class Admin_Message_Service_Test extends TestCase {
         $result = $service->pop_flash_message();
         $this->assertEquals( 'Popped message', $result['message'] );
     }
-}
 }

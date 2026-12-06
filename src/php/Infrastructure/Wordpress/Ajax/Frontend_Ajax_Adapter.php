@@ -42,13 +42,11 @@ use Racketmanager\Services\Team_Service;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Application\Competition\Validators\Competition_Entry_Input_Validator;
 use Racketmanager\Application\Player\Validators\Player_Input_Validator;
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
+use Racketmanager\Public_Api;
 use RuntimeException;
 use stdClass;
 use function is_user_logged_in;
-use function Racketmanager\event_team_match_dropdown;
-use function Racketmanager\show_alert;
-use function Racketmanager\show_team_edit_modal;
-use function Racketmanager\team_order_players;
 
 /**
  * Handles frontend AJAX requests for RacketManager.
@@ -169,7 +167,7 @@ class Frontend_Ajax_Adapter {
      */
     public function logged_out_modal(): Response {
         $msg    = __( 'Must be logged in to access this feature', 'racketmanager' );
-        $output = show_alert( $msg, 'danger', 'modal' );
+        $output = Public_Api::show_alert( $msg, 'danger', 'modal' );
 
         return $this->response_factory->create_error_response(
             [
@@ -549,32 +547,75 @@ class Frontend_Ajax_Adapter {
                     $tab_pos    = array_search( $tab, $valid_tabs, true );
                     $tab_name   = false !== $tab_pos ? $valid_tabs[ $tab_pos ] : null;
 
-                    $args    = [];
-                    $link_id = isset( $request['link_id'] ) ? sanitize_text_field( wp_unslash( (string) $request['link_id'] ) ) : null;
-                    if ( null !== $link_id && '' !== $link_id ) {
-                        if ( preg_match( '/^[A-Za-z0-9 _-]+$/', $link_id ) ) {
-                            $args[ $tab ] = $link_id;
-                        } else {
-                            $output = __( 'Invalid link ID', 'racketmanager' );
-                        }
-                    }
-                    if ( empty( $output ) ) {
-                        $season = isset( $request['season'] ) ? sanitize_text_field( wp_unslash( (string) $request['season'] ) ) : null;
-                        if ( ! empty( $season ) ) {
-                            $valid_season = Target_Season_Validator::validate( $target, $target_ref, $season, $this->event_repository );
-                            if ( ! empty( $valid_season ) ) {
-                                $args['season'] = $valid_season;
+                    if ( ! $tab_name ) {
+                        $output = __( 'Tab not valid', 'racketmanager' );
+                    } else {
+                        $args    = [];
+                        $link_id = isset( $request['link_id'] ) ? sanitize_text_field( wp_unslash( (string) $request['link_id'] ) ) : null;
+                        if ( null !== $link_id && '' !== $link_id ) {
+                            if ( preg_match( '/^[A-Za-z0-9 _-]+$/', $link_id ) ) {
+                                $args[ $tab ] = $link_id;
+                            } else {
+                                $output = __( 'Invalid link ID', 'racketmanager' );
                             }
                         }
-                        $target_id_for_function = $target->id ?? ( method_exists( $target, 'get_id' ) ? $target->get_id() : $target_id );
-                        $function_name          = 'Racketmanager\\' . $target_ref . '_' . $tab_name;
-                        if ( function_exists( $function_name ) ) {
-                            ob_start();
-                            $func_output     = $function_name( $target_id_for_function, $args );
-                            $buffered_output = ob_get_clean();
-                            $output          = ! empty( $func_output ) ? $func_output : $buffered_output;
-                        } else {
-                            $output = __( 'Tab not valid', 'racketmanager' );
+                        if ( empty( $output ) ) {
+                            $season = isset( $request['season'] ) ? sanitize_text_field( wp_unslash( (string) $request['season'] ) ) : null;
+                            if ( ! empty( $season ) ) {
+                                $valid_season = Target_Season_Validator::validate( $target, $target_ref, $season, $this->event_repository );
+                                if ( ! empty( $valid_season ) ) {
+                                    $args['season'] = $valid_season;
+                                }
+                            }
+                            $target_id_for_function = $target->id ?? ( method_exists( $target, 'get_id' ) ? $target->get_id() : $target_id );
+                            $tag_name               = null;
+                            $tag_args               = $args;
+                            switch ( $target_ref ) {
+                                case 'competition':
+                                    $tag_name       = 'competition-' . $tab_name;
+                                    $tag_args['id'] = $target_id_for_function;
+                                    break;
+                                case 'event':
+                                    $tag_name       = ( 'draw' === $tab_name || 'draws' === $tab_name ) ? 'event-draw' : 'event-' . $tab_name;
+                                    $tag_args['id'] = $target_id_for_function;
+                                    break;
+                                case 'tournament':
+                                    if ( 'order_of_play' === $tab_name ) {
+                                        $tag_name                  = 'orderofplay';
+                                        $tag_args['tournament_id'] = $target_id_for_function;
+                                    } elseif ( 'draw' === $tab_name || 'draws' === $tab_name ) {
+                                        $tag_name       = 'tournament-draws';
+                                        $tag_args['id'] = $target_id_for_function;
+                                    } else {
+                                        $tag_name       = 'tournament-' . $tab_name;
+                                        $tag_args['id'] = $target_id_for_function;
+                                    }
+                                    break;
+                                case 'league':
+                                    $league_tag_map = [
+                                        'standings'  => 'standings',
+                                        'matches'    => 'matches',
+                                        'crosstable' => 'crosstable',
+                                        'teams'      => 'teams',
+                                        'players'    => 'league-players',
+                                    ];
+                                    $tag_name              = $league_tag_map[ $tab_name ] ?? ( 'league-' . $tab_name );
+                                    $tag_args['league_id'] = $target_id_for_function;
+                                    break;
+                            }
+
+                            if ( null !== $tag_name ) {
+                                $callback_key = 'racketmanager_' . $target_ref . '_' . $tab_name . '_callback';
+                                if ( isset( $GLOBALS[ $callback_key ] ) && is_callable( $GLOBALS[ $callback_key ] ) ) {
+                                    $output = ( $GLOBALS[ $callback_key ] )( $target_id_for_function, $tag_args );
+                                } elseif ( isset( $GLOBALS[ 'racketmanager_' . str_replace( '-', '_', $tag_name ) . '_callback' ] ) && is_callable( $GLOBALS[ 'racketmanager_' . str_replace( '-', '_', $tag_name ) . '_callback' ] ) ) {
+                                    $output = ( $GLOBALS[ 'racketmanager_' . str_replace( '-', '_', $tag_name ) . '_callback' ] )( $tag_args['id'] ?? ( $tag_args['tournament_id'] ?? ( $tag_args['league_id'] ?? null ) ), $tag_args );
+                                } else {
+                                    $output = Template_Tag_Dispatcher::render( $tag_name, $tag_args );
+                                }
+                            } else {
+                                $output = __( 'Tab not valid', 'racketmanager' );
+                            }
                         }
                     }
                 } else {
@@ -609,7 +650,13 @@ class Frontend_Ajax_Adapter {
 
         $club_id  = isset( $request['clubId'] ) ? sanitize_text_field( wp_unslash( (string) $request['clubId'] ) ) : null;
         $event_id = isset( $request['eventId'] ) ? (int) $request['eventId'] : 0;
-        $output   = team_order_players( $event_id, [ 'club_id' => $club_id ] );
+        $output   = Template_Tag_Dispatcher::render(
+            'team-order-players',
+            [
+                'id'      => $event_id,
+                'club_id' => $club_id,
+            ]
+        );
 
         return $this->response_factory->create_raw_response( $output );
     }
@@ -825,9 +872,10 @@ class Frontend_Ajax_Adapter {
         $team_id  = isset( $request['teamId'] ) ? (int) $request['teamId'] : 0;
         $event_id = isset( $request['eventId'] ) ? (int) $request['eventId'] : null;
         $modal    = isset( $request['modal'] ) ? sanitize_text_field( wp_unslash( (string) $request['modal'] ) ) : null;
-        $output   = show_team_edit_modal(
-            $team_id,
+        $output   = Template_Tag_Dispatcher::render(
+            'team-edit',
             [
+                'id'       => $team_id,
                 'event_id' => $event_id,
                 'modal'    => $modal,
             ]
@@ -856,7 +904,13 @@ class Frontend_Ajax_Adapter {
 
         $team_id  = isset( $request['teamId'] ) ? (int) $request['teamId'] : null;
         $event_id = isset( $request['eventId'] ) ? (int) $request['eventId'] : 0;
-        $output   = event_team_match_dropdown( $event_id, [ 'team_id' => $team_id ] );
+        $output   = Template_Tag_Dispatcher::render(
+            'event-team-matches',
+            [
+                'id'      => $event_id,
+                'team_id' => $team_id,
+            ]
+        );
 
         return $this->response_factory->create_raw_response( $output );
     }
@@ -948,7 +1002,7 @@ class Frontend_Ajax_Adapter {
             return null;
         }
 
-        $output = show_alert( (string) $details->msg, 'danger' );
+        $output = Public_Api::show_alert( (string) $details->msg, 'danger' );
 
         return $this->response_factory->create_raw_response( $output, 200 );
     }
@@ -996,7 +1050,7 @@ class Frontend_Ajax_Adapter {
             return null;
         }
 
-        $output = show_alert( (string) $details->msg, 'danger', 'modal' );
+        $output = Public_Api::show_alert( (string) $details->msg, 'danger', 'modal' );
 
         return $this->response_factory->create_raw_response( $output, (int) $details->status );
     }

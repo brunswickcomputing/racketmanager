@@ -46,7 +46,7 @@ if ( $vm ) {
 <div class='container'>
     <div class='row justify-content-end'>
         <div class='col-auto racketmanager_breadcrumb'>
-            <a href="<?php echo esc_url( manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a> &raquo; <?php echo esc_html( $tournament->name ); ?>
+            <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a> &raquo; <?php echo esc_html( $tournament->name ); ?>
         </div>
     </div>
     <h1><?php echo esc_html( $tournament->name ); ?></h1>
@@ -70,22 +70,22 @@ if ( $vm ) {
                     if ( $tournament->is_active ) {
                         ?>
                         <li class="nav-item">
-                            <a class="nav-link" id="plan-tab" href="<?php echo esc_url( manage_url( 'tournaments', 'plan', [ 'tournament' => (string) $tournament->id ] ) ); ?>" type="button" role="tab"><?php esc_html_e( 'Plan', 'racketmanager' ); ?></a>
+                            <a class="nav-link" id="plan-tab" href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments', 'plan', [ 'tournament' => (string) $tournament->id ] ) ); ?>" type="button" role="tab"><?php esc_html_e( 'Plan', 'racketmanager' ); ?></a>
                         </li>
                         <?php
                     }
                     ?>
                     <li class="nav-item">
-                        <a class="nav-link" href="<?php echo esc_url( manage_url( 'tournaments', 'setup', [ 'tournament' => (string) $tournament->id, 'season' => (string) $tournament->season ] ) ); ?>" type="button" role="tab"><?php esc_html_e( 'Setup', 'racketmanager' ); ?></a>
+                        <a class="nav-link" href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments', 'setup', [ 'tournament' => (string) $tournament->id, 'season' => (string) $tournament->season ] ) ); ?>" type="button" role="tab"><?php esc_html_e( 'Setup', 'racketmanager' ); ?></a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="<?php echo esc_url( manage_url( 'tournaments', 'config', [ 'competition_id' => (string) $tournament->competition_id, 'tournament' => (string) $tournament->id ] ) ); ?>" type="button" role="tab"><?php esc_html_e( 'Config', 'racketmanager' ); ?></a>
+                        <a class="nav-link" href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments', 'config', [ 'competition_id' => (string) $tournament->competition_id, 'tournament' => (string) $tournament->id ] ) ); ?>" type="button" role="tab"><?php esc_html_e( 'Config', 'racketmanager' ); ?></a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" id="contact-tab" href="<?php echo esc_url( manage_url( 'tournaments', 'contact', [ 'tournament' => (string) $tournament->id ] ) ); ?>" type="button" role="tab"><?php esc_html_e( 'Contact', 'racketmanager' ); ?></a>
+                        <a class="nav-link" id="contact-tab" href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments', 'contact', [ 'tournament' => (string) $tournament->id ] ) ); ?>" type="button" role="tab"><?php esc_html_e( 'Contact', 'racketmanager' ); ?></a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" id="information-tab" href="<?php echo esc_url( manage_url( 'tournaments', 'information', [ 'tournament' => (string) $tournament->id ] ) ); ?>" type="button" role="tab"><?php esc_html_e( 'Information', 'racketmanager' ); ?></a>
+                        <a class="nav-link" id="information-tab" href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments', 'information', [ 'tournament' => (string) $tournament->id ] ) ); ?>" type="button" role="tab"><?php esc_html_e( 'Information', 'racketmanager' ); ?></a>
                     </li>
                 </ul>
             </div>

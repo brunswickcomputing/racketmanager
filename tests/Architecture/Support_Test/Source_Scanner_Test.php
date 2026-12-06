@@ -393,7 +393,7 @@ final class Source_Scanner_Test extends TestCase {
         $files = Source_Scanner::scan_plugin();
 
         self::assertArrayHasKey( 'functions.php', $files );
-        self::assertArrayHasKey( 'template-tags.php', $files );
+        self::assertArrayNotHasKey( 'template-tags.php', $files );
         self::assertArrayHasKey( 'src/php/RacketManager.php', $files );
         self::assertNotEmpty( array_filter( array_keys( $files ), static fn( string $path ): bool => str_starts_with( $path, 'templates/' ) ) );
         self::assertNotEmpty( array_filter( array_keys( $files ), static fn( string $path ): bool => str_starts_with( $path, 'src/php/Domain/' ) ) );

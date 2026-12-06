@@ -27,11 +27,11 @@ $competition_type = $league && isset( $league->event->competition->type ) ? ( $l
 <div class="container league-block">
     <div class="row justify-content-end">
         <div class="col-auto racketmanager_breadcrumb">
-            <a href="<?php echo esc_url( manage_url( 'competitions' ) ); ?>"><?php esc_html_e( 'RacketManager', 'racketmanager' ); ?></a>
+            <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'competitions' ) ); ?>"><?php esc_html_e( 'RacketManager', 'racketmanager' ); ?></a>
                 <?php
                 if ( $league ) {
                     ?>
-                    &raquo; <a href="<?php echo esc_url( manage_url( $competition_type . 's', 'league', [ 'league_id' => (string) $league->id ] ) ); ?>"><?php echo esc_html( $league->name ?? $league->title ); ?></a>
+                    &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $competition_type . 's', 'league', [ 'league_id' => (string) $league->id ] ) ); ?>"><?php echo esc_html( $league->name ?? $league->title ); ?></a>
                     <?php
                 }
                 ?>
@@ -49,9 +49,9 @@ $competition_type = $league && isset( $league->event->competition->type ) ? ( $l
         <?php
     }
     if ( $league ) {
-        $action_form = manage_url( $competition_type . 's', 'league', [ 'league_id' => (string) $league_id, 'season' => (string) $season ] );
+        $action_form = \Racketmanager\Public_Api::manage_url( $competition_type . 's', 'league', [ 'league_id' => (string) $league_id, 'season' => (string) $season ] );
     } else {
-        $action_form = manage_url( 'clubs', 'teams', $club_id ? [ 'club_id' => (string) $club_id ] : [] );
+        $action_form = \Racketmanager\Public_Api::manage_url( 'clubs', 'teams', $club_id ? [ 'club_id' => (string) $club_id ] : [] );
     }
     ?>
     <form action="<?php echo esc_url( $action_form ); ?>" method="post" enctype="multipart/form-data" name="team_edit" class="form-control">

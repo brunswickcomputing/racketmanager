@@ -22,6 +22,7 @@ use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Application\Common\Match_Status_Lookup;
 use Racketmanager\Domain\Team\Team_Naming;
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Services\Championship_Factory;
 use stdClass;
 use Throwable;
@@ -31,7 +32,6 @@ use function is_admin;
 use function number_format_i18n;
 use function paginate_links;
 use function sprintf;
-use function Racketmanager\show_score;
 
 /**
  * Provides read-oriented league query operations and coordinates the repositories
@@ -731,12 +731,13 @@ class League_Query_Service implements League_Query_Service_Interface {
             if ( $matches ) {
                 $score = '';
                 foreach ( $matches as $match ) {
-                    $score .= show_score(
-                        $match->id,
+                    $score .= Template_Tag_Dispatcher::render(
+                        'score',
                         array(
                             'team'      => $team_id,
                             'opponent'  => $opponent_id,
                             'home_away' => $home_away,
+                            'id'        => $match->id,
                         )
                     ) . '<br>';
                 }
@@ -745,12 +746,13 @@ class League_Query_Service implements League_Query_Service_Interface {
             }
         } elseif ( $matches ) {
             $match = $matches[0];
-            $score = show_score(
-                $match->id,
+            $score = Template_Tag_Dispatcher::render(
+                'score',
                 array(
                     'team'      => $team_id,
                     'opponent'  => $opponent_id,
                     'home_away' => $home_away,
+                    'id'        => $match->id,
                 )
             );
         } else {
@@ -767,12 +769,13 @@ class League_Query_Service implements League_Query_Service_Interface {
             $matches = is_array( $matches ) ? $matches : ( $matches ? array( $matches ) : array() );
             if ( $matches ) {
                 $match = $matches[0];
-                $score = show_score(
-                    $match->id,
+                $score = Template_Tag_Dispatcher::render(
+                    'score',
                     array(
                         'team'      => $team_id,
                         'opponent'  => $opponent_id,
                         'home_away' => $home_away,
+                        'id'        => $match->id,
                     )
                 );
             } else {

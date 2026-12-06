@@ -8,6 +8,7 @@
 namespace Racketmanager;
 
 use Racketmanager\Application\Common\Standing_Status_Lookup;
+use Racketmanager\Presentation\Presenters\League_Standings_Presenter;
 use Racketmanager\Presentation\View_Models\League_Standings_View_Model;
 
 /** @var object $league */
@@ -17,7 +18,7 @@ use Racketmanager\Presentation\View_Models\League_Standings_View_Model;
 $league            = $league ?? $vars['league'] ?? $vm->league ?? null;
 $teams             = $teams ?? $vars['teams'] ?? $vm->teams ?? [];
 $team_links        = $team_links ?? $vars['team_links'] ?? $vm->team_links ?? [];
-$is_column_visible = fn( string $key ): bool => isset( $vm ) && $vm instanceof League_Standings_View_Model ? $vm->show_column( $key ) : show_standings( $key );
+$is_column_visible = fn( string $key ): bool => isset( $vm ) && $vm instanceof League_Standings_View_Model ? $vm->show_column( $key ) : League_Standings_Presenter::is_column_visible( $league, $key );
 ?>
 <div class="module module--card">
     <div class="module__banner">

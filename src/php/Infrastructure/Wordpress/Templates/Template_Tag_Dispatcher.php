@@ -53,7 +53,7 @@ final class Template_Tag_Dispatcher {
             return self::$container;
         }
 
-        $container = Plugin_Bootstrap::container() ?? Public_Api::get_container();
+        $container = Plugin_Bootstrap::container();
         if ( $container instanceof Simple_Container ) {
             return $container;
         }

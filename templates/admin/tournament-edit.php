@@ -47,10 +47,10 @@ if ( $vm ) {
 <div class='container'>
     <div class='row justify-content-end'>
         <div class='col-auto racketmanager_breadcrumb'>
-            <a href="<?php echo esc_url( manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a> &raquo&nbsp;
+            <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a> &raquo&nbsp;
             <?php
             echo empty( $edit ) ? '' : '<a href="' . esc_url(
-                manage_url(
+                \Racketmanager\Public_Api::manage_url(
                     'tournaments',
                     'tournament',
                     [
@@ -69,7 +69,7 @@ if ( $vm ) {
     if ( ! empty( $tournament->get_id() ) ) {
         $action_form_args['tournament'] = (string) $tournament->get_id();
     }
-    $action_form = manage_url( 'tournaments', 'modify', $action_form_args );
+    $action_form = \Racketmanager\Public_Api::manage_url( 'tournaments', 'modify', $action_form_args );
     ?>
     <form action="<?php echo esc_url( $action_form ); ?>" method='post' enctype='multipart/form-data' name='tournament_edit'>
         <?php
@@ -135,7 +135,7 @@ if ( $vm ) {
                             <?php
                         }
                         ?>
-                        <div class="form-text"><a href="<?php echo esc_url( manage_url( 'tournaments', 'competitions' ) ); ?>"><?php esc_html_e( '+ Add tournament competition', 'racketmanager' ); ?></a></div>
+                        <div class="form-text"><a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments', 'competitions' ) ); ?>"><?php esc_html_e( '+ Add tournament competition', 'racketmanager' ); ?></a></div>
                     </div>
                 </div>
                 <div class="col-md-6">

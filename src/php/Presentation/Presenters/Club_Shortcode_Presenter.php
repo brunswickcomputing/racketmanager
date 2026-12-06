@@ -7,7 +7,6 @@ use Racketmanager\Exceptions\Template_Not_Found_Exception;
 use Racketmanager\Presentation\View_Models\Club_View_Model;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Throwable;
-use function Racketmanager\show_alert;
 
 /**
  * Presenter for [club] shortcode view model.

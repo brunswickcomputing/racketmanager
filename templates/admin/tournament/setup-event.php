@@ -58,10 +58,10 @@ if ( empty( $league ) ) {
             <?php
             if ( empty( $league ) ) {
                 ?>
-                <a href="<?php echo esc_url( manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a> &raquo; <a href="
+                <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a> &raquo; <a href="
                 <?php
                 echo esc_url(
-                    manage_url(
+                    \Racketmanager\Public_Api::manage_url(
                         'tournaments',
                         'tournament',
                         [
@@ -75,10 +75,10 @@ if ( empty( $league ) ) {
                 <?php
             } else {
                 ?>
-                <a href="<?php echo esc_url( manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a> &raquo; <a href="
+                <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a> &raquo; <a href="
                 <?php
                 echo esc_url(
-                    manage_url(
+                    \Racketmanager\Public_Api::manage_url(
                         'tournaments',
                         'tournament',
                         [
@@ -91,7 +91,7 @@ if ( empty( $league ) ) {
                             "><?php echo esc_html( $tournament->name ); ?></a>  &raquo; <a href="
                 <?php
                 echo esc_url(
-                    manage_url(
+                    \Racketmanager\Public_Api::manage_url(
                         'tournaments',
                         'draw',
                         [
@@ -133,7 +133,7 @@ if ( empty( $league ) ) {
         $setup_action_args['league'] = (string) $league->id;
     }
     ?>
-    <form method="post" action="<?php echo esc_url( manage_url( 'tournaments', 'setup-event', $setup_action_args ) ); ?>" class="form-control mb-3">
+    <form method="post" action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments', 'setup-event', $setup_action_args ) ); ?>" class="form-control mb-3">
         <?php wp_nonce_field( 'racketmanager_add_championship-fixtures', 'racketmanager_nonce' ); ?>
         <?php
         if ( empty( $league ) ) {
@@ -210,7 +210,7 @@ if ( empty( $league ) ) {
         <form method="post" action="
         <?php
         echo esc_url(
-            manage_url(
+            \Racketmanager\Public_Api::manage_url(
                 'tournaments',
                 'setup-event',
                 [

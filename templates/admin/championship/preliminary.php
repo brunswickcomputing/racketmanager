@@ -52,7 +52,7 @@ if ( 'tournaments' === $prelim_section && ! empty( $tournament ) ) {
 }
 ?>
 <div class="championship-block">
-    <form action="<?php echo esc_url( manage_url( $prelim_section, $draw_vm ? 'draw' : 'preliminary', $prelim_post_args ) ); ?>" method="post" class="form-control mb-3">
+    <form action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $prelim_section, $draw_vm ? 'draw' : 'preliminary', $prelim_post_args ) ); ?>" method="post" class="form-control mb-3">
         <?php wp_nonce_field( 'racketmanager_championship_proceed', 'racketmanager_proceed_nonce' ); ?>
         <input type="hidden" name="tab" value="preliminary" />
         <input type="hidden" name="action" value="startFinals" />
@@ -70,7 +70,7 @@ if ( 'tournaments' === $prelim_section && ! empty( $tournament ) ) {
                 } else {
                     $add_teams_args['tournament'] = (string) $tournament->id;
                 }
-                $link_ref = manage_url( $competition_type . 's', 'teams', $add_teams_args );
+                $link_ref = \Racketmanager\Public_Api::manage_url( $competition_type . 's', 'teams', $add_teams_args );
                 ?>
                 <a class="btn btn-secondary" href="<?php echo esc_url( $link_ref ); ?>"><?php esc_html_e( 'Add Teams', 'racketmanager' ); ?></a>
                 <?php

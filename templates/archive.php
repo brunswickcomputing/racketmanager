@@ -15,6 +15,7 @@
 
 namespace Racketmanager;
 
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Presentation\View_Models\League_Archive_View_Model;
 
 /** @var League_Archive_View_Model $archive_vm */
@@ -98,9 +99,13 @@ $vm = $archive_vm ?? $vm;
     <?php require 'league-selections.php'; ?>
     <?php
     if ( $vm->is_championship ) {
-        if ( function_exists( 'Racketmanager\racketmanager_championship' ) ) {
-            racketmanager_championship( 0, [ 'season' => $vm->championship_season ] );
-        }
+        echo Template_Tag_Dispatcher::render(
+            'championship',
+            [
+                'league_id' => 0,
+                'season'    => $vm->championship_season,
+            ]
+        );
     } else {
         ?>
         <div id="pageContentTab">
@@ -141,18 +146,23 @@ $vm = $archive_vm ?? $vm;
                         <div class="tab-pane <?php echo ! empty( $option['selected'] ) ? 'active' : 'fade'; ?>" id="<?php echo esc_attr( $option['name'] ); ?>" role="tabpanel" aria-labelledby="<?php echo esc_attr( $option['name'] ); ?>-tab">
                             <?php
                             if ( ! empty( $option['selected'] ) ) {
-                                $function_name = 'Racketmanager\league_' . $option['name'];
-                                if ( function_exists( $function_name ) ) {
-                                    $args = [
-                                        'season'   => $vm->current_season_name,
-                                        'template' => isset( $vm ) && method_exists( $vm, 'get_template_filename' ) ? $vm->get_template_filename( $option['name'] ) : '',
-                                        'post_id'  => $vm->post_id,
-                                    ];
-                                    $function_name( $vm->league_id, $args );
-                                } else {
-                                    /* translators: %s: function name */
-                                    printf( esc_html__( 'function %s does not exist', 'racketmanager' ), esc_attr( $function_name ) );
-                                }
+                                $tag_map = [
+                                    'standings'  => 'standings',
+                                    'matches'    => 'matches',
+                                    'crosstable' => 'crosstable',
+                                    'teams'      => 'teams',
+                                    'players'    => 'league-players',
+                                ];
+                                $tag_name = $tag_map[ $option['name'] ] ?? 'league-' . $option['name'];
+                                echo Template_Tag_Dispatcher::render(
+                                    $tag_name,
+                                    [
+                                        'league_id' => $vm->league_id,
+                                        'season'    => $vm->current_season_name,
+                                        'template'  => isset( $vm ) && method_exists( $vm, 'get_template_filename' ) ? $vm->get_template_filename( $option['name'] ) : '',
+                                        'post_id'   => $vm->post_id,
+                                    ]
+                                );
                             }
                             ?>
                         </div>

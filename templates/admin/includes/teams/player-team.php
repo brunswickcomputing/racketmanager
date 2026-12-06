@@ -20,7 +20,7 @@ $season      = $vm->season;
 $match_days  = $vm->match_days;
 $league_id   = isset( $vm->league->id ) ? $vm->league->id : '';
 $competition_type = $league && isset( $league->event->competition->type ) ? ( $league->event->competition->type instanceof \BackedEnum ? $league->event->competition->type->value : (string) $league->event->competition->type ) : '';
-$action_url = manage_url(
+$action_url = \Racketmanager\Public_Api::manage_url(
     $competition_type . 's',
     'draw',
     array_filter( [
@@ -37,8 +37,8 @@ $clubs = is_iterable( $clubs ?? null ) ? $clubs : array();
 <div class="container league-block">
     <div class="row justify-content-end">
         <div class="col-auto racketmanager_breadcrumb">
-            <a href="<?php echo esc_url( manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a>
-             &raquo; <a href="<?php echo esc_url( manage_url( 'tournaments', 'tournament', array_filter( [ 'tournament' => $tournament->id ?? '', 'season' => $tournament->season ?? '' ] ) ) ); ?>"><?php echo esc_html( $tournament->name ?? '' ); ?></a>
+            <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a>
+             &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments', 'tournament', array_filter( [ 'tournament' => $tournament->id ?? '', 'season' => $tournament->season ?? '' ] ) ) ); ?>"><?php echo esc_html( $tournament->name ?? '' ); ?></a>
              &raquo; <a href="<?php echo esc_url( $action_url ); ?>"><?php echo esc_html( $league->name ?? $league->title ?? '' ); ?></a>
              &raquo; <?php echo esc_html( $form_title ); ?>
         </div>

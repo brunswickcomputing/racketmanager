@@ -7,6 +7,8 @@
 
 namespace Racketmanager;
 
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
+
 /** @var object $competition */
 /** @var array $menu_options */
 /** @var bool $is_singular */
@@ -56,13 +58,14 @@ $competition_header   = $competition_header ?? $vars['competition_header'] ?? ( 
                     <div class="tab-pane <?php echo $option['selected'] ? 'active' : 'fade'; ?>" id="<?php echo esc_attr( $option['name'] ); ?>" role="tabpanel" aria-labelledby="<?php echo esc_attr( $option['name'] ); ?>-tab">
                         <?php
                         if ( $option['selected'] ) {
-                            $function_name = 'Racketmanager\competition_' . $option['name'];
-                            if ( function_exists( $function_name ) ) {
-                                $function_name( $competition->id, array( 'season' => $competition->current_season['name'] ) );
-                            } else {
-                                /* translators: %s: function name */
-                                printf( esc_html__( 'function %s does not exist', 'racketmanager' ), esc_attr( $function_name ) );
-                            }
+                            $tag_name = 'competition-' . $option['name'];
+                            echo Template_Tag_Dispatcher::render(
+                                $tag_name,
+                                [
+                                    'id'     => $competition->id,
+                                    'season' => $competition->current_season['name'],
+                                ]
+                            );
                         }
                         ?>
                     </div>

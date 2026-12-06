@@ -686,7 +686,7 @@ final class Entry_Tournament_Template_Test extends TestCase {
         // Event 101 is entered: checked, and NOT disabled because withdrawal is allowed
         $this->assert_element_attribute( $html, self::ID_EVENT_101, self::ATTR_CHECKED, true );
         $this->assert_element_attribute( $html, self::ID_EVENT_101, self::ATTR_DISABLED, false );
-        self::assertMatchesRegularExpression( '/<span class="event-price" id="event-price-fmt-101">\s*£10\s*<\/span>/', $html );
+        self::assertMatchesRegularExpression( '/<span class="event-price" id="event-price-fmt-101">\s*£10(?:\.00)?\s*<\/span>/', $html );
         self::assertMatchesRegularExpression( '/<input type="hidden" class="event-price-amt" name="event-price\[101]" id="event-price-101" value="10"\s*\/>/', $html );
 
         // Event 102 is NOT entered: unchecked, and disabled because tournament is closed
@@ -700,7 +700,7 @@ final class Entry_Tournament_Template_Test extends TestCase {
         self::assertMatchesRegularExpression( '/<input type="hidden" name="tournamentEvents" value="101,102"\s*\/>/', $html );
 
         // Footer pricing: 10 (event) + 5 (competition) = 15 total
-        self::assertMatchesRegularExpression( '/<div class="price-cost" id="priceCostTotalFmt">\s*Total:\s*£15\s*<\/div>/', $html );
+        self::assertMatchesRegularExpression( '/<div class="price-cost" id="priceCostTotalFmt">\s*Total:\s*£15(?:\.00)?\s*<\/div>/', $html );
         self::assertMatchesRegularExpression( '/<input type="hidden" name="priceCostTotal" id="priceCostTotal" value="15"\s*\/>/', $html );
     }
 
@@ -744,7 +744,7 @@ final class Entry_Tournament_Template_Test extends TestCase {
         self::assertMatchesRegularExpression( '/<span id="partnerName-102">Andy Murray<\/span>/', $html );
 
         // Payments displayed
-        self::assertMatchesRegularExpression( '/<div class="price-cost" id="pricePaidTotalFmt">\s*Paid:\s*£15\s*<\/div>/', $html );
+        self::assertMatchesRegularExpression( '/<div class="price-cost" id="pricePaidTotalFmt">\s*Paid:\s*£15(?:\.00)?\s*<\/div>/', $html );
         self::assertMatchesRegularExpression( '/<input type="hidden" name="pricePaidTotal" id="pricePaidTotal" value="15"\s*\/>/', $html );
     }
 

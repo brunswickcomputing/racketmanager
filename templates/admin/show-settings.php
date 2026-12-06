@@ -19,7 +19,7 @@ if ( isset( $vm ) && $vm instanceof Options_Page_View_Model ) {
     $tab     = $tab ?? $vars['tab'] ?? $vm->tab ?? 'club-players'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
     $options = $options ?? $vars['options'] ?? $vm->options ?? array();
 }
-$menu_page_url = manage_url( 'settings' );
+$menu_page_url = \Racketmanager\Public_Api::manage_url( 'settings' );
 ?>
 <script type='text/javascript'>
 (function () {
@@ -38,7 +38,7 @@ $menu_page_url = manage_url( 'settings' );
 <div class='container'>
     <h1><?php esc_html_e( 'Racketmanager Global Settings', 'racketmanager' ); ?></h1>
 
-    <form action='<?php echo esc_url( manage_url( 'settings' ) ); ?>' method='post' name='settings'>
+    <form action='<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'settings' ) ); ?>' method='post' name='settings'>
         <?php wp_nonce_field( 'racketmanager_manage-global-league-options', 'racketmanager_nonce' ); ?>
 
         <input type="hidden" class="active-tab" name="active-tab" value="<?php echo esc_html( $tab ); ?>" />

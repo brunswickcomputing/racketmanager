@@ -24,6 +24,7 @@
 namespace Racketmanager;
 
 use Racketmanager\Application\Common\Match_Type_Lookup;
+use Racketmanager\Presentation\Formatters\Currency_Formatter;
 
 /** @var object $player */
 /** @var object $tournament */
@@ -437,7 +438,7 @@ if ( ! $changes_allowed ) {
                                                                     <span class="event-price" id="event-price-fmt-<?php echo esc_attr( $event->id ); ?>">
                                                                         <?php
                                                                         if ( $event_entered ) {
-                                                                            the_currency_amount( $tournament->fees->event );
+                                                                            echo esc_html( Currency_Formatter::format_currency( $tournament->fees->event, 'GBP', 'en_GB' ) );
                                                                         }
                                                                         ?>
                                                                     </span>
@@ -505,7 +506,7 @@ if ( ! $changes_allowed ) {
                                 if ( ! empty( $fee_total ) ) {
                                     echo esc_html__( 'Total:', 'racketmanager' ) . ' ';
                                 }
-                                the_currency_amount( $fee_total );
+                                echo esc_html( Currency_Formatter::format_currency( $fee_total, 'GBP', 'en_GB' ) );
                                 ?>
                             </div>
                             <input type="hidden" name="priceCostTotal" id="priceCostTotal" value="<?php echo esc_attr( $fee_total ); ?>" />
@@ -515,7 +516,7 @@ if ( ! $changes_allowed ) {
                             ?>
                             <div class="price-row">
                                 <div class="price-cost" id="pricePaidTotalFmt">
-                                    <?php echo esc_html__( 'Paid:', 'racketmanager' ) . ' '; ?><?php the_currency_amount( $tournament->payments ); ?>
+                                    <?php echo esc_html__( 'Paid:', 'racketmanager' ) . ' '; ?><?php echo esc_html( Currency_Formatter::format_currency( $tournament->payments, 'GBP', 'en_GB' ) ); ?>
                                 </div>
                                 <input type="hidden" name="pricePaidTotal" id="pricePaidTotal" value="<?php echo esc_attr( $tournament->payments ); ?>" />
                             </div>

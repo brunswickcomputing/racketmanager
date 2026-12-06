@@ -32,7 +32,7 @@ if ( isset( $errors ) && $errors instanceof Error_Bag ) {
         $validator->err_msgs[] = $err_msg;
     }
 }
-$invoice_form_action = manage_url(
+$invoice_form_action = \Racketmanager\Public_Api::manage_url(
     'finances',
     'invoice',
     array(
@@ -44,7 +44,7 @@ $invoice_form_action = manage_url(
 <div class="container">
     <div class="row justify-content-end">
         <div class="col-auto racketmanager_breadcrumb">
-            <a href="<?php echo esc_url( manage_url( 'finances' ) ); ?>"><?php esc_html_e( 'RacketManager Finances', 'racketmanager' ); ?></a> &raquo; <a href="<?php echo esc_url( manage_url( 'finances', $view ) ); ?>"><?php echo esc_html( $breadcrumb ); ?></a> &raquo; <?php esc_html_e( 'View Invoice', 'racketmanager' ); ?>
+            <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'finances' ) ); ?>"><?php esc_html_e( 'RacketManager Finances', 'racketmanager' ); ?></a> &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'finances', $view ) ); ?>"><?php echo esc_html( $breadcrumb ); ?></a> &raquo; <?php esc_html_e( 'View Invoice', 'racketmanager' ); ?>
         </div>
     </div>
     <div class="row mb-3">
@@ -97,6 +97,6 @@ $invoice_form_action = manage_url(
         <?php echo $invoice_view; // phpcs:ignore WordPress.Security.EscapeOutput ?>
     </div>
     <div class="mb-3">
-        <a href="<?php echo esc_url( manage_url( 'finances', $view ) ); ?>" class="btn btn-secondary"><?php esc_html_e( 'Back to finances', 'racketmanager' ); ?></a>
+        <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'finances', $view ) ); ?>" class="btn btn-secondary"><?php esc_html_e( 'Back to finances', 'racketmanager' ); ?></a>
     </div>
 </div>

@@ -20,9 +20,9 @@ $charges           = $vm->charges;
 ?>
 <div class="container">
     <div class="row gx-3 align-items-center mb-3">
-        <form id="invoices-filter" method="get" action="<?php echo esc_url( manage_url( 'finances', 'charges' ) ); ?>" class="form-control">
+        <form id="invoices-filter" method="get" action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'finances', 'charges' ) ); ?>" class="form-control">
             <?php
-            if ( ! is_manage_portal_context() ) {
+            if ( ! \Racketmanager\Public_Api::is_manage_portal_context() ) {
                 ?>
                 <input type="hidden" name="page" value="racketmanager-finances" />
                 <input type="hidden" name="tab" value="charges" />
@@ -66,7 +66,7 @@ $charges           = $vm->charges;
         </form>
     </div>
     <div class="row gx-3 align-items-center mb-3">
-        <form id="charges-action" method="post" action="<?php echo esc_url( manage_url( 'finances', 'charges' ) ); ?>" class="form-control mb-3">
+        <form id="charges-action" method="post" action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'finances', 'charges' ) ); ?>" class="form-control mb-3">
             <?php wp_nonce_field( 'racketmanager_charges-bulk', 'racketmanager_nonce' ); ?>
             <div class="row g-3 mb-3 align-items-center">
                 <!-- Bulk Actions -->
@@ -130,7 +130,7 @@ $charges           = $vm->charges;
     <div class="row gx-3 align-items-center mb-3">
         <div class="mb-3">
             <!-- Add New Charge -->
-            <a href="<?php echo esc_url( manage_url( 'finances', 'charge' ) ); ?>" class="btn btn-primary submit"><?php esc_html_e( 'Add Charge', 'racketmanager' ); ?></a>
+            <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'finances', 'charge' ) ); ?>" class="btn btn-primary submit"><?php esc_html_e( 'Add Charge', 'racketmanager' ); ?></a>
         </div>
     </div>
 </div>

@@ -17,14 +17,14 @@ $teams = $vm->teams;
 <div class="container">
     <div class="row justify-content-end">
         <div class="col-auto racketmanager_breadcrumb">
-            <a href="<?php echo esc_url( manage_url( 'clubs' ) ); ?>"><?php esc_html_e( 'Clubs', 'racketmanager' ); ?></a> &raquo; <?php echo esc_html( $club->shortcode ); ?>  &raquo; <?php esc_html_e( 'Teams', 'racketmanager' ); ?>
+            <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'clubs' ) ); ?>"><?php esc_html_e( 'Clubs', 'racketmanager' ); ?></a> &raquo; <?php echo esc_html( $club->shortcode ); ?>  &raquo; <?php esc_html_e( 'Teams', 'racketmanager' ); ?>
         </div>
     </div>
     <h1><?php esc_html_e( 'Teams', 'racketmanager' ); ?> - <?php echo esc_html( $club->name ); ?></h1>
 
     <!-- View Teams -->
     <div class="mb-3">
-        <form id="teams-filter" method="post" action="<?php echo esc_url( manage_url( 'clubs', 'teams', [ 'club_id' => (string) $club->id ] ) ); ?>" class="form-control">
+        <form id="teams-filter" method="post" action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'clubs', 'teams', [ 'club_id' => (string) $club->id ] ) ); ?>" class="form-control">
             <?php wp_nonce_field( 'racketmanager_teams-bulk', 'racketmanager_nonce' ); ?>
             <div class="row gx-3 mb-3 align-items-center">
                 <!-- Bulk Actions -->
@@ -65,7 +65,7 @@ $teams = $vm->teams;
                                 <a href="
                                 <?php
                                 echo esc_url(
-                                    manage_url(
+                                    \Racketmanager\Public_Api::manage_url(
                                         'clubs',
                                         'team',
                                         [
@@ -94,7 +94,7 @@ $teams = $vm->teams;
     <!-- Add New Team -->
     <div class="mb-3">
         <h3><?php esc_html_e( 'Add Team', 'racketmanager' ); ?></h3>
-        <form action="<?php echo esc_url( manage_url( 'clubs', 'teams', [ 'club_id' => (string) $club->id ] ) ); ?>" method="post" class="form-control">
+        <form action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'clubs', 'teams', [ 'club_id' => (string) $club->id ] ) ); ?>" method="post" class="form-control">
             <?php wp_nonce_field( 'racketmanager_add-team', 'racketmanager_nonce' ); ?>
             <div class="form-floating mb-3">
                 <select class="form-select" size='1' required="required" name='team_type' id='team_type'>

@@ -43,7 +43,7 @@ $draw_sizes_map     = $draw_sizes ?? $vars['draw_sizes'] ?? ( isset( $vm ) ? ( $
                         }
                         foreach ( $event->leagues as $league ) {
                             $league_id = $league->id ?? '';
-                            $draw_url  = manage_url(
+                            $draw_url  = \Racketmanager\Public_Api::manage_url(
                                 'cups',
                                 'draw',
                                 array(

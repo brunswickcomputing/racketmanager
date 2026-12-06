@@ -34,11 +34,11 @@ if ( isset( $form_errors ) && $form_errors instanceof Error_Bag ) {
 }
 $is_invalid = false;
 $comp_type  = $competition->get_type() . 's';
-$breadcrumb = '<a href="' . esc_url( manage_url( $comp_type ) ) . '">' . esc_html( ucfirst( $competition->get_type() ) . 's' ) . '</a> &raquo; <a href="' . esc_url( manage_url( $comp_type, 'seasons', [ 'competition_id' => (string) $competition->id ] ) ) . '">' . esc_html( $competition->name ) . '</a> &raquo; ';
+$breadcrumb = '<a href="' . esc_url( \Racketmanager\Public_Api::manage_url( $comp_type ) ) . '">' . esc_html( ucfirst( $competition->get_type() ) . 's' ) . '</a> &raquo; <a href="' . esc_url( \Racketmanager\Public_Api::manage_url( $comp_type, 'seasons', [ 'competition_id' => (string) $competition->id ] ) ) . '">' . esc_html( $competition->name ) . '</a> &raquo; ';
 if ( empty( $edit_mode ) ) {
     $add_season    = true;
     $modify_season = false;
-    $action_form   = manage_url( $comp_type, 'modify', [ 'competition_id' => (string) $competition->id ] );
+    $action_form   = \Racketmanager\Public_Api::manage_url( $comp_type, 'modify', [ 'competition_id' => (string) $competition->id ] );
     $action_text   = __( 'Add season', 'racketmanager' );
     /* translators: %s: competition name */
     $form_title  = sprintf( __( 'Add season to %s', 'racketmanager' ), $competition->name );
@@ -46,7 +46,7 @@ if ( empty( $edit_mode ) ) {
 } else {
     $add_season    = false;
     $modify_season = true;
-    $action_form   = manage_url(
+    $action_form   = \Racketmanager\Public_Api::manage_url(
         $comp_type,
         'modify',
         [
@@ -56,7 +56,7 @@ if ( empty( $edit_mode ) ) {
     );
     $action_text   = __( 'Modify season', 'racketmanager' );
     $breadcrumb   .= '<a href="' . esc_url(
-        manage_url(
+        \Racketmanager\Public_Api::manage_url(
             $comp_type,
             'overview',
             [

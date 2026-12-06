@@ -50,7 +50,6 @@ final class Layer_Rules_Test extends TestCase {
         yield 'domain.no_lenient_from_object (from_database)' => [ 'domain.no_lenient_from_object', 'src/php/Services/Competition_Service.php', "<?php\nnamespace Racketmanager\\Services;\nuse Racketmanager\\Domain\\Competition\\Competition;\nclass Competition_Service { function f( \$row ) { return Competition::from_database( \$row ); } }", 'Racketmanager\Domain\Competition\Competition::from_database()' ];
         yield 'domain.no_lenient_from_object (non-entity domain file)' => [ 'domain.no_lenient_from_object', 'src/php/Domain/Competition/Scheduling/Schedule_Engine.php', "<?php\nnamespace Racketmanager\\Domain\\Competition\\Scheduling;\nuse Racketmanager\\Domain\\Team\\Team;\nclass Schedule_Engine { function f( \$row ) { return Team::from_object( \$row ); } }", 'Racketmanager\Domain\Team\Team::from_object()' ];
         yield 'domain.no_lenient_from_object (functions.php)' => [ 'domain.no_lenient_from_object', 'functions.php', "<?php\nnamespace Racketmanager;\nuse Racketmanager\\Domain\\Club\\Club;\nfunction f( \$row ) { return Club::from_object( \$row ); }", 'Racketmanager\Domain\Club\Club::from_object()' ];
-        yield 'domain.no_lenient_from_object (template-tags.php)' => [ 'domain.no_lenient_from_object', 'template-tags.php', "<?php\nnamespace Racketmanager;\nuse Racketmanager\\Domain\\Club\\Club;\nfunction f( \$row ) { return Club::from_object( \$row ); }", 'Racketmanager\Domain\Club\Club::from_object()' ];
         yield 'domain.no_presentation_dtos (Admin DTO use)' => [ 'domain.no_presentation_dtos', 'src/php/Domain/Club/Club.php', $ns . "use Racketmanager\\Admin\\DTO\\Action_Result_DTO;\nclass Club {}", 'Racketmanager\Admin\DTO\Action_Result_DTO' ];
         yield 'domain.no_presentation_dtos (Rest DTO type)' => [ 'domain.no_presentation_dtos', 'src/php/Domain/Club/Club.php', $ns . "class Club { function f( \\Racketmanager\\Presentation\\Rest\\DTO\\Rest_Match_Response \$r ) {} }", 'Racketmanager\Presentation\Rest\DTO\Rest_Match_Response' ];
         yield 'domain.no_presentation_dtos (legacy Domain Admin DTO)' => [ 'domain.no_presentation_dtos', 'src/php/Domain/Club/Club.php', $ns . "use Racketmanager\\Domain\\DTO\\Admin\\Action_Result_DTO;\nclass Club {}", 'Racketmanager\Domain\DTO\Admin\Action_Result_DTO' ];
@@ -87,10 +86,8 @@ final class Layer_Rules_Test extends TestCase {
         yield 'all.no_legacy_helper_calls (unqualified in root namespace)' => [ 'all.no_legacy_helper_calls', 'src/php/Admin.php', "<?php\nnamespace Racketmanager;\n" . 'class Admin { function f() { return get_league( 1 ); } }', 'Racketmanager\get_league()' ];
         yield 'all.no_legacy_helper_calls (use function)' => [ 'all.no_legacy_helper_calls', 'src/php/Services/Team_Service.php', $svc . 'use function Racketmanager\seo_url;' . "\n" . 'class Team_Service { function f() { return seo_url( "x" ); } }', 'Racketmanager\seo_url()' ];
         yield 'all.no_legacy_helper_calls (query service glob)' => [ 'all.no_legacy_helper_calls', 'src/php/Admin/Admin_Display.php', "<?php\nnamespace Racketmanager\\Admin;\n" . 'class A { function f() { return \Racketmanager\get_league_query_service(); } }', 'Racketmanager\get_league_query_service()' ];
-        yield 'all.no_legacy_helper_calls (template-tags.php)' => [ 'all.no_legacy_helper_calls', 'template-tags.php', "<?php\nnamespace Racketmanager;\nfunction show_league( \$id ) { return get_league( \$id ); }", 'Racketmanager\get_league()' ];
         yield 'all.no_deprecated_helper_calls (src)' => [ 'all.no_deprecated_helper_calls', 'src/php/Services/Team_Service.php', $svc . 'class Team_Service { function f() { return get_match( 1 ); } }', 'get_match()' ];
         yield 'all.no_deprecated_helper_calls (template)' => [ 'all.no_deprecated_helper_calls', 'templates/example.php', "<?php\nnamespace Racketmanager;\n\$r = get_rubber( 1 );", 'get_rubber()' ];
-        yield 'all.no_deprecated_helper_calls (template-tags)' => [ 'all.no_deprecated_helper_calls', 'template-tags.php', "<?php\nnamespace Racketmanager;\nfunction x() { return to_legacy_user( \$u ); }", 'to_legacy_user()' ];
         foreach ( [ 'match.php', 'match-list.php', 'match-teams.php', 'match-teams-result.php' ] as $template ) {
             yield "all.no_deprecated_template_includes (template-tags.php, __DIR__ . '/templates/$template')" => [ 'all.no_deprecated_template_includes', 'template-tags.php', "<?php\nnamespace Racketmanager;\nrequire __DIR__ . '/templates/$template';", $template ];
             yield "all.no_deprecated_template_includes (functions.php, RACKETMANAGER_PATH . 'templates/$template')" => [ 'all.no_deprecated_template_includes', 'functions.php', "<?php\nnamespace Racketmanager;\ninclude RACKETMANAGER_PATH . 'templates/$template';", $template ];
@@ -108,6 +105,7 @@ final class Layer_Rules_Test extends TestCase {
         yield 'templates.no_globals_or_db ($wpdb)' => [ 'templates.no_globals_or_db', 'templates/x.php', "<?php\nnamespace Racketmanager;\nglobal \$wpdb;", '$wpdb' ];
         yield 'templates.no_globals_or_db ($_GET)' => [ 'templates.no_globals_or_db', 'templates/x.php', "<?php\nnamespace Racketmanager;\necho \$_GET['tab'];", '$_GET' ];
         yield 'templates.no_global_racketmanager' => [ 'templates.no_global_racketmanager', 'templates/x.php', "<?php\nnamespace Racketmanager;\nglobal \$racketmanager;", 'global $racketmanager' ];
+        yield 'templates.no_do_shortcode (templates)' => [ 'templates.no_do_shortcode', 'templates/x.php', "<?php\nnamespace Racketmanager;\necho do_shortcode( '[club]' );", 'do_shortcode()' ];
         yield 'templates.no_legacy_helper_calls' => [ 'templates.no_legacy_helper_calls', 'templates/x.php', "<?php\nnamespace Racketmanager;\necho seo_url( 'x' );", 'Racketmanager\seo_url()' ];
         yield 'admin.no_template_require' => [ 'admin.no_template_require', 'src/php/Admin/Admin_League.php', "<?php\nnamespace Racketmanager\\Admin;\n" . 'class Admin_League { function f() { require_once RACKETMANAGER_PATH . "templates/admin/league/show.php"; } }', 'templates/admin/league/show.php' ];
         yield 'scanner.parse_error' => [ 'scanner.parse_error', 'src/php/Services/Broken.php', "<?php\nnamespace Racketmanager\\Services;\nclass Broken { function f( { }", 'parse error' ];
@@ -189,6 +187,7 @@ final class Layer_Rules_Test extends TestCase {
         yield 'domain.no_untyped_constructor excludes Domain/DTO' => [ 'domain.no_untyped_constructor', 'src/php/Domain/DTO/Club/Club_Hydration_DTO.php', "<?php\nnamespace Racketmanager\\Domain\\DTO\\Club;\nclass Club_Hydration_DTO { public function __construct( ?object \$raw = null ) {} }" ];
         yield 'admin.no_template_require ignores non-template includes' => [ 'admin.no_template_require', 'src/php/Admin/Admin_League.php', "<?php\nnamespace Racketmanager\\Admin;\nclass Admin_League { function f() { require_once RACKETMANAGER_PATH . 'functions.php'; } }" ];
         yield 'templates.no_globals_or_db ignores local variables' => [ 'templates.no_globals_or_db', 'templates/x.php', "<?php\nnamespace Racketmanager;\necho \$vm->title, \$post->ID;" ];
+        yield 'templates.no_do_shortcode ignores Template_Tag_Dispatcher' => [ 'templates.no_do_shortcode', 'templates/x.php', "<?php\nnamespace Racketmanager;\nfunction c() { return \\Racketmanager\\Infrastructure\\Wordpress\\Templates\\Template_Tag_Dispatcher::render( 'club' ); }" ];
 
         // November 2026 audit rules (N1–N10).
         yield 'domain.no_public_mutable_properties ignores readonly, private(set), static, const and non-public' => [ 'domain.no_public_mutable_properties', 'src/php/Domain/Competition/Competition.php', "<?php\nnamespace Racketmanager\\Domain\\Competition;\n" . 'class Competition { public const int MAX = 1; public readonly int $id; public private(set) string $name = ""; public static array $cache = []; protected int $a = 0; private int $b = 0; public function __construct( public readonly int $x = 0, public protected(set) int $y = 0, private int $z = 0 ) { $this->id = 1; } }' ];
@@ -305,6 +304,7 @@ final class Layer_Rules_Test extends TestCase {
                 'all.no_literal_resolve_service',
                 'templates.no_globals_or_db',
                 'templates.no_global_racketmanager',
+                'templates.no_do_shortcode',
                 'templates.no_legacy_helper_calls',
                 'templates.require_vm',
                 'admin.no_template_require',
@@ -420,7 +420,6 @@ final class Layer_Rules_Test extends TestCase {
         self::assertTrue( $rule->applies_to( 'src/php/Services/Club_Service.php' ) );
         self::assertTrue( $rule->applies_to( 'src/php/Admin/Controllers/Admin_League_Controller.php' ) );
         self::assertTrue( $rule->applies_to( 'functions.php' ) );
-        self::assertTrue( $rule->applies_to( 'template-tags.php' ) );
         self::assertFalse( $rule->applies_to( 'templates/league.php' ) );
     }
 

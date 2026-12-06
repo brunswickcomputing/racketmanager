@@ -31,13 +31,13 @@ use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Presentation\Presenters\Fixture_Presenter;
+use Racketmanager\Public_Api;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Services\Fixture\Fixture_Detail_Service;
 use Racketmanager\Application\Fixture\Validators\Fixture_Result_Input_Validator;
-use function Racketmanager\show_alert;
 
 /**
  * Adapter for Fixture AJAX requests
@@ -757,7 +757,7 @@ readonly class Fixture_Ajax_Adapter {
      */
     public function logged_out_modal(): Response {
         $msg    = __( 'Must be logged in to access this feature', 'racketmanager' );
-        $output = show_alert( $msg, 'danger', 'modal' );
+        $output = Public_Api::show_alert( $msg, 'danger', 'modal' );
 
         return $this->response_factory->create_error_response(
             array(

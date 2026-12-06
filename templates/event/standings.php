@@ -7,6 +7,8 @@
 
 namespace Racketmanager;
 
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
+
 /** @var object $event */
 /** @var array<int, string> $league_links */
 $event        = $event ?? ( $vars['event'] ?? ( $vm->event ?? null ) );
@@ -44,12 +46,15 @@ if ( ! $event ) {
                             ?>
                         </h4>
                         <?php
-                        league_standings(
-                            $league->id,
-                            array(
-                                'season'   => $event->current_season['name'],
-                                'template' => '',
-                            )
+                        echo Template_Tag_Dispatcher::render(
+                            'standings',
+                            [
+                                'league_id' => $league->id,
+                                'season'    => $event->current_season['name'],
+                                'template'  => '',
+                                'group'     => false,
+                                'home'      => 0,
+                            ]
                         );
                         ?>
                     </div>

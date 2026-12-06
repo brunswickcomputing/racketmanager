@@ -44,10 +44,10 @@ if ( isset( $season ) ) {
 }
 if ( isset( $tournament ) && ! empty( $tournament->id ) ) {
     $standings_action_args['tournament'] = (string) $tournament->id;
-    $standings_action_url = manage_url( 'tournaments', 'draw', $standings_action_args );
+    $standings_action_url = \Racketmanager\Public_Api::manage_url( 'tournaments', 'draw', $standings_action_args );
 } else {
     $section = $competition_type ? $competition_type . 's' : 'leagues';
-    $standings_action_url = manage_url( $section, 'league', $standings_action_args );
+    $standings_action_url = \Racketmanager\Public_Api::manage_url( $section, 'league', $standings_action_args );
 }
 ?>
 <form id="teams-filter" action="<?php echo esc_url( $standings_action_url ); ?>" method="post" name="standings">
@@ -158,7 +158,7 @@ if ( isset( $tournament ) && ! empty( $tournament->id ) ) {
                         $team_args['tournament'] = (string) $tournament->id;
                     }
                 }
-                $team_link = manage_url( $competition_type . 's', 'team', $team_args );
+                $team_link = \Racketmanager\Public_Api::manage_url( $competition_type . 's', 'team', $team_args );
                 ?>
                 <tr class="<?php echo esc_html( $class ); ?>" id="team_<?php echo esc_html( $team->id ); ?>">
                     <th scope="row" class="check-column">

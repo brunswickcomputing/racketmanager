@@ -37,10 +37,10 @@ $schedule_slots = $vm->schedule_slots;
 <div class="container">
     <div class='row justify-content-end'>
         <div class='col-auto racketmanager_breadcrumb'>
-            <a href="<?php echo esc_url( manage_url( $competition->get_type() . 's' ) ); ?>"><?php echo esc_html( ucfirst( $competition->get_type() ) ); ?>s</a> &raquo; <a href="<?php echo esc_url( manage_url( $competition->get_type() . 's', 'seasons', [ 'competition_id' => (string) $competition->id ] ) ); ?>"><?php echo esc_html( $competition->name ); ?></a> &raquo; <a href="
+            <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $competition->get_type() . 's' ) ); ?>"><?php echo esc_html( ucfirst( $competition->get_type() ) ); ?>s</a> &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $competition->get_type() . 's', 'seasons', [ 'competition_id' => (string) $competition->id ] ) ); ?>"><?php echo esc_html( $competition->name ); ?></a> &raquo; <a href="
             <?php
             echo esc_url(
-                manage_url(
+                \Racketmanager\Public_Api::manage_url(
                     $competition->get_type() . 's',
                     'overview',
                     [
@@ -87,7 +87,7 @@ $schedule_slots = $vm->schedule_slots;
             <form id="cupDetails" class="form-control" method="POST" action="
             <?php
             echo esc_url(
-                manage_url(
+                \Racketmanager\Public_Api::manage_url(
                     'cups',
                     'plan',
                     [
@@ -214,7 +214,7 @@ $schedule_slots = $vm->schedule_slots;
                 <form id="cup-planner" method="post" action="
                 <?php
                 echo esc_url(
-                    manage_url(
+                    \Racketmanager\Public_Api::manage_url(
                         'cups',
                         'plan',
                         [

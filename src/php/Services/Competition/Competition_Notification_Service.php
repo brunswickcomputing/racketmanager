@@ -12,9 +12,8 @@ use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use LogicException;
-use function Racketmanager\constitution_notification;
-use function Racketmanager\withdrawn_team_email;
 
 /**
  * Service for competition notifications.
@@ -183,7 +182,7 @@ class Competition_Notification_Service {
                 'subject' => $email_subject,
                 'from'    => $email_from,
             ];
-            $email_message = withdrawn_team_email( $message_args );
+            $email_message = Template_Tag_Dispatcher::render( 'withdrawn-team-email', $message_args );
             $this->mailer->send( $email_to, $email_subject, $email_message, $headers );
         }
 
@@ -203,12 +202,13 @@ class Competition_Notification_Service {
         $email_address = $this->option_service->get_confirmation_email( $comp_type );
         $organisation  = $this->option_service->get_site_name();
         $message_args  = [
+            'id'            => $event->id,
             'organisation'  => $organisation,
             'event'         => $event->name,
             'emailfrom'     => $email_address,
             'template_type' => 'email',
         ];
-        $email_message = constitution_notification( $event->id, $message_args );
+        $email_message = Template_Tag_Dispatcher::render( 'constitution-notification', $message_args );
         $headers       = [];
         $headers[]     = RACKETMANAGER_FROM_EMAIL . ucfirst( $comp_type ) . ' Secretary <' . $email_address . '>';
         $headers[]     = RACKETMANAGER_CC_EMAIL . ucfirst( $comp_type ) . ' Secretary <' . $email_address . '>';

@@ -13,8 +13,7 @@ namespace Racketmanager\Admin;
 
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
-use function Racketmanager\match_dropdown;
-use function Racketmanager\season_dropdown;
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 
 /**
  * Handles match report meta-box rendering and post synchronisation in WordPress admin.
@@ -97,7 +96,13 @@ class Admin_Match_Report {
                     <div class="form-floating" id="seasons">
                         <?php
                         if ( $match && $curr_league ) {
-                            echo season_dropdown( $curr_league->id, array( 'season' => $curr_league->get_season() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                            echo Template_Tag_Dispatcher::render(
+                                'season-dropdown',
+                                [
+                                    'id'     => $curr_league->id,
+                                    'season' => $curr_league->get_season(),
+                                ]
+                            ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                         }
                         ?>
                     </div>
@@ -108,13 +113,13 @@ class Admin_Match_Report {
                     <div class="form-floating" id="matches">
                         <?php
                         if ( $match && $curr_league ) {
-                            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- match_dropdown generates safe HTML markup.
-                            echo match_dropdown(
-                                $curr_league->id,
-                                array(
+                            echo Template_Tag_Dispatcher::render(
+                                'match-dropdown',
+                                [
+                                    'id'       => $curr_league->id,
                                     'season'   => $curr_league->get_season(),
                                     'match_id' => $match->id,
-                                )
+                                ]
                             );
                         }
                         ?>

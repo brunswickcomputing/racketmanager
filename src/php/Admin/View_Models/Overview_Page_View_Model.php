@@ -9,7 +9,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Admin\View_Models;
 
-use function Racketmanager\manage_url;
+use Racketmanager\Public_Api;
 
 /**
  * Class Overview_Page_View_Model
@@ -132,13 +132,7 @@ final readonly class Overview_Page_View_Model {
      * @return string
      */
     private function resolve_url( string $section ): string {
-        if ( function_exists( 'Racketmanager\manage_url' ) ) {
-            return manage_url( $section );
-        }
-        if ( function_exists( 'home_url' ) ) {
-            return home_url( '/manage/' . $section );
-        }
-        return '/manage/' . $section;
+        return Public_Api::manage_url( $section );
     }
 
     /**

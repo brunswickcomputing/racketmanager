@@ -47,13 +47,13 @@ if ( $new_event ) {
 $comp_type = $competition->get_type() . 's';
 if ( empty( $tournament ) ) {
     if ( $new_event ) {
-        $breadcrumb_link = '<a href="' . esc_url( manage_url( $comp_type, 'seasons', [ 'competition_id' => (string) $competition->id ] ) ) . '">' . esc_html( $competition->name ) . '</a> &raquo; ' . __( 'New event', 'racketmanager' );
+        $breadcrumb_link = '<a href="' . esc_url( \Racketmanager\Public_Api::manage_url( $comp_type, 'seasons', [ 'competition_id' => (string) $competition->id ] ) ) . '">' . esc_html( $competition->name ) . '</a> &raquo; ' . __( 'New event', 'racketmanager' );
     } else {
-        $breadcrumb_link = '<a href="' . esc_url( manage_url( $comp_type, 'seasons', [ 'competition_id' => (string) $competition->id ] ) ) . '">' . esc_html( $competition->name ) . '</a> &raquo; <a href="' . esc_url( manage_url( $comp_type, 'event', [ 'competition_id' => (string) $competition->id, 'event_id' => (string) $event->id, 'season' => (string) $season ] ) ) . '">' . esc_html( $event->name ) . '</a>';
+        $breadcrumb_link = '<a href="' . esc_url( \Racketmanager\Public_Api::manage_url( $comp_type, 'seasons', [ 'competition_id' => (string) $competition->id ] ) ) . '">' . esc_html( $competition->name ) . '</a> &raquo; <a href="' . esc_url( \Racketmanager\Public_Api::manage_url( $comp_type, 'event', [ 'competition_id' => (string) $competition->id, 'event_id' => (string) $event->id, 'season' => (string) $season ] ) ) . '">' . esc_html( $event->name ) . '</a>';
     }
     $add_link        = '';
 } else {
-    $breadcrumb_link = '<a href="' . esc_url( manage_url( 'tournaments', 'config', [ 'competition_id' => (string) $competition->id, 'tab' => 'events', 'tournament' => (string) $tournament->id ] ) ) . '">' . esc_html( $tournament->name ) . '</a>';
+    $breadcrumb_link = '<a href="' . esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments', 'config', [ 'competition_id' => (string) $competition->id, 'tab' => 'events', 'tournament' => (string) $tournament->id ] ) ) . '">' . esc_html( $tournament->name ) . '</a>';
     $add_link        = '&amp;tournament=' . $tournament->id;
 }
 ?>
@@ -67,7 +67,7 @@ if ( empty( $tournament ) ) {
 <div class="container">
     <div class="row justify-content-end">
         <div class="col-auto racketmanager_breadcrumb">
-            <a href="<?php echo esc_url( manage_url( $comp_type ) ); ?>"><?php echo esc_html( ucfirst( $competition->get_type() ) ); ?>s</a> &raquo; <?php echo $breadcrumb_link; ?> &raquo; <?php esc_html_e( 'Configuration', 'racketmanager' ); ?>
+            <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $comp_type ) ); ?>"><?php echo esc_html( ucfirst( $competition->get_type() ) ); ?>s</a> &raquo; <?php echo $breadcrumb_link; ?> &raquo; <?php esc_html_e( 'Configuration', 'racketmanager' ); ?>
         </div>
     </div>
     <div class="row justify-content-between">
@@ -83,13 +83,13 @@ if ( empty( $tournament ) ) {
             if ( ! empty( $tournament ) ) {
                 $event_cfg_action_args['tournament'] = (string) $tournament->id;
                 $event_cfg_action_args['competition_id'] = (string) $competition->id;
-                $event_cfg_url = manage_url( 'tournaments', 'event-config', $event_cfg_action_args );
+                $event_cfg_url = \Racketmanager\Public_Api::manage_url( 'tournaments', 'event-config', $event_cfg_action_args );
             } else {
                 $event_cfg_action_args['competition_id'] = (string) $competition->id;
                 if ( $season ) {
                     $event_cfg_action_args['season'] = (string) $season;
                 }
-                $event_cfg_url = manage_url( $comp_type, 'event-config', $event_cfg_action_args );
+                $event_cfg_url = \Racketmanager\Public_Api::manage_url( $comp_type, 'event-config', $event_cfg_action_args );
             }
             ?>
             <form action="<?php echo esc_url( $event_cfg_url ); ?>" method="post" class="">

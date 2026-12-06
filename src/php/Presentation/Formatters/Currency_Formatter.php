@@ -39,7 +39,7 @@ final readonly class Currency_Formatter {
         setlocale( LC_ALL, $locale );
         $locale_info = localeconv();
 
-        return empty( $locale_info['int_curr_symbol'] ) ? 'GBP' : trim( $locale_info['int_curr_symbol'] );
+        return ( empty( $locale_info['int_curr_symbol'] ) || 'EUR' === trim( $locale_info['int_curr_symbol'] ) && 'en_GB' === $locale ) ? 'GBP' : ( ( empty( $locale_info['int_curr_symbol'] ) || false !== strpos( $locale_info['int_curr_symbol'], '¤' ) ) ? 'GBP' : trim( $locale_info['int_curr_symbol'] ) );
     }
 
     /**

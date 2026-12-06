@@ -87,7 +87,7 @@ $competition_overview = $competition_overview ?? $vars['competition_overview'] ?
     </div>
     <div class="row mb-3">
         <div class="col-auto">
-            <a role="button" class="btn btn-primary" href="<?php echo esc_url( manage_url( $competition->get_type() . 's', 'modify', [ 'competition_id' => (string) $competition->id, 'season' => (string) $season ] ) ); ?>"><?php esc_html_e( 'Edit season', 'racketmanager' ); ?></a>
+            <a role="button" class="btn btn-primary" href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $competition->get_type() . 's', 'modify', [ 'competition_id' => (string) $competition->id, 'season' => (string) $season ] ) ); ?>"><?php esc_html_e( 'Edit season', 'racketmanager' ); ?></a>
             <?php
 //            if ( $current_season->is_open ) {
                 ?>

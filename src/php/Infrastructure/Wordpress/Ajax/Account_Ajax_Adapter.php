@@ -13,9 +13,9 @@ use Racketmanager\Infrastructure\Wordpress\Request\Account\Account_Request_Parse
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Domain\Communication\Ports\Message_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
+use Racketmanager\Public_Api;
 use stdClass;
-use function Racketmanager\show_alert;
-use function Racketmanager\show_message;
 
 /**
  * Handles account-related AJAX requests and converts application outcomes into JSON responses.
@@ -168,7 +168,7 @@ class Account_Ajax_Adapter {
         $message_dtl       = $message_id ? $this->message_repository->find_by_id( $message_id ) : null;
         $validator         = new stdClass();
         $validator->status = $message_dtl?->status;
-        $validator->output = show_message( $message_id );
+        $validator->output = Template_Tag_Dispatcher::render( 'message', [ 'id' => $message_id ] );
 
         return $this->response_factory->create_success_response( $validator );
     }
@@ -200,7 +200,7 @@ class Account_Ajax_Adapter {
         $alert_class        = $success ? 'success' : 'danger';
         $alert_text         = $success ? __( 'Message deleted', 'racketmanager' ) : __( 'Unable to delete message', 'racketmanager' );
         $validator          = new stdClass();
-        $validator->output  = show_alert( $alert_text, $alert_class );
+        $validator->output  = Public_Api::show_alert( $alert_text, $alert_class );
         $validator->success = $success;
 
         return $this->response_factory->create_success_response( $validator );
@@ -264,7 +264,7 @@ class Account_Ajax_Adapter {
             $alert_text  = __( 'Unable to delete messages', 'racketmanager' );
         }
         $validator          = new stdClass();
-        $validator->output  = show_alert( $alert_text, $alert_class );
+        $validator->output  = Public_Api::show_alert( $alert_text, $alert_class );
         $validator->success = $success;
         $validator->type    = $message_type_name;
 

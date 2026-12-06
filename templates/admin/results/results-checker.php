@@ -32,8 +32,8 @@ $seasons              = $seasons ?? $vars['seasons'] ?? $vm->seasons;
 
 <div class="container">
     <div class="row justify-content-between mb-3">
-        <form id="results-checker-filter" method="get" action="<?php echo esc_url( manage_url( 'results' ) ); ?>" class="form-control">
-            <?php if ( ! is_manage_portal_context() ) : ?>
+        <form id="results-checker-filter" method="get" action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'results' ) ); ?>" class="form-control">
+            <?php if ( ! \Racketmanager\Public_Api::is_manage_portal_context() ) : ?>
                 <input type="hidden" name="page" value="<?php echo esc_html( 'racketmanager-results' ); ?>" />
             <?php endif; ?>
             <input type="hidden" name="tab" value="<?php echo esc_html( 'resultschecker' ); ?>" />
@@ -82,7 +82,7 @@ $seasons              = $seasons ?? $vars['seasons'] ?? $vm->seasons;
         </form>
     </div>
     <div class="row">
-        <form id="results-checker-action" method="post" action="<?php echo esc_url( manage_url( 'results' ) ); ?>" class="form-control">
+        <form id="results-checker-action" method="post" action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'results' ) ); ?>" class="form-control">
             <?php wp_nonce_field( 'results-checker-bulk' ); ?>
             <div class="row gx-3 mb-3 align-items-center">
                 <!-- Bulk Actions -->

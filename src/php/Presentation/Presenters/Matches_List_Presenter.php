@@ -14,8 +14,8 @@ use Racketmanager\Services\Fixture\Fixture_Link_Service;
 use Racketmanager\Services\Fixture\Fixture_Permission_Service;
 use Racketmanager\Services\Team_Service;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
+use Racketmanager\Public_Api;
 use Throwable;
-use function Racketmanager\show_alert;
 
 /**
  * Presents match listing results ([dailymatches], [latest_results]) as grouped view models
@@ -103,7 +103,7 @@ readonly class Matches_List_Presenter {
             /* translators: %1$s: template %2$s: directory */
             $msg = sprintf( __( 'Could not load template %1$s.php from %2$s directory', 'racketmanager' ), $vm->template, 'templates' );
 
-            return show_alert( $msg, 'danger' );
+            return Public_Api::show_alert( $msg, 'danger' );
         } catch ( Throwable $e ) {
             $this->restore_buffer_level( $level );
             throw $e;

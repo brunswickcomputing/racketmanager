@@ -17,6 +17,8 @@
 
 namespace Racketmanager;
 
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
+
 /** @var object $event */
 /** @var array $menu_options */
 /** @var bool $is_singular */
@@ -73,19 +75,15 @@ if ( empty( $event ) ) {
                     <div class="tab-pane <?php echo $option['selected'] ? 'active' : 'fade'; ?>" id="<?php echo esc_attr( $option['name'] ); ?>" role="tabpanel" aria-labelledby="<?php echo esc_attr( $option['name'] ); ?>-tab">
                         <?php
                         if ( $option['selected'] ) {
-                            $function_name = 'Racketmanager\event_' . $option['name'];
-                            if ( function_exists( $function_name ) ) {
-                                $function_name(
-                                    $event->id,
-                                    array(
-                                        'season'   => $event->current_season['name'],
-                                        'template' => $option['template'],
-                                    )
-                                );
-                            } else {
-                                /* translators: %s: function name */
-                                printf( esc_html__( 'function %s does not exist', 'racketmanager' ), esc_attr( $function_name ) );
-                            }
+                            $tag_name = 'event-' . $option['name'];
+                            echo Template_Tag_Dispatcher::render(
+                                $tag_name,
+                                [
+                                    'id'       => $event->id,
+                                    'season'   => $event->current_season['name'],
+                                    'template' => $option['template'] ?? '',
+                                ]
+                            );
                         }
                         ?>
                     </div>

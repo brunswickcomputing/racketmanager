@@ -23,11 +23,11 @@ use Racketmanager\RacketManager;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Public_Api;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Registration_Service;
 use Racketmanager\Services\View\Template_Scope;
-use function Racketmanager\show_alert;
 
 /**
  * Class to implement shortcode functions
@@ -208,7 +208,7 @@ class Shortcodes {
         } else {
             /* translators: %1$s: template %2$s: directory */
             $msg = sprintf( __( 'Could not load template %1$s.php from %2$s directory', 'racketmanager' ), $template, $template_dir );
-            echo show_alert( $msg, 'danger' );
+            echo Public_Api::show_alert( $msg, 'danger' );
         }
         $output = ob_get_contents();
         ob_end_clean();

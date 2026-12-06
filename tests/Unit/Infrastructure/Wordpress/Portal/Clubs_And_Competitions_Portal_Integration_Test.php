@@ -17,6 +17,7 @@ use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper;
 use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Url_Resolver;
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Services\Container\Simple_Container;
 
@@ -268,41 +269,44 @@ final class Clubs_And_Competitions_Portal_Integration_Test extends TestCase {
     }
 
     public function test_form_actions_target_portal_in_portal_context(): void {
-        global $racketmanager;
         $container = new Simple_Container();
         $container->set( Manage_Url_Resolver_Interface::class, fn() => $this->resolver );
-        $racketmanager = (object) [ 'container' => $container ];
+        Template_Tag_Dispatcher::set_container( $container );
 
-        $renderer = new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
+        try {
+            $renderer = new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
 
-        // 1. show-clubs form
-        $vm_clubs = new \Racketmanager\Admin\View_Models\Clubs_Page_View_Model( [] );
-        $html_clubs = $renderer->render_to_string( 'admin/show-clubs', $vm_clubs );
-        $this->assertStringContainsString( 'action="' . esc_url( home_url( '/manage/clubs' ) ) . '"', $html_clubs );
+            // 1. show-clubs form
+            $vm_clubs = new \Racketmanager\Admin\View_Models\Clubs_Page_View_Model( [] );
+            $html_clubs = $renderer->render_to_string( 'admin/show-clubs', $vm_clubs );
+            $this->assertStringContainsString( 'action="' . esc_url( home_url( '/manage/clubs' ) ) . '"', $html_clubs );
 
-        // 2. club edit form
-        $vm_club = new \Racketmanager\Admin\View_Models\Club_Page_View_Model(
-            club: null,
-            edit: false,
-            form_title: 'Add Club',
-            form_action: 'Add Club',
-            club_id: null
-        );
-        $html_club = $renderer->render_to_string( 'admin/includes/club', $vm_club );
-        $this->assertStringContainsString( 'action="' . esc_url( home_url( '/manage/clubs/club' ) ) . '"', $html_club );
+            // 2. club edit form
+            $vm_club = new \Racketmanager\Admin\View_Models\Club_Page_View_Model(
+                club: null,
+                edit: false,
+                form_title: 'Add Club',
+                form_action: 'Add Club',
+                club_id: null
+            );
+            $html_club = $renderer->render_to_string( 'admin/includes/club', $vm_club );
+            $this->assertStringContainsString( 'action="' . esc_url( home_url( '/manage/clubs/club' ) ) . '"', $html_club );
 
-        // 3. competitions form
-        $vm_index = new \Racketmanager\Admin\View_Models\Index_Page_View_Model(
-            errors: new \Racketmanager\Admin\View_Models\Error_Bag(),
-            competition_name: '',
-            type: '',
-            age_group: '',
-            competitions: [],
-            age_groups: [],
-            age_group_select: '',
-            page_name: 'racketmanager'
-        );
-        $html_index = $renderer->render_to_string( 'admin/index', $vm_index );
-        $this->assertStringContainsString( 'action="' . esc_url( home_url( '/manage/competitions' ) ) . '"', $html_index );
+            // 3. competitions form
+            $vm_index = new \Racketmanager\Admin\View_Models\Index_Page_View_Model(
+                errors: new \Racketmanager\Admin\View_Models\Error_Bag(),
+                competition_name: '',
+                type: '',
+                age_group: '',
+                competitions: [],
+                age_groups: [],
+                age_group_select: '',
+                page_name: 'racketmanager'
+            );
+            $html_index = $renderer->render_to_string( 'admin/index', $vm_index );
+            $this->assertStringContainsString( 'action="' . esc_url( home_url( '/manage/competitions' ) ) . '"', $html_index );
+        } finally {
+            Template_Tag_Dispatcher::set_container( null );
+        }
     }
 }

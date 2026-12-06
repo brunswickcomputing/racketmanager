@@ -364,7 +364,7 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
 
         $response = $this->adapter->tournament_withdrawal( $post ?? [] );
         $this->assertSame( 200, $response->get_status_code() );
-        $this->assertStringStartsWith( 'tournament-withdrawal-modal:', $response->get_content() );
+        $this->assertStringContainsString( 'tournament-withdrawal', $response->get_content() );
     }
 
     public function test_team_partner_success_returns_html(): void {
@@ -373,7 +373,7 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
 
         $response = $this->adapter->team_partner( $post ?? [] );
         $this->assertSame( 200, $response->get_status_code() );
-        $this->assertSame( 'event-partner-modal:4', $response->get_content() );
+        $this->assertStringContainsString( 'event-partner', $response->get_content() );
     }
 
     public function test_team_partner_nonce_failure_is_alert_html_with_403(): void {

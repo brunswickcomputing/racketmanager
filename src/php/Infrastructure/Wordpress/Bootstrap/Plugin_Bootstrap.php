@@ -314,7 +314,6 @@ final class Plugin_Bootstrap {
             require_once $file;
         }
 
-        require_once $this->plugin_path . '/template-tags.php';
         require_once $this->plugin_path . '/functions.php';
         if ( defined( 'ABSPATH' ) && file_exists( ABSPATH . 'wp-admin/includes/plugin.php' ) ) {
             include_once ABSPATH . 'wp-admin/includes/plugin.php';

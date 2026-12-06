@@ -263,12 +263,11 @@ final class Plugin_Bootstrap_Test extends TestCase {
         );
     }
 
-    public function test_load_libraries_requires_registrars_template_tags_and_functions_once(): void {
+    public function test_load_libraries_requires_registrars_and_functions_once(): void {
         $plugin_dir = $this->create_temp_dir();
         mkdir( $plugin_dir . '/src/php/sports', 0777, true );
         $counter = '$GLOBALS["plugin_bootstrap_test_loaded"][] = basename( __FILE__ );';
         file_put_contents( $plugin_dir . '/src/php/sports/squash.php', '<?php ' . $counter );
-        file_put_contents( $plugin_dir . '/template-tags.php', '<?php ' . $counter );
         file_put_contents( $plugin_dir . '/functions.php', '<?php ' . $counter );
         $GLOBALS['wp_stubs_stylesheet_directory'] = $plugin_dir . '/missing-theme';
         $GLOBALS['plugin_bootstrap_test_loaded']  = [];
@@ -278,7 +277,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
             $bootstrap->load_libraries();
             $bootstrap->load_libraries();
 
-            self::assertSame( [ 'squash.php', 'template-tags.php', 'functions.php' ], $GLOBALS['plugin_bootstrap_test_loaded'] );
+            self::assertSame( [ 'squash.php', 'functions.php' ], $GLOBALS['plugin_bootstrap_test_loaded'] );
         } finally {
             unset( $GLOBALS['plugin_bootstrap_test_loaded'] );
         }
@@ -286,8 +285,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
 
     public function test_boot_loads_libraries_and_registers_hooks(): void {
         $plugin_dir = $this->create_temp_dir();
-        file_put_contents( $plugin_dir . '/template-tags.php', '<?php $GLOBALS["plugin_bootstrap_test_boot"] = true;' );
-        file_put_contents( $plugin_dir . '/functions.php', '<?php' );
+        file_put_contents( $plugin_dir . '/functions.php', '<?php $GLOBALS["plugin_bootstrap_test_boot"] = true;' );
         $GLOBALS['wp_stubs_stylesheet_directory'] = '';
 
         [ $app, $container ] = $this->create_app_with_services();

@@ -13,12 +13,12 @@ use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
+use Racketmanager\Public_Api;
 use Racketmanager\Services\Finance_Service;
 use Racketmanager\Application\Finance\Validators\Finance_Input_Validator;
 use stdClass;
-use function Racketmanager\show_alert;
-use function Racketmanager\show_invoice;
 
 /**
  * Adapter for Finance AJAX requests.
@@ -62,7 +62,7 @@ class Finance_Ajax_Adapter {
      */
     public function logged_out_modal(): Response {
         $msg    = __( 'Must be logged in to access this feature', 'racketmanager' );
-        $output = show_alert( $msg, 'danger', 'modal' );
+        $output = Public_Api::show_alert( $msg, 'danger', 'modal' );
 
         return $this->response_factory->create_error_response(
             array(
@@ -146,7 +146,7 @@ class Finance_Ajax_Adapter {
 
             $return->msg     = __( 'Purchase order updated', 'racketmanager' );
             $return->modal   = $command->modal;
-            $return->invoice = show_invoice( $command->invoice_id );
+            $return->invoice = Template_Tag_Dispatcher::render( 'invoice', [ 'id' => $command->invoice_id ] );
 
             return $this->response_factory->create_success_response( $return );
         } catch ( Invoice_Not_Found_Exception | Invalid_Argument_Exception $e ) {
@@ -197,7 +197,7 @@ class Finance_Ajax_Adapter {
             return null;
         }
 
-        $output = show_alert( (string) $details->msg, 'danger', 'modal' );
+        $output = Public_Api::show_alert( (string) $details->msg, 'danger', 'modal' );
 
         return $this->response_factory->create_raw_response( $output, (int) $details->status );
     }

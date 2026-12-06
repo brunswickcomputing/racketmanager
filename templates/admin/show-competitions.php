@@ -43,7 +43,7 @@ $add_comp_title = match ( $competition_type ?? '' ) {
     if ( isset( $tournament ) ) {
         ?>
         <div class="mt-3">
-            <a class="btn btn-secondary" href="<?php echo esc_url( manage_url( 'tournaments', 'competitions', [ 'season' => (string) $tournament->season, 'type' => 'tournament', 'tournamenttype' => (string) $tournament->type, 'tournament' => (string) $tournament->id ] ) ); ?>"><?php esc_html_e( 'Add Competitions', 'racketmanager' ); ?></a>
+            <a class="btn btn-secondary" href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments', 'competitions', [ 'season' => (string) $tournament->season, 'type' => 'tournament', 'tournamenttype' => (string) $tournament->type, 'tournament' => (string) $tournament->id ] ) ); ?>"><?php esc_html_e( 'Add Competitions', 'racketmanager' ); ?></a>
         </div>
         <?php
     }
@@ -51,7 +51,7 @@ $add_comp_title = match ( $competition_type ?? '' ) {
     <div class="mt-4">
         <h3><?php echo esc_html( $add_comp_title ); ?></h3>
         <!-- Add New Competition -->
-        <form action="<?php echo esc_url( ! empty( $action_url ) ? $action_url : manage_url( 'competitions' ) ); ?>" method="post" class="form-control">
+        <form action="<?php echo esc_url( ! empty( $action_url ) ? $action_url : \Racketmanager\Public_Api::manage_url( 'competitions' ) ); ?>" method="post" class="form-control">
             <?php wp_nonce_field( 'racketmanager_add-competition', 'racketmanager_nonce' ); ?>
             <div class="row gx-3 mb-3">
                 <div class="col-md-6">

@@ -26,9 +26,9 @@ use Racketmanager\RacketManager;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Registration_Repository_Interface;
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use stdClass;
 use WP_Error;
-use function Racketmanager\club_players_notification;
 
 /**
  * Class to implement the Club Player Management Service
@@ -163,7 +163,7 @@ class Registration_Service implements Registration_Service_Interface {
             $headers[]                 = RACKETMANAGER_FROM_EMAIL . $this->racketmanager->site_name . ' <' . $options['rosterConfirmationEmail'] . '>';
             $headers[]                 = RACKETMANAGER_CC_EMAIL . $this->racketmanager->site_name . ' <' . $options['rosterConfirmationEmail'] . '>';
             $subject                   = $this->racketmanager->site_name . ' - ' . $msg . ' - ' . $club->shortcode;
-            $message                   = club_players_notification( $message_args );
+            $message                   = Template_Tag_Dispatcher::render( 'club-players-notification', $message_args );
             $this->mailer->send( $email_to, $subject, $message, $headers );
         }
 

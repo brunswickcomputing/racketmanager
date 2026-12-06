@@ -57,7 +57,7 @@ if ( empty( $event->is_box ) && empty( $seasons ) ) {
     <form id="teams-filter" method="post" action="
     <?php
     echo esc_url(
-        manage_url(
+        \Racketmanager\Public_Api::manage_url(
             'leagues',
             'constitution',
             [
@@ -77,7 +77,7 @@ if ( empty( $event->is_box ) && empty( $seasons ) ) {
                 <a id="addTeams" class="btn btn-secondary" href="
                 <?php
                 echo esc_url(
-                    manage_url(
+                    \Racketmanager\Public_Api::manage_url(
                         'leagues',
                         'teams',
                         [

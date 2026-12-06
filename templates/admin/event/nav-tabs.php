@@ -24,10 +24,10 @@ $competition_type = $event->competition->type instanceof BackedEnum ? $event->co
 ?>
 <div class="row justify-content-end">
     <div class="col-auto racketmanager_breadcrumb">
-        <a href="<?php echo esc_url( manage_url( $competition_type . 's' ) ); ?>"><?php echo esc_html( ucfirst( $competition_type ) ); ?>s</a> &raquo; <a href="<?php echo esc_url( manage_url( $competition_type . 's', 'seasons', [ 'competition_id' => (string) $event->competition->id ] ) ); ?>"><?php echo esc_html( $event->competition->name ); ?></a> &raquo; <a href="
+        <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $competition_type . 's' ) ); ?>"><?php echo esc_html( ucfirst( $competition_type ) ); ?>s</a> &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $competition_type . 's', 'seasons', [ 'competition_id' => (string) $event->competition->id ] ) ); ?>"><?php echo esc_html( $event->competition->name ); ?></a> &raquo; <a href="
         <?php
         echo esc_url(
-            manage_url(
+            \Racketmanager\Public_Api::manage_url(
                 $competition_type . 's',
                 'overview',
                 [
@@ -72,7 +72,7 @@ if ( isset( $this ) && method_exists( $this, 'show_message' ) ) {
                                 <a class="nav-link" id="leagues-tab" href="
                                 <?php
                                 echo esc_url(
-                                    manage_url(
+                                    \Racketmanager\Public_Api::manage_url(
                                         $competition_type . 's',
                                         'event',
                                         [
@@ -92,7 +92,7 @@ if ( isset( $this ) && method_exists( $this, 'show_message' ) ) {
                             <a class="nav-link" id="setup-tab" href="
                             <?php
                             echo esc_url(
-                                manage_url(
+                                \Racketmanager\Public_Api::manage_url(
                                     $competition_type . 's',
                                     'setup-event',
                                     [
@@ -109,7 +109,7 @@ if ( isset( $this ) && method_exists( $this, 'show_message' ) ) {
                             <a class="nav-link" id="constitution-tab" href="
                             <?php
                             echo esc_url(
-                                manage_url(
+                                \Racketmanager\Public_Api::manage_url(
                                     $competition_type . 's',
                                     'constitution',
                                     [
@@ -133,7 +133,7 @@ if ( isset( $this ) && method_exists( $this, 'show_message' ) ) {
                                 <a class="nav-link" id="matches-tab" href="
                                 <?php
                                 echo esc_url(
-                                    manage_url(
+                                    \Racketmanager\Public_Api::manage_url(
                                         $competition_type . 's',
                                         'matches',
                                         [
@@ -153,7 +153,7 @@ if ( isset( $this ) && method_exists( $this, 'show_message' ) ) {
                             <a class="nav-link" id="config-tab" href="
                             <?php
                             echo esc_url(
-                                manage_url(
+                                \Racketmanager\Public_Api::manage_url(
                                     $competition_type . 's',
                                     'event-config',
                                     [

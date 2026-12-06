@@ -20,7 +20,6 @@ use function ob_end_clean;
 use function ob_get_level;
 use function sprintf;
 use function vsprintf;
-use function Racketmanager\show_alert;
 
 /**
  * Presenter for [standings] shortcode view model.

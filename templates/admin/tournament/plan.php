@@ -35,7 +35,7 @@ $schedule_slots = $vm->schedule_slots;
 <div class="container">
     <div class='row justify-content-end'>
         <div class='col-auto racketmanager_breadcrumb'>
-            <a href="<?php echo esc_url( manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a> &raquo; <a href="<?php echo esc_url( manage_url( 'tournaments', 'tournament', [ 'tournament' => (string) $tournament->get_id(), 'season' => (string) $tournament->get_season() ] ) ); ?>"><?php echo esc_html( $tournament->get_name() ); ?></a> &raquo; <?php esc_html_e( 'Tournament Planner', 'racketmanager' ); ?>
+            <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a> &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments', 'tournament', [ 'tournament' => (string) $tournament->get_id(), 'season' => (string) $tournament->get_season() ] ) ); ?>"><?php echo esc_html( $tournament->get_name() ); ?></a> &raquo; <?php esc_html_e( 'Tournament Planner', 'racketmanager' ); ?>
         </div>
     </div>
     <h1><?php echo esc_html( $tournament->get_name() ); ?> - <?php esc_html_e( 'Plan', 'racketmanager' ); ?></h1>
@@ -69,7 +69,7 @@ $schedule_slots = $vm->schedule_slots;
     </ul>
     <div class="tab-content">
         <div class="tab-pane fade" id="config" role="tabpanel" aria-labelledby="config-tab">
-            <form id="tournamentDetails" class="form-control" method="POST" action="<?php echo esc_url( manage_url( 'tournaments', 'plan', [ 'tournament' => (string) $tournament->get_id() ] ) ); ?>">
+            <form id="tournamentDetails" class="form-control" method="POST" action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments', 'plan', [ 'tournament' => (string) $tournament->get_id() ] ) ); ?>">
                 <?php wp_nonce_field( 'racketmanager_tournament-finals-config', 'racketmanager_nonce' ); ?>
                 <input type="hidden" name="tournamentId" value="<?php echo esc_attr( $tournament->get_id() ); ?>" />
                 <div class="row g-3">
@@ -179,7 +179,7 @@ $schedule_slots = $vm->schedule_slots;
             if ( $max_schedules ) {
                 ?>
                 <h2><?php esc_html_e( 'Schedule', 'racketmanager' ); ?></h2>
-                <form id="tournament-planner" method="post" action="<?php echo esc_url( manage_url( 'tournaments', 'plan', [ 'tournament' => (string) $tournament->get_id() ] ) ); ?>">
+                <form id="tournament-planner" method="post" action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments', 'plan', [ 'tournament' => (string) $tournament->get_id() ] ) ); ?>">
                     <?php wp_nonce_field( 'racketmanager_tournament-planner', 'racketmanager_nonce' ); ?>
                     <input type="hidden" name="numFinals" value="<?php echo esc_attr( count( $vm->final_matches ) ); ?>" />
                     <input type="hidden" name="numCourts" value="<?php echo esc_attr( $tournament->get_num_courts() ); ?>" />

@@ -45,10 +45,10 @@ if ( empty( $league ) ) {
             <?php
             if ( empty( $league ) ) {
                 ?>
-                <a href="<?php echo esc_url( manage_url( $competition->get_type() . 's' ) ); ?>"><?php echo esc_html( ucfirst( $competition->get_type() ) ); ?>s</a> &raquo; <a href="<?php echo esc_url( manage_url( $competition->get_type() . 's', 'seasons', [ 'competition_id' => (string) $competition->id ] ) ); ?>"><?php echo esc_html( $competition->name ); ?></a> &raquo; <a href="
+                <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $competition->get_type() . 's' ) ); ?>"><?php echo esc_html( ucfirst( $competition->get_type() ) ); ?>s</a> &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $competition->get_type() . 's', 'seasons', [ 'competition_id' => (string) $competition->id ] ) ); ?>"><?php echo esc_html( $competition->name ); ?></a> &raquo; <a href="
                 <?php
                 echo esc_url(
-                    manage_url(
+                    \Racketmanager\Public_Api::manage_url(
                         $competition->get_type() . 's',
                         'overview',
                         [
@@ -62,10 +62,10 @@ if ( empty( $league ) ) {
                 <?php
             } else {
                 ?>
-                <a href="<?php echo esc_url( manage_url( $competition->get_type() . 's' ) ); ?>"><?php echo esc_html( ucfirst( $competition->get_type() ) ); ?>s</a> &raquo; <a href="<?php echo esc_url( manage_url( $competition->get_type() . 's', 'seasons', [ 'competition_id' => (string) $competition->id ] ) ); ?>"><?php echo esc_html( $competition->name ); ?></a> &raquo; <a href="
+                <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $competition->get_type() . 's' ) ); ?>"><?php echo esc_html( ucfirst( $competition->get_type() ) ); ?>s</a> &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $competition->get_type() . 's', 'seasons', [ 'competition_id' => (string) $competition->id ] ) ); ?>"><?php echo esc_html( $competition->name ); ?></a> &raquo; <a href="
                 <?php
                 echo esc_url(
-                    manage_url(
+                    \Racketmanager\Public_Api::manage_url(
                         $competition->get_type() . 's',
                         'overview',
                         [
@@ -78,7 +78,7 @@ if ( empty( $league ) ) {
                             "><?php echo esc_html( $season ); ?></a> &raquo; <a href="
                 <?php
                 echo esc_url(
-                    manage_url(
+                    \Racketmanager\Public_Api::manage_url(
                         $competition->get_type() . 's',
                         'draw',
                         [
@@ -120,7 +120,7 @@ if ( empty( $league ) ) {
         $setup_action_args['league'] = (string) $league->id;
     }
     ?>
-    <form method="post" action="<?php echo esc_url( manage_url( 'cups', 'setup', $setup_action_args ) ); ?>" class="form-control mb-3">
+    <form method="post" action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'cups', 'setup', $setup_action_args ) ); ?>" class="form-control mb-3">
         <?php wp_nonce_field( 'racketmanager_add_championship-fixtures', 'racketmanager_nonce' ); ?>
         <?php
         if ( empty( $league ) ) {
@@ -186,7 +186,7 @@ if ( empty( $league ) ) {
         <form method="post" action="
         <?php
         echo esc_url(
-            manage_url(
+            \Racketmanager\Public_Api::manage_url(
                 'cups',
                 'setup',
                 [

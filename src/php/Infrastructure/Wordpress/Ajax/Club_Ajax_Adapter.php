@@ -17,11 +17,11 @@ use Racketmanager\Exceptions\Player_Already_Registered_Exception;
 use Racketmanager\Exceptions\Registration_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Club\Club_Request_Parser;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
+use Racketmanager\Public_Api;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Registration_Service;
 use stdClass;
-use function Racketmanager\show_alert;
-use function Racketmanager\show_club_role_modal;
 
 /**
  * Adapter for Club AJAX requests.
@@ -103,7 +103,7 @@ class Club_Ajax_Adapter {
      */
     public function logged_out_modal(): Response {
         $msg    = __( 'Must be logged in to access this feature', 'racketmanager' );
-        $output = show_alert( $msg, 'danger', 'modal' );
+        $output = Public_Api::show_alert( $msg, 'danger', 'modal' );
 
         return $this->response_factory->create_error_response(
             array(
@@ -259,7 +259,13 @@ class Club_Ajax_Adapter {
 
         $club_role_id = isset( $request['clubRoleId'] ) ? intval( $request['clubRoleId'] ) : null;
         $modal        = isset( $request['modal'] ) ? sanitize_text_field( wp_unslash( $request['modal'] ) ) : null;
-        $output       = show_club_role_modal( (int) $club_role_id, array( 'modal' => $modal ) );
+        $output       = Template_Tag_Dispatcher::render(
+            'club-role',
+            [
+                'id'    => (int) $club_role_id,
+                'modal' => $modal,
+            ]
+        );
 
         return $this->response_factory->create_raw_response( $output );
     }
@@ -358,7 +364,7 @@ class Club_Ajax_Adapter {
             return null;
         }
 
-        $output = show_alert( (string) $details->msg, 'danger', 'modal' );
+        $output = Public_Api::show_alert( (string) $details->msg, 'danger', 'modal' );
 
         return $this->response_factory->create_raw_response( $output, (int) $details->status );
     }

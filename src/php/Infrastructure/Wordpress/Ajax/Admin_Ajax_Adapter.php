@@ -24,11 +24,8 @@ use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Services\Standings\Standings_Service;
 use Racketmanager\Domain\Shared\Date_Util;
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use stdClass;
-use function Racketmanager\event_dropdown;
-use function Racketmanager\league_dropdown;
-use function Racketmanager\match_dropdown;
-use function Racketmanager\season_dropdown;
 
 /**
  * Handles administrative AJAX requests for competition, league, event, team, fixture, notification, and settings workflows.
@@ -164,7 +161,7 @@ class Admin_Ajax_Adapter {
         }
 
         $competition_id = isset( $request['competition_id'] ) ? (int) $request['competition_id'] : null;
-        $output         = event_dropdown( $competition_id );
+        $output         = Template_Tag_Dispatcher::render( 'event-dropdown', [ 'id' => $competition_id ] );
 
         return $this->response_factory->create_success_response( $output );
     }
@@ -183,7 +180,7 @@ class Admin_Ajax_Adapter {
         }
 
         $event_id = isset( $request['event_id'] ) ? (int) $request['event_id'] : null;
-        $output   = league_dropdown( $event_id );
+        $output   = Template_Tag_Dispatcher::render( 'league-dropdown', [ 'id' => $event_id ] );
 
         return $this->response_factory->create_success_response( $output );
     }
@@ -202,7 +199,7 @@ class Admin_Ajax_Adapter {
         }
 
         $league_id = isset( $request['league_id'] ) ? (int) $request['league_id'] : null;
-        $output    = season_dropdown( $league_id );
+        $output    = Template_Tag_Dispatcher::render( 'season-dropdown', [ 'id' => $league_id ] );
 
         return $this->response_factory->create_success_response( $output );
     }
@@ -222,7 +219,13 @@ class Admin_Ajax_Adapter {
 
         $league_id = isset( $request['league_id'] ) ? (int) $request['league_id'] : null;
         $season    = isset( $request['season'] ) ? sanitize_text_field( wp_unslash( (string) $request['season'] ) ) : null;
-        $output    = match_dropdown( $league_id, [ 'season' => $season ] );
+        $output    = Template_Tag_Dispatcher::render(
+            'match-dropdown',
+            [
+                'id'     => $league_id,
+                'season' => $season,
+            ]
+        );
 
         return $this->response_factory->create_success_response( $output );
     }

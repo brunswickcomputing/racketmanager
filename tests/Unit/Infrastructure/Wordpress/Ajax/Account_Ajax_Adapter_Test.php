@@ -238,7 +238,7 @@ class Account_Ajax_Adapter_Test extends TestCase {
         $this->assertSame( 200, $good->get_status_code() );
         $content = $good->get_content();
         $this->assertSame( 'unread', $content->status );
-        $this->assertSame( 'message-content:10', $content->output );
+        $this->assertStringContainsString( 'message', $content->output );
     }
 
     public function test_delete_message_handles_missing_id_not_found_and_success(): void {

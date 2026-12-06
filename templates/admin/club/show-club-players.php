@@ -20,7 +20,7 @@ $club_id = $vm->club_id;
 <div class="container">
     <div class="row justify-content-end">
         <div class="col-auto racketmanager_breadcrumb">
-            <a href="<?php echo esc_url( manage_url( 'clubs' ) ); ?>"><?php esc_html_e( 'Clubs', 'racketmanager' ); ?></a> &raquo; <?php echo esc_html( $club->shortcode ); ?>  &raquo;  <?php esc_html_e( 'Players', 'racketmanager' ); ?>
+            <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'clubs' ) ); ?>"><?php esc_html_e( 'Clubs', 'racketmanager' ); ?></a> &raquo; <?php echo esc_html( $club->shortcode ); ?>  &raquo;  <?php esc_html_e( 'Players', 'racketmanager' ); ?>
         </div>
     </div>
     <h1><?php esc_html_e( 'Players', 'racketmanager' ); ?> - <?php echo esc_html( $club->name ); ?></h1>
@@ -34,8 +34,8 @@ $club_id = $vm->club_id;
 
     <div class="mb-3">
         <h2><?php esc_html_e( 'View Players', 'racketmanager' ); ?></h2>
-        <form id="players-filter" method="get" action="<?php echo esc_url( manage_url( 'clubs', 'players' ) ); ?>" class="form-control mb-3">
-            <?php if ( ! is_manage_portal_context() ) : ?>
+        <form id="players-filter" method="get" action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'clubs', 'players' ) ); ?>" class="form-control mb-3">
+            <?php if ( ! \Racketmanager\Public_Api::is_manage_portal_context() ) : ?>
                 <input type="hidden" name="page" value="<?php echo esc_html( 'racketmanager-clubs' ); ?>" />
                 <input type="hidden" name="view" value="<?php echo esc_html( 'players' ); ?>" />
             <?php endif; ?>
@@ -51,7 +51,7 @@ $club_id = $vm->club_id;
             </select>
             <button class="btn btn-secondary"><?php esc_html_e( 'Filter', 'racketmanager' ); ?></button>
         </form>
-        <form id="players-action" method="post" action="<?php echo esc_url( manage_url( 'clubs', 'players', [ 'club_id' => (string) $club->id ] ) ); ?>" class="form-control">
+        <form id="players-action" method="post" action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'clubs', 'players', [ 'club_id' => (string) $club->id ] ) ); ?>" class="form-control">
             <?php wp_nonce_field( 'racketmanager_club-players-bulk', 'racketmanager_nonce' ); ?>
             <div class="row gx-3 mb-3 align-items-center">
                 <!-- Bulk Actions -->
@@ -99,7 +99,7 @@ $club_id = $vm->club_id;
                                 <?php
                                 if ( ! isset( $player->removal_date ) ) {
                                     echo '<a href="' . esc_url(
-                                        manage_url(
+                                        \Racketmanager\Public_Api::manage_url(
                                             'clubs',
                                             'player',
                                             [

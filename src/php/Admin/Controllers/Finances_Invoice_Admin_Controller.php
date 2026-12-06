@@ -11,9 +11,9 @@ use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
 use Racketmanager\Services\Admin\Finance\Finance_Invoice_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Services\Finance_Service;
 use Throwable;
-use function Racketmanager\show_invoice;
 
 /**
  * Controller for the admin invoice detail page.
@@ -76,7 +76,7 @@ final readonly class Finances_Invoice_Admin_Controller {
         $this->apply_flash_form_data( $invoice, $flash_data );
 
         $errors       = is_array( $flash_data['errors'] ?? null ) ? new Error_Bag( $flash_data['errors'] ) : new Error_Bag();
-        $invoice_view = show_invoice( $invoice->invoice->get_id() );
+        $invoice_view = Template_Tag_Dispatcher::render( 'invoice', [ 'id' => $invoice->invoice->get_id() ] );
 
         $view_model = $this->invoice_presenter->present_admin_invoice_page(
             invoice: $invoice,

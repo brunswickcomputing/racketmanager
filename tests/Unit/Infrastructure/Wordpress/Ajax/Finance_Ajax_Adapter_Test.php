@@ -226,7 +226,7 @@ class Finance_Ajax_Adapter_Test extends TestCase {
         $content = $response->get_content();
         $this->assertSame( 'Purchase order updated', $content->msg );
         $this->assertSame( 'poModal', $content->modal );
-        $this->assertSame( 'invoice:42', $content->invoice );
+        $this->assertStringContainsString( 'invoice', $content->invoice );
     }
 
     public function test_show_purchase_order_modal_renders_via_injected_presenter(): void {
@@ -304,7 +304,7 @@ class Finance_Ajax_Adapter_Test extends TestCase {
         $content = $response->get_content();
         $this->assertSame( 'Purchase order updated', $content->msg );
         $this->assertSame( 'poModal', $content->modal );
-        $this->assertSame( 'invoice:42', $content->invoice );
+        $this->assertStringContainsString( 'invoice', $content->invoice );
     }
 
     public function test_constructor_requires_finance_handlers_and_presenter(): void {

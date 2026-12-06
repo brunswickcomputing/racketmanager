@@ -95,15 +95,7 @@ $amount_display      = is_object( $invoice ) && method_exists( $invoice, 'get_am
                                     <tr style="line-height: 22px;">
                                         <td style="width: 180px; font-size: 14px; font-weight: 500;"><?php esc_html_e( 'Amount Paid', 'racketmanager' ); ?>:</td>
                                         <td>
-                                            <?php
-                                            if ( function_exists( '\Racketmanager\the_currency_amount' ) ) {
-                                                the_currency_amount( (string) $amount_display );
-                                            } elseif ( class_exists( '\Racketmanager\Presentation\Formatters\Currency_Formatter' ) ) {
-                                                echo esc_html( Currency_Formatter::format_currency( $amount_display ) );
-                                            } else {
-                                                echo esc_html( sprintf( '£%.2f', (float) $amount_display ) );
-                                            }
-                                            ?>
+                                            <?php echo esc_html( Currency_Formatter::format_currency( $amount_display ) ); ?>
                                         </td>
                                     </tr>
                                     <tr style="line-height: 22px;">

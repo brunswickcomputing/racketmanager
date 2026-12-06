@@ -9,6 +9,7 @@ use Racketmanager\Admin\View_Models\Overview_Page_View_Model;
 use Racketmanager\Application\Ports\Manage_Url_Resolver_Interface;
 use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper;
 use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Url_Resolver;
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\View\Php_View_Renderer;
 
@@ -154,19 +155,17 @@ final class Portal_Overview_Template_Test extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
-        global $racketmanager;
         $this->container                   = new Simple_Container();
         $this->resolver                    = new Manage_Url_Resolver( new Manage_Route_Mapper(), force_portal_context: true );
         $this->container->set( Manage_Url_Resolver_Interface::class, fn() => $this->resolver );
-        $racketmanager                     = (object) [ 'container' => $this->container ];
+        Template_Tag_Dispatcher::set_container( $this->container );
         $this->previous_translate_callback = $GLOBALS['wp_stubs_translate_callback'] ?? null;
 
         $this->renderer = new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
     }
 
     protected function tearDown(): void {
-        global $racketmanager;
-        $racketmanager = null;
+        Template_Tag_Dispatcher::set_container( null );
         if ( null === $this->previous_translate_callback ) {
             unset( $GLOBALS['wp_stubs_translate_callback'] );
         } else {

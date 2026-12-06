@@ -25,13 +25,12 @@ use Racketmanager\Services\Finance_Service;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Application\Tournament\Validators\Tournament_Entry_Input_Validator;
 use Racketmanager\Application\Tournament\Validators\Tournament_Input_Validator;
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
+use Racketmanager\Public_Api;
 use stdClass;
 use function intval;
 use function is_array;
 use function preg_match;
-use function Racketmanager\event_partner_modal;
-use function Racketmanager\show_alert;
-use function Racketmanager\tournament_withdrawal_modal;
 
 /**
  * Adapter for Tournament AJAX requests.
@@ -69,7 +68,7 @@ class Tournament_Ajax_Adapter {
 
     public function logged_out_modal(): Response {
         $msg    = __( 'Must be logged in to access this feature', 'racketmanager' );
-        $output = show_alert( $msg, 'danger', 'modal' );
+        $output = Public_Api::show_alert( $msg, 'danger', 'modal' );
 
         return $this->response_factory->create_error_response(
             array(
@@ -191,12 +190,13 @@ class Tournament_Ajax_Adapter {
 
         $command = Tournament_Request_Parser::withdraw_tournament_entry( $request );
         $modal   = isset( $request['modal'] ) ? sanitize_text_field( wp_unslash( $request['modal'] ) ) : null;
-        $output  = tournament_withdrawal_modal(
-            (int) $command->tournament_id,
-            array(
+        $output  = Template_Tag_Dispatcher::render(
+            'tournament-withdrawal',
+            [
+                'id'        => (int) $command->tournament_id,
                 'modal'     => $modal,
                 'player_id' => $command->player_id,
-            )
+            ]
         );
 
         return $this->response_factory->create_raw_response( $output );
@@ -231,7 +231,7 @@ class Tournament_Ajax_Adapter {
     public function team_partner( array $request = [] ): Response {
         $nonce_error = $this->verify_nonce_details( self::DEFAULT_NONCE_FIELD, self::DEFAULT_NONCE_ACTION, $request );
         if ( $nonce_error ) {
-            $output = show_alert( (string) $nonce_error->msg, 'danger', 'modal' );
+            $output = Public_Api::show_alert( (string) $nonce_error->msg, 'danger', 'modal' );
 
             return $this->response_factory->create_raw_response( $output, (int) $nonce_error->status );
         }
@@ -267,8 +267,13 @@ class Tournament_Ajax_Adapter {
             }
         }
         $args['season'] = $valid_season;
+        $args['id']     = $event_id;
 
-        $output = event_partner_modal( $event_id, $args );
+        if ( isset( $GLOBALS['racketmanager_event_partner_modal_callback'] ) && is_callable( $GLOBALS['racketmanager_event_partner_modal_callback'] ) ) {
+            $output = ( $GLOBALS['racketmanager_event_partner_modal_callback'] )( $event_id, $args );
+        } else {
+            $output = Template_Tag_Dispatcher::render( 'event-partner', $args );
+        }
 
         return $this->response_factory->create_raw_response( $output );
     }

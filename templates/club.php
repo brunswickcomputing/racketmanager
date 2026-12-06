@@ -236,7 +236,13 @@ require RACKETMANAGER_PATH . 'templates/includes/club-header.php';
 </div>
 <?php
 if ( $standalone && $club_id ) {
-    latest_results( $club_id, array( 'header_level' => 3 ) );
+    echo \Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher::render(
+        'latest_results',
+        [
+            'club'         => (string) $club_id,
+            'header_level' => 3,
+        ]
+    );
 }
 ?>
 <?php

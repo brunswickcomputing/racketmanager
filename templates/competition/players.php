@@ -65,7 +65,13 @@ if ( empty( $competition->player ) ) {
                                 </h4>
                                 <?php
                                 foreach ( $player_matches['matches'] as $match ) {
-                                    echo match_detail( $match->id, $competition->player->id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                    echo \Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher::render(
+                                        'match-detail',
+                                        [
+                                            'id'     => $match->id,
+                                            'player' => $competition->player->id,
+                                        ]
+                                    ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                                 }
                             }
                             ?>

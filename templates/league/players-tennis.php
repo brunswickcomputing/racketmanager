@@ -39,7 +39,13 @@ if ( ! empty( $league->player ) ) {
                         <div class="module">
                             <?php
                             foreach ( $league->player->matches as $match ) {
-                                echo match_detail( $match->id, $league->player->id );
+                                echo \Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher::render(
+                                    'match-detail',
+                                    [
+                                        'id'     => $match->id,
+                                        'player' => $league->player->id,
+                                    ]
+                                );
                             }
                             ?>
                         </div>

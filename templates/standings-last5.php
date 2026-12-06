@@ -249,7 +249,15 @@ $is_column_visible = fn( string $key ): bool => isset( $vm ) && $vm instanceof L
                                     if ( $is_column_visible( 'last5' ) ) {
                                         ?>
                                         <td class="standing-form d-none d-md-table-cell">
-                                            <?php echo last_5_matches( $league->id, array( 'team_id' => $team->id ) ); ?>
+                                            <?php
+                                            echo \Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher::render(
+                                                'last-5',
+                                                [
+                                                    'id'      => $league->id,
+                                                    'team_id' => $team->id,
+                                                ]
+                                            );
+                                            ?>
                                         </td>
                                         <?php
                                     }

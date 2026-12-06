@@ -9,8 +9,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Tournament;
 
-use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
-use Racketmanager\Domain\DTO\Admin\Tournament_Action_Result_DTO;
+use Racketmanager\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Admin\DTO\Tournament_Action_Result_DTO;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_DTO;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Updated_Exception;

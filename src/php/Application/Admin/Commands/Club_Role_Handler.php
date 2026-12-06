@@ -5,8 +5,8 @@ namespace Racketmanager\Application\Admin\Commands;
 
 use Exception;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
-use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
+use Racketmanager\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Admin\DTO\Admin_Message_Type;
 
 /**
  * Handles club role administration commands.

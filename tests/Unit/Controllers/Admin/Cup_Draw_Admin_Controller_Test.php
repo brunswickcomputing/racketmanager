@@ -11,8 +11,8 @@ use Racketmanager\Admin\Presenters\Admin_Championship_Finals_Presenter;
 use Racketmanager\Admin\View_Models\Cup_Draw_Page_View_Model;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\League;
-use Racketmanager\Domain\DTO\Admin\Championship\Draw_Action_Response_DTO;
-use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
+use Racketmanager\Admin\DTO\Championship\Draw_Action_Response_DTO;
+use Racketmanager\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
@@ -98,7 +98,7 @@ final class Cup_Draw_Admin_Controller_Test extends TestCase {
         $draw_handler = $this->createMock( Draw_Action_Handler_Interface::class );
         $draw_handler->expects( self::once() )
             ->method( 'manage_fixtures_in_league' )
-            ->willReturn( new \Racketmanager\Domain\DTO\Admin\Action_Result_DTO(
+            ->willReturn( new \Racketmanager\Admin\DTO\Action_Result_DTO(
                 message: 'Fixture updated',
                 message_type: Admin_Message_Type::SUCCESS,
                 tab_override: 'fixtures'

@@ -5,7 +5,7 @@ namespace Racketmanager\Tests\Unit\Services\Admin\Season;
 
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
+use Racketmanager\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Exceptions\Invalid_Argument_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\Season\Season_Action_Dispatcher;

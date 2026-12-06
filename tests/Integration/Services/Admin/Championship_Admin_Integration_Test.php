@@ -5,8 +5,8 @@ namespace Racketmanager\Tests\Integration\Services\Admin;
 
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
-use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
-use Racketmanager\Domain\DTO\Admin\Championship\Draw_Action_Request_DTO;
+use Racketmanager\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Admin\DTO\Championship\Draw_Action_Request_DTO;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Result\Result;
 use Racketmanager\Domain\Tournament\Championship;

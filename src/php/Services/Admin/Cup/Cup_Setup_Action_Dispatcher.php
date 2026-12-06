@@ -11,8 +11,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Services\Admin\Cup;
 
 use Racketmanager\Application\Tournament\Commands\Generate_Tournament_Bracket_Handler;
-use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
-use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
+use Racketmanager\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;

@@ -5,7 +5,7 @@ namespace Racketmanager\Tests\Unit\Services\Admin\Club;
 
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
+use Racketmanager\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\Club\Club_Player_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;

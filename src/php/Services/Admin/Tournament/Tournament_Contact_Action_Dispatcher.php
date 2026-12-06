@@ -9,8 +9,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Tournament;
 
-use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
-use Racketmanager\Domain\DTO\Admin\Tournament_Contact_Action_Result_DTO;
+use Racketmanager\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Admin\DTO\Tournament_Contact_Action_Result_DTO;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Tournament_Service;

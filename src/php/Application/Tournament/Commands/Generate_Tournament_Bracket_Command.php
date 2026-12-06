@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Tournament\Commands;
 
-use Racketmanager\Domain\DTO\Admin\Championship\Draw_Action_Request_DTO;
+use Racketmanager\Admin\DTO\Championship\Draw_Action_Request_DTO;
 
 /**
  * Command DTO for generating and setting tournament/championship bracket fixtures.

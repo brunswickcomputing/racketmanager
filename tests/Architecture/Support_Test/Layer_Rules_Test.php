@@ -51,6 +51,10 @@ final class Layer_Rules_Test extends TestCase {
         yield 'domain.no_lenient_from_object (non-entity domain file)' => [ 'domain.no_lenient_from_object', 'src/php/Domain/Competition/Scheduling/Schedule_Engine.php', "<?php\nnamespace Racketmanager\\Domain\\Competition\\Scheduling;\nuse Racketmanager\\Domain\\Team\\Team;\nclass Schedule_Engine { function f( \$row ) { return Team::from_object( \$row ); } }", 'Racketmanager\Domain\Team\Team::from_object()' ];
         yield 'domain.no_lenient_from_object (functions.php)' => [ 'domain.no_lenient_from_object', 'functions.php', "<?php\nnamespace Racketmanager;\nuse Racketmanager\\Domain\\Club\\Club;\nfunction f( \$row ) { return Club::from_object( \$row ); }", 'Racketmanager\Domain\Club\Club::from_object()' ];
         yield 'domain.no_lenient_from_object (template-tags.php)' => [ 'domain.no_lenient_from_object', 'template-tags.php', "<?php\nnamespace Racketmanager;\nuse Racketmanager\\Domain\\Club\\Club;\nfunction f( \$row ) { return Club::from_object( \$row ); }", 'Racketmanager\Domain\Club\Club::from_object()' ];
+        yield 'domain.no_presentation_dtos (Admin DTO use)' => [ 'domain.no_presentation_dtos', 'src/php/Domain/Club/Club.php', $ns . "use Racketmanager\\Admin\\DTO\\Action_Result_DTO;\nclass Club {}", 'Racketmanager\Admin\DTO\Action_Result_DTO' ];
+        yield 'domain.no_presentation_dtos (Rest DTO type)' => [ 'domain.no_presentation_dtos', 'src/php/Domain/Club/Club.php', $ns . "class Club { function f( \\Racketmanager\\Presentation\\Rest\\DTO\\Rest_Match_Response \$r ) {} }", 'Racketmanager\Presentation\Rest\DTO\Rest_Match_Response' ];
+        yield 'domain.no_presentation_dtos (legacy Domain Admin DTO)' => [ 'domain.no_presentation_dtos', 'src/php/Domain/Club/Club.php', $ns . "use Racketmanager\\Domain\\DTO\\Admin\\Action_Result_DTO;\nclass Club {}", 'Racketmanager\Domain\DTO\Admin\Action_Result_DTO' ];
+        yield 'domain.no_presentation_dtos (legacy Domain Rest DTO)' => [ 'domain.no_presentation_dtos', 'src/php/Domain/Club/Club.php', $ns . "use Racketmanager\\Domain\\DTO\\Rest\\Rest_Match_Response;\nclass Club {}", 'Racketmanager\Domain\DTO\Rest\Rest_Match_Response' ];
 
         $app = "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\n";
         yield 'application.no_wpdb' => [ 'application.no_wpdb', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f() { global $wpdb; } }', '$wpdb' ];
@@ -160,7 +164,7 @@ final class Layer_Rules_Test extends TestCase {
         $clean_entity = $ns . 'use Racketmanager\Domain\Club\Club_Hydration_DTO;' . "\n"
             . '/** $wpdb in a comment */ class Club { public function __construct( Club_Hydration_DTO $dto ) { $s = \'$_POST $wpdb\'; $this->extract(); } private function extract(): void {} }';
 
-        foreach ( [ 'domain.no_wpdb', 'domain.no_outer_layer_imports', 'domain.no_superglobals', 'domain.no_wordpress_functions', 'domain.no_util_static', 'domain.no_untyped_constructor', 'domain.no_lenient_from_object', 'application.no_global_racketmanager', 'all.no_alias_class_references', 'all.no_extract', 'all.strict_types', 'all.no_legacy_helper_calls', 'all.no_deprecated_helper_calls' ] as $id ) {
+        foreach ( [ 'domain.no_wpdb', 'domain.no_outer_layer_imports', 'domain.no_superglobals', 'domain.no_wordpress_functions', 'domain.no_util_static', 'domain.no_untyped_constructor', 'domain.no_lenient_from_object', 'domain.no_presentation_dtos', 'application.no_global_racketmanager', 'all.no_alias_class_references', 'all.no_extract', 'all.strict_types', 'all.no_legacy_helper_calls', 'all.no_deprecated_helper_calls' ] as $id ) {
             yield "$id ignores clean entity" => [ $id, 'src/php/Domain/Club/Club.php', $clean_entity ];
         }
 
@@ -272,6 +276,7 @@ final class Layer_Rules_Test extends TestCase {
                 'domain.no_untyped_constructor',
                 'domain.no_lenient_from_object',
                 'domain.no_public_mutable_properties',
+                'domain.no_presentation_dtos',
                 'application.no_wpdb',
                 'application.no_global_racketmanager',
                 'application.no_superglobals',
@@ -478,6 +483,83 @@ final class Layer_Rules_Test extends TestCase {
 
         foreach ( $nearby_dynamic as $path ) {
             self::assertTrue( $rule->applies_to( $path ), "Dynamic template `$path` must be covered by templates.require_vm." );
+        }
+    }
+
+    public function test_shared_admin_dtos_exception_in_application_and_services(): void {
+        $evaluator = new Rule_Evaluator();
+        $scopes    = [
+            [ 'application.no_presentation_imports', 'src/php/Application/Test.php', 'Racketmanager\\Application\\Test' ],
+            [ 'services.no_presentation_imports', 'src/php/Services/Test.php', 'Racketmanager\\Services\\Test' ],
+        ];
+
+        $shared_dtos = [
+            'Racketmanager\Admin\DTO\Action_Result_DTO',
+            'Racketmanager\Admin\DTO\Admin_Message_Type',
+            'Racketmanager\Admin\DTO\Tournament_Action_Result_DTO',
+            'Racketmanager\Admin\DTO\Tournament_Contact_Action_Result_DTO',
+            'Racketmanager\Admin\DTO\Championship\Draw_Action_Request_DTO',
+            'Racketmanager\Admin\DTO\Championship\Draw_Action_Response_DTO',
+            'Racketmanager\Admin\DTO\Overview\Tournament_Overview_Action_Request_DTO',
+            'Racketmanager\Admin\DTO\Tournament\Tournament_Draw_Data_DTO',
+            'Racketmanager\Admin\DTO\Tournament\Tournament_Fixtures_Data_DTO',
+        ];
+
+        $forbidden_classes = [
+            'Racketmanager\Admin\DTO\Action_Result_DTO_Evil',
+            'Racketmanager\Admin\DTO\Sub\Action_Result_DTO',
+            'Racketmanager\Admin\DTO\Evil_DTO',
+            'Racketmanager\Admin\DTO\Draw_Action_Request_DTO',
+            'Racketmanager\Admin\DTO\Results\Admin_Results_Match_DTO',
+            'Racketmanager\Admin',
+            'Racketmanager\Admin\Admin_Display',
+            'Racketmanager\Admin\Controllers\Admin_League_Controller',
+            'Racketmanager\Presentation\Presenters\Club_Presenter',
+            'Racketmanager\Presentation\Rest\DTO\Rest_Match_Response',
+        ];
+
+        foreach ( $scopes as [ $rule_id, $path, $namespace ] ) {
+            $rule = Layer_Rules::get( $rule_id );
+
+            foreach ( $shared_dtos as $dto ) {
+                $code       = "<?php\nnamespace $namespace;\nuse $dto;\nclass Test {}";
+                $file       = Source_Scanner::scan_source( $code, $path );
+                $violations = $evaluator->evaluate( $rule, [ $path => $file ] );
+
+                self::assertSame( [], $violations, "Shared DTO $dto should be permitted by $rule_id" );
+            }
+
+            foreach ( $forbidden_classes as $class ) {
+                $code       = "<?php\nnamespace $namespace;\nuse $class;\nclass Test {}";
+                $file       = Source_Scanner::scan_source( $code, $path );
+                $violations = $evaluator->evaluate( $rule, [ $path => $file ] );
+
+                self::assertCount( 1, $violations, "Class $class should be forbidden by $rule_id" );
+                self::assertStringContainsString( "depends on $class", $violations[0]->detail );
+            }
+        }
+    }
+
+    public function test_domain_no_presentation_dtos_flags_both_namespaces(): void {
+        $rule      = Layer_Rules::get( 'domain.no_presentation_dtos' );
+        $evaluator = new Rule_Evaluator();
+
+        $forbidden = [
+            'Racketmanager\Admin\DTO\Action_Result_DTO',
+            'Racketmanager\Admin\DTO\Tournament\Tournament_Draw_Data_DTO',
+            'Racketmanager\Presentation\Rest\DTO\Rest_Match_Response',
+            'Racketmanager\Presentation\Rest\DTO\Rest_Standings_Query',
+            'Racketmanager\Domain\DTO\Admin\Action_Result_DTO',
+            'Racketmanager\Domain\DTO\Rest\Rest_Match_Response',
+        ];
+
+        foreach ( $forbidden as $target ) {
+            $code       = "<?php\nnamespace Racketmanager\\Domain\\Model;\nuse $target;\nclass Model {}";
+            $file       = Source_Scanner::scan_source( $code, 'src/php/Domain/Model/Model.php' );
+            $violations = $evaluator->evaluate( $rule, [ 'src/php/Domain/Model/Model.php' => $file ] );
+
+            self::assertCount( 1, $violations, "Failed to flag $target in Domain" );
+            self::assertStringContainsString( $target, $violations[0]->detail );
         }
     }
 }

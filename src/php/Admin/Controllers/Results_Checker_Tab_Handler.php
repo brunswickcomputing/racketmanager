@@ -11,7 +11,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Admin\Controllers;
 
-use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
+use Racketmanager\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Presentation\Presenters\Results_Checker_Presenter;
 use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;

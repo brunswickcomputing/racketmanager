@@ -7,7 +7,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Admin\Commands\League_Match_Handler;
 use Racketmanager\Domain\Competition\League;
-use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
+use Racketmanager\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;

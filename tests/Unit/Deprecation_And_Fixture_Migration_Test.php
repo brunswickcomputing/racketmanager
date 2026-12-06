@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Controllers\Results_Fixtures_Tab_Handler;
 use Racketmanager\Admin\Presenters\Admin_Date_Presenter;
 use Racketmanager\Admin\Presenters\Admin_Results_Match_Presenter;
-use Racketmanager\Domain\DTO\Admin\Results\Admin_Results_Match_DTO;
+use Racketmanager\Admin\DTO\Results\Admin_Results_Match_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Presentation\View_Models\Order_Of_Play_Match_View_Model;

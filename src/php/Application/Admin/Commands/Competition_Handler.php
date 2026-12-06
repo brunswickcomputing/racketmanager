@@ -5,8 +5,8 @@ namespace Racketmanager\Application\Admin\Commands;
 
 use InvalidArgumentException;
 use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
-use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
+use Racketmanager\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Competition_Not_Updated_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;

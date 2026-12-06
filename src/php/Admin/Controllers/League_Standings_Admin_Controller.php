@@ -9,7 +9,7 @@ use Racketmanager\Admin\Presenters\Admin_League_Matches_Presenter;
 use Racketmanager\Admin\View_Models\League_Standings_Page_View_Model;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Team;
-use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
+use Racketmanager\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;

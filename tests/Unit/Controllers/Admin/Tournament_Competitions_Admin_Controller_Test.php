@@ -9,8 +9,8 @@ use Racketmanager\Admin\Controllers\Tournament_Competitions_Admin_Controller;
 use Racketmanager\Admin\View_Models\Competitions_Page_View_Model;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Admin\Ports\Index_Action_Dispatcher_Interface;
-use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
-use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
+use Racketmanager\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Competition_Service;
 

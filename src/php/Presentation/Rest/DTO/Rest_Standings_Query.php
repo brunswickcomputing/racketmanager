@@ -3,12 +3,12 @@
  * REST standings query DTO
  *
  * @package RacketManager
- * @subpackage Domain/DTO/Rest
+ * @subpackage Presentation/Rest/DTO
  */
 
 declare( strict_types=1 );
 
-namespace Racketmanager\Domain\DTO\Rest;
+namespace Racketmanager\Presentation\Rest\DTO;
 
 /**
  * Typed query DTO for REST standings endpoint.

@@ -6,8 +6,8 @@ namespace Racketmanager\Services\Admin\Finance;
 
 use Racketmanager\Application\Finance\Commands\Action_Invoice_Handler;
 use Racketmanager\Infrastructure\Wordpress\Request\Finance\Finance_Request_Parser;
-use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
-use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
+use Racketmanager\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Exceptions\Invalid_Argument_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Invoice_Not_Found_Exception;

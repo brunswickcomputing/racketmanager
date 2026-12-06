@@ -7,9 +7,9 @@ namespace Racketmanager\Tests\Unit\Services\Admin\Championship;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Tournament\Commands\Generate_Tournament_Bracket_Handler;
-use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
-use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
-use Racketmanager\Domain\DTO\Admin\Championship\Draw_Action_Request_DTO;
+use Racketmanager\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Admin\DTO\Championship\Draw_Action_Request_DTO;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Handler_Interface;

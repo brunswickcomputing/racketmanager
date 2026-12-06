@@ -18,8 +18,4 @@ readonly class Save_Add_Points_Command {
             points: isset( $data['points'] ) ? (int) $data['points'] : 0
         );
     }
-
-    public static function from_post( array $post ): self {
-        return self::from_array( $post );
-    }
 }

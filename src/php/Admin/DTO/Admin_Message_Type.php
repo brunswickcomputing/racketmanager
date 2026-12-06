@@ -1,14 +1,11 @@
 <?php
 declare( strict_types=1 );
+
+namespace Racketmanager\Admin\DTO;
+
 /**
- * Admin message types
- *
- * @package RacketManager
- * @subpackage Domain/DTO/Admin
+ * Defines the available admin message types for status and feedback notifications.
  */
-
-namespace Racketmanager\Domain\DTO\Admin;
-
 enum Admin_Message_Type: string {
     case SUCCESS = 'success';
     case WARNING = 'warning';

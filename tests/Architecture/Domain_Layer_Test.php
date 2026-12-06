@@ -17,6 +17,12 @@ final class Domain_Layer_Test extends Architecture_Test_Case {
         $this->assert_rule_holds( $rule );
     }
 
+    public function test_domain_dto_admin_and_rest_directories_do_not_exist(): void {
+        $base = dirname( __DIR__, 2 ) . '/src/php/Domain/DTO/';
+        self::assertDirectoryDoesNotExist( $base . 'Admin', 'src/php/Domain/DTO/Admin must not exist.' );
+        self::assertDirectoryDoesNotExist( $base . 'Rest', 'src/php/Domain/DTO/Rest must not exist.' );
+    }
+
     /**
      * @return iterable<string, array{0: Layer_Rule}>
      */

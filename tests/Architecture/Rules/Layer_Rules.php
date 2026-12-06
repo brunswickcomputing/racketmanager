@@ -39,8 +39,21 @@ final class Layer_Rules {
     /** Superglobals that signal HTTP-request parsing in a layer that must not know about HTTP. */
     private const array SUPERGLOBALS = [ '_POST', '_GET', '_REQUEST', '_SERVER', '_COOKIE', '_FILES' ];
 
-    /** Every class under Presentation\ or Admin\, plus the top-level Racketmanager\Admin god class itself. */
-    private const string PRESENTATION_OR_ADMIN = '/^Racketmanager\\\\(Presentation\\\\|Admin(\\\\|$))/i';
+    /**
+     * Shared Admin DTOs that application command handlers and services depend on
+     * following the domain DTO relocation (audit backlog Step 1).
+     *
+     * Only these 9 explicit shared DTO contracts are excepted from application.no_presentation_imports
+     * and services.no_presentation_imports. All other Admin/Presentation classes and other Admin DTOs
+     * (e.g. Results\Admin_Results_Match_DTO) remain strictly forbidden.
+     */
+    private const string SHARED_ADMIN_DTOS_PATTERN = 'DTO\\\\(Action_Result_DTO|Admin_Message_Type|Tournament_Action_Result_DTO|Tournament_Contact_Action_Result_DTO|Championship\\\\Draw_Action_Request_DTO|Championship\\\\Draw_Action_Response_DTO|Overview\\\\Tournament_Overview_Action_Request_DTO|Tournament\\\\Tournament_Draw_Data_DTO|Tournament\\\\Tournament_Fixtures_Data_DTO)$';
+
+    /**
+     * Every class under Presentation\ or Admin\, plus the top-level Racketmanager\Admin god class itself,
+     * excepting only the 9 shared Admin DTOs used across application/services.
+     */
+    private const string PRESENTATION_OR_ADMIN = '/^Racketmanager\\\\(Presentation\\\\|Admin\\\\(?!' . self::SHARED_ADMIN_DTOS_PATTERN . ')|Admin$)/i';
 
     /** Every concrete class under Services\ — interfaces declared there are legacy ports and remain allowed (audit 2026-11, N1/N9). */
     private const string CONCRETE_SERVICES = '/^Racketmanager\\\\Services\\\\(?!.*_Interface$)/i';
@@ -476,6 +489,19 @@ final class Layer_Rules {
                 self::DOMAIN_ENTITY_FILES,
                 Rule_Kind::FORBIDDEN_PUBLIC_MUTABLE_PROPERTY,
                 [],
+                Rule_Mode::STRICT
+            ),
+            new Layer_Rule(
+                'domain.no_presentation_dtos',
+                'Domain code must not reference Admin or REST presentation/transport DTOs',
+                'Keep Admin DTOs in Admin/DTO and REST DTOs in Presentation/Rest/DTO; Domain must remain pure and free from transport concerns (audit backlog Step 1, P1).',
+                [ self::DOMAIN ],
+                Rule_Kind::FORBIDDEN_CLASS_REFERENCE,
+                [
+                    '/^Racketmanager\\\\Admin\\\\DTO\\\\/i',
+                    '/^Racketmanager\\\\Presentation\\\\Rest\\\\DTO\\\\/i',
+                    '/^Racketmanager\\\\Domain\\\\DTO\\\\(Admin|Rest)\\\\/i',
+                ],
                 Rule_Mode::STRICT
             ),
         ];

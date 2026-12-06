@@ -9,7 +9,7 @@ use Racketmanager\Admin\Presenters\Admin_Date_Presenter;
 use Racketmanager\Admin\Presenters\Admin_Results_Match_Presenter;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
-use Racketmanager\Domain\DTO\Admin\Results\Admin_Results_Match_DTO;
+use Racketmanager\Admin\DTO\Results\Admin_Results_Match_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use ReflectionClass;

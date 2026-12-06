@@ -5,8 +5,8 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Rest;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Domain\DTO\Rest\Rest_Match_Response;
-use Racketmanager\Domain\DTO\Rest\Rest_Standing_Response;
+use Racketmanager\Presentation\Rest\DTO\Rest_Match_Response;
+use Racketmanager\Presentation\Rest\DTO\Rest_Standing_Response;
 use Racketmanager\Application\Common\Match_Status_Lookup;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;

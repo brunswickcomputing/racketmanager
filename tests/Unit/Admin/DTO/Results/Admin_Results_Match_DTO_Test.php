@@ -4,15 +4,15 @@ declare( strict_types=1 );
  * Admin Results Match DTO Test
  *
  * @package RacketManager
- * @subpackage Tests/Unit/Domain/DTO/Admin/Results
+ * @subpackage Tests/Unit/Admin/DTO/Results
  */
 
-namespace Racketmanager\Tests\Unit\Domain\DTO\Admin\Results;
+namespace Racketmanager\Tests\Unit\Admin\DTO\Results;
 
 use DateTimeImmutable;
 use Error;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Domain\DTO\Admin\Results\Admin_Results_Match_DTO;
+use Racketmanager\Admin\DTO\Results\Admin_Results_Match_DTO;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Hydration_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Scoring\Score;

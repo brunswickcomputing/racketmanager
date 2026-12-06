@@ -14,7 +14,7 @@ use Exception;
 use Racketmanager\Admin\View_Models\Admin_Results_Match_View_Model;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
-use Racketmanager\Domain\DTO\Admin\Results\Admin_Results_Match_DTO;
+use Racketmanager\Admin\DTO\Results\Admin_Results_Match_DTO;
 use Throwable;
 
 /**

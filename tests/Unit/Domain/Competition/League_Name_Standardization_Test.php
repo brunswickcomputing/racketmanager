@@ -14,7 +14,7 @@ use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\DTO\Competition\League_Hydration_DTO;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Details_DTO as Domain_Fixture_Details_DTO;
-use Racketmanager\Domain\DTO\Rest\Rest_Match_Response;
+use Racketmanager\Presentation\Rest\DTO\Rest_Match_Response;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Presentation\View_Models\Order_Of_Play_Match_View_Model;
 use Racketmanager\Tests\Helpers\League_Test_Factory;

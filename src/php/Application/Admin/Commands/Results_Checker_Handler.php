@@ -4,8 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Admin\Commands;
 
 use Racketmanager\Application\Fixture\Ports\Results_Checker_Manager_Interface;
-use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
-use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
+use Racketmanager\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 
 /**

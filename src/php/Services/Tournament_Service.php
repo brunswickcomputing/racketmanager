@@ -10,7 +10,7 @@ use Racketmanager\Application\Competition\Competition_Message_Lookup;
 use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 use Racketmanager\Application\Tournament\Tournament_Message_Lookup;
 use Racketmanager\Domain\Competition\Competition;
-use Racketmanager\Domain\DTO\Admin\Tournament\Tournament_Draw_Data_DTO;
+use Racketmanager\Admin\DTO\Tournament\Tournament_Draw_Data_DTO;
 use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Domain\Finance\Charge_Factory;
 use Racketmanager\Domain\Scoring\Set_Score;

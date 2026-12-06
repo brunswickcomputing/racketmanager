@@ -5,7 +5,7 @@ namespace Racketmanager\Application\Tournament\Ports;
 
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
-use Racketmanager\Domain\DTO\Admin\Tournament\Tournament_Draw_Data_DTO;
+use Racketmanager\Admin\DTO\Tournament\Tournament_Draw_Data_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Details_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Event_DTO;
 use Racketmanager\Domain\Player\Player;

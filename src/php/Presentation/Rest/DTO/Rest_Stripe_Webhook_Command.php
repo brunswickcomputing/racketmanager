@@ -3,12 +3,12 @@
  * REST Stripe webhook command DTO
  *
  * @package RacketManager
- * @subpackage Domain/DTO/Rest
+ * @subpackage Presentation/Rest/DTO
  */
 
 declare( strict_types=1 );
 
-namespace Racketmanager\Domain\DTO\Rest;
+namespace Racketmanager\Presentation\Rest\DTO;
 
 /**
  * Typed command DTO for REST Stripe webhook endpoint.

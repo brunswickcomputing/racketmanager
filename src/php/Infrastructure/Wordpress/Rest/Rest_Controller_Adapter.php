@@ -3,11 +3,11 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Rest;
 
-use Racketmanager\Domain\DTO\Rest\Rest_Match_Response;
-use Racketmanager\Domain\DTO\Rest\Rest_Matches_Query;
-use Racketmanager\Domain\DTO\Rest\Rest_Standing_Response;
-use Racketmanager\Domain\DTO\Rest\Rest_Standings_Query;
-use Racketmanager\Domain\DTO\Rest\Rest_Stripe_Webhook_Command;
+use Racketmanager\Presentation\Rest\DTO\Rest_Match_Response;
+use Racketmanager\Presentation\Rest\DTO\Rest_Matches_Query;
+use Racketmanager\Presentation\Rest\DTO\Rest_Standing_Response;
+use Racketmanager\Presentation\Rest\DTO\Rest_Standings_Query;
+use Racketmanager\Presentation\Rest\DTO\Rest_Stripe_Webhook_Command;
 use Racketmanager\Domain\DTO\Export\Export_Criteria;
 use Racketmanager\Exceptions\Invalid_Argument_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;

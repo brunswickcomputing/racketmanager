@@ -10,7 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Admin\Ports;
 
-use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
+use Racketmanager\Admin\DTO\Action_Result_DTO;
 
 interface Options_Action_Dispatcher_Interface {
 

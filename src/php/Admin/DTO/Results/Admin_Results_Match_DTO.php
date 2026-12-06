@@ -1,16 +1,7 @@
 <?php
 declare( strict_types=1 );
-/**
- * Admin Results Match DTO
- *
- * Strongly-typed immutable data transfer object holding all attributes
- * required for admin results presentation.
- *
- * @package RacketManager
- * @subpackage Domain/DTO/Admin/Results
- */
 
-namespace Racketmanager\Domain\DTO\Admin\Results;
+namespace Racketmanager\Admin\DTO\Results;
 
 use DateTimeImmutable;
 use Racketmanager\Domain\Fixture\Fixture;
@@ -18,7 +9,7 @@ use Racketmanager\Domain\Scoring\Score;
 use Throwable;
 
 /**
- * Class Admin_Results_Match_DTO
+ * Carries a read-only request payload for admin results presentation.
  */
 final readonly class Admin_Results_Match_DTO {
 
@@ -55,8 +46,8 @@ final readonly class Admin_Results_Match_DTO {
     /**
      * Builds an Admin_Results_Match_DTO instance from a Fixture domain entity or query-row object.
      *
-     * Note: This factory performs explicit field extraction. It does not synthesize
-     * localized display labels or reconstruct canonical URLs from bare fixtures.
+     * Note: This factory performs explicit field extraction. It does not synthesise
+     * localised display labels or reconstruct canonical URLs from bare fixtures.
      * Pre-resolved display fields on query rows (e.g. match_title, link, confirmed_display)
      * are preserved; for bare domain fixtures without relation enrichment, display labels
      * should be supplied via the constructor by the Admin layer assembler.
@@ -107,7 +98,7 @@ final readonly class Admin_Results_Match_DTO {
         $link        = $fixture->get_link() ?? '';
         $score       = self::extract_fixture_score( $fixture );
 
-        // Do not synthesize unlocalized display labels for confirmed status in domain DTO.
+        // Do not synthesise unlocalised display labels for confirmed status in domain DTO.
         $confirmed_display = '';
 
         [ $result_overdue_date, $overdue_time ] = self::calculate_overdue(
@@ -170,7 +161,7 @@ final readonly class Admin_Results_Match_DTO {
             $league_name = self::extract_league_name_from_object( $league );
         }
 
-        $date = isset( $row->date ) && null !== $row->date ? (string) $row->date : null;
+        $date = isset( $row->date ) ? (string) $row->date : null;
 
         $match_title = '';
         if ( isset( $row->match_title ) && '' !== (string) $row->match_title ) {
@@ -202,7 +193,7 @@ final readonly class Admin_Results_Match_DTO {
             ? (string) $row->result_overdue_date
             : null;
 
-        $existing_overdue_time = isset( $row->overdue_time ) && null !== $row->overdue_time
+        $existing_overdue_time = isset( $row->overdue_time )
             ? (float) $row->overdue_time
             : null;
 
@@ -265,7 +256,7 @@ final readonly class Admin_Results_Match_DTO {
 
         $home = $fixture->get_home_points();
         $away = $fixture->get_away_points();
-        if ( null !== $home && null !== $away && '' !== (string) $home && '' !== (string) $away ) {
+        if ( null !== $home && null !== $away && '' !== $home && '' !== $away ) {
             $home_str = self::format_point_value( $home );
             $away_str = self::format_point_value( $away );
             if ( '' !== $home_str && '' !== $away_str ) {
@@ -323,7 +314,7 @@ final readonly class Admin_Results_Match_DTO {
             if ( $hours > 0 ) {
                 try {
                     $date_obj    = new DateTimeImmutable( $date );
-                    $overdue_obj = $date_obj->modify( "+{$hours} hours" );
+                    $overdue_obj = $date_obj->modify( "+$hours hours" );
 
                     if ( null === $overdue_date ) {
                         $overdue_date = $overdue_obj->format( 'Y-m-d H:i:s' );
@@ -387,7 +378,7 @@ final readonly class Admin_Results_Match_DTO {
     }
 
     /**
-     * Normalizes a score string to strip redundant decimal zeros from points while preserving tennis sets and statuses.
+     * Normalises a score string to strip redundant decimal zeros from points while preserving tennis sets and statuses.
      *
      * @param string $score Raw score string.
      *

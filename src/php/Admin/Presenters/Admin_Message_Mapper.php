@@ -1,27 +1,25 @@
 <?php
 declare( strict_types=1 );
-/**
- * Admin message mapper (domain -> legacy bridge)
- *
- * @package RacketManager
- * @subpackage Admin/Presenters
- */
 
 namespace Racketmanager\Admin\Presenters;
 
-use Racketmanager\Domain\DTO\Admin\Admin_Message_Type;
+use Racketmanager\Admin\DTO\Admin_Message_Type;
 
+/**
+ * Maps admin message types to legacy bridge severity values.
+ *
+ * The legacy bridge represents severities as mixed boolean and string values, where
+ * errors use true, warnings and informational messages use strings, and success
+ * falls back to false.
+ */
 final class Admin_Message_Mapper {
 
     /**
-     * Bridge expects bool|string currently:
-     * - true => error
-     * - 'warning' => warning
-     * - 'info' => info
-     * - false => success
+     * Converts an admin message type to its legacy representation.
      *
-     * @param Admin_Message_Type|null $type
-     * @return bool|string
+     * @param Admin_Message_Type|null $type The admin message type to convert.
+     *
+     * @return bool|string The legacy value for the message type.
      */
     public static function to_legacy( ?Admin_Message_Type $type ): bool|string {
         return match ( $type ) {

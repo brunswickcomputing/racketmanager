@@ -10,13 +10,13 @@ use Racketmanager\Application\Admin\Ports\Championship_Finals_Presenter_Interfac
 use Racketmanager\Admin\View_Models\Tournament_Draw_Page_View_Model;
 use Racketmanager\Application\Tournament\Commands\Generate_Tournament_Bracket_Handler;
 use Racketmanager\Domain\Tournament\Championship_Settings;
-use Racketmanager\Domain\DTO\Admin\Action_Result_DTO;
-use Racketmanager\Domain\DTO\Admin\Championship\Draw_Action_Response_DTO;
+use Racketmanager\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Admin\DTO\Championship\Draw_Action_Response_DTO;
 use Racketmanager\Domain\Tournament\Championship;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
-use Racketmanager\Domain\DTO\Admin\Tournament\Tournament_Draw_Data_DTO;
+use Racketmanager\Admin\DTO\Tournament\Tournament_Draw_Data_DTO;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;

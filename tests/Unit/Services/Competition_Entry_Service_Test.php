@@ -21,6 +21,7 @@ use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Competition\Season_Collection;
+use Racketmanager\Domain\DTO\League\League_Player_Entry_DTO;
 use Racketmanager\Domain\Enums\Team_Profile;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition\Cup_Entry_Request_DTO;
@@ -2057,7 +2058,16 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->tournament_service->method( 'get_fees' )->willReturn( (object) [ 'event' => 10.0, 'competition' => 5.0 ] );
         $this->finance_service->method( 'get_tournament_paid_total_for_player' )->willReturn( 15.0 );
         $this->league_team_repository->method( 'player_already_entered_league' )->willReturnCallback(
-            fn( $pid, $lid, $season ) => $teams[ $pid . ':' . $lid ] ?? null
+            function( $pid, $lid, $season ) use ( $teams ) {
+                $val = $teams[ $pid . ':' . $lid ] ?? null;
+                if ( null === $val || $val instanceof League_Player_Entry_DTO ) {
+                    return $val;
+                }
+                return new League_Player_Entry_DTO(
+                    team_id: (int) ( $val->team_id ?? 0 ),
+                    league_team_id: (int) ( $val->league_team_id ?? 0 ),
+                );
+            }
         );
         $this->team_repository->method( 'find_team_by_players' )->willReturn( 1 );
     }
@@ -2650,7 +2660,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $partner = $this->create_tournament_player( 20, 'M', 1990 );
         $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => (int) $pid === 10 ? $player : ( (int) $pid === 20 ? $partner : null ) );
 
-        $partner_team = (object) [ 'team_id' => 101, 'league_team_id' => 501 ];
+        $partner_team = new League_Player_Entry_DTO( 101, 501 );
         $this->league_team_repository->method( 'player_already_entered_league' )->willReturnCallback( fn( $pid ) => (int) $pid === 20 ? $partner_team : null );
 
         $dto = $this->create_tournament_entry_request(
@@ -2988,7 +2998,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $player = $this->create_tournament_player( 10, 'M', 1990 );
         $this->player_service->method( 'get_player' )->willReturn( $player );
 
-        $existing_team = (object) [ 'team_id' => 300, 'league_team_id' => 900 ];
+        $existing_team = new League_Player_Entry_DTO( 300, 900 );
         $this->league_team_repository->method( 'player_already_entered_league' )->willReturn( $existing_team );
 
         $this->tournament_service->method( 'get_fees' )->willReturn( (object) [ 'event' => 10.0, 'competition' => 5.0 ] );
@@ -3070,7 +3080,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $new_partner = $this->create_tournament_player( 30, 'M', 1990 );
         $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => (int) $pid === 10 ? $player : ( (int) $pid === 30 ? $new_partner : null ) );
 
-        $old_player_team = (object) [ 'team_id' => 200, 'league_team_id' => 800 ];
+        $old_player_team = new League_Player_Entry_DTO( 200, 800 );
         $this->league_team_repository->method( 'player_already_entered_league' )->willReturnCallback( fn( $pid ) => (int) $pid === 10 ? $old_player_team : null );
 
         $this->team_repository->expects( $this->once() )->method( 'find_team_by_players' )->with( [ 10, 30 ] )->willReturn( null );
@@ -3130,7 +3140,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $new_partner = $this->create_tournament_player( 30, 'M', 1990 );
         $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => (int) $pid === 10 ? $player : ( (int) $pid === 30 ? $new_partner : null ) );
 
-        $old_player_team = (object) [ 'team_id' => 200, 'league_team_id' => 800 ];
+        $old_player_team = new League_Player_Entry_DTO( 200, 800 );
         $this->league_team_repository->method( 'player_already_entered_league' )->willReturnCallback( fn( $pid ) => (int) $pid === 10 ? $old_player_team : null );
 
         $this->team_repository->expects( $this->once() )->method( 'find_team_by_players' )->with( [ 10, 30 ] )->willReturn( 450 );
@@ -3181,7 +3191,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $partner = $this->create_tournament_player( 20, 'M', 1990 );
         $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => (int) $pid === 10 ? $player : ( (int) $pid === 20 ? $partner : null ) );
 
-        $existing_team = (object) [ 'team_id' => 200, 'league_team_id' => 800 ];
+        $existing_team = new League_Player_Entry_DTO( 200, 800 );
         $this->league_team_repository->method( 'player_already_entered_league' )->willReturn( $existing_team );
 
         $this->tournament_service->method( 'get_fees' )->willReturn( (object) [ 'event' => 10.0, 'competition' => 5.0 ] );
@@ -3256,11 +3266,7 @@ class Competition_Entry_Service_Test extends TestCase {
         );
 
         // Existing entry with partner 20 (team 200, league_team 800)
-        $existing_league_team = (object) [
-            'team_id'        => 200,
-            'league_team_id' => 800,
-            'player_id'      => 10,
-        ];
+        $existing_league_team = new League_Player_Entry_DTO( 200, 800 );
         $this->league_team_repository->method( 'player_already_entered_league' )->willReturnCallback(
             fn( $pid, $lid, $season ) => (int) $pid === 10 ? $existing_league_team : null
         );
@@ -3384,7 +3390,7 @@ class Competition_Entry_Service_Test extends TestCase {
             ]
         );
 
-        $old_player_team = (object) [ 'team_id' => 200, 'league_team_id' => 800 ];
+        $old_player_team = new League_Player_Entry_DTO( 200, 800 );
         $this->league_team_repository->method( 'player_already_entered_league' )
             ->willReturnCallback(
                 function ( $pid, $lid, $season ) use ( $old_player_team ) {
@@ -4238,7 +4244,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         // Player 10 and Partner 20 are already entered in doubles event 16 (league 3050, team 999, league_team 888)
         // Player 10 is NOT yet entered in singles event 15 (league 2050)
-        $existing_doubles_team = (object) [ 'team_id' => 999, 'league_team_id' => 888 ];
+        $existing_doubles_team = new League_Player_Entry_DTO( 999, 888 );
         $this->league_team_repository->method( 'player_already_entered_league' )
             ->willReturnCallback(
                 function ( $pid, $lid, $season ) use ( $existing_doubles_team ) {
@@ -4356,8 +4362,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->player_service->method( 'get_player' )->willReturn( $partner );
 
         // Partner is already in a different team in league 3050
-        $partner_team = new stdClass();
-        $partner_team->team_id = 999;
+        $partner_team = new League_Player_Entry_DTO( 999, 777 );
         $this->league_team_repository->expects( $this->exactly( 2 ) )
             ->method( 'player_already_entered_league' )
             ->willReturnCallback(
@@ -5762,15 +5767,7 @@ class Competition_Entry_Service_Test extends TestCase {
         );
 
         // Player currently has a team entered for event 10 with old partner 60
-        $old_league_team = (object) [
-            'id'             => 55,
-            'team_id'        => 500,
-            'league_team_id' => 55,
-            'league_id'      => 1010,
-            'season'         => '2026',
-            'captain'        => 10,
-            'profile'        => Team_Profile::ACTIVE->value,
-        ];
+        $old_league_team = new League_Player_Entry_DTO( 500, 55 );
         $this->league_team_repository->method( 'player_already_entered_league' )
             ->willReturnCallback(
                 static function ( int $player_id, int $league_id ) use ( $old_league_team ) {
@@ -6105,15 +6102,7 @@ class Competition_Entry_Service_Test extends TestCase {
         );
 
         // Player currently has a team entered for event 10 with old partner 60
-        $old_league_team2 = (object) [
-            'id'             => 55,
-            'team_id'        => 500,
-            'league_team_id' => 55,
-            'league_id'      => 1010,
-            'season'         => '2026',
-            'captain'        => 10,
-            'profile'        => Team_Profile::ACTIVE->value,
-        ];
+        $old_league_team2 = new League_Player_Entry_DTO( 500, 55 );
         $this->league_team_repository->method( 'player_already_entered_league' )
             ->willReturnCallback(
                 static function ( int $p_id, int $l_id ) use ( $old_league_team2 ) {
@@ -6497,7 +6486,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->tournament_service->method( 'get_fees' )->willReturn( (object) [ 'event' => 10.0, 'competition' => 5.0 ] );
         $this->team_repository->method( 'find_team_by_players' )->willReturn( 170 );
 
-        $player_team10 = (object) [ 'team_id' => 170, 'league_team_id' => 501 ];
+        $player_team10 = new League_Player_Entry_DTO( 170, 501 );
         $this->league_team_repository->method( 'player_already_entered_league' )
             ->willReturnCallback( fn( $pid, $lid, $season ) => (int) $lid === 1010 ? $player_team10 : null );
 
@@ -6582,7 +6571,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->team_repository->method( 'find_team_by_players' )->willReturn( 170 );
 
         // Player already entered in event 10, and has an existing team in event 11
-        $player_team10 = (object) [ 'team_id' => 170, 'league_team_id' => 501 ];
+        $player_team10 = new League_Player_Entry_DTO( 170, 501 );
         $this->league_team_repository->method( 'player_already_entered_league' )
             ->willReturnCallback( fn( $pid, $lid, $season ) => (int) $lid === 1010 ? $player_team10 : null );
 
@@ -6635,7 +6624,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $player = $this->create_tournament_player( 70, 'M', 1990 );
         $this->player_service->method( 'get_player' )->willReturn( $player );
 
-        $player_team10 = (object) [ 'team_id' => 170, 'league_team_id' => 501 ];
+        $player_team10 = new League_Player_Entry_DTO( 170, 501 );
         $this->league_team_repository->method( 'player_already_entered_league' )
             ->willReturnCallback( fn( $pid, $lid, $season ) => (int) $lid === 1010 ? $player_team10 : null );
 

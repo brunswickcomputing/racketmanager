@@ -12,13 +12,15 @@ namespace Racketmanager\Domain\Tournament;
 use DateMalformedStringException;
 use DateTimeImmutable;
 use DateTimeZone;
+use InvalidArgumentException;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Schedule_Violation;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Hydration_DTO;
+use Racketmanager\Domain\DTO\Tournament\Tournament_Information_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Update_DTO;
 use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Domain\Value_Objects\Date_Range;
-use stdClass;
 
 /**
  * Class to implement the Tournament object
@@ -244,9 +246,9 @@ class Tournament {
     /**
      * Information.
      *
-     * @var object|null
+     * @var Tournament_Information_DTO|null
      */
-    public private(set) null|object $information = null;
+    public private(set) ?Tournament_Information_DTO $information = null;
     /** @var array<string, mixed> Storage for non-table data */
     private array $meta = [];
 
@@ -275,7 +277,7 @@ class Tournament {
         $this->date_withdrawal  = $dto->date_withdrawal;
         $this->venue            = $dto->venue;
         $this->num_entries      = $dto->num_entries;
-        $this->information      = $dto->information;
+        $this->information      = Tournament_Information_DTO::from( $dto->information );
         $this->order_of_play    = (array) ( $dto->order_of_play ?? array() );
         $this->time_increment   = $dto->time_increment;
         $this->num_courts       = $dto->num_courts;
@@ -815,19 +817,24 @@ class Tournament {
     /**
      * Get the stored information for the current instance.
      *
-     * @return object|null The information object, or null if no information is available.
+     * @return Tournament_Information_DTO|null The information object, or null if no information is available.
      */
-    public function get_information(): ?object {
+    public function get_information(): ?Tournament_Information_DTO {
         return $this->information;
     }
 
     /**
      * Set information
      *
-     * @param object|null $information information.
+     * @param Tournament_Information_DTO|object|array|null $information information.
      */
-    public function set_information( ?object $information ): void {
-        $this->information = $information;
+    public function set_information( object|array|null $information ): void {
+        if ( $information instanceof Tournament_Information_DTO ) {
+            $this->information = $information;
+            return;
+        }
+
+        $this->information = Tournament_Information_DTO::from( $information );
     }
 
     /**
@@ -972,7 +979,9 @@ class Tournament {
      * @return bool
      */
     public function set_entry_events( array $event_ids ): bool {
-        $information               = is_object( $this->information ) ? clone $this->information : new stdClass();
+        $information               = $this->information instanceof Tournament_Information_DTO
+            ? clone $this->information
+            : new Tournament_Information_DTO();
         $information->entry_events = array_values( array_unique( array_map( 'intval', $event_ids ) ) );
         $this->set_information( $information );
 
@@ -1037,15 +1046,17 @@ class Tournament {
      * @return self
      */
     public function update_from_request( Tournament_Update_DTO $request ): self {
+        $this->apply_dates(
+            $request->date_open,
+            $request->date_closing,
+            $request->date_withdrawal,
+            $request->date_start,
+            $request->date_end
+        );
         $this->set_name( $request->name );
         $this->set_competition_id( $request->competition_id );
         $this->set_season( $request->season );
         $this->set_venue( $request->venue );
-        $this->set_end_date( $request->date_end );
-        $this->set_closing_date( $request->date_closing );
-        $this->set_withdrawal_date( $request->date_withdrawal );
-        $this->set_opening_date( $request->date_open );
-        $this->set_start_date( $request->date_start );
         $this->set_competition_code( $request->competition_code );
         $this->set_grade( $request->grade );
         $this->set_num_entries( $request->num_entries );
@@ -1058,14 +1069,47 @@ class Tournament {
     }
 
     /**
+     * Atomically validate and assign the full tournament date set.
+     *
+     * Checks open < closing < withdrawal < start < end against the candidate
+     * values together, then assigns all five dates. A rejected set leaves
+     * every stored date unchanged.
+     *
+     * @param string|null $date_open       Opening date.
+     * @param string|null $date_closing    Closing date.
+     * @param string|null $date_withdrawal Withdrawal date.
+     * @param string|null $date_start      Start date.
+     * @param string|null $date_end        End date.
+     * @return void
+     * @throws InvalidArgumentException    When a date format is malformed.
+     * @throws Tournament_Schedule_Violation When the candidate set is out of order.
+     */
+    public function apply_dates(
+        ?string $date_open,
+        ?string $date_closing,
+        ?string $date_withdrawal,
+        ?string $date_start,
+        ?string $date_end
+    ): void {
+        Tournament_Schedule_Policy::assert_valid( $date_open, $date_closing, $date_withdrawal, $date_start, $date_end );
+        $this->date_open       = $date_open;
+        $this->date_closing    = $date_closing;
+        $this->date_withdrawal = $date_withdrawal;
+        $this->date_start      = $date_start;
+        $this->date_end        = $date_end ?? '';
+    }
+
+    /**
      * Set the tournament end date.
      *
      * @param string|null $date_end The tournament end date, or null to unset it.
      *
      * @return void
+     * @throws InvalidArgumentException When end date is before start date.
      */
     public function set_end_date( ?string $date_end ): void {
-        $this->date_end = $date_end;
+        Tournament_Schedule_Policy::assert_valid( $this->date_open, $this->date_closing, $this->date_withdrawal, $this->date_start, $date_end );
+        $this->date_end = $date_end ?? '';
     }
 
     /**
@@ -1074,8 +1118,10 @@ class Tournament {
      * @param string|null $date_closing The closing date, or null to unset it.
      *
      * @return void
+     * @throws InvalidArgumentException When closing date is after start date.
      */
     public function set_closing_date( ?string $date_closing ): void {
+        Tournament_Schedule_Policy::assert_valid( $this->date_open, $date_closing, $this->date_withdrawal, $this->date_start, $this->date_end );
         $this->date_closing = $date_closing;
     }
 
@@ -1085,8 +1131,10 @@ class Tournament {
      * @param string|null $date_withdrawal The withdrawal date, or null to clear it.
      *
      * @return void
+     * @throws InvalidArgumentException When withdrawal date is out of sequence.
      */
     public function set_withdrawal_date( ?string $date_withdrawal ): void {
+        Tournament_Schedule_Policy::assert_valid( $this->date_open, $this->date_closing, $date_withdrawal, $this->date_start, $this->date_end );
         $this->date_withdrawal = $date_withdrawal;
     }
 
@@ -1096,8 +1144,10 @@ class Tournament {
      * @param string|null $date_open The opening date, or null to unset it.
      *
      * @return void
+     * @throws InvalidArgumentException When opening date is after start date or closing date.
      */
     public function set_opening_date( ?string $date_open ): void {
+        Tournament_Schedule_Policy::assert_valid( $date_open, $this->date_closing, $this->date_withdrawal, $this->date_start, $this->date_end );
         $this->date_open = $date_open;
     }
 
@@ -1107,8 +1157,10 @@ class Tournament {
      * @param string|null $date_start The start date to assign, or null to unset it.
      *
      * @return void
+     * @throws InvalidArgumentException When start date conflicts with existing end date, closing date, or open date.
      */
     public function set_start_date( ?string $date_start ): void {
+        Tournament_Schedule_Policy::assert_valid( $this->date_open, $this->date_closing, $this->date_withdrawal, $date_start, $this->date_end );
         $this->date_start = $date_start;
     }
 

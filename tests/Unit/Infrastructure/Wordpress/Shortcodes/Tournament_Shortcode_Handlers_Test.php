@@ -248,11 +248,19 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $tournament = $this->createStub( Tournament::class );
         $tournament->method( 'get_id' )->willReturn( 10 );
 
-        $overview = (object) [
-            'tournament' => $tournament,
-            'events'     => [],
-            'draws'      => [],
-        ];
+        $overview = new \Racketmanager\Domain\DTO\Tournament\Tournament_Overview_DTO( [
+            'id'              => 10,
+            'name'            => 'Tournament 10',
+            'venue_name'      => 'Main Club',
+            'num_events'      => 2,
+            'num_entries'     => 10,
+            'phase'           => 'open',
+            'date_open'       => '2026-01-01',
+            'date_closing'    => '2026-02-01',
+            'date_withdrawal' => '2026-02-05',
+            'date_start'      => '2026-03-01',
+            'date_end'        => '2026-03-10',
+        ] );
 
         $this->tournament_service->method( 'get_tournament_overview' )
             ->willReturn( $overview );

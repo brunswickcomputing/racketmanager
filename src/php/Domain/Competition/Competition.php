@@ -14,8 +14,9 @@ use InvalidArgumentException;
 use Racketmanager\Domain\DTO\Competition\Competition_Hydration_DTO;
 use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Domain\Shared\Slug;
+use Racketmanager\Domain\Value_Objects\Date_Range;
 use Racketmanager\Domain\Value_Objects\Json_Encoder;
-use stdClass;
+use Racketmanager\Domain\Value_Objects\Match_Start_Time;
 
 /**
  * Class to implement the Competition object
@@ -92,14 +93,23 @@ class Competition {
     public private(set) string $mode = 'default';
 
     /**
+     * Default match starting time backing Value Object.
+     *
+     * @var Match_Start_Time|null
+     */
+    private ?Match_Start_Time $default_match_start_time_vo = null;
+
+    /**
      * Default match starting time
      *
      * @var array
      */
-    public private(set) array $default_match_start_time = array(
-        'hour'    => 19,
-        'minutes' => 30,
-    );
+    public private(set) array $default_match_start_time {
+        get => ( $this->default_match_start_time_vo ?? Match_Start_Time::default() )->to_array();
+        set {
+            $this->default_match_start_time_vo = Match_Start_Time::from_array( $value );
+        }
+    }
 
     /**
      * Finals
@@ -1103,11 +1113,24 @@ class Competition {
     /**
      * Set default match start time.
      *
-     * @param array $start_time Default match start time array ('hour' => int, 'minutes' => int).
+     * @param array|Match_Start_Time $start_time Default match start time.
      * @return void
      */
-    public function set_default_match_start_time( array $start_time ): void {
-        $this->default_match_start_time = $start_time;
+    public function set_default_match_start_time( array|Match_Start_Time $start_time ): void {
+        if ( $start_time instanceof Match_Start_Time ) {
+            $this->default_match_start_time_vo = $start_time;
+        } else {
+            $this->default_match_start_time_vo = Match_Start_Time::from_array( $start_time );
+        }
+    }
+
+    /**
+     * Get default match start time Value Object.
+     *
+     * @return Match_Start_Time
+     */
+    public function get_default_match_start_time_vo(): Match_Start_Time {
+        return $this->default_match_start_time_vo ?? Match_Start_Time::default();
     }
 
     /**
@@ -1275,8 +1298,12 @@ class Competition {
      *
      * @param int $num Number of matches per page.
      * @return void
+     * @throws InvalidArgumentException When matches per page is negative.
      */
     public function set_num_matches_per_page( int $num ): void {
+        if ( $num < 0 ) {
+            throw new InvalidArgumentException( sprintf( 'Number of matches per page cannot be negative (%d).', $num ) );
+        }
         $this->num_matches_per_page = $num;
     }
 
@@ -1285,8 +1312,12 @@ class Competition {
      *
      * @param int $num Number of match days.
      * @return void
+     * @throws InvalidArgumentException When match days is negative.
      */
     public function set_num_match_days( int $num ): void {
+        if ( $num < 0 ) {
+            throw new InvalidArgumentException( sprintf( 'Number of match days cannot be negative (%d).', $num ) );
+        }
         $this->num_match_days = $num;
     }
 
@@ -1295,8 +1326,12 @@ class Competition {
      *
      * @param int $num Number of seasons.
      * @return void
+     * @throws InvalidArgumentException When seasons count is negative.
      */
     public function set_num_seasons( int $num ): void {
+        if ( $num < 0 ) {
+            throw new InvalidArgumentException( sprintf( 'Number of seasons cannot be negative (%d).', $num ) );
+        }
         $this->num_seasons = $num;
     }
 
@@ -1305,8 +1340,12 @@ class Competition {
      *
      * @param int $num Number of entries.
      * @return void
+     * @throws InvalidArgumentException When entries count is negative.
      */
     public function set_num_entries( int $num ): void {
+        if ( $num < 0 ) {
+            throw new InvalidArgumentException( sprintf( 'Number of entries cannot be negative (%d).', $num ) );
+        }
         $this->num_entries = $num;
     }
 
@@ -1315,8 +1354,12 @@ class Competition {
      *
      * @param int $num Number of players.
      * @return void
+     * @throws InvalidArgumentException When players count is negative.
      */
     public function set_num_players( int $num ): void {
+        if ( $num < 0 ) {
+            throw new InvalidArgumentException( sprintf( 'Number of players cannot be negative (%d).', $num ) );
+        }
         $this->num_players = $num;
     }
 
@@ -1325,8 +1368,12 @@ class Competition {
      *
      * @param int|null $num Number of rubbers.
      * @return void
+     * @throws InvalidArgumentException When rubbers count is negative.
      */
     public function set_num_rubbers( ?int $num ): void {
+        if ( null !== $num && $num < 0 ) {
+            throw new InvalidArgumentException( sprintf( 'Number of rubbers cannot be negative (%d).', $num ) );
+        }
         $this->num_rubbers = $num;
     }
 
@@ -1335,8 +1382,12 @@ class Competition {
      *
      * @param int $num Number of sets.
      * @return void
+     * @throws InvalidArgumentException When sets count is negative.
      */
     public function set_num_sets( int $num ): void {
+        if ( $num < 0 ) {
+            throw new InvalidArgumentException( sprintf( 'Number of sets cannot be negative (%d).', $num ) );
+        }
         $this->num_sets = $num;
     }
 
@@ -1455,8 +1506,10 @@ class Competition {
      *
      * @param mixed $date Date end.
      * @return void
+     * @throws InvalidArgumentException When end date is before start date.
      */
     public function set_date_end( mixed $date ): void {
+        $this->assert_date_order( $this->date_open, $this->date_start, $date );
         $this->date_end = $date;
     }
 
@@ -1465,8 +1518,10 @@ class Competition {
      *
      * @param mixed $date Date open.
      * @return void
+     * @throws InvalidArgumentException When open date is after start date.
      */
     public function set_date_open( mixed $date ): void {
+        $this->assert_date_order( $date, $this->date_start, $this->date_end );
         $this->date_open = $date;
     }
 
@@ -1475,9 +1530,66 @@ class Competition {
      *
      * @param mixed $date Date start.
      * @return void
+     * @throws InvalidArgumentException When start date conflicts with existing end date or open date.
      */
     public function set_date_start( mixed $date ): void {
+        $this->assert_date_order( $this->date_open, $date, $this->date_end );
         $this->date_start = $date;
+    }
+
+    /**
+     * Atomically validate and assign open, start, and end dates.
+     *
+     * Checks the candidate set together, then assigns all three. A rejected
+     * set leaves every stored date unchanged.
+     *
+     * @param mixed $date_open  Date open.
+     * @param mixed $date_start Date start.
+     * @param mixed $date_end   Date end.
+     * @return void
+     * @throws InvalidArgumentException When the candidate set is out of order or invalid format.
+     */
+    public function apply_dates( mixed $date_open, mixed $date_start, mixed $date_end ): void {
+        $this->assert_date_order( $date_open, $date_start, $date_end );
+        $this->date_open  = $date_open;
+        $this->date_start = $date_start;
+        $this->date_end   = $date_end;
+    }
+
+    /**
+     * Assign open, start, and end dates without mutation invariant assertions.
+     *
+     * Used for hydration and read projections (e.g. projecting historical season dates)
+     * where legacy stored dates must be accommodated without throwing exceptions.
+     *
+     * @param mixed $date_open  Date open.
+     * @param mixed $date_start Date start.
+     * @param mixed $date_end   Date end.
+     * @return void
+     */
+    public function hydrate_dates( mixed $date_open, mixed $date_start, mixed $date_end ): void {
+        $this->date_open  = $date_open;
+        $this->date_start = $date_start;
+        $this->date_end   = $date_end;
+    }
+
+    /**
+     * Assert open ≤ start ≤ end for a candidate date set.
+     *
+     * @param mixed $date_open  Date open.
+     * @param mixed $date_start Date start.
+     * @param mixed $date_end   Date end.
+     * @return void
+     * @throws InvalidArgumentException When the candidate set is out of order.
+     */
+    private function assert_date_order( mixed $date_open, mixed $date_start, mixed $date_end ): void {
+        Date_Range::assert_ordered(
+            array(
+                'open'  => $date_open,
+                'start' => $date_start,
+                'end'   => $date_end,
+            )
+        );
     }
 
     /**

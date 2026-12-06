@@ -152,6 +152,18 @@ final class Tournament_Input_Validator_Test extends TestCase {
         $this->assertSame( [ 'date_closing' ], $typed->get_error_fields() );
         $this->assertSame( [ 'Closing date must be set' ], $typed->get_error_messages() );
 
+        $malformed = new Tournament_Input_Validator();
+        $malformed->date( '2026-02-30', 'closing' );
+        $this->assertTrue( $malformed->has_errors() );
+        $this->assertSame( [ 'date_closing' ], $malformed->get_error_fields() );
+        $this->assertSame( [ 'Closing date must be a valid date in Y-m-d format' ], $malformed->get_error_messages() );
+
+        $malformed_generic = new Tournament_Input_Validator();
+        $malformed_generic->date( 'invalid-date' );
+        $this->assertTrue( $malformed_generic->has_errors() );
+        $this->assertSame( [ 'date' ], $malformed_generic->get_error_fields() );
+        $this->assertSame( [ 'Date must be a valid date in Y-m-d format' ], $malformed_generic->get_error_messages() );
+
         $ordered = new Tournament_Input_Validator();
         $ordered->date( '2026-05-01', 'open' )
                 ->date( '2026-04-30', 'closing', '2026-05-01', 'open' );

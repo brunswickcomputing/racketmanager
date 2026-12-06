@@ -14,8 +14,8 @@ namespace Racketmanager\Tests\Unit\Services\Validator {
 
     use PHPUnit\Framework\TestCase;
     use PHPUnit\Framework\Attributes\DataProvider;
+    use Racketmanager\Domain\DTO\Match\Set_Info_DTO;
     use Racketmanager\Services\Validator\Score_Validation_Service;
-    use stdClass;
 
     class Fixture_Score_Validator_Test extends TestCase
     {
@@ -27,22 +27,31 @@ namespace Racketmanager\Tests\Unit\Services\Validator {
             $this->validator = new Score_Validation_Service();
         }
 
-        private static function get_set_info($overrides = []): stdClass
+        private static function get_set_info(array $overrides = []): Set_Info_DTO
         {
-            $info = new stdClass();
-            $info->set_type = 'standard';
-            $info->tiebreak_allowed = true;
-            $info->max_win = 6;
-            $info->min_win = 6;
-            $info->max_loss = 4;
-            $info->min_loss = 0;
-            $info->tiebreak_set = 5;
+            $defaults = [
+                'set_type'          => 'standard',
+                'max_win'           => 6,
+                'min_win'           => 6,
+                'max_loss'          => 4,
+                'min_loss'          => 0,
+                'tiebreak_set'      => 5,
+                'tiebreak_allowed'  => true,
+                'tiebreak_required' => false,
+            ];
 
-            foreach ($overrides as $key => $value) {
-                $info->$key = $value;
-            }
+            $data = array_merge($defaults, $overrides);
 
-            return $info;
+            return new Set_Info_DTO(
+                set_type: (string) $data['set_type'],
+                max_win: (int) $data['max_win'],
+                min_win: (int) $data['min_win'],
+                max_loss: (int) $data['max_loss'],
+                min_loss: (int) $data['min_loss'],
+                tiebreak_set: isset($data['tiebreak_set']) ? (int) $data['tiebreak_set'] : null,
+                tiebreak_allowed: (bool) $data['tiebreak_allowed'],
+                tiebreak_required: (bool) ($data['tiebreak_required'] ?? false)
+            );
         }
 
         #[DataProvider('scores_provider')]

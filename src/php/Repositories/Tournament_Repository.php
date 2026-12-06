@@ -23,6 +23,8 @@ use Racketmanager\Repositories\Concerns\Wpdb_Transactions;
 use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
+use Racketmanager\Domain\DTO\Tournament\Tournament_Overview_DTO;
+use Racketmanager\Domain\DTO\Tournament\Tournament_Player_Event_Details_DTO;
 use Racketmanager\Repositories\Support\Query_Builder;
 use stdClass;
 use Throwable;
@@ -278,14 +280,14 @@ class Tournament_Repository implements Tournament_Repository_Interface {
      *
      * @param int $tournament_id tournament identifier.
      *
-     * @return stdClass|null
+     * @return Tournament_Overview_DTO|null
      */
-    public function find_tournament_overview( int $tournament_id ): ?stdclass {
+    public function find_tournament_overview( int $tournament_id ): ?Tournament_Overview_DTO {
         $clubs_table              = $this->wpdb->prefix . 'racketmanager_clubs';
         $events_table             = $this->wpdb->prefix . 'racketmanager_events';
         $tournament_entries_table = $this->wpdb->prefix . 'racketmanager_tournament_entries';
 
-        return $this->wpdb->get_row(
+        $row = $this->wpdb->get_row(
             $this->wpdb->prepare(
                 "
                     SELECT t.id,
@@ -320,6 +322,8 @@ class Tournament_Repository implements Tournament_Repository_Interface {
                 $tournament_id
             )
         );
+
+        return Tournament_Overview_DTO::from_object( $row );
     }
 
     /**
@@ -531,9 +535,9 @@ class Tournament_Repository implements Tournament_Repository_Interface {
      * @param int $event_id event id.
      * @param int $season season.
      *
-     * @return stdClass|null
+     * @return Tournament_Player_Event_Details_DTO|null
      */
-    public function find_event_details_for_player( int $player_id, int $event_id, int $season ): ?stdClass {
+    public function find_event_details_for_player( int $player_id, int $event_id, int $season ): ?Tournament_Player_Event_Details_DTO {
         $team_players_table = $this->wpdb->prefix . 'racketmanager_team_players';
         $leagues_table      = $this->wpdb->prefix . 'racketmanager_leagues';
         $league_teams_table = $this->wpdb->prefix . 'racketmanager_league_teams';
@@ -560,7 +564,9 @@ class Tournament_Repository implements Tournament_Repository_Interface {
             $season
         );
 
-        return $this->wpdb->get_row( $query );
+        $row = $this->wpdb->get_row( $query );
+
+        return Tournament_Player_Event_Details_DTO::from_object( $row );
     }
 
     /**

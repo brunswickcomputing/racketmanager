@@ -208,12 +208,28 @@ final readonly class Team_Details_Presenter {
             );
         }
 
-        $info                 = $team->info ?? null;
-        $captain_name         = $info->captain ?? null;
-        $captain_contactno    = $info->captain_contactno ?? null;
-        $captain_contactemail = $info->captain_contactemail ?? null;
-        $match_day            = $info->match_day ?? null;
-        $match_time           = $info->match_time ?? null;
+        $info = $team->info ?? null;
+
+        $captain_name = null;
+        if ( isset( $info->captain ) ) {
+            $captain_name = is_scalar( $info->captain ) ? (string) $info->captain : null;
+        } elseif ( isset( $team->captain_name ) && is_scalar( $team->captain_name ) && ! is_numeric( $team->captain_name ) ) {
+            $captain_name = (string) $team->captain_name;
+        } elseif ( isset( $team->captain ) && is_string( $team->captain ) && ! is_numeric( $team->captain ) ) {
+            $captain_name = $team->captain;
+        }
+
+        $raw_contactno = $info->captain_contactno ?? $info->contactno ?? $team->captain_contactno ?? $team->contactno ?? null;
+        $captain_contactno = is_scalar( $raw_contactno ) ? (string) $raw_contactno : null;
+
+        $raw_contactemail = $info->captain_contactemail ?? $info->contactemail ?? $team->captain_contactemail ?? $team->contactemail ?? null;
+        $captain_contactemail = is_scalar( $raw_contactemail ) ? (string) $raw_contactemail : null;
+
+        $raw_match_day = $info->match_day ?? $team->match_day ?? null;
+        $match_day = is_scalar( $raw_match_day ) ? (string) $raw_match_day : null;
+
+        $raw_match_time = $info->match_time ?? $team->match_time ?? null;
+        $match_time = is_scalar( $raw_match_time ) ? (string) $raw_match_time : null;
 
         $match_time_formatted = null;
         if ( ! empty( $match_time ) && '00:00:00' !== $match_time ) {

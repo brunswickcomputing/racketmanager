@@ -120,4 +120,23 @@ final class Match_Day_Test extends TestCase {
         self::assertTrue( $r1->equals( Match_Day::from_string( '1' ) ) );
         self::assertFalse( $r1->equals( $r2 ) );
     }
+
+    public function test_unscheduled_preserves_legacy_zero_without_being_a_round(): void {
+        $zero = Match_Day::unscheduled();
+        self::assertTrue( $zero->is_unscheduled() );
+        self::assertFalse( $zero->is_round() );
+        self::assertFalse( $zero->is_day_of_week() );
+        self::assertSame( 0, $zero->get_round() );
+        self::assertSame( '0', $zero->to_string() );
+        self::assertTrue( $zero->equals( Match_Day::from_stored_int( 0 ) ) );
+        self::assertFalse( $zero->equals( Match_Day::from_int( 1 ) ) );
+    }
+
+    public function test_from_stored_int_maps_zero_and_positive_and_rejects_negative(): void {
+        self::assertTrue( Match_Day::from_stored_int( 0 )->is_unscheduled() );
+        self::assertSame( 4, Match_Day::from_stored_int( 4 )->get_round() );
+        self::assertFalse( Match_Day::from_stored_int( 4 )->is_unscheduled() );
+        $this->expectException( \InvalidArgumentException::class );
+        Match_Day::from_stored_int( -1 );
+    }
 }

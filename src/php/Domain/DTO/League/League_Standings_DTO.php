@@ -11,7 +11,6 @@ declare( strict_types=1 );
 namespace Racketmanager\Domain\DTO\League;
 
 use Racketmanager\Domain\Enums\Team_Profile;
-use stdClass;
 
 /**
  * Class to implement the League Standings Data Transfer Object

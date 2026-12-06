@@ -503,6 +503,20 @@ final class Layer_Rules {
                 ],
                 Rule_Mode::STRICT
             ),
+            new Layer_Rule(
+                'domain.no_stdclass',
+                'Domain code must not reference or instantiate stdClass',
+                'Domain aggregates, entities and contracts must use typed Value Objects or Domain DTOs; stdClass is forbidden in the domain layer (audit backlog Step 3, P3).',
+                [ self::DOMAIN ],
+                Rule_Kind::FORBIDDEN_CLASS_REFERENCE,
+                [ 'stdClass' ],
+                Rule_Mode::STRICT,
+                [
+                    self::DOMAIN . 'Shared/Serialized_Column.php',
+                    self::DOMAIN . 'Value_Objects/Json_Encoder.php',
+                    self::DOMAIN . 'Scoring/Set_Normalizer.php',
+                ]
+            ),
         ];
     }
 

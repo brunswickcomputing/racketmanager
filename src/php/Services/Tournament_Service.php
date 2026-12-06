@@ -20,6 +20,8 @@ use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Championship_Round
 use Racketmanager\Domain\DTO\Tournament\Tournament_Details_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Event_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Event_Entry_DTO;
+use Racketmanager\Domain\DTO\Tournament\Tournament_Overview_DTO;
+use Racketmanager\Domain\DTO\Tournament\Tournament_Player_Event_Details_DTO;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Finals_Config_Request_DTO;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Finals_Request_DTO;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Information_Request_DTO;
@@ -49,6 +51,8 @@ use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
 use Racketmanager\Domain\Tournament\Ports\Tournament_Entry_Repository_Interface;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Date_Format_Violation;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Schedule_Violation;
 use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
 use Racketmanager\Application\Competition\Validators\Plan_Input_Validator;
 use Racketmanager\Application\Tournament\Validators\Tournament_Input_Validator;
@@ -332,10 +336,10 @@ class Tournament_Service implements Tournament_Service_Interface {
      *
      * @param int $tournament_id Tournament ID to retrieve overview data for.
      *
-     * @return stdClass|null Tournament overview data.
+     * @return Tournament_Overview_DTO|null Tournament overview data.
      * @throws Tournament_Not_Found_Exception If no tournament matching the given ID is found.
      */
-    public function get_tournament_overview( int $tournament_id ): ?stdClass {
+    public function get_tournament_overview( int $tournament_id ): ?Tournament_Overview_DTO {
         $tournament = $this->tournament_repository->find_tournament_overview( $tournament_id );
         if ( ! $tournament ) {
             throw new Tournament_Not_Found_Exception( esc_html( Tournament_Message_Lookup::tournament_not_found( $tournament_id ) ) );
@@ -455,7 +459,24 @@ class Tournament_Service implements Tournament_Service_Interface {
         if ( is_wp_error( $validator ) ) {
             return $validator;
         }
-        $tournament->update_from_request( $tournament_request->to_update_dto() );
+        try {
+            $tournament->update_from_request( $tournament_request->to_update_dto() );
+        } catch ( Tournament_Schedule_Violation $e ) {
+            $message = sprintf(
+                // translators: %1$s is the date type, %2$s is the previous date type.
+                __( '%1$s date must be after %2$s date', 'racketmanager' ),
+                ucfirst( $e->type ),
+                $e->previous_type
+            );
+            return new WP_Error( $e->field, $message );
+        } catch ( Tournament_Date_Format_Violation $e ) {
+            $message = sprintf(
+                // translators: %1$s is the date type.
+                __( '%1$s date must be a valid date in Y-m-d format', 'racketmanager' ),
+                ucfirst( $e->type )
+            );
+            return new WP_Error( $e->field, $message );
+        }
         $charge = $this->set_tournament_fees( $tournament_request );
         try {
             $updates = $this->save_tournament_and_fees( $tournament, $charge );
@@ -492,10 +513,10 @@ class Tournament_Service implements Tournament_Service_Interface {
                   ->num_entries( $tournament->num_entries )
                   ->entry_events( $tournament->entry_events, $tournament->competition_id, $tournament->season )
                   ->date( $tournament->date_open, 'open' )
-                  ->date( $tournament->date_closing, 'closing', $tournament->date_open, 'open' )
-                  ->date( $tournament->date_withdrawal, 'withdrawal', $tournament->date_closing, 'closing' )
-                  ->date( $tournament->date_start, 'start', $tournament->date_withdrawal, 'withdrawal' )
-                  ->date( $tournament->date_end, 'end', $tournament->date_start, 'start' );
+                  ->date( $tournament->date_closing, 'closing' )
+                  ->date( $tournament->date_withdrawal, 'withdrawal' )
+                  ->date( $tournament->date_start, 'start' )
+                  ->date( $tournament->date_end, 'end' );
 
         if ( $validator->has_errors() ) {
             $wp_error = new WP_Error();
@@ -743,9 +764,9 @@ class Tournament_Service implements Tournament_Service_Interface {
      * @param int $player_id Player identifier.
      * @param int $season Season to search within.
      *
-     * @return stdClass|null Player event entry details, or null if no matching entry is found.
+     * @return Tournament_Player_Event_Details_DTO|null Player event entry details, or null if no matching entry is found.
      */
-    public function get_player_entry_for_event( int $event_id, int $player_id, int $season ): ?stdClass {
+    public function get_player_entry_for_event( int $event_id, int $player_id, int $season ): ?Tournament_Player_Event_Details_DTO {
         return $this->tournament_repository->find_event_details_for_player( $player_id, $event_id, $season );
     }
 

@@ -15,7 +15,6 @@ use Racketmanager\Domain\Finance\Invoice;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Tournament\Currency;
 use Racketmanager\Domain\Value_Objects\Money;
-use stdClass;
 
 /**
  * Class to implement the Invoice Full Details Data Transfer Object
@@ -33,7 +32,7 @@ class Invoice_Full_Details_DTO {
     public string $date_due;
     public ?string $payment_reference;
     public ?string $purchase_order;
-    public stdClass $details;
+    public object|array|string|null $details;
     public ?string $billable_address;
     public Invoice $invoice;
     public ?Player $contact;

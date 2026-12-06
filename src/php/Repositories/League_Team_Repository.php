@@ -20,6 +20,7 @@ use Racketmanager\Domain\Team\Team_Naming;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Ports\Fixture_Lookup_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
+use Racketmanager\Domain\DTO\League\League_Player_Entry_DTO;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use stdClass;
 use wpdb;
@@ -709,9 +710,9 @@ class League_Team_Repository implements League_Team_Repository_Interface {
      * @param int $league_id The league identifier.
      * @param int $season The season identifier.
      *
-     * @return stdClass|null The matching team and league team entry, or null if the player has not been entered.
+     * @return League_Player_Entry_DTO|null The matching team and league team entry, or null if the player has not been entered.
      */
-    public function player_already_entered_league( int $player_id, int $league_id, int $season ): stdClass|null {
+    public function player_already_entered_league( int $player_id, int $league_id, int $season ): ?League_Player_Entry_DTO {
         $team_players_table = $this->wpdb->prefix . 'racketmanager_team_players';
         $teams_table        = $this->wpdb->prefix . 'racketmanager_teams';
 
@@ -729,7 +730,12 @@ class League_Team_Repository implements League_Team_Repository_Interface {
             $season
         );
 
-        return $this->wpdb->get_row( $query );
+        $row = $this->wpdb->get_row( $query );
+        if ( ! $row || ! is_object( $row ) ) {
+            return null;
+        }
+
+        return League_Player_Entry_DTO::from_object( $row );
     }
 
     /**

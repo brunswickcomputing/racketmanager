@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Hydration_DTO;
+use Racketmanager\Domain\DTO\Tournament\Tournament_Information_DTO;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Domain\Tournament\Tournament_Factory;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
@@ -63,6 +64,9 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 		$this->assertSame( 10, $dto->competition_id );
 		$this->assertSame( '2026', $dto->season );
 		$this->assertSame( 6, $dto->num_courts );
+		$this->assertInstanceOf( Tournament_Information_DTO::class, $dto->information );
+		$this->assertSame( [ 1, 2, 3 ], $dto->information->entry_events );
+		$this->assertFalse( method_exists( $dto, 'to_std_class' ) );
 
 		$tournament = Tournament_Factory::create_from_dto( $dto );
 		$this->assertSame( 42, $tournament->id );

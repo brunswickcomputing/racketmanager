@@ -64,6 +64,87 @@ class Tournament_Service_Test extends TestCase {
         self::assertSame( [ 'Venue is required' ], $result->get_error_messages( 'venue' ) );
     }
 
+    public function test_add_tournament_maps_invalid_date_order_to_wp_error_without_saving(): void {
+        $repository = $this->createMock( Tournament_Repository_Interface::class );
+        $repository->expects( self::never() )->method( 'save_with_charge' );
+
+        $result = $this->make_tournament_service( $repository )->add_tournament(
+            new Tournament_Request_DTO(
+                [
+                    'tournamentName' => 'Tournament Test',
+                    'competition_id' => 1,
+                    'season'         => '2026',
+                    'venue'          => 12,
+                    'grade'          => '3',
+                    'num_entries'    => 32,
+                    'dateOpen'       => '2026-06-01',
+                    'dateClose'      => '2026-07-15',
+                    'dateWithdraw'   => '2026-07-20',
+                    'dateStart'      => '2026-06-01',
+                    'dateEnd'        => '2026-06-10',
+                ]
+            )
+        );
+
+        self::assertInstanceOf( \WP_Error::class, $result );
+        self::assertSame( 'date_start', $result->get_error_code() );
+        self::assertSame( 'Start date must be after withdrawal date', $result->get_error_message( 'date_start' ) );
+    }
+
+    public function test_add_tournament_maps_equal_dates_to_field_specific_wp_error(): void {
+        $repository = $this->createMock( Tournament_Repository_Interface::class );
+        $repository->expects( self::never() )->method( 'save_with_charge' );
+
+        $result = $this->make_tournament_service( $repository )->add_tournament(
+            new Tournament_Request_DTO(
+                [
+                    'tournamentName' => 'Tournament Test',
+                    'competition_id' => 1,
+                    'season'         => '2026',
+                    'venue'          => 12,
+                    'grade'          => '3',
+                    'num_entries'    => 32,
+                    'dateOpen'       => '2026-06-01',
+                    'dateClose'      => '2026-06-01',
+                    'dateWithdraw'   => '2026-07-20',
+                    'dateStart'      => '2026-08-01',
+                    'dateEnd'        => '2026-08-10',
+                ]
+            )
+        );
+
+        self::assertInstanceOf( \WP_Error::class, $result );
+        self::assertSame( 'date_closing', $result->get_error_code() );
+        self::assertSame( 'Closing date must be after open date', $result->get_error_message( 'date_closing' ) );
+    }
+
+    public function test_add_tournament_maps_malformed_calendar_date_to_field_specific_wp_error_without_saving(): void {
+        $repository = $this->createMock( Tournament_Repository_Interface::class );
+        $repository->expects( self::never() )->method( 'save_with_charge' );
+
+        $result = $this->make_tournament_service( $repository )->add_tournament(
+            new Tournament_Request_DTO(
+                [
+                    'tournamentName' => 'Tournament Test',
+                    'competition_id' => 1,
+                    'season'         => '2026',
+                    'venue'          => 12,
+                    'grade'          => '3',
+                    'num_entries'    => 32,
+                    'dateOpen'       => '2026-02-01',
+                    'dateClose'      => '2026-02-30',
+                    'dateWithdraw'   => '2026-03-01',
+                    'dateStart'      => '2026-03-10',
+                    'dateEnd'        => '2026-03-20',
+                ]
+            )
+        );
+
+        self::assertInstanceOf( \WP_Error::class, $result );
+        self::assertSame( 'date_closing', $result->get_error_code() );
+        self::assertSame( 'Closing date must be a valid date in Y-m-d format', $result->get_error_message( 'date_closing' ) );
+    }
+
     public function test_update_tournament_accepts_integer_venue_and_reaches_persistence(): void {
         $repository = $this->createMock( Tournament_Repository_Interface::class );
         $repository->expects( self::once() )

@@ -10,6 +10,7 @@ use Racketmanager\Admin\Presenters\Admin_Entry_Link_Presenter;
 use Racketmanager\Admin\View_Models\Tournament_Overview_Page_View_Model;
 use Racketmanager\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Domain\DTO\Tournament\Tournament_Overview_DTO;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Services\Admin\Overview\Tournament_Overview_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
@@ -48,7 +49,7 @@ class Tournament_Overview_Admin_Controller_Test extends TestCase {
         $tournament_obj->num_entries = 0;
         $tournament = Tournament::from_object( $tournament_obj );
         
-        $overview = new stdClass();
+        $overview = new Tournament_Overview_DTO( [ 'id' => $tournament_id, 'name' => 'Test Tournament' ] );
         $events = [];
         $categorized_entries = [
             'confirmed' => [
@@ -125,7 +126,7 @@ class Tournament_Overview_Admin_Controller_Test extends TestCase {
 
         $tournament = unserialize( sprintf( 'O:%d:"Racketmanager\Domain\Tournament\Tournament":0:{}', strlen( 'Racketmanager\Domain\Tournament\Tournament' ) ) );
         $tournament_service->method( 'get_tournament' )->willReturn( $tournament );
-        $tournament_service->method( 'get_tournament_overview' )->willReturn( new stdClass() );
+        $tournament_service->method( 'get_tournament_overview' )->willReturn( new Tournament_Overview_DTO( [ 'id' => 123, 'name' => 'Test' ] ) );
         $tournament_service->method( 'get_leagues_by_event_for_tournament' )->willReturn( [] );
         $tournament_service->method( 'get_categorized_players_for_tournament' )->willReturn( [
             'confirmed' => [], 'unpaid' => [], 'refund' => [], 'pending' => [], 'withdrawn' => []

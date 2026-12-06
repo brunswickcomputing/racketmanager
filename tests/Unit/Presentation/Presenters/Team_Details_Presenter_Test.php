@@ -173,4 +173,153 @@ class Team_Details_Presenter_Test extends TestCase {
         $existing = $rows[0];
         $this->assertSame( $existing, $this->presenter->present_team_row( $existing ) );
     }
+
+    public function test_present_team_row_populates_details_from_raw_team_object(): void {
+        $raw_team = (object) [
+            'id'           => 12,
+            'title'        => 'Raw Leigh Team',
+            'captain'      => 'Jane Doe',
+            'contactno'    => '07123456789',
+            'contactemail' => 'jane@example.com',
+            'match_day'    => 'Tuesday',
+            'match_time'   => '18:30:00',
+        ];
+
+        $row_vm = $this->presenter->present_team_row( $raw_team );
+
+        $this->assertSame( 12, $row_vm->id );
+        $this->assertSame( 'Raw Leigh Team', $row_vm->title );
+        $this->assertSame( 'Jane Doe', $row_vm->captain_name );
+        $this->assertSame( '07123456789', $row_vm->captain_contactno );
+        $this->assertSame( 'jane@example.com', $row_vm->captain_contactemail );
+        $this->assertSame( 'Tuesday', $row_vm->match_day );
+        $this->assertSame( '18:30:00', $row_vm->match_time );
+        $this->assertSame( '18:30', $row_vm->match_time_formatted );
+        $this->assertSame( $raw_team, $row_vm->raw_team );
+    }
+
+    public function test_present_team_row_supports_aliased_contact_properties_on_raw_team(): void {
+        $raw_team = (object) [
+            'id'                   => 14,
+            'title'                => 'Aliased Team',
+            'captain_name'         => 'Captain Alias',
+            'captain'              => 'Ignored Root Captain',
+            'captain_contactno'    => '01234000111',
+            'contactno'            => '09999999999',
+            'captain_contactemail' => 'alias@example.com',
+            'contactemail'         => 'ignored@example.com',
+        ];
+
+        $row_vm = $this->presenter->present_team_row( $raw_team );
+
+        $this->assertSame( 'Captain Alias', $row_vm->captain_name );
+        $this->assertSame( '01234000111', $row_vm->captain_contactno );
+        $this->assertSame( 'alias@example.com', $row_vm->captain_contactemail );
+    }
+
+    public function test_present_team_row_preserves_nested_info_precedence_and_handles_partial_fallbacks(): void {
+        $team = (object) [
+            'id'           => 15,
+            'title'        => 'Mixed Precedence Team',
+            'captain_name' => 'Root Captain Name',
+            'captain'      => 'Root Captain Fallback',
+            'contactno'    => '07111222333',
+            'contactemail' => 'root@example.com',
+            'match_day'    => 'Thursday',
+            'match_time'   => '19:30:00',
+            'info'         => (object) [
+                'captain'           => 'Info Captain Overrides Root',
+                'captain_contactno' => '07888999000',
+                // contactemail, match_day, and match_time are omitted from info and should fall back to root
+            ],
+        ];
+
+        $row_vm = $this->presenter->present_team_row( $team );
+
+        $this->assertSame( 'Info Captain Overrides Root', $row_vm->captain_name );
+        $this->assertSame( '07888999000', $row_vm->captain_contactno );
+        $this->assertSame( 'root@example.com', $row_vm->captain_contactemail );
+        $this->assertSame( 'Thursday', $row_vm->match_day );
+        $this->assertSame( '19:30:00', $row_vm->match_time );
+        $this->assertSame( '19:30', $row_vm->match_time_formatted );
+    }
+
+    public function test_present_team_row_falls_back_to_root_when_info_omits_captain_and_supports_info_unprefixed_aliases(): void {
+        $team = (object) [
+            'id'                   => 20,
+            'title'                => 'Info Lacking Captain Team',
+            'captain_name'         => 'Root Captain Display Name',
+            'captain'              => 'Ignored Root Captain',
+            'captain_contactno'    => '01111111111',
+            'contactno'            => '02222222222',
+            'captain_contactemail' => 'root-captain@example.com',
+            'contactemail'         => 'root-contact@example.com',
+            'match_day'            => 'Friday',
+            'match_time'           => '20:00:00',
+            'info'                 => (object) [
+                // captain is omitted; should fall back to $team->captain_name
+                'contactno'    => '07444555666',
+                'contactemail' => 'info-contact@example.com',
+                // match_day and match_time omitted; should fall back to root
+            ],
+        ];
+
+        $row_vm = $this->presenter->present_team_row( $team );
+
+        $this->assertSame( 'Root Captain Display Name', $row_vm->captain_name );
+        $this->assertSame( '07444555666', $row_vm->captain_contactno );
+        $this->assertSame( 'info-contact@example.com', $row_vm->captain_contactemail );
+        $this->assertSame( 'Friday', $row_vm->match_day );
+        $this->assertSame( '20:00:00', $row_vm->match_time );
+        $this->assertSame( '20:00', $row_vm->match_time_formatted );
+    }
+
+    public function test_present_team_row_rejects_numeric_root_captain_ids_safely(): void {
+        $team_with_int_captain = (object) [
+            'id'      => 16,
+            'title'   => 'Int Captain Team',
+            'captain' => 42,
+        ];
+
+        $row_vm_int = $this->presenter->present_team_row( $team_with_int_captain );
+        $this->assertNull( $row_vm_int->captain_name );
+
+        $team_with_numeric_string_captain = (object) [
+            'id'      => 17,
+            'title'   => 'Numeric String Captain Team',
+            'captain' => '42',
+        ];
+
+        $row_vm_num = $this->presenter->present_team_row( $team_with_numeric_string_captain );
+        $this->assertNull( $row_vm_num->captain_name );
+
+        $team_with_numeric_captain_name = (object) [
+            'id'           => 18,
+            'title'        => 'Numeric captain_name Team',
+            'captain_name' => 99,
+            'captain'      => 'Valid String Captain',
+        ];
+
+        $row_vm_num_name = $this->presenter->present_team_row( $team_with_numeric_captain_name );
+        $this->assertSame( 'Valid String Captain', $row_vm_num_name->captain_name );
+    }
+
+    public function test_present_team_row_normalizes_scalar_and_non_scalar_contact_and_schedule_values(): void {
+        $team = (object) [
+            'id'           => 19,
+            'title'        => 'Types Test Team',
+            'contactno'    => 123456789,
+            'contactemail' => [ 'invalid', 'array' ],
+            'match_day'    => (object) [ 'invalid' => 'object' ],
+            'match_time'   => '00:00:00',
+        ];
+
+        $row_vm = $this->presenter->present_team_row( $team );
+
+        $this->assertSame( '123456789', $row_vm->captain_contactno );
+        $this->assertNull( $row_vm->captain_contactemail );
+        $this->assertNull( $row_vm->match_day );
+        $this->assertSame( '00:00:00', $row_vm->match_time );
+        $this->assertNull( $row_vm->match_time_formatted );
+    }
 }

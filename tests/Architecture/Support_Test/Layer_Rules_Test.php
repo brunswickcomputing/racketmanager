@@ -54,6 +54,9 @@ final class Layer_Rules_Test extends TestCase {
         yield 'domain.no_presentation_dtos (Rest DTO type)' => [ 'domain.no_presentation_dtos', 'src/php/Domain/Club/Club.php', $ns . "class Club { function f( \\Racketmanager\\Presentation\\Rest\\DTO\\Rest_Match_Response \$r ) {} }", 'Racketmanager\Presentation\Rest\DTO\Rest_Match_Response' ];
         yield 'domain.no_presentation_dtos (legacy Domain Admin DTO)' => [ 'domain.no_presentation_dtos', 'src/php/Domain/Club/Club.php', $ns . "use Racketmanager\\Domain\\DTO\\Admin\\Action_Result_DTO;\nclass Club {}", 'Racketmanager\Domain\DTO\Admin\Action_Result_DTO' ];
         yield 'domain.no_presentation_dtos (legacy Domain Rest DTO)' => [ 'domain.no_presentation_dtos', 'src/php/Domain/Club/Club.php', $ns . "use Racketmanager\\Domain\\DTO\\Rest\\Rest_Match_Response;\nclass Club {}", 'Racketmanager\Domain\DTO\Rest\Rest_Match_Response' ];
+        yield 'domain.no_stdclass (import)' => [ 'domain.no_stdclass', 'src/php/Domain/Club/Club.php', $ns . "use stdClass;\nclass Club {}", 'import stdClass' ];
+        yield 'domain.no_stdclass (new)' => [ 'domain.no_stdclass', 'src/php/Domain/Club/Club.php', $ns . "class Club { function f() { return new \\stdClass(); } }", 'new stdClass' ];
+        yield 'domain.no_stdclass (type)' => [ 'domain.no_stdclass', 'src/php/Domain/Club/Club.php', $ns . "class Club { function f( \\stdClass \$obj ) {} }", 'stdClass' ];
 
         $app = "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\n";
         yield 'application.no_wpdb' => [ 'application.no_wpdb', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f() { global $wpdb; } }', '$wpdb' ];
@@ -162,7 +165,7 @@ final class Layer_Rules_Test extends TestCase {
         $clean_entity = $ns . 'use Racketmanager\Domain\Club\Club_Hydration_DTO;' . "\n"
             . '/** $wpdb in a comment */ class Club { public function __construct( Club_Hydration_DTO $dto ) { $s = \'$_POST $wpdb\'; $this->extract(); } private function extract(): void {} }';
 
-        foreach ( [ 'domain.no_wpdb', 'domain.no_outer_layer_imports', 'domain.no_superglobals', 'domain.no_wordpress_functions', 'domain.no_util_static', 'domain.no_untyped_constructor', 'domain.no_lenient_from_object', 'domain.no_presentation_dtos', 'application.no_global_racketmanager', 'all.no_alias_class_references', 'all.no_extract', 'all.strict_types', 'all.no_legacy_helper_calls', 'all.no_deprecated_helper_calls' ] as $id ) {
+        foreach ( [ 'domain.no_wpdb', 'domain.no_outer_layer_imports', 'domain.no_superglobals', 'domain.no_wordpress_functions', 'domain.no_util_static', 'domain.no_untyped_constructor', 'domain.no_lenient_from_object', 'domain.no_presentation_dtos', 'domain.no_stdclass', 'application.no_global_racketmanager', 'all.no_alias_class_references', 'all.no_extract', 'all.strict_types', 'all.no_legacy_helper_calls', 'all.no_deprecated_helper_calls' ] as $id ) {
             yield "$id ignores clean entity" => [ $id, 'src/php/Domain/Club/Club.php', $clean_entity ];
         }
 
@@ -276,6 +279,7 @@ final class Layer_Rules_Test extends TestCase {
                 'domain.no_lenient_from_object',
                 'domain.no_public_mutable_properties',
                 'domain.no_presentation_dtos',
+                'domain.no_stdclass',
                 'application.no_wpdb',
                 'application.no_global_racketmanager',
                 'application.no_superglobals',
@@ -313,6 +317,16 @@ final class Layer_Rules_Test extends TestCase {
             ],
             $strict
         );
+    }
+
+    public function test_domain_no_stdclass_excludes_serialization_and_encoding_utilities(): void {
+        $rule = Layer_Rules::get( 'domain.no_stdclass' );
+        self::assertFalse( $rule->applies_to( 'src/php/Domain/Shared/Serialized_Column.php' ) );
+        self::assertFalse( $rule->applies_to( 'src/php/Domain/Value_Objects/Json_Encoder.php' ) );
+        self::assertFalse( $rule->applies_to( 'src/php/Domain/Scoring/Set_Normalizer.php' ) );
+        self::assertTrue( $rule->applies_to( 'src/php/Domain/Fixture/Fixture.php' ) );
+        self::assertTrue( $rule->applies_to( 'src/php/Domain/Competition/League.php' ) );
+        self::assertTrue( $rule->applies_to( 'src/php/Domain/Competition/Ports/League_Team_Repository_Interface.php' ) );
     }
 
     public function test_services_no_global_racketmanager_excludes_plugin_bootstrap(): void {

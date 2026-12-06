@@ -107,6 +107,22 @@ final readonly class Date_Range implements JsonSerializable {
     }
 
     /**
+     * Determine if a date value is considered an empty or legacy null sentinel.
+     *
+     * Returns true for null, empty strings (or whitespace-only), and '0000-00-00'.
+     */
+    public static function is_empty_sentinel( mixed $date ): bool {
+        if ( null === $date ) {
+            return true;
+        }
+        if ( ! is_scalar( $date ) && ! $date instanceof \Stringable ) {
+            return false;
+        }
+        $trimmed = trim( (string) $date );
+        return '' === $trimmed || '0000-00-00' === $trimmed;
+    }
+
+    /**
      * Safely parse a date, enforcing strict Y-m-d roundtrip validation without exception.
      */
     public static function try_parse_date( DateTimeInterface|string|null $date ): ?DateTimeImmutable {
@@ -130,6 +146,50 @@ final readonly class Date_Range implements JsonSerializable {
         }
 
         return null;
+    }
+
+    /**
+     * Assert that labelled dates are in non-decreasing chronological order.
+     *
+     * Empty, null, and zero-date (`0000-00-00`) values are skipped so incomplete
+     * or legacy hydration states remain valid. Equal dates are allowed.
+     *
+     * @param array<string, DateTimeInterface|string|int|float|null> $labeled_dates Ordered map of label => date.
+     * @return void
+     * @throws InvalidArgumentException When a later labelled date is before an earlier one.
+     */
+    public static function assert_ordered( array $labeled_dates ): void {
+        $previous_label = null;
+        $previous_dt    = null;
+
+        foreach ( $labeled_dates as $label => $value ) {
+            if ( self::is_empty_sentinel( $value ) ) {
+                continue;
+            }
+            $candidate = $value instanceof DateTimeInterface || is_string( $value )
+                ? $value
+                : ( is_scalar( $value ) ? (string) $value : null );
+            $dt        = self::try_parse_date( $candidate );
+            if ( null === $dt ) {
+                $val_str = is_scalar( $value ) ? (string) $value : gettype( $value );
+                throw new InvalidArgumentException(
+                    sprintf( 'Invalid date value for %s: "%s". Must be Y-m-d format.', $label, $val_str )
+                );
+            }
+            if ( null !== $previous_dt && $dt < $previous_dt ) {
+                throw new InvalidArgumentException(
+                    sprintf(
+                        'Invalid date range: %s date "%s" cannot be before %s date "%s".',
+                        $label,
+                        $dt->format( 'Y-m-d' ),
+                        $previous_label,
+                        $previous_dt->format( 'Y-m-d' )
+                    )
+                );
+            }
+            $previous_label = (string) $label;
+            $previous_dt    = $dt;
+        }
     }
 
     public function jsonSerialize(): array {

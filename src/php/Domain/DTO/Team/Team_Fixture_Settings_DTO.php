@@ -11,7 +11,6 @@ declare( strict_types=1 );
 namespace Racketmanager\Domain\DTO\Team;
 
 use Racketmanager\Domain\Match\Match_Day;
-use stdClass;
 
 /**
  * Class to implement the Team Fixture Settings Data Transfer Object
@@ -26,19 +25,22 @@ class Team_Fixture_Settings_DTO {
     public $match_time;
 
     /**
-     * Initialises the instance using captain and match details from the provided data object.
+     * Initialises the instance using captain and match details from the provided data object or array.
      *
-     * @param stdClass $data Object containing captain and match information.
+     * @param object|array $data Object or array containing captain and match information.
      *
      * @return void
      */
-    public function __construct( stdClass $data ) {
-        $this->captain_id         = $data->captain_id;
-        $this->captain_name       = $data->captain_name;
-        $this->captain_email      = $data->captain_email;
-        $this->captain_contact_no = $data->captain_contact_no;
-        $this->match_day          = $data->match_day;
+    public function __construct( object|array $data ) {
+        if ( is_array( $data ) ) {
+            $data = (object) $data;
+        }
+        $this->captain_id         = $data->captain_id ?? null;
+        $this->captain_name       = $data->captain_name ?? null;
+        $this->captain_email      = $data->captain_email ?? null;
+        $this->captain_contact_no = $data->captain_contact_no ?? null;
+        $this->match_day          = $data->match_day ?? null;
         $this->match_day_num      = Match_Day::number( (string) ( $data->match_day ?? '' ) );
-        $this->match_time         = $data->match_time;
+        $this->match_time         = $data->match_time ?? null;
     }
 }

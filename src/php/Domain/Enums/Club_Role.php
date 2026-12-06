@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\Enums;
 
+use Racketmanager\Domain\DTO\Club\Club_Role_Object_DTO;
+
 /**
  * Backed Enum representing club role IDs stored in database.
  */
@@ -54,17 +56,17 @@ enum Club_Role: int {
     /**
      * Get domain role object with description and limit.
      *
-     * @return object{desc: string, limit: int|null} Role description and assignment limit.
+     * @return Club_Role_Object_DTO Role description and assignment limit.
      */
-    public function role_object(): object {
-        return (object) [
-            'desc'  => match ( $this ) {
+    public function role_object(): Club_Role_Object_DTO {
+        return new Club_Role_Object_DTO(
+            desc: match ( $this ) {
                 self::MATCH_SECRETARY => 'Match secretary',
                 self::COACH           => 'Coach',
                 self::TREASURER       => 'Treasurer',
             },
-            'limit' => $this->limit(),
-        ];
+            limit: $this->limit()
+        );
     }
 
     /**

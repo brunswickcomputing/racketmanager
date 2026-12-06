@@ -13,7 +13,6 @@ namespace Racketmanager\Domain\DTO\Finance;
 use Racketmanager\Domain\Enums\Charge_Status;
 use Racketmanager\Domain\Tournament\Currency;
 use Racketmanager\Domain\Value_Objects\Money;
-use stdClass;
 
 /**
  * Class to implement the Charge Details Data Transfer Object
@@ -33,19 +32,23 @@ class Charge_Details_DTO {
     /**
      * Charge_Details_DTO constructor.
      *
-     * @param stdClass $data
+     * @param object|array $data Object or array containing charge details.
      */
-    public function __construct( stdClass $data ) {
-        $this->id               = (int) $data->id;
-        $this->competition_id   = (int) $data->competition_id;
-        $this->season           = (string) $data->season;
-        $this->status           = (string) $data->status;
-        $this->date             = (string) $data->date;
+    public function __construct( object|array $data ) {
+        if ( is_array( $data ) ) {
+            $data = (object) $data;
+        }
+        $this->id               = (int) ( $data->id ?? 0 );
+        $this->competition_id   = (int) ( $data->competition_id ?? 0 );
+        $this->season           = (string) ( $data->season ?? '' );
+        $this->status           = (string) ( $data->status ?? '' );
+        $this->date             = (string) ( $data->date ?? '' );
         $this->fee_competition  = isset( $data->fee_competition ) ? (string) $data->fee_competition : null;
         $this->fee_event        = isset( $data->fee_event ) ? (string) $data->fee_event : null;
-        $this->charge_name      = $data->season . ' ' . $data->competition_name;
-        $this->competition_type = $data->competition_type;
-        if ( 'tournament' === $data->competition_type ) {
+        $competition_name       = (string) ( $data->competition_name ?? '' );
+        $this->charge_name      = trim( ( $data->season ?? '' ) . ' ' . $competition_name );
+        $this->competition_type = (string) ( $data->competition_type ?? '' );
+        if ( 'tournament' === $this->competition_type ) {
             $this->competition_is_team_entry = false;
         } else {
             $this->competition_is_team_entry = true;

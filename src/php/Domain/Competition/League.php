@@ -11,6 +11,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Domain\Competition;
 
 use BackedEnum;
+use InvalidArgumentException;
 use Racketmanager\Domain\DTO\Competition\League_Hydration_DTO;
 use Racketmanager\Domain\Shared\Serialized_Column;
 use Racketmanager\Domain\Shared\Typed_Property_Hydrator;
@@ -48,11 +49,48 @@ class League {
     }
 
     /**
-     * Seasons data
+     * Seasons collection backing Value Object.
      *
-     * @var array|string
+     * @var Season_Collection
      */
-    public private(set) string|array $seasons = array();
+    private Season_Collection $seasons_collection;
+
+    /**
+     * Unparsed seasons string fallback (retained if unparseable non-JSON/non-array string is set).
+     *
+     * @var string|null
+     */
+    private ?string $raw_unparsed_seasons = null;
+
+    /**
+     * Seasons data (array view of the backing Season_Collection, accepts array or string on set).
+     *
+     * @var string|array
+     */
+    public private(set) string|array $seasons {
+        get => null !== $this->raw_unparsed_seasons ? $this->raw_unparsed_seasons : $this->get_seasons_collection()->all();
+        set {
+            if ( is_string( $value ) ) {
+                $decoded = Serialized_Column::decode_json_first( $value );
+                if ( is_array( $decoded ) ) {
+                    $this->seasons_collection   = new Season_Collection( $decoded );
+                    $this->raw_unparsed_seasons = null;
+                } else {
+                    $this->seasons_collection   = new Season_Collection( array() );
+                    $this->raw_unparsed_seasons = $value;
+                }
+            } elseif ( is_array( $value ) ) {
+                $this->seasons_collection   = new Season_Collection( $value );
+                $this->raw_unparsed_seasons = null;
+            } elseif ( $value instanceof Season_Collection ) {
+                $this->seasons_collection   = $value;
+                $this->raw_unparsed_seasons = null;
+            } else {
+                $this->seasons_collection   = new Season_Collection( array() );
+                $this->raw_unparsed_seasons = null;
+            }
+        }
+    }
     /**
      * Sequence
      *
@@ -471,6 +509,7 @@ class League {
         ?League_Hydration_DTO $dto = null,
         ?Event $event = null
     ) {
+        $this->seasons_collection = new Season_Collection( array() );
         if ( null === $dto ) {
             return;
         }
@@ -506,13 +545,8 @@ class League {
 
         $this->name = stripslashes( $this->name ?? '' );
 
-        // set seasons.
-        if ( empty( $this->seasons ) ) {
-            $this->seasons = array();
-        }
-        $this->seasons     = (array) self::decode_serialized_array( $this->seasons );
-        $event_seasons     = $this->event ? $this->event->get_seasons() : array();
-        $this->num_seasons = count( $event_seasons );
+        $event_seasons            = $this->event ? $this->event->get_seasons() : array();
+        $this->num_seasons        = count( $event_seasons );
         // set season to latest.
         $this->set_season();
         $this->groups           = trim( $this->groups ?? '' );
@@ -635,6 +669,18 @@ class League {
      */
     public function get_seasons(): array|string {
         return $this->seasons;
+    }
+
+    /**
+     * Get seasons collection Value Object.
+     *
+     * @return Season_Collection
+     */
+    public function get_seasons_collection(): Season_Collection {
+        if ( ! isset( $this->seasons_collection ) ) {
+            $this->seasons_collection = new Season_Collection( array() );
+        }
+        return $this->seasons_collection;
     }
 
     /**
@@ -861,9 +907,13 @@ class League {
     /**
      * Retrieve match day
      *
-     * @param int $match_day match day.
+     * @param int $match_day match day (-1 for all match days, or >= 0 for specific round).
+     * @throws InvalidArgumentException If match day is less than -1.
      */
     public function set_match_day( int $match_day = 1 ): void {
+        if ( $match_day < -1 ) {
+            throw new InvalidArgumentException( sprintf( 'Match day cannot be less than -1 (%d).', $match_day ) );
+        }
         $this->match_day                     = $match_day;
         $this->match_query_args['match_day'] = $match_day;
     }
@@ -1000,9 +1050,13 @@ class League {
      *
      * @param int|bool $arg Team count or total teams flag.
      * @return void
+     * @throws InvalidArgumentException If team count is negative.
      */
     public function set_num_teams( int|bool $arg = false ): void {
         if ( is_int( $arg ) ) {
+            if ( $arg < 0 ) {
+                throw new InvalidArgumentException( sprintf( 'Number of teams cannot be negative (%d).', $arg ) );
+            }
             $this->num_teams = $arg;
             return;
         }
@@ -1016,8 +1070,12 @@ class League {
      *
      * @param int $num_teams Number of teams.
      * @return void
+     * @throws InvalidArgumentException If team count is negative.
      */
     public function set_num_teams_count( int $num_teams ): void {
+        if ( $num_teams < 0 ) {
+            throw new InvalidArgumentException( sprintf( 'Number of teams cannot be negative (%d).', $num_teams ) );
+        }
         $this->num_teams = $num_teams;
     }
 
@@ -1048,29 +1106,26 @@ class League {
      */
     public function set_rounds( string|int $season, array $rounds ): void {
         $season = (string) $season;
-        if ( empty( $this->seasons[ $season ] ) ) {
-            $this->seasons[ $season ] = array();
+        $seasons = $this->get_seasons_collection()->all();
+        if ( empty( $seasons[ $season ] ) ) {
+            $seasons[ $season ] = array();
         }
-        $this->seasons[ $season ]['rounds'] = $rounds;
+        $seasons[ $season ]['rounds'] = $rounds;
+        $this->seasons = $seasons;
     }
 
     /**
-     * Decode a serialized array string when the provided value matches serialized array format.
+     * Decode only legacy PHP-serialized arrays (used for persisted point rules).
      *
      * @param mixed $value Value to decode.
-     *
-     * @return mixed Decoded array value, false when decoding returns a string, or the original value when not applicable.
+     * @return mixed
      */
     private static function decode_serialized_array( mixed $value ): mixed {
-        if ( ! is_string( $value ) ) {
+        if ( ! is_string( $value ) || ! preg_match( '/^a:\d+:\{.*\}$/sD', trim( $value ) ) ) {
             return $value;
         }
-        $serialized = trim( $value );
-        if ( ! preg_match( '/^a:\d+:\{.*\}$/sD', $serialized ) ) {
-            return $value;
-        }
-        $decoded = Serialized_Column::decode( $serialized );
-        return is_string( $decoded ) ? false : $decoded;
+        $decoded = Serialized_Column::unserialize_safe( trim( $value ), false );
+        return is_array( $decoded ) ? $decoded : false;
     }
 
     /**
@@ -1122,6 +1177,7 @@ class League {
     public function set_seasons( array|string $seasons ): void {
         $this->seasons = $seasons;
     }
+
 
     /**
      * Set number of seasons.

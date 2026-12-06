@@ -95,6 +95,26 @@ final readonly class Match_Day implements Stringable, JsonSerializable {
     }
 
     /**
+     * Create the explicit legacy 'unscheduled' match day (stored as 0 for knockout/tournament fixtures).
+     *
+     * @return self
+     */
+    public static function unscheduled(): self {
+        return new self( null, 0 );
+    }
+
+    /**
+     * Create a Match_Day from a stored legacy integer: 0 is the unscheduled sentinel, positives are rounds.
+     *
+     * @param int $value Stored value (0 or positive round).
+     * @return self
+     * @throws InvalidArgumentException If the value is negative.
+     */
+    public static function from_stored_int( int $value ): self {
+        return 0 === $value ? self::unscheduled() : self::from_int( $value );
+    }
+
+    /**
      * Safely attempt to create a Match_Day from mixed input without throwing.
      *
      * @param mixed $value Input value.
@@ -128,7 +148,16 @@ final readonly class Match_Day implements Stringable, JsonSerializable {
      * @return bool
      */
     public function is_round(): bool {
-        return null !== $this->round;
+        return null !== $this->round && $this->round > 0;
+    }
+
+    /**
+     * Check if this is the legacy 'unscheduled' sentinel (round 0).
+     *
+     * @return bool
+     */
+    public function is_unscheduled(): bool {
+        return 0 === $this->round;
     }
 
     /**
@@ -160,7 +189,7 @@ final readonly class Match_Day implements Stringable, JsonSerializable {
             return $this->day_name === $other->day_name;
         }
 
-        if ( $this->is_round() && $other->is_round() ) {
+        if ( null !== $this->round && null !== $other->round ) {
             return $this->round === $other->round;
         }
 

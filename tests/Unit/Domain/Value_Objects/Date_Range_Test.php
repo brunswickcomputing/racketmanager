@@ -109,4 +109,64 @@ final class Date_Range_Test extends TestCase {
         self::assertNotNull( $dt );
         self::assertSame( '2026-10-17', $dt->format( 'Y-m-d' ) );
     }
+
+    public function test_assert_ordered_accepts_equal_and_skips_sentinels(): void {
+        $this->expectNotToPerformAssertions();
+        Date_Range::assert_ordered(
+            array(
+                'open'       => '2026-05-01',
+                'closing'    => '2026-05-01',
+                'withdrawal' => '',
+                'start'      => '0000-00-00',
+                'end'        => '2026-05-01',
+            )
+        );
+
+        Date_Range::assert_ordered(
+            array(
+                'open'  => null,
+                'start' => '2026-06-01',
+                'end'   => '2026-06-10',
+            )
+        );
+    }
+
+    public function test_assert_ordered_rejects_inverted_sequence(): void {
+        $this->expectException( InvalidArgumentException::class );
+        $this->expectExceptionMessage( 'start date "2026-06-01" cannot be before withdrawal date "2026-07-20"' );
+
+        Date_Range::assert_ordered(
+            array(
+                'open'       => '2026-06-01',
+                'closing'    => '2026-07-15',
+                'withdrawal' => '2026-07-20',
+                'start'      => '2026-06-01',
+                'end'        => '2026-06-10',
+            )
+        );
+    }
+
+    public function test_assert_ordered_rejects_malformed_non_sentinel_date(): void {
+        $this->expectException( InvalidArgumentException::class );
+        $this->expectExceptionMessage( 'Invalid date value for closing: "2026-02-30". Must be Y-m-d format.' );
+
+        Date_Range::assert_ordered(
+            array(
+                'open'    => '2026-01-01',
+                'closing' => '2026-02-30',
+                'end'     => '2026-03-01',
+            )
+        );
+    }
+
+    public function test_is_empty_sentinel(): void {
+        self::assertTrue( Date_Range::is_empty_sentinel( null ) );
+        self::assertTrue( Date_Range::is_empty_sentinel( '' ) );
+        self::assertTrue( Date_Range::is_empty_sentinel( '   ' ) );
+        self::assertTrue( Date_Range::is_empty_sentinel( '0000-00-00' ) );
+
+        self::assertFalse( Date_Range::is_empty_sentinel( '2026-05-01' ) );
+        self::assertFalse( Date_Range::is_empty_sentinel( 'invalid' ) );
+        self::assertFalse( Date_Range::is_empty_sentinel( '2026-02-30' ) );
+    }
 }

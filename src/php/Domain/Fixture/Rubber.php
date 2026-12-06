@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\Fixture;
 
+use Racketmanager\Domain\DTO\Fixture\Rubber_Calculated_Result_DTO;
 use Racketmanager\Domain\DTO\Fixture\Rubber_Hydration_DTO;
 use Racketmanager\Domain\Enums\Fixture_Status;
 use Racketmanager\Domain\Shared\Typed_Property_Hydrator;
@@ -587,9 +588,9 @@ class Rubber {
      * @param array $point_rule Point modifiers applied for wins, split wins, shared sets, and walkovers.
      * @param int   $num_sets Number of sets expected for the match.
      *
-     * @return object{home: float, away: float, winner: int|string|null, loser: int|string|null} Calculated points and resolved team identifiers, or -1 for no winner/loser.
+     * @return Rubber_Calculated_Result_DTO Calculated points and resolved team identifiers, or -1 for no winner/loser.
      */
-    public function calculate_result( array $points, array $point_rule, int $num_sets ): object {
+    public function calculate_result( array $points, array $point_rule, int $num_sets ): Rubber_Calculated_Result_DTO {
         $home_team     = $points['home']['team'];
         $home_sets     = $points['home']['sets'];
         $home_walkover = isset( $points['home']['walkover'] ) ? 1 : 0;
@@ -626,12 +627,12 @@ class Rubber {
 
         [ $winner, $loser ] = $this->resolve_winner_and_loser( $flags, $home_points, $away_points, $home_team, $away_team );
 
-        return (object) [
-            'home'   => $home_points,
-            'away'   => $away_points,
-            'winner' => $winner,
-            'loser'  => $loser,
-        ];
+        return new Rubber_Calculated_Result_DTO(
+            home: $home_points,
+            away: $away_points,
+            winner: $winner,
+            loser: $loser
+        );
     }
 
     /**

@@ -11,6 +11,7 @@ use Racketmanager\Domain\Competition\Competition_Factory;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\DTO\Competition\Competition_Hydration_DTO;
+use Racketmanager\Domain\DTO\Tournament\Tournament_Information_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Update_DTO;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Domain\Tournament\Tournament_Factory;
@@ -81,7 +82,7 @@ final class Tournament_Test extends TestCase {
             'dateClose'        => '2027-11-30',
             'dateWithdraw'     => '2027-12-05',
             'dateOpen'         => '2027-11-01',
-            'dateStart'        => '2027-12-01',
+            'dateStart'        => '2027-12-10',
             'competition_code' => 'COMP123',
             'grade'            => 'A',
             'num_entries'      => 32,
@@ -99,7 +100,7 @@ final class Tournament_Test extends TestCase {
         $this->assertEquals( '2027-11-30', $tournament->date_closing );
         $this->assertEquals( '2027-12-05', $tournament->date_withdrawal );
         $this->assertEquals( '2027-11-01', $tournament->date_open );
-        $this->assertEquals( '2027-12-01', $tournament->date_start );
+        $this->assertEquals( '2027-12-10', $tournament->date_start );
         $this->assertEquals( 'COMP123', $tournament->competition_code );
         $this->assertEquals( 'A', $tournament->grade );
         $this->assertEquals( 32, $tournament->num_entries );
@@ -107,10 +108,10 @@ final class Tournament_Test extends TestCase {
 
     public function test_update_from_request_preserves_absent_allowlist_and_persists_empty_or_selected_events(): void {
         $tournament = new Tournament();
-        $information = (object) array(
+        $information = Tournament_Information_DTO::from( array(
             'preserved'    => 'existing data',
             'entry_events' => array( 9 ),
-        );
+        ) );
         $tournament->set_information( $information );
 
         $make_request = static fn ( ?array $entry_events ): Tournament_Update_DTO => new Tournament_Update_DTO(

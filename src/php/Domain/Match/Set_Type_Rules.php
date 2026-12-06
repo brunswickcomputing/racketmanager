@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\Match;
 
-use stdClass;
+use Racketmanager\Domain\DTO\Match\Set_Info_DTO;
 
 /**
  * Domain rules and information for match set types and scoring formats.
@@ -190,9 +190,9 @@ class Set_Type_Rules {
      * Get set information and rules for a given set type.
      *
      * @param string $set_type Set type ('TB', 'MTB', 'fast4', 'standard', 'pro', etc.).
-     * @return stdClass Set information object.
+     * @return Set_Info_DTO Set information object.
      */
-    public static function info( string $set_type ): stdClass {
+    public static function info( string $set_type ): Set_Info_DTO {
         $tiebreak_allowed = false;
         $tiebreak_set     = 6;
 
@@ -234,16 +234,15 @@ class Set_Type_Rules {
             $min_loss = 0;
         }
 
-        $set_info                    = new stdClass();
-        $set_info->set_type          = $set_type;
-        $set_info->max_win           = $max_win;
-        $set_info->min_win           = $min_win;
-        $set_info->max_loss          = $max_loss;
-        $set_info->min_loss          = $min_loss;
-        $set_info->tiebreak_set      = $tiebreak_set;
-        $set_info->tiebreak_allowed  = $tiebreak_allowed;
-        $set_info->tiebreak_required = false;
-
-        return $set_info;
+        return new Set_Info_DTO(
+            set_type: $set_type,
+            max_win: $max_win,
+            min_win: $min_win,
+            max_loss: $max_loss,
+            min_loss: $min_loss,
+            tiebreak_set: $tiebreak_set,
+            tiebreak_allowed: $tiebreak_allowed,
+            tiebreak_required: false
+        );
     }
 }

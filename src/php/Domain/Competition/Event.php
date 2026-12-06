@@ -10,12 +10,15 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\Competition;
 
+use InvalidArgumentException;
+
+use Racketmanager\Domain\DTO\Competition\Event_Config_DTO;
 use Racketmanager\Domain\DTO\Competition\Event_Hydration_DTO;
 use Racketmanager\Domain\Match\Match_Day;
 use Racketmanager\Domain\Shared\Serialized_Column;
 use Racketmanager\Domain\Shared\Typed_Property_Hydrator;
 use Racketmanager\Domain\Value_Objects\Json_Encoder;
-use stdClass;
+use Racketmanager\Domain\Value_Objects\Match_Start_Time;
 
 /**
  * Class to implement the Event object
@@ -37,11 +40,56 @@ class Event {
     public private(set) string $name = '';
 
     /**
-     * Seasons data
+     * Seasons collection backing Value Object.
      *
-     * @var string|array|null
+     * @var Season_Collection
      */
-    public private(set) string|array|null $seasons = array();
+    private Season_Collection $seasons_collection;
+
+    /** @var bool Whether seasons have been assigned after empty construction. */
+    private bool $seasons_assigned = false;
+
+    /**
+     * Unparsed seasons string fallback (retained if unparseable non-JSON string is hydrated).
+     *
+     * @var string|null
+     */
+    private ?string $raw_unparsed_seasons = null;
+
+    /**
+     * Seasons data (string or array view of the backing Season_Collection).
+     *
+     * @var string|array
+     */
+    public private(set) string|array $seasons {
+        get => null !== $this->raw_unparsed_seasons
+            ? $this->raw_unparsed_seasons
+            : ( ! $this->seasons_assigned && $this->get_seasons_collection()->is_empty() ? array() : $this->get_seasons_collection()->to_json() );
+        set {
+            $this->seasons_assigned = true;
+            if ( is_string( $value ) ) {
+                $decoded = Serialized_Column::decode_json_first( $value );
+                if ( is_array( $decoded ) ) {
+                    $this->seasons_collection   = new Season_Collection( $decoded );
+                    $this->raw_unparsed_seasons = null;
+                } else {
+                    $this->seasons_collection   = new Season_Collection( array() );
+                    $this->raw_unparsed_seasons = $value;
+                }
+            } elseif ( is_array( $value ) ) {
+                $encoded = Json_Encoder::encode( $value );
+                $decoded = is_string( $encoded ) ? json_decode( $encoded, true ) : null;
+                $this->seasons_collection   = new Season_Collection( is_array( $decoded ) ? $decoded : $value );
+                $this->raw_unparsed_seasons = null;
+            } elseif ( $value instanceof Season_Collection ) {
+                $this->seasons_collection   = $value;
+                $this->raw_unparsed_seasons = null;
+            } else {
+                $this->seasons_collection   = new Season_Collection( array() );
+                $this->raw_unparsed_seasons = null;
+            }
+        }
+    }
 
     /**
      * Number of seasons
@@ -86,14 +134,23 @@ class Event {
     public private(set) string $mode = 'default';
 
     /**
+     * Default match starting time backing Value Object.
+     *
+     * @var Match_Start_Time|null
+     */
+    private ?Match_Start_Time $default_match_start_time_vo = null;
+
+    /**
      * Default match starting time
      *
      * @var array
      */
-    public private(set) array $default_match_start_time = array(
-        'hour'    => 19,
-        'minutes' => 30,
-    );
+    public private(set) array $default_match_start_time {
+        get => ( $this->default_match_start_time_vo ?? Match_Start_Time::default() )->to_array();
+        set {
+            $this->default_match_start_time_vo = Match_Start_Time::from_array( $value );
+        }
+    }
 
     /**
      * Standings table layout settings
@@ -498,6 +555,7 @@ class Event {
         ?Event_Hydration_DTO $dto = null,
         ?Competition $competition = null
     ) {
+        $this->seasons_collection = new Season_Collection( array() );
         if ( null === $dto ) {
             return;
         }
@@ -542,19 +600,7 @@ class Event {
             $this->reverse_rubbers = '0';
         }
 
-        // Seasons handling (Option B for Event): keep property as JSON string; do not reindex or mutate stored structure.
-        if ( empty( $this->seasons ) ) {
-            $this->seasons = '[]';
-        } elseif ( is_array( $this->seasons ) ) {
-            // Normalize arrays to JSON string.
-            $this->seasons = Json_Encoder::encode( $this->seasons );
-        } elseif ( is_string( $this->seasons ) ) {
-            // If the string looks serialized, try to unserialize and convert to JSON.
-            $maybe = self::decode_serialized_array( $this->seasons );
-            if ( is_array( $maybe ) ) {
-                $this->seasons = Json_Encoder::encode( $maybe );
-            }
-        }
+        // Seasons handling: backing Season_Collection is canonical.
         $this->num_seasons = count( $this->get_seasons() );
         if ( $this->competition ) {
             $this->standings = $this->competition->standings ?? [];
@@ -604,24 +650,6 @@ class Event {
     }
 
     /**
-     * Decode only legacy PHP-serialized arrays; leave JSON and malformed values unchanged.
-     *
-     * @param mixed $value Serialized or raw string.
-     * @return mixed
-     */
-    private static function decode_serialized_array( mixed $value ): mixed {
-        if ( ! is_string( $value ) ) {
-            return $value;
-        }
-        $serialized = trim( $value );
-        if ( ! preg_match( '/^a:\d+:\{.*}$/sD', $serialized ) ) {
-            return $value;
-        }
-        $unserialized = Serialized_Column::unserialize_safe( $serialized, false );
-        return false === $unserialized ? $value : $unserialized;
-    }
-
-    /**
      * Get event id
      *
      * @return int|null
@@ -640,6 +668,41 @@ class Event {
     }
 
     /**
+     * Set default match start time.
+     *
+     * @param array|Match_Start_Time $start_time Default match start time.
+     * @return void
+     */
+    public function set_default_match_start_time( array|Match_Start_Time $start_time ): void {
+        if ( $start_time instanceof Match_Start_Time ) {
+            $this->default_match_start_time_vo = $start_time;
+        } else {
+            $this->default_match_start_time_vo = Match_Start_Time::from_array( $start_time );
+        }
+    }
+
+    /**
+     * Get default match start time Value Object.
+     *
+     * @return Match_Start_Time
+     */
+    public function get_default_match_start_time_vo(): Match_Start_Time {
+        return $this->default_match_start_time_vo ?? Match_Start_Time::default();
+    }
+
+    /**
+     * Get seasons collection Value Object.
+     *
+     * @return Season_Collection
+     */
+    public function get_seasons_collection(): Season_Collection {
+        if ( ! isset( $this->seasons_collection ) ) {
+            $this->seasons_collection = new Season_Collection( array() );
+        }
+        return $this->seasons_collection;
+    }
+
+    /**
      * Get event settings
      *
      * @return array
@@ -654,22 +717,14 @@ class Event {
      * @return array
      */
     public function get_seasons(): array {
-        // Lazily decode JSON string; return empty array on failure.
-        if ( is_string( $this->seasons ) ) {
-            $decoded = json_decode( $this->seasons, true );
-            return ( json_last_error() === JSON_ERROR_NONE && is_array( $decoded ) ) ? $decoded : array();
-        }
-        return is_array( $this->seasons ) ? $this->seasons : array();
+        return $this->get_seasons_collection()->all();
     }
 
     /**
      * Get seasons as JSON string
      */
     public function get_seasons_json(): string {
-        if ( is_string( $this->seasons ) ) {
-            return $this->seasons;
-        }
-        return Json_Encoder::encode( $this->get_seasons() );
+        return $this->raw_unparsed_seasons ?? $this->get_seasons_collection()->to_json();
     }
 
     /**
@@ -679,20 +734,7 @@ class Event {
      * @return array|null
      */
     public function get_season_by_name( string|int $name ): ?array {
-        $seasons = $this->get_seasons();
-        if ( isset( $seasons[ $name ] ) && is_array( $seasons[ $name ] ) ) {
-            return $seasons[ $name ];
-        }
-        $name_str = (string) $name;
-        if ( isset( $seasons[ $name_str ] ) && is_array( $seasons[ $name_str ] ) ) {
-            return $seasons[ $name_str ];
-        }
-        foreach ( $seasons as $season ) {
-            if ( is_array( $season ) && isset( $season['name'] ) && (string) $season['name'] === $name_str ) {
-                return $season;
-            }
-        }
-        return null;
+        return $this->get_seasons_collection()->find_by_name( $name );
     }
 
     /**
@@ -1081,8 +1123,12 @@ class Event {
      * Set number of seasons.
      *
      * @param int $num_seasons Number of seasons.
+     * @throws InvalidArgumentException If number of seasons is negative.
      */
     public function set_num_seasons( int $num_seasons ): void {
+        if ( $num_seasons < 0 ) {
+            throw new InvalidArgumentException( sprintf( 'Number of seasons cannot be negative (%d).', $num_seasons ) );
+        }
         $this->num_seasons = $num_seasons;
     }
 
@@ -1108,8 +1154,12 @@ class Event {
      * Set teams per group.
      *
      * @param int|null $teams_per_group Teams per group.
+     * @throws InvalidArgumentException If teams per group is negative.
      */
     public function set_teams_per_group( ?int $teams_per_group ): void {
+        if ( null !== $teams_per_group && $teams_per_group < 0 ) {
+            throw new InvalidArgumentException( sprintf( 'Teams per group cannot be negative (%d).', $teams_per_group ) );
+        }
         $this->teams_per_group = $teams_per_group;
     }
 
@@ -1117,8 +1167,12 @@ class Event {
      * Set number to advance.
      *
      * @param int|null $num_advance Number to advance.
+     * @throws InvalidArgumentException If number to advance is negative.
      */
     public function set_num_advance( ?int $num_advance ): void {
+        if ( null !== $num_advance && $num_advance < 0 ) {
+            throw new InvalidArgumentException( sprintf( 'Number to advance cannot be negative (%d).', $num_advance ) );
+        }
         $this->num_advance = $num_advance;
     }
 
@@ -1403,35 +1457,33 @@ class Event {
     /**
      * Update configuration
      *
-     * @param object|array $config Configuration details.
+     * @param Event_Config_DTO|object|array $config Configuration details.
      * @return bool
      */
     public function update_configuration( object|array $config ): bool {
-        if ( is_array( $config ) ) {
-            $config = (object) $config;
-        }
+        $dto       = Event_Config_DTO::from( $config );
         $updates   = false;
-        $settings  = new stdClass();
-        $age_limit = isset( $config->age_limit ) ? $config->age_limit : ( $this->age_limit ?? null );
+        $settings  = array();
+        $age_limit = $dto->age_limit ?? ( $this->age_limit ?? null );
         if ( ( $this->age_limit ?? null ) !== $age_limit ) {
             $updates = true;
         }
-        $settings->age_limit = $age_limit;
-        $this->age_limit     = $age_limit;
+        $settings['age_limit'] = $age_limit;
+        $this->age_limit       = $age_limit;
 
-        $age_offset = isset( $config->age_offset ) ? $config->age_offset : ( $this->age_offset ?? null );
+        $age_offset = $dto->age_offset ?? ( $this->age_offset ?? null );
         if ( ( $this->age_offset ?? null ) !== $age_offset ) {
             $updates = true;
         }
-        $settings->age_offset = $age_offset;
-        $this->age_offset     = $age_offset;
+        $settings['age_offset'] = $age_offset;
+        $this->age_offset       = $age_offset;
 
-        $scoring = isset( $config->scoring ) ? $config->scoring : ( $this->scoring ?? null );
+        $scoring = $dto->scoring ?? ( $this->scoring ?? null );
         if ( ( $this->scoring ?? null ) !== $scoring ) {
             $updates = true;
         }
-        $settings->scoring = $scoring;
-        $this->scoring     = $scoring;
+        $settings['scoring'] = $scoring;
+        $this->scoring       = $scoring;
 
         $is_tournament   = (bool) ( $this->competition && ( $this->competition->is_tournament ?? false ) );
         $is_championship = (bool) ( $this->competition && ( $this->competition->is_championship ?? false ) );
@@ -1439,16 +1491,16 @@ class Event {
         $is_team_entry   = (bool) ( $this->competition && ( $this->competition->is_team_entry ?? false ) );
 
         if ( ! $is_tournament ) {
-            $offset = isset( $config->offset ) ? $config->offset : ( $this->offset ?? null );
+            $offset = null !== $dto->offset ? $dto->offset : ( $this->offset ?? null );
             if ( ( $this->offset ?? null ) !== $offset ) {
                 $updates = true;
             }
-            $settings->offset = $offset;
-            $this->offset     = (int) $offset;
+            $settings['offset'] = $offset;
+            $this->offset       = (int) $offset;
         }
 
-        if ( ! empty( $config->primary_league ) && (int) $config->primary_league > 0 ) {
-            $primary_league = (int) $config->primary_league;
+        if ( ! empty( $dto->primary_league ) && (int) $dto->primary_league > 0 ) {
+            $primary_league = (int) $dto->primary_league;
         } elseif ( $is_championship || $is_tournament ) {
             $primary_league = ( ! empty( $this->primary_league ) && (int) $this->primary_league > 0 ) ? (int) $this->primary_league : null;
         } else {
@@ -1459,55 +1511,53 @@ class Event {
             if ( (int) ( $this->primary_league ?? 0 ) !== $primary_league ) {
                 $updates = true;
             }
-            $settings->primary_league = $primary_league;
-            $this->primary_league     = $primary_league;
+            $settings['primary_league'] = $primary_league;
+            $this->primary_league       = $primary_league;
         }
         if ( $is_league ) {
-            $match_days = Match_Day::all();
-            if ( ! isset( $config->match_days_allowed ) || ! is_array( $config->match_days_allowed ) ) {
-                $config->match_days_allowed = array();
-            }
+            $match_days         = Match_Day::all();
+            $match_days_allowed = is_array( $dto->match_days_allowed ) ? $dto->match_days_allowed : array();
             foreach ( $match_days as $match_day => $value ) {
-                $config->match_days_allowed[ $match_day ] = ! empty( $config->match_days_allowed[ $match_day ] ) ? 1 : 0;
-                if ( ! isset( $this->match_days_allowed[ $match_day ] ) || $this->match_days_allowed[ $match_day ] !== $config->match_days_allowed[ $match_day ] ) {
+                $match_days_allowed[ $match_day ] = ! empty( $match_days_allowed[ $match_day ] ) ? 1 : 0;
+                if ( ! isset( $this->match_days_allowed[ $match_day ] ) || $this->match_days_allowed[ $match_day ] !== $match_days_allowed[ $match_day ] ) {
                     $updates = true;
                 }
             }
-            $settings->match_days_allowed = $config->match_days_allowed;
-            $this->match_days_allowed     = $config->match_days_allowed;
+            $settings['match_days_allowed'] = $match_days_allowed;
+            $this->match_days_allowed       = $match_days_allowed;
         }
         if ( $is_team_entry ) {
-            if ( isset( $config->num_rubbers ) ) {
-                if ( empty( $this->num_rubbers ) || $this->num_rubbers !== $config->num_rubbers ) {
+            if ( null !== $dto->num_rubbers ) {
+                if ( empty( $this->num_rubbers ) || $this->num_rubbers !== $dto->num_rubbers ) {
                     $updates = true;
                 }
-                $this->num_rubbers = $config->num_rubbers;
+                $this->num_rubbers = $dto->num_rubbers;
             }
-            if ( isset( $config->reverse_rubbers ) ) {
-                if ( empty( $this->reverse_rubbers ) || $this->reverse_rubbers !== $config->reverse_rubbers ) {
+            if ( null !== $dto->reverse_rubbers ) {
+                if ( empty( $this->reverse_rubbers ) || $this->reverse_rubbers !== $dto->reverse_rubbers ) {
                     $updates = true;
                 }
-                $settings->reverse_rubbers = $config->reverse_rubbers;
-                $this->reverse_rubbers     = $config->reverse_rubbers;
+                $settings['reverse_rubbers'] = $dto->reverse_rubbers;
+                $this->reverse_rubbers       = $dto->reverse_rubbers;
             }
         }
-        if ( isset( $config->num_sets ) ) {
-            if ( empty( $this->num_sets ) || $this->num_sets !== $config->num_sets ) {
+        if ( null !== $dto->num_sets ) {
+            if ( empty( $this->num_sets ) || $this->num_sets !== $dto->num_sets ) {
                 $updates = true;
             }
-            $this->num_sets = $config->num_sets;
+            $this->num_sets = $dto->num_sets;
         }
-        if ( isset( $config->type ) ) {
-            if ( empty( $this->type ) || $this->type !== $config->type ) {
+        if ( null !== $dto->type ) {
+            if ( empty( $this->type ) || $this->type !== $dto->type ) {
                 $updates = true;
             }
-            $this->type = $config->type;
+            $this->type = $dto->type;
         }
         if ( $updates ) {
-            $this->settings = (array) $settings;
+            $this->settings = $settings;
         }
-        if ( isset( $config->name ) && ( empty( $this->name ) || $this->name !== $config->name ) ) {
-            $this->set_name( $config->name );
+        if ( null !== $dto->name && ( empty( $this->name ) || $this->name !== $dto->name ) ) {
+            $this->set_name( $dto->name );
             $updates = true;
         }
         return $updates;
@@ -1516,10 +1566,10 @@ class Event {
     /**
      * Set Configuration
      *
-     * @param object $config configuration details.
+     * @param Event_Config_DTO|object|array $config configuration details.
      * @return bool
      */
-    public function set_config( object $config ): bool {
+    public function set_config( object|array $config ): bool {
         return $this->update_configuration( $config );
     }
 }

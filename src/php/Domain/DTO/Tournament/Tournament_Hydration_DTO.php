@@ -4,7 +4,6 @@ declare( strict_types=1 );
 namespace Racketmanager\Domain\DTO\Tournament;
 
 use Racketmanager\Domain\Shared\Serialized_Column;
-use stdClass;
 
 /**
  * Data Transfer Object for hydrating a Tournament entity from raw data.
@@ -30,10 +29,10 @@ readonly class Tournament_Hydration_DTO {
      * @param string|null       $time_increment The time increment.
      * @param string|null       $competition_code The competition code.
      * @param string|null       $grade The grade.
-     * @param int|null          $num_entries The number of entries.
-     * @param string            $type The type.
-     * @param float|null        $payments The payment amount.
-     * @param object|array|null $information Additional information.
+     * @param int|null                       $num_entries The number of entries.
+     * @param string                         $type The type.
+     * @param float|null                     $payments The payment amount.
+     * @param Tournament_Information_DTO|null $information Additional information.
      *
      * @return void
      */
@@ -58,7 +57,7 @@ readonly class Tournament_Hydration_DTO {
         public ?int $num_entries = null,
         public string $type = '',
         public ?float $payments = null,
-        public null|object|array $information = null
+        public ?Tournament_Information_DTO $information = null
     ) {
     }
 
@@ -105,7 +104,7 @@ readonly class Tournament_Hydration_DTO {
             num_entries: isset( $data->num_entries ) ? (int) $data->num_entries : null,
             type: (string) ( $data->type ?? '' ),
             payments: isset( $data->payments ) ? (float) $data->payments : null,
-            information: is_array( $information ) ? (object) $information : ( is_object( $information ) ? $information : null )
+            information: is_object( $information ) || is_array( $information ) ? Tournament_Information_DTO::from( $information ) : null
         );
     }
 
@@ -118,42 +117,5 @@ readonly class Tournament_Hydration_DTO {
      */
     public static function from_array( array $data ): self {
         return self::from_object( (object) $data );
-    }
-
-    /**
-     * Convert DTO to a standard object compatible with legacy entity hydration.
-     *
-     * @return stdClass
-     */
-    public function to_std_class(): stdClass {
-        $obj                   = new stdClass();
-        $obj->id               = $this->id;
-        $obj->name             = $this->name;
-        $obj->competition_id   = $this->competition_id;
-        $obj->season           = $this->season;
-        $obj->num_courts       = $this->num_courts;
-        $obj->numcourts        = $this->num_courts;
-        $obj->start_time       = $this->start_time;
-        $obj->starttime        = $this->start_time;
-        $obj->date_end         = $this->date_end;
-        $obj->date             = $this->date_end;
-        $obj->date_closing     = $this->date_closing;
-        $obj->date_withdrawal  = $this->date_withdrawal;
-        $obj->date_open        = $this->date_open;
-        $obj->date_start       = $this->date_start;
-        $obj->venue            = $this->venue;
-        $obj->venue_name       = $this->venue_name;
-        $obj->order_of_play    = $this->order_of_play;
-        $obj->orderofplay      = $this->order_of_play;
-        $obj->time_increment   = $this->time_increment;
-        $obj->timeincrement    = $this->time_increment;
-        $obj->competition_code = $this->competition_code;
-        $obj->grade            = $this->grade;
-        $obj->num_entries      = $this->num_entries;
-        $obj->type             = $this->type;
-        $obj->payments         = $this->payments;
-        $obj->information      = $this->information;
-
-        return $obj;
     }
 }

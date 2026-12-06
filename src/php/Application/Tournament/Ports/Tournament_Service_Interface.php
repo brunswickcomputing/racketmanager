@@ -8,6 +8,8 @@ use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Admin\DTO\Tournament\Tournament_Draw_Data_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Details_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Event_DTO;
+use Racketmanager\Domain\DTO\Tournament\Tournament_Overview_DTO;
+use Racketmanager\Domain\DTO\Tournament\Tournament_Player_Event_Details_DTO;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Championship_Rounds_Request_DTO;
@@ -100,9 +102,9 @@ interface Tournament_Service_Interface {
      * Get tournament overview.
      *
      * @param int $tournament_id Tournament ID.
-     * @return stdClass|null
+     * @return Tournament_Overview_DTO|null
      */
-    public function get_tournament_overview( int $tournament_id ): ?stdClass;
+    public function get_tournament_overview( int $tournament_id ): ?Tournament_Overview_DTO;
 
     /**
      * Get events with details for tournament.
@@ -166,9 +168,9 @@ interface Tournament_Service_Interface {
      * @param int $event_id  Event ID.
      * @param int $player_id Player ID.
      * @param int $season    Season.
-     * @return stdClass|null
+     * @return Tournament_Player_Event_Details_DTO|null
      */
-    public function get_player_entry_for_event( int $event_id, int $player_id, int $season ): ?stdClass;
+    public function get_player_entry_for_event( int $event_id, int $player_id, int $season ): ?Tournament_Player_Event_Details_DTO;
 
     /**
      * Get tournament event entry details for player.

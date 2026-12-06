@@ -66,12 +66,12 @@ class Rubber_Result_Manager_Test extends TestCase {
         $rubber_mock->method('get_match_id')->willReturn(123);
         $rubber_mock->expects($this->once())->method('calculate_result')
             ->with(['home' => ['team' => 1], 'away' => ['team' => 2]], ['match_result' => 'sets'], 3)
-            ->willReturn((object)[
-                'home' => 2.0,
-                'away' => 0.0,
-                'winner' => 1,
-                'loser' => 2
-            ]);
+            ->willReturn(new \Racketmanager\Domain\DTO\Fixture\Rubber_Calculated_Result_DTO(
+                home: 2.0,
+                away: 0.0,
+                winner: 1,
+                loser: 2
+            ));
         $this->rubber_repository->expects($this->once())->method('find_by_id')->with(10)->willReturn($rubber_mock);
 
         $request = new Rubber_Update_Request(
@@ -145,12 +145,12 @@ class Rubber_Result_Manager_Test extends TestCase {
                 3
             )
             ->willReturn(
-                (object) [
-                    'home'   => 0.0,
-                    'away'   => 2.0,
-                    'winner' => 2,
-                    'loser'  => 1,
-                ]
+                new \Racketmanager\Domain\DTO\Fixture\Rubber_Calculated_Result_DTO(
+                    home: 0.0,
+                    away: 2.0,
+                    winner: 2,
+                    loser: 1
+                )
             );
         $this->rubber_repository->expects( $this->once() )->method( 'find_by_id' )->with( 10 )->willReturn( $rubber_mock );
 
@@ -237,12 +237,12 @@ class Rubber_Result_Manager_Test extends TestCase {
         $rubber_mock->method('get_match_id')->willReturn(123);
         $rubber_mock->expects($this->once())->method('calculate_result')
             ->with(['home' => ['team' => 1], 'away' => ['team' => 2]], ['match_result' => 'sets'], 3)
-            ->willReturn((object)[
-                'home' => 2.0,
-                'away' => 0.0,
-                'winner' => 1,
-                'loser' => 2
-            ]);
+            ->willReturn(new \Racketmanager\Domain\DTO\Fixture\Rubber_Calculated_Result_DTO(
+                home: 2.0,
+                away: 0.0,
+                winner: 1,
+                loser: 2
+            ));
         $this->rubber_repository->expects($this->once())->method('find_by_id')->with(10)->willReturn($rubber_mock);
         $this->rubber_repository->expects($this->never())->method('save');
         $this->rubber_repository->expects($this->never())->method('save_players');

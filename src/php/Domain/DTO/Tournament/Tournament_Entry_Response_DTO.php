@@ -10,8 +10,6 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\DTO\Tournament;
 
-use stdClass;
-
 /**
  * Class to implement the Tournament Entry Response Data Transfer Object
  */

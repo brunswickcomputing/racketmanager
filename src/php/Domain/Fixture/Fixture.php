@@ -14,6 +14,8 @@ use DateTimeImmutable;
 use DomainException;
 use InvalidArgumentException;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Hydration_DTO;
+use Racketmanager\Domain\DTO\Fixture\Fixture_Team_Club_DTO;
+use Racketmanager\Domain\DTO\Fixture\Fixture_Team_Slot_DTO;
 use Racketmanager\Domain\Enums\Fixture_Status;
 use Racketmanager\Domain\Events\Domain_Event_Interface;
 use Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event;
@@ -23,9 +25,9 @@ use Racketmanager\Domain\Scoring\Score;
 use Racketmanager\Domain\Value_Objects\Match_Day;
 use Racketmanager\Domain\Value_Objects\Points;
 use Racketmanager\Domain\Value_Objects\Season;
+use Racketmanager\Domain\Value_Objects\Season_Identifier;
 use Racketmanager\Domain\Value_Objects\Team_Id;
 use Racketmanager\Domain\Value_Objects\Team_Slot;
-use stdClass;
 
 /**
  * Class Fixture
@@ -122,11 +124,22 @@ class Fixture {
     }
 
     /**
-     * Match day
+     * Match day value object backing field.
+     * Legacy 0 (knockout/tournament rows) is kept as Match_Day::unscheduled(); negatives throw.
+     *
+     * @var Match_Day|null
+     */
+    private ?Match_Day $match_day_vo = null;
+
+    /**
+     * Match day (scalar view of the backing value object).
      *
      * @var int|null
      */
-    public private(set) ?int $match_day = null;
+    public private(set) ?int $match_day {
+        get => $this->match_day_vo?->get_round();
+        set { $this->match_day_vo = null !== $value ? Match_Day::from_stored_int( $value ) : null; }
+    }
 
     /**
      * Location
@@ -150,11 +163,21 @@ class Fixture {
     public private(set) ?int $league_id = null;
 
     /**
-     * Season
+     * Season identifier value object backing field (calendar season or box-league round).
+     *
+     * @var Season_Identifier|null
+     */
+    private ?Season_Identifier $season_vo = null;
+
+    /**
+     * Season (scalar view of the backing value object). Null or '' clear it; other invalid values throw.
      *
      * @var string|null
      */
-    public private(set) ?string $season = null;
+    public private(set) ?string $season {
+        get => $this->season_vo?->to_string();
+        set { $this->season_vo = null !== $value && '' !== trim( $value ) ? Season_Identifier::from_string( $value ) : null; }
+    }
 
     /**
      * Home points
@@ -463,11 +486,11 @@ class Fixture {
         $this->original_fixture_date = $dto->original_fixture_date;
         $this->home_team_slot        = $dto->home_team_slot;
         $this->away_team_slot        = $dto->away_team_slot;
-        $this->match_day             = $dto->match_day;
+        $this->match_day_vo          = $dto->match_day_vo;
         $this->location              = $dto->location;
         $this->host                  = $dto->host;
         $this->league_id             = $dto->league_id;
-        $this->season                = $dto->season;
+        $this->season_vo             = $dto->season_vo;
         $this->home_points_value     = $dto->home_points_value;
         $this->away_points_value     = $dto->away_points_value;
         $this->refresh_result_score();
@@ -723,7 +746,7 @@ class Fixture {
      * @return Match_Day|null
      */
     public function get_match_day_vo(): ?Match_Day {
-        return Match_Day::try_from( $this->match_day );
+        return $this->match_day_vo;
     }
 
     /**
@@ -860,39 +883,21 @@ class Fixture {
             ? $bye_label
             : $unknown_label;
 
-        $home_team_obj                  = new stdClass();
-        $home_team_obj->id              = $home_val;
-        $home_team_obj->title           = $home_name;
-        $home_team_obj->name            = $home_name;
-        $home_team_obj->team_type       = is_numeric( $home_val ) ? 'T' : 'P';
-        $home_team_obj->club            = new stdClass();
-        $home_team_obj->club->id        = null;
-        $home_team_obj->club->shortcode = '';
-        $home_team_obj->players         = array();
-        $home_team_obj->player          = array();
-        $home_team_obj->captain         = '';
-        $home_team_obj->contactemail    = '';
-        $home_team_obj->contactno       = '';
-        $home_team_obj->match_day       = '';
-        $home_team_obj->match_time      = '';
-        $home_team_obj->is_withdrawn    = false;
+        $home_team_obj = new Fixture_Team_Slot_DTO(
+            id: $home_val,
+            title: $home_name,
+            name: $home_name,
+            team_type: is_numeric( $home_val ) ? 'T' : 'P',
+            club: new Fixture_Team_Club_DTO()
+        );
 
-        $away_team_obj                  = new stdClass();
-        $away_team_obj->id              = $away_val;
-        $away_team_obj->title           = $away_name;
-        $away_team_obj->name            = $away_name;
-        $away_team_obj->team_type       = is_numeric( $away_val ) ? 'T' : 'P';
-        $away_team_obj->club            = new stdClass();
-        $away_team_obj->club->id        = null;
-        $away_team_obj->club->shortcode = '';
-        $away_team_obj->players         = array();
-        $away_team_obj->player          = array();
-        $away_team_obj->captain         = '';
-        $away_team_obj->contactemail    = '';
-        $away_team_obj->contactno       = '';
-        $away_team_obj->match_day       = '';
-        $away_team_obj->match_time      = '';
-        $away_team_obj->is_withdrawn    = false;
+        $away_team_obj = new Fixture_Team_Slot_DTO(
+            id: $away_val,
+            title: $away_name,
+            name: $away_name,
+            team_type: is_numeric( $away_val ) ? 'T' : 'P',
+            club: new Fixture_Team_Club_DTO()
+        );
 
         return array(
             'home' => $home_team_obj,
@@ -913,7 +918,16 @@ class Fixture {
      * @return Season|null
      */
     public function get_season_vo(): ?Season {
-        return Season::try_from( $this->season );
+        return $this->season_vo?->get_calendar_season();
+    }
+
+    /**
+     * Get season identifier value object (calendar season or box-league round).
+     *
+     * @return Season_Identifier|null
+     */
+    public function get_season_identifier(): ?Season_Identifier {
+        return $this->season_vo;
     }
 
     /**
@@ -1661,8 +1675,32 @@ class Fixture {
      *
      * @param Result $result Result value object.
      * @return void
+     * @throws InvalidArgumentException When result invariants are violated (invalid status, same winner and loser, or unknown winner).
      */
     public function record_result( Result $result ): void {
+        $status = $result->get_status();
+        if ( null !== $status && null === Fixture_Status::try_from_value( $status ) ) {
+            throw new InvalidArgumentException( sprintf( 'Invalid fixture status code: %d.', $status ) );
+        }
+
+        $winner_id = $result->get_winner_id();
+        $loser_id  = $result->get_loser_id();
+
+        if ( null !== $winner_id && null !== $loser_id && $winner_id === $loser_id && $winner_id > 0 ) {
+            throw new InvalidArgumentException( sprintf( 'Winner ID and Loser ID cannot be identical (%d).', $winner_id ) );
+        }
+
+        $home_id = is_numeric( $this->home_team ) ? (int) $this->home_team : null;
+        $away_id = is_numeric( $this->away_team ) ? (int) $this->away_team : null;
+
+        if ( null !== $home_id && $home_id > 0 && null !== $away_id && $away_id > 0 && null !== $winner_id && $winner_id > 0 ) {
+            if ( $winner_id !== $home_id && $winner_id !== $away_id ) {
+                throw new InvalidArgumentException(
+                    sprintf( 'Winner ID %d does not match home team (%d) or away team (%d).', $winner_id, $home_id, $away_id )
+                );
+            }
+        }
+
         $prev_home_points = $this->home_points;
         $prev_away_points = $this->away_points;
         $prev_winner_id   = $this->winner_id;

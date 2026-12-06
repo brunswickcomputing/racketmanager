@@ -5,6 +5,7 @@ namespace Racketmanager\Application\Tournament\Validators;
 
 use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Validator_Interface;
+use Racketmanager\Domain\Value_Objects\Date_Range;
 use stdClass;
 use Throwable;
 
@@ -235,6 +236,11 @@ final class Tournament_Input_Validator implements Tournament_Validator_Interface
             $error_message = $type
                 ? ucfirst( $type ) . ' ' . __( 'date must be set', 'racketmanager' )
                 : __( 'Date must be set', 'racketmanager' );
+            $this->add_error( $error_field, $error_message );
+        } elseif ( null === Date_Range::try_parse_date( $date ) ) {
+            $error_message = $type
+                ? ucfirst( $type ) . ' ' . __( 'date must be a valid date in Y-m-d format', 'racketmanager' )
+                : __( 'Date must be a valid date in Y-m-d format', 'racketmanager' );
             $this->add_error( $error_field, $error_message );
         } elseif ( ! empty( $prev_date ) && $date <= $prev_date ) {
             // translators: %1$s is the date, %2$s is the previous date.

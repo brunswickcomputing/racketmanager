@@ -946,7 +946,7 @@ final class Public_Links_Modernization_Test extends TestCase {
     }
 
     public function test_get_tournament_overview_handler_to_real_renderer_success(): void {
-        $overview = (object) [
+        $overview = new \Racketmanager\Domain\DTO\Tournament\Tournament_Overview_DTO( [
             'id'              => 25,
             'name'            => 'Summer Tournament 2026',
             'venue_name'      => 'Leigh LTC',
@@ -958,7 +958,7 @@ final class Public_Links_Modernization_Test extends TestCase {
             'date_withdrawal' => '2026-06-05',
             'date_start'      => '2026-06-15',
             'date_end'        => '2026-06-28',
-        ];
+        ] );
 
         $tournament_service = $this->createStub( Tournament_Service::class );
         $tournament_service->method( 'get_tournament_overview' )->willReturn( $overview );
@@ -987,7 +987,7 @@ final class Public_Links_Modernization_Test extends TestCase {
     }
 
     public function test_get_tournament_overview_handler_to_real_renderer_zero_closing_date(): void {
-        $overview = (object) [
+        $overview = new \Racketmanager\Domain\DTO\Tournament\Tournament_Overview_DTO( [
             'id'              => 26,
             'name'            => 'Tournament T3',
             'venue_name'      => 'Westcliff Hard',
@@ -999,7 +999,7 @@ final class Public_Links_Modernization_Test extends TestCase {
             'date_withdrawal' => '0000-00-00',
             'date_start'      => '2026-06-15',
             'date_end'        => '2026-06-28',
-        ];
+        ] );
 
         $tournament_service = $this->createStub( Tournament_Service::class );
         $tournament_service->method( 'get_tournament_overview' )->willReturn( $overview );

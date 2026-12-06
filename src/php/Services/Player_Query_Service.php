@@ -690,8 +690,11 @@ class Player_Query_Service implements Player_Query_Service_Interface {
                 $competition_dtl->set_season( (int) $competition->season );
                 $competition_season = $competition_dtl->seasons->get( (string) $competition->season );
                 if ( null !== $competition_season ) {
-                    $competition_dtl->set_date_start( $competition_season['date_start'] ?? null );
-                    $competition_dtl->set_date_end( $competition_season['date_end'] ?? null );
+                    $competition_dtl->hydrate_dates(
+                        $competition_dtl->date_open,
+                        $competition_season['date_start'] ?? null,
+                        $competition_season['date_end'] ?? null
+                    );
                     $competitions[ $i ] = $competition_dtl;
                 } else {
                     unset( $competitions [ $i ] );

@@ -183,7 +183,7 @@ final class Event_Test extends TestCase {
         $event = $this->create_event();
 
         $this->expectException( Error::class );
-        $this->expectExceptionMessageMatches( '/Cannot (indirectly )?modify private\(set\) property/' );
+        $this->expectExceptionMessageMatches( '/(Cannot (indirectly )?modify private\(set\) property|Indirect modification of .* is not allowed)/' );
 
         // In PHP 8.4, modifying an array element on a private(set) property externally throws Error.
         $event->default_match_start_time['hour'] = 18;

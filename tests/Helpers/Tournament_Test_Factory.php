@@ -63,33 +63,31 @@ final class Tournament_Test_Factory {
             $ref_properties[ $key_str ] = $ref_prop;
         }
 
-        $date_setters = [
-            'date_end'        => 'set_end_date',
-            'date_closing'    => 'set_closing_date',
-            'date_withdrawal' => 'set_withdrawal_date',
-            'date_open'       => 'set_opening_date',
-            'date_start'      => 'set_start_date',
-        ];
+        $date_fields = [ 'date_open', 'date_closing', 'date_withdrawal', 'date_start', 'date_end' ];
 
         $tournament = Tournament::from_object( $tournament_data );
         $has_date_override = false;
-
-        foreach ( $date_setters as $property => $setter ) {
-            if ( ! array_key_exists( $property, $overrides ) ) {
-                continue;
+        foreach ( $date_fields as $property ) {
+            if ( array_key_exists( $property, $overrides ) ) {
+                $has_date_override = true;
+                break;
             }
-
-            $tournament->$setter( $overrides[ $property ] );
-            $has_date_override = true;
         }
 
         if ( $has_date_override ) {
+            $tournament->apply_dates(
+                array_key_exists( 'date_open', $overrides ) ? $overrides['date_open'] : $tournament->date_open,
+                array_key_exists( 'date_closing', $overrides ) ? $overrides['date_closing'] : $tournament->date_closing,
+                array_key_exists( 'date_withdrawal', $overrides ) ? $overrides['date_withdrawal'] : $tournament->date_withdrawal,
+                array_key_exists( 'date_start', $overrides ) ? $overrides['date_start'] : $tournament->date_start,
+                array_key_exists( 'date_end', $overrides ) ? $overrides['date_end'] : $tournament->date_end
+            );
             $tournament->set_tournament_info();
         }
 
         foreach ( $overrides as $key => $value ) {
             $key_str = (string) $key;
-            if ( array_key_exists( $key_str, $date_setters ) ) {
+            if ( in_array( $key_str, $date_fields, true ) ) {
                 continue;
             }
 

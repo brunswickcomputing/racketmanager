@@ -65,7 +65,7 @@ final class Tournament_Test_Factory_Test extends TestCase {
         $match       = (object) [ 'id' => 30 ];
         $entry       = (object) [ 'id' => 40 ];
         $fees        = (object) [ 'entry' => 25.0 ];
-        $info        = (object) [ 'notes' => 'Special rules' ];
+        $info        = new \Racketmanager\Domain\DTO\Tournament\Tournament_Information_DTO( [ 'notes' => 'Special rules' ] );
 
         $tournament = Tournament_Test_Factory::create(
             overrides: [

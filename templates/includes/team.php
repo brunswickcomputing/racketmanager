@@ -8,13 +8,14 @@
 namespace Racketmanager;
 
 use Racketmanager\Presentation\View_Models\Team_Row_View_Model;
+use UnexpectedValueException;
 
 /** @var Team_Row_View_Model $team */
 $team = $team ?? $vm->team ?? ( is_array( $vars ?? null ) ? ( $vars['team'] ?? null ) : null );
 if ( $team instanceof Team_Row_View_Model ) {
     $row = $team;
 } else {
-    throw new \UnexpectedValueException( 'Expected Team_Row_View_Model, got ' . get_debug_type( $team ) );
+    throw new UnexpectedValueException( 'Expected Team_Row_View_Model, got ' . get_debug_type( $team ) );
 }
 ?>
 <div class="">
@@ -29,7 +30,7 @@ if ( $team instanceof Team_Row_View_Model ) {
             </div>
             <div class="media__content">
                 <h4 class="media__title">
-                    <a href="<?php echo esc_attr( $row->link ); ?>" <?php echo $row->data_attrs; ?>>
+                    <a href="<?php echo esc_attr( $row->link ); ?>" <?php echo $row->data_attrs; ?> class="nav--link">
                         <span><?php echo esc_html( $row->title ); ?></span>
                     </a>
                 </h4>

@@ -8,7 +8,9 @@ use Racketmanager\Domain\Fixture\Fixture_Date;
 use Racketmanager\Domain\Fixture\Fixture_Time_Parser;
 use Racketmanager\Domain\Scoring\Set_Normalizer;
 use Racketmanager\Domain\Scoring\Set_Score;
+use Racketmanager\Domain\Value_Objects\Match_Day;
 use Racketmanager\Domain\Value_Objects\Points;
+use Racketmanager\Domain\Value_Objects\Season_Identifier;
 use Racketmanager\Domain\Value_Objects\Team_Slot;
 use Racketmanager\Domain\Shared\Serialized_Column;
 use Throwable;
@@ -26,6 +28,8 @@ readonly class Fixture_Hydration_DTO {
     public ?Points $away_tie_points_value;
     public ?Fixture_Date $fixture_date;
     public ?Fixture_Date $original_fixture_date;
+    public ?Season_Identifier $season_vo;
+    public ?Match_Day $match_day_vo;
 
     /**
      * Constructs a fixture data object and initialises derived team, points, date, and start time values.
@@ -122,6 +126,8 @@ readonly class Fixture_Hydration_DTO {
         $this->away_tie_points_value = null !== $away_points_tie ? Points::from_value( $away_points_tie ) : null;
         $this->fixture_date          = null !== $date ? Fixture_Date::from_string( $date ) : null;
         $this->original_fixture_date = null !== $date_original ? Fixture_Date::from_string( $date_original ) : null;
+        $this->season_vo             = null !== $season && '' !== trim( $season ) ? Season_Identifier::from_string( $season ) : null;
+        $this->match_day_vo          = null !== $match_day ? Match_Day::from_stored_int( $match_day ) : null;
         if ( ! $this->has_explicit_start_time && null === $start_time && null !== $this->date ) {
             $this->start_time = Fixture_Time_Parser::extract_time_from_datetime( $this->date );
         } elseif ( null !== $start_time ) {

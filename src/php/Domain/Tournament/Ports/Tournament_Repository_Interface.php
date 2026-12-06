@@ -15,7 +15,8 @@ use Racketmanager\Domain\Ports\Repository_Interface;
 use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Domain\Competition\Event;
-use stdClass;
+use Racketmanager\Domain\DTO\Tournament\Tournament_Overview_DTO;
+use Racketmanager\Domain\DTO\Tournament\Tournament_Player_Event_Details_DTO;
 
 /**
  * Interface to implement the Tournament repository
@@ -56,9 +57,9 @@ interface Tournament_Repository_Interface extends Repository_Interface {
      *
      * @param int $tournament_id The tournament identifier.
      *
-     * @return stdClass|null The tournament overview record, or null if not found.
+     * @return Tournament_Overview_DTO|null The tournament overview record, or null if not found.
      */
-    public function find_tournament_overview( int $tournament_id ): ?stdClass;
+    public function find_tournament_overview( int $tournament_id ): ?Tournament_Overview_DTO;
 
     /**
      * Finds the active tournament, optionally filtered by age group.
@@ -114,9 +115,9 @@ interface Tournament_Repository_Interface extends Repository_Interface {
      * @param int $event_id Event identifier used to select the relevant event.
      * @param int $season Season identifier used to scope the event details.
      *
-     * @return stdClass|null Event details for the player, or null if no matching details are found.
+     * @return Tournament_Player_Event_Details_DTO|null Event details for the player, or null if no matching details are found.
      */
-    public function find_event_details_for_player( int $player_id, int $event_id, int $season ): ?stdClass;
+    public function find_event_details_for_player( int $player_id, int $event_id, int $season ): ?Tournament_Player_Event_Details_DTO;
 
     /**
      * Finds event entry details for a player within a tournament.

@@ -12,7 +12,7 @@ namespace Racketmanager\Domain\Competition\Ports;
 
 use Racketmanager\Domain\Ports\Repository_Interface;
 use Racketmanager\Domain\Competition\League_Team;
-use stdClass;
+use Racketmanager\Domain\DTO\League\League_Player_Entry_DTO;
 
 /**
  * Interface to implement the League Team repository
@@ -59,7 +59,7 @@ interface League_Team_Repository_Interface extends Repository_Interface {
     public function get_clubs_by_event_id( ?int $event_id, ?int $season = null ): array;
     public function get_clubs_by_competition_id( ?int $competition_id, ?int $season = null ): array;
     public function find_teams_to_withdraw_from_league( int $club_id, string $season, int $event_id, array $team_ids ): array;
-    public function player_already_entered_league( int $player_id, int $league_id, int $season ): ?stdClass;
+    public function player_already_entered_league( int $player_id, int $league_id, int $season ): ?League_Player_Entry_DTO;
     public function find_player_teams_by_player_for_events( int $player_id, array $event_ids, int $season ): array;
     public function find_league_standings( int $league_id, int $season ): array;
     public function get_teams_by_league_and_season( int $league_id, int $season ): array;

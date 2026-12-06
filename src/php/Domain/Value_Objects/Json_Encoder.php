@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\Value_Objects;
 
-use RuntimeException;
+use Racketmanager\Exceptions\Plugin_Exception;
 use stdClass;
 
 /** Native JSON encoding with the same UTF-8 recovery as WordPress's default encoder. */
@@ -14,6 +14,7 @@ final class Json_Encoder {
      * @param mixed $value Value to encode.
      *
      * @return string|false JSON-encoded string, or false if encoding fails.
+     * @throws Plugin_Exception If encoding fails.
      */
     public static function encode( mixed $value ): string|false {
         $json = json_encode( $value );
@@ -26,10 +27,12 @@ final class Json_Encoder {
         }
 
         try {
-            return json_encode( self::sanitize( $value, 512 ) );
-        } catch ( RuntimeException ) {
-            return false;
+            $encoded = json_encode( self::sanitize( $value, 512 ) );
+        } catch ( Plugin_Exception ) {
+            $encoded = false;
         }
+
+        return $encoded;
     }
 
     /**
@@ -39,29 +42,61 @@ final class Json_Encoder {
      * @param int   $depth Maximum remaining recursion depth.
      *
      * @return mixed Sanitized value with strings normalized to UTF-8.
-     * @throws RuntimeException If the recursion depth limit is exceeded.
+     * @throws Plugin_Exception If the recursion depth limit is exceeded.
      */
     private static function sanitize( mixed $value, int $depth ): mixed {
         if ( $depth < 0 ) {
-            throw new RuntimeException( 'Reached depth limit' );
+            throw new Plugin_Exception( 'Reached depth limit' );
         }
+
         if ( is_string( $value ) ) {
-            $encoding = mb_detect_encoding( $value, mb_detect_order(), true ) ?: 'UTF-8';
-            return mb_convert_encoding( $value, 'UTF-8', $encoding );
+            return self::sanitize_string( $value );
         }
+
         if ( is_array( $value ) || is_object( $value ) ) {
-            $result = is_array( $value ) ? array() : new stdClass();
-            foreach ( $value as $key => $item ) {
-                $key  = is_string( $key ) ? self::sanitize( $key, $depth - 1 ) : $key;
-                $item = self::sanitize( $item, $depth - 1 );
-                if ( is_array( $result ) ) {
-                    $result[ $key ] = $item;
-                } else {
-                    $result->$key = $item;
-                }
-            }
-            return $result;
+            return self::sanitize_collection( $value, $depth - 1 );
         }
+
         return $value;
+    }
+
+    /**
+     * Normalises string encoding to UTF-8.
+     *
+     * @param string $value String to convert.
+     *
+     * @return string UTF-8 encoded string.
+     */
+    private static function sanitize_string( string $value ): string {
+        $encoding = mb_detect_encoding( $value, mb_detect_order(), true ) ?: 'UTF-8';
+
+        return mb_convert_encoding( $value, 'UTF-8', $encoding );
+    }
+
+    /**
+     * Recursively sanitises array and object collections.
+     *
+     * @param array|object $collection  Array or object to process.
+     * @param int          $next_depth  Remaining depth for nested items.
+     *
+     * @return array|stdClass Sanitized collection.
+     * @throws Plugin_Exception If the recursion depth limit is exceeded.
+     */
+    private static function sanitize_collection( array|object $collection, int $next_depth ): array|stdClass {
+        $is_array = is_array( $collection );
+        $result   = $is_array ? array() : new stdClass();
+
+        foreach ( $collection as $key => $item ) {
+            $sanitized_key  = is_string( $key ) ? self::sanitize( $key, $next_depth ) : $key;
+            $sanitized_item = self::sanitize( $item, $next_depth );
+
+            if ( $is_array ) {
+                $result[ $sanitized_key ] = $sanitized_item;
+            } else {
+                $result->{$sanitized_key} = $sanitized_item;
+            }
+        }
+
+        return $result;
     }
 }

@@ -206,8 +206,9 @@ final class Dead_Code_Decisions {
             'Racketmanager\\Domain\\Club\\Club_Role' => [
                 'category' => 'DOMAIN_MODEL_CONTRACT',
                 'evidence' => 'UNVERIFIED_DOMAIN_API',
-                'reason'   => 'Club_Role identity mutators (set_role, set_role_id, set_user_id). Hydration uses Club_Role DTOs; tests construct roles directly. Limitation: no production name-call found.',
+                'reason'   => 'Club_Role identity and user accessors/mutators (get_user, set_role, set_role_id, set_user_id). Hydration uses Club_Role DTOs; tests construct roles directly. Limitation: no production name-call found.',
                 'members'  => [
+                    'get_user',
                     'set_role',
                     'set_role_id',
                     'set_user_id',
@@ -241,12 +242,13 @@ final class Dead_Code_Decisions {
             'Racketmanager\\Domain\\Communication\\Results_Report' => [
                 'category' => 'DOMAIN_MODEL_CONTRACT',
                 'evidence' => 'UNVERIFIED_DOMAIN_API',
-                'reason'   => 'Results_Report identity and payload accessors. Persistence is through Result_Repository; tests assert report matching (is_for_match, has_data). Limitation: production reads often go through reporting services.',
+                'reason'   => 'Results_Report identity and payload accessors/mutators (including set_data for payload initialization). Persistence is through Result_Repository; tests assert report matching (is_for_match, has_data). Limitation: production reads often go through reporting services.',
                 'members'  => [
                     'get_result_object',
                     'has_data',
                     'has_report',
                     'is_for_match',
+                    'set_data',
                     'set_match_id',
                     'set_result_object',
                 ],
@@ -400,6 +402,14 @@ final class Dead_Code_Decisions {
                     'query_constitutions',
                 ],
             ],
+            'Racketmanager\\Domain\\Competition\\Scheduling\\Schedule_Result_DTO' => [
+                'category' => 'VIEW_MODEL_OR_DTO',
+                'evidence' => 'VERIFIED_VIEW_MODEL',
+                'reason'   => 'Schedule_Result_DTO::$matches carries generated match lists during competition scheduling rounds. Named scheduler tests; presenters consume matches array.',
+                'members'  => [
+                    'matches',
+                ],
+            ],
             'Racketmanager\\Domain\\DTO\\Competition\\Round_Definition_DTO' => [
                 'category' => 'VIEW_MODEL_OR_DTO',
                 'evidence' => 'VERIFIED_VIEW_MODEL',
@@ -454,8 +464,9 @@ final class Dead_Code_Decisions {
             'Racketmanager\\Domain\\Enums\\Fixture_Status' => [
                 'category' => 'DOMAIN_MODEL_CONTRACT',
                 'evidence' => 'UNVERIFIED_DOMAIN_API',
-                'reason'   => 'Fixture_Status::is_invalid/is_rescheduled are convenience predicates around the status enum. Named enum tests; production uses Fixture_Status_Policy and case comparisons.',
+                'reason'   => 'Fixture_Status::is_complete/is_invalid/is_rescheduled are convenience predicates around the status enum. Named enum tests; production uses Fixture_Status_Policy and case comparisons.',
                 'members'  => [
+                    'is_complete',
                     'is_invalid',
                     'is_rescheduled',
                 ],
@@ -538,7 +549,7 @@ final class Dead_Code_Decisions {
             'Racketmanager\\Domain\\Fixture\\Fixture' => [
                 'category' => 'DOMAIN_MODEL_CONTRACT',
                 'evidence' => 'UNVERIFIED_DOMAIN_API',
-                'reason'   => 'Fixture aggregate score/status accessors (including reset_result, a business reset of match state, not a test seam). Production writes go through Fixture_Hydration_DTO and Fixture_Result_Manager; Fixture_*_Test files are named consumers.',
+                'reason'   => 'Fixture aggregate score/status/group accessors and mutators (including set_group and reset_result, a business reset of match state, not a test seam). Production writes go through Fixture_Hydration_DTO and Fixture_Result_Manager; Fixture_*_Test files are named consumers.',
                 'members'  => [
                     'get_away_points_tie',
                     'get_away_team_id',
@@ -549,6 +560,7 @@ final class Dead_Code_Decisions {
                     'get_season_vo',
                     'get_updated_user',
                     'set_confirmed',
+                    'set_group',
                     'set_post_id',
                     'set_result',
                     'set_updated_user',
@@ -710,10 +722,11 @@ final class Dead_Code_Decisions {
             'Racketmanager\\Domain\\Tournament\\Tournament' => [
                 'category' => 'DOMAIN_MODEL_CONTRACT',
                 'evidence' => 'UNVERIFIED_DOMAIN_API',
-                'reason'   => 'Tournament aggregate mutators/accessors. Tournament hydration DTOs are the production write path; Tournament_*_Test files are named consumers.',
+                'reason'   => 'Tournament aggregate mutators and status predicates (including is_complete). Tournament hydration DTOs are the production write path; Tournament_*_Test files are named consumers.',
                 'members'  => [
                     'get_current_phase',
                     'is_active',
+                    'is_complete',
                     'set_closing_date',
                     'set_competitions',
                     'set_end_date',
@@ -775,6 +788,14 @@ final class Dead_Code_Decisions {
                     'is_positive',
                     'is_zero',
                     'subtract',
+                ],
+            ],
+            'Racketmanager\\Domain\\Value_Objects\\Positive_Integer_Id' => [
+                'category' => 'DOMAIN_MODEL_CONTRACT',
+                'evidence' => 'UNVERIFIED_DOMAIN_API',
+                'reason'   => 'Positive_Integer_Id::value() returns primitive int from the value object. Named ID value object tests; production code frequently casts or calls get_value().',
+                'members'  => [
+                    'value',
                 ],
             ],
             'Racketmanager\\Domain\\Value_Objects\\Season' => [
@@ -865,9 +886,10 @@ final class Dead_Code_Decisions {
             'Racketmanager\\Infrastructure\\Wordpress\\Request\\Auth\\Password_Reset_Route_Request' => [
                 'category' => 'VIEW_MODEL_OR_DTO',
                 'evidence' => 'VERIFIED_VIEW_MODEL',
-                'reason'   => 'Password_Reset_Route_Request query helpers (has_key/has_login/get_http_method). Named auth request tests; rewrite/auth adapters parse sibling fields.',
+                'reason'   => 'Password_Reset_Route_Request query helpers (get_key/has_key/has_login/get_http_method). Named auth request tests; rewrite/auth adapters parse sibling fields.',
                 'members'  => [
                     'get_http_method',
+                    'get_key',
                     'has_key',
                     'has_login',
                 ],
@@ -987,9 +1009,12 @@ final class Dead_Code_Decisions {
             'Racketmanager\\Public_Api' => [
                 'category' => 'THEME_TEMPLATE_FACADE',
                 'evidence' => 'ASSUMED_PUBLIC_API',
-                'reason'   => 'Public_Api::get_messages() and un_seo_url() are theme-facing facade methods. Named consumer: Public_Api_Test. Scanned plugin templates do not call them; child themes / historic template tags may. Limitation: assumed external theme API, not a verified in-repo runtime caller.',
+                'reason'   => 'Public_Api facade methods (get_messages, get_unread_message_count, get_user, seo_url, un_seo_url). Named consumer: Public_Api_Test. Scanned plugin templates do not call them; child themes / historic template tags call them. Limitation: assumed external theme API, not verified in-repo plugin runtime caller.',
                 'members'  => [
                     'get_messages',
+                    'get_unread_message_count',
+                    'get_user',
+                    'seo_url',
                     'un_seo_url',
                 ],
             ],

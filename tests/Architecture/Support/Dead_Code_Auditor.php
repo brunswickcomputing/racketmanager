@@ -386,10 +386,6 @@ class Dead_Code_Auditor {
                 $this->plugin_root . '/src/php',
                 $this->plugin_root . '/templates',
             ];
-            $themes_dir = $this->project_root . '/wp-content/themes';
-            if ( is_dir( $themes_dir ) ) {
-                $dirs[] = $themes_dir;
-            }
         }
 
         $files = [];

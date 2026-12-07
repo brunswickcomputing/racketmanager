@@ -83,6 +83,7 @@ class Fixture_Result_Manager_Test extends TestCase {
     private Player_Validation_Service|MockObject $player_validator;
     private Notification_Service|MockObject $notification_service;
     private Rubber_Result_Manager|MockObject $rubber_manager;
+    private \Racketmanager\Application\League\Ports\Standings_Service_Interface|MockObject $standings_service;
     private Fixture_Result_Manager $manager;
 
     public function test_reset_result_clears_rubbers(): void {
@@ -271,6 +272,7 @@ class Fixture_Result_Manager_Test extends TestCase {
         $this->player_validator            = $this->createStub( Player_Validation_Service::class );
         $this->notification_service        = $this->createStub( Notification_Service::class );
         $this->rubber_manager              = $this->createMock( Rubber_Result_Manager::class );
+        $this->standings_service           = $this->createMock( \Racketmanager\Application\League\Ports\Standings_Service_Interface::class );
 
         $this->manager = $this->create_manager();
     }
@@ -295,7 +297,7 @@ class Fixture_Result_Manager_Test extends TestCase {
             'fixture_repository'         => $this->fixture_repository,
             'rubber_manager'             => $this->rubber_manager,
             'permission_service'         => $this->permission_service,
-            'standings_service'          => null,
+            'standings_service'          => $this->standings_service,
             'fixture_maintenance_service'=> $this->fixture_maintenance_service,
         ];
         $args = array_merge( $defaults, $overrides );
@@ -434,34 +436,49 @@ class Fixture_Result_Manager_Test extends TestCase {
     }
 
     public function test_empty_batch_does_not_require_standings_or_query_repository(): void {
-        $repository = $this->createMock( Fixture_Repository_Interface::class );
-        $repository->expects( $this->never() )->method( 'find_by_id' );
         $league = League_Test_Factory::from_object( (object) [ 'title' => 'Division 1' ] );
+        $this->fixture_repository->expects( $this->never() )->method( 'find_by_id' );
+        $this->standings_service->expects( $this->never() )->method( 'update_standings' );
 
-        $this->assertSame( 0, $this->manager->update_match_results( $league, [], [], [], [], '2026', fixture_repository: $repository ) );
+        $this->assertSame( 0, $this->manager->update_match_results( $league, [], [], [], [], '2026' ) );
     }
 
-    public function test_batch_rejects_missing_standings_before_any_fixture_mutation(): void {
-        $repository = $this->createMock( Fixture_Repository_Interface::class );
-        $repository->expects( $this->never() )->method( 'find_by_id' );
-        $this->result_service->expects( $this->never() )->method( 'apply_to_fixture' );
+    public function test_batch_results_uses_injected_fixture_repository_and_updates_standings(): void {
+        $fixture = Fixture_Factory::from_array( [ 'id' => 70, 'home_team' => '10', 'away_team' => '20', 'status' => 1 ] );
+        $this->fixture_repository->expects( $this->once() )->method( 'find_by_id' )->with( 70 )->willReturn( $fixture );
         $league = League_Test_Factory::from_object( (object) [ 'title' => 'Division 1' ] );
 
-        $this->expectException( LogicException::class );
-        $this->expectExceptionMessage( 'Standings_Service has not been configured.' );
-        $this->manager->update_match_results( $league, [ 70 ], [], [], [], '2026', fixture_repository: $repository );
-    }
+        $this->standings_service->expects( $this->once() )->method( 'update_standings' )->with( $league, '2026' );
 
-    public function test_reset_rejects_missing_standings_before_any_fixture_mutation(): void {
-        $fixture = $this->createMock( Fixture::class );
-        $fixture->method( 'get_league_id' )->willReturn( 12 );
-        $fixture->expects( $this->never() )->method( 'reset_result' );
-        $this->result_service->expects( $this->never() )->method( 'apply_to_fixture' );
-        $this->league_service->method( 'get_league' )->willReturn( League_Test_Factory::from_object( (object) [ 'title' => 'Division 1' ] ) );
+        $manager = $this->getMockBuilder( Fixture_Result_Manager::class )
+            ->setConstructorArgs( [
+                $this->result_reporting_service,
+                $this->result_service,
+                $this->progression_service,
+                $this->finalization_service,
+                $this->league_service,
+                $this->score_validator,
+                $this->settings_service,
+                $this->registration_service,
+                $this->player_validator,
+                $this->notification_service,
+                $this->team_repository,
+                $this->league_team_repository,
+                $this->league_repository,
+                $this->rubber_repository,
+                $this->results_checker_repository,
+                $this->fixture_repository,
+                $this->rubber_manager,
+                $this->permission_service,
+                $this->standings_service,
+                $this->fixture_maintenance_service,
+            ] )
+            ->onlyMethods( [ 'confirm_result', 'update_result' ] )->getMock();
 
-        $this->expectException( LogicException::class );
-        $this->expectExceptionMessage( 'Standings_Service has not been configured.' );
-        $this->manager->reset_result( $fixture );
+        $manager->expects( $this->once() )->method( 'confirm_result' );
+
+        $count = $manager->update_match_results( $league, [ 70 ], [ 70 => '3' ], [ 70 => '1' ], [ 70 => [] ], '2026', false, 'Y' );
+        $this->assertSame( 1, $count );
     }
 
     public function test_handle_team_result_update_aborts_and_does_not_persist_when_rubber_fails_validation(): void {
@@ -794,8 +811,144 @@ class Fixture_Result_Manager_Test extends TestCase {
             [],
             '2026',
             false,
-            'Y',
-            $repo
+            'Y'
         );
+    }
+
+    public function test_injected_dependencies_are_typed_as_interfaces(): void {
+        $reflection  = new \ReflectionClass( Fixture_Result_Manager::class );
+        $constructor = $reflection->getConstructor();
+        $this->assertNotNull( $constructor );
+
+        $params = [];
+        foreach ( $constructor->getParameters() as $param ) {
+            $type = $param->getType();
+            if ( $type instanceof \ReflectionNamedType ) {
+                $params[ $param->getName() ] = $type->getName();
+            }
+        }
+
+        $this->assertSame( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class, $params['league_repository'] ?? null );
+        $this->assertSame( \Racketmanager\Application\League\Ports\League_Service_Interface::class, $params['league_service'] ?? null );
+        $this->assertSame( \Racketmanager\Application\League\Ports\Standings_Service_Interface::class, $params['standings_service'] ?? null );
+        $this->assertSame( \Racketmanager\Application\Ports\Settings_Service_Interface::class, $params['settings_service'] ?? null );
+        $this->assertSame( \Racketmanager\Application\Player\Ports\Registration_Service_Interface::class, $params['registration_service'] ?? null );
+        $this->assertSame( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class, $params['permission_service'] ?? null );
+    }
+
+    public function test_reset_result_uses_injected_standings_service_interface(): void {
+        $fixture = $this->createMock( Fixture::class );
+        $fixture->method( 'get_league_id' )->willReturn( 10 );
+        $fixture->method( 'get_season' )->willReturn( '2026' );
+        $fixture->method( 'get_id' )->willReturn( 55 );
+
+        $league = League_Test_Factory::from_object( (object) [ 'id' => 10, 'title' => 'Division 1' ] );
+        $this->league_service->expects( $this->once() )->method( 'get_league' )->with( 10 )->willReturn( $league );
+
+        $this->standings_service->expects( $this->once() )->method( 'update_standings' )->with( $league, '2026' );
+
+        $this->rubber_repository->expects( $this->once() )->method( 'find_by_fixture_id' )->with( 55 )->willReturn( [] );
+
+        $response = $this->manager->reset_result( $fixture );
+
+        $this->assertSame( 55, $response->fixture_id );
+        $this->assertSame( \Racketmanager\Domain\Enums\Fixture_Reset_Status::SUCCESS_DIVISION_RESET, $response->status );
+    }
+
+    public function test_update_result_uses_injected_league_repository_and_finalizes(): void {
+        $fixture = $this->createMock( Fixture::class );
+        $fixture->method( 'get_league_id' )->willReturn( 20 );
+        $result = $this->createMock( Result::class );
+
+        $league = League_Test_Factory::from_object( (object) [ 'id' => 20, 'title' => 'Division 2' ] );
+        $this->league_repository->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( 20 )
+            ->willReturn( $league );
+
+        $this->result_service->expects( $this->once() )->method( 'apply_to_fixture' )->with( $fixture, $result, 'Y' );
+        $this->finalization_service->expects( $this->once() )
+            ->method( 'finalize' )
+            ->with( $fixture, $league, $result, true, $this->league_repository )
+            ->willReturn( [ Fixture_Update_Status::TABLE_UPDATED ] );
+
+        $response = $this->manager->update_result( $fixture, $result, 'Y' );
+        $this->assertContains( Fixture_Update_Status::SAVED, $response->outcomes );
+        $this->assertContains( Fixture_Update_Status::TABLE_UPDATED, $response->outcomes );
+    }
+
+    public function test_handle_team_result_update_resolves_league_via_injected_league_service_and_repository(): void {
+        $fixture = $this->createMock( Fixture::class );
+        $fixture->method( 'get_id' )->willReturn( 101 );
+        $fixture->method( 'get_league_id' )->willReturn( 10 );
+        $fixture->method( 'get_home_team' )->willReturn( '1' );
+        $fixture->method( 'get_away_team' )->willReturn( '2' );
+        $fixture->method( 'get_confirmed' )->willReturn( 'P' );
+
+        $league = League_Test_Factory::from_object( (object) [ 'id' => 10, 'title' => 'Division 1' ] );
+        $this->league_service->expects( $this->once() )->method( 'get_league' )->with( 10 )->willReturn( $league );
+
+        $this->permission_service->method( 'is_update_allowed' )->willReturn( (object) [
+            'user_can_update' => true,
+            'user_team'       => 'home',
+        ] );
+
+        $this->rubber_repository->method( 'find_by_fixture_id' )->willReturn( [] );
+
+        $request = new Team_Result_Update_Request(
+            match_id: 101,
+            match_status: 'completed',
+            rubber_statuses: [],
+            rubber_ids: [],
+            rubber_types: [],
+            players: [],
+            sets: []
+        );
+
+        $this->result_service->expects( $this->once() )->method( 'apply_to_fixture' );
+        $this->league_repository->expects( $this->once() )->method( 'find_by_id' )->with( 10 )->willReturn( $league );
+
+        $response = $this->manager->handle_team_result_update( $fixture, $request );
+        $this->assertInstanceOf( \Racketmanager\Domain\DTO\Fixture\Team_Result_Response::class, $response );
+    }
+
+    public function test_handle_team_result_confirmation_resolves_league_and_updates_standings_when_confirmed(): void {
+        $fixture = $this->createMock( Fixture::class );
+        $fixture->method( 'get_id' )->willReturn( 102 );
+        $fixture->method( 'get_league_id' )->willReturn( 10 );
+        $fixture->method( 'get_home_team' )->willReturn( '1' );
+        $fixture->method( 'get_away_team' )->willReturn( '2' );
+        $fixture->method( 'get_confirmed' )->willReturn( 'Y' );
+        $fixture->method( 'get_comments' )->willReturn( [] );
+
+        $league = League_Test_Factory::from_object( (object) [ 'id' => 10, 'title' => 'Division 1' ] );
+        $this->league_service->expects( $this->atLeastOnce() )->method( 'get_league' )->with( 10 )->willReturn( $league );
+        $this->league_repository->expects( $this->once() )->method( 'find_by_id' )->with( 10 )->willReturn( $league );
+
+        $this->finalization_service->expects( $this->once() )
+            ->method( 'finalize' )
+            ->with( $fixture, $league, $this->isInstanceOf( Result::class ), true, $this->league_repository )
+            ->willReturn( [ Fixture_Update_Status::TABLE_UPDATED ] );
+
+        $this->rubber_repository->method( 'find_by_fixture_id' )->willReturn( [] );
+
+        $report_data = (object) [ 'data' => true ];
+        $this->result_reporting_service->method( 'report_result' )->willReturn( $report_data );
+        $this->fixture_maintenance_service->expects( $this->once() )->method( 'save_result_report' );
+
+        $request = new Team_Result_Confirmation_Request(
+            match_id: 102,
+            result_confirm: 'A',
+            confirm_comments: 'Confirmed match'
+        );
+
+        $settings_service = $this->createMock( Settings_Service::class );
+        $settings_service->method( 'get_option' )->willReturn( 'auto' );
+        $settings_service->method( 'get_all_options' )->willReturn( [] );
+
+        $manager = $this->create_manager( [ 'settings_service' => $settings_service ] );
+
+        $response = $manager->handle_team_result_confirmation( $fixture, $request );
+        $this->assertInstanceOf( \Racketmanager\Domain\DTO\Fixture\Team_Result_Response::class, $response );
     }
 }

@@ -30,7 +30,9 @@ readonly class Event_Hydration_DTO {
      * @param array        $rounds         In-memory event rounds (not persisted).
      * @param int|null     $champion       In-memory champion player/team ID (not persisted).
      * @param int|null     $runner_up      In-memory runner-up player/team ID (not persisted).
-     * @param League|null  $parent_league  In-memory parent league (not persisted).
+     * @param League|null  $parent_league  In-memory parent league entity (not persisted).
+     *                                     Only accepts a League instance; scalar IDs are explicitly ignored
+     *                                     and must not be passed here (league IDs belong in $primary_league or settings).
      * @param string|null  $draw           In-memory draw data (not persisted).
      * @param string       $status         In-memory event status (not persisted).
      * @param int|null     $primary_league Primary league ID.
@@ -186,6 +188,9 @@ readonly class Event_Hydration_DTO {
 
     /**
      * Validates that a value is a League instance, or returns null.
+     *
+     * In-memory parent league association is object-only. Scalar league IDs (integers, numeric strings)
+     * are explicitly ignored and do not populate parent_league (they must not be conflated with primary_league).
      *
      * @param mixed $value Value to validate.
      * @return League|null

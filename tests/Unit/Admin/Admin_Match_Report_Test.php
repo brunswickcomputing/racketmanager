@@ -57,9 +57,12 @@ final class Admin_Match_Report_Test extends TestCase {
         self::assertSame( '', $output );
     }
 
-    public function test_admin_constructor_has_eight_parameters(): void {
+    public function test_admin_constructor_does_not_accept_service_container(): void {
         $reflection = new ReflectionMethod( Admin::class, '__construct' );
-        self::assertSame( 8, $reflection->getNumberOfParameters() );
+        foreach ( $reflection->getParameters() as $parameter ) {
+            self::assertNotSame( 'container', $parameter->getName() );
+            self::assertStringNotContainsString( 'Simple_Container', (string) $parameter->getType() );
+        }
     }
 
     public function test_admin_forwards_add_meta_box_to_match_report(): void {
@@ -79,7 +82,6 @@ final class Admin_Match_Report_Test extends TestCase {
             ->willReturn( null );
 
         $admin = new Admin(
-            null,
             null,
             null,
             null,
@@ -145,7 +147,6 @@ final class Admin_Match_Report_Test extends TestCase {
         );
 
         $admin = new Admin(
-            null,
             null,
             null,
             null,

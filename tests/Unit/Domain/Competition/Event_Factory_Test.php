@@ -636,4 +636,63 @@ final class Event_Factory_Test extends TestCase {
 			overrides: array( 'meta' => array( 'key' => 'value' ) )
 		);
 	}
+
+	public function test_dto_from_object_parent_league_is_object_only_and_does_not_conflate_scalar_ids(): void {
+		$league = \Racketmanager\Tests\Helpers\League_Test_Factory::create( id: 10, title: 'Parent Div' );
+
+		// 1. Valid League instance as parent_league.
+		$row_with_object = (object) array(
+			'id'             => 301,
+			'name'           => 'Event With League Object',
+			'type'           => 'singles',
+			'competition_id' => 1,
+			'parent_league'  => $league,
+		);
+		$dto_obj         = Event_Hydration_DTO::from_object( $row_with_object );
+		$event_obj       = Event_Factory::create_from_dto( $dto_obj );
+		$this->assertSame( $league, $dto_obj->parent_league );
+		$this->assertSame( $league, $event_obj->parent_league );
+		$this->assertSame( 0, $event_obj->primary_league, 'primary_league is independent from parent_league' );
+
+		// 2. Scalar integer as parent_league: must be ignored and not conflated with primary_league.
+		$row_with_int = (object) array(
+			'id'             => 302,
+			'name'           => 'Event With Scalar League ID',
+			'type'           => 'singles',
+			'competition_id' => 1,
+			'parent_league'  => 10,
+		);
+		$dto_int      = Event_Hydration_DTO::from_object( $row_with_int );
+		$event_int    = Event_Factory::create_from_dto( $dto_int );
+		$this->assertNull( $dto_int->parent_league, 'Scalar integer parent_league must resolve to null' );
+		$this->assertNull( $event_int->parent_league, 'Scalar integer parent_league must not populate Event::$parent_league' );
+		$this->assertSame( 0, $event_int->primary_league, 'Scalar parent_league must not leak into primary_league' );
+
+		// 3. Numeric string as parent_league: must also resolve to null.
+		$row_with_str = (object) array(
+			'id'             => 303,
+			'name'           => 'Event With String League ID',
+			'type'           => 'singles',
+			'competition_id' => 1,
+			'parent_league'  => '10',
+		);
+		$dto_str      = Event_Hydration_DTO::from_object( $row_with_str );
+		$event_str    = Event_Factory::create_from_dto( $dto_str );
+		$this->assertNull( $dto_str->parent_league );
+		$this->assertNull( $event_str->parent_league );
+		$this->assertSame( 0, $event_str->primary_league );
+
+		// 4. Missing parent_league property: null.
+		$row_missing   = (object) array(
+			'id'             => 304,
+			'name'           => 'Event Without Parent League',
+			'type'           => 'singles',
+			'competition_id' => 1,
+		);
+		$dto_missing   = Event_Hydration_DTO::from_object( $row_missing );
+		$event_missing = Event_Factory::create_from_dto( $dto_missing );
+		$this->assertNull( $dto_missing->parent_league );
+		$this->assertNull( $event_missing->parent_league );
+		$this->assertSame( 0, $event_missing->primary_league );
+	}
 }

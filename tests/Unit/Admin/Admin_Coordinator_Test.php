@@ -79,14 +79,13 @@ final class Admin_Coordinator_Test extends TestCase {
         $ajax_admin    = $this->createStub( Admin_Ajax_Controller::class );
 
         $admin = new Admin(
-            $container,
             $racketmanager,
             $admin_router,
             $asset_manager,
             $ajax_admin
         );
 
-        self::assertSame( $container, $admin->container );
+        self::assertFalse( property_exists( $admin, 'container' ), 'Admin must not retain a service container.' );
         self::assertSame( $racketmanager, $admin->racketmanager );
         self::assertSame( $admin_router, $admin->admin_router );
         self::assertSame( $asset_manager, $admin->asset_manager );
@@ -101,7 +100,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $asset_manager = new Asset_Manager();
         $admin_router  = $this->create_router( $container, $racketmanager );
 
-        $admin = new Admin( $container, $racketmanager, $admin_router, $asset_manager );
+        $admin = new Admin( $racketmanager, $admin_router, $asset_manager );
 
         $actions = $GLOBALS['wp_stubs_added_actions'] ?? [];
 
@@ -139,7 +138,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $container = new Simple_Container();
         $router    = $this->create_router( $container, $app );
         $container->set( Admin_Page_Router::class, fn() => $router );
-        $container->set( Admin::class, fn( Simple_Container $c ) => new Admin( $c, $app, $router, new Asset_Manager() ) );
+        $container->set( Admin::class, fn( Simple_Container $c ) => new Admin( $app, $router, new Asset_Manager() ) );
 
         $admin1 = Admin::get_instance( $container, $app );
         $admin2 = Admin::get_instance();
@@ -153,7 +152,7 @@ final class Admin_Coordinator_Test extends TestCase {
         // With a fresh container, get_instance creates and caches a fresh admin instance
         $container2 = new Simple_Container();
         $container2->set( Admin_Page_Router::class, fn() => $router );
-        $container2->set( Admin::class, fn( Simple_Container $c ) => new Admin( $c, $app, $router, new Asset_Manager() ) );
+        $container2->set( Admin::class, fn( Simple_Container $c ) => new Admin( $app, $router, new Asset_Manager() ) );
         $admin3 = Admin::get_instance( $container2, $app );
 
         self::assertInstanceOf( Admin::class, $admin3 );
@@ -183,7 +182,6 @@ final class Admin_Coordinator_Test extends TestCase {
         $asset_manager = new Asset_Manager( 'https://test.local/plugin/', '/tmp/test', '2.0.0' );
 
         $admin = new Admin(
-            new Simple_Container(),
             $racketmanager,
             null,
             $asset_manager
@@ -199,29 +197,37 @@ final class Admin_Coordinator_Test extends TestCase {
     }
 
     public function test_schedule_player_ratings_delegates_to_player_service(): void {
-        $container      = new Simple_Container();
-        $player_service = $this->createMock( Player_Service::class );
+        $player_service = $this->createMock( Player_Service_Interface::class );
         $player_service->expects( self::once() )
             ->method( 'schedule_global_player_ratings' )
             ->willReturn( true );
 
-        $container->set( Player_Service_Interface::class, $player_service );
-        $container->alias( Player_Service::class, Player_Service_Interface::class );
-
         $admin = new Admin(
-            $container,
             ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor(),
             null,
-            new Asset_Manager()
+            new Asset_Manager(),
+            player_service: $player_service
         );
 
         $result = $admin->schedule_player_ratings();
         self::assertTrue( $result );
     }
 
+    public function test_schedule_player_ratings_returns_error_when_player_service_is_not_injected(): void {
+        $admin = new Admin(
+            ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor(),
+            null,
+            new Asset_Manager(),
+            player_service: null
+        );
+
+        $result = $admin->schedule_player_ratings();
+        self::assertInstanceOf( WP_Error::class, $result );
+        self::assertSame( 'service_unavailable', $result->get_error_code() );
+    }
+
     public function test_plugin_actions_filters_links_array(): void {
         $admin = new Admin(
-            new Simple_Container(),
             ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor(),
             null,
             new Asset_Manager()
@@ -261,7 +267,7 @@ final class Admin_Coordinator_Test extends TestCase {
         self::assertInstanceOf( Admin_Page_Router::class, $router1 );
 
         // Injected dependencies on Admin
-        self::assertSame( $container, $admin1->container );
+        self::assertFalse( property_exists( $admin1, 'container' ) );
         self::assertSame( $app, $admin1->racketmanager );
         self::assertSame( $router1, $admin1->admin_router );
         self::assertSame( $container->get( Asset_Manager::class ), $admin1->asset_manager );
@@ -289,7 +295,7 @@ final class Admin_Coordinator_Test extends TestCase {
         self::assertInstanceOf( RacketManager::class, $GLOBALS['racketmanager'] );
         self::assertSame( $app, $GLOBALS['racketmanager'] );
         self::assertSame( $app, $result->racketmanager );
-        self::assertSame( $container, $result->container );
+        self::assertFalse( property_exists( $result, 'container' ) );
         self::assertSame( $container->get( Admin::class ), $result );
 
         // Second launch returns the same admin instance
@@ -329,9 +335,7 @@ final class Admin_Coordinator_Test extends TestCase {
     }
 
     public function test_admin_registers_ajax_hooks_on_ajax_registry(): void {
-        $container     = new Simple_Container();
         $registry      = new \Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry();
-        $container->set( \Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry::class, fn() => $registry );
 
         $ajax_controller = $this->createMock( Admin_Ajax_Controller::class );
         $ajax_controller->expects( self::once() )
@@ -339,18 +343,18 @@ final class Admin_Coordinator_Test extends TestCase {
             ->with( $registry );
 
         $admin = new Admin(
-            $container,
             null,
             null,
             new Asset_Manager(),
-            $ajax_controller
+            $ajax_controller,
+            ajax_registry: $registry
         );
 
         self::assertInstanceOf( Admin::class, $admin );
         self::assertSame( $ajax_controller, $admin->ajax_admin );
     }
 
-    public function test_add_meta_box_resolves_current_league_from_container_league_repository(): void {
+    public function test_add_meta_box_resolves_current_league_from_league_repository(): void {
         $competition = \Racketmanager\Tests\Helpers\Competition_Test_Factory::create( id: 1, type: \Racketmanager\Domain\Competition\Competition_Type::LEAGUE );
         $event       = \Racketmanager\Domain\Competition\Event::from_object( (object) array( 'id' => 9, 'name' => 'Event', 'type' => 'singles', 'seasons' => array( '2026' => array( 'name' => '2026' ) ) ), $competition );
         $league      = \Racketmanager\Domain\Competition\League::from_object( (object) array( 'id' => 42, 'title' => 'Division 1' ), $event );
@@ -368,18 +372,15 @@ final class Admin_Coordinator_Test extends TestCase {
         $fixture_repository = $this->createMock( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class );
         $fixture_repository->expects( self::once() )->method( 'find_by_post' )->with( 5 )->willReturn( $fixture );
 
-        $container = new Simple_Container();
-        $container->set( League_Repository_Interface::class, fn() => $league_repository );
-        $container->set( Fixture_Repository_Interface::class, fn() => $fixture_repository );
-        $container->set( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class, fn() => $fixture_repository );
-
         $GLOBALS['post'] = (object) array( 'ID' => 5 );
 
         $admin = new Admin(
-            $container,
             null,
             null,
-            new Asset_Manager()
+            new Asset_Manager(),
+            null,
+            league_repository: $league_repository,
+            fixture_repository: $fixture_repository
         );
 
         ob_start();
@@ -397,16 +398,14 @@ final class Admin_Coordinator_Test extends TestCase {
         $league_repository = $this->createMock( League_Repository_Interface::class );
         $league_repository->method( 'find_names' )->willReturn( array( (object) array( 'id' => 42, 'name' => 'Division 1' ) ) );
 
-        $container = new Simple_Container();
-        $container->set( League_Repository_Interface::class, fn() => $league_repository );
-
         $GLOBALS['post'] = (object) array( 'ID' => 5 );
 
         $admin = new Admin(
-            $container,
             null,
             null,
-            new Asset_Manager()
+            new Asset_Manager(),
+            null,
+            league_repository: $league_repository
         );
 
         ob_start();
@@ -424,7 +423,6 @@ final class Admin_Coordinator_Test extends TestCase {
         $GLOBALS['post'] = (object) array( 'ID' => 5 );
 
         $admin = new Admin(
-            new Simple_Container(),
             null,
             null,
             new Asset_Manager()
@@ -442,9 +440,7 @@ final class Admin_Coordinator_Test extends TestCase {
 
     public function test_register_admin_hooks_is_idempotent(): void {
         $GLOBALS['wp_stubs_added_actions'] = [];
-        $container = new Simple_Container();
         $admin = new Admin(
-            $container,
             null,
             null,
             new Asset_Manager()
@@ -475,13 +471,8 @@ final class Admin_Coordinator_Test extends TestCase {
 
     public function test_constructor_resolves_league_repository_from_explicit_parameter(): void {
         $explicit_repo  = $this->createStub( League_Repository_Interface::class );
-        $container_repo = $this->createStub( League_Repository_Interface::class );
-
-        $container = new Simple_Container();
-        $container->set( League_Repository_Interface::class, fn() => $container_repo );
 
         $admin = new Admin(
-            container: $container,
             league_repository: $explicit_repo
         );
 
@@ -489,44 +480,78 @@ final class Admin_Coordinator_Test extends TestCase {
         self::assertSame( $explicit_repo, $prop->getValue( $admin ) );
     }
 
-    public function test_constructor_resolves_league_repository_from_container_typed_binding(): void {
-        $key_repo = $this->createStub( League_Repository_Interface::class );
-
-        $container = new Simple_Container();
-        $container->set( League_Repository_Interface::class, fn() => $key_repo );
-
-        $admin = new Admin( container: $container );
-
-        $prop = new ReflectionProperty( Admin::class, 'league_repository' );
-        self::assertSame( $key_repo, $prop->getValue( $admin ) );
-    }
-
-    public function test_constructor_defaults_league_repository_to_null_when_missing(): void {
-        $admin = new Admin( container: new Simple_Container() );
+    public function test_constructor_defaults_league_repository_to_null_when_not_provided(): void {
+        $admin = new Admin();
 
         $prop = new ReflectionProperty( Admin::class, 'league_repository' );
         self::assertNull( $prop->getValue( $admin ) );
     }
 
-    public function test_constructor_throws_type_error_when_container_interface_binding_is_invalid_type(): void {
-        $container = new Simple_Container();
-        $container->set( League_Repository_Interface::class, fn() => new stdClass() );
+    public function test_constructor_defaults_fixture_repository_to_null_when_not_provided(): void {
+        $admin = new Admin();
 
-        $this->expectException( TypeError::class );
-        self::assertInstanceOf(
-            Admin::class,
-            new Admin( container: $container )
-        );
+        $prop = new ReflectionProperty( Admin::class, 'fixture_repository' );
+        self::assertNull( $prop->getValue( $admin ) );
     }
 
-    public function test_constructor_throws_type_error_when_container_typed_binding_is_invalid_type(): void {
-        $container = new Simple_Container();
-        $container->set( League_Repository_Interface::class, fn() => new stdClass() );
+    public function test_ajax_hooks_are_not_registered_without_injected_registry(): void {
+        $ajax_controller = $this->createMock( Admin_Ajax_Controller::class );
+        $ajax_controller->expects( self::never() )->method( 'register_hooks' );
 
-        $this->expectException( TypeError::class );
-        self::assertInstanceOf(
-            Admin::class,
-            new Admin( container: $container )
+        $admin = new Admin(
+            ajax_admin: $ajax_controller,
+            ajax_registry: null
         );
+
+        self::assertInstanceOf( Admin::class, $admin );
+    }
+
+    public function test_load_scripts_and_styles_are_noops_without_injected_asset_manager(): void {
+        $admin = new Admin( asset_manager: null );
+
+        $admin->load_scripts();
+        $admin->load_styles();
+
+        self::assertEmpty( $GLOBALS['wp_stubs_enqueued_scripts'] ?? [] );
+        self::assertEmpty( $GLOBALS['wp_stubs_enqueued_styles'] ?? [] );
+    }
+
+    public function test_admin_has_no_container_or_service_locator_access_outside_get_instance(): void {
+        $reflection = new ReflectionClass( Admin::class );
+        $lines      = file( (string) $reflection->getFileName() );
+
+        foreach ( $reflection->getMethods() as $method ) {
+            if ( $method->getDeclaringClass()->getName() !== Admin::class || 'get_instance' === $method->getName() ) {
+                continue;
+            }
+            $body = implode( '', array_slice( $lines, $method->getStartLine() - 1, $method->getEndLine() - $method->getStartLine() + 1 ) );
+            self::assertDoesNotMatchRegularExpression(
+                '/container|Simple_Container|->get\(\s*[A-Za-z_\\\\]+::class|->has\(\s*[A-Za-z_\\\\]+::class|->has_definition\(/i',
+                $body,
+                sprintf( 'Admin::%s() must not use a container or service locator.', $method->getName() )
+            );
+        }
+    }
+
+    public function test_admin_screens_service_provider_wires_all_dependencies_including_player_service(): void {
+        Admin::reset_instance();
+
+        $app = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
+        $app->options = [];
+        $app->site_url = 'https://tennis.local';
+        $app->site_name = 'Leigh & Westcliff';
+        $app->option_service = new Option_Service( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() );
+
+        $container = Container_Bootstrap::boot( $app );
+        $app->container = $container;
+
+        $player_service = $container->get( Player_Service_Interface::class );
+        self::assertInstanceOf( Player_Service_Interface::class, $player_service );
+
+        $admin = $container->get( Admin::class );
+        self::assertInstanceOf( Admin::class, $admin );
+
+        $prop = new ReflectionProperty( Admin::class, 'player_service' );
+        self::assertSame( $player_service, $prop->getValue( $admin ) );
     }
 }

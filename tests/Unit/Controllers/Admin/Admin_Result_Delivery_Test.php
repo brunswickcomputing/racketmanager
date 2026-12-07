@@ -123,7 +123,6 @@ final class Admin_Result_Delivery_Test extends TestCase {
 
         $plugin = $this->createStub( RacketManager::class );
         $plugin->container = $container;
-        $plugin->method( 'get_result_warnings' )->willReturn( array() );
         $plugin->method( 'get_options' )->willReturnCallback( fn() => $this->plugin_options );
 
         global $racketmanager;

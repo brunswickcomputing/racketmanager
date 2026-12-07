@@ -18,8 +18,6 @@ use Racketmanager\Domain\DTO\Fixture\Team_Result_Response;
 use Racketmanager\Domain\DTO\Player\Player_Warnings_Response;
 use Racketmanager\Domain\DTO\Rubber\Rubber_Update_Request;
 use Racketmanager\Domain\Enums\Fixture_Status;
-use Racketmanager\Services\Container\Simple_Container;
-use Racketmanager\Services\Registration_Service;
 use Racketmanager\Services\Result\Rubber_Result_Manager;
 use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Domain\Enums\Fixture\Fixture_Update_Status;
@@ -31,15 +29,17 @@ use Racketmanager\Domain\Scoring\Scoring_Context;
 use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Exceptions\Fixture_Validation_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
+use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Service_Interface;
+use Racketmanager\Application\League\Ports\Standings_Service_Interface;
+use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
+use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Services\Competition\Knockout_Progression_Service;
-use Racketmanager\Services\League_Service;
 use Racketmanager\Domain\Result\Result_Factory;
 use Racketmanager\Domain\Scoring\Services\Result_Calculator;
 use Racketmanager\Services\Result_Service;
 use Racketmanager\Services\Validator\Score_Validation_Service;
 use Racketmanager\Services\Validator\Player_Validation_Service;
-use Racketmanager\Services\Settings_Service;
-use Racketmanager\Services\Standings\Standings_Service;
 
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
@@ -60,10 +60,10 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         private readonly Result_Service $result_service,
         private readonly Knockout_Progression_Service $progression_service,
         private readonly Fixture_Finalization_Service $finalization_service,
-        private readonly League_Service $league_service,
+        private readonly League_Service_Interface $league_service,
         private readonly Score_Validation_Service $score_validator,
-        private readonly Settings_Service $settings_service,
-        private readonly Registration_Service $registration_service,
+        private readonly Settings_Service_Interface $settings_service,
+        private readonly Registration_Service_Interface $registration_service,
         private readonly Player_Validation_Service $player_validator,
         private readonly Notification_Service $notification_service,
         private readonly Team_Repository_Interface $team_repository,
@@ -73,8 +73,8 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         private readonly Results_Checker_Repository_Interface $results_checker_repository,
         private readonly Fixture_Repository_Interface $fixture_repository,
         private readonly Rubber_Result_Manager $rubber_manager,
-        private readonly Fixture_Permission_Service $permission_service,
-        private readonly ?Standings_Service $standings_service = null,
+        private readonly Fixture_Permission_Service_Interface $permission_service,
+        private readonly Standings_Service_Interface $standings_service,
         private ?Fixture_Maintenance_Service $fixture_maintenance_service = null,
         private readonly Result_Calculator $result_calculator = new Result_Calculator()
     ) {
@@ -195,13 +195,12 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
      *
      * @param Fixture $fixture
      * @param Team_Result_Update_Request $request
-     * @param League_Repository_Interface|null $league_repository Optional league repository for testing.
      *
      * @return Team_Result_Response
      * @throws Fixture_Validation_Exception
      * @throws League_Not_Found_Exception
      */
-    public function handle_team_result_update( Fixture $fixture, Team_Result_Update_Request $request, ?League_Repository_Interface $league_repository = null ): Team_Result_Response {
+    public function handle_team_result_update( Fixture $fixture, Team_Result_Update_Request $request ): Team_Result_Response {
         $league = $this->get_league_for_fixture( $fixture );
 
         $is_update_allowed = $this->is_update_allowed( $fixture );
@@ -247,7 +246,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         $this->assign_approver_to_fixture( $fixture, $is_update_allowed->user_team );
 
         try {
-            $this->update_result( $fixture, $result, $confirmed, $league_repository );
+            $this->update_result( $fixture, $result, $confirmed );
         } catch ( Database_Operation_Exception $e ) {
             $message = $e->getMessage() ?: __( 'Unable to save result', 'racketmanager' );
             return new Team_Result_Response(
@@ -479,12 +478,11 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
      *
      * @param Fixture $fixture
      * @param Team_Result_Confirmation_Request $request
-     * @param League_Repository_Interface|null $league_repository Optional league repository for testing.
      *
      * @return Team_Result_Response
      * @throws League_Not_Found_Exception
      */
-    public function handle_team_result_confirmation( Fixture $fixture, Team_Result_Confirmation_Request $request, ?League_Repository_Interface $league_repository = null ): Team_Result_Response {
+    public function handle_team_result_confirmation( Fixture $fixture, Team_Result_Confirmation_Request $request ): Team_Result_Response {
         $validator = new Fixture_Result_Input_Validator();
         $validator->result_confirm( $request->result_confirm, $request->confirm_comments );
         if ( $validator->has_errors() ) {
@@ -514,7 +512,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
 
         try {
             if ( 'Y' === $final_confirmed_status ) {
-                $this->confirm_result( $fixture, $actioned_by, $request->confirm_comments, $result, $league_repository );
+                $this->confirm_result( $fixture, $actioned_by, $request->confirm_comments, $result );
             } else {
                 $this->apply_confirmation_to_fixture(
                     $fixture,
@@ -525,8 +523,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
                         result: $result,
                         update_standings: $update_standings,
                         run_checks: 'A' === $request->result_confirm
-                    ),
-                    $league_repository
+                    )
                 );
             }
         } catch ( Database_Operation_Exception $e ) {
@@ -707,10 +704,9 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
      * @param Fixture $fixture The fixture to update.
      * @param Result $result The new result.
      * @param string|null $confirmed Confirmation status ('Y', 'N', or null).
-     * @param League_Repository_Interface|null $league_repository Optional league repository for testing.
      * @return Fixture_Update_Response
      */
-    public function update_result( Fixture $fixture, Result $result, ?string $confirmed = null, ?League_Repository_Interface $league_repository = null ): Fixture_Update_Response {
+    public function update_result( Fixture $fixture, Result $result, ?string $confirmed = null ): Fixture_Update_Response {
         $this->result_service->apply_to_fixture( $fixture, $result, $confirmed );
 
         $outcomes = [ Fixture_Update_Status::SAVED ];
@@ -720,22 +716,17 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
             return new Fixture_Update_Response( $outcomes );
         }
 
-        $league_repository = $league_repository ?? $this->league_repository;
-        $league            = $league_repository->find_by_id( $league_id );
+        $league = $this->league_repository->find_by_id( $league_id );
         if ( ! $league ) {
             return new Fixture_Update_Response( $outcomes );
         }
 
         if ( 'Y' === $confirmed ) {
-            $finalization_outcomes = $this->finalization_service->finalize( $fixture, $league, $result, true, $league_repository );
+            $finalization_outcomes = $this->finalization_service->finalize( $fixture, $league, $result, true, $this->league_repository );
             $outcomes = array_merge( $outcomes, $finalization_outcomes );
         }
 
         return new Fixture_Update_Response( $outcomes );
-    }
-
-    private function require_standings_service(): Standings_Service {
-        return $this->standings_service ?? throw new \LogicException( 'Standings_Service has not been configured.' );
     }
 
     /**
@@ -749,14 +740,12 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         array $custom,
         string $season,
         false|string $final_round = false,
-        string $confirmed = 'Y',
-        ?Fixture_Repository_Interface $fixture_repository = null
+        string $confirmed = 'Y'
     ): int {
         if ( empty( $matches ) ) {
             return 0;
         }
-        $standings_service = $final_round ? null : $this->require_standings_service();
-        $fixture_repository ??= $this->fixture_repository;
+        $standings_service = $final_round ? null : $this->standings_service;
         $num_matches      = 0;
         $failed_exception = null;
         try {
@@ -765,7 +754,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
                 $points_home = isset( $home_points[ $match_id ] ) ? floatval( $home_points[ $match_id ] ) : null;
                 $points_away = isset( $away_points[ $match_id ] ) ? floatval( $away_points[ $match_id ] ) : null;
 
-                $fixture = $fixture_repository->find_by_id( (int) $match_id );
+                $fixture = $this->fixture_repository->find_by_id( (int) $match_id );
                 if ( $fixture ) {
                     $fixture_custom = $fixture->get_custom() ?? array();
                     $result_data    = [
@@ -818,9 +807,6 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         } catch ( League_Not_Found_Exception ) {
             $league = null;
         }
-        if ( $league && ! $league->is_championship ) {
-            $this->require_standings_service();
-        }
         $fixture->reset_result();
 
         $rubbers = $this->rubber_repository->find_by_fixture_id( (int) $fixture->get_id() );
@@ -840,7 +826,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
             $stage = Stage::from_league( $league );
             $this->progression_service->reset_progression( $stage, $fixture, $league );
         } elseif ( $league ) {
-            $this->require_standings_service()->update_standings( $league, (string) $fixture->get_season() );
+            $this->standings_service->update_standings( $league, (string) $fixture->get_season() );
         }
 
         // Trigger reporting even on reset? Usually no, but we might need to notify external systems.
@@ -859,11 +845,10 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
      *
      * @param Fixture $fixture
      * @param Fixture_Confirmation_Context $context
-     * @param League_Repository_Interface|null $league_repository
      * @return Fixture_Update_Response
      * @throws League_Not_Found_Exception
      */
-    private function apply_confirmation_to_fixture( Fixture $fixture, Fixture_Confirmation_Context $context, ?League_Repository_Interface $league_repository = null ): Fixture_Update_Response {
+    private function apply_confirmation_to_fixture( Fixture $fixture, Fixture_Confirmation_Context $context ): Fixture_Update_Response {
         $fixture->confirm_result( $context->status, 'Y' === $context->status ? current_time( 'mysql' ) : null );
 
         $comments = $fixture->get_comments();
@@ -879,7 +864,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         $fixture->set_comments( $comments );
 
         if ( $context->update_standings ) {
-            $response = $this->update_result( $fixture, $context->result, $context->status, $league_repository ?? $this->league_repository );
+            $response = $this->update_result( $fixture, $context->result, $context->status );
         } else {
             $this->result_service->apply_to_fixture( $fixture, $context->result, $context->status );
             $response = new Fixture_Update_Response( [ Fixture_Update_Status::SAVED ] );
@@ -913,11 +898,10 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
      * @param string $actioned_by
      * @param string|null $confirm_comments
      * @param Result|null $result Optional result to apply.
-     * @param League_Repository_Interface|null $league_repository Optional league repository for testing.
      * @return Fixture_Update_Response
      * @throws League_Not_Found_Exception
      */
-    public function confirm_result( Fixture $fixture, string $actioned_by = '', ?string $confirm_comments = null, ?Result $result = null, ?League_Repository_Interface $league_repository = null ): Fixture_Update_Response {
+    public function confirm_result( Fixture $fixture, string $actioned_by = '', ?string $confirm_comments = null, ?Result $result = null ): Fixture_Update_Response {
         if ( ! $result ) {
             $result = new Result(
                 home_points: (float) ( $fixture->get_home_points() ?? 0 ),
@@ -937,8 +921,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
                 result: $result,
                 update_standings: true,
                 run_checks: true
-            ),
-            $league_repository
+            )
         );
 
     }

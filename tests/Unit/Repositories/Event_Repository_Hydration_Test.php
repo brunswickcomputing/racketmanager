@@ -166,4 +166,33 @@ final class Event_Repository_Hydration_Test extends TestCase {
 		$this->assertNotNull( $event );
 		$this->assertSame( $competition, $event->competition );
 	}
+
+	public function test_event_repository_hydration_leaves_parent_league_null_and_preserves_primary_league(): void {
+		$competition            = $this->make_competition();
+		$competition_repository = $this->createStub( Competition_Repository_Interface::class );
+		$competition_repository->method( 'find_by_id' )->willReturn( $competition );
+
+		$row = (object) array(
+			'id'             => 9107,
+			'name'           => 'Event With Primary League',
+			'type'           => 'MD',
+			'num_sets'       => 3,
+			'num_rubbers'    => 1,
+			'settings'       => serialize( array( 'primary_league' => 45 ) ),
+			'seasons'        => '[]',
+			'competition_id' => 9,
+		);
+
+		$this->db->get_row_return = $row;
+		$this->db->get_var_return = '3';
+
+		$repository = new Event_Repository( $this->db, $competition_repository );
+		$event      = $repository->find_by_id( 9107 );
+
+		$this->assertNotNull( $event );
+		// Database hydration never populates in-memory parent_league entity.
+		$this->assertNull( $event->parent_league, 'parent_league must remain null during Event_Repository hydration' );
+		// primary_league is extracted from row / settings.
+		$this->assertSame( 45, $event->primary_league, 'primary_league must be preserved from settings' );
+	}
 }

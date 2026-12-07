@@ -20,8 +20,8 @@ use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
 use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use Racketmanager\Services\Container\Simple_Container;
-use Racketmanager\Services\Player_Service;
 use WP_Error;
 
 /**
@@ -64,13 +64,6 @@ class Admin {
     public ?Admin_Page_Router $admin_router = null;
 
     /**
-     * Service container instance.
-     *
-     * @var Simple_Container|null
-     */
-    public ?Simple_Container $container = null;
-
-    /**
      * Main RacketManager plugin instance.
      *
      * @var RacketManager|null
@@ -99,6 +92,13 @@ class Admin {
     private ?Fixture_Repository_Interface $fixture_repository;
 
     /**
+     * Player service instance.
+     *
+     * @var Player_Service_Interface|null
+     */
+    private ?Player_Service_Interface $player_service;
+
+    /**
      * Admin match report handler.
      *
      * @var Admin_Match_Report
@@ -115,7 +115,6 @@ class Admin {
     /**
      * Constructor
      *
-     * @param Simple_Container|null             $container          Service container instance.
      * @param RacketManager|null                $racketmanager      Plugin runtime instance.
      * @param Admin_Page_Router|null            $admin_router       Admin router coordinator.
      * @param Asset_Manager|null                $asset_manager      Asset manager instance.
@@ -123,9 +122,9 @@ class Admin {
      * @param League_Repository_Interface|null  $league_repository  League repository instance.
      * @param Fixture_Repository_Interface|null $fixture_repository Fixture repository instance.
      * @param Ajax_Registry|null                $ajax_registry      Ajax registry instance.
+     * @param Player_Service_Interface|null     $player_service     Player service instance.
      */
     public function __construct(
-        ?Simple_Container $container = null,
         ?RacketManager $racketmanager = null,
         ?Admin_Page_Router $admin_router = null,
         ?Asset_Manager $asset_manager = null,
@@ -133,21 +132,21 @@ class Admin {
         ?League_Repository_Interface $league_repository = null,
         ?Fixture_Repository_Interface $fixture_repository = null,
         ?Ajax_Registry $ajax_registry = null,
+        ?Player_Service_Interface $player_service = null,
     ) {
         self::$instance = $this;
 
-        $this->container          = $container;
         $this->racketmanager      = $racketmanager;
         $this->asset_manager      = $asset_manager;
         $this->admin_router       = $admin_router;
         $this->ajax_admin         = $ajax_admin;
-        $this->league_repository  = $this->resolve_league_repository( $league_repository );
-        $this->fixture_repository = $fixture_repository ?? ( $this->container?->has( Fixture_Repository_Interface::class ) ? $this->container->get( Fixture_Repository_Interface::class ) : null );
+        $this->league_repository  = $league_repository;
+        $this->fixture_repository = $fixture_repository;
+        $this->player_service     = $player_service;
         $this->match_report       = new Admin_Match_Report( $this->league_repository, $this->fixture_repository );
 
-        $registry = $ajax_registry ?? ( $this->container?->has_definition( Ajax_Registry::class ) ? $this->container->get( Ajax_Registry::class ) : null );
-        if ( $this->ajax_admin && $registry ) {
-            $this->ajax_admin->register_hooks( $registry );
+        if ( $this->ajax_admin && $ajax_registry ) {
+            $this->ajax_admin->register_hooks( $ajax_registry );
         }
 
         // Load WordPress admin meta box/template helpers (add_meta_box, do_meta_boxes, submit_meta_box(), etc.)
@@ -187,26 +186,11 @@ class Admin {
     }
 
     /**
-     * Resolve the league repository dependency using parameter precedence and container fallbacks.
-     *
-     * @param League_Repository_Interface|null $league_repository Explicit league repository instance, if provided.
-     *
-     * @return League_Repository_Interface|null
-     */
-    private function resolve_league_repository( ?League_Repository_Interface $league_repository ): ?League_Repository_Interface {
-        if ( null !== $league_repository ) {
-            return $league_repository;
-        }
-
-        if ( $this->container?->has( League_Repository_Interface::class ) ) {
-            return $this->container->get( League_Repository_Interface::class );
-        }
-
-        return null;
-    }
-
-    /**
      * Return an instance of this class.
+     *
+     * This method acts as the single allowed legacy singleton entry point for backward
+     * compatibility with non-DI bootstrap callers. In production and tests, collaborators
+     * must be resolved via constructor injection through the DI container.
      *
      * @param Simple_Container|null $container     Service container instance.
      * @param RacketManager|null    $racketmanager Main RacketManager plugin instance.
@@ -655,28 +639,14 @@ class Admin {
      * @return void
      */
     public function load_scripts( ?string $hook = null ): void {
-        if ( null !== $this->asset_manager ) {
-            $this->asset_manager->load_admin_scripts( $hook );
-            return;
-        }
-
-        if ( isset( $this->container ) && $this->container->has_definition( Asset_Manager::class ) ) {
-            $this->container->get( Asset_Manager::class )->load_admin_scripts( $hook );
-        }
+        $this->asset_manager?->load_admin_scripts( $hook );
     }
 
     /**
      * Load CSS styles
      */
     public function load_styles(): void {
-        if ( null !== $this->asset_manager ) {
-            $this->asset_manager->load_admin_styles();
-            return;
-        }
-
-        if ( isset( $this->container ) && $this->container->has_definition( Asset_Manager::class ) ) {
-            $this->container->get( Asset_Manager::class )->load_admin_styles();
-        }
+        $this->asset_manager?->load_admin_styles();
     }
 
     /**
@@ -703,15 +673,10 @@ class Admin {
      * @return bool|WP_Error True if scheduled successfully, WP_Error if player service is unavailable.
      */
     public function schedule_player_ratings(): bool|WP_Error {
-        if ( ! isset( $this->container ) || ! $this->container->has_definition( Player_Service::class ) ) {
+        if ( null === $this->player_service ) {
             return new WP_Error( 'service_unavailable', __( 'Player service is unavailable.', 'racketmanager' ) );
         }
 
-        $player_service = $this->container->get( Player_Service::class );
-        if ( ! is_object( $player_service ) || ! method_exists( $player_service, 'schedule_global_player_ratings' ) ) {
-            return new WP_Error( 'service_unavailable', __( 'Player service is unavailable.', 'racketmanager' ) );
-        }
-
-        return $player_service->schedule_global_player_ratings();
+        return $this->player_service->schedule_global_player_ratings();
     }
 }

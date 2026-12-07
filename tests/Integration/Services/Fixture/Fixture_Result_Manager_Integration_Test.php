@@ -424,9 +424,7 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
         $league = $this->create_league_mock( id: 456, is_championship: false, num_sets: 3, num_sets_to_win: 2, num_rubbers: 1 );
 
         $this->league_service->method( 'get_league' )->willReturn( $league );
-
-        $fixture_repo = $this->createMock( League_Repository::class );
-        $fixture_repo->method( 'find_by_id' )->willReturn( $league );
+        $this->league_repository_repo->method( 'find_by_id' )->willReturn( $league );
 
         $GLOBALS['wp_stubs_teams'][100] = (object) [ 'club_id' => 10, 'is_withdrawn' => false ];
         $GLOBALS['wp_stubs_teams'][200] = (object) [ 'club_id' => 20, 'is_withdrawn' => false ];
@@ -462,7 +460,7 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
             sets: [ 1 => [] ]
         );
 
-        $result = $this->manager->handle_team_result_update( $fixture, $request, $fixture_repo );
+        $result = $this->manager->handle_team_result_update( $fixture, $request );
 
         $this->assertEquals( 'success', $result->status );
         $this->assertArrayHasKey( 10, $result->rubbers );
@@ -488,9 +486,7 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
         $league = $this->create_league_mock( id: 456, is_championship: false, num_sets: 3, num_sets_to_win: 2, num_rubbers: 1 );
 
         $this->league_service->method( 'get_league' )->willReturn( $league );
-
-        $fixture_repo = $this->createMock( League_Repository::class );
-        $fixture_repo->method( 'find_by_id' )->willReturn( $league );
+        $this->league_repository_repo->method( 'find_by_id' )->willReturn( $league );
 
         $GLOBALS['wp_stubs_teams'][100] = (object) [ 'club_id' => 10, 'is_withdrawn' => false ];
         $GLOBALS['wp_stubs_teams'][200] = (object) [ 'club_id' => 20, 'is_withdrawn' => false ];
@@ -527,7 +523,7 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
 
         $this->assertNull( $fixture->get_date_result_entered() );
 
-        $this->manager->handle_team_result_update( $fixture, $request, $fixture_repo );
+        $this->manager->handle_team_result_update( $fixture, $request );
 
         $this->assertNotNull( $fixture->get_date_result_entered() );
         $this->assertStringMatchesFormat( '%d-%d-%d %d:%d:%d', $fixture->get_date_result_entered() );

@@ -8,9 +8,7 @@ use Racketmanager\Application\Fixture\Ports\Pending_Result_Orchestrator_Interfac
 use Racketmanager\Application\Mail\Ports\Mail_Filter_Service_Interface;
 use Racketmanager\Application\Ports\Page_Title_Service_Interface;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Hydration_DTO;
-use Racketmanager\Domain\DTO\Player\Player_Hydration_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
-use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Season\Season;
 use Racketmanager\Application\Fixture\Ports\Result_Reporting_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
@@ -19,20 +17,14 @@ use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Shortcode_Registrar;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Loader;
 use Racketmanager\RacketManager;
-use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
-use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
-use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 use Racketmanager\Domain\Season\Ports\Season_Repository_Interface;
-use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Mail\Mail_Filter_Service;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Result\Result_Reporting_Service;
 use Racketmanager\Services\Seo\Page_Title_Service;
-use Racketmanager\Services\Validator\Player_Details_Validator;
-use Racketmanager\Services\Validator\Player_Validation_Service;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use stdClass;
 
@@ -93,142 +85,6 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
 
         $this->assertFalse( $this->facade->get_season( [ 'id' => 7, 'name' => '2025' ] ) );
         $this->assertFalse( $this->facade->get_season( [] ) );
-    }
-
-    public function test_is_player_in_club_delegates_to_club_repository(): void {
-        $mock = $this->createMock( Club_Repository_Interface::class );
-        $mock->expects( $this->once() )
-            ->method( 'is_player_in_club' )
-            ->with( [ 'player' => 10, 'team' => 2 ] )
-            ->willReturn( true );
-
-        $this->container->set( Club_Repository_Interface::class, fn() => $mock );
-
-        $result = $this->facade->is_player_in_club( [ 'player' => 10, 'team' => 2 ] );
-        $this->assertTrue( $result );
-    }
-
-    public function test_get_all_players_active_uses_rubber_players_only(): void {
-        $mock = $this->createMock( Player_Repository_Interface::class );
-        $mock->expects( $this->never() )->method( 'find_all' );
-        $mock->expects( $this->never() )->method( 'get_active_players' );
-        $mock->expects( $this->once() )
-            ->method( 'get_active_rubber_players' )
-            ->willReturn( [ (object) [ 'id' => 101 ] ] );
-
-        $this->container->set( Player_Repository_Interface::class, fn() => $mock );
-
-        $result = $this->facade->get_all_players( [ 'active' => true ] );
-        $this->assertCount( 1, $result );
-        $this->assertSame( 101, $result[0]->id );
-    }
-
-    public function test_get_all_players_without_active_delegates_to_find_all(): void {
-        $mock = $this->createMock( Player_Repository_Interface::class );
-        $mock->expects( $this->once() )
-            ->method( 'find_all' )
-            ->with( [ 'name' => 'Jo' ] )
-            ->willReturn( [ (object) [ 'id' => 5 ] ] );
-        $mock->expects( $this->never() )->method( 'get_active_rubber_players' );
-        $this->container->set( Player_Repository_Interface::class, fn() => $mock );
-
-        $this->assertSame( 5, $this->facade->get_all_players( [ 'name' => 'Jo' ] )[0]->id );
-    }
-
-    public function test_get_result_warnings_delegates_to_results_checker_repository(): void {
-        $mock = $this->createMock( Results_Checker_Repository_Interface::class );
-        $mock->expects( $this->once() )
-            ->method( 'find_all' )
-            ->with( [ 'season' => '2026' ] )
-            ->willReturn( [ (object) [ 'id' => 1 ] ] );
-
-        $this->container->set( Results_Checker_Repository_Interface::class, fn() => $mock );
-
-        $result = $this->facade->get_result_warnings( [ 'season' => '2026' ] );
-        $this->assertCount( 1, $result );
-        $this->assertSame( 1, $result[0]->id );
-    }
-
-    public function test_get_teams_delegates_to_team_repository(): void {
-        $mock = $this->createMock( Team_Repository_Interface::class );
-        $mock->expects( $this->once() )
-            ->method( 'find_all' )
-            ->with( [ 'player' => 5 ] )
-            ->willReturn( [ (object) [ 'id' => 20 ] ] );
-
-        $this->container->set( Team_Repository_Interface::class, fn() => $mock );
-
-        $result = $this->facade->get_teams( [ 'player' => 5 ] );
-        $this->assertCount( 1, $result );
-        $this->assertSame( 20, $result[0]->id );
-    }
-
-    public function test_validate_player_delegates_to_player_validation_service(): void {
-        $mock = $this->createMock( Player_Validation_Service::class );
-        $player = new stdClass();
-        $player->firstname = 'Jane';
-        $input = [ 'firstname' => 'Jane', 'surname' => 'Doe' ];
-        $mock->expects( $this->once() )
-            ->method( 'validate_player_details' )
-            ->with( $input )
-            ->willReturn( [ true, $player ] );
-
-        $this->container->set( Player_Validation_Service::class, fn() => $mock );
-
-        $result = $this->facade->validate_player( $input );
-        $this->assertTrue( $result[0] );
-        $this->assertSame( 'Jane', $result[1]->firstname );
-    }
-
-    public function test_validate_player_no_argument_uses_post_data(): void {
-        $_POST = [
-            'firstname' => 'Alice',
-            'surname'   => 'Smith',
-            'gender'    => 'F',
-            'email'     => 'alice@example.com',
-        ];
-
-        $player_repository = $this->createStub( Player_Repository_Interface::class );
-        $validator_service = new Player_Validation_Service(
-            $this->createStub( \Racketmanager\Services\Registration_Service::class ),
-            $this->createStub( Results_Checker_Repository_Interface::class ),
-            $this->createStub( Fixture_Repository_Interface::class ),
-            $player_repository,
-            new Player_Details_Validator( $player_repository )
-        );
-        $this->container->set( Player_Validation_Service::class, fn() => $validator_service );
-
-        $result = $this->facade->validate_player();
-        $this->assertTrue( $result[0] );
-        $this->assertSame( 'Alice', $result[1]->firstname );
-        $this->assertSame( 'Smith', $result[1]->surname );
-        $this->assertSame( '', $result[1]->contactno );
-
-        unset( $_POST['firstname'], $_POST['surname'], $_POST['gender'], $_POST['email'] );
-    }
-
-    public function test_validate_player_explicit_empty_array_does_not_fall_back_to_post(): void {
-        $_POST = [
-            'firstname' => 'Alice',
-            'surname'   => 'Smith',
-            'gender'    => 'F',
-            'email'     => 'alice@example.com',
-        ];
-
-        $player_repository = $this->createStub( Player_Repository_Interface::class );
-        $validator_service = new Player_Validation_Service(
-            $this->createStub( \Racketmanager\Services\Registration_Service::class ),
-            $this->createStub( Results_Checker_Repository_Interface::class ),
-            $this->createStub( Fixture_Repository_Interface::class ),
-            $player_repository,
-            new Player_Details_Validator( $player_repository )
-        );
-        $this->container->set( Player_Validation_Service::class, fn() => $validator_service );
-
-        $result = $this->facade->validate_player( [] );
-        $this->assertFalse( $result[0] );
-
-        unset( $_POST['firstname'], $_POST['surname'], $_POST['gender'], $_POST['email'] );
     }
 
     public function test_set_page_title_delegates_to_page_title_service(): void {
@@ -329,32 +185,6 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
         $this->expectException( \RuntimeException::class );
         $this->expectExceptionMessage( sprintf( 'Service "%s" is not available in the container.', League_Repository_Interface::class ) );
         $facade_without_container->resolve_service( League_Repository_Interface::class );
-    }
-
-    public function test_get_player_name_delegates_to_player_repository(): void {
-        $mock = $this->createMock( Player_Repository_Interface::class );
-        $player = new Player( new Player_Hydration_DTO( id: 42, display_name: 'Roger Federer' ) );
-        $mock->expects( $this->once() )
-            ->method( 'find' )
-            ->with( 42 )
-            ->willReturn( $player );
-
-        $this->container->set( Player_Repository_Interface::class, fn() => $mock );
-
-        $result = $this->facade->get_player_name( 42 );
-        $this->assertSame( 'Roger Federer', $result );
-    }
-
-    public function test_get_player_name_returns_false_when_not_found(): void {
-        $mock = $this->createMock( Player_Repository_Interface::class );
-        $mock->expects( $this->once() )
-            ->method( 'find' )
-            ->with( 999 )
-            ->willReturn( null );
-
-        $this->container->set( Player_Repository_Interface::class, fn() => $mock );
-
-        $this->assertFalse( $this->facade->get_player_name( 999 ) );
     }
 
     public function test_options_delegations_to_option_service(): void {
@@ -492,27 +322,23 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
         $this->assertSame( 'custom-archive.php', $this->facade->racketmanager_archive_template( 'archive.php' ) );
     }
 
-    public function test_is_user_favourite_returns_false_when_logged_out(): void {
-        $GLOBALS['wp_stubs_is_user_logged_in'] = false;
-        $this->assertFalse( $this->facade->is_user_favourite( 'club', 5 ) );
-    }
-
-    public function test_is_user_favourite_checks_user_meta_when_logged_in(): void {
-        $GLOBALS['wp_stubs_is_user_logged_in'] = true;
-        $GLOBALS['wp_stubs_get_current_user_id'] = 42;
-        $GLOBALS['wp_stubs_user_meta'] = [
-            42 => [
-                'favourite-club' => [ '5', '12' ],
-            ],
-        ];
-
-        $this->assertTrue( $this->facade->is_user_favourite( 'club', 5 ) );
-        $this->assertTrue( $this->facade->is_user_favourite( 'club', 12 ) );
-        $this->assertFalse( $this->facade->is_user_favourite( 'club', 99 ) );
-    }
-
     public function test_facade_query_methods_are_removed(): void {
-        $methods = ['get_confirmation_email', 'get_matches', 'get_clubs', 'get_leagues', 'get_team_id', 'get_events', 'get_winners'];
+        $methods = [
+            'get_confirmation_email',
+            'get_matches',
+            'get_clubs',
+            'get_leagues',
+            'get_team_id',
+            'get_events',
+            'get_winners',
+            'is_player_in_club',
+            'get_all_players',
+            'get_player_name',
+            'get_result_warnings',
+            'get_teams',
+            'validate_player',
+            'is_user_favourite',
+        ];
         foreach ($methods as $method) {
             self::assertFalse(method_exists(RacketManager::class, $method), "Method $method should have been removed from RacketManager");
         }

@@ -503,33 +503,23 @@ final class Asset_Manager_Test extends TestCase {
         self::assertStringContainsString( 'window.RacketManagerAjaxL10n =', $output );
     }
 
-    public function test_admin_resolves_asset_manager_from_container_when_property_not_set(): void {
-        $custom_manager = new Asset_Manager( 'https://container.test/plugin/', '/tmp/container', '5.0.0' );
-        $container = new Simple_Container();
-        $container->set( Asset_Manager::class, fn() => $custom_manager );
-
+    public function test_admin_does_not_load_assets_when_asset_manager_not_set(): void {
         $reflection = new ReflectionClass( Admin::class );
         /** @var Admin $admin */
         $admin = $reflection->newInstanceWithoutConstructor();
-        $admin->container = $container;
+        self::assertFalse( property_exists( $admin, 'container' ) );
 
         $_GET['page'] = 'racketmanager-clubs';
         $GLOBALS['wp_stubs_current_screen'] = (object) [ 'base' => 'toplevel_page_racketmanager' ];
 
         $admin->load_styles();
-        self::assertArrayHasKey( 'racketmanager', $GLOBALS['wp_stubs_enqueued_styles'] );
-        self::assertArrayNotHasKey( 'thickbox', $GLOBALS['wp_stubs_enqueued_styles'] );
-        self::assertSame( 'https://container.test/plugin/dist/css/admin.css', $GLOBALS['wp_stubs_enqueued_styles']['racketmanager']['src'] );
-        self::assertSame( '5.0.0', $GLOBALS['wp_stubs_enqueued_styles']['racketmanager']['ver'] );
+        self::assertEmpty( $GLOBALS['wp_stubs_enqueued_styles'] ?? [] );
 
         ob_start();
         $admin->load_scripts();
         $output = ob_get_clean();
 
-        self::assertArrayHasKey( 'racketmanager-admin-ajax', $GLOBALS['wp_stubs_enqueued_scripts'] );
-        self::assertStringStartsWith( 'https://container.test/plugin/', $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-ajax']['src'] );
-        self::assertSame( '5.0.0', $GLOBALS['wp_stubs_registered_scripts']['racketmanager-admin-ajax']['ver'] );
-        self::assertStringContainsString( 'https://container.test/plugin/assets', $output );
-        self::assertStringContainsString( 'window.RacketManagerAjaxL10n =', $output );
+        self::assertEmpty( $output );
+        self::assertEmpty( $GLOBALS['wp_stubs_enqueued_scripts'] ?? [] );
     }
 }

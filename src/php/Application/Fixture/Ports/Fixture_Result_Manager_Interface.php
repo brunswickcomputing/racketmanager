@@ -12,8 +12,6 @@ use Racketmanager\Domain\Result\Result;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Result_Update_Request;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Team_Result_Confirmation_Request;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Team_Result_Update_Request;
-use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
-use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 
 /**
  * Port interface for managing fixture results and state transitions.
@@ -34,22 +32,20 @@ interface Fixture_Result_Manager_Interface {
      *
      * @param Fixture $fixture
      * @param Team_Result_Update_Request $request
-     * @param League_Repository_Interface|null $league_repository
      *
      * @return Team_Result_Response
      */
-    public function handle_team_result_update( Fixture $fixture, Team_Result_Update_Request $request, ?League_Repository_Interface $league_repository = null ): Team_Result_Response;
+    public function handle_team_result_update( Fixture $fixture, Team_Result_Update_Request $request ): Team_Result_Response;
 
     /**
      * Handle team result confirmation.
      *
      * @param Fixture $fixture
      * @param Team_Result_Confirmation_Request $request
-     * @param League_Repository_Interface|null $league_repository
      *
      * @return Team_Result_Response
      */
-    public function handle_team_result_confirmation( Fixture $fixture, Team_Result_Confirmation_Request $request, ?League_Repository_Interface $league_repository = null ): Team_Result_Response;
+    public function handle_team_result_confirmation( Fixture $fixture, Team_Result_Confirmation_Request $request ): Team_Result_Response;
 
     /**
      * Update match result.
@@ -57,11 +53,10 @@ interface Fixture_Result_Manager_Interface {
      * @param Fixture $fixture
      * @param Result $result
      * @param string|null $confirmed
-     * @param League_Repository_Interface|null $league_repository
      *
      * @return Fixture_Update_Response
      */
-    public function update_result( Fixture $fixture, Result $result, ?string $confirmed = null, ?League_Repository_Interface $league_repository = null ): Fixture_Update_Response;
+    public function update_result( Fixture $fixture, Result $result, ?string $confirmed = null ): Fixture_Update_Response;
 
     /**
      * Update a batch of match results and refresh the league table.
@@ -74,7 +69,6 @@ interface Fixture_Result_Manager_Interface {
      * @param string $season
      * @param false|string $final_round
      * @param string $confirmed
-     * @param Fixture_Repository_Interface|null $fixture_repository
      *
      * @return int Number of updated matches.
      */
@@ -86,8 +80,7 @@ interface Fixture_Result_Manager_Interface {
         array $custom,
         string $season,
         false|string $final_round = false,
-        string $confirmed = 'Y',
-        ?Fixture_Repository_Interface $fixture_repository = null
+        string $confirmed = 'Y'
     ): int;
 
     /**
@@ -106,11 +99,10 @@ interface Fixture_Result_Manager_Interface {
      * @param string $actioned_by
      * @param string|null $confirm_comments
      * @param Result|null $result
-     * @param League_Repository_Interface|null $league_repository
      *
      * @return Fixture_Update_Response
      */
-    public function confirm_result( Fixture $fixture, string $actioned_by = '', ?string $confirm_comments = null, ?Result $result = null, ?League_Repository_Interface $league_repository = null ): Fixture_Update_Response;
+    public function confirm_result( Fixture $fixture, string $actioned_by = '', ?string $confirm_comments = null, ?Result $result = null ): Fixture_Update_Response;
 
     /**
      * Check whether update is allowed.

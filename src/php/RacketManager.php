@@ -22,17 +22,12 @@ use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Shortcode_Registrar;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Loader;
 use Racketmanager\Infrastructure\Wordpress\Widgets\Club_Widget;
-use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
-use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
-use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 use Racketmanager\Domain\Season\Ports\Season_Repository_Interface;
-use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Container\Container_Bootstrap;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Player_Service;
-use Racketmanager\Services\Validator\Player_Validation_Service;
 
 /**
  * Main class to implement RacketManager
@@ -557,104 +552,11 @@ class RacketManager {
     }
 
     /**
-     * Check to see if a player is in a club (based on a team)
-     *
-     * @param array $args query arguments.
-     *
-     * @return bool
-     */
-    public function is_player_in_club( array $args ): bool {
-        return $this->resolve_service( Club_Repository_Interface::class )->is_player_in_club( $args );
-    }
-    /**
-     * Get a list of players
-     *
-     * @param array $args query arguments.
-     *
-     * @return array
-     */
-    public function get_all_players( array $args = array() ): array {
-        $repo = $this->resolve_service( Player_Repository_Interface::class );
-        if ( ! empty( $args['active'] ) ) {
-            return $repo->get_active_rubber_players();
-        }
-        return $repo->find_all( $args );
-    }
-
-    /**
-     * Get player name
-     *
-     * @param int $player_id player id.
-     *
-     * @return string | false
-     */
-    public function get_player_name( int $player_id ): false|string {
-        $player = $this->resolve_service( Player_Repository_Interface::class )->find( $player_id );
-        if ( ! $player ) {
-            return false;
-        }
-
-        return $player->display_name;
-    }
-
-    /**
      * Get from line for email
      *
      * @return string from line
      */
     public function get_from_user_email(): string {
         return 'From: ' . wp_get_current_user()->display_name . ' <' . $this->admin_email . '>';
-    }
-    /**
-     * User favourite
-     *
-     * @param string $type type of favourite.
-     * @param int    $id id of favourite.
-     *
-     * @return boolean true/false
-     */
-    public function is_user_favourite( string $type, int $id ): bool {
-        if ( ! is_user_logged_in() ) {
-            return false;
-        }
-        $user_id         = get_current_user_id();
-        $meta_key        = 'favourite-' . $type;
-        $favourites      = get_user_meta( $user_id, $meta_key );
-        $favourite_found = array_search( strval( $id ), $favourites, true );
-        if ( is_numeric( $favourite_found ) ) {
-            return true;
-        }
-        return false;
-    }
-    /**
-     * Gets a result checker from the database
-     *
-     * @param array $args query arguments.
-     *
-     * @return array|int
-     */
-    public function get_result_warnings( array $args = array() ): array|int {
-        return $this->resolve_service( Results_Checker_Repository_Interface::class )->find_all( $args );
-    }
-
-    /**
-     * Get teams from the database
-     *
-     * @param array $args search arguments.
-     * @return array|int
-     */
-    public function get_teams( array $args = array() ): array|int {
-        return $this->resolve_service( Team_Repository_Interface::class )->find_all( $args );
-    }
-
-    /**
-     * Validate player
-     *
-     * @param array|null $input Input data, defaults to $_POST when null.
-     * @return array
-     */
-    public function validate_player( ?array $input = null ): array {
-        $service = $this->resolve_service( Player_Validation_Service::class );
-        return $service->validate_player_details( $input );
     }
 }

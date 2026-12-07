@@ -83,6 +83,7 @@ use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
@@ -1177,7 +1178,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
         $optional = static fn( string $id ): ?object => $container->has( $id ) ? $container->get( $id ) : null;
 
         return new Admin(
-            $container,
             $this->app,
             $container->get( Admin_Page_Router::class ),
             $optional( Asset_Manager::class ),
@@ -1185,6 +1185,7 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
             $optional( League_Repository_Interface::class ),
             $optional( Fixture_Repository_Interface::class ),
             $optional( Ajax_Registry::class ),
+            $optional( Player_Service_Interface::class ),
         );
     }
 }

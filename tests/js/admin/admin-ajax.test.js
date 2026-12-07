@@ -17,8 +17,8 @@ import {
   notifyTeams,
   insertHomeStadium,
   saveAddPoints,
-  fadeOutNotification,
-} from '../../../src/js/admin/features/ajax/admin-ajax.js';
+
+} from '../../../src/js/features/admin/admin-ajax';
 
 describe('Admin feature: admin-ajax functions', () => {
   let container;

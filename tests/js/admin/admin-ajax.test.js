@@ -5,6 +5,7 @@ import {
   amendDate,
   setNumMatchDays,
   setEndDate,
+  initSeasonCalculations,
   getImportOption,
   setMatchDate,
   setMatchDayPopUp,
@@ -88,6 +89,26 @@ describe('Admin feature: admin-ajax functions', () => {
       // 5 teams odd -> rounded up to 6 -> (6-1)*2 = 10
       expect(container.querySelector('#num_match_days').value).toBe('10');
     });
+
+    it('automatically chains setEndDate calculation when max_teams or homeAway changes', () => {
+      container.innerHTML = `
+        <input type="text" id="competitionType" value="league">
+        <input type="date" id="dateStart" value="2026-06-01">
+        <input type="date" id="dateEnd" value="">
+        <input type="number" id="round_length" value="7">
+        <input type="number" id="filler_weeks" value="0">
+        <input type="number" id="home_away_diff" value="0">
+        <input type="number" id="max_teams" value="6">
+        <input type="checkbox" id="homeAwayTrue" checked>
+        <input type="number" id="num_match_days" value="0">
+      `;
+      setNumMatchDays();
+      // max_teams = 6, homeAway = true -> num_match_days = (6 - 1) * 2 = 10
+      expect(container.querySelector('#num_match_days').value).toBe('10');
+      // roundLengthWeeks = 1, endDateGapWeeks = (1 * 10) + 0 + 0 = 10 weeks = 70 days, endDateGap = 69 days
+      // 2026-06-01 + 69 days = 2026-08-09
+      expect(container.querySelector('#dateEnd').value).toBe('2026-08-09');
+    });
   });
 
   describe('setEndDate', () => {
@@ -152,6 +173,169 @@ describe('Admin feature: admin-ajax functions', () => {
       `;
       setEndDate();
       expect(container.querySelector('#dateEnd').value).toBe('');
+    });
+  });
+
+  describe('initSeasonCalculations', () => {
+    it('populates num_match_days and dateEnd on initial league season form when empty', () => {
+      container.innerHTML = `
+        <input type="text" id="competitionType" value="league">
+        <input type="date" id="dateStart" value="2026-06-01">
+        <input type="date" id="dateEnd" value="">
+        <input type="number" id="round_length" value="7">
+        <input type="number" id="filler_weeks" value="0">
+        <input type="number" id="home_away_diff" value="0">
+        <input type="number" id="max_teams" value="6">
+        <input type="checkbox" id="homeAwayTrue" checked>
+        <input type="number" id="num_match_days" value="0">
+      `;
+
+      initSeasonCalculations(container);
+
+      expect(container.querySelector('#num_match_days').value).toBe('10');
+      expect(container.querySelector('#dateEnd').value).toBe('2026-08-09');
+    });
+
+    it('preserves existing non-empty num_match_days and dateEnd on initialization', () => {
+      container.innerHTML = `
+        <input type="text" id="competitionType" value="league">
+        <input type="date" id="dateStart" value="2026-06-01">
+        <input type="date" id="dateEnd" value="2026-09-30">
+        <input type="number" id="round_length" value="7">
+        <input type="number" id="filler_weeks" value="0">
+        <input type="number" id="home_away_diff" value="0">
+        <input type="number" id="max_teams" value="6">
+        <input type="checkbox" id="homeAwayTrue" checked>
+        <input type="number" id="num_match_days" value="12">
+      `;
+
+      initSeasonCalculations(container);
+
+      expect(container.querySelector('#num_match_days').value).toBe('12');
+      expect(container.querySelector('#dateEnd').value).toBe('2026-09-30');
+    });
+
+    it('calculates dateEnd if num_match_days is present but dateEnd is empty', () => {
+      container.innerHTML = `
+        <input type="text" id="competitionType" value="league">
+        <input type="date" id="dateStart" value="2026-06-01">
+        <input type="date" id="dateEnd" value="">
+        <input type="number" id="round_length" value="7">
+        <input type="number" id="filler_weeks" value="0">
+        <input type="number" id="home_away_diff" value="0">
+        <input type="number" id="max_teams" value="6">
+        <input type="number" id="num_match_days" value="10">
+      `;
+
+      initSeasonCalculations(container);
+
+      expect(container.querySelector('#num_match_days').value).toBe('10');
+      expect(container.querySelector('#dateEnd').value).toBe('2026-08-09');
+    });
+
+    it('is safe and does not modify anything if competitionType is not league and no league fields exist', () => {
+      container.innerHTML = `
+        <input type="text" id="competitionType" value="tournament">
+        <input type="date" id="dateStart" value="2026-06-01">
+        <input type="date" id="dateEnd" value="">
+      `;
+
+      initSeasonCalculations(container);
+
+      expect(container.querySelector('#dateEnd').value).toBe('');
+    });
+
+    it('preserves explicit saved dateEnd when match days are missing and max_teams is missing or 0', () => {
+      container.innerHTML = `
+        <input type="text" id="competitionType" value="league">
+        <input type="date" id="dateStart" value="2026-06-01">
+        <input type="date" id="dateEnd" value="2026-09-15">
+        <input type="number" id="round_length" value="7">
+        <input type="number" id="filler_weeks" value="0">
+        <input type="number" id="home_away_diff" value="0">
+        <input type="number" id="max_teams" value="0">
+        <input type="number" id="num_match_days" value="0">
+      `;
+
+      initSeasonCalculations(container);
+
+      // Match days cannot be calculated and dateEnd already has a saved value, so dateEnd is preserved
+      expect(container.querySelector('#num_match_days').value).toBe('0');
+      expect(container.querySelector('#dateEnd').value).toBe('2026-09-15');
+    });
+
+    it('supports DocumentFragment as root container', () => {
+      const fragment = document.createDocumentFragment();
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = `
+        <input type="text" id="competitionType" value="league">
+        <input type="date" id="dateStart" value="2026-06-01">
+        <input type="date" id="dateEnd" value="">
+        <input type="number" id="round_length" value="7">
+        <input type="number" id="filler_weeks" value="0">
+        <input type="number" id="home_away_diff" value="0">
+        <input type="number" id="max_teams" value="6">
+        <input type="checkbox" id="homeAwayTrue" checked>
+        <input type="number" id="num_match_days" value="0">
+      `;
+      fragment.appendChild(wrapper);
+
+      initSeasonCalculations(fragment);
+
+      expect(fragment.querySelector('#num_match_days').value).toBe('10');
+      expect(fragment.querySelector('#dateEnd').value).toBe('2026-08-09');
+    });
+
+    it('handles empty or invalid root gracefully', () => {
+      expect(() => initSeasonCalculations(null)).not.toThrow();
+      expect(() => initSeasonCalculations(undefined)).not.toThrow();
+      expect(() => initSeasonCalculations({})).not.toThrow();
+    });
+
+    it('scopes lookups to root and does not mutate another container', () => {
+      const container1 = document.createElement('div');
+      const container2 = document.createElement('div');
+      document.body.appendChild(container1);
+      document.body.appendChild(container2);
+
+      try {
+        container1.innerHTML = `
+          <input type="text" id="competitionType" value="league">
+          <input type="date" id="dateStart" value="2026-06-01">
+          <input type="date" id="dateEnd" value="">
+          <input type="number" id="round_length" value="7">
+          <input type="number" id="filler_weeks" value="0">
+          <input type="number" id="home_away_diff" value="0">
+          <input type="number" id="max_teams" value="4">
+          <input type="checkbox" id="homeAwayTrue">
+          <input type="number" id="num_match_days" value="0">
+        `;
+
+        container2.innerHTML = `
+          <input type="text" id="competitionType" value="league">
+          <input type="date" id="dateStart" value="2026-07-01">
+          <input type="date" id="dateEnd" value="2026-07-31">
+          <input type="number" id="round_length" value="7">
+          <input type="number" id="filler_weeks" value="0">
+          <input type="number" id="home_away_diff" value="0">
+          <input type="number" id="max_teams" value="8">
+          <input type="checkbox" id="homeAwayTrue">
+          <input type="number" id="num_match_days" value="7">
+        `;
+
+        initSeasonCalculations(container1);
+
+        // container1 calculated
+        expect(container1.querySelector('#num_match_days').value).toBe('3');
+        expect(container1.querySelector('#dateEnd').value).toBe('2026-06-21');
+
+        // container2 untouched
+        expect(container2.querySelector('#num_match_days').value).toBe('7');
+        expect(container2.querySelector('#dateEnd').value).toBe('2026-07-31');
+      } finally {
+        document.body.removeChild(container1);
+        document.body.removeChild(container2);
+      }
     });
   });
 

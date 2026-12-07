@@ -14,6 +14,7 @@ describe('Admin feature barrel exports', () => {
     expect(typeof ajaxBarrel.amendDate).toBe('function');
     expect(typeof ajaxBarrel.setEndDate).toBe('function');
     expect(typeof ajaxBarrel.setNumMatchDays).toBe('function');
+    expect(typeof ajaxBarrel.initSeasonCalculations).toBe('function');
     expect(typeof ajaxBarrel.setTournamentOpenDate).toBe('function');
     expect(typeof ajaxBarrel.sendFixtures).toBe('function');
     expect(typeof ajaxBarrel.notifyTournamentEntryOpen).toBe('function');

@@ -56,6 +56,7 @@ import { initializeTeamAutocomplete } from './features/teams/team-autocomplete.j
 import { initializeAdminUI } from './features/ui/admin-ui.js';
 import { initializeMatchDraggable } from './features/tournaments/match-draggable.js';
 import { registerAdminBridge } from './features/admin/admin-bridge.js';
+import { initSeasonCalculations } from './features/admin/admin-ajax.js';
 
 function hasAdminPortalShell(root) {
     if (!root || typeof root.querySelector !== 'function') {
@@ -129,6 +130,7 @@ export function initializeAdminFeatures(context = document) {
     if (shouldInitMatchDraggable(context)) {
         initializeMatchDraggable(context);
     }
+    initSeasonCalculations(context);
 }
 
 /**

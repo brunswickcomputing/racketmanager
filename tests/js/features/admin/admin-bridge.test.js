@@ -12,6 +12,7 @@ describe('Admin Bridge (registerAdminBridge)', () => {
         'setEndDate',
         'setTournamentOpenDate',
         'setNumMatchDays',
+        'initSeasonCalculations',
         'setEventName',
         'getImportOption',
         'sendFixtures',

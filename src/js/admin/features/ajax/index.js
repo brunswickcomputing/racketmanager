@@ -4,6 +4,7 @@ export {
     amendDate,
     setEndDate,
     setNumMatchDays,
+    initSeasonCalculations,
     setTournamentOpenDate,
     sendFixtures,
     notifyTournamentEntryOpen,

@@ -114,17 +114,20 @@ export function amendDate(date, adjustment) {
 
 /**
  * Calculate and set league end date based on start date and round settings.
+ *
+ * @param {Document|HTMLElement|DocumentFragment} [root=document] Optional root container for element lookup.
  */
-export function setEndDate() {
-    const compTypeEl = document.getElementById('competitionType');
+export function setEndDate(root = document) {
+    const context = root && typeof root.querySelector === 'function' ? root : document;
+    const compTypeEl = context.querySelector('#competitionType');
     if (compTypeEl?.value === 'league') {
-        const dateStart = document.getElementById('dateStart')?.value;
-        const dateEndEl = document.getElementById('dateEnd');
-        const roundLength = Number.parseFloat(document.getElementById('round_length')?.value || '0');
+        const dateStart = context.querySelector('#dateStart')?.value;
+        const dateEndEl = context.querySelector('#dateEnd');
+        const roundLength = Number.parseFloat(context.querySelector('#round_length')?.value || '0');
         const roundLengthWeeks = roundLength / 7;
-        const fillerWeeks = Number.parseFloat(document.getElementById('filler_weeks')?.value || '0') || 0;
-        const homeAwayDiff = Number.parseFloat(document.getElementById('home_away_diff')?.value || '0') || 0;
-        const numMatchDays = Number.parseFloat(document.getElementById('num_match_days')?.value || '0');
+        const fillerWeeks = Number.parseFloat(context.querySelector('#filler_weeks')?.value || '0') || 0;
+        const homeAwayDiff = Number.parseFloat(context.querySelector('#home_away_diff')?.value || '0') || 0;
+        const numMatchDays = Number.parseFloat(context.querySelector('#num_match_days')?.value || '0');
 
         if (dateStart && roundLengthWeeks && numMatchDays && dateEndEl) {
             const endDateGapWeeks = (roundLengthWeeks * numMatchDays) + fillerWeeks + homeAwayDiff;
@@ -136,11 +139,14 @@ export function setEndDate() {
 
 /**
  * Calculate and set number of match days based on max teams and home/away option.
+ *
+ * @param {Document|HTMLElement|DocumentFragment} [root=document] Optional root container for element lookup.
  */
-export function setNumMatchDays() {
-    const homeAwayEl = document.getElementById('homeAwayTrue');
-    const maxTeamsEl = document.getElementById('max_teams');
-    const numMatchDaysEl = document.getElementById('num_match_days');
+export function setNumMatchDays(root = document) {
+    const context = root && typeof root.querySelector === 'function' ? root : document;
+    const homeAwayEl = context.querySelector('#homeAwayTrue');
+    const maxTeamsEl = context.querySelector('#max_teams');
+    const numMatchDaysEl = context.querySelector('#num_match_days');
     if (!maxTeamsEl || !numMatchDaysEl) return;
 
     let maxTeams = Number.parseInt(maxTeamsEl.value, 10);
@@ -155,6 +161,50 @@ export function setNumMatchDays() {
             numMatchDays = numMatchDays * 2;
         }
         numMatchDaysEl.value = numMatchDays;
+    }
+    setEndDate(context);
+}
+
+/**
+ * Initialise season calculations on page or dynamic content load.
+ * Preserves pre-existing non-empty values while calculating missing or uninitialized fields:
+ * - If `num_match_days` is missing or 0 and `max_teams` is present, `num_match_days` is computed
+ *   and `setEndDate` synchronizes `dateEnd`.
+ * - If `num_match_days` cannot be computed (e.g. `max_teams` is missing or invalid) and `dateEnd`
+ *   already has an explicitly saved value, the saved `dateEnd` is preserved without recalculation.
+ * - If `num_match_days` is present (or computable) and `dateEnd` is empty while `dateStart` is present,
+ *   `setEndDate` calculates `dateEnd`.
+ *
+ * @param {Document|HTMLElement|DocumentFragment} [root=document] Root container for element lookup.
+ */
+export function initSeasonCalculations(root = document) {
+    if (!root || typeof root.querySelector !== 'function') {
+        return;
+    }
+
+    const compTypeEl = root.querySelector('#competitionType');
+    const numMatchDaysEl = root.querySelector('#num_match_days');
+    const dateStartEl = root.querySelector('#dateStart');
+    const dateEndEl = root.querySelector('#dateEnd');
+    const maxTeamsEl = root.querySelector('#max_teams');
+
+    // Only proceed if competitionType is league or league-related season fields are present
+    const isLeague = compTypeEl ? compTypeEl.value === 'league' : Boolean(maxTeamsEl || numMatchDaysEl);
+    if (!isLeague) {
+        return;
+    }
+
+    const hasMaxTeams = Boolean(maxTeamsEl?.value && Number.parseInt(maxTeamsEl.value, 10) > 0);
+    const hasNumMatchDays = Boolean(numMatchDaysEl?.value && Number.parseInt(numMatchDaysEl.value, 10) > 0);
+    const hasDateStart = Boolean(dateStartEl?.value);
+    const hasDateEnd = Boolean(dateEndEl?.value);
+
+    // If num_match_days is empty or 0, but max_teams is present, calculate num_match_days (which also triggers setEndDate)
+    if (!hasNumMatchDays && hasMaxTeams) {
+        setNumMatchDays(root);
+    } else if (hasDateStart && !hasDateEnd) {
+        // If match days were already present or not computable, but dateEnd is empty while dateStart is present, calculate dateEnd
+        setEndDate(root);
     }
 }
 

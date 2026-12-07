@@ -472,4 +472,77 @@ describe('RacketManager Main Entry Point (index.js)', () => {
 
         container.remove();
     });
+
+    test('initializes season calculations on initial init when league fields exist in document', () => {
+        const seasonForm = document.createElement('div');
+        seasonForm.innerHTML = `
+            <input type="text" id="competitionType" value="league">
+            <input type="date" id="dateStart" value="2026-06-01">
+            <input type="date" id="dateEnd" value="">
+            <input type="number" id="round_length" value="7">
+            <input type="number" id="filler_weeks" value="0">
+            <input type="number" id="home_away_diff" value="0">
+            <input type="number" id="max_teams" value="6">
+            <input type="checkbox" id="homeAwayTrue" checked>
+            <input type="number" id="num_match_days" value="0">
+        `;
+        document.body.appendChild(seasonForm);
+
+        loadAndExecuteIndex();
+
+        expect(document.getElementById('num_match_days').value).toBe('10');
+        expect(document.getElementById('dateEnd').value).toBe('2026-08-09');
+
+        seasonForm.remove();
+    });
+
+    test('calculates season fields in dynamic container on rm:content-loaded while preserving separate existing form', () => {
+        const existingForm = document.createElement('div');
+        existingForm.id = 'existing-form-container';
+        existingForm.innerHTML = `
+            <input type="text" id="competitionType" value="league">
+            <input type="date" id="dateStart" value="2026-05-01">
+            <input type="date" id="dateEnd" value="2026-06-01">
+            <input type="number" id="round_length" value="7">
+            <input type="number" id="filler_weeks" value="0">
+            <input type="number" id="home_away_diff" value="0">
+            <input type="number" id="max_teams" value="4">
+            <input type="number" id="num_match_days" value="6">
+        `;
+        document.body.appendChild(existingForm);
+
+        loadAndExecuteIndex();
+        jest.clearAllMocks();
+
+        const dynamicContainer = document.createElement('div');
+        dynamicContainer.id = 'dynamic-form-container';
+        dynamicContainer.innerHTML = `
+            <input type="text" id="competitionType" value="league">
+            <input type="date" id="dateStart" value="2026-06-01">
+            <input type="date" id="dateEnd" value="">
+            <input type="number" id="round_length" value="7">
+            <input type="number" id="filler_weeks" value="0">
+            <input type="number" id="home_away_diff" value="0">
+            <input type="number" id="max_teams" value="6">
+            <input type="checkbox" id="homeAwayTrue" checked>
+            <input type="number" id="num_match_days" value="0">
+        `;
+        document.body.appendChild(dynamicContainer);
+
+        dynamicContainer.dispatchEvent(new CustomEvent('rm:content-loaded', {
+            bubbles: true,
+            detail: { container: dynamicContainer },
+        }));
+
+        // Dynamic container fields are calculated
+        expect(dynamicContainer.querySelector('#num_match_days').value).toBe('10');
+        expect(dynamicContainer.querySelector('#dateEnd').value).toBe('2026-08-09');
+
+        // Existing form remains preserved
+        expect(existingForm.querySelector('#num_match_days').value).toBe('6');
+        expect(existingForm.querySelector('#dateEnd').value).toBe('2026-06-01');
+
+        existingForm.remove();
+        dynamicContainer.remove();
+    });
 });

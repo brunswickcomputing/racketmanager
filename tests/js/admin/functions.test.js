@@ -197,4 +197,49 @@ describe('Admin functions: activaTab and namespace exposure', () => {
       });
     }
   });
+
+  it('runs initSeasonCalculations on DOMContentLoaded when loading and populates uncalculated league fields', async () => {
+    container.innerHTML = `
+      <input type="text" id="competitionType" value="league">
+      <input type="date" id="dateStart" value="2026-06-01">
+      <input type="date" id="dateEnd" value="">
+      <input type="number" id="round_length" value="7">
+      <input type="number" id="filler_weeks" value="0">
+      <input type="number" id="home_away_diff" value="0">
+      <input type="number" id="max_teams" value="6">
+      <input type="checkbox" id="homeAwayTrue" checked>
+      <input type="number" id="num_match_days" value="0">
+    `;
+
+    const addEventListenerSpy = jest.spyOn(document, 'addEventListener');
+    const originalReadyState = document.readyState;
+    try {
+      Object.defineProperty(document, 'readyState', {
+        value: 'loading',
+        configurable: true,
+      });
+
+      jest.resetModules();
+      await import('../../../src/js/admin/functions.js');
+
+      const dclHandler = addEventListenerSpy.mock.calls.find((call) => call[0] === 'DOMContentLoaded')?.[1];
+      expect(typeof dclHandler).toBe('function');
+
+      // Before DOMContentLoaded fires, fields remain empty/0
+      expect(document.getElementById('num_match_days').value).toBe('0');
+      expect(document.getElementById('dateEnd').value).toBe('');
+
+      // Dispatch DOMContentLoaded / invoke onReady
+      dclHandler();
+
+      expect(document.getElementById('num_match_days').value).toBe('10');
+      expect(document.getElementById('dateEnd').value).toBe('2026-08-09');
+    } finally {
+      addEventListenerSpy.mockRestore();
+      Object.defineProperty(document, 'readyState', {
+        value: originalReadyState,
+        configurable: true,
+      });
+    }
+  });
 });

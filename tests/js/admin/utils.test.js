@@ -324,6 +324,17 @@ describe('Admin utils: registerAdminActions', () => {
       expect(window.Racketmanager.setNumMatchDays).toHaveBeenCalled();
     });
 
+    it('invokes setNumMatchDays on input event of number input', () => {
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.setAttribute('data-action', 'set-num-match-days');
+      container.appendChild(input);
+
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+
+      expect(window.Racketmanager.setNumMatchDays).toHaveBeenCalled();
+    });
+
     it('does not invoke setNumMatchDays on change of radio input', () => {
       const radio = document.createElement('input');
       radio.type = 'radio';
@@ -356,6 +367,17 @@ describe('Admin utils: registerAdminActions', () => {
       container.appendChild(input);
 
       input.dispatchEvent(new Event('change', { bubbles: true }));
+
+      expect(window.Racketmanager.setEndDate).toHaveBeenCalled();
+    });
+
+    it('invokes setEndDate on input event', () => {
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.setAttribute('data-action', 'set-end-date');
+      container.appendChild(input);
+
+      input.dispatchEvent(new Event('input', { bubbles: true }));
 
       expect(window.Racketmanager.setEndDate).toHaveBeenCalled();
     });

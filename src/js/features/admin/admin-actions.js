@@ -179,6 +179,21 @@ export function handleSetNumMatchDaysChangeAction(el) {
   }
 }
 
+export function handleInput(e) {
+  let target = e.target;
+  let el = target && typeof target.closest === 'function' ? target.closest('[data-action]') : null;
+  if (!el || el.type === 'radio' || el.type === 'checkbox') {
+    return;
+  }
+
+  let action = getDataAttr(el, 'action');
+  if (action === 'set-num-match-days') {
+    invokeRacketmanagerMethod('setNumMatchDays');
+  } else if (action === 'set-end-date') {
+    invokeRacketmanagerMethod('setEndDate');
+  }
+}
+
 const CHANGE_ZERO_ARG_ACTIONS = Object.freeze(Object.assign(Object.create(null), {
   'set-end-date': 'setEndDate',
   'set-event-name': 'setEventName',
@@ -303,6 +318,7 @@ export function registerAdminActions(root = document) {
 
   root.addEventListener('click', handleClick);
   root.addEventListener('change', handleChange);
+  root.addEventListener('input', handleInput);
   root.addEventListener('focusout', handleFocusOut);
   root.addEventListener('load', handleLoad, true);
 }

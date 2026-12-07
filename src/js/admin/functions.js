@@ -9,6 +9,7 @@ import { initAdminUI } from '../features/ui/admin-ui.js';
 import { initTeamValidation } from '../features/teams/team-validation.js';
 import { initTeamAutocomplete } from '../features/teams/team-autocomplete.js';
 import { activaTab } from '../features/navigation/activate-tab.js';
+import { initSeasonCalculations } from '../features/admin/admin-ajax.js';
 
 if (typeof window !== 'undefined') {
     window.Racketmanager = window.Racketmanager || {};
@@ -19,6 +20,7 @@ function onReady() {
     initAdminUI();
     if (typeof document !== 'undefined') {
         initTeamValidation(document);
+        initSeasonCalculations(document);
     }
     initTeamAutocomplete();
 }

@@ -19,6 +19,7 @@ import {
     amendDate,
     setEndDate,
     setNumMatchDays,
+    initSeasonCalculations,
     setTournamentOpenDate,
     sendFixtures,
     notifyTournamentEntryOpen,
@@ -43,6 +44,7 @@ Racketmanager.setEventName = setEventName;
 Racketmanager.setEndDate = setEndDate;
 Racketmanager.amendDate = amendDate;
 Racketmanager.setNumMatchDays = setNumMatchDays;
+Racketmanager.initSeasonCalculations = initSeasonCalculations;
 Racketmanager.setTournamentOpenDate = setTournamentOpenDate;
 Racketmanager.sendFixtures = sendFixtures;
 Racketmanager.notifyTournamentEntryOpen = notifyTournamentEntryOpen;

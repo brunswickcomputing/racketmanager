@@ -286,9 +286,41 @@ describe('built bundles (in-memory esbuild bundles, loaded in enqueue order)', (
           const added = Object.getOwnPropertyNames(w).filter((n) => !before.has(n));
           expect(added).toEqual(['Racketmanager']);
           ['getEventDropdown', 'getLeagueDropdown', 'getSeasonDropdown', 'getMatchDropdown', 'setEndDate',
-            'amendDate', 'notifyTeams', 'saveAddPoints', 'activaTab', 'checkAll', 'setShortcode'].forEach((m) => {
+            'amendDate', 'setNumMatchDays', 'initSeasonCalculations', 'notifyTeams', 'saveAddPoints', 'activaTab', 'checkAll', 'setShortcode'].forEach((m) => {
             expect(typeof w.Racketmanager[m]).toBe('function');
           });
+        } finally {
+          await env.teardown();
+        }
+      });
+
+      it('executes initSeasonCalculations on DOMContentLoaded via bundled functions.js', async () => {
+        const { env, w } = loadWindow(bundles);
+        try {
+          w.document.getElementById('dateStart').value = '2026-06-01';
+          w.document.getElementById('dateEnd').value = '';
+          w.document.getElementById('round_length').value = '7';
+          w.document.getElementById('num_match_days').value = '0';
+          w.document.getElementById('filler_weeks').value = '0';
+          w.document.getElementById('home_away_diff').value = '0';
+          const maxTeams = w.document.createElement('input');
+          maxTeams.type = 'number';
+          maxTeams.id = 'max_teams';
+          maxTeams.value = '6';
+          const homeAway = w.document.createElement('input');
+          homeAway.type = 'checkbox';
+          homeAway.id = 'homeAwayTrue';
+          homeAway.checked = true;
+          w.document.body.append(maxTeams, homeAway);
+
+          expect(w.document.getElementById('num_match_days').value).toBe('0');
+          expect(w.document.getElementById('dateEnd').value).toBe('');
+          w.eval(bundles.functions);
+          expect(w.document.getElementById('num_match_days').value).toBe('0');
+          expect(w.document.getElementById('dateEnd').value).toBe('');
+          w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
+          expect(w.document.getElementById('num_match_days').value).toBe('10');
+          expect(w.document.getElementById('dateEnd').value).toBe('2026-08-09');
         } finally {
           await env.teardown();
         }

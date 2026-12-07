@@ -81,18 +81,18 @@ final class Clubs_And_Competitions_Portal_Integration_Test extends TestCase {
         $this->assertTrue( $this->registry->is_ported( 'seasons' ) );
         $this->assertTrue( $this->registry->is_ported( 'finances' ) );
 
-        $ported = $this->registry->get_ported_sections();
-        $this->assertArrayHasKey( 'overview', $ported );
-        $this->assertArrayHasKey( 'clubs', $ported );
-        $this->assertArrayHasKey( 'competitions', $ported );
-        $this->assertArrayHasKey( 'leagues', $ported );
-        $this->assertArrayHasKey( 'cups', $ported );
-        $this->assertArrayHasKey( 'tournaments', $ported );
-        $this->assertArrayHasKey( 'results', $ported );
-        $this->assertArrayHasKey( 'players', $ported );
-        $this->assertArrayHasKey( 'seasons', $ported );
-        $this->assertArrayHasKey( 'finances', $ported );
-        $this->assertCount( 13, $ported );
+        $all_sections = $this->registry->all();
+        $this->assertArrayHasKey( 'overview', $all_sections );
+        $this->assertArrayHasKey( 'clubs', $all_sections );
+        $this->assertArrayHasKey( 'competitions', $all_sections );
+        $this->assertArrayHasKey( 'leagues', $all_sections );
+        $this->assertArrayHasKey( 'cups', $all_sections );
+        $this->assertArrayHasKey( 'tournaments', $all_sections );
+        $this->assertArrayHasKey( 'results', $all_sections );
+        $this->assertArrayHasKey( 'players', $all_sections );
+        $this->assertArrayHasKey( 'seasons', $all_sections );
+        $this->assertArrayHasKey( 'finances', $all_sections );
+        $this->assertCount( 13, $all_sections );
     }
 
     public function test_dispatches_clubs_subviews_to_admin_club_screen(): void {

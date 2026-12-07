@@ -60,9 +60,6 @@ final class Production_Hydration_Regression_Test extends TestCase {
                 array(
                     'num_rubbers'          => '',
                     'num_sets'             => '',
-                    'num_ascend'           => '',
-                    'num_descend'          => '',
-                    'num_relegation'       => '',
                     'num_matches_per_page' => '',
                     'num_advance'          => '',
                     'teams_per_group'      => '',
@@ -79,7 +76,7 @@ final class Production_Hydration_Regression_Test extends TestCase {
 
         $this->assertSame( 12, $event->id );
         $this->assertSame( 1, $event->competition_id );
-        foreach ( array( 'num_rubbers', 'num_sets', 'num_ascend', 'num_descend', 'num_relegation', 'num_matches_per_page', 'num_advance', 'teams_per_group' ) as $int_property ) {
+        foreach ( array( 'num_rubbers', 'num_sets', 'num_matches_per_page', 'num_advance', 'teams_per_group' ) as $int_property ) {
             $this->assertSame( 0, $event->$int_property, "Event::\$$int_property should coerce '' to int 0." );
         }
         foreach ( array( 'is_box', 'match_place3', 'entry_open' ) as $bool_property ) {
@@ -104,8 +101,7 @@ final class Production_Hydration_Regression_Test extends TestCase {
                 'competition_id' => '1',
                 'settings'       => serialize(
                     array(
-                        'num_ascend'  => '2',
-                        'num_descend' => '3',
+                        'num_advance' => '2',
                         'is_box'      => '1',
                         'entry_open'  => '0',
                     )
@@ -114,8 +110,7 @@ final class Production_Hydration_Regression_Test extends TestCase {
             $competition
         );
 
-        $this->assertSame( 2, $event->num_ascend );
-        $this->assertSame( 3, $event->num_descend );
+        $this->assertSame( 2, $event->num_advance );
         $this->assertTrue( $event->is_box );
         $this->assertFalse( $event->entry_open );
     }

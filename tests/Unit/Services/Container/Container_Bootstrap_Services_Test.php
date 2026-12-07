@@ -120,7 +120,6 @@ use Racketmanager\Services\Competition_Entry_Service;
 use Racketmanager\Services\Container\Container_Bootstrap;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Finance_Service;
-use Racketmanager\Services\Fixture\Fixture_Lifecycle_Service;
 use Racketmanager\Services\Fixture\Fixture_Permission_Service;
 use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Services\Player_Query_Service;
@@ -158,12 +157,6 @@ class Container_Bootstrap_Services_Test extends TestCase {
         $this->assertTrue( $this->container->has( Result_Repository_Interface::class ) );
         $repo = $this->container->get( Result_Repository_Interface::class );
         $this->assertInstanceOf( Result_Repository_Interface::class, $repo );
-    }
-
-    public function test_container_resolves_fixture_lifecycle_service(): void {
-        $this->assertTrue( $this->container->has( Fixture_Lifecycle_Service::class ) );
-        $service = $this->container->get( Fixture_Lifecycle_Service::class );
-        $this->assertInstanceOf( Fixture_Lifecycle_Service::class, $service );
     }
 
     public function test_container_resolves_fixture_result_manager_first_and_wires_maintenance(): void {

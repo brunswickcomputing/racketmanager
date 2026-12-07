@@ -99,18 +99,6 @@ class Standings_Service implements Standings_Service_Interface {
     }
 
     /**
-     * Updates league rankings using the provided standings when a league service is available.
-     *
-     * @param array $standings Standings data used to update the rankings.
-     *
-     * @return void
-     */
-    public function update_rankings( array $standings ): void {
-        $league_service = $this->get_league_service();
-        $league_service?->update_ranking( $standings );
-    }
-
-    /**
      * Builds and ranks standings for the given league teams.
      *
      * Calculates match counts, points, point differences, and custom standings metrics for each resolved team

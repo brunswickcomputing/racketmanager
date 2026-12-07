@@ -102,7 +102,6 @@ class Tournament_Overview_Admin_Controller_Test extends TestCase {
         $controller = new Tournament_Overview_Admin_Controller(
             $tournament_service,
             $dispatcher,
-            $action_guard,
             new Admin_Entry_Link_Presenter()
         );
 
@@ -139,7 +138,6 @@ class Tournament_Overview_Admin_Controller_Test extends TestCase {
         $controller = new Tournament_Overview_Admin_Controller(
             $tournament_service,
             $dispatcher,
-            $action_guard,
             new Admin_Entry_Link_Presenter()
         );
 

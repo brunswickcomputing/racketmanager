@@ -648,27 +648,6 @@ class Rubber_Repository_Test extends TestCase {
         $this->assertTrue( $success );
     }
 
-    public function test_update_date_by_fixture_id(): void {
-        $this->wpdb->expects( $this->once() )
-            ->method( 'update' )
-            ->with(
-                'wp_racketmanager_rubbers',
-                [ 'date' => '2026-06-02 20:00:00' ],
-                [ 'match_id' => 100 ],
-                [ '%s' ],
-                [ '%d' ]
-            )
-            ->willReturn( 1 );
-
-        $success = $this->repository->update_date_by_fixture_id( 100, '2026-06-02T20:00' );
-        $this->assertTrue( $success );
-    }
-
-    public function test_update_date_by_fixture_id_throws_on_invalid_datetime(): void {
-        $this->expectException( InvalidArgumentException::class );
-        $this->repository->update_date_by_fixture_id( 100, 'garbage-date' );
-    }
-
     public function test_reset_result_deletes_players_and_updates_rubber(): void {
         $GLOBALS['wp_stubs_cache_enabled'] = true;
         $rubber = Rubber::from_object( (object) [ 'id' => 10, 'match_id' => 100, 'home_points' => 2.0 ] );

@@ -56,7 +56,6 @@ interface League_Team_Repository_Interface extends Repository_Interface {
      * @return string[] titles of teams without a match day.
      */
     public function find_teams_missing_match_day( array $event_ids, string $season ): array;
-    public function get_clubs_by_event_id( ?int $event_id, ?int $season = null ): array;
     public function get_clubs_by_competition_id( ?int $competition_id, ?int $season = null ): array;
     public function find_teams_to_withdraw_from_league( int $club_id, string $season, int $event_id, array $team_ids ): array;
     public function player_already_entered_league( int $player_id, int $league_id, int $season ): ?League_Player_Entry_DTO;

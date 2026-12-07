@@ -35,7 +35,6 @@ final class Cup_Setup_Action_Dispatcher_Test extends TestCase {
 
         $this->dispatcher = new Cup_Setup_Action_Dispatcher(
             $this->competition_service,
-            $this->championship_admin_service,
             $this->action_guard,
             new \Racketmanager\Application\Tournament\Commands\Generate_Tournament_Bracket_Handler( $this->championship_admin_service )
         );
@@ -286,7 +285,7 @@ final class Cup_Setup_Action_Dispatcher_Test extends TestCase {
             ) )
             ->willReturn( new Action_Result_DTO( 'Fixtures added', Admin_Message_Type::SUCCESS ) );
         $dispatcher = new Cup_Setup_Action_Dispatcher(
-            $this->competition_service, $this->championship_admin_service, $this->action_guard,
+            $this->competition_service, $this->action_guard,
             new Generate_Tournament_Bracket_Handler( $bracket_service )
         );
         $rounds = [ [ 'round' => 1, 'key' => 'Final', 'match_date' => '2026-07-20', 'num_matches' => 1 ] ];
@@ -299,7 +298,7 @@ final class Cup_Setup_Action_Dispatcher_Test extends TestCase {
         $bracket_service = $this->createMock( Draw_Action_Handler_Interface::class );
         $bracket_service->expects( self::never() )->method( 'set_championship_fixtures' );
         $dispatcher = new Cup_Setup_Action_Dispatcher(
-            $this->competition_service, $this->championship_admin_service, $this->action_guard,
+            $this->competition_service, $this->action_guard,
             new Generate_Tournament_Bracket_Handler( $bracket_service )
         );
         $result = $dispatcher->handle( [ 'league_id' => 12 ], [ 'action' => 'add' ] );

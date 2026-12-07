@@ -11,12 +11,9 @@ use Racketmanager\Domain\Events\Domain_Event_Interface;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
-use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 use Racketmanager\Domain\Result\Result;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Domain\Enums\Fixture\Fixture_Update_Status;
-use Racketmanager\Domain\Result\Results_Checker;
-use Racketmanager\Domain\Result\Results_Checker_Factory;
 
 use Racketmanager\Domain\Communication\Ports\Results_Report_Repository_Interface;
 use Racketmanager\Domain\Communication\Results_Report;
@@ -32,7 +29,6 @@ class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interfa
     public function __construct(
         private readonly Fixture_Repository_Interface $fixture_repository,
         private readonly League_Repository_Interface $league_repository,
-        private readonly Results_Checker_Repository_Interface $results_checker_repository,
         private readonly Results_Report_Repository_Interface $results_report_repository,
         private readonly Notification_Service $notification_service,
         private readonly Settings_Service $settings_service,
@@ -136,56 +132,6 @@ class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interfa
         $this->notification_service->send_chase_approval_notification( $fixture, $args );
 
         return true;
-    }
-
-    /**
-     * Check if the result entry for a fixture has timed out.
-     *
-     * @param Fixture $fixture
-     */
-    public function check_result_timeout( Fixture $fixture ): void {
-        $league = $this->league_repository->find_by_id( (int) $fixture->get_league_id() );
-        if ( ! $league || empty( $league->event->competition->rules['resultTimeout'] ) ) {
-            return;
-        }
-
-        $competition_type = $league->event->competition->type;
-        $result_timeout   = $this->settings_service->get_option( $competition_type, 'resultTimeout' );
-
-        if ( $result_timeout && ! empty( $fixture->get_date_result_entered() ) ) {
-            $date_result_entered = date_create( $fixture->get_date_result_entered() );
-            $match_date          = date_create( $fixture->get_date() );
-            $diff                = date_diff( $date_result_entered, $match_date );
-            if ( $diff->invert ) {
-                $time_diff = $diff->days * 24 * 60;
-                $time_diff += $diff->h * 60;
-                $time_diff += $diff->i;
-                $timeout   = $result_timeout * 60;
-                if ( $time_diff > $timeout ) {
-                    $time_diff_hours = $time_diff / 60;
-                    /* translators: %d: number of hours */
-                    $reason = sprintf( __( 'Result entered %d hours after match', 'racketmanager' ), $time_diff_hours );
-
-                    $checker = Results_Checker_Factory::from_array( array(
-                        'league_id'   => (int) $fixture->get_league_id(),
-                        'match_id'    => (int) $fixture->get_id(),
-                        'team_id'     => (int) $fixture->get_home_team(),
-                        'description' => $reason,
-                    ) );
-
-                    $this->results_checker_repository->save( $checker );
-                }
-            }
-        }
-    }
-
-    /**
-     * Delete results checker entries for a fixture.
-     *
-     * @param int $fixture_id
-     */
-    public function delete_result_checks( int $fixture_id ): void {
-        $this->results_checker_repository->delete_by_fixture_id( $fixture_id );
     }
 
     /**

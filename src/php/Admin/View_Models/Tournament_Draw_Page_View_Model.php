@@ -23,23 +23,4 @@ readonly final class Tournament_Draw_Page_View_Model {
         public ?string $view = null,
     ) {
     }
-
-    /**
-     * Export variables expected by templates/admin/tournament/draw.php (and included partials).
-     *
-     * @return array<string,mixed>
-     */
-    public function to_template_vars(): array {
-        return array(
-            'tournament' => $this->tournament,
-            'league'     => $this->league,
-            'tab'        => $this->tab,
-            'season'     => $this->season,
-            'matches'    => $this->matches,
-            'teams'      => $this->teams,
-            'finals'     => $this->finals,
-            'page'       => $this->page,
-            'view'       => $this->view,
-        );
-    }
 }

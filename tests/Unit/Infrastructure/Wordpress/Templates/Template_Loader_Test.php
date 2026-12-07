@@ -68,18 +68,6 @@ final class Template_Loader_Test extends TestCase {
         self::assertSame( $custom_templates, $custom_loader->get_templates() );
         self::assertSame( 'custom/template.php', $custom_loader->resolve_template_slug( 'custom/template.php' ) );
         self::assertSame( 'custom/template.php', $custom_loader->resolve_template_slug( 'old/legacy.php' ) );
-
-        $loader->set_templates( $custom_templates );
-        self::assertSame( $custom_templates, $loader->get_templates() );
-
-        $loader->add_template( 'another/template.php', 'Another Template' );
-        self::assertSame(
-            [
-                'custom/template.php'  => 'Custom Template',
-                'another/template.php' => 'Another Template',
-            ],
-            $loader->get_templates()
-        );
     }
 
     public function test_default_templates_point_to_real_plugin_files_on_disk(): void {

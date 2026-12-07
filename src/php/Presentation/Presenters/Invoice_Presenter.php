@@ -399,7 +399,6 @@ class Invoice_Presenter implements Invoice_Presenter_Interface {
             competition_id: $competition_id,
             season: $season,
             racketmanager_tab: $tab,
-            total_amount: $total_amount,
             errors: $errors,
             tab_title: __( 'Charges', 'racketmanager' ),
         );
@@ -492,7 +491,6 @@ class Invoice_Presenter implements Invoice_Presenter_Interface {
             club_id: $club_id,
             charge_id: $charge_id,
             status: $status,
-            total_amount: $total_amount,
             errors: $errors,
             tab_title: $tab_title,
         );

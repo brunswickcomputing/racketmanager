@@ -76,17 +76,6 @@ interface Competition_Repository_Interface extends Repository_Interface {
     public function get_competition_overview( int $competition_id, int $season, ?int $min_fixtures = null ): ?Competition_Overview_DTO;
 
     /**
-     * Determines whether a club is participating in a competition for the specified season.
-     *
-     * @param int    $competition_id Competition identifier.
-     * @param int    $club_id Club identifier.
-     * @param string $season Season to check.
-     *
-     * @return bool True if the club is participating, false otherwise.
-     */
-    public function is_club_participating( int $competition_id, int $club_id, string $season ): bool;
-
-    /**
      * Retrieves the winners for the specified league competition and optional season.
      *
      * @param int      $competition_id Competition identifier.

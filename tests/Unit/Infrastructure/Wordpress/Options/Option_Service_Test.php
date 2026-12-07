@@ -52,7 +52,6 @@ final class Option_Service_Test extends TestCase {
         self::assertSame( 'Test League', $service->get_site_name() );
         self::assertSame( 'admin@example.org', $service->get_admin_email() );
         self::assertSame( 'https://example.org', $service->get_site_url() );
-        self::assertSame( $gateway, $service->get_gateway() );
     }
 
     public function test_loads_configured_plugin_options_and_site_configuration(): void {

@@ -232,7 +232,6 @@ class Login_Shortcode_Handlers_Test extends TestCase {
         );
 
         $adapter = new Login_Shortcode_Adapter(
-            $this->racketmanager,
             $this->view_presenter,
             $login_handler,
             $password_lost_handler,

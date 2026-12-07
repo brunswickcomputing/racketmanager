@@ -600,36 +600,6 @@ class League_Team_Repository implements League_Team_Repository_Interface {
     }
 
     /**
-     * Retrieves clubs participating in an event, optionally filtered by season.
-     *
-     * @param int|null $event_id The event identifier.
-     * @param int|null $season The season to filter by, or null to include all seasons.
-     *
-     * @return array The list of club records with team counts for the event.
-     */
-    public function get_clubs_by_event_id( ?int $event_id, ?int $season = null ): array {
-        $leagues_table = $this->wpdb->prefix . 'racketmanager_leagues';
-        $clubs_table   = $this->wpdb->prefix . 'racketmanager_clubs';
-        $teams_table   = $this->wpdb->prefix . 'racketmanager_teams';
-        $cache_key     = 'event_clubs_' . $event_id . '_' . $season;
-        $clubs         = wp_cache_get( md5( $cache_key ), 'league_teams' );
-        if ( ! $clubs ) {
-            $search = '';
-            if ( $season ) {
-                $search = $this->wpdb->prepare( $this->season_compare, $season );
-            }
-            $clubs = $this->wpdb->get_results(
-                $this->wpdb->prepare(
-                    "SELECT  t1.`club_id`, count(t1.`id`) as `team_count` FROM $this->table_name t, $leagues_table l, $teams_table t1, $clubs_table c WHERE l.`event_id` = %d AND l.`id` = t.`league_id` AND t.`team_id` = t1.`id` AND t1.`club_id` = c.`id` $search GROUP BY t1.`club_id`",
-                    $event_id
-                )
-            );
-            wp_cache_set( md5( $cache_key ), $clubs, 'league_teams' );
-        }
-        return $clubs;
-    }
-
-    /**
      * Retrieves clubs participating in a competition, optionally filtered by season.
      *
      * @param int|null $competition_id The competition identifier.

@@ -21,7 +21,6 @@ use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
-use Racketmanager\RacketManager;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
@@ -39,7 +38,6 @@ class Login_Shortcode_Adapter_Test extends TestCase {
         parent::setUp();
         $this->backup_globals();
 
-        $racketmanager = $this->createStub( RacketManager::class );
         $renderer = new class implements View_Renderer_Interface {
             public function render( string $template, object|array $data, array $additional_vars = [] ): void {}
             public function render_to_string( string $template, object|array $data, array $additional_vars = [] ): string {
@@ -57,7 +55,6 @@ class Login_Shortcode_Adapter_Test extends TestCase {
         $this->member_account_form_handler = $this->createStub( Get_Member_Account_Form_Handler::class );
 
         $this->adapter = new Login_Shortcode_Adapter(
-            $racketmanager,
             $view_presenter,
             $this->login_form_handler,
             $this->password_lost_form_handler,
@@ -128,7 +125,6 @@ class Login_Shortcode_Adapter_Test extends TestCase {
             $view_presenter->method( 'render' )->willReturnCallback( static fn( Shortcode_View_Model $vm ) => $vm->raw_html );
 
             $adapter = new Login_Shortcode_Adapter(
-                null,
                 $view_presenter,
                 $login_form_handler,
                 $this->password_lost_form_handler,
@@ -164,14 +160,12 @@ class Login_Shortcode_Adapter_Test extends TestCase {
             $security_service->method( 'is_user_logged_in' )->willReturn( false );
 
             $adapter = new Login_Shortcode_Adapter(
-                null,
                 $view_presenter,
                 $real_handler,
                 $this->password_lost_form_handler,
                 $this->password_reset_form_handler,
                 $this->member_account_form_handler,
-                null,
-                $security_service
+                security_service: $security_service
             );
 
             $output = $adapter->render_login_form( [], '' );
@@ -205,14 +199,12 @@ class Login_Shortcode_Adapter_Test extends TestCase {
             $security_service->method( 'is_user_logged_in' )->willReturn( false );
 
             $adapter = new Login_Shortcode_Adapter(
-                null,
                 $view_presenter,
                 $real_handler,
                 $this->password_lost_form_handler,
                 $this->password_reset_form_handler,
                 $this->member_account_form_handler,
-                null,
-                $security_service
+                security_service: $security_service
             );
 
             $output = $adapter->render_login_form( [], '' );
@@ -252,14 +244,12 @@ class Login_Shortcode_Adapter_Test extends TestCase {
             $security_service->method( 'is_user_logged_in' )->willReturn( false );
 
             $adapter = new Login_Shortcode_Adapter(
-                null,
                 $view_presenter,
                 $real_handler,
                 $this->password_lost_form_handler,
                 $this->password_reset_form_handler,
                 $this->member_account_form_handler,
-                null,
-                $security_service
+                security_service: $security_service
             );
 
             $output = $adapter->render_login_form( [], '' );

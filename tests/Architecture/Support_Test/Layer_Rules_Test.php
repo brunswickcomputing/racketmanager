@@ -10,6 +10,7 @@ use Racketmanager\Tests\Architecture\Support\Name_Pattern;
 use Racketmanager\Tests\Architecture\Support\Rule_Evaluator;
 use Racketmanager\Tests\Architecture\Support\Rule_Mode;
 use Racketmanager\Tests\Architecture\Support\Source_Scanner;
+use Racketmanager\Tests\Architecture\Support\Test_Seam_Allowlist;
 use Racketmanager\Tests\Architecture\Support\Violation;
 
 /**
@@ -105,6 +106,10 @@ final class Layer_Rules_Test extends TestCase {
         yield 'all.strict_types' => [ 'all.strict_types', 'src/php/Services/Team_Service.php', "<?php\nnamespace Racketmanager\\Services;\nclass Team_Service {}", 'missing declare(strict_types=1)' ];
         yield 'all.no_extract' => [ 'all.no_extract', 'src/php/Services/View/Php_View_Renderer.php', "<?php\nnamespace Racketmanager\\Services\\View;\n" . 'class R { function f( array $a ) { extract( $a ); } }', 'extract()' ];
         yield 'all.no_literal_resolve_service' => [ 'all.no_literal_resolve_service', 'src/php/Services/Team_Service.php', $svc . 'class Team_Service { function f() { return $this->resolve_service( "literal_key" ); } }', "->resolve_service('literal_key')" ];
+        yield 'all.no_test_seams' => [ 'all.no_test_seams', 'src/php/Domain/Club/Club.php', $ns . 'class Club { /** @internal For test isolation only */ public function reset_state(): void {} }', 'test seam' ];
+        yield 'all.no_test_seams (undocumented singleton reset)' => [ 'all.no_test_seams', 'src/php/Domain/Club/Club.php', $ns . 'class Club { private static ?self $instance = null; public static function forget(): void { self::$instance = null; } }', 'resets static state' ];
+        yield 'all.no_test_seams (public instance method resetting static state)' => [ 'all.no_test_seams', 'src/php/Domain/Club/Club.php', $ns . 'class Club { private static array $container = [ 1 ]; public function clear_static(): void { static::$container = []; } }', 'resets static state' ];
+        yield 'all.no_test_seams (unset static property)' => [ 'all.no_test_seams', 'src/php/Domain/Club/Club.php', $ns . 'class Club { private static ?object $container_instance = null; public static function unset_state(): void { unset( self::$container_instance ); } }', 'resets static state' ];
         yield 'templates.no_globals_or_db ($wpdb)' => [ 'templates.no_globals_or_db', 'templates/x.php', "<?php\nnamespace Racketmanager;\nglobal \$wpdb;", '$wpdb' ];
         yield 'templates.no_globals_or_db ($_GET)' => [ 'templates.no_globals_or_db', 'templates/x.php', "<?php\nnamespace Racketmanager;\necho \$_GET['tab'];", '$_GET' ];
         yield 'templates.no_global_racketmanager' => [ 'templates.no_global_racketmanager', 'templates/x.php', "<?php\nnamespace Racketmanager;\nglobal \$racketmanager;", 'global $racketmanager' ];
@@ -208,6 +213,21 @@ final class Layer_Rules_Test extends TestCase {
         yield 'services.no_wordpress_hooks does not apply to Infrastructure' => [ 'services.no_wordpress_hooks', 'src/php/Infrastructure/Wordpress/Hooks/Hook_Registrar.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Wordpress\\Hooks;\nclass Hook_Registrar { function f() { add_action( 'init', fn() => 1 ); add_shortcode( 'x', fn() => '' ); } }" ];
         yield 'all.no_fallback_construction ignores value objects, PHP/WP classes, ?: and plain new' => [ 'all.no_fallback_construction', 'src/php/Services/Team_Service.php', "<?php\nnamespace Racketmanager\\Services;\nuse DateTimeImmutable;\nuse Racketmanager\\Domain\\Value_Objects\\Money;\nuse Racketmanager\\Repositories\\Team_Repository;\nclass Team_Service { function f( \$a, \$b, \$c ) { return [ \$a ?? new DateTimeImmutable(), \$b ?? new Money( 0 ), \$c ?? new \\stdClass(), \$c ?: new Team_Repository(), new Team_Repository(), \$a ?? \$b ]; } }" ];
         yield 'all.no_fallback_construction excludes the container and bootstrap' => [ 'all.no_fallback_construction', 'src/php/Services/Container/Providers/League_Service_Provider.php', "<?php\nnamespace Racketmanager\\Services\\Container\\Providers;\nuse Racketmanager\\Repositories\\Team_Repository;\nclass P { function f( \$r ) { return \$r ?? new Team_Repository(); } }" ];
+        yield 'all.no_test_seams ignores clean entity with business reset' => [ 'all.no_test_seams', 'src/php/Domain/Fixture/Fixture.php', "<?php\nnamespace Racketmanager\\Domain\\Fixture;\nclass Fixture { private ?int \$home_points = 5; public function reset_result(): void { \$this->home_points = null; } }" ];
+        yield 'all.no_test_seams ignores non-test @internal docblock' => [ 'all.no_test_seams', 'src/php/Domain/Club/Club.php', "<?php\nnamespace Racketmanager\\Domain\\Club;\nclass Club { /** @internal Used by internal event dispatcher */ public function dispatch(): void {} }" ];
+        yield 'all.no_test_seams ignores testing prose in docblock' => [ 'all.no_test_seams', 'src/php/Domain/Club/Club.php', "<?php\nnamespace Racketmanager\\Domain\\Club;\nclass Club { /** Useful for testing whether the club is active */ public function is_active(): bool { return true; } }" ];
+        yield 'all.no_test_seams ignores lazy cache initialization' => [ 'all.no_test_seams', 'src/php/Domain/Club/Club.php', "<?php\nnamespace Racketmanager\\Domain\\Club;\nclass Club { private static ?array \$c = null; public static function cache(): array { if ( null === self::\$c ) { self::\$c = []; } return self::\$c; } }" ];
+        yield 'all.no_test_seams ignores static cache flush (business invalidation)' => [ 'all.no_test_seams', 'src/php/Domain/Club/Club.php', "<?php\nnamespace Racketmanager\\Domain\\Club;\nclass Club { private static ?array \$cache = []; /** Invalidate cached lookups after club rename. */ public static function flush_cache(): void { self::\$cache = null; } }" ];
+        yield 'all.no_test_seams ignores static cache cleared with empty array' => [ 'all.no_test_seams', 'src/php/Domain/Club/Club.php', "<?php\nnamespace Racketmanager\\Domain\\Club;\nclass Club { private static array \$cache = [ 1 ]; public static function clear(): void { self::\$cache = []; } }" ];
+        yield 'all.no_test_seams ignores isset-guarded lazy init' => [ 'all.no_test_seams', 'src/php/Domain/Club/Club.php', "<?php\nnamespace Racketmanager\\Domain\\Club;\nclass Club { private static ?array \$cache = null; public static function cache(): array { if ( ! isset( self::\$cache ) ) { self::\$cache = []; } return self::\$cache; } }" ];
+        yield 'all.no_test_seams ignores empty-guarded lazy init' => [ 'all.no_test_seams', 'src/php/Domain/Club/Club.php', "<?php\nnamespace Racketmanager\\Domain\\Club;\nclass Club { private static array \$cache = []; public static function cache(): array { if ( empty( self::\$cache ) ) { self::\$cache = []; } return self::\$cache; } }" ];
+        yield 'all.no_test_seams ignores null-check with reset in else branch' => [ 'all.no_test_seams', 'src/php/Domain/Club/Club.php', "<?php\nnamespace Racketmanager\\Domain\\Club;\nclass Club { private static ?array \$cache = null; public static function cache(): array { if ( null === self::\$cache ) { return []; } else { self::\$cache = []; } return self::\$cache; } }" ];
+        yield 'all.no_test_seams ignores null-check on another property' => [ 'all.no_test_seams', 'src/php/Domain/Club/Club.php', "<?php\nnamespace Racketmanager\\Domain\\Club;\nclass Club { private static ?array \$other = null; private static ?array \$cache = null; public static function cache(): array { if ( null === self::\$other ) { self::\$cache = []; } return []; } }" ];
+        yield 'all.no_test_seams ignores e-mail address containing @test in docblock' => [ 'all.no_test_seams', 'src/php/Domain/Club/Club.php', "<?php\nnamespace Racketmanager\\Domain\\Club;\nclass Club { /** Sends to admin@test.example when the club is renamed. */ public function notify(): void {} }" ];
+        yield 'all.no_test_seams ignores business prose mentioning testing' => [ 'all.no_test_seams', 'src/php/Domain/Club/Club.php', "<?php\nnamespace Racketmanager\\Domain\\Club;\nclass Club { /** Used for testing the remote connection. */ public function ping(): bool { return true; } }" ];
+        yield 'all.no_test_seams allows approved bootstrap boundary reset' => [ 'all.no_test_seams', 'src/php/Infrastructure/Wordpress/Bootstrap/Plugin_Bootstrap.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Wordpress\\Bootstrap;\nclass Plugin_Bootstrap { private static ?object \$container = null; /** @internal For test isolation only */ public static function reset(): void { self::\$container = null; } }" ];
+        yield 'all.no_test_seams allows approved bootstrap boundary set_container' => [ 'all.no_test_seams', 'src/php/Infrastructure/Wordpress/Bootstrap/Plugin_Bootstrap.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Wordpress\\Bootstrap;\nclass Plugin_Bootstrap { private static ?object \$container = null; /** @internal For test isolation only */ public static function set_container( ?object \$c ): void { self::\$container = \$c; } }" ];
+        yield 'all.no_test_seams allows approved template tag dispatcher set_container' => [ 'all.no_test_seams', 'src/php/Infrastructure/Wordpress/Templates/Template_Tag_Dispatcher.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Wordpress\\Templates;\nclass Template_Tag_Dispatcher { private static ?object \$container = null; /** @internal For test isolation only */ public static function set_container( ?object \$c ): void { self::\$container = \$c; } }" ];
         yield 'all.no_literal_container_keys ignores ::class keys, non-container receivers and other methods' => [ 'all.no_literal_container_keys', 'src/php/Public/Shortcodes.php', "<?php\nnamespace Racketmanager\\Public;\nuse Racketmanager\\Services\\League_Service;\nclass Shortcodes { function f( \$c, \$request, \$container ) { \$c->get( League_Service::class ); \$container->set( League_Service::class, fn() => 1 ); \$this->container->has( League_Service::class ); \$request->get( 'id' ); \$this->settings->get( 'x' ); \$c->resolve( 'x' ); \$c->get( \$id ); } }" ];
         yield 'all.no_literal_resolve_service ignores ::class tokens' => [ 'all.no_literal_resolve_service', 'src/php/Services/Team_Service.php', "<?php\nnamespace Racketmanager\\Services;\nclass Team_Service { function f() { return \$this->resolve_service( Foo::class ); } }" ];
         yield 'all.no_literal_resolve_service ignores unrelated methods' => [ 'all.no_literal_resolve_service', 'src/php/Services/Team_Service.php', "<?php\nnamespace Racketmanager\\Services;\nclass Team_Service { function f() { return \$this->resolve( 'literal_key' ); } }" ];
@@ -306,6 +326,7 @@ final class Layer_Rules_Test extends TestCase {
                 'all.no_fallback_construction',
                 'all.no_literal_container_keys',
                 'all.no_literal_resolve_service',
+                'all.no_test_seams',
                 'templates.no_globals_or_db',
                 'templates.no_global_racketmanager',
                 'templates.no_do_shortcode',
@@ -574,5 +595,57 @@ final class Layer_Rules_Test extends TestCase {
             self::assertCount( 1, $violations, "Failed to flag $target in Domain" );
             self::assertStringContainsString( $target, $violations[0]->detail );
         }
+    }
+
+    private const BOOTSTRAP_RESET = 'Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap::reset';
+
+    /**
+     * @param array<int,string> $allowed
+     *
+     * @return array<int,string>
+     */
+    private static function allowlist_problems( array $allowed, string $body ): array {
+        $code = "<?php\nnamespace Racketmanager\\Infrastructure\\Wordpress\\Bootstrap;\nclass Plugin_Bootstrap {\n    private static ?object \$container = null;\n$body\n}";
+        $path = 'src/php/Infrastructure/Wordpress/Bootstrap/Plugin_Bootstrap.php';
+
+        return Test_Seam_Allowlist::problems( $allowed, [ $path => Source_Scanner::scan_source( $code, $path ) ] );
+    }
+
+    public function test_test_seam_allowlist_accepts_existing_public_tagged_seam(): void {
+        $body = '/** @internal For test isolation only. */ public static function reset(): void { self::$container = null; }';
+
+        self::assertSame( [], self::allowlist_problems( [ self::BOOTSTRAP_RESET ], $body ) );
+    }
+
+    public function test_test_seam_allowlist_fails_when_allowlisted_method_is_missing(): void {
+        $problems = self::allowlist_problems( [ self::BOOTSTRAP_RESET ], 'public static function other(): void {}' );
+
+        self::assertCount( 1, $problems );
+        self::assertStringContainsString( 'no longer declared', $problems[0] );
+    }
+
+    public function test_test_seam_allowlist_fails_when_allowlisted_method_is_untagged(): void {
+        $problems = self::allowlist_problems( [ self::BOOTSTRAP_RESET ], '/** Plain reset. */ public static function reset(): void { self::$container = null; }' );
+
+        self::assertCount( 1, $problems );
+        self::assertStringContainsString( 'lacks an explicit test-only docblock marker', $problems[0] );
+    }
+
+    public function test_test_seam_allowlist_fails_when_allowlisted_method_is_not_public(): void {
+        $problems = self::allowlist_problems( [ self::BOOTSTRAP_RESET ], '/** @internal For test isolation only. */ protected static function reset(): void {}' );
+
+        self::assertCount( 1, $problems );
+        self::assertStringContainsString( 'not public', $problems[0] );
+    }
+
+    public function test_test_seam_allowlist_fails_when_empty(): void {
+        self::assertCount( 1, Test_Seam_Allowlist::problems( [], [] ) );
+    }
+
+    public function test_all_no_test_seams_allowlist_in_rule_is_valid_against_real_tree(): void {
+        $rule  = Layer_Rules::all()['all.no_test_seams'];
+        $files = Source_Scanner::scan( Source_Scanner::plugin_root() . '/src/php' );
+
+        self::assertSame( [], Test_Seam_Allowlist::problems( $rule->arguments['allowed'], $files ) );
     }
 }

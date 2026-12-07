@@ -73,7 +73,6 @@ use Racketmanager\Services\Competition\Knockout_Progression_Service;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Fixture\Fixture_Detail_Service;
 use Racketmanager\Services\Fixture\Fixture_Finalization_Service;
-use Racketmanager\Services\Fixture\Fixture_Lifecycle_Service;
 use Racketmanager\Services\Fixture\Fixture_Link_Service;
 use Racketmanager\Services\Fixture\Fixture_Maintenance_Service;
 use Racketmanager\Services\Fixture\Fixture_Permission_Service;
@@ -250,15 +249,6 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         $container->alias( Fixture_Maintenance_Service::class, Fixture_Maintenance_Service_Interface::class );
 
         $container->set(
-            Fixture_Lifecycle_Service::class,
-            fn( Simple_Container $c ): Fixture_Lifecycle_Service => new Fixture_Lifecycle_Service(
-                $c->get( Rubber_Repository_Interface::class ),
-                $c->get( Fixture_Maintenance_Service_Interface::class ),
-                $c->get( Notification_Service::class )
-            )
-        );
-
-        $container->set(
             Fixture_Details_Assembler::class,
             fn( Simple_Container $c ): Fixture_Details_Assembler => new Fixture_Details_Assembler(
                 $c->get( League_Repository_Interface::class ),
@@ -302,7 +292,6 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
             fn( Simple_Container $c ): Fixture_Finalization_Service => new Fixture_Finalization_Service(
                 $c->get( Standings_Service_Interface::class ),
                 $c->get( Knockout_Progression_Service::class ),
-                $c->get( Result_Reporting_Service_Interface::class ),
                 $c->get( Domain_Event_Dispatcher_Interface::class )
             )
         );
@@ -349,7 +338,6 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
                 $maintenance_service = new Fixture_Maintenance_Service(
                     $c->get( Fixture_Repository_Interface::class ),
                     $c->get( League_Repository_Interface::class ),
-                    $c->get( Results_Checker_Repository_Interface::class ),
                     $c->get( Results_Report_Repository_Interface::class ),
                     $c->get( Notification_Service::class ),
                     $c->get( Settings_Service_Interface::class ),

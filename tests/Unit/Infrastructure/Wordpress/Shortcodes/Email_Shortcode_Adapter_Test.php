@@ -117,7 +117,7 @@ class Email_Shortcode_Adapter_Test extends TestCase {
         $this->assertSame( 'rendered_result_notification_html', $output );
     }
 
-    public function test_show_captain_result_notification_and_alias_render_template(): void {
+    public function test_show_captain_result_notification_renders_template(): void {
         $fixture = Fixture_Factory::from_object( (object) [ 'id' => 303, 'league_id' => 1 ] );
         $this->fixture_repository->method( 'find_by_id' )->willReturn( $fixture );
 
@@ -126,16 +126,13 @@ class Email_Shortcode_Adapter_Test extends TestCase {
             'organisation' => 'Test League',
         ] );
 
-        $this->template_renderer->expects( $this->exactly( 2 ) )
+        $this->template_renderer->expects( $this->once() )
             ->method( 'render' )
             ->with( 'result-notification', $this->isArray(), 'email' )
             ->willReturn( 'rendered_captain_result_html' );
 
         $output1 = $this->adapter->show_captain_result_notification( [ 'match' => 303 ] );
         $this->assertSame( 'rendered_captain_result_html', $output1 );
-
-        $output2 = $this->adapter->show_result_notification_captain( [ 'match' => 303 ] );
-        $this->assertSame( 'rendered_captain_result_html', $output2 );
     }
 
     public function test_show_result_outstanding_notification_renders_template_with_tournament_fallback(): void {
@@ -232,16 +229,13 @@ class Email_Shortcode_Adapter_Test extends TestCase {
             'organisation' => 'Test League',
         ] );
 
-        $this->template_renderer->expects( $this->exactly( 2 ) )
+        $this->template_renderer->expects( $this->once() )
             ->method( 'render' )
             ->with( 'team-withdrawn', $this->isArray(), 'email' )
             ->willReturn( 'rendered_withdrawn_html' );
 
         $output1 = $this->adapter->show_team_withdrawn( [ 'team' => 10, 'league' => 20, 'season' => '2026' ] );
         $this->assertSame( 'rendered_withdrawn_html', $output1 );
-
-        $output2 = $this->adapter->show_withdrawn_team( [ 'team' => 10, 'league' => 20, 'season' => '2026' ] );
-        $this->assertSame( 'rendered_withdrawn_html', $output2 );
     }
 
     public function test_show_team_withdrawn_resolves_league_by_name_and_passes_entities_through(): void {

@@ -231,18 +231,6 @@ class League_Team {
      */
     public private(set) int $league_id = 0;
     /**
-     * Next match variable
-     *
-     * @var ?object
-     */
-    public private(set) ?object $next_match = null;
-    /**
-     * Previous match variable
-     *
-     * @var ?object
-     */
-    public private(set) ?object $prev_match = null;
-    /**
      * Season variable
      *
      * @var string
@@ -831,44 +819,11 @@ class League_Team {
     public function set_status( ?string $status = null ): void {
         $this->status = $status;
     }
-
-    /**
-     * Add team details
-     *
-     * @param int|null    $captain Captain id.
-     * @param string|null $match_day Match day.
-     * @param string|null $match_time Match time.
-     *
-     * @return void
-     */
-    public function add_details( ?int $captain, ?string $match_day, ?string $match_time ): void {
-        $this->captain    = $captain;
-        $this->match_day  = $match_day;
-        $this->match_time = $match_time;
-    }
     /**
      * Compute win percentage
      */
     public function win_percent(): void {
         $this->win_percent = $this->done_matches > 0 ? round( ( $this->won_matches + $this->draw_matches / 2 ) / $this->done_matches, 3 ) * $this->pct_mult : 0;
-    }
-
-    /**
-     * Set player rating
-     *
-     * @param object $team team object.
-     * @param object $event event object.
-     */
-    public function set_player_rating( object $team, object $event ): void {
-        if ( ! empty( $team->players ) ) {
-            $type        = substr( $event->type, 1, 1 );
-            $team_rating = 0;
-            foreach ( $team->players as $player ) {
-                $rating       = floatval( $player->wtn[ $type ] );
-                $team_rating += $rating;
-            }
-            $this->set_rating( $team_rating );
-        }
     }
     /**
      * Set rating

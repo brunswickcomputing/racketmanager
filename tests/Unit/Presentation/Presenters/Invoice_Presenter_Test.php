@@ -248,7 +248,6 @@ class Invoice_Presenter_Test extends TestCase {
 
         $this->assertCount( 4, $vm->charges );
         $this->assertSame( 'Charges', $vm->tab_title );
-        $this->assertSame( 120.50, $vm->total_amount );
         $this->assertSame( '€120.50', $vm->total_amount_formatted );
         $this->assertSame( 2, $vm->competition_id );
         $this->assertSame( '2026', $vm->season );
@@ -314,7 +313,6 @@ class Invoice_Presenter_Test extends TestCase {
         $this->assertSame( '£0.50', $vm->charges[1]->total_formatted );
         $this->assertSame( '-', $vm->charges[2]->total_formatted );
         $this->assertSame( '-', $vm->charges[3]->total_formatted );
-        $this->assertSame( 151.25, $vm->total_amount );
         $this->assertSame( '£151.25', $vm->total_amount_formatted );
     }
 
@@ -354,7 +352,6 @@ class Invoice_Presenter_Test extends TestCase {
 
         $this->assertCount( 2, $vm_club->invoices );
         $this->assertSame( 'Club Invoices', $vm_club->tab_title );
-        $this->assertSame( 100.0, $vm_club->total_amount );
         $this->assertStringContainsString( '100.00', $vm_club->total_amount_formatted );
         $this->assertSame( 'Club', $vm_club->billable_type );
 

@@ -221,12 +221,6 @@ class User {
      */
     public private(set) ?string $message;
     /**
-     * Update result.
-     *
-     * @var string
-     */
-    public private(set) string $update_result;
-    /**
      * Error fields.
      *
      * @var array

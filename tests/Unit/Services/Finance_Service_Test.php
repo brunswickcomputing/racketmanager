@@ -793,30 +793,6 @@ class Finance_Service_Test extends TestCase {
         $service->update_payment( 'pi_gone', 'paid' );
     }
 
-    public function test_action_invoices_actions_multiple_invoices(): void {
-        $invoice_repo = $this->createMock( Invoice_Repository_Interface::class );
-        $invoice1     = new Invoice();
-        $invoice1->set_id( 1 );
-        $invoice1->set_status( 'draft' );
-
-        $invoice2     = new Invoice();
-        $invoice2->set_id( 2 );
-        $invoice2->set_status( 'draft' );
-
-        $invoice_repo->method( 'find_by_id' )->willReturnCallback(
-            function ( $id ) use ( $invoice1, $invoice2 ) {
-                return 1 === $id ? $invoice1 : ( 2 === $id ? $invoice2 : null );
-            }
-        );
-        $invoice_repo->expects( self::exactly( 2 ) )->method( 'save' )->willReturn( true );
-
-        $service = $this->create_service( invoice_repo: $invoice_repo );
-        $results = $service->action_invoices( 'final', array( 1, 2 ) );
-
-        self::assertCount( 2, $results );
-        self::assertSame( 'final', $invoice1->get_status() );
-        self::assertSame( 'final', $invoice2->get_status() );
-    }
 
     public function test_add_charge_returns_field_coded_errors_for_invalid_input(): void {
         $service = $this->create_service();
@@ -895,31 +871,6 @@ class Finance_Service_Test extends TestCase {
         self::assertSame( [ 'Passed values do not match' ], $result->get_error_messages() );
     }
 
-    public function test_generate_invoices_throws_when_charge_not_found(): void {
-        $charge_repo = $this->createStub( Charge_Repository_Interface::class );
-        $charge_repo->method( 'find_by_id' )->willReturn( null );
-
-        $service = $this->create_service( charge_repo: $charge_repo );
-
-        $this->expectException( \Racketmanager\Exceptions\Charge_Not_Found_Exception::class );
-        $service->generate_invoices( 999 );
-    }
-
-    public function test_generate_invoices_returns_zero_when_no_clubs_have_entries(): void {
-        $charge = new Charge();
-        $charge->set_id( 10 );
-        $charge->set_competition_id( 2 );
-
-        $charge_repo = $this->createStub( Charge_Repository_Interface::class );
-        $charge_repo->method( 'find_by_id' )->willReturn( $charge );
-
-        $club_repo = $this->createStub( Club_Repository_Interface::class );
-        $club_repo->method( 'find_all' )->willReturn( array() );
-
-        $service = $this->create_service( charge_repo: $charge_repo, club_repo: $club_repo );
-
-        self::assertSame( 0, $service->generate_invoices( 10 ) );
-    }
 
     public function test_send_invoices_clears_scheduled_event_when_requested(): void {
         $charge_repo = $this->createStub( Charge_Repository_Interface::class );
@@ -944,44 +895,5 @@ class Finance_Service_Test extends TestCase {
         } finally {
             unset( $GLOBALS['wp_stubs_next_scheduled_callback'], $GLOBALS['wp_stubs_clear_scheduled_hook_callback'] );
         }
-    }
-
-    public function test_generate_invoices_counts_only_saved_invoices(): void {
-        $charge = new Charge();
-        $charge->set_id( 10 );
-        $charge->set_competition_id( 2 );
-        $charge_repo = $this->createStub( Charge_Repository_Interface::class );
-        $charge_repo->method( 'find_by_id' )->willReturn( $charge );
-
-        $entries = array();
-        foreach ( array( 1, 2, 3 ) as $club_id ) {
-            $entry       = new \stdClass();
-            $entry->id   = $club_id;
-            $entries[]   = $entry;
-        }
-
-        $service = $this->getMockBuilder( Finance_Service::class )
-            ->setConstructorArgs(
-                array(
-                    $this->app,
-                    $charge_repo,
-                    $this->invoice_repo,
-                    $this->club_repo,
-                    $this->tournament_repo,
-                    $this->competition_service,
-                    $this->player_service,
-                    $this->payment_gateway,
-                    $this->mailer,
-                    $this->option_service,
-                )
-            )
-            ->onlyMethods( array( 'get_charges_for_clubs', 'add_club_invoice' ) )
-            ->getMock();
-        $service->expects( self::once() )->method( 'get_charges_for_clubs' )->with( 10 )->willReturn( $entries );
-        $service->expects( self::exactly( 3 ) )
-            ->method( 'add_club_invoice' )
-            ->willReturnOnConsecutiveCalls( new Invoice(), false, new Invoice() );
-
-        self::assertSame( 2, $service->generate_invoices( 10 ) );
     }
 }

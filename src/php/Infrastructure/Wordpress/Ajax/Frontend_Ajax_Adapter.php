@@ -34,10 +34,7 @@ use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
-use Racketmanager\Services\Club_Service;
-use Racketmanager\Services\Competition_Entry_Service;
 use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Registration_Service;
 use Racketmanager\Services\Team_Service;
 use Racketmanager\Services\Tournament_Service;
@@ -73,11 +70,8 @@ class Frontend_Ajax_Adapter {
      * @param Security_Service_Interface       $security_service Security service used for authorization and request validation.
      * @param Json_Response_Factory_Interface  $response_factory Factory used to create JSON responses.
      * @param Competition_Service              $competition_service Service for competition-related operations.
-     * @param Competition_Entry_Service        $competition_entry_service Service for competition entry operations.
      * @param Team_Service                     $team_service Service for team-related operations.
-     * @param Player_Service                   $player_service Service for player-related operations.
      * @param Registration_Service             $registration_service Service for registration-related operations.
-     * @param Club_Service                     $club_service Service for club-related operations.
      * @param Tournament_Service               $tournament_service Service for tournament-related operations.
      * @param Fixture_Repository_Interface     $fixture_repository Repository for fixture data access.
      * @param Rubber_Repository_Interface      $rubber_repository Repository for rubber data access.
@@ -98,11 +92,8 @@ class Frontend_Ajax_Adapter {
         private readonly Security_Service_Interface $security_service,
         private readonly Json_Response_Factory_Interface $response_factory,
         private readonly Competition_Service $competition_service,
-        private readonly Competition_Entry_Service $competition_entry_service,
         private readonly Team_Service $team_service,
-        private readonly Player_Service $player_service,
         private readonly Registration_Service $registration_service,
-        private readonly Club_Service $club_service,
         private readonly Tournament_Service $tournament_service,
         private readonly Fixture_Repository_Interface $fixture_repository,
         private readonly Rubber_Repository_Interface $rubber_repository,

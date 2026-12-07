@@ -13,7 +13,7 @@ namespace Racketmanager;
  *
  * @param object|array|string|int|null $data Optional message that will be sent the error_log before the backtrace.
  */
-function debug_to_console( object|array|string|int|null $data ): void {
+function debug_to_console( object|array|string|int|null|bool $data ): void {
     if ( is_array( $data ) || is_object( $data ) ) {
         if ( is_array( $data ) ) {
             error_log( 'PHP: array' ); //phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log

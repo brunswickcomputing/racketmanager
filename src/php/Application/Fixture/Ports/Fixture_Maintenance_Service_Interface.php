@@ -45,20 +45,6 @@ interface Fixture_Maintenance_Service_Interface {
     public function chase_match_approval( Fixture $fixture, false|string $time_period = false, bool $override = false, ?string $timeout = null, ?string $penalty = null ): bool;
 
     /**
-     * Check result timeout for auto-confirmation.
-     *
-     * @param Fixture $fixture
-     */
-    public function check_result_timeout( Fixture $fixture ): void;
-
-    /**
-     * Delete results checker entries for a fixture.
-     *
-     * @param int $fixture_id
-     */
-    public function delete_result_checks( int $fixture_id ): void;
-
-    /**
      * Delete result report for a fixture.
      *
      * @param int $fixture_id

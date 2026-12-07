@@ -218,10 +218,9 @@ final class Portal_Overview_Template_Test extends TestCase {
             $this->assertSame( $expected['capabilities'], $option->capabilities, sprintf( 'Default capabilities mismatch for %s', $option->slug ) );
         }
 
-        $template_vars = $vm->to_template_vars();
-        $this->assertArrayHasKey( 'title', $template_vars );
-        $this->assertArrayHasKey( 'service_summary', $template_vars );
-        $this->assertArrayHasKey( 'options', $template_vars );
+        $this->assertTrue( property_exists( $vm, 'title' ) );
+        $this->assertTrue( property_exists( $vm, 'service_summary' ) );
+        $this->assertTrue( property_exists( $vm, 'options' ) );
     }
 
     public function test_overview_option_item_to_array(): void {

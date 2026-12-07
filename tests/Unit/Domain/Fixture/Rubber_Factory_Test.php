@@ -67,7 +67,7 @@ final class Rubber_Factory_Test extends TestCase {
         $this->assertSame( '', $rubber->start_time );
         $this->assertSame( '00', $rubber->hour );
         $this->assertTrue( $rubber->is_shared );
-        $this->assertSame( '1', $rubber->share );
+        $this->assertTrue( $rubber->custom['share'] );
         $this->assertSame( [ 'x' => 1 ], $rubber->stats );
         $this->assertSame( 'XD1', $rubber->title );
     }

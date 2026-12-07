@@ -21,6 +21,7 @@ use Racketmanager\Services\Container\Container_Bootstrap;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
+use Racketmanager\Tests\Support\Test_Lifecycle_Resetter;
 use ReflectionClass;
 use ReflectionProperty;
 use stdClass;
@@ -38,14 +39,12 @@ final class Admin_Coordinator_Test extends TestCase {
         $this->backup_globals();
         $GLOBALS['wp_stubs_added_actions'] = [];
         $GLOBALS['wp_stubs_added_filters'] = [];
-        Admin::reset_instance();
-        Public_Api::reset();
+        Test_Lifecycle_Resetter::reset_all();
         Plugin_Bootstrap::reset();
     }
 
     protected function tearDown(): void {
-        Admin::reset_instance();
-        Public_Api::reset();
+        Test_Lifecycle_Resetter::reset_all();
         Plugin_Bootstrap::reset();
         $this->restore_globals();
         parent::tearDown();
@@ -132,7 +131,7 @@ final class Admin_Coordinator_Test extends TestCase {
     }
 
     public function test_singleton_lifecycle_and_reset(): void {
-        Admin::reset_instance();
+        Test_Lifecycle_Resetter::reset_admin();
 
         $app       = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
         $container = new Simple_Container();
@@ -146,7 +145,7 @@ final class Admin_Coordinator_Test extends TestCase {
         self::assertInstanceOf( Admin::class, $admin1 );
         self::assertSame( $admin1, $admin2 );
 
-        Admin::reset_instance();
+        Test_Lifecycle_Resetter::reset_admin();
         self::assertNull( Admin::get_current_instance() );
 
         // With a fresh container, get_instance creates and caches a fresh admin instance
@@ -161,7 +160,7 @@ final class Admin_Coordinator_Test extends TestCase {
     }
 
     public function test_get_instance_throws_exception_when_no_registered_admin(): void {
-        Admin::reset_instance();
+        Test_Lifecycle_Resetter::reset_admin();
         unset( $GLOBALS['racketmanager'] );
 
         $this->expectException( \LogicException::class );
@@ -275,7 +274,7 @@ final class Admin_Coordinator_Test extends TestCase {
     }
 
     public function test_plugin_bootstrap_launch_in_dashboard_returns_admin_and_preserves_racketmanager_global(): void {
-        Admin::reset_instance();
+        Test_Lifecycle_Resetter::reset_admin();
 
         $app = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
         $app->options   = [];
@@ -304,7 +303,7 @@ final class Admin_Coordinator_Test extends TestCase {
     }
 
     public function test_early_admin_get_instance_then_launch_shares_single_instance_and_hooks(): void {
-        Admin::reset_instance();
+        Test_Lifecycle_Resetter::reset_admin();
 
         $app = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
         $app->options   = [];
@@ -534,7 +533,7 @@ final class Admin_Coordinator_Test extends TestCase {
     }
 
     public function test_admin_screens_service_provider_wires_all_dependencies_including_player_service(): void {
-        Admin::reset_instance();
+        Test_Lifecycle_Resetter::reset_admin();
 
         $app = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
         $app->options = [];

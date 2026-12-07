@@ -89,24 +89,6 @@ class Template_Loader {
         return $this->templates;
     }
 
-    /**
-     * Set tracked page templates.
-     *
-     * @param array<string, string> $templates
-     */
-    public function set_templates( array $templates ): void {
-        $this->templates = $templates;
-    }
-
-    /**
-     * Add a single page template to tracked templates.
-     *
-     * @param string $path  Relative template file path.
-     * @param string $label Template name in dropdown.
-     */
-    public function add_template( string $path, string $label ): void {
-        $this->templates[ $path ] = $label;
-    }
 
     /**
      * Resolves a template slug (including legacy aliases) to its canonical relative path.

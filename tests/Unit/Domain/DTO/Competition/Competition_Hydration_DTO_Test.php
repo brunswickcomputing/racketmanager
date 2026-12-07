@@ -106,7 +106,6 @@ class Competition_Hydration_DTO_Test extends TestCase {
 		$event = new Event( $dto );
 		$this->assertSame( 'Mixed', $event->name );
 		$this->assertSame( 'three', $event->point_rule );
-		$this->assertSame( array( 'point_rule' ), $event->settings_keys );
 		$this->assertIsString( $event->seasons );
 		$this->assertStringContainsString( '2026', $event->seasons );
 		$this->assertFalse( method_exists( $dto, 'to_std_class' ) );

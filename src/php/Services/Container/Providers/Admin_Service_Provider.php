@@ -342,7 +342,6 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
             Cup_Setup_Action_Dispatcher::class,
             fn( Simple_Container $c ) => new Cup_Setup_Action_Dispatcher(
                 $c->get( Competition_Service_Interface::class ),
-                $c->get( Draw_Action_Handler_Interface::class ),
                 $c->get( Action_Guard_Interface::class ),
                 $c->get( Generate_Tournament_Bracket_Handler::class )
             )
@@ -812,11 +811,8 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
                 $c->get( Security_Service_Interface::class ),
                 $c->get( Json_Response_Factory_Interface::class ),
                 $c->get( Competition_Service_Interface::class ),
-                $c->get( Competition_Entry_Service_Interface::class ),
                 $c->get( Team_Service_Interface::class ),
-                $c->get( Player_Service_Interface::class ),
                 $c->get( Registration_Service_Interface::class ),
-                $c->get( Club_Service_Interface::class ),
                 $c->get( Tournament_Service_Interface::class ),
                 $c->get( Fixture_Repository_Interface::class ),
                 $c->get( Rubber_Repository_Interface::class ),

@@ -161,14 +161,6 @@ interface Event_Query_Service_Interface {
     public function get_primary_league_id( Event $event ): ?int;
 
     /**
-     * Reload settings on an event.
-     *
-     * @param Event $event Event entity.
-     * @return void
-     */
-    public function reload_settings( Event $event ): void;
-
-    /**
      * Set settings on an event.
      *
      * @param Event $event    Event entity.

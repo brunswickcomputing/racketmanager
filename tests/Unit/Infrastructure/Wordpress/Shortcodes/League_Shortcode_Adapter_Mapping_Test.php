@@ -37,7 +37,6 @@ use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Presentation\View_Models\Team_Details_View_Model;
 use Racketmanager\Presentation\View_Models\Team_Matches_Group_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Match_Card_View_Model;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Services\Team_Service;
@@ -75,7 +74,6 @@ class League_Shortcode_Adapter_Mapping_Test extends TestCase {
             team_details_presenter: $overrides['team_details_presenter'] ?? new Team_Details_Presenter( $this->createStub( Option_Gateway_Interface::class ), $settings ),
             player_presenter: $overrides['player_presenter'] ?? new Player_Presenter(),
             fixture_presenter: $overrides['fixture_presenter'] ?? $this->createStub( Fixture_Presenter::class ),
-            racketmanager: $this->createStub( RacketManager::class ),
             get_league_standings_handler: $this->createStub( Get_League_Standings_Handler::class ),
             league_standings_presenter: $this->createStub( League_Standings_Presenter::class ),
             view_presenter: $this->createStub( Shortcode_View_Presenter::class ),

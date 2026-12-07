@@ -37,35 +37,4 @@ final readonly class Tournament_Overview_Page_View_Model {
         public array $refund_entries = array(),
     ) {
     }
-
-    /**
-     * Converts the overview data into template variables.
-     *
-     * @return array{
-     *     tournament: object,
-     *     overview: object,
-     *     events: array,
-     *     tab: string,
-     *     confirmed_entries: array,
-     *     unpaid_entries: array,
-     *     pending_entries: array,
-     *     withdrawn_entries: array,
-     *     player_entry_urls: array,
-     *     refund_entries: array
-     * }
-     */
-    public function to_template_vars(): array {
-        return array(
-            'tournament'        => $this->tournament,
-            'overview'          => $this->overview,
-            'events'            => $this->events,
-            'tab'               => $this->tab,
-            'confirmed_entries' => $this->confirmed_entries,
-            'unpaid_entries'    => $this->unpaid_entries,
-            'pending_entries'   => $this->pending_entries,
-            'withdrawn_entries' => $this->withdrawn_entries,
-            'player_entry_urls' => $this->player_entry_urls,
-            'refund_entries'    => $this->refund_entries,
-        );
-    }
 }

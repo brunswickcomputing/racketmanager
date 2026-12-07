@@ -322,7 +322,7 @@ trait Creates_Admin_Delivery_Container {
         $container->set( Player_Request_Action_Dispatcher::class, fn() => $services['player_request_action_dispatcher'] ?? new Player_Request_Action_Dispatcher( $registration_service, $guard_instance ) );
 
         $draw_action_handler = $services['draw_action_handler'] ?? $this->createStub( Draw_Action_Handler_Interface::class );
-        $container->set( Cup_Setup_Action_Dispatcher::class, fn() => $services['cup_setup_action_dispatcher'] ?? new Cup_Setup_Action_Dispatcher( $competition_service, $draw_action_handler, $guard_instance, $services['generate_tournament_bracket_handler'] ?? new Generate_Tournament_Bracket_Handler( $draw_action_handler ) ) );
+        $container->set( Cup_Setup_Action_Dispatcher::class, fn() => $services['cup_setup_action_dispatcher'] ?? new Cup_Setup_Action_Dispatcher( $competition_service, $guard_instance, $services['generate_tournament_bracket_handler'] ?? new Generate_Tournament_Bracket_Handler( $draw_action_handler ) ) );
         $container->set( Cup_Plan_Action_Dispatcher::class, fn() => $services['cup_plan_action_dispatcher'] ?? new Cup_Plan_Action_Dispatcher( $competition_service, $guard_instance ) );
         $container->set( Draw_Action_Dispatcher::class, fn() => $services['draw_action_dispatcher'] ?? new Draw_Action_Dispatcher( $draw_action_handler, $guard_instance, $services['generate_tournament_bracket_handler'] ?? new Generate_Tournament_Bracket_Handler( $draw_action_handler ) ) );
 

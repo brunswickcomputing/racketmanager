@@ -1,41 +1,58 @@
 <?php
 declare( strict_types=1 );
-/**
- * Competition Season Modify Admin Controller
- *
- * Handles display and actions for adding and modifying competition seasons.
- *
- * @package RacketManager
- * @subpackage Admin/Controllers
- */
 
 namespace Racketmanager\Admin\Controllers;
 
 use Racketmanager\Admin\Presenters\Admin_Competition_Page_Presenter;
 use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
-use Racketmanager\Admin\View_Models\Season_Modify_Page_View_Model;
+use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
+use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Services\Admin\Competition\Competition_Season_Action_Dispatcher;
-use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition_Service;
+use Throwable;
 
+/**
+ * Handles admin requests for creating and editing competition seasons.
+ *
+ * The controller enforces season-editing permissions, delegates submitted changes to the season action dispatcher, and returns either a redirect payload or a view model for rendering the season form.
+ */
 final readonly class Competition_Season_Modify_Admin_Controller {
 
+    /**
+     * Initialises the competition administration controller with its required services.
+     *
+     * @param Competition_Service                  $competition_service Competition domain service.
+     * @param Competition_Season_Action_Dispatcher $competition_season_action_dispatcher Dispatcher for competition season actions.
+     * @param Action_Guard_Interface               $action_guard Guard for authorizing or validating actions.
+     * @param Admin_Competition_Page_Presenter     $pages Presenter for competition administration pages.
+     * @param Admin_Message_Service|null           $message_service Optional message service for inspecting flash messages.
+     *
+     * @return void
+     */
     public function __construct(
         private Competition_Service $competition_service,
         private Competition_Season_Action_Dispatcher $competition_season_action_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Admin_Competition_Page_Presenter $pages,
+        private ?Admin_Message_Service $message_service = null,
     ) {
     }
 
     /**
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
-     * @param array<string, mixed> $flash_data
+     * Builds the season add/edit page response or processes a submitted season mutation.
      *
-     * @return array{view_model?: Season_Modify_Page_View_Model, redirect?: string, message?: string, message_type?: bool|string, flash_data?: array<string, mixed>}
+     * When a season form is submitted, this method delegates the mutation to the action dispatcher and returns a redirect payload with flash data; otherwise it validates the requested competition and season before creating the view model.
+     *
+     * @param array<string, mixed> $query Request query parameters used to identify the competition, season, and active tab.
+     * @param array<string, mixed> $post Submitted form data, including add or edit season actions when present.
+     * @param array<string, mixed> $flash_data Flash data to pass through to the season page presenter.
+     *
+     * @return array{redirect?: string, message?: string, message_type?: string, flash_data?: array<string, mixed>, view_model?: mixed} Page response data or redirect response data.
+     *
+     * @throws Competition_Not_Found_Exception When the competition identifier is missing or the competition cannot be found.
+     * @throws Season_Not_Found_Exception | Throwable When edit mode is requested but the season cannot be found for the competition.
      */
     public function season_modify_page( array $query, array $post, array $flash_data = array() ): array {
         $this->action_guard->assert_capability( 'edit_seasons' );
@@ -43,7 +60,9 @@ final readonly class Competition_Season_Modify_Admin_Controller {
         if ( isset( $post['addSeason'] ) || isset( $post['editSeason'] ) ) {
             $result = $this->competition_season_action_dispatcher->handle( $query, $post );
 
-            $extra_args = array();
+            $extra_args = array(
+                'view' => 'modify',
+            );
             if ( null !== $result->tab_override && '' !== $result->tab_override ) {
                 $extra_args['tab'] = $result->tab_override;
             }
@@ -61,12 +80,12 @@ final readonly class Competition_Season_Modify_Admin_Controller {
 
         $competition_id = isset( $query['competition_id'] ) ? intval( $query['competition_id'] ) : null;
         if ( ! $competition_id ) {
-            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) );
+            throw new Competition_Not_Found_Exception( esc_html__( 'Competition not found', 'racketmanager' ) );
         }
 
         $competition = $this->competition_service->get_by_id( $competition_id );
         if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) );
+            throw new Competition_Not_Found_Exception( esc_html__( 'Competition not found', 'racketmanager' ) );
         }
 
         $season    = isset( $query['season'] ) ? sanitize_text_field( wp_unslash( strval( $query['season'] ) ) ) : null;
@@ -75,13 +94,13 @@ final readonly class Competition_Season_Modify_Admin_Controller {
         if ( $edit_mode ) {
             $seasons = $competition->get_seasons();
             if ( empty( $seasons ) ) {
-                throw new Season_Not_Found_Exception( __( 'No seasons found', 'racketmanager' ) );
+                throw new Season_Not_Found_Exception( esc_html__( 'No seasons found', 'racketmanager' ) );
             }
             if ( empty( $seasons[ $season ] ) && ! $competition->get_season_by_name( $season ) ) {
-                throw new Season_Not_Found_Exception( __( 'Season not found', 'racketmanager' ) );
+                throw new Season_Not_Found_Exception( esc_html__( 'Season not found', 'racketmanager' ) );
             }
             if ( ! $competition->get_season_by_name( $season ) ) {
-                throw new Season_Not_Found_Exception( __( 'Season not found for competition', 'racketmanager' ) );
+                throw new Season_Not_Found_Exception( esc_html__( 'Season not found for competition', 'racketmanager' ) );
             }
         }
 
@@ -91,7 +110,9 @@ final readonly class Competition_Season_Modify_Admin_Controller {
             'view_model' => $vm,
         );
 
-        if ( ! $edit_mode ) {
+        $has_flash_message = ( null !== $this->message_service && $this->message_service->has_message() );
+
+        if ( ! $edit_mode && empty( $flash_data['errors'] ) && empty( $flash_data['message'] ) && ! $has_flash_message ) {
             $result['message']      = __( 'New season', 'racketmanager' );
             $result['message_type'] = 'info';
         }

@@ -22,9 +22,30 @@ final class Admin_Message_Service {
      */
     private ?array $current_message = null;
 
+    /**
+     * @param Flash_Message_Store_Interface $flash_store Flash message store instance.
+     */
     public function __construct(
         private readonly Flash_Message_Store_Interface $flash_store
     ) {
+    }
+
+    /**
+     * Check if a message is currently set for the current request.
+     *
+     * @return bool
+     */
+    public function has_message(): bool {
+        return null !== $this->current_message;
+    }
+
+    /**
+     * Get the current request message if set.
+     *
+     * @return array{message:string, type:string}|null
+     */
+    public function get_message(): ?array {
+        return $this->current_message;
     }
 
     /**

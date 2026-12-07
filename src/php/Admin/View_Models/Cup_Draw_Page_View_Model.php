@@ -1,26 +1,25 @@
 <?php
 declare( strict_types=1 );
-/**
- * Cup Draw Page View Model
- *
- * View model for cup draw admin screen (view=draw).
- *
- * @package RacketManager
- * @subpackage Admin/View_Models
- */
 
 namespace Racketmanager\Admin\View_Models;
 
+/**
+ * Represents the data required to render a cup draw page.
+ */
 final readonly class Cup_Draw_Page_View_Model {
 
     /**
-     * @param object $competition
-     * @param object $league
-     * @param string $season
-     * @param string $tab
-     * @param array  $finals
-     * @param string|null $page
-     * @param string|null $view
+     * Initialises the competition view context.
+     *
+     * @param object      $competition The competition data object.
+     * @param object      $league The league data object.
+     * @param string      $season The selected season identifier.
+     * @param string      $tab The active tab name.
+     * @param array       $finals The finals data.
+     * @param string|null $page The optional page identifier.
+     * @param string|null $view The optional view identifier.
+     *
+     * @return void
      */
     public function __construct(
         public object $competition,
@@ -31,22 +30,5 @@ final readonly class Cup_Draw_Page_View_Model {
         public ?string $page = null,
         public ?string $view = null,
     ) {
-    }
-
-    /**
-     * Convert to template variables array for BC extraction.
-     *
-     * @return array<string, mixed>
-     */
-    public function to_template_vars(): array {
-        return array(
-            'competition' => $this->competition,
-            'league'      => $this->league,
-            'season'      => $this->season,
-            'tab'         => $this->tab,
-            'finals'      => $this->finals,
-            'page'        => $this->page,
-            'view'        => $this->view,
-        );
     }
 }

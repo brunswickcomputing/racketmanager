@@ -19,6 +19,7 @@ namespace Racketmanager\Tests\Architecture\Support;
  * @phpstan-type Fallback_New     array{class: string, op: string, line: int}
  * @phpstan-type Public_Property  array{class: ?string, name: string, readonly: bool, static: bool, restricted_set: bool, promoted: bool, line: int}
  * @phpstan-type Literal_Key_Call array{receiver: string, method: string, key: string, line: int}
+ * @phpstan-type Declared_Method  array{class: ?string, name: string, visibility: string, static: bool, docblock: ?string, resets_static_state: bool, has_test_docblock: bool, line: int}
  */
 final readonly class Source_File {
     /**
@@ -48,6 +49,7 @@ final readonly class Source_File {
      * @param array<int,Literal_Key_Call>   $literal_key_method_calls Instance method calls whose first argument is a string literal,
      *                                                          e.g. `$c->get('league_service')`. `receiver` is the rendered receiver
      *                                                          expression (`$c`, `$this->container`, `$this->plugin->container`, …).
+     * @param array<int,Declared_Method>    $declared_methods   Methods declared in class-likes within the file.
      */
     public function __construct(
         public string $path,
@@ -69,6 +71,7 @@ final readonly class Source_File {
         public array $fallback_news = [],
         public array $public_properties = [],
         public array $literal_key_method_calls = [],
+        public array $declared_methods = [],
     ) {
     }
 

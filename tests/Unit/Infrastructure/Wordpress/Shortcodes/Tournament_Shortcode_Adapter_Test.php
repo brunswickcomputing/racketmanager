@@ -48,7 +48,6 @@ use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 use ReflectionObject;
@@ -58,7 +57,6 @@ class Tournament_Shortcode_Adapter_Test extends TestCase {
         return new Tournament_Shortcode_Adapter(
             $overrides['tournament_presenter'] ?? new Tournament_Presenter(),
             $overrides['player_presenter'] ?? new Player_Presenter(),
-            $overrides['racketmanager'] ?? $this->createStub( RacketManager::class ),
             $overrides['view_presenter'] ?? $this->createStub( Shortcode_View_Presenter::class ),
             $overrides['tournament_handler'] ?? $this->createStub( Get_Tournament_Handler::class ),
             $overrides['overview_handler'] ?? $this->createStub( Get_Tournament_Overview_Handler::class ),
@@ -294,17 +292,6 @@ class Tournament_Shortcode_Adapter_Test extends TestCase {
         );
     }
 
-    public function test_show_tournament_withdrawal_alias_delegates_to_modal(): void {
-        $this->assert_delegation_to_handler_and_presenter(
-            Get_Tournament_Withdrawal_Handler::class,
-            Get_Tournament_Withdrawal_Query::class,
-            new Tournament_Withdrawal_Result( tournament_id: 44 ),
-            '<div class="tournament-withdrawal-modal"></div>',
-            'withdrawal_handler',
-            'show_tournament_withdrawal',
-            [ 'id' => 44 ]
-        );
-    }
 
     public function test_show_tournament_events_renders_allowed_single_event(): void {
         $event       = new Tournament_Event_DTO( 42, 'Men Singles', [ new Tournament_Event_Entry_DTO( 101, 'Alice Example', null, null, [] ) ], 4 );

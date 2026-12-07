@@ -592,4 +592,137 @@ final class Admin_Competition_Delivery_Test extends TestCase {
 
         self::assertSame( 'Original Title', $competition->name );
     }
+
+    public function test_display_season_modify_page_preserves_flash_message_and_errors(): void {
+        $competition = Competition_Test_Factory::create(
+            1,
+            'League 1',
+            Competition_Type::LEAGUE,
+            null,
+            array()
+        );
+
+        $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+        $this->competition_service->method( 'get_events_for_competition' )->willReturn( array() );
+        $this->club_service->method( 'get_clubs' )->willReturn( array() );
+
+        $this->flash_store->method( 'pop' )->willReturn( array(
+            'message'      => 'Validation failed: Season name is required',
+            'message_type' => true,
+            'flash_data'   => array(
+                'errors'    => array( 'season' => 'Season is required' ),
+                'form_data' => array( 'max_teams' => '8' ),
+            ),
+        ) );
+
+        $view_model = null;
+        $this->renderer->expects( self::once() )
+            ->method( 'render' )
+            ->with(
+                'admin/includes/season-edit',
+                self::callback( function ( $data ) use ( &$view_model ) {
+                    $view_model = $data;
+                    return $data instanceof Season_Modify_Page_View_Model;
+                } )
+            );
+
+        $_GET['competition_id'] = '1';
+
+        ob_start();
+        try {
+            $this->screen->display_season_modify_page();
+            $output = (string) ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+
+        self::assertInstanceOf( Season_Modify_Page_View_Model::class, $view_model );
+        self::assertTrue( $view_model->errors->has( 'season' ) );
+        self::assertSame( 'Season is required', $view_model->errors->message( 'season' ) );
+        self::assertSame( 8, $view_model->current_season->max_teams );
+        self::assertStringContainsString( 'Validation failed: Season name is required', $output );
+        self::assertStringNotContainsString( 'New season', $output );
+    }
+
+    public function test_display_season_modify_page_clean_visit_shows_new_season_info_message(): void {
+        $competition = Competition_Test_Factory::create(
+            1,
+            'League 1',
+            Competition_Type::LEAGUE,
+            null,
+            array()
+        );
+
+        $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+        $this->competition_service->method( 'get_events_for_competition' )->willReturn( array() );
+        $this->club_service->method( 'get_clubs' )->willReturn( array() );
+        $this->flash_store->method( 'pop' )->willReturn( array() );
+
+        $this->renderer->expects( self::once() )
+            ->method( 'render' )
+            ->with(
+                'admin/includes/season-edit',
+                self::isInstanceOf( Season_Modify_Page_View_Model::class )
+            );
+
+        $_GET['competition_id'] = '1';
+
+        ob_start();
+        try {
+            $this->screen->display_season_modify_page();
+            $output = (string) ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+
+        self::assertStringContainsString( 'New season', $output );
+    }
+
+    public function test_display_season_modify_page_with_real_renderer_deduplicates_general_alert_when_matching_page_message(): void {
+        $competition = Competition_Test_Factory::create(
+            1,
+            'League 1',
+            Competition_Type::LEAGUE,
+            null,
+            array()
+        );
+
+        $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+        $this->competition_service->method( 'get_events_for_competition' )->willReturn( array() );
+        $this->club_service->method( 'get_clubs' )->willReturn( array() );
+
+        $this->flash_store->method( 'pop' )->willReturn( array(
+            'message'      => 'Unauthorized action',
+            'message_type' => true,
+            'flash_data'   => array(
+                'errors'    => array(
+                    'general' => 'Unauthorized action',
+                    'custom_unmapped' => 'Unique unmapped error message',
+                ),
+                'form_data' => array( 'season' => '2025' ),
+            ),
+        ) );
+
+        $real_renderer = new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
+        $this->container->set( View_Renderer_Interface::class, static fn() => $real_renderer );
+        $this->container->set( Admin_Screen_Presenter::class, static fn( $c ) => new Admin_Screen_Presenter( $real_renderer, $c->get( Admin_Message_Service::class ) ) );
+        $this->container->set( Admin_Competition::class, fn( $c ) => new Admin_Competition( $c, $c->get( Admin_Message_Service::class ), $c->get( Admin_Action_Adapter::class ), $c->get( Admin_Screen_Presenter::class ) ) );
+        $this->screen = $this->container->get( Admin_Competition::class );
+
+        $_GET['competition_id'] = '1';
+
+        ob_start();
+        try {
+            $this->screen->display_season_modify_page();
+            $output = (string) ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+
+        // 'Unauthorized action' appears exactly once (in the notice output from show_message), NOT duplicated in template's alert-danger.
+        self::assertSame( 1, substr_count( $output, 'Unauthorized action' ) );
+        // The unique unmapped error does appear in the template's alert-danger.
+        self::assertStringContainsString( 'Unique unmapped error message', $output );
+        self::assertStringContainsString( '<div class="alert alert-danger" role="alert">', $output );
+    }
 }

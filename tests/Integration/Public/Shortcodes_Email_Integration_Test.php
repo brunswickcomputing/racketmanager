@@ -248,12 +248,9 @@ class Shortcodes_Email_Integration_Test extends TestCase {
         $this->assertStringContainsString( '&final=Quarter-Final&tab=matches', $this->rendered['vars']['action_url'] );
     }
 
-    public function test_show_captain_result_notification_and_alias(): void {
+    public function test_show_captain_result_notification(): void {
         $output1 = $this->shortcode->show_captain_result_notification( [ 'match' => 555 ] );
         $this->assertSame( 'rendered_html_email/result-notification', $output1 );
-
-        $output2 = $this->shortcode->show_result_notification_captain( [ 'match' => 555 ] );
-        $this->assertSame( 'rendered_html_email/result-notification', $output2 );
     }
 
     public function test_show_result_outstanding_notification_league(): void {

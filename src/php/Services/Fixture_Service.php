@@ -279,17 +279,6 @@ class Fixture_Service implements Fixture_Service_Interface {
     }
 
     /**
-     * Update fixture location
-     *
-     * @param Fixture $fixture
-     * @param string $location
-     */
-    public function update_fixture_location( Fixture $fixture, string $location ): void {
-        $fixture->set_location( $location );
-        $this->fixture_repository->save( $fixture );
-    }
-
-    /**
      * Set the fixture date based on start date, day, and time
      *
      * @param Fixture $fixture

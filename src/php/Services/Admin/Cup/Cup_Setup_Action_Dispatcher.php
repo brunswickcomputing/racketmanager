@@ -25,7 +25,6 @@ class Cup_Setup_Action_Dispatcher {
 
     public function __construct(
         private readonly Competition_Service $competition_service,
-        private readonly Draw_Action_Handler_Interface $championship_admin_service,
         private readonly Action_Guard_Interface $action_guard,
         private readonly Generate_Tournament_Bracket_Handler $generate_tournament_bracket_handler,
     ) {

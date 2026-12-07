@@ -123,17 +123,6 @@ interface Fixture_Result_Manager_Interface {
     public function update_result_tie( Fixture $fixture ): Fixture_Update_Response;
 
     /**
-     * Update leg linkage.
-     *
-     * @param Fixture $fixture
-     * @param int $leg
-     * @param int $linked_match_id
-     *
-     * @return Fixture_Update_Response
-     */
-    public function update_legs( Fixture $fixture, int $leg, int $linked_match_id ): Fixture_Update_Response;
-
-    /**
      * Apply penalty points to fixture.
      *
      * @param Fixture $fixture

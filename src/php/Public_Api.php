@@ -46,15 +46,6 @@ final class Public_Api {
     }
 
     /**
-     * Reset the cached container instance (primarily for testing).
-     *
-     * @return void
-     */
-    public static function reset(): void {
-        self::$container = null;
-    }
-
-    /**
      * Resolve the active dependency injection container.
      *
      * @return Simple_Container|null

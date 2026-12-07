@@ -459,7 +459,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             fn( Simple_Container $c ): Finance_Ajax_Adapter => new Finance_Ajax_Adapter(
                 security_service: $c->get( Security_Service_Interface::class ),
                 response_factory: $c->get( Json_Response_Factory::class ),
-                finance_service: $c->get( Finance_Service::class ),
                 set_purchase_order_handler: $c->get( Set_Purchase_Order_Handler::class ),
                 get_purchase_order_handler: $c->get( Get_Purchase_Order_Handler::class ),
                 view_presenter: $c->get( Shortcode_View_Presenter_Interface::class )
@@ -475,8 +474,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
      * @return void
      */
     private function register_shortcodes_and_handlers( Simple_Container $container ): void {
-        $app = $this->app;
-
         $container->set(
             Email_Shortcode_Adapter::class,
             fn( Simple_Container $c ): Email_Shortcode_Adapter => new Email_Shortcode_Adapter(
@@ -503,13 +500,11 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set(
             Login_Shortcode_Adapter::class,
             fn( Simple_Container $c ): Login_Shortcode_Adapter => new Login_Shortcode_Adapter(
-                $app,
                 view_presenter: $c->get( Shortcode_View_Presenter_Interface::class ),
                 login_form_handler: $c->get( Get_Login_Form_Handler::class ),
                 password_lost_form_handler: $c->get( Get_Password_Lost_Form_Handler::class ),
                 password_reset_form_handler: $c->get( Get_Password_Reset_Form_Handler::class ),
                 member_account_form_handler: $c->get( Get_Member_Account_Form_Handler::class ),
-                template_renderer: $c->get( Template_Renderer_Interface::class ),
                 security_service: $c->get( Security_Service_Interface::class ),
                 query_vars: $c->get( Query_Vars_Interface::class )
             )
@@ -522,12 +517,10 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set(
             Message_Shortcode_Adapter::class,
             fn( Simple_Container $c ): Message_Shortcode_Adapter => new Message_Shortcode_Adapter(
-                $app,
                 view_presenter: $c->get( Shortcode_View_Presenter_Interface::class ),
                 messages_handler: $c->get( Get_Messages_Handler::class ),
                 message_handler: $c->get( Get_Message_Handler::class ),
                 message_presenter: $c->get( Message_Presenter_Interface::class ),
-                template_renderer: $c->get( Template_Renderer_Interface::class ),
                 security_service: $c->get( Security_Service_Interface::class ),
                 query_vars: $c->get( Query_Vars_Interface::class )
             )
@@ -570,7 +563,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set(
             General_Shortcode_Adapter::class,
             fn( Simple_Container $c ): General_Shortcode_Adapter => new General_Shortcode_Adapter(
-                $app,
                 view_presenter: $c->get( Shortcode_View_Presenter_Interface::class ),
                 players_handler: $c->get( Get_Players_Handler::class ),
                 player_handler: $c->get( Get_Player_Handler::class ),

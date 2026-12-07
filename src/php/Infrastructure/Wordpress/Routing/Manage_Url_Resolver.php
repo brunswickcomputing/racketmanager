@@ -121,15 +121,4 @@ final readonly class Manage_Url_Resolver implements Manage_Url_Resolver_Interfac
 
         return $portal_context;
     }
-
-    /**
-     * Creates a new instance with the portal context explicitly set.
-     *
-     * @param bool $is_portal Whether the new instance should operate in portal context.
-     *
-     * @return self New instance configured with the specified portal context.
-     */
-    public function with_portal_context( bool $is_portal ): self {
-        return new self( $this->route_mapper, $this->query_vars, $is_portal );
-    }
 }

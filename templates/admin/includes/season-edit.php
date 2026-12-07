@@ -20,25 +20,35 @@ $seasons          = $vm->seasons;
 $clubs            = $vm->clubs;
 $available_events = $vm->available_events;
 $edit_mode        = $vm->edit_mode;
-$form_errors      = $vm->errors;
+$form_errors      = null;
+if ( isset( $vm->errors ) && $vm->errors instanceof Error_Bag && ! empty( $vm->errors->all() ) ) {
+    $form_errors = $vm->errors;
+} elseif ( ! empty( $vars['errors'] ) ) {
+    $form_errors = $vars['errors'];
+} elseif ( ! empty( $errors ) ) {
+    $form_errors = $errors;
+} elseif ( isset( $vm->errors ) ) {
+    $form_errors = $vm->errors;
+}
 if ( ! isset( $validator ) ) {
     $validator           = new stdClass();
     $validator->err_flds = array();
     $validator->err_msgs = array();
 }
-if ( isset( $form_errors ) && $form_errors instanceof Error_Bag ) {
-    foreach ( $form_errors->all() as $err_fld => $err_msg ) {
-        $validator->err_flds[] = $err_fld;
-        $validator->err_msgs[] = $err_msg;
+if ( isset( $form_errors ) ) {
+    $error_entries = $form_errors instanceof Error_Bag ? $form_errors->all() : ( is_array( $form_errors ) ? $form_errors : array() );
+    foreach ( $error_entries as $err_fld => $err_msg ) {
+        $validator->err_flds[] = (string) $err_fld;
+        $validator->err_msgs[] = is_scalar( $err_msg ) ? (string) $err_msg : ( is_array( $err_msg ) ? implode( ', ', array_filter( array_map( 'strval', $err_msg ) ) ) : '' );
     }
 }
 $is_invalid = false;
 $comp_type  = $competition->get_type() . 's';
-$breadcrumb = '<a href="' . esc_url( \Racketmanager\Public_Api::manage_url( $comp_type ) ) . '">' . esc_html( ucfirst( $competition->get_type() ) . 's' ) . '</a> &raquo; <a href="' . esc_url( \Racketmanager\Public_Api::manage_url( $comp_type, 'seasons', [ 'competition_id' => (string) $competition->id ] ) ) . '">' . esc_html( $competition->name ) . '</a> &raquo; ';
+$breadcrumb = '<a href="' . esc_url( Public_Api::manage_url( $comp_type ) ) . '">' . esc_html( ucfirst( $competition->get_type() ) . 's' ) . '</a> &raquo; <a href="' . esc_url( Public_Api::manage_url( $comp_type, 'seasons', [ 'competition_id' => (string) $competition->id ] ) ) . '">' . esc_html( $competition->name ) . '</a> &raquo; ';
 if ( empty( $edit_mode ) ) {
     $add_season    = true;
     $modify_season = false;
-    $action_form   = \Racketmanager\Public_Api::manage_url( $comp_type, 'modify', [ 'competition_id' => (string) $competition->id ] );
+    $action_form   = Public_Api::manage_url( $comp_type, 'modify', [ 'competition_id' => (string) $competition->id ] );
     $action_text   = __( 'Add season', 'racketmanager' );
     /* translators: %s: competition name */
     $form_title  = sprintf( __( 'Add season to %s', 'racketmanager' ), $competition->name );
@@ -46,7 +56,7 @@ if ( empty( $edit_mode ) ) {
 } else {
     $add_season    = false;
     $modify_season = true;
-    $action_form   = \Racketmanager\Public_Api::manage_url(
+    $action_form   = Public_Api::manage_url(
         $comp_type,
         'modify',
         [
@@ -56,7 +66,7 @@ if ( empty( $edit_mode ) ) {
     );
     $action_text   = __( 'Modify season', 'racketmanager' );
     $breadcrumb   .= '<a href="' . esc_url(
-        \Racketmanager\Public_Api::manage_url(
+        Public_Api::manage_url(
             $comp_type,
             'overview',
             [
@@ -79,6 +89,55 @@ $msg         = null;
         </div>
     </div>
     <h1><?php echo esc_html( $form_title ); ?></h1>
+    <?php
+    $known_fields = array(
+        'season',
+        'grade',
+        'venue',
+        'competition_code',
+        'max_teams',
+        'teams_per_club',
+        'teams_prom_relg',
+        'lowest_promotion',
+        'fixedMatchDates',
+        'fixed_match_dates',
+        'homeAway',
+        'home_away',
+        'num_match_days',
+        'round_length',
+        'home_away_diff',
+        'filler_weeks',
+        'feeClub',
+        'feeTeam',
+        'feeLeadTime',
+        'date_open',
+        'date_closing',
+        'date_start',
+        'date_end',
+        'entry_events',
+    );
+    $page_message = $vm->page_message ?? ( $vars['message'] ?? ( $vars['msg'] ?? ( $message ?? null ) ) );
+    $general_errors = array();
+    if ( ! empty( $validator->err_flds ) ) {
+        foreach ( $validator->err_flds as $idx => $fld ) {
+            if ( ! in_array( $fld, $known_fields, true ) || 'general' === $fld ) {
+                $err_text = $validator->err_msgs[ $idx ] ?? null;
+                if ( $err_text && ( null === $page_message || (string) $err_text !== (string) $page_message ) ) {
+                    $general_errors[] = $err_text;
+                }
+            }
+        }
+    }
+    if ( ! empty( $general_errors ) ) {
+        ?>
+        <div class="alert alert-danger" role="alert">
+            <?php foreach ( $general_errors as $general_error ) { ?>
+                <p class="mb-0"><?php echo esc_html( $general_error ); ?></p>
+            <?php } ?>
+        </div>
+        <?php
+    }
+    ?>
     <form action="<?php echo esc_html( $action_form ); ?>" method='post' enctype='multipart/form-data' name='season_edit'>
         <?php
         if ( $modify_season ) {
@@ -93,6 +152,8 @@ $msg         = null;
                 <div class="col-md-6">
                     <div class="form-floating mb-3">
                         <?php
+                        $is_invalid = false;
+                        $msg        = null;
                         if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'season', $validator->err_flds, true ) ) ) {
                             $is_invalid = true;
                             $msg_id     = array_search( 'season', $validator->err_flds, true );
@@ -224,7 +285,7 @@ $msg         = null;
                     </div>
                 </div>
             </div>
-        </>
+        </fieldset>
         <?php
         if ( $competition->is_league ) {
             ?>
@@ -337,10 +398,14 @@ $msg         = null;
                     <?php
                     $is_invalid        = false;
                     $msg               = null;
-                    $fixed_match_dates = $current_season->settings['fixed_match_dates'] ?? ( $competition->settings['fixed_match_dates'] ?? null );
-                    if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'fixedMatchDates', $validator->err_flds, true ) ) ) {
+                    $fixed_match_dates = $current_season->fixed_match_dates ?? ( $current_season->settings['fixed_match_dates'] ?? ( $competition->settings['fixed_match_dates'] ?? null ) );
+                    $fixed_match_dates_idx = array_search( 'fixedMatchDates', $validator->err_flds, true );
+                    if ( false === $fixed_match_dates_idx ) {
+                        $fixed_match_dates_idx = array_search( 'fixed_match_dates', $validator->err_flds, true );
+                    }
+                    if ( ! empty( $validator->err_flds ) && is_numeric( $fixed_match_dates_idx ) ) {
                         $is_invalid = true;
-                        $msg_id     = array_search( 'fixedMatchDates', $validator->err_flds, true );
+                        $msg_id     = $fixed_match_dates_idx;
                         $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                     }
                     ?>
@@ -373,9 +438,13 @@ $msg         = null;
                         $home_away_desc_false = __( 'Single leg', 'racketmanager' );
                     }
                     $home_away = $current_season->home_away ?? ( $competition->settings['home_away'] ?? null );
-                    if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'homeAway', $validator->err_flds, true ) ) ) {
+                    $home_away_idx = array_search( 'homeAway', $validator->err_flds, true );
+                    if ( false === $home_away_idx ) {
+                        $home_away_idx = array_search( 'home_away', $validator->err_flds, true );
+                    }
+                    if ( ! empty( $validator->err_flds ) && is_numeric( $home_away_idx ) ) {
                         $is_invalid = true;
-                        $msg_id     = array_search( 'homeAway', $validator->err_flds, true );
+                        $msg_id     = $home_away_idx;
                         $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                     }
                     ?>
@@ -529,9 +598,9 @@ $msg         = null;
                         <?php
                         $is_invalid = false;
                         $msg        = null;
-                        if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'feeClub', $validator->err_flds, true ) ) ) {
+                        if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'feeTeam', $validator->err_flds, true ) ) ) {
                             $is_invalid = true;
-                            $msg_id     = array_search( 'feeClub', $validator->err_flds, true );
+                            $msg_id     = array_search( 'feeTeam', $validator->err_flds, true );
                             $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                         }
                         ?>
@@ -665,7 +734,12 @@ $msg         = null;
                 </div>
             </div>
         </fieldset>
-        <fieldset class="form-control mb-3">
+        <?php
+        $entry_events_error_index = ! empty( $validator->err_flds ) ? array_search( 'entry_events', $validator->err_flds, true ) : false;
+        $entry_events_invalid     = false !== $entry_events_error_index && is_numeric( $entry_events_error_index );
+        $entry_events_msg         = $entry_events_invalid ? ( $validator->err_msgs[ $entry_events_error_index ] ?? null ) : null;
+        ?>
+        <fieldset class="form-control mb-3 <?php echo $entry_events_invalid ? esc_html( RACKETMANAGER_IS_INVALID ) : ''; ?>">
             <legend><?php esc_html_e( 'Events available for entry', 'racketmanager' ); ?></legend>
             <input type="hidden" name="entry_events_submitted" value="1" />
             <?php if ( empty( $available_events ) ) { ?>
@@ -685,6 +759,9 @@ $msg         = null;
                         </div>
                     <?php } ?>
                 </div>
+            <?php } ?>
+            <?php if ( $entry_events_invalid && $entry_events_msg ) { ?>
+                <div class="invalid-feedback d-block"><?php echo esc_html( $entry_events_msg ); ?></div>
             <?php } ?>
         </fieldset>
 

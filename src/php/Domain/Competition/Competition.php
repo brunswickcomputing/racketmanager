@@ -561,44 +561,6 @@ class Competition {
      * @var object|null
      */
     public private(set) ?object $config = null;
-    /**
-     * Match query arguments
-     *
-     * @var array
-     */
-    private array $match_query_args = array(
-        'leagueId'            => false,
-        'season'              => false,
-        'final'               => false,
-        'orderby'             => array(
-            'league_id' => 'ASC',
-            'id'        => 'ASC',
-        ),
-        'confirmed'           => false,
-        'player'              => false,
-        'match_date'          => false,
-        'time'                => false,
-        'timeOffset'          => false,
-        'history'             => false,
-        'club'                => false,
-        'league_name'         => false,
-        'team'                => false,
-        'team_name'           => false,
-        'home_team'           => false,
-        'away_team'           => false,
-        'match_day'           => false,
-        'home_club'           => false,
-        'count'               => false,
-        'confirmationPending' => false,
-        'resultPending'       => false,
-        'status'              => false,
-    );
-    private string $select_count    = 'SELECT COUNT(*)';
-    private string $time_zero       = ':00:00';
-    /**
-     * @var Competition_Hydration_DTO|null
-     */
-    private ?Competition_Hydration_DTO $hydration_dto = null;
     private bool $has_explicit_finals                 = false;
 
     /**
@@ -632,35 +594,6 @@ class Competition {
         return new self( $name, $type, $age_group, $seasons, $settings );
     }
 
-    /**
-     * Create competition from database row.
-     *
-     * @param object $row Database row.
-     * @return self
-     */
-    public static function from_database( object $row ): self {
-        return Competition_Factory::from_object( $row );
-    }
-
-    /**
-     * Create competition from object.
-     *
-     * @param object $row Object data.
-     * @return self
-     */
-    public static function from_object( object $row ): self {
-        return Competition_Factory::from_object( $row );
-    }
-
-    /**
-     * Create from DTO.
-     *
-     * @param Competition_Hydration_DTO $dto Hydration DTO.
-     * @return self
-     */
-    public static function from_dto( Competition_Hydration_DTO $dto ): self {
-        return Competition_Factory::create_from_dto( $dto );
-    }
 
     /**
      * Constructor.
@@ -852,15 +785,6 @@ class Competition {
         return $this->seasons->get( $name );
     }
 
-    /**
-     * Has a specific season
-     *
-     * @param string|int $name Season name or year.
-     * @return bool
-     */
-    public function has_season( string|int $name ): bool {
-        return $this->seasons->has( $name );
-    }
 
     /**
      * Update settings
@@ -1843,16 +1767,6 @@ class Competition {
         }
 
         return 'complete';
-    }
-
-    /**
-     * Instance wrapper for calculate_phase.
-     *
-     * @param array $season_data Season data.
-     * @return string
-     */
-    public function calculate_season_phase( array $season_data ): string {
-        return self::calculate_phase( $season_data );
     }
 
     /**

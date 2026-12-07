@@ -184,15 +184,6 @@ final readonly class Admin_Cup {
     }
 
     /**
-     * Displays the overview page by rendering the CUP overview screen.
-     *
-     * @return void
-     */
-    public function display_overview_page(): void {
-        $this->display_cup_overview_page();
-    }
-
-    /**
      * Displays the cup setup administration page.
      *
      * Applies pending screen flash messages, resolves the cup setup controller,
@@ -206,15 +197,6 @@ final readonly class Admin_Cup {
         /** @var Cup_Setup_Admin_Controller $controller */
         $controller = $this->resolve( $this->setup_controller, Cup_Setup_Admin_Controller::class );
         $this->complete_request( $controller->setup_page( $_GET, $_POST ), Setup_Page_View_Model::class, 'admin/cup/setup' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
-    }
-
-    /**
-     * Displays the setup page by rendering the CUP setup page.
-     *
-     * @return void
-     */
-    public function display_setup_page(): void {
-        $this->display_cup_setup_page();
     }
 
     /**
@@ -247,17 +229,6 @@ final readonly class Admin_Cup {
     }
 
     /**
-     * Displays the draw administration page.
-     *
-     * Delegates rendering to the cup draw page display handler.
-     *
-     * @return void
-     */
-    public function display_draw_page(): void {
-        $this->display_cup_draw_page();
-    }
-
-    /**
      * Displays the cup matches administration page.
      *
      * Applies any pending screen flash messages, resolves the cup matches controller,
@@ -274,17 +245,6 @@ final readonly class Admin_Cup {
     }
 
     /**
-     * Displays the matches administration page.
-     *
-     * Delegates rendering to the cup matches page display handler.
-     *
-     * @return void
-     */
-    public function display_matches_page(): void {
-        $this->display_cup_matches_page();
-    }
-
-    /**
      * Displays the cup match administration page.
      *
      * Applies any pending screen flash messages, resolves the cup match controller,
@@ -298,17 +258,6 @@ final readonly class Admin_Cup {
         /** @var Cup_Match_Admin_Controller $controller */
         $controller = $this->resolve( $this->match_controller, Cup_Match_Admin_Controller::class );
         $this->complete_request( $controller->match_page( $_GET, $_POST ), Tournament_Fixtures_Page_View_Model::class, 'admin/includes/match' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
-    }
-
-    /**
-     * Displays the match administration page.
-     *
-     * Delegates rendering to the cup match page display handler.
-     *
-     * @return void
-     */
-    public function display_match_page(): void {
-        $this->display_cup_match_page();
     }
 
     /**
@@ -330,17 +279,6 @@ final readonly class Admin_Cup {
     }
 
     /**
-     * Displays the cup plan administration page.
-     *
-     * Delegates rendering to the cup plan page display handler.
-     *
-     * @return void
-     */
-    public function display_plan_page(): void {
-        $this->display_cup_plan_page();
-    }
-
-    /**
      * Displays the teams list administration page.
      *
      * Applies any pending screen flash messages, resolves the teams administration
@@ -355,17 +293,6 @@ final readonly class Admin_Cup {
         /** @var Teams_Admin_Controller $controller */
         $controller = $this->resolve( $this->teams_controller, Teams_Admin_Controller::class );
         $this->complete_request( $controller->teams_page( $_GET, $_POST, Admin_Page_Context::cup() ), Teams_List_Page_View_Model::class, 'admin/includes/teams-list' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
-    }
-
-    /**
-     * Displays the teams administration page.
-     *
-     * Delegates rendering to the teams list display handler.
-     *
-     * @return void
-     */
-    public function display_teams_page(): void {
-        $this->display_teams_list();
     }
 
     /**

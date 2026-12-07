@@ -138,14 +138,27 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
         $result     = $dispatcher->handle(
             array( 'competition_id' => '1' ),
             array(
-                'addSeason'      => '1',
-                'competition_id' => '1',
-                'season'         => '2025',
+                'addSeason'           => '1',
+                'competition_id'      => '1',
+                'season'              => '2025',
+                'grade'               => '<b>A</b>',
+                'racketmanager_nonce' => 'secret_nonce_value',
+                '_wp_http_referer'    => '/admin.php?page=competition',
             )
         );
 
         self::assertSame( 'Unauthorized', $result->message );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+        self::assertIsArray( $result->flash_data );
+        self::assertSame( array( 'general' => 'Unauthorized' ), $result->flash_data['errors'] );
+        self::assertSame(
+            array(
+                'competition_id' => '1',
+                'season'         => '2025',
+                'grade'          => 'A',
+            ),
+            $result->flash_data['form_data']
+        );
     }
 
     public function test_add_season_invalid_competition_or_season(): void {
@@ -162,7 +175,42 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
             )
         );
 
+        self::assertSame( 'Competition not specified', $result->message );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+        self::assertIsArray( $result->flash_data );
+        self::assertSame( array( 'competition' => 'Competition not specified' ), $result->flash_data['errors'] );
+        self::assertSame( array( 'season' => '' ), $result->flash_data['form_data'] );
+    }
+
+    public function test_add_season_non_scalar_competition_id_returns_flash_data(): void {
+        $competition_service = $this->createMock( Competition_Service::class );
+        $finance_service     = $this->createMock( Finance_Service::class );
+        $guard               = $this->createStub( Action_Guard_Interface::class );
+
+        $dispatcher = $this->create_dispatcher( $competition_service, $finance_service, $guard );
+        $result     = $dispatcher->handle(
+            array(),
+            array(
+                'addSeason'           => '1',
+                'competition_id'      => array( '1' ),
+                'season'              => '2025',
+                'grade'               => '<b>A</b>',
+                'racketmanager_nonce' => 'secret_nonce_value',
+                '_wp_http_referer'    => '/admin.php?page=competition',
+            )
+        );
+
+        self::assertSame( 'Invalid field: competition_id', $result->message );
+        self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+        self::assertSame( array( 'general' => 'Invalid field: competition_id' ), $result->flash_data['errors'] );
+        self::assertSame(
+            array(
+                'competition_id' => array( '1' ),
+                'season'         => '2025',
+                'grade'          => 'A',
+            ),
+            $result->flash_data['form_data']
+        );
     }
 
     public function test_add_season_validation_error(): void {
@@ -447,5 +495,151 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
             ),
             $formData['match_dates']
         );
+    }
+
+    public function test_edit_season_guard_failure(): void {
+        $competition_service = $this->createMock( Competition_Service::class );
+        $finance_service     = $this->createMock( Finance_Service::class );
+        $guard               = $this->createMock( Action_Guard_Interface::class );
+        $guard->expects( self::once() )
+            ->method( 'assert_allowed' )
+            ->with( 'racketmanager_nonce', 'racketmanager_manage-season', 'edit_seasons' )
+            ->willThrowException( new Invalid_Status_Exception( 'Unauthorized edit' ) );
+
+        $dispatcher = $this->create_dispatcher( $competition_service, $finance_service, $guard );
+        $result     = $dispatcher->handle(
+            array( 'competition_id' => '1' ),
+            array(
+                'editSeason'          => '1',
+                'competition_id'      => '1',
+                'season'              => '2025',
+                'grade'               => '<b>B</b>',
+                'racketmanager_nonce' => 'secret_nonce_value',
+                '_wp_http_referer'    => '/admin.php?page=competition',
+            )
+        );
+
+        self::assertSame( 'Unauthorized edit', $result->message );
+        self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+        self::assertIsArray( $result->flash_data );
+        self::assertSame( array( 'general' => 'Unauthorized edit' ), $result->flash_data['errors'] );
+        self::assertSame(
+            array(
+                'competition_id' => '1',
+                'season'         => '2025',
+                'grade'          => 'B',
+            ),
+            $result->flash_data['form_data']
+        );
+    }
+
+    public function test_edit_season_invalid_competition_or_season(): void {
+        $competition_service = $this->createMock( Competition_Service::class );
+        $finance_service     = $this->createMock( Finance_Service::class );
+        $guard               = $this->createStub( Action_Guard_Interface::class );
+        $competition_service->method( 'get_by_id' )->willReturn( $this->createStub( Competition::class ) );
+
+        $dispatcher = $this->create_dispatcher( $competition_service, $finance_service, $guard );
+        $result     = $dispatcher->handle(
+            array(),
+            array(
+                'editSeason'          => '1',
+                'competition_id'      => '1',
+                'season'              => '',
+                'grade'               => '<b>B</b>',
+                'racketmanager_nonce' => 'secret_nonce_value',
+                '_wp_http_referer'    => '/admin.php?page=competition',
+            )
+        );
+
+        self::assertSame( 'Season is required', $result->message );
+        self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+        self::assertIsArray( $result->flash_data );
+        self::assertSame( array( 'season' => 'Season is required' ), $result->flash_data['errors'] );
+        self::assertSame(
+            array(
+                'competition_id' => '1',
+                'season'         => '',
+                'grade'          => 'B',
+            ),
+            $result->flash_data['form_data']
+        );
+    }
+
+    public function test_edit_season_non_scalar_season_returns_flash_data(): void {
+        $competition_service = $this->createMock( Competition_Service::class );
+        $finance_service     = $this->createMock( Finance_Service::class );
+        $guard               = $this->createStub( Action_Guard_Interface::class );
+
+        $dispatcher = $this->create_dispatcher( $competition_service, $finance_service, $guard );
+        $result     = $dispatcher->handle(
+            array(),
+            array(
+                'editSeason'          => '1',
+                'competition_id'      => '1',
+                'season'              => array( '2025' ),
+                'grade'               => '<b>B</b>',
+                'racketmanager_nonce' => 'secret_nonce_value',
+                '_wp_http_referer'    => '/admin.php?page=competition',
+            )
+        );
+
+        self::assertSame( 'Invalid field: season', $result->message );
+        self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+        self::assertSame( array( 'general' => 'Invalid field: season' ), $result->flash_data['errors'] );
+        self::assertSame(
+            array(
+                'competition_id' => '1',
+                'season'         => array( '2025' ),
+                'grade'          => 'B',
+            ),
+            $result->flash_data['form_data']
+        );
+    }
+
+    public function test_add_season_competition_not_found(): void {
+        $competition_service = $this->createMock( Competition_Service::class );
+        $finance_service     = $this->createMock( Finance_Service::class );
+        $guard               = $this->createStub( Action_Guard_Interface::class );
+
+        $competition_service->expects( self::once() )
+            ->method( 'get_competition' )
+            ->with( 999 )
+            ->willThrowException( new \Racketmanager\Exceptions\Competition_Not_Found_Exception( 'Competition not found' ) );
+
+        $dispatcher = $this->create_dispatcher( $competition_service, $finance_service, $guard );
+        $result     = $dispatcher->handle(
+            array( 'competition_id' => '999' ),
+            $this->create_season_payload( array( 'competition_id' => '999' ) )
+        );
+
+        self::assertSame( 'Competition not found', $result->message );
+        self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+        self::assertIsArray( $result->flash_data );
+        self::assertSame( array( 'competition' => 'Competition not found' ), $result->flash_data['errors'] );
+        self::assertSame( '999', $result->flash_data['form_data']['competition_id'] );
+    }
+
+    public function test_edit_season_competition_not_found(): void {
+        $competition_service = $this->createMock( Competition_Service::class );
+        $finance_service     = $this->createMock( Finance_Service::class );
+        $guard               = $this->createStub( Action_Guard_Interface::class );
+
+        $competition_service->expects( self::once() )
+            ->method( 'get_competition' )
+            ->with( 999 )
+            ->willThrowException( new \Racketmanager\Exceptions\Competition_Not_Found_Exception( 'Competition not found' ) );
+
+        $dispatcher = $this->create_dispatcher( $competition_service, $finance_service, $guard );
+        $result     = $dispatcher->handle(
+            array( 'competition_id' => '999' ),
+            $this->create_season_payload( array( 'competition_id' => '999' ), 'editSeason' )
+        );
+
+        self::assertSame( 'Competition not found', $result->message );
+        self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+        self::assertIsArray( $result->flash_data );
+        self::assertSame( array( 'competition' => 'Competition not found' ), $result->flash_data['errors'] );
+        self::assertSame( '999', $result->flash_data['form_data']['competition_id'] );
     }
 }

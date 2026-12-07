@@ -20,7 +20,6 @@ final readonly class Tournament_Plan_Page_View_Model {
      * @param Error_Bag                    $errors
      * @param int                          $max_schedules  Number of time slots in the schedule grid.
      * @param int                          $column_width   Bootstrap column width of each court column.
-     * @param int                          $fixture_length Fixture length used for time offsets.
      * @param array                        $schedule_slots Pre-computed schedule slots (time, court cells, clash names).
      * @param Plan_Final_Card_View_Model[] $final_cards    Draggable final fixture cards.
      * @param array{start_time:string,time_increment:string,num_courts:string} $config_values Values shown in the config form.
@@ -33,7 +32,6 @@ final readonly class Tournament_Plan_Page_View_Model {
         public Error_Bag $errors,
         public int $max_schedules,
         public int $column_width,
-        public int $fixture_length,
         public array $schedule_slots,
         public array $final_cards,
         public array $config_values,

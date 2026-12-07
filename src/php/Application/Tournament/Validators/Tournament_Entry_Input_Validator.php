@@ -339,14 +339,6 @@ final class Tournament_Entry_Input_Validator {
         return $this;
     }
 
-    /**
-     * Retrieves the validated events.
-     *
-     * @return array The collection of validated events.
-     */
-    public function get_validated_events(): array {
-        return $this->validated_events;
-    }
 
     /**
      * Marks the instance as an error response and optionally sets an error message.
@@ -505,16 +497,4 @@ final class Tournament_Entry_Input_Validator {
         return $details;
     }
 
-    /**
-     * Checks whether a player is eligible for the specified event based on the tournament end year.
-     *
-     * @param object $player The player to evaluate.
-     * @param object $event The event to check eligibility for.
-     * @param int    $tournament_end_year The year in which the tournament ends.
-     *
-     * @return array Eligibility check results represented as an array.
-     */
-    public static function check_player_event_eligibility( object $player, object $event, int $tournament_end_year ): array {
-        return Event_Eligibility_Policy::check( $player, $event, $tournament_end_year )->to_array();
-    }
 }

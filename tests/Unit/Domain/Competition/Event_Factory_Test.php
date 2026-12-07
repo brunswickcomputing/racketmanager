@@ -163,7 +163,6 @@ final class Event_Factory_Test extends TestCase {
 		$this->assertSame( 5, $event->num_sets, 'settings keys take precedence over table columns' );
 		$this->assertSame( 2, $event->offset );
 		$this->assertSame( 'TB10', $event->scoring );
-		$this->assertSame( array( 'num_sets', 'offset', 'scoring' ), $event->settings_keys );
 		$this->assertSame( 9, $event->competition_id, 'competition_id is derived from the Competition when the DTO value is null' );
 		$this->assertSame( $competition, $event->competition );
 		$this->assertSame( 1, $event->num_seasons );
@@ -621,10 +620,10 @@ final class Event_Factory_Test extends TestCase {
 
 	public function test_event_test_factory_rejects_setter_less_override(): void {
 		$this->expectException( \InvalidArgumentException::class );
-		$this->expectExceptionMessage( 'Event property "num_ascend" has no setter method.' );
+		$this->expectExceptionMessage( 'Event property "num_matches_per_page" has no setter method.' );
 
 		\Racketmanager\Tests\Helpers\Event_Test_Factory::create(
-			overrides: array( 'num_ascend' => 2 )
+			overrides: array( 'num_matches_per_page' => 20 )
 		);
 	}
 

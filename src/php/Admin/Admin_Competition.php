@@ -22,6 +22,7 @@ use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Services\Container\Simple_Container;
+use Throwable;
 
 /**
  * RacketManager administration functions
@@ -30,6 +31,16 @@ use Racketmanager\Services\Container\Simple_Container;
 final readonly class Admin_Competition {
     use Completes_Admin_Requests;
 
+    /**
+     * Initialises the admin dependencies.
+     *
+     * @param Simple_Container       $container Service container instance.
+     * @param Admin_Message_Service  $message_service Message service instance.
+     * @param Admin_Action_Adapter   $actions Admin action adapter instance.
+     * @param Admin_Screen_Presenter $screens Admin screen presenter instance.
+     *
+     * @return void
+     */
     public function __construct(
         private Simple_Container $container,
         private Admin_Message_Service $message_service,
@@ -41,9 +52,11 @@ final readonly class Admin_Competition {
     }
 
     /**
-     * Function to handle administration competition displays
+     * Displays the requested admin view.
      *
-     * @param string|null $view
+     * Falls back to the configuration page for unknown or null views, and shows an error message when a known display callback reports a missing entity or invalid status.
+     *
+     * @param string|null $view The view identifier to display.
      *
      * @return void
      */
@@ -73,20 +86,44 @@ final readonly class Admin_Competition {
 
         /** @var Competition_Config_Admin_Controller $controller */
         $controller = $this->container->get( Competition_Config_Admin_Controller::class );
-        $this->complete_request( $controller->config_page( $_GET, $_POST, $flash_data ), Tournament_Competition_Config_Page_View_Model::class, 'admin/includes/competition-config' );
+        $this->complete_request(
+            $controller->config_page(
+                $_GET,  // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+                $_POST, // phpcs:ignore WordPress.Security.NonceVerification.Missing
+                $flash_data
+            ),
+            Tournament_Competition_Config_Page_View_Model::class,
+            'admin/includes/competition-config'
+        );
     }
 
     /**
-     * Display create/edit season page
+     * Displays the season modification admin page.
+     *
+     * Reads flash data and request input from the current admin request, resolves the modify controller,
+     * and delegates rendering to the season edit view.
      *
      * @return void
+     *
+     * @throws Throwable If flash handling, controller resolution, request processing, or view rendering fails.
      */
     public function display_season_modify_page(): void {
         $flash      = $this->screens->apply_flash();
         $flash_data = $flash['flash_data'] ?? array();
+        if ( ! empty( $flash['message'] ) && empty( $flash_data['message'] ) ) {
+            $flash_data['message'] = $flash['message'];
+        }
 
         /** @var Competition_Season_Modify_Admin_Controller $controller */
         $controller = $this->container->get( Competition_Season_Modify_Admin_Controller::class );
-        $this->complete_request( $controller->season_modify_page( $_GET, $_POST, $flash_data ), Season_Modify_Page_View_Model::class, 'admin/includes/season-edit' );
+        $this->complete_request(
+            $controller->season_modify_page(
+                $_GET,  // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+                $_POST, // phpcs:ignore WordPress.Security.NonceVerification.Missing
+                $flash_data
+            ),
+            Season_Modify_Page_View_Model::class,
+            'admin/includes/season-edit'
+        );
     }
 }

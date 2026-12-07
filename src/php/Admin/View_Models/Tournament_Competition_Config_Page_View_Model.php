@@ -41,30 +41,4 @@ readonly final class Tournament_Competition_Config_Page_View_Model {
         $this->config = $config ?? ( $competition->config ?? (object) $competition->get_settings() );
         $this->title  = $title ?? ( $competition->name ?? '' );
     }
-
-    /**
-     * Export variables expected by templates/admin/includes/competition-config.php.
-     *
-     * @return array<string,mixed>
-     */
-    public function to_template_vars(): array {
-        return array(
-            'competition'   => $this->competition,
-            'tournament'    => $this->tournament,
-            'rules_options' => $this->rules_options,
-            'clubs'         => $this->clubs,
-            'events'        => $this->events,
-            'tab'           => $this->tab,
-            'errors'        => $this->errors,
-            'config'        => $this->config,
-            'title'         => $this->title,
-            // Legacy variables that were previously set in display_config_page
-            'forwin'           => 0,
-            'fordraw'          => 0,
-            'forloss'          => 0,
-            'forwin_overtime'  => 0,
-            'forloss_overtime' => 0,
-            'is_invalid'       => false,
-        );
-    }
 }

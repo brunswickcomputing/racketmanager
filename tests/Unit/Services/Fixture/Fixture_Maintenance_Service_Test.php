@@ -8,12 +8,10 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\Event;
-use Racketmanager\Domain\Result\Results_Checker;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
-use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 use Racketmanager\Domain\Communication\Ports\Results_Report_Repository_Interface;
 use Racketmanager\Domain\Communication\Results_Report;
 use Racketmanager\Services\Fixture\Fixture_Maintenance_Service;
@@ -31,7 +29,6 @@ class Fixture_Maintenance_Service_Test extends TestCase {
     private $league_repository;
     private $club_repository;
     private $team_repository;
-    private $results_checker_repository;
     private $results_report_repository;
     private $notification_service;
     private $settings_service;
@@ -43,7 +40,6 @@ class Fixture_Maintenance_Service_Test extends TestCase {
         $this->league_repository = $this->createMock( League_Repository_Interface::class );
         $this->club_repository = $this->createStub( Club_Repository_Interface::class );
         $this->team_repository = $this->createStub( Team_Repository_Interface::class );
-        $this->results_checker_repository = $this->createMock( Results_Checker_Repository_Interface::class );
         $this->results_report_repository = $this->createMock( Results_Report_Repository_Interface::class );
         $this->notification_service = $this->createMock( Notification_Service::class );
         $this->settings_service = $this->createStub( Settings_Service::class );
@@ -52,7 +48,6 @@ class Fixture_Maintenance_Service_Test extends TestCase {
         $this->service = new Fixture_Maintenance_Service(
             $this->fixture_repository,
             $this->league_repository,
-            $this->results_checker_repository,
             $this->results_report_repository,
             $this->notification_service,
             $this->settings_service,
@@ -143,39 +138,6 @@ class Fixture_Maintenance_Service_Test extends TestCase {
 
         $result = $this->service->complete_result( $fixture, 48 );
         $this->assertEquals( 1, $result );
-    }
-
-    public function test_check_result_timeout_saves_to_checker_on_timeout(): void {
-        $fixture = $this->createStub( Fixture::class );
-        $fixture->method( 'get_league_id' )->willReturn( 1 );
-        $fixture->method( 'get_id' )->willReturn( 55 );
-        $fixture->method( 'get_home_team' )->willReturn( '7' );
-        $fixture->method( 'get_date' )->willReturn( '2023-01-01 10:00:00' );
-        $fixture->method( 'get_date_result_entered' )->willReturn( '2023-01-02 11:00:00' ); // 25 hours later
-
-        $league = $this->createStub( League::class );
-        $event = new Event();
-        $comp = (object) [
-            'type' => 'league',
-            'rules' => [ 'resultTimeout' => 24 ],
-        ];
-        $event->set_competition( $comp );
-        League_Test_Factory::set_property( $league, 'event', $event );
-
-        $this->league_repository->method( 'find_by_id' )->willReturn( $league );
-        $this->settings_service->method( 'get_option' )->willReturn( 24 );
-
-        $this->results_checker_repository->expects( $this->once() )
-            ->method( 'save' )
-            ->with( $this->callback( static fn( $checker ): bool =>
-                $checker instanceof Results_Checker &&
-                1 === $checker->league_id &&
-                55 === $checker->match_id &&
-                7 === $checker->team_id &&
-                str_contains( (string) $checker->description, '25' )
-            ) );
-
-        $this->service->check_result_timeout( $fixture );
     }
 
     public function test_delete_fixture_calls_repository(): void {

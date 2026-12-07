@@ -36,9 +36,7 @@ use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\Presenters\Team_Details_Presenter;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
-use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
-use Racketmanager\RacketManager;
 use function is_array;
 use function is_numeric;
 use function is_object;
@@ -64,7 +62,6 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      * @param Tournament_Presenter                $tournament_presenter Presenter for tournament data.
      * @param Player_Presenter                    $player_presenter Presenter for player data.
      * @param Team_Details_Presenter              $team_details_presenter Presenter for team details.
-     * @param RacketManager|null                  $racketmanager Optional RacketManager instance.
      * @param Shortcode_View_Presenter|null       $view_presenter Optional presenter for shortcode views.
      * @param Get_Event_Handler|null              $event_handler Optional handler for retrieving event data.
      * @param Get_Event_Standings_Handler|null    $standings_handler Optional handler for retrieving event standings.
@@ -77,7 +74,6 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      * @param Get_Event_Team_Matches_Handler|null $team_matches_handler Optional handler for retrieving team matches.
      * @param Get_Team_Order_Players_Handler|null $team_order_players_handler Optional handler for retrieving team order players.
      * @param Get_Event_Dropdown_Handler|null     $dropdown_handler Optional handler for retrieving event dropdown data.
-     * @param Shortcode_Template_Renderer|null    $template_renderer Optional renderer for shortcode templates.
      * @param Query_Vars_Interface|null           $query_vars Optional query variable provider.
      *
      * @return void
@@ -87,7 +83,6 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         private Tournament_Presenter $tournament_presenter,
         private Player_Presenter $player_presenter,
         private Team_Details_Presenter $team_details_presenter,
-        private ?RacketManager $racketmanager = null,
         private ?Shortcode_View_Presenter $view_presenter = null,
         private ?Get_Event_Handler $event_handler = null,
         private ?Get_Event_Standings_Handler $standings_handler = null,
@@ -100,7 +95,6 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         private ?Get_Event_Team_Matches_Handler $team_matches_handler = null,
         private ?Get_Team_Order_Players_Handler $team_order_players_handler = null,
         private ?Get_Event_Dropdown_Handler $dropdown_handler = null,
-        private ?Shortcode_Template_Renderer $template_renderer = null,
         private ?Query_Vars_Interface $query_vars = null
     ) {}
 

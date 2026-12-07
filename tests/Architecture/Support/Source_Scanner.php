@@ -147,6 +147,7 @@ final class Source_Scanner {
             fallback_news: $collector->fallback_news,
             public_properties: $collector->public_properties,
             literal_key_method_calls: $collector->literal_key_method_calls,
+            declared_methods: $collector->declared_methods,
         );
     }
 

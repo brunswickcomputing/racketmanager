@@ -16,7 +16,6 @@ use Racketmanager\Presentation\Presenters\Message_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
-use Racketmanager\RacketManager;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 
@@ -28,7 +27,6 @@ class Message_Shortcode_Adapter_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
 
-        $racketmanager = $this->createStub( RacketManager::class );
         $renderer = new class implements View_Renderer_Interface {
             public function render( string $template, object|array $data, array $additional_vars = [] ): void {}
             public function render_to_string( string $template, object|array $data, array $additional_vars = [] ): string {
@@ -44,7 +42,6 @@ class Message_Shortcode_Adapter_Test extends TestCase {
         $this->message_handler  = $this->createStub( Get_Message_Handler::class );
 
         $this->adapter = new Message_Shortcode_Adapter(
-            $racketmanager,
             $view_presenter,
             $this->messages_handler,
             $this->message_handler,

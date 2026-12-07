@@ -41,8 +41,8 @@ final class Rubber_Hydration_DTO_Test extends TestCase {
         $this->assertSame( [ 1 => [ 'player1' => '6', 'player2' => '3' ] ], $dto->sets );
         $this->assertSame( [ 'aces' => 2 ], $dto->stats );
         $this->assertSame( 'home', $dto->walkover );
-        $this->assertSame( '1', $dto->share );
-        $this->assertNull( $dto->retired );
+        $this->assertTrue( $dto->custom['share'] );
+        $this->assertArrayNotHasKey( 'retired', $dto->custom );
         $this->assertIsArray( $dto->custom );
         $this->assertSame( 'home', $dto->custom['walkover'] );
     }
@@ -83,7 +83,7 @@ final class Rubber_Hydration_DTO_Test extends TestCase {
 
         $this->assertFalse( $dto->id );
         $this->assertSame( [ 'a' ], $dto->sets );
-        $this->assertSame( 'away', $dto->retired );
+        $this->assertSame( 'away', $dto->custom['retired'] );
         $this->assertSame( [ 'home' => [ 1 ] ], $dto->players );
         $this->assertTrue( $dto->reverse_rubbers );
         $this->assertFalse( $dto->reverse_rubber );
@@ -97,7 +97,7 @@ final class Rubber_Hydration_DTO_Test extends TestCase {
             'unknown' => 'x',
         ] );
 
-        $this->assertSame( "o'b", $dto->invalid );
+        $this->assertFalse( property_exists( $dto, 'invalid' ) );
         $this->assertSame( "o'b", $dto->custom['invalid'] );
         $this->assertFalse( property_exists( $dto, 'unknown' ) );
     }

@@ -36,22 +36,4 @@ readonly final class Index_Page_View_Model {
         public ?string $age_group = null,
     ) {
     }
-
-    /**
-     * Export variables expected by templates/admin/index.php.
-     *
-     * @return array<string, mixed>
-     */
-    public function to_template_vars(): array {
-        return array(
-            'competitions'     => $this->competitions,
-            'age_groups'       => $this->age_groups,
-            'age_group_select' => $this->age_group_select,
-            'page_name'        => $this->page_name,
-            'errors'           => $this->errors,
-            'competition_name' => $this->competition_name,
-            'type'             => $this->type,
-            'age_group'        => $this->age_group,
-        );
-    }
 }

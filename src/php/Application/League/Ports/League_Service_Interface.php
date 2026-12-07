@@ -27,14 +27,6 @@ interface League_Service_Interface {
     public function get_league( object|int|string|null $league_id ): ?object;
 
     /**
-     * Get league by name.
-     *
-     * @param string $name League name.
-     * @return object|null
-     */
-    public function get_league_by_name( string $name ): ?object;
-
-    /**
      * Add a league to an event.
      *
      * @param int         $event_id Event ID.

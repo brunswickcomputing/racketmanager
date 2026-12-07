@@ -33,7 +33,6 @@ use Racketmanager\Services\Competition\Competition_Notification_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Application\Common\Match_Status_Lookup;
 use Racketmanager\Services\Notification\Notification_Service;
-use RuntimeException;
 use stdClass;
 
 /**
@@ -72,17 +71,17 @@ class League_Service implements League_Service_Interface {
      * standings updates, league queries, and notifications. Optional collaborators may
      * be provided directly or as closures for deferred resolution where supported.
      *
-     * @param RacketManager|null                        $racketmanager RacketManager instance, or null when unavailable.
-     * @param League_Repository_Interface               $league_repository League repository dependency.
-     * @param Event_Repository_Interface                $event_repository Event repository dependency.
-     * @param League_Team_Repository_Interface          $league_team_repository League team repository dependency.
-     * @param Team_Repository_Interface                 $team_repository Team repository dependency.
-     * @param Fixture_Repository_Interface|Closure|null $fixture_repository Fixture repository instance, deferred provider, or null.
+     * @param RacketManager|null                            $racketmanager RacketManager instance, or null when unavailable.
+     * @param League_Repository_Interface                   $league_repository League repository dependency.
+     * @param Event_Repository_Interface                    $event_repository Event repository dependency.
+     * @param League_Team_Repository_Interface              $league_team_repository League team repository dependency.
+     * @param Team_Repository_Interface                     $team_repository Team repository dependency.
+     * @param Fixture_Repository_Interface|Closure|null     $fixture_repository Fixture repository instance, deferred provider, or null.
      * @param Fixture_Result_Manager_Interface|Closure|null $fixture_result_manager Fixture result manager instance, deferred provider, or null.
-     * @param Standings_Service_Interface|Closure|null  $standings_service Standings service instance, deferred provider, or null.
-     * @param Notification_Service|null                 $notification_service Notification service dependency, or null.
-     * @param Competition_Notification_Service|null     $competition_notification_service Competition notification service dependency, or null.
-     * @param League_Query_Service|Closure|null         $league_query_service League query service instance, deferred provider, or null.
+     * @param Standings_Service_Interface|Closure|null      $standings_service Standings service instance, deferred provider, or null.
+     * @param Notification_Service|null                     $notification_service Notification service dependency, or null.
+     * @param Competition_Notification_Service|null         $competition_notification_service Competition notification service dependency, or null.
+     * @param League_Query_Service|Closure|null             $league_query_service League query service instance, deferred provider, or null.
      *
      * @return void
      */
@@ -365,17 +364,6 @@ class League_Service implements League_Service_Interface {
             return $this->league_repository->find_by_name( $league_id );
         }
         return null;
-    }
-
-    /**
-     * Retrieves a league by its name.
-     *
-     * @param string $name League name to search for.
-     *
-     * @return object|null League object if found, or null if no matching league exists.
-     */
-    public function get_league_by_name( string $name ): ?object {
-        return $this->league_repository->find_by_name( $name );
     }
 
     /**
@@ -848,7 +836,7 @@ class League_Service implements League_Service_Interface {
      *
      * @return void
      *
-     * @throws RuntimeException If the fixture repository is unavailable or associated fixtures cannot be deleted.
+     * @throws Plugin_Exception If the fixture repository is unavailable or associated fixtures cannot be deleted.
      */
     public function delete_league( object|int $league ): void {
         $league_id  = is_int( $league ) ? $league : (int) ( method_exists( $league, 'get_id' ) ? $league->get_id() : ( $league->id ?? 0 ) );
@@ -861,7 +849,7 @@ class League_Service implements League_Service_Interface {
         $fixture_ids        = $this->find_fixture_ids( $league_obj ?? $league_id );
         if ( ! empty( $fixture_ids ) ) {
             if ( ! $fixture_repository ) {
-                throw new RuntimeException( 'Cannot delete League: Fixture_Repository_Interface collaborator is required.' );
+                throw new Plugin_Exception( 'Cannot delete League: Fixture_Repository_Interface collaborator is required.' );
             }
             $failed_ids = array();
             foreach ( $fixture_ids as $fixture_id ) {
@@ -870,7 +858,7 @@ class League_Service implements League_Service_Interface {
                 }
             }
             if ( ! empty( $failed_ids ) ) {
-                throw new RuntimeException( 'Failed to delete fixture(s) [' . implode( ', ', $failed_ids ) . '] for league ' . $league_id );
+                throw new Plugin_Exception( 'Failed to delete fixture(s) [' . implode( ', ', $failed_ids ) . '] for league ' . $league_id );
             }
         }
 
@@ -892,7 +880,7 @@ class League_Service implements League_Service_Interface {
      * @return void
      *
      * @throws InvalidArgumentException If the season is empty or null.
-     * @throws RuntimeException         If required fixture repository collaboration is unavailable or fixture deletion fails.
+     * @throws Plugin_Exception         If required fixture repository collaboration is unavailable or fixture deletion fails.
      */
     public function delete_team( object|int $league, int $team_id, ?string $season ): void {
         $league_id  = is_int( $league ) ? $league : (int) ( method_exists( $league, 'get_id' ) ? $league->get_id() : ( $league->id ?? 0 ) );
@@ -915,7 +903,7 @@ class League_Service implements League_Service_Interface {
         );
         if ( ! empty( $fixture_ids ) ) {
             if ( ! $fixture_repository ) {
-                throw new RuntimeException( 'Cannot delete team from League: Fixture_Repository_Interface collaborator is required.' );
+                throw new Plugin_Exception( 'Cannot delete team from League: Fixture_Repository_Interface collaborator is required.' );
             }
             $failed_ids = array();
             foreach ( $fixture_ids as $fixture_id ) {
@@ -924,7 +912,7 @@ class League_Service implements League_Service_Interface {
                 }
             }
             if ( ! empty( $failed_ids ) ) {
-                throw new RuntimeException( 'Failed to delete fixture(s) [' . implode( ', ', $failed_ids ) . '] for team ' . $team_id . ' in league ' . $league_id );
+                throw new Plugin_Exception( 'Failed to delete fixture(s) [' . implode( ', ', $failed_ids ) . '] for team ' . $team_id . ' in league ' . $league_id );
             }
         }
 
@@ -946,7 +934,7 @@ class League_Service implements League_Service_Interface {
      * @return void
      *
      * @throws InvalidArgumentException If the season is empty.
-     * @throws RuntimeException         If the fixture repository is unavailable or one or more fixtures cannot be deleted.
+     * @throws Plugin_Exception         If the fixture repository is unavailable or one or more fixtures cannot be deleted.
      */
     public function delete_season_fixtures( object|int $league, string|int $season ): void {
         $league_id  = is_int( $league ) ? $league : (int) ( method_exists( $league, 'get_id' ) ? $league->get_id() : ( $league->id ?? 0 ) );
@@ -961,7 +949,7 @@ class League_Service implements League_Service_Interface {
 
         $fixture_repository = $this->get_fixture_repository();
         if ( ! $fixture_repository ) {
-            throw new RuntimeException( 'Cannot delete season matches from League: Fixture_Repository_Interface collaborator is required.' );
+            throw new Plugin_Exception( 'Cannot delete season matches from League: Fixture_Repository_Interface collaborator is required.' );
         }
 
         $fixture_ids = $this->find_fixture_ids(
@@ -977,22 +965,8 @@ class League_Service implements League_Service_Interface {
             }
         }
         if ( ! empty( $failed_ids ) ) {
-            throw new RuntimeException( 'Failed to delete fixture(s) [' . implode( ', ', $failed_ids ) . '] for season ' . $season . ' in league ' . $league_id );
+            throw new Plugin_Exception( 'Failed to delete fixture(s) [' . implode( ', ', $failed_ids ) . '] for season ' . $season . ' in league ' . $league_id );
         }
-    }
-
-    /**
-     * Deletes all matches for a league season.
-     *
-     * Removes the season fixtures associated with the specified league.
-     *
-     * @param object|int $league League instance, league-like object with an ID, or league ID.
-     * @param string|int $season Season identifier.
-     *
-     * @return void
-     */
-    public function delete_season_matches( object|int $league, string|int $season ): void {
-        $this->delete_season_fixtures( $league, $season );
     }
 
     /**

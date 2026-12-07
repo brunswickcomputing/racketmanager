@@ -89,4 +89,14 @@ enum Rule_Kind: string {
      * `vm` for templates. One violation per missing variable, reported at line 1 as `missing $vm`.
      */
     case REQUIRE_VARIABLE = 'require_variable';
+
+    /**
+     * Arguments: optional `['allowed' => [...]]` (or a list of allowed `Class::method` names/patterns).
+     * Forbids public methods that are test seams: (a) explicitly documented as test-only (line-anchored `@test`,
+     * `@internal ... for test isolation`, or "(primarily for testing)"), or (b) structurally clearing singleton /
+     * container state (a static property named `instance`/`container`, set to null/false/[] or unset).
+     * Other static-state invalidation (cache flushes, lazy init) is business code and is not flagged.
+     * Allowlisted `Class::method` entries are exempt; their health is checked by Test_Seam_Allowlist.
+     */
+    case FORBIDDEN_METHOD_DECLARATION = 'forbidden_method_declarations';
 }

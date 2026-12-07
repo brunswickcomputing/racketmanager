@@ -53,14 +53,6 @@ interface Fixture_Service_Interface {
     public function update_fixture( Fixture $fixture ): void;
 
     /**
-     * Update fixture location.
-     *
-     * @param Fixture $fixture
-     * @param string $location
-     */
-    public function update_fixture_location( Fixture $fixture, string $location ): void;
-
-    /**
      * Set fixture date and time.
      *
      * @param Fixture $fixture

@@ -281,7 +281,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Competition_Service::class ),
                 $c->get( Competition_Season_Action_Dispatcher::class ),
                 $c->get( Action_Guard_Interface::class ),
-                $c->get( Admin_Competition_Page_Presenter::class )
+                $c->get( Admin_Competition_Page_Presenter::class ),
+                $c->get( Admin_Message_Service::class )
             )
         );
 
@@ -763,7 +764,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
             fn( Simple_Container $c ) => new Tournament_Overview_Admin_Controller(
                 $c->get( Tournament_Service::class ),
                 $c->get( Tournament_Overview_Action_Dispatcher::class ),
-                $c->get( Action_Guard_Interface::class ),
                 $c->get( Admin_Entry_Link_Presenter::class )
             )
         );

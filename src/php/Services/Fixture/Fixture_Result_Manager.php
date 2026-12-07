@@ -998,22 +998,6 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     }
 
     /**
-     * Update leg and linked match for a fixture.
-     *
-     * @param Fixture $fixture
-     * @param int $leg
-     * @param int $linked_match_id
-     * @return Fixture_Update_Response
-     */
-    public function update_legs( Fixture $fixture, int $leg, int $linked_match_id ): Fixture_Update_Response {
-        $fixture->set_leg( $leg );
-        $fixture->set_linked_fixture( $linked_match_id );
-        $this->fixture_repository->save( $fixture );
-
-        return new Fixture_Update_Response( [ Fixture_Update_Status::LEGS_UPDATED ] );
-    }
-
-    /**
      * Apply penalty points to a team's result in a fixture.
      *
      * @param Fixture $fixture

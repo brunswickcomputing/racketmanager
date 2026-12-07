@@ -24,8 +24,6 @@ final class Admin_League_Schedule_Presenter_Test extends TestCase {
 
         $this->assertSame( array(), $vm->schedule_report );
         $this->assertFalse( $vm->has_schedule_report() );
-        $this->assertArrayHasKey( 'schedule_report', $vm->to_template_vars() );
-        $this->assertSame( array(), $vm->to_template_vars()['schedule_report'] );
     }
 
     public function test_present_normalises_flash_report(): void {

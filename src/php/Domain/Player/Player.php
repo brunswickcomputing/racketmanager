@@ -914,15 +914,6 @@ class Player {
     }
 
     /**
-     * Get player age
-     *
-     * @return int|null
-     */
-    public function get_age(): ?int {
-        return $this->age;
-    }
-
-    /**
      * Serialize the object state.
      *
      * @return array Object properties as an associative array.

@@ -20,8 +20,6 @@ use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Security\Target_Season_Validator;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
-use Racketmanager\Services\Competition_Entry_Service;
-use Racketmanager\Services\Finance_Service;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Application\Tournament\Validators\Tournament_Entry_Input_Validator;
 use Racketmanager\Application\Tournament\Validators\Tournament_Input_Validator;
@@ -43,8 +41,6 @@ class Tournament_Ajax_Adapter {
     public function __construct(
         private Security_Service_Interface $security_service,
         private Json_Response_Factory_Interface $response_factory,
-        private Competition_Entry_Service $competition_entry_service,
-        private Finance_Service $finance_service,
         private Withdraw_Tournament_Entry_Handler $withdraw_tournament_entry_handler,
         private Create_Tournament_Payment_Handler $create_tournament_payment_handler,
         private Submit_Tournament_Partner_Handler $submit_tournament_partner_handler,

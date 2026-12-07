@@ -36,7 +36,6 @@ use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Competition_Service;
 use function __;
 use function esc_url;
@@ -59,7 +58,6 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      *
      * @param Tournament_Presenter                   $tournament_presenter Presenter used to format tournament data.
      * @param Player_Presenter                       $player_presenter Presenter used to format player data.
-     * @param RacketManager|null                     $racketmanager Optional racket manager dependency.
      * @param Shortcode_View_Presenter|null          $view_presenter Optional view presenter instance.
      * @param Get_Tournament_Handler|null            $tournament_handler Optional handler for retrieving tournament data.
      * @param Get_Tournament_Overview_Handler|null   $overview_handler Optional handler for retrieving tournament overview data.
@@ -82,7 +80,6 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
     public function __construct(
         private Tournament_Presenter $tournament_presenter,
         private Player_Presenter $player_presenter,
-        private ?RacketManager $racketmanager = null,
         ?Shortcode_View_Presenter $view_presenter = null,
         private ?Get_Tournament_Handler $tournament_handler = null,
         private ?Get_Tournament_Overview_Handler $overview_handler = null,
@@ -819,16 +816,6 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
         );
     }
 
-    /**
-     * Renders the tournament withdrawal modal using the provided attributes.
-     *
-     * @param array|string $atts Tournament withdrawal attributes used to render the modal.
-     *
-     * @return string Rendered tournament withdrawal modal markup.
-     */
-    public function show_tournament_withdrawal( array|string $atts = [] ): string {
-        return $this->show_tournament_withdrawal_modal( $atts );
-    }
 
     /**
      * Retrieves all available query variables.

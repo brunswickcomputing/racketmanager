@@ -80,7 +80,6 @@ class Finance_Ajax_Adapter_Test extends TestCase {
         return new Finance_Ajax_Adapter(
             $this->security_service,
             $response_factory,
-            $this->finance_service,
             $set_purchase_order_handler ?? new Set_Purchase_Order_Handler( $this->finance_service ),
             $get_purchase_order_handler ?? new Get_Purchase_Order_Handler( $this->finance_service ),
             $presenter
@@ -330,8 +329,7 @@ class Finance_Ajax_Adapter_Test extends TestCase {
         $this->expectException( \ArgumentCountError::class );
         $this->assertInstanceOf( Finance_Ajax_Adapter::class, new Finance_Ajax_Adapter(
             $this->security_service,
-            $this->createStub( Json_Response_Factory_Interface::class ),
-            $this->finance_service
+            $this->createStub( Json_Response_Factory_Interface::class )
         ) );
     }
 }

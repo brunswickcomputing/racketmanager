@@ -873,8 +873,6 @@ final class Tournament_Test extends TestCase {
             'type'             => [ 'type', 'standard' ],
             'matches'          => [ 'matches', [ (object) [ 'id' => 4 ] ] ],
             'payments'         => [ 'payments', 150.0 ],
-            'entries'          => [ 'entries', [ (object) [ 'id' => 5 ] ] ],
-            'match_dates'      => [ 'match_dates', [ '2026-06-01' ] ],
             'information'      => [ 'information', (object) [ 'key' => 'val' ] ],
         ];
     }

@@ -7,6 +7,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Admin\Commands\Competition_Season_Handler;
 use Racketmanager\Application\Admin\Commands\League_Setup_Handler;
 use Racketmanager\Domain\Competition\Competition;
+use Racketmanager\Domain\Competition\Competition_Factory;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
@@ -76,7 +77,7 @@ final class Event_Season_Persistence_Test extends TestCase {
 	}
 
 	private function make_competition( int $id = 10, array $seasons = array() ): Competition {
-		return Competition::from_object(
+		return Competition_Factory::from_object(
 			(object) array(
 				'id'      => $id,
 				'name'    => 'Summer League',

@@ -20,7 +20,6 @@ final readonly class Finances_Charges_Page_View_Model {
      * @param string|null           $season
      * @param string                $racketmanager_tab
      * @param string                $total_amount_formatted
-     * @param float                 $total_amount
      * @param Error_Bag             $errors
      */
     public function __construct(
@@ -31,7 +30,6 @@ final readonly class Finances_Charges_Page_View_Model {
         public int|string|null $competition_id = null,
         public ?string $season = null,
         public string $racketmanager_tab = 'charges',
-        public float $total_amount = 0.0,
         public Error_Bag $errors = new Error_Bag(),
         public string $tab_title = 'Charges',
     ) {

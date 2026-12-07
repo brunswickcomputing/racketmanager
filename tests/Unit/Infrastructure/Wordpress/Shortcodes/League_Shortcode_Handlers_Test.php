@@ -129,7 +129,6 @@ class League_Shortcode_Handlers_Test extends TestCase {
                 $option_gateway,
                 new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' )
             ),
-            racketmanager: $racketmanager,
             get_league_standings_handler: $get_league_standings_handler,
             league_standings_presenter: $league_standings_presenter,
             view_presenter: $view_presenter,

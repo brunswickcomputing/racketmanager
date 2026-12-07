@@ -131,21 +131,6 @@ class Fixture_Service_Test extends TestCase {
         parent::tearDown();
     }
 
-    public function test_update_fixture_location_updates_and_saves(): void {
-        $fixture = $this->createMock( Fixture::class );
-        $location = 'New Location';
-
-        $fixture->expects( $this->once() )
-            ->method( 'set_location' )
-            ->with( $location );
-
-        $this->fixture_repository->expects( $this->once() )
-            ->method( 'save' )
-            ->with( $fixture );
-
-        $this->service->update_fixture_location( $fixture, $location );
-    }
-
     public function test_update_fixture_date_updates_fixture_and_rubbers(): void {
         $fixture_id = 123;
         $new_date = '2026-04-01 19:00:00';

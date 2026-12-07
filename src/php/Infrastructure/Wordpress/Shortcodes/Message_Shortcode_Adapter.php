@@ -8,13 +8,11 @@ use Racketmanager\Application\Message\Queries\Get_Message_Query;
 use Racketmanager\Application\Message\Queries\Get_Messages_Handler;
 use Racketmanager\Application\Message\Queries\Get_Messages_Query;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
-use Racketmanager\Application\Ports\Template_Renderer_Interface;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Message_Presenter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Message\Message_Request_Parser;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
-use Racketmanager\RacketManager;
 use function is_array;
 
 /**
@@ -24,24 +22,20 @@ readonly class Message_Shortcode_Adapter implements Shortcode_Adapter_Interface 
     /**
      * Initialises the shortcode controller with message retrieval, presentation, rendering, security, and query services.
      *
-     * @param RacketManager|null                 $racketmanager Optional racket manager used for legacy or integration support.
      * @param Shortcode_View_Presenter_Interface $view_presenter Presenter used to render shortcode view models.
      * @param Get_Messages_Handler               $messages_handler Handler used to retrieve message collections.
      * @param Get_Message_Handler                $message_handler Handler used to retrieve a single message.
      * @param Message_Presenter_Interface        $message_presenter Presenter used to convert messages into view models.
-     * @param Template_Renderer_Interface|null   $template_renderer Optional template renderer used for custom rendering.
      * @param Security_Service_Interface|null    $security_service Optional security service used to inspect the current user context.
      * @param Query_Vars_Interface|null          $query_vars Optional query variables provider used to read request query data.
      *
      * @return void
      */
     public function __construct(
-        private ?RacketManager $racketmanager,
         private Shortcode_View_Presenter_Interface $view_presenter,
         private Get_Messages_Handler $messages_handler,
         private Get_Message_Handler $message_handler,
         private Message_Presenter_Interface $message_presenter,
-        private ?Template_Renderer_Interface $template_renderer = null,
         private ?Security_Service_Interface $security_service = null,
         private ?Query_Vars_Interface $query_vars = null
     ) {}

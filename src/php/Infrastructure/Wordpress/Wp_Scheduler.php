@@ -29,20 +29,6 @@ final class Wp_Scheduler {
     }
 
     /**
-     * Clear several scheduled event hooks that share the same arguments.
-     *
-     * @param array<int, string> $names Event hook names.
-     * @param array<int, mixed>  $args  Event arguments.
-     *
-     * @return void
-     */
-    public static function clear_scheduled_events( array $names, array $args ): void {
-        foreach ( $names as $name ) {
-            self::clear_scheduled_event( $name, $args );
-        }
-    }
-
-    /**
      * Schedule the daily pending-result and result-confirmation chase events.
      *
      * Each event is scheduled unless its option is the empty string, which mirrors the legacy

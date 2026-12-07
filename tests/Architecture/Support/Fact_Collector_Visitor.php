@@ -56,6 +56,8 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
     public array $public_properties = [];
     /** @var array<int,array{receiver: string, method: string, key: string, line: int}> */
     public array $literal_key_method_calls = [];
+    /** @var array<int,array{class: ?string, name: string, visibility: string, static: bool, docblock: ?string, resets_static_state: bool, has_test_docblock: bool, line: int}> */
+    public array $declared_methods = [];
 
     /** @var array<int,?string> Stack of enclosing class-like names (null for anonymous classes). */
     private array $class_stack = [];
@@ -195,11 +197,34 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
     private function enter_class_method( Stmt\ClassMethod $node ): void {
         $this->add_type_references( $node->returnType );
 
+        $class      = $this->current_class();
+        $name       = $node->name->toString();
+        $visibility = $node->isPublic() ? 'public' : ( $node->isProtected() ? 'protected' : 'private' );
+        $is_static  = $node->isStatic();
+        $docblock   = $node->getDocComment()?->getText();
+
+        $has_test_docblock = null !== $docblock && self::docblock_declares_test_seam( $docblock );
+
+        $resets_static_state = false;
+        if ( null !== $node->stmts ) {
+            $resets_static_state = self::resets_singleton_state( $node );
+        }
+
+        $this->declared_methods[] = [
+            'class'               => $class,
+            'name'                => $name,
+            'visibility'          => $visibility,
+            'static'              => $is_static,
+            'docblock'            => $docblock,
+            'resets_static_state' => $resets_static_state,
+            'has_test_docblock'   => $has_test_docblock,
+            'line'                => $node->getStartLine(),
+        ];
+
         if ( '__construct' !== $node->name->toLowerString() ) {
             return;
         }
 
-        $class = $this->current_class();
         foreach ( $node->params as $param ) {
             $param_name = $param->var instanceof Expr\Variable && is_string( $param->var->name ) ? $param->var->name : '?';
 
@@ -211,6 +236,67 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
                 'line'  => $param->getStartLine(),
             ];
         }
+    }
+
+    /**
+     * A docblock declares a test seam only through an explicit, line-anchored marker:
+     * a `@test` tag, an `@internal` tag whose description states test-only intent, or a
+     * parenthetical such as "(primarily for testing)". Incidental prose ("Used for testing the
+     * connection") and e-mail addresses ("admin@test.example") never match.
+     */
+    private static function docblock_declares_test_seam( string $docblock ): bool {
+        return 1 === preg_match( '/^[ \t]*(?:\/\*\*)?[ \t]*\*?[ \t]*@test\b/mi', $docblock )
+            || 1 === preg_match( '/^[ \t]*(?:\/\*\*)?[ \t]*\*?[ \t]*@internal\b[^\r\n]*\b(?:for\s+test(?:ing|s)?|test\s+(?:isolation|lifecycle|only))\b/mi', $docblock )
+            || 1 === preg_match( '/\((?:primarily\s+)?for\s+(?:testing|tests?|test\s+isolation)(?:\s+only)?\)/i', $docblock );
+    }
+
+    /**
+     * Structural detector for undocumented seams: the method clears singleton / container state
+     * (a static property named `instance` or `container`, optionally with a prefix or suffix
+     * such as `container_instance`) by assigning null/false/[] or unsetting it.
+     *
+     * Deliberately NOT detected: resets of other static state (caches, registries, memoised
+     * lookups), because business code legitimately invalidates those. The detector only sees
+     * property names, not types, and does not follow indirection (helper calls, reflection).
+     */
+    private static function resets_singleton_state( Node $node ): bool {
+        if ( $node instanceof Expr\Assign && $node->var instanceof Expr\StaticPropertyFetch && self::is_singleton_property( $node->var ) ) {
+            $expr = $node->expr;
+            if ( $expr instanceof Expr\ConstFetch && in_array( $expr->name->toLowerString(), [ 'null', 'false' ], true ) ) {
+                return true;
+            }
+            if ( $expr instanceof Expr\Array_ && [] === $expr->items ) {
+                return true;
+            }
+        }
+        if ( $node instanceof Stmt\Unset_ ) {
+            foreach ( $node->vars as $var ) {
+                if ( $var instanceof Expr\StaticPropertyFetch && self::is_singleton_property( $var ) ) {
+                    return true;
+                }
+            }
+        }
+        if ( $node instanceof Expr\Closure || $node instanceof Expr\ArrowFunction || $node instanceof Stmt\ClassLike ) {
+            return false;
+        }
+        foreach ( $node->getSubNodeNames() as $sub_name ) {
+            $sub = $node->$sub_name;
+            if ( is_array( $sub ) ) {
+                foreach ( $sub as $item ) {
+                    if ( $item instanceof Node && self::resets_singleton_state( $item ) ) {
+                        return true;
+                    }
+                }
+            } elseif ( $sub instanceof Node && self::resets_singleton_state( $sub ) ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static function is_singleton_property( Expr\StaticPropertyFetch $fetch ): bool {
+        return $fetch->name instanceof Node\Identifier
+            && 1 === preg_match( '/(?:^|_)(?:instance|container)$/i', $fetch->name->toString() );
     }
 
     private function enter_param( Param $node ): void {

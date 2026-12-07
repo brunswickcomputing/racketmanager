@@ -37,6 +37,8 @@ final class Template_Tag_Dispatcher {
     /**
      * Override or reset the active container instance.
      *
+     * @internal For test isolation only.
+     *
      * @param Simple_Container|null $container Container instance or null to reset.
      */
     public static function set_container( ?Simple_Container $container ): void {

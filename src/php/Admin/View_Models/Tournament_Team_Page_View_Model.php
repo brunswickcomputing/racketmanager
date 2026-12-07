@@ -36,25 +36,4 @@ final readonly class Tournament_Team_Page_View_Model {
         public ?int $club_id = null,
     ) {
     }
-
-    /**
-     * Export variables expected by templates/admin/includes/teams/team.php or player-team.php.
-     *
-     * @return array<string,mixed>
-     */
-    public function to_template_vars(): array {
-        return array(
-            'team'        => $this->team,
-            'league'      => $this->league,
-            'tournament'  => $this->tournament,
-            'clubs'       => $this->clubs,
-            'form_title'  => $this->form_title,
-            'form_action' => $this->form_action,
-            'season'      => $this->season,
-            'match_days'  => $this->match_days,
-            'edit'        => true, // This controller is only for editing existing teams in this context
-            'club_id'     => $this->club_id ?? ( $this->team->club_id ?? '' ),
-            'league_id'   => isset( $this->league->id ) ? $this->league->id : '',
-        );
-    }
 }

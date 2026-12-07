@@ -239,26 +239,6 @@ class Rubber_Repository implements Rubber_Repository_Interface {
     }
 
     /**
-     * Update rubber dates for a given fixture ID.
-     *
-     * @param int    $fixture_id Fixture ID to update.
-     * @param string $date       New date for the rubbers.
-     * @return bool
-     */
-    public function update_date_by_fixture_id( int $fixture_id, string $date ): bool {
-        $canonical_date = Fixture_Time_Parser::to_mysql_datetime( $date );
-        $updated        = $this->wpdb->update(
-            $this->table_name,
-            array( 'date' => $canonical_date ),
-            array( 'match_id' => $fixture_id ),
-            array( '%s' ),
-            array( '%d' )
-        ) !== false;
-        wp_cache_flush_group( 'rubbers' );
-        return $updated;
-    }
-
-    /**
      * Delete a rubber by its ID.
      *
      * @param int $id Rubber ID to delete.

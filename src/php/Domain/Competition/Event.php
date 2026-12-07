@@ -160,27 +160,6 @@ class Event {
     public private(set) array $standings = array();
 
     /**
-     * Number of teams ascending
-     *
-     * @var int
-     */
-    public private(set) int $num_ascend = 0;
-
-    /**
-     * Number of teams descending
-     *
-     * @var int
-     */
-    public private(set) int $num_descend = 0;
-
-    /**
-     * Number of teams for relegation
-     *
-     * @var int
-     */
-    public private(set) int $num_relegation = 0;
-
-    /**
      * Number of teams per page in list
      *
      * @var int
@@ -193,20 +172,6 @@ class Event {
      * @var array
      */
     public private(set) array $league_index = array();
-
-    /**
-     * League loop
-     *
-     * @var boolean
-     */
-    public private(set) bool $in_the_league_loop = false;
-
-    /**
-     * Current league
-     *
-     * @var int
-     */
-    public private(set) int $league_team = -1;
 
     /**
      * Custom team input field keys and translated labels
@@ -275,13 +240,6 @@ class Event {
      * @var array|string
      */
     public private(set) array|string $leagues = array();
-
-    /**
-     * Settings keys
-     *
-     * @var string|array|null
-     */
-    public private(set) string|array|null $settings_keys = '';
 
     /**
      * Constitutions
@@ -568,7 +526,6 @@ class Event {
             'competition_id' => $dto->competition_id,
             'settings'       => $dto->settings,
             'seasons'        => $dto->seasons,
-            'settings_keys'  => array_keys( $dto->settings ),
             'matches'        => $dto->matches,
             'stages'         => $dto->stages,
             'rounds'         => $dto->rounds,
@@ -1291,11 +1248,8 @@ class Event {
         'match_place3',
         'mode',
         'num_advance',
-        'num_ascend',
         'num_courts_available',
-        'num_descend',
         'num_matches_per_page',
-        'num_relegation',
         'num_rubbers',
         'num_seeds',
         'num_sets',

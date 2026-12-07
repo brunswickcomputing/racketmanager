@@ -36,30 +36,4 @@ final readonly class Tournament_Fixtures_Page_View_Model {
         public mixed $match_day = null,
     ) {
     }
-
-    /**
-     * @return array<string,mixed>
-     */
-    public function to_template_vars(): array {
-        return array(
-            'league'          => $this->league,
-            'tournament'      => $this->tournament,
-            'competition'     => $this->competition,
-            'season'          => $this->season,
-            'form_title'      => $this->form_title,
-            'submit_title'    => $this->submit_title,
-            'fixtures'        => $this->fixtures,
-            'edit'            => $this->edit,
-            'bulk'            => $this->bulk,
-            'is_finals'       => $this->is_finals,
-            'mode'            => $this->mode,
-            'teams'           => $this->teams,
-            'single_cup_game' => $this->single_cup_game,
-            'max_fixtures'    => $this->max_fixtures,
-            'final_key'       => $this->final_key,
-            'home_title'      => $this->home_title,
-            'away_title'      => $this->away_title,
-            'match_day'       => $this->match_day,
-        );
-    }
 }

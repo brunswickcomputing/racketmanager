@@ -51,29 +51,4 @@ final readonly class Results_Page_View_Model {
         public array $seasons = array(),
     ) {
     }
-
-    /**
-     * Convert to template variables array.
-     *
-     * @return array<string, mixed>
-     */
-    public function to_template_vars(): array {
-        return array(
-            'tab'                           => $this->tab,
-            'pending_results_matches'       => $this->pending_results_matches,
-            'awaiting_confirmation_matches' => $this->awaiting_confirmation_matches,
-            'challenged_results_matches'    => $this->challenged_results_matches,
-            'approved_results_matches'      => $this->approved_results_matches,
-            'postponed_matches'             => $this->postponed_matches,
-            'tournament_results_matches'    => $this->tournament_results_matches,
-            'season_select'                 => $this->season_select,
-            'competition_select'            => $this->competition_select,
-            'event_select'                  => $this->event_select,
-            'results_check_filter'          => $this->results_check_filter,
-            'results_checkers'              => $this->results_checkers,
-            'competitions'                  => $this->competitions,
-            'events'                        => $this->events,
-            'seasons'                       => $this->seasons,
-        );
-    }
 }

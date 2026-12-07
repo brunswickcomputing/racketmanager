@@ -51,20 +51,6 @@ final class Portal_Section_Registry_Test extends TestCase {
         $this->assertSame( 'documentation', $config->slug );
     }
 
-    public function test_toggles_ported_status(): void {
-        $this->assertTrue( $this->registry->is_ported( 'seasons' ) );
-        $initial_ported = $this->registry->get_ported_sections();
-        $this->assertArrayHasKey( 'seasons', $initial_ported );
-
-        $this->registry->set_ported( 'seasons', false );
-        $this->assertFalse( $this->registry->is_ported( 'seasons' ) );
-        $this->assertArrayNotHasKey( 'seasons', $this->registry->get_ported_sections() );
-
-        $this->registry->set_ported( 'seasons', true );
-        $this->assertTrue( $this->registry->is_ported( 'seasons' ) );
-        $this->assertArrayHasKey( 'seasons', $this->registry->get_ported_sections() );
-    }
-
     public function test_accepts_custom_sections(): void {
         $custom   = [
             'custom' => new Portal_Section_Config( 'custom', 'custom-page', 'Custom_Class', 'read', 'default', true, 'Custom', group: 'Custom Group' ),

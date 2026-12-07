@@ -332,33 +332,6 @@ class Competition_Repository implements Competition_Repository_Interface {
     }
 
     /**
-     * Checks if a specific club has any teams participating in a competition for a specific season.
-     *
-     * @param int    $competition_id ID of the competition.
-     * @param int    $club_id        ID of the club.
-     * @param string $season         Season of the competition.
-     *
-     * @return bool
-     */
-    public function is_club_participating( int $competition_id, int $club_id, string $season ): bool {
-        $query = $this->wpdb->prepare(
-            "SELECT COUNT(*)
-            FROM `$this->events_table` e
-            INNER JOIN `$this->leagues_table` l ON e.id = l.event_id
-            INNER JOIN `$this->league_teams_table` lte ON l.id = lte.league_id
-            INNER JOIN `$this->teams_table` t ON lte.team_id = t.id
-            WHERE e.competition_id = %d
-              AND t.club_id = %d
-              AND lte.season = %s",
-            $competition_id,
-            $club_id,
-            $season
-        );
-
-        return (bool) $this->wpdb->get_var( $query );
-    }
-
-    /**
      * Get league winners for a competition.
      *
      * @param int      $competition_id ID of the competition.

@@ -13,15 +13,26 @@ namespace Racketmanager\Admin\Controllers;
 
 use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Admin\View_Models\Competition_Seasons_Page_View_Model;
-use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\League\Season_Delete_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition_Service;
 
+/**
+ * Handles the admin competition seasons screen workflow.
+ *
+ * The controller verifies access, resolves the requested competition, dispatches submitted season actions, and returns either a redirect payload or a view model for rendering.
+ */
 final readonly class Competition_Seasons_Admin_Controller {
 
+    /**
+     * Creates a season administration controller with its required services.
+     *
+     * @param Competition_Service             $competition_service Service used to access competition data.
+     * @param Season_Delete_Action_Dispatcher $dispatcher Dispatcher used to run season delete actions.
+     * @param Action_Guard_Interface          $action_guard Guard used to authorize or validate the action.
+     */
     public function __construct(
         private Competition_Service $competition_service,
         private Season_Delete_Action_Dispatcher $dispatcher,
@@ -30,12 +41,16 @@ final readonly class Competition_Seasons_Admin_Controller {
     }
 
     /**
-     * @param array<string, mixed> $query Typically $_GET
-     * @param array<string, mixed> $post  Typically $_POST
+     * Builds the seasons page response for a competition.
      *
-     * @return array{view_model?:Competition_Seasons_Page_View_Model, redirect?:string, message?:string, message_type?:bool|string}
+     * Validates the current user's capability, resolves the competition from request data, and dispatches season actions when handling a POST action request.
      *
-     * @throws Invalid_Status_Exception
+     * @param array<string, mixed> $query Query parameters used to resolve the competition and build redirect URLs.
+     * @param array<string, mixed> $post Posted form data used to resolve the competition and dispatch season actions.
+     *
+     * @return array{redirect?: string, message?: string, message_type?: string|false, view_model?: Competition_Seasons_Page_View_Model} Page response data containing either a redirect result or a view model.
+     *
+     * @throws Invalid_Status_Exception If the competition ID is missing or the competition cannot be found.
      */
     public function seasons_page( array $query, array $post ): array {
         $this->action_guard->assert_capability( 'edit_leagues' );
@@ -43,38 +58,17 @@ final readonly class Competition_Seasons_Admin_Controller {
         $competition_id = isset( $query['competition_id'] ) ? intval( $query['competition_id'] ) : ( isset( $post['competition_id'] ) ? intval( $post['competition_id'] ) : 0 );
 
         if ( ! $competition_id ) {
-            throw new Invalid_Status_Exception( __( 'Competition not found', 'racketmanager' ) );
+            throw new Invalid_Status_Exception( esc_html__( 'Competition not found', 'racketmanager' ) );
         }
 
         try {
             $competition = $this->competition_service->get_by_id( $competition_id );
         } catch ( Competition_Not_Found_Exception ) {
-            throw new Invalid_Status_Exception( __( 'Competition not found', 'racketmanager' ) );
+            throw new Invalid_Status_Exception( esc_html__( 'Competition not found', 'racketmanager' ) );
         }
 
-        if ( ! $competition instanceof Competition ) {
-            throw new Invalid_Status_Exception( __( 'Competition not found', 'racketmanager' ) );
-        }
-
-        $request_method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
-        $is_post        = 'POST' === strtoupper( $request_method );
-
-        if ( $is_post && isset( $post['doActionSeason'] ) ) {
-            $action_result = $this->dispatcher->handle( $query, $post );
-
-            $redirect_url = Admin_Redirect_Url_Builder::competition_screen(
-                $query,
-                array(
-                    'view'           => 'seasons',
-                    'competition_id' => $competition_id,
-                )
-            );
-
-            return array(
-                'redirect'     => $redirect_url,
-                'message'      => $action_result->message,
-                'message_type' => null !== $action_result->message_type ? Admin_Message_Mapper::to_legacy( $action_result->message_type ) : false,
-            );
+        if ( $this->is_post_request() && isset( $post['doActionSeason'] ) ) {
+            return $this->handle_post_request( $query, $post, $competition_id );
         }
 
         return array(
@@ -82,6 +76,47 @@ final readonly class Competition_Seasons_Admin_Controller {
                 competition: $competition,
                 competition_id: $competition_id,
             ),
+        );
+    }
+
+    /**
+     * Determines whether the current HTTP request uses the POST method.
+     *
+     * @return bool True when the request method is POST, otherwise false.
+     */
+    private function is_post_request(): bool {
+        $request_method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
+        return 'POST' === strtoupper( $request_method );
+    }
+
+    /**
+     * Handles a season administration POST request and builds the redirect response payload.
+     *
+     * Delegates valid season actions to the dispatcher and maps any resulting admin message type to its legacy value.
+     *
+     * @param array<string, mixed> $query Current request query parameters used to build the redirect URL.
+     * @param array<string, mixed> $post Submitted POST data containing the action and optional competition ID.
+     * @param int $competition_id ID of the competition to manage.
+     *
+     * @return array{redirect: string, message: string, message_type: string|false} Redirect URL and admin message data.
+     */
+    private function handle_post_request( array $query, array $post, int $competition_id ): array {
+        $action_result = $this->dispatcher->handle( $query, $post );
+        $message       = $action_result->message;
+        $message_type  = null !== $action_result->message_type ? Admin_Message_Mapper::to_legacy( $action_result->message_type ) : false;
+
+        $redirect_url = Admin_Redirect_Url_Builder::competition_screen(
+            $query,
+            array(
+                'view'           => 'seasons',
+                'competition_id' => $competition_id,
+            )
+        );
+
+        return array(
+            'redirect'     => $redirect_url,
+            'message'      => $message,
+            'message_type' => $message_type,
         );
     }
 }

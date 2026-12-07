@@ -312,33 +312,6 @@ class Finance_Service implements Finance_Service_Interface {
         return $sent;
     }
 
-    /**
-     * Generate invoices for a charge.
-     *
-     * Note: The underlying billing system associates invoices with clubs/charges rather than user accounts;
-     * the optional $user_id parameter is retained for interface contract compatibility.
-     *
-     * @param int         $charge_id Charge ID.
-     * @param string|null $user_id   Optional user ID (unused by underlying invoice creation).
-     * @return int Number of invoices created.
-     * @throws Charge_Not_Found_Exception If the charge does not exist.
-     */
-    public function generate_invoices( int $charge_id, ?string $user_id = null ): int {
-        $charge = $this->charge_repository->find_by_id( $charge_id );
-        if ( ! $charge ) {
-            throw new Charge_Not_Found_Exception( esc_html( Finance_Message_Lookup::charge_not_found( $charge_id ) ) );
-        }
-        $count        = 0;
-        $club_charges = $this->get_charges_for_clubs( $charge_id );
-        foreach ( $club_charges as $entry ) {
-            $invoice = $this->add_club_invoice( $charge, $entry );
-            if ( $invoice instanceof Invoice ) {
-                ++$count;
-            }
-        }
-
-        return $count;
-    }
 
     /**
      * Get charges for clubs by charge ID.
@@ -794,29 +767,6 @@ class Finance_Service implements Finance_Service_Interface {
         return $msg;
     }
 
-    /**
-     * Action multiple invoices.
-     *
-     * Note: Underlying invoice actions operate on domain entities and do not take a user ID parameter;
-     * $user_id is documented as reserved for audit context.
-     *
-     * @param string      $action   Action name.
-     * @param array       $invoices Array of invoice IDs.
-     * @param string|null $user_id  Optional user ID (reserved for audit context).
-     * @return array Map of invoice ID to outcome message or error message.
-     */
-    public function action_invoices( string $action, array $invoices, ?string $user_id = null ): array {
-        $results = array();
-        foreach ( $invoices as $invoice_id ) {
-            try {
-                $results[ $invoice_id ] = $this->action_invoice( (int) $invoice_id, $action );
-            } catch ( Invoice_Not_Found_Exception | Invalid_Argument_Exception $e ) {
-                $results[ $invoice_id ] = $e->getMessage();
-            }
-        }
-
-        return $results;
-    }
 
     /**
      * Remove an invoice by ID.

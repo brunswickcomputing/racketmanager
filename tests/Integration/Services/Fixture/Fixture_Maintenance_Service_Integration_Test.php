@@ -48,7 +48,6 @@ class Fixture_Maintenance_Service_Integration_Test extends TestCase {
         $this->service = new Fixture_Maintenance_Service(
             $fixture_repo,
             $this->league_repository,
-            $this->results_checker_repository,
             $results_report_repo,
             $this->notification_service,
             $this->settings_service,

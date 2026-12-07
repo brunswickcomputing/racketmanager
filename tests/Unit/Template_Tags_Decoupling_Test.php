@@ -16,6 +16,7 @@ use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Public_Api;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
+use Racketmanager\Tests\Support\Test_Lifecycle_Resetter;
 
 #[AllowMockObjectsWithoutExpectations]
 final class Template_Tags_Decoupling_Test extends TestCase {
@@ -28,13 +29,13 @@ final class Template_Tags_Decoupling_Test extends TestCase {
         $this->backup_globals();
         Template_Tag_Dispatcher::set_container( null );
         Plugin_Bootstrap::reset();
-        Public_Api::reset();
+        Test_Lifecycle_Resetter::reset_public_api();
     }
 
     protected function tearDown(): void {
         Template_Tag_Dispatcher::set_container( null );
         Plugin_Bootstrap::reset();
-        Public_Api::reset();
+        Test_Lifecycle_Resetter::reset_public_api();
         $this->restore_globals();
         parent::tearDown();
     }
@@ -283,7 +284,7 @@ final class Template_Tags_Decoupling_Test extends TestCase {
     public function test_is_lta_number_required_returns_false_when_no_container_and_no_global(): void {
         global $racketmanager;
         $racketmanager = null;
-        Public_Api::reset();
+        Test_Lifecycle_Resetter::reset_public_api();
 
         $this->assertFalse( Public_Api::is_lta_number_required() );
     }

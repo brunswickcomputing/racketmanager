@@ -233,13 +233,6 @@ class Admin {
     }
 
     /**
-     * Reset singleton instance (primarily for testing).
-     */
-    public static function reset_instance(): void {
-        self::$instance = null;
-    }
-
-    /**
      * Legacy options getter helper.
      *
      * @param false|string $index Option key name, or false for all options.

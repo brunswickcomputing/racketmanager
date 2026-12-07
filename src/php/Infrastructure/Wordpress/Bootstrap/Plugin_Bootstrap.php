@@ -114,6 +114,8 @@ final class Plugin_Bootstrap {
     /**
      * Sets the shared service container instance.
      *
+     * @internal For test isolation only.
+     *
      * @param Simple_Container|null $container Service container instance, or null to clear the current container reference.
      *
      * @return void
@@ -124,6 +126,8 @@ final class Plugin_Bootstrap {
 
     /**
      * Reset the active container instance (primarily for testing).
+     *
+     * @internal For test isolation and lifecycle teardown only.
      */
     public static function reset(): void {
         self::$container_instance = null;

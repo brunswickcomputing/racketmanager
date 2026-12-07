@@ -232,18 +232,6 @@ class Tournament {
      */
     public private(set) ?float $payments;
     /**
-     * Entries
-     *
-     * @var array
-     */
-    public private(set) array $entries;
-    /**
-     * Match dates
-     *
-     * @var array
-     */
-    public private(set) array $match_dates;
-    /**
      * Information.
      *
      * @var Tournament_Information_DTO|null
@@ -1200,16 +1188,6 @@ class Tournament {
         return $match_dates;
     }
 
-    /**
-     * Set the venue name.
-     *
-     * @param string|null $venue_name The venue name, or null to unset it.
-     *
-     * @return void
-     */
-    public function set_venue_name( ?string $venue_name ): void {
-        $this->venue_name = $venue_name;
-    }
 
     /**
      * Get the venue name.
@@ -1428,54 +1406,6 @@ class Tournament {
         $this->payments = $payments;
     }
 
-    /**
-     * Retrieves the payments amount.
-     *
-     * @return float|null The payments amount, or null if not set.
-     */
-    public function get_payments(): float|null {
-        return $this->payments;
-    }
-
-    /**
-     * Sets the entries collection.
-     *
-     * @param array $entries The entries to set.
-     *
-     * @return void
-     */
-    public function set_entries( array $entries ): void {
-        $this->entries = $entries;
-    }
-
-    /**
-     * Retrieves the entries array.
-     *
-     * @return array The entries array.
-     */
-    public function get_entries(): array {
-        return $this->entries;
-    }
-
-    /**
-     * Sets the match dates.
-     *
-     * @param array $match_dates The match dates to set.
-     *
-     * @return void
-     */
-    public function set_match_dates( array $match_dates ): void {
-        $this->match_dates = $match_dates;
-    }
-
-    /**
-     * Retrieves the match dates.
-     *
-     * @return array The match dates.
-     */
-    public function get_match_dates(): array {
-        return $this->match_dates;
-    }
 
     /**
      * Retrieves the type.

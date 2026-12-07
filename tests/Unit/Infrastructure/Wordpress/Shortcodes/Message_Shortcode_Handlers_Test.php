@@ -230,7 +230,6 @@ class Message_Shortcode_Handlers_Test extends TestCase {
 
         $handler = new Get_Message_Handler( $message_repository );
         $adapter = new Message_Shortcode_Adapter(
-            $this->racketmanager,
             new Shortcode_View_Presenter(
                 new Shortcode_Template_Renderer(
                     new Php_View_Renderer( dirname( __DIR__, 5 ) . '/templates/' ),
@@ -282,7 +281,6 @@ class Message_Shortcode_Handlers_Test extends TestCase {
         );
         $handler = new Get_Messages_Handler( $user_repository, $message_repository );
         $adapter = new Message_Shortcode_Adapter(
-            $this->racketmanager,
             new Shortcode_View_Presenter(
                 new Shortcode_Template_Renderer( new Php_View_Renderer( dirname( __DIR__, 5 ) . '/templates/' ), new Club_Presenter(), new Player_Presenter() )
             ),
@@ -320,7 +318,6 @@ class Message_Shortcode_Handlers_Test extends TestCase {
         $this->assertSame( [], $result->messages );
 
         $adapter = new Message_Shortcode_Adapter(
-            $this->racketmanager,
             new Shortcode_View_Presenter(
                 new Shortcode_Template_Renderer( new Php_View_Renderer( dirname( __DIR__, 5 ) . '/templates/' ), new Club_Presenter(), new Player_Presenter() )
             ),
@@ -349,7 +346,6 @@ class Message_Shortcode_Handlers_Test extends TestCase {
         );
 
         $adapter = new Message_Shortcode_Adapter(
-            $this->racketmanager,
             $this->view_presenter,
             $messages_handler,
             $message_handler,

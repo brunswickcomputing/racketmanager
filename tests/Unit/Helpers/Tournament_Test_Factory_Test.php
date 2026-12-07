@@ -101,8 +101,6 @@ final class Tournament_Test_Factory_Test extends TestCase {
                 'type'             => 'singles',
                 'matches'          => [ $match ],
                 'payments'         => 1250.50,
-                'entries'          => [ $entry ],
-                'match_dates'      => [ '2028-08-01', '2028-08-02' ],
                 'information'      => $info,
             ]
         );
@@ -139,8 +137,6 @@ final class Tournament_Test_Factory_Test extends TestCase {
         $this->assertSame( 'singles', $tournament->type );
         $this->assertSame( [ $match ], $tournament->matches );
         $this->assertSame( 1250.50, $tournament->payments );
-        $this->assertSame( [ $entry ], $tournament->entries );
-        $this->assertSame( [ '2028-08-01', '2028-08-02' ], $tournament->match_dates );
         $this->assertSame( $info, $tournament->information );
     }
 

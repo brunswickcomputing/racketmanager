@@ -183,12 +183,4 @@ class Option_Service implements Player_Roster_Policy_Interface {
         return is_array( $rosters ) && ! empty( $rosters['btm'] );
     }
 
-    /**
-     * Retrieves the option gateway instance.
-     *
-     * @return Option_Gateway_Interface The option gateway instance.
-     */
-    public function get_gateway(): Option_Gateway_Interface {
-        return $this->option_gateway;
-    }
 }

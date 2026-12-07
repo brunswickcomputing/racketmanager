@@ -95,7 +95,6 @@ class Finance_Ajax_Controller {
         return new Finance_Ajax_Adapter(
             $c->has_definition( Security_Service_Interface::class ) ? $c->get( Security_Service_Interface::class ) : new Security_Service(),
             $c->has_definition( Json_Response_Factory::class ) ? $c->get( Json_Response_Factory::class ) : new Json_Response_Factory(),
-            $finance_service,
             $set_purchase_order_handler,
             $get_purchase_order_handler,
             $view_presenter

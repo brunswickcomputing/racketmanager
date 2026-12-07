@@ -79,8 +79,6 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         return new Tournament_Ajax_Adapter(
             $this->security_service,
             $response_factory,
-            $this->competition_entry_service,
-            $this->finance_service,
             withdraw_tournament_entry_handler: $withdraw_handler ?? new Withdraw_Tournament_Entry_Handler( $this->competition_entry_service ),
             create_tournament_payment_handler: new Create_Tournament_Payment_Handler( $this->finance_service ),
             submit_tournament_partner_handler: $partner_handler ?? new Submit_Tournament_Partner_Handler( $this->competition_entry_service ),

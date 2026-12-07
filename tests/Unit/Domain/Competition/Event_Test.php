@@ -107,9 +107,6 @@ final class Event_Test extends TestCase {
         $this->assertSame( 19, $event->default_match_start_time['hour'] );
         $this->assertSame( 30, $event->default_match_start_time['minutes'] );
         $this->assertIsArray( $event->standings );
-        $this->assertSame( 0, $event->num_ascend );
-        $this->assertSame( 0, $event->num_descend );
-        $this->assertSame( 0, $event->num_relegation );
         $this->assertSame( 10, $event->num_matches_per_page );
         $this->assertFalse( $event->is_championship );
         $this->assertFalse( $event->is_box );

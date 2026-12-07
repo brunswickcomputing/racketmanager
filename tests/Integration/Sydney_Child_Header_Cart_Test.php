@@ -19,6 +19,7 @@ use Racketmanager\Domain\Communication\Ports\Message_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
+use Racketmanager\Tests\Support\Test_Lifecycle_Resetter;
 
 #[AllowMockObjectsWithoutExpectations]
 final class Sydney_Child_Header_Cart_Test extends TestCase {
@@ -27,11 +28,11 @@ final class Sydney_Child_Header_Cart_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
-        Public_Api::reset();
+        Test_Lifecycle_Resetter::reset_public_api();
     }
 
     protected function tearDown(): void {
-        Public_Api::reset();
+        Test_Lifecycle_Resetter::reset_public_api();
         $this->restore_globals();
         parent::tearDown();
     }

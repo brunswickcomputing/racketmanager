@@ -37,25 +37,4 @@ final readonly class Portal_Section_Config {
         public string $group = '',
     ) {
     }
-
-    /**
-     * Creates a copy of this configuration with the frontend portal ported flag updated.
-     *
-     * @param bool $is_ported Whether the section is ported to the frontend portal shell.
-     *
-     * @return self New instance with the updated ported state.
-     */
-    public function with_ported( bool $is_ported ): self {
-        return new self(
-            $this->slug,
-            $this->admin_page,
-            $this->screen_class,
-            $this->capability,
-            $this->default_view,
-            $is_ported,
-            $this->title,
-            $this->in_navigation,
-            $this->group
-        );
-    }
 }

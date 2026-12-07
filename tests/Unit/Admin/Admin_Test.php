@@ -23,6 +23,7 @@ use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
+use Racketmanager\Tests\Support\Test_Lifecycle_Resetter;
 use ReflectionClass;
 use WP_Error;
 
@@ -49,14 +50,14 @@ final class Admin_Test extends TestCase {
         unset( $GLOBALS['wp_stubs_valid_nonce_actions'] );
         unset( $GLOBALS['wp_stubs_current_user_can_callback'] );
         unset( $GLOBALS['wp_stubs_wp_verify_nonce_return'] );
-        Admin::reset_instance();
+        Test_Lifecycle_Resetter::reset_admin();
         Plugin_Bootstrap::reset();
         unset( $GLOBALS['wpdb'] );
         unset( $GLOBALS['racketmanager'] );
     }
 
     protected function tearDown(): void {
-        Admin::reset_instance();
+        Test_Lifecycle_Resetter::reset_admin();
         Plugin_Bootstrap::reset();
         unset( $GLOBALS['wpdb'] );
         unset( $GLOBALS['racketmanager'] );
@@ -87,7 +88,7 @@ final class Admin_Test extends TestCase {
         $container = new Simple_Container();
         $admin     = new Admin();
         $container->set( Admin::class, fn() => $admin );
-        Admin::reset_instance();
+        Test_Lifecycle_Resetter::reset_admin();
 
         $resolved = Admin::get_instance( $container );
         self::assertSame( $admin, $resolved );
@@ -98,7 +99,7 @@ final class Admin_Test extends TestCase {
         $admin     = new Admin();
         $container->set( Admin::class, fn() => $admin );
         Plugin_Bootstrap::set_container( $container );
-        Admin::reset_instance();
+        Test_Lifecycle_Resetter::reset_admin();
 
         $resolved = Admin::get_instance();
         self::assertSame( $admin, $resolved );
@@ -112,7 +113,7 @@ final class Admin_Test extends TestCase {
         $app            = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
         $app->container = $container;
 
-        Admin::reset_instance();
+        Test_Lifecycle_Resetter::reset_admin();
         $resolved = Admin::get_instance( null, $app );
         self::assertSame( $admin, $resolved );
     }
@@ -133,7 +134,7 @@ final class Admin_Test extends TestCase {
         $app->container = $container;
         $GLOBALS['racketmanager'] = $app;
 
-        Admin::reset_instance();
+        Test_Lifecycle_Resetter::reset_admin();
 
         $this->expectException( LogicException::class );
         $this->expectExceptionMessage( 'Admin instance has not been initialized. Ensure Container_Bootstrap has booted the application container.' );

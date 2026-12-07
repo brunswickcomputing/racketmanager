@@ -56,6 +56,9 @@ if ( ! function_exists( 'add_query_arg' ) ) {
 }
 
 require dirname( __DIR__, 6 ) . '/src/php/Public_Api.php';
+require dirname( __DIR__, 6 ) . '/tests/Support/Test_Lifecycle_Resetter.php';
+
+use Racketmanager\Tests\Support\Test_Lifecycle_Resetter;
 
 $input = json_decode( (string) ( $argv[1] ?? '{}' ), true, 512, JSON_THROW_ON_ERROR );
 $scenario = $input['scenario'] ?? '';
@@ -63,7 +66,7 @@ $scenario = $input['scenario'] ?? '';
 // Reset all static states.
 Template_Tag_Dispatcher::set_container( null );
 Plugin_Bootstrap::reset();
-Public_Api::reset();
+Test_Lifecycle_Resetter::reset_public_api();
 $GLOBALS['racketmanager'] = null;
 
 $output = array();

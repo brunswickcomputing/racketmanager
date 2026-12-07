@@ -23,17 +23,4 @@ readonly final class Options_Page_View_Model {
         public Error_Bag $errors = new Error_Bag(),
     ) {
     }
-
-    /**
-     * Export variables expected by templates/admin/show-settings.php.
-     *
-     * @return array<string, mixed>
-     */
-    public function to_template_vars(): array {
-        return array(
-            'options' => $this->options,
-            'tab'     => $this->tab,
-            'errors'  => $this->errors,
-        );
-    }
 }

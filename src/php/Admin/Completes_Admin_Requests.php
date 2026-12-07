@@ -1,13 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * Trait Completes_Admin_Requests
- *
- * Provides complete_request() logic for admin screen bridges.
- *
- * @package RacketManager
- * @subpackage Admin
- */
 
 namespace Racketmanager\Admin;
 
@@ -15,15 +7,24 @@ use Closure;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 
+/**
+ * Completes admin controller requests by redirecting mutation results or rendering screen view models.
+ *
+ * Using this trait may emit flash notices, perform a post/redirect/get response, or render a template depending on the controller result and request context.
+ */
 trait Completes_Admin_Requests {
 
     /**
      * POST delivery (guarded mutation result -> flash + PRG redirect).
+     *
+     * @var Admin_Action_Adapter
      */
     private readonly Admin_Action_Adapter $actions;
 
     /**
      * GET delivery (flash/notice + view model rendering).
+     *
+     * @var Admin_Screen_Presenter
      */
     private readonly Admin_Screen_Presenter $screens;
 

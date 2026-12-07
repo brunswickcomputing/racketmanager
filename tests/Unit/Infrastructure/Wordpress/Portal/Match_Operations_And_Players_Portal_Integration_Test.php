@@ -81,9 +81,9 @@ final class Match_Operations_And_Players_Portal_Integration_Test extends TestCas
         $this->assertTrue( $this->registry->is_ported( 'results' ) );
         $this->assertTrue( $this->registry->is_ported( 'players' ) );
 
-        $ported = $this->registry->get_ported_sections();
-        $this->assertArrayHasKey( 'results', $ported );
-        $this->assertArrayHasKey( 'players', $ported );
+        $all_sections = $this->registry->all();
+        $this->assertArrayHasKey( 'results', $all_sections );
+        $this->assertArrayHasKey( 'players', $all_sections );
     }
 
     public function test_dispatches_results_to_admin_result_screen(): void {

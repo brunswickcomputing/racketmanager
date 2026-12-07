@@ -13,8 +13,4 @@ class Wp_Option_Gateway implements Option_Gateway_Interface {
     public function update_option( string $option, mixed $value, bool|string|null $autoload = null ): bool {
         return update_option( $option, $value, $autoload );
     }
-
-    public function delete_option( string $option ): bool {
-        return delete_option( $option );
-    }
 }

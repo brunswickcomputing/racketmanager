@@ -75,9 +75,20 @@ final readonly class Competition_Season_Handler {
         }
 
         if ( $validator->has_errors() ) {
+            $err_flds = $validator->get_error_fields();
+            $err_msgs = $validator->get_error_messages();
+            $errors   = array();
+            foreach ( $err_flds as $i => $field ) {
+                $errors[ $field ] = $err_msgs[ $i ] ?? __( 'Invalid field', 'racketmanager' );
+            }
+
             return new Action_Result_DTO(
                 message: $validator->get_first_error_message() ?? __( 'Invalid competition or season', 'racketmanager' ),
                 message_type: Admin_Message_Type::ERROR,
+                flash_data: array(
+                    'errors'    => $errors,
+                    'form_data' => $command->form_data,
+                ),
             );
         }
 
@@ -87,6 +98,10 @@ final readonly class Competition_Season_Handler {
             return new Action_Result_DTO(
                 message: $e->getMessage(),
                 message_type: Admin_Message_Type::ERROR,
+                flash_data: array(
+                    'errors'    => array( 'competition' => $e->getMessage() ),
+                    'form_data' => $command->form_data,
+                ),
             );
         }
 
@@ -155,9 +170,20 @@ final readonly class Competition_Season_Handler {
         }
 
         if ( $validator->has_errors() ) {
+            $err_flds = $validator->get_error_fields();
+            $err_msgs = $validator->get_error_messages();
+            $errors   = array();
+            foreach ( $err_flds as $i => $field ) {
+                $errors[ $field ] = $err_msgs[ $i ] ?? __( 'Invalid field', 'racketmanager' );
+            }
+
             return new Action_Result_DTO(
                 message: $validator->get_first_error_message() ?? __( 'Invalid competition or season', 'racketmanager' ),
                 message_type: Admin_Message_Type::ERROR,
+                flash_data: array(
+                    'errors'    => $errors,
+                    'form_data' => $command->form_data,
+                ),
             );
         }
 
@@ -167,6 +193,10 @@ final readonly class Competition_Season_Handler {
             return new Action_Result_DTO(
                 message: $e->getMessage(),
                 message_type: Admin_Message_Type::ERROR,
+                flash_data: array(
+                    'errors'    => array( 'competition' => $e->getMessage() ),
+                    'form_data' => $command->form_data,
+                ),
             );
         }
 

@@ -30,7 +30,6 @@ use Racketmanager\Application\General\DTOs\Team_Order_Result;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Public\Shortcodes;
-use Racketmanager\RacketManager;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 
 #[AllowMockObjectsWithoutExpectations]
@@ -54,7 +53,6 @@ class General_Shortcode_Adapter_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
 
-        $racketmanager                  = $this->createStub( RacketManager::class );
         $this->players_handler        = $this->createStub( Get_Players_Handler::class );
         $this->player_handler         = $this->createStub( Get_Player_Handler::class );
         $this->favourites_handler     = $this->createStub( Get_Favourites_Handler::class );
@@ -69,7 +67,6 @@ class General_Shortcode_Adapter_Test extends TestCase {
         $this->legacy_handler         = $this->createStub( Shortcodes::class );
 
         $this->adapter = new General_Shortcode_Adapter(
-            racketmanager: $racketmanager,
             view_presenter: $this->view_presenter,
             players_handler: $this->players_handler,
             player_handler: $this->player_handler,

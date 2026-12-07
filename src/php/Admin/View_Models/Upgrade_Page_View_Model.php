@@ -25,16 +25,4 @@ final readonly class Upgrade_Page_View_Model {
         public ?string $latest_version = null,
     ) {
     }
-
-    /**
-     * Convert to template variables array.
-     *
-     * @return array<string, mixed>
-     */
-    public function to_template_vars(): array {
-        return array(
-            'installed'      => $this->installed,
-            'latest_version' => $this->latest_version,
-        );
-    }
 }

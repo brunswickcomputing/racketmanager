@@ -1338,25 +1338,6 @@ class Fixture implements Records_Events_Interface {
         $this->updated_user = $updated_user;
     }
 
-    /**
-     * Gets the date the result was entered.
-     *
-     * @return string|null
-     */
-    public function get_updated(): ?string {
-        return $this->updated;
-    }
-
-    /**
-     * Sets the date the result was entered.
-     *
-     * @param string|null $updated Date the result was entered to set.
-     *
-     * @return void
-     */
-    public function set_updated( ?string $updated ): void {
-        $this->updated = $updated;
-    }
 
     /**
      * Gets the date the result was entered.
@@ -1387,16 +1368,6 @@ class Fixture implements Records_Events_Interface {
         return $this->date_result_confirmed;
     }
 
-    /**
-     * Sets the date the result was confirmed.
-     *
-     * @param string|null $date_result_confirmed Confirmation timestamp (site-local YYYY-MM-DD HH:MM:SS) or null.
-     *
-     * @return void
-     */
-    public function set_date_result_confirmed( ?string $date_result_confirmed ): void {
-        $this->date_result_confirmed = $date_result_confirmed;
-    }
 
     /**
      * Gets the confirmation status of the result.
@@ -1438,25 +1409,6 @@ class Fixture implements Records_Events_Interface {
         $this->home_captain = $home_captain;
     }
 
-    /**
-     * Gets the captain of the home team.
-     *
-     * @return int|null
-     */
-    public function get_home_captain(): ?int {
-        return $this->home_captain;
-    }
-
-    /**
-     * Sets the captain of the home team.
-     *
-     * @param int|null $home_captain Captain of the home team to set.
-     *
-     * @return void
-     */
-    public function set_home_captain( ?int $home_captain ): void {
-        $this->home_captain = $home_captain;
-    }
 
     /**
      * Gets the approver of the away team.
@@ -1478,25 +1430,6 @@ class Fixture implements Records_Events_Interface {
         $this->away_captain = $away_captain;
     }
 
-    /**
-     * Gets the captain of the away team.
-     *
-     * @return int|null
-     */
-    public function get_away_captain(): ?int {
-        return $this->away_captain;
-    }
-
-    /**
-     * Sets the captain of the away team.
-     *
-     * @param int|null $away_captain Captain of the away team to set.
-     *
-     * @return void
-     */
-    public function set_away_captain( ?int $away_captain ): void {
-        $this->away_captain = $away_captain;
-    }
 
     /**
      * Gets the comments of the fixture.

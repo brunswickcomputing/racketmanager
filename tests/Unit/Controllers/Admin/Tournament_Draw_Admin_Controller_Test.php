@@ -619,11 +619,6 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
 
         self::assertSame( 'racketmanager-tournaments', $result['view_model']->page );
         self::assertSame( 'finals', $result['view_model']->view );
-        $vars = $result['view_model']->to_template_vars();
-        self::assertArrayHasKey( 'page', $vars );
-        self::assertArrayHasKey( 'view', $vars );
-        self::assertSame( 'racketmanager-tournaments', $vars['page'] );
-        self::assertSame( 'finals', $vars['view'] );
     }
 
     protected function tearDown(): void {

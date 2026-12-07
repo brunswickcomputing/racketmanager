@@ -67,7 +67,6 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      * @param Team_Details_Presenter                  $team_details_presenter Presenter for team details output.
      * @param Player_Presenter                        $player_presenter Presenter for player output.
      * @param Fixture_Presenter                       $fixture_presenter Presenter for fixture output.
-     * @param RacketManager|null                      $racketmanager Optional RacketManager instance.
      * @param Get_League_Standings_Handler|null       $get_league_standings_handler Optional handler for league standings requests.
      * @param League_Standings_Presenter|null         $league_standings_presenter Optional presenter for league standings output.
      * @param Shortcode_View_Presenter|null           $view_presenter Optional presenter for shortcode views.
@@ -86,7 +85,6 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      * @param Fixture_Link_Service|null               $fixture_link_service Optional fixture link service.
      * @param Fixture_Permission_Service|null         $fixture_permission_service Optional fixture permission service.
      * @param Query_Vars_Interface|null               $query_vars Optional query variables provider.
-     * @param Fixture_Shortcode_Adapter|null          $fixture_shortcode_adapter Optional fixture shortcode adapter used to render the match shortcode.
      *
      * @return void
      */
@@ -96,7 +94,6 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         private Team_Details_Presenter $team_details_presenter,
         private Player_Presenter $player_presenter,
         private Fixture_Presenter $fixture_presenter,
-        private ?RacketManager $racketmanager = null,
         private ?Get_League_Standings_Handler $get_league_standings_handler = null,
         private ?League_Standings_Presenter         $league_standings_presenter = null,
         ?Shortcode_View_Presenter                   $view_presenter = null,
@@ -114,8 +111,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         private ?Team_Service                       $team_service = null,
         private ?Fixture_Link_Service               $fixture_link_service = null,
         private ?Fixture_Permission_Service         $fixture_permission_service = null,
-        private ?Query_Vars_Interface               $query_vars = null,
-        private ?Fixture_Shortcode_Adapter          $fixture_shortcode_adapter = null
+        private ?Query_Vars_Interface               $query_vars = null
     ) {
         $this->view_presenter = $view_presenter ?? ( $template_renderer ? new Shortcode_View_Presenter( $template_renderer ) : null );
     }
@@ -852,23 +848,6 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
     }
 
-    /**
-     * Renders the match shortcode output.
-     *
-     * Delegates shortcode handling to the injected fixture shortcode adapter. Returns a
-     * translated alert message when no fixture shortcode adapter is available.
-     *
-     * @param array|string $atts Shortcode attributes supplied as an array or string.
-     *
-     * @return string Rendered match output or fallback alert message.
-     */
-    public function show_match( array|string $atts = [] ): string {
-        if ( $this->fixture_shortcode_adapter ) {
-            return $this->fixture_shortcode_adapter->handle( $atts );
-        }
-
-        return $this->render_alert( __( 'Match not found', 'racketmanager' ) );
-    }
 
     /**
      * Extracts all available query variables.
@@ -965,20 +944,5 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     private function template_exists( string $template, false|string $template_type = false ): bool {
         return null !== $this->template_renderer && $this->template_renderer->template_exists( $template, $template_type );
-    }
-
-    /**
-     * Renders an error alert for the supplied message.
-     *
-     * Creates an error view model from the message and renders it through the view presenter.
-     *
-     * @param string $message Error message to display in the rendered alert.
-     *
-     * @return string Rendered alert markup.
-     */
-    private function render_alert( string $message ): string {
-        $vm = Shortcode_View_Model::for_error( $message );
-
-        return $this->view_presenter->render( $vm );
     }
 }

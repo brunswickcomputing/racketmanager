@@ -87,6 +87,8 @@ final readonly class Competition_Season_Action_Dispatcher {
      * @throws Throwable If an uncaught dependency error occurs while preparing or handling the command.
      */
     private function handle_add_season( array $query, array $post ): Action_Result_DTO {
+        $form_data = $this->sanitize_form_data( $post );
+
         try {
             $this->action_guard->assert_allowed(
                 'racketmanager_nonce',
@@ -97,6 +99,10 @@ final readonly class Competition_Season_Action_Dispatcher {
             return new Action_Result_DTO(
                 message: $e->getMessage(),
                 message_type: Admin_Message_Type::ERROR,
+                flash_data: array(
+                    'errors'    => array( 'general' => $e->getMessage() ),
+                    'form_data' => $form_data,
+                ),
             );
         }
 
@@ -105,7 +111,6 @@ final readonly class Competition_Season_Action_Dispatcher {
             $season         = Input::text( $post, 'season' ) ?? Input::text( $query, 'season' );
 
             $current_season = $this->get_season_input( strval( $season ), $post );
-            $form_data      = $this->sanitize_form_data( $post );
 
             $command = new Add_Competition_Season_Command(
                 competition_id: $competition_id,
@@ -117,6 +122,10 @@ final readonly class Competition_Season_Action_Dispatcher {
             return new Action_Result_DTO(
                 message: $e->getMessage(),
                 message_type: Admin_Message_Type::ERROR,
+                flash_data: array(
+                    'errors'    => array( 'general' => $e->getMessage() ),
+                    'form_data' => $form_data,
+                ),
             );
         }
 
@@ -136,6 +145,8 @@ final readonly class Competition_Season_Action_Dispatcher {
      * @throws Throwable If the command handler or any uncaught dependency call fails.
      */
     private function handle_edit_season( array $query, array $post ): Action_Result_DTO {
+        $form_data = $this->sanitize_form_data( $post );
+
         try {
             $this->action_guard->assert_allowed(
                 'racketmanager_nonce',
@@ -146,6 +157,10 @@ final readonly class Competition_Season_Action_Dispatcher {
             return new Action_Result_DTO(
                 message: $e->getMessage(),
                 message_type: Admin_Message_Type::ERROR,
+                flash_data: array(
+                    'errors'    => array( 'general' => $e->getMessage() ),
+                    'form_data' => $form_data,
+                ),
             );
         }
 
@@ -154,7 +169,6 @@ final readonly class Competition_Season_Action_Dispatcher {
             $season         = Input::text( $post, 'season' ) ?? Input::text( $query, 'season' );
 
             $current_season = $this->get_season_input( strval( $season ), $post );
-            $form_data      = $this->sanitize_form_data( $post );
 
             $command = new Edit_Competition_Season_Command(
                 competition_id: $competition_id,
@@ -166,6 +180,10 @@ final readonly class Competition_Season_Action_Dispatcher {
             return new Action_Result_DTO(
                 message: $e->getMessage(),
                 message_type: Admin_Message_Type::ERROR,
+                flash_data: array(
+                    'errors'    => array( 'general' => $e->getMessage() ),
+                    'form_data' => $form_data,
+                ),
             );
         }
 

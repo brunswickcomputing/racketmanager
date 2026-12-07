@@ -59,7 +59,6 @@ class Fixture_Finalization_Service_Test extends TestCase {
         $this->service = new Fixture_Finalization_Service(
             $this->standings_service,
             $this->progression_service,
-            $this->reporting_service,
             $this->dispatcher
         );
 
@@ -174,7 +173,6 @@ class Fixture_Finalization_Service_Test extends TestCase {
         $service = new Fixture_Finalization_Service(
             null,
             $this->progression_service,
-            null,
             $dispatcher
         );
 
@@ -193,7 +191,6 @@ class Fixture_Finalization_Service_Test extends TestCase {
         $service  = new Fixture_Finalization_Service(
             $this->standings_service,
             $this->progression_service,
-            null,
             null
         );
         $outcomes = $service->finalize( $this->fixture, $this->league, $this->result, true );
@@ -205,7 +202,6 @@ class Fixture_Finalization_Service_Test extends TestCase {
         $service = new Fixture_Finalization_Service(
             null,
             $this->progression_service,
-            null,
             null
         );
 
@@ -245,7 +241,6 @@ class Fixture_Finalization_Service_Test extends TestCase {
         $service = new Fixture_Finalization_Service(
             null,
             $this->progression_service,
-            null,
             $throwing_dispatcher
         );
 

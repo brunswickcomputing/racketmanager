@@ -900,24 +900,6 @@ class Event_Query_Service implements Event_Query_Service_Interface {
     }
 
     /**
-     * Reloads settings for an event from the repository.
-     *
-     * If the event has no ID, no settings are loaded. Otherwise, the stored settings are retrieved
-     * and applied to the event.
-     *
-     * @param Event $event Event whose settings should be reloaded.
-     *
-     * @return void
-     */
-    public function reload_settings( Event $event ): void {
-        if ( ! isset( $event->id ) ) {
-            return;
-        }
-        $settings = $this->event_repository->get_settings( $event->id );
-        $event->apply_settings( $settings );
-    }
-
-    /**
      * Updates an event's settings and persists related rules.
      *
      * Applies the supplied settings to the event, creates reverse rubbers for eligible existing fixtures when

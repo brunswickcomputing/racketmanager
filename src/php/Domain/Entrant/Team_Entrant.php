@@ -9,19 +9,13 @@ namespace Racketmanager\Domain\Entrant;
 final class Team_Entrant implements Entrant
 {
     public function __construct(
-        private int|string $id,
-        private string $name
+        private int|string $id
     ) {
     }
 
     public function id(): int|string
     {
         return $this->id;
-    }
-
-    public function display_name(): string
-    {
-        return $this->name;
     }
 
     public function type(): string

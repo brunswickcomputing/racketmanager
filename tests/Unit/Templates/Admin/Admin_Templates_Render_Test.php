@@ -237,6 +237,164 @@ final class Admin_Templates_Render_Test extends TestCase {
         self::assertDoesNotMatchRegularExpression( '/id="entry-event-10"[^>]*checked="checked"/', $empty_allowlist_html );
     }
 
+    public function test_render_season_edit_template_with_plain_array_errors_and_general_alert(): void {
+        $competition = Competition_Test_Factory::create(
+            id: 1,
+            name: 'Premier League',
+            type: Competition_Type::LEAGUE,
+        );
+
+        $current_season = (object) array(
+            'name' => '2025',
+            'fee_competition' => 45.0,
+            'fee_event' => 15.0,
+        );
+
+        $vm = new Season_Modify_Page_View_Model(
+            competition: $competition,
+            season: '2025',
+            current_season: $current_season,
+            seasons: array(),
+            clubs: array(),
+            edit_mode: false,
+            errors: new Error_Bag(),
+            available_events: [ (object) [ 'id' => 10, 'name' => 'Open Singles' ] ],
+        );
+
+        // Pass plain array errors and non-scalar values via additional_vars or array errors
+        $plain_errors = array(
+            'season'       => 'Season is required',
+            'feeTeam'      => 'Team fee is invalid',
+            'entry_events' => 'At least one event must be selected',
+            'general'      => 'A general processing error occurred',
+        );
+
+        $html = $this->renderer->render_to_string( 'admin/includes/season-edit', $vm, array( 'errors' => $plain_errors ) );
+
+        self::assertStringContainsString( 'alert alert-danger', $html );
+        self::assertStringContainsString( 'A general processing error occurred', $html );
+        self::assertStringContainsString( 'Season is required', $html );
+        self::assertStringContainsString( 'Team fee is invalid', $html );
+        self::assertStringContainsString( 'At least one event must be selected', $html );
+        self::assertStringContainsString( 'id="feeTeam"', $html );
+        self::assertMatchesRegularExpression( '/class="[^"]*is-invalid"[^>]*id="feeTeam"|id="feeTeam"[^>]*class="[^"]*is-invalid/', $html );
+        self::assertMatchesRegularExpression( '/class="[^"]*is-invalid"[^>]*id="season"|id="season"[^>]*class="[^"]*is-invalid/', $html );
+    }
+
+    public function test_render_season_edit_template_restored_values_from_presenter(): void {
+        $competition = Competition_Test_Factory::create(
+            id: 1,
+            name: 'Premier League',
+            type: Competition_Type::LEAGUE,
+        );
+
+        $club_service = $this->createStub( \Racketmanager\Services\Club_Service::class );
+        $club_service->method( 'get_clubs' )->willReturn( array() );
+        $comp_service = $this->createStub( \Racketmanager\Services\Competition_Service::class );
+        $comp_service->method( 'get_events_for_competition' )->willReturn( [ (object) [ 'id' => 10, 'name' => 'Open Singles' ] ] );
+        $season_service = $this->createStub( \Racketmanager\Services\Season_Service::class );
+        $season_service->method( 'get_all_seasons' )->willReturn( array() );
+        $finance_service = $this->createStub( \Racketmanager\Services\Finance_Service::class );
+
+        $presenter = new \Racketmanager\Admin\Presenters\Admin_Competition_Page_Presenter(
+            $comp_service,
+            $club_service,
+            $season_service,
+            $finance_service
+        );
+
+        $flash_data = array(
+            'form_data' => array(
+                'season'          => '2026-Summer',
+                'feeClub'         => '75.50',
+                'feeTeam'         => '25.00',
+                'feeLeadTime'     => '3',
+                'dateStart'       => '2026-06-01',
+                'dateEnd'         => '2026-08-31',
+                'dateOpen'        => '2026-04-01',
+                'dateClose'       => '2026-05-15',
+                'grade'           => 'county',
+                'fixedMatchDates' => 'true',
+                'homeAway'        => 'true',
+                'entry_events'    => array( 10 ),
+                // Non-scalar form data edge cases that shouldn't crash
+                'nested'          => array( 'a' => 'b' ),
+            ),
+            'errors' => array(
+                'season'   => 'Season name already in use',
+                'feeTeam'  => 'Fee must be a valid number',
+                'unknown'  => 'An unexpected error occurred',
+            ),
+        );
+
+        $vm = $presenter->season( $competition, null, false, $flash_data );
+
+        $html = $this->renderer->render_to_string( 'admin/includes/season-edit', $vm );
+
+        self::assertStringContainsString( 'Season name already in use', $html );
+        self::assertStringContainsString( 'Fee must be a valid number', $html );
+        self::assertStringContainsString( 'An unexpected error occurred', $html );
+        self::assertStringContainsString( 'alert alert-danger', $html );
+        self::assertStringContainsString( 'value="75.5"', $html );
+        self::assertStringContainsString( 'value="25"', $html );
+        self::assertStringContainsString( 'value="2026-06-01"', $html );
+        self::assertStringContainsString( 'value="2026-08-31"', $html );
+        self::assertStringContainsString( 'value="2026-04-01"', $html );
+        self::assertStringContainsString( 'value="2026-05-15"', $html );
+        self::assertMatchesRegularExpression( '/class="[^"]*is-invalid"[^>]*id="feeTeam"|id="feeTeam"[^>]*class="[^"]*is-invalid/', $html );
+        self::assertMatchesRegularExpression( '/id="entry-event-10"[^>]*checked="checked"/', $html );
+        self::assertMatchesRegularExpression( '/id="fixedMatchDatesTrue"[^>]*checked="checked"|checked="checked"[^>]*id="fixedMatchDatesTrue"/', $html );
+        self::assertMatchesRegularExpression( '/id="homeAwayTrue"[^>]*checked="checked"|checked="checked"[^>]*id="homeAwayTrue"/', $html );
+    }
+
+    public function test_render_season_edit_template_with_validator_keys_and_deduplicated_alert(): void {
+        $competition = Competition_Test_Factory::create(
+            id: 1,
+            name: 'Premier League',
+            type: Competition_Type::LEAGUE,
+        );
+
+        $current_season = (object) array(
+            'name'              => '2026',
+            'fixed_match_dates' => false,
+            'home_away'         => false,
+        );
+
+        // Errors using validator keys (fixed_match_dates, home_away) + general error that matches page notice message
+        $errors = array(
+            'fixed_match_dates' => 'Match date option must be set',
+            'home_away'         => 'Fixture type must be set',
+            'general'           => 'Same error as page message',
+            'other_unmapped'    => 'Unique unmapped error',
+        );
+
+        $vm = new Season_Modify_Page_View_Model(
+            competition: $competition,
+            season: '2026',
+            current_season: $current_season,
+            seasons: array(),
+            clubs: array(),
+            edit_mode: true,
+            errors: new Error_Bag( $errors ),
+            available_events: array(),
+            page_message: 'Same error as page message',
+        );
+
+        $html = $this->renderer->render_to_string( 'admin/includes/season-edit', $vm );
+
+        // Validation classes on radios using validator keys
+        self::assertMatchesRegularExpression( '/class="[^"]*is-invalid"[^>]*id="fixedMatchDatesTrue"|id="fixedMatchDatesTrue"[^>]*class="[^"]*is-invalid/', $html );
+        self::assertMatchesRegularExpression( '/class="[^"]*is-invalid"[^>]*id="homeAwayTrue"|id="homeAwayTrue"[^>]*class="[^"]*is-invalid/', $html );
+        self::assertStringContainsString( 'Match date option must be set', $html );
+        self::assertStringContainsString( 'Fixture type must be set', $html );
+
+        // Alert should contain unique unmapped error, but not duplicate the page message
+        self::assertStringContainsString( 'alert alert-danger', $html );
+        self::assertStringContainsString( 'Unique unmapped error', $html );
+        // The template's alert should NOT contain the duplicated page message
+        self::assertStringNotContainsString( 'Same error as page message', $html );
+    }
+
     public function test_render_finance_charge_template_with_errors_and_values(): void {
         $charge = (object) array(
             'id'              => 10,

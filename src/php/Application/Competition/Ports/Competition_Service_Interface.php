@@ -48,15 +48,6 @@ interface Competition_Service_Interface {
     public function get_leagues_for_event( ?int $event_id, ?int $season = null ): array;
 
     /**
-     * Get clubs for an event.
-     *
-     * @param int|null $event_id Event ID.
-     * @param int|null $season   Season year.
-     * @return array
-     */
-    public function get_clubs_for_event( ?int $event_id, ?int $season = null ): array;
-
-    /**
      * Get teams for an event.
      *
      * @param int|null $event_id Event ID.
@@ -259,25 +250,6 @@ interface Competition_Service_Interface {
      * @return array
      */
     public function is_season_valid_for_competition( Competition $competition, int $season ): array;
-
-    /**
-     * Verify club entry for a competition season.
-     *
-     * @param mixed $competition_id Competition ID.
-     * @param mixed $club_id        Club ID.
-     * @param mixed $season         Season identifier.
-     * @return bool
-     */
-    public function verify_club_entry( mixed $competition_id, mixed $club_id, mixed $season ): bool;
-
-    /**
-     * Get active events for a competition.
-     *
-     * @param int|null $competition_id Competition ID.
-     * @param int|null $season         Season identifier.
-     * @return array
-     */
-    public function get_active_events_for_competition( ?int $competition_id, ?int $season = null ): array;
 
     /**
      * Set planning configuration for a competition season.

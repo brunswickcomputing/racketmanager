@@ -413,4 +413,186 @@ final class Rule_Evaluator_Test extends TestCase {
         self::assertSame( self::FIXTURES . 'procedural_template.php|Racketmanager\seo_url()', $violations[0]->key() );
         self::assertSame( $rule->id . '|' . self::FIXTURES . 'procedural_template.php|Racketmanager\seo_url()', $violations[0]->full_key() );
     }
+
+    private const SEAM_FIXTURE = <<<'PHP'
+<?php
+namespace Racketmanager\Domain\Sample;
+
+interface Plan_Interface {
+    public function reset_plan(): void;
+}
+
+class Sample_Entity {
+    private static ?self $instance = null;
+    private static ?object $container = null;
+    private static ?array $cache = [];
+    private ?int $home_points = 5;
+
+    // ---- Business behaviour / legitimate code: must NOT be flagged ----
+
+    public function reset_result(): void {
+        $this->home_points = null;
+    }
+
+    public static function reset_tie_result( object $target ): void {
+        $target->score = null;
+    }
+
+    /** @internal Used by internal domain dispatchers only. */
+    public function legitimate_internal_method(): void {
+    }
+
+    /** Useful for testing whether the tournament schedule is valid. */
+    public function prose_testing_whether(): void {
+    }
+
+    /** Used for testing the remote connection. */
+    public function prose_testing_connection(): void {
+    }
+
+    /** Notifies admin@test.example when the club is renamed. */
+    public function email_with_at_test(): void {
+    }
+
+    /** Invalidate cached lookups after a club rename. */
+    public static function flush_cache(): void {
+        self::$cache = null;
+    }
+
+    public static function clear_cache_with_empty_array(): void {
+        self::$cache = [];
+    }
+
+    public static function lazy_init_null_check(): array {
+        if ( null === self::$cache ) {
+            self::$cache = [];
+        }
+        return self::$cache;
+    }
+
+    public static function lazy_init_isset(): array {
+        if ( ! isset( self::$cache ) ) {
+            self::$cache = [];
+        }
+        return self::$cache;
+    }
+
+    public static function lazy_init_empty(): array {
+        if ( empty( self::$cache ) ) {
+            self::$cache = [];
+        }
+        return self::$cache;
+    }
+
+    public static function null_check_else_branch(): array {
+        if ( null === self::$cache ) {
+            return [];
+        } else {
+            self::$cache = [];
+        }
+        return self::$cache;
+    }
+
+    protected static function protected_singleton_reset(): void {
+        self::$instance = null;
+    }
+
+    public static function get_instance(): self {
+        return self::$instance ??= new self();
+    }
+
+    // ---- Test seams: must be flagged ----
+
+    /** @internal For test isolation only. */
+    public function documented_internal_seam(): void {
+    }
+
+    /** @test */
+    public function documented_test_tag(): void {
+    }
+
+    /** Reset the singleton instance (primarily for testing). */
+    public static function documented_parenthetical_seam(): void {
+    }
+
+    public static function undocumented_singleton_reset(): void {
+        self::$instance = null;
+    }
+
+    public function public_instance_method_resetting_container(): void {
+        static::$container = null;
+    }
+
+    public static function empty_array_container_reset(): void {
+        self::$container = [];
+    }
+
+    public static function unset_singleton(): void {
+        unset( self::$instance );
+    }
+}
+
+class Bootstrap_Boundary {
+    private static ?object $container = null;
+
+    /** @internal For test isolation only. */
+    public static function reset(): void {
+        self::$container = null;
+    }
+}
+PHP;
+
+    private const EXPECTED_SEAMS = [
+        'Sample_Entity::documented_internal_seam',
+        'Sample_Entity::documented_test_tag',
+        'Sample_Entity::documented_parenthetical_seam',
+        'Sample_Entity::undocumented_singleton_reset',
+        'Sample_Entity::public_instance_method_resetting_container',
+        'Sample_Entity::empty_array_container_reset',
+        'Sample_Entity::unset_singleton',
+        'Bootstrap_Boundary::reset',
+    ];
+
+    /**
+     * @param array<int,string> $allowed
+     *
+     * @return array<int,string> Flagged `Class::method` names (namespace stripped).
+     */
+    private function flagged_seams( array $allowed ): array {
+        $file = Source_Scanner::scan_source( self::SEAM_FIXTURE, 'src/php/Domain/Sample/Sample_Entity.php' );
+        $rule = $this->rule( Rule_Kind::FORBIDDEN_METHOD_DECLARATION, [ 'allowed' => $allowed ], [ 'src/php/Domain/' ] );
+
+        return array_map(
+            static function ( Violation $violation ): string {
+                preg_match( '/\\\\(\w+::\w+)\(\)/', $violation->detail, $match );
+                return $match[1];
+            },
+            ( new Rule_Evaluator() )->evaluate( $rule, [ $file->path => $file ] )
+        );
+    }
+
+    public function test_forbidden_method_declaration_flags_documented_and_singleton_reset_seams_only(): void {
+        self::assertSame(
+            self::EXPECTED_SEAMS,
+            $this->flagged_seams( [] ),
+            'only anchored test markers and singleton/container resets are flagged; business resets, cache flushes, guarded lazy init, prose, e-mail addresses, protected resets and getters are not'
+        );
+    }
+
+    public function test_forbidden_method_declaration_skips_allowlisted_boundary_methods(): void {
+        self::assertSame(
+            array_values( array_diff( self::EXPECTED_SEAMS, [ 'Bootstrap_Boundary::reset' ] ) ),
+            $this->flagged_seams( [ 'Racketmanager\Domain\Sample\Bootstrap_Boundary::reset' ] )
+        );
+    }
+
+    public function test_forbidden_method_declaration_reports_structural_reason_for_undocumented_singleton_reset(): void {
+        $file       = Source_Scanner::scan_source( self::SEAM_FIXTURE, 'src/php/Domain/Sample/Sample_Entity.php' );
+        $rule       = $this->rule( Rule_Kind::FORBIDDEN_METHOD_DECLARATION, [], [ 'src/php/Domain/' ] );
+        $violations = $this->describe( ( new Rule_Evaluator() )->evaluate( $rule, [ $file->path => $file ] ) );
+
+        $matching = array_values( array_filter( $violations, static fn( string $line ): bool => str_contains( $line, '::undocumented_singleton_reset()' ) ) );
+        self::assertCount( 1, $matching );
+        self::assertStringContainsString( '(test seam: resets static state)', $matching[0] );
+    }
 }

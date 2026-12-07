@@ -134,19 +134,4 @@ final readonly class Overview_Page_View_Model {
     private function resolve_url( string $section ): string {
         return Public_Api::manage_url( $section );
     }
-
-    /**
-     * Convert to template variables array.
-     *
-     * @return array<string, mixed>
-     */
-    public function to_template_vars(): array {
-        return [
-            'title'           => $this->title,
-            'service_name'    => $this->service_name,
-            'service_summary' => $this->service_summary,
-            'service_pillars' => $this->service_pillars,
-            'options'         => $this->options,
-        ];
-    }
 }

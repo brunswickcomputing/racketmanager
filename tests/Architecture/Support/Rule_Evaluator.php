@@ -63,6 +63,7 @@ final class Rule_Evaluator {
             Rule_Kind::FORBIDDEN_PUBLIC_MUTABLE_PROPERTY => $this->forbidden_public_mutable_properties( $rule, $file ),
             Rule_Kind::FORBIDDEN_LITERAL_CONTAINER_KEY  => $this->forbidden_literal_container_keys( $rule, $file ),
             Rule_Kind::REQUIRE_VARIABLE                 => $this->require_variables( $rule, $file ),
+            Rule_Kind::FORBIDDEN_METHOD_DECLARATION     => $this->forbidden_method_declarations( $rule, $file ),
         };
     }
 
@@ -306,6 +307,44 @@ final class Rule_Evaluator {
             if ( ! in_array( $name, $present, true ) ) {
                 $violations[] = $this->violation( $rule, $file, 1, 'missing $' . $name );
             }
+        }
+
+        return $violations;
+    }
+
+    /**
+     * @return array<int, Violation>
+     */
+    private function forbidden_method_declarations( Layer_Rule $rule, Source_File $file ): array {
+        $allowed    = $this->keyed_patterns( $rule, 'allowed' );
+        $violations = [];
+        foreach ( $file->declared_methods as $method ) {
+            if ( 'public' !== $method['visibility'] ) {
+                continue;
+            }
+
+            $is_seam = $method['has_test_docblock'] || $method['resets_static_state'];
+            if ( ! $is_seam ) {
+                continue;
+            }
+
+            $class     = $method['class'] ?? '';
+            $fq_method = '' !== $class ? $class . '::' . $method['name'] : $method['name'];
+
+            if ( [] !== $allowed && Name_Pattern::matches_any( $allowed, $fq_method ) ) {
+                continue;
+            }
+
+            $reasons = [];
+            if ( $method['has_test_docblock'] ) {
+                $reasons[] = 'documented test seam';
+            }
+            if ( $method['resets_static_state'] ) {
+                $reasons[] = 'resets static state';
+            }
+
+            $detail       = sprintf( '%s() (test seam: %s)', $fq_method, implode( ', ', $reasons ) );
+            $violations[] = $this->violation( $rule, $file, $method['line'], $detail );
         }
 
         return $violations;

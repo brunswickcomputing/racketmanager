@@ -16,7 +16,6 @@ use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\Public_Api;
-use Racketmanager\Services\Finance_Service;
 use Racketmanager\Application\Finance\Validators\Finance_Input_Validator;
 use stdClass;
 
@@ -35,7 +34,6 @@ class Finance_Ajax_Adapter {
      *
      * @param Security_Service_Interface         $security_service Security service used to validate and authorize requests.
      * @param Json_Response_Factory_Interface    $response_factory Factory used to create JSON responses.
-     * @param Finance_Service                    $finance_service Service used to handle finance-related operations.
      * @param Set_Purchase_Order_Handler         $set_purchase_order_handler Handler used to set purchase order data.
      * @param Get_Purchase_Order_Handler         $get_purchase_order_handler Handler used to retrieve purchase order data.
      * @param Shortcode_View_Presenter_Interface $view_presenter Presenter used to render shortcode views.
@@ -45,7 +43,6 @@ class Finance_Ajax_Adapter {
     public function __construct(
         private readonly Security_Service_Interface $security_service,
         private readonly Json_Response_Factory_Interface $response_factory,
-        private readonly Finance_Service $finance_service,
         private readonly Set_Purchase_Order_Handler $set_purchase_order_handler,
         private readonly Get_Purchase_Order_Handler $get_purchase_order_handler,
         private readonly Shortcode_View_Presenter_Interface $view_presenter

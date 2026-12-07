@@ -11,14 +11,6 @@ use Racketmanager\Domain\Competition\League_Team;
  */
 interface Standings_Service_Interface {
     /**
-     * Update rankings from standings array.
-     *
-     * @param array $standings Standings data.
-     * @return void
-     */
-    public function update_rankings( array $standings ): void;
-
-    /**
      * Get standings table.
      *
      * @param League $league    League entity.

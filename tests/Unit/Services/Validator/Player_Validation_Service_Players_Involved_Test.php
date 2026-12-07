@@ -85,7 +85,7 @@ namespace Racketmanager\Tests\Unit\Services\Validator {
             $this->registration_service->method('get_registration')
                 ->willReturn($this->create_mock_player_dto(false));
 
-            $result = $this->validator->players_involved($players, $player_numbers, 1, false, false);
+            $result = $this->validator->validate_players_involved($players, $player_numbers, 1, false, false);
 
             $this->assertFalse( $this->validator->get_error() );
             $this->assertEmpty( $this->validator->get_err_msgs() );
@@ -102,7 +102,7 @@ namespace Racketmanager\Tests\Unit\Services\Validator {
             $this->registration_service->method('get_registration')
                 ->willReturn($this->create_mock_player_dto(false));
 
-            $this->validator->players_involved($players, $player_numbers, 1, false, false);
+            $this->validator->validate_players_involved($players, $player_numbers, 1, false, false);
 
             $this->assertTrue( $this->validator->get_error() );
             $this->assertContains( 'players_1_home_2', $this->validator->get_err_flds() );
@@ -121,7 +121,7 @@ namespace Racketmanager\Tests\Unit\Services\Validator {
             $this->registration_service->method('get_registration')
                 ->willReturn($this->create_mock_player_dto(true));
 
-            $this->validator->players_involved($players, $player_numbers, 1, false, false);
+            $this->validator->validate_players_involved($players, $player_numbers, 1, false, false);
 
             $this->assertFalse( $this->validator->get_error() );
         }
@@ -137,7 +137,7 @@ namespace Racketmanager\Tests\Unit\Services\Validator {
             $this->registration_service->method('get_registration')
                 ->willReturn($this->create_mock_player_dto(false));
             
-            $this->validator->players_involved($players, $player_numbers, 1, false, false);
+            $this->validator->validate_players_involved($players, $player_numbers, 1, false, false);
             $this->assertFalse( $this->validator->get_error() );
 
             // Now call for rubber 2 where A2 is new and it's a playoff
@@ -145,7 +145,7 @@ namespace Racketmanager\Tests\Unit\Services\Validator {
                 'home' => [1 => 'H1'],
                 'away' => [1 => 'A2'] // A2 was not in rubber 1
             ];
-            $this->validator->players_involved($players2, $player_numbers, 2, true, false);
+            $this->validator->validate_players_involved($players2, $player_numbers, 2, true, false);
 
             $this->assertTrue( $this->validator->get_error() );
             $this->assertContains( 'players_2_away_1', $this->validator->get_err_flds() );
@@ -163,7 +163,7 @@ namespace Racketmanager\Tests\Unit\Services\Validator {
             $this->registration_service->method('get_registration')
                 ->willReturn($this->create_mock_player_dto(false));
 
-            $this->validator->players_involved($players, $player_numbers, 1, false, true);
+            $this->validator->validate_players_involved($players, $player_numbers, 1, false, true);
 
             $this->assertTrue( $this->validator->get_error() );
             $this->assertContains( 'Player for reverse rubber must have played', $this->validator->get_err_msgs() );
@@ -180,7 +180,7 @@ namespace Racketmanager\Tests\Unit\Services\Validator {
             $this->registration_service->method('get_registration')
                 ->willReturn($this->create_mock_player_dto(false));
 
-            $this->validator->players_involved($players, $player_numbers, 1, false, false);
+            $this->validator->validate_players_involved($players, $player_numbers, 1, false, false);
 
             $this->assertTrue( $this->validator->get_error() );
             $this->assertContains( 'Player already selected', $this->validator->get_err_msgs() );
@@ -201,11 +201,11 @@ namespace Racketmanager\Tests\Unit\Services\Validator {
             ];
 
             // Rubber 1: Singles in Team event (OT)
-            $this->validator->players_involved($singles_players, [1], 1, false, false, 'OS', 'OT');
+            $this->validator->validate_players_involved($singles_players, [1], 1, false, false, 'OS', 'OT');
             $this->assertFalse( $this->validator->get_error() );
 
             // Rubber 2: Doubles in Team event (OT) with same player H1 and A1
-            $this->validator->players_involved($doubles_players, [1, 2], 2, false, false, 'OD', 'OT');
+            $this->validator->validate_players_involved($doubles_players, [1, 2], 2, false, false, 'OD', 'OT');
             $this->assertFalse( $this->validator->get_error() );
         }
 
@@ -224,11 +224,11 @@ namespace Racketmanager\Tests\Unit\Services\Validator {
             ];
 
             // Rubber 1: Singles
-            $this->validator->players_involved($singles_players1, [1], 1, false, false, 'OS', 'OT');
+            $this->validator->validate_players_involved($singles_players1, [1], 1, false, false, 'OS', 'OT');
             $this->assertFalse( $this->validator->get_error() );
 
             // Rubber 2: Another Singles with H1 again -> should fail
-            $this->validator->players_involved($singles_players2, [1], 2, false, false, 'OS', 'OT');
+            $this->validator->validate_players_involved($singles_players2, [1], 2, false, false, 'OS', 'OT');
             $this->assertTrue( $this->validator->get_error() );
             $this->assertContains( 'Player already selected', $this->validator->get_err_msgs() );
         }

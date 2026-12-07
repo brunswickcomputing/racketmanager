@@ -14,6 +14,7 @@ use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Layout_View_Model;
 use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Navigation_Item;
 use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Navigation_View_Model;
 use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Screen_Presenter;
+use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Section_Config;
 use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Section_Registry;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 
@@ -166,7 +167,21 @@ final class Portal_Screen_Presenter_Test extends TestCase {
     }
 
     public function test_builds_navigation_for_unported_sections(): void {
-        $this->registry->set_ported( 'clubs', false );
+        $config = $this->registry->get( 'clubs' );
+        $this->assertNotNull( $config );
+        $this->registry->register(
+            new Portal_Section_Config(
+                slug: $config->slug,
+                admin_page: $config->admin_page,
+                screen_class: $config->screen_class,
+                capability: $config->capability,
+                default_view: $config->default_view,
+                is_ported: false,
+                title: $config->title,
+                in_navigation: $config->in_navigation,
+                group: $config->group,
+            )
+        );
         $presenter = $this->create_presenter();
         $nav_vm    = $presenter->build_navigation( 'clubs' );
 

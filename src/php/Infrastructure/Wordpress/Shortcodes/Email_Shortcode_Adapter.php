@@ -182,14 +182,6 @@ readonly class Email_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->template_renderer->render( $filename, $vars, 'email' );
     }
 
-    /**
-     * Alias for show_captain_result_notification.
-     *
-     * @param array|string $atts shortcode attributes.
-     */
-    public function show_result_notification_captain( array|string $atts = [] ): string {
-        return $this->show_captain_result_notification( $atts );
-    }
 
     /**
      * [result-outstanding-notification match=ID template=X time_period=X timeout=X penalty=X from_email=X]
@@ -355,14 +347,6 @@ readonly class Email_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $error ?? [ $team, $league, (string) $args['season'] ];
     }
 
-    /**
-     * Alias for show_team_withdrawn.
-     *
-     * @param array|string $atts shortcode attributes.
-     */
-    public function show_withdrawn_team( array|string $atts = [] ): string {
-        return $this->show_team_withdrawn( $atts );
-    }
 
     /**
      * [withdrawn-team-match is_tournament=X event=X emailfrom=X round=X subject=X template=X]

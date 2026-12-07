@@ -8,12 +8,10 @@ use Racketmanager\Application\Login\Queries\Get_Member_Account_Form_Handler;
 use Racketmanager\Application\Login\Queries\Get_Password_Lost_Form_Handler;
 use Racketmanager\Application\Login\Queries\Get_Password_Reset_Form_Handler;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
-use Racketmanager\Application\Ports\Template_Renderer_Interface;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Login\Login_Request_Parser;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
-use Racketmanager\RacketManager;
 use function is_array;
 use function is_object;
 
@@ -31,26 +29,22 @@ readonly class Login_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     /**
      * Initialises the shortcode controller with the required form handlers, presenter, and optional services.
      *
-     * @param RacketManager|null                 $racketmanager Racket manager instance used to access plugin functionality, or null when unavailable.
      * @param Shortcode_View_Presenter_Interface $view_presenter Presenter used to prepare shortcode view data.
      * @param Get_Login_Form_Handler             $login_form_handler Handler responsible for generating the login form.
      * @param Get_Password_Lost_Form_Handler     $password_lost_form_handler Handler responsible for generating the password lost form.
      * @param Get_Password_Reset_Form_Handler    $password_reset_form_handler Handler responsible for generating the password reset form.
      * @param Get_Member_Account_Form_Handler    $member_account_form_handler Handler responsible for generating the member account form.
-     * @param Template_Renderer_Interface|null   $template_renderer Optional template renderer used to render shortcode output.
      * @param Security_Service_Interface|null    $security_service Optional security service used for validation and access checks.
      * @param Query_Vars_Interface|null          $query_vars Optional query variables provider used to read request context.
      *
      * @return void
      */
     public function __construct(
-        private ?RacketManager $racketmanager,
         private Shortcode_View_Presenter_Interface $view_presenter,
         private Get_Login_Form_Handler $login_form_handler,
         private Get_Password_Lost_Form_Handler $password_lost_form_handler,
         private Get_Password_Reset_Form_Handler $password_reset_form_handler,
         private Get_Member_Account_Form_Handler $member_account_form_handler,
-        private ?Template_Renderer_Interface $template_renderer = null,
         private ?Security_Service_Interface $security_service = null,
         private ?Query_Vars_Interface $query_vars = null
     ) {}

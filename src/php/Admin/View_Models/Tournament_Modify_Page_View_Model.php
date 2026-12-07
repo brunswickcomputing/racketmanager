@@ -27,27 +27,4 @@ final readonly class Tournament_Modify_Page_View_Model {
         public array $selected_entry_event_ids = array(),
     ) {
     }
-
-    /**
-     * Export legacy template variables for templates/admin/tournament-edit.php.
-     *
-     * @return array<string,mixed>
-     */
-    public function to_template_vars(): array {
-        return array(
-            'edit'             => $this->edit,
-            'form_title'       => $this->form_title,
-            'form_action'      => $this->form_action,
-            'tournament'       => $this->tournament,
-            'fees'             => $this->fees,
-            'clubs'            => $this->clubs,
-            'competitions'     => $this->competitions,
-            'seasons'          => $this->seasons,
-            'form_values'      => $this->form_values,
-            'err_flds'         => $this->err_flds,
-            'err_msgs'         => $this->err_msgs,
-            'available_events' => $this->available_events,
-            'selected_entry_event_ids' => $this->selected_entry_event_ids,
-        );
-    }
 }

@@ -33,7 +33,6 @@ final readonly class Tournament_Overview_Admin_Controller {
     public function __construct(
         private Tournament_Service $tournament_service,
         private Tournament_Overview_Action_Dispatcher $dispatcher,
-        private Action_Guard_Interface $action_guard,
         private Admin_Entry_Link_Presenter $entry_link_presenter,
     ) {
     }

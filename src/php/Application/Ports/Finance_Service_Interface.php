@@ -83,16 +83,6 @@ interface Finance_Service_Interface {
     public function action_invoice( ?int $invoice_id, ?string $action ): string;
 
     /**
-     * Action multiple invoices.
-     *
-     * @param string      $action   Action name.
-     * @param array       $invoices Array of invoice IDs.
-     * @param string|null $user_id  Optional user ID.
-     * @return array
-     */
-    public function action_invoices( string $action, array $invoices, ?string $user_id = null ): array;
-
-    /**
      * Send invoices for a charge.
      *
      * @param int|null $charge_id Charge ID.
@@ -100,15 +90,6 @@ interface Finance_Service_Interface {
      * @return bool
      */
     public function send_invoices_for_charge( ?int $charge_id, bool $clear = false ): bool;
-
-    /**
-     * Generate invoices for a charge.
-     *
-     * @param int         $charge_id Charge ID.
-     * @param string|null $user_id   Optional user ID.
-     * @return int
-     */
-    public function generate_invoices( int $charge_id, ?string $user_id = null ): int;
 
     /**
      * Set purchase order for an invoice.

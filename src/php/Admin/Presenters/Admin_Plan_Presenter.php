@@ -104,7 +104,6 @@ final readonly class Admin_Plan_Presenter {
             errors: $errors,
             max_schedules: $max_schedules,
             column_width: $column_width,
-            match_length: $match_length,
             schedule_slots: $schedule_slots,
             final_cards: $this->present_final_cards( $final_matches ),
         );
@@ -165,7 +164,6 @@ final readonly class Admin_Plan_Presenter {
             errors: $errors,
             max_schedules: $max_schedules,
             column_width: $column_width,
-            fixture_length: $fixture_length,
             schedule_slots: $schedule_slots,
             final_cards: $this->present_final_cards( $final_matches ),
             config_values: array(

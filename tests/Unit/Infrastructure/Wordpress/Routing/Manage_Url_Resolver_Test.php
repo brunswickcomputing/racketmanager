@@ -51,12 +51,4 @@ final class Manage_Url_Resolver_Test extends TestCase {
         $this->assertTrue( $resolver->is_portal_context() );
         $this->assertSame( home_url( '/manage/competitions' ), $resolver->get_url( 'competitions' ) );
     }
-
-    public function test_with_portal_context_returns_new_instance(): void {
-        $resolver  = new Manage_Url_Resolver( $this->mapper, force_portal_context: false );
-        $mutated   = $resolver->with_portal_context( true );
-
-        $this->assertFalse( $resolver->is_portal_context() );
-        $this->assertTrue( $mutated->is_portal_context() );
-    }
 }

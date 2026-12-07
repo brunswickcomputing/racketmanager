@@ -14,6 +14,7 @@ use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
+use Racketmanager\Tests\Support\Test_Lifecycle_Resetter;
 use ReflectionMethod;
 use stdClass;
 
@@ -34,11 +35,11 @@ final class Admin_Match_Report_Test extends TestCase {
         unset( $GLOBALS['wp_stubs_valid_nonce_actions'] );
         unset( $GLOBALS['wp_stubs_current_user_can_callback'] );
         unset( $GLOBALS['wp_stubs_wp_verify_nonce_return'] );
-        Admin::reset_instance();
+        Test_Lifecycle_Resetter::reset_admin();
     }
 
     protected function tearDown(): void {
-        Admin::reset_instance();
+        Test_Lifecycle_Resetter::reset_admin();
         unset( $GLOBALS['wp_stubs_current_user_can'] );
         unset( $GLOBALS['wp_stubs_wp_verify_nonce_return'] );
         $this->restore_globals();

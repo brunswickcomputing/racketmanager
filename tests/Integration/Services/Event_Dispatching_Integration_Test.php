@@ -333,7 +333,6 @@ final class Event_Dispatching_Integration_Test extends TestCase {
         return new Fixture_Maintenance_Service(
             fixture_repository: $fixture_repo,
             league_repository: $this->createStub( League_Repository_Interface::class ),
-            results_checker_repository: $this->createStub( Results_Checker_Repository_Interface::class ),
             results_report_repository: $this->createStub( Results_Report_Repository_Interface::class ),
             notification_service: $this->createStub( Notification_Service::class ),
             settings_service: $this->createStub( Settings_Service::class ),
@@ -566,7 +565,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             $this->assertNotEmpty( $e->getMessage() );
         }
 
-        $finalization = new Fixture_Finalization_Service( null, null, null, $dispatcher );
+        $finalization = new Fixture_Finalization_Service( null, null, $dispatcher );
         $finalization->finalize( $fixture, $this->createStub( League::class ), $result, false );
 
         $this->assertSame( [ Fixture_Result_Finalized_Event::class ], $dispatched );
@@ -588,7 +587,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
 
         $result = $this->create_result();
         $this->create_result_service( $fixture_repo, $dispatcher )->apply_to_fixture( $fixture, $result, 'Y' );
-        new Fixture_Finalization_Service( null, null, null, $dispatcher )->finalize( $fixture, $this->createStub( League::class ), $result, false );
+        new Fixture_Finalization_Service( null, null, $dispatcher )->finalize( $fixture, $this->createStub( League::class ), $result, false );
 
         $this->assertSame(
             [ Fixture_Result_Recorded_Event::class, Fixture_Result_Finalized_Event::class ],
@@ -694,7 +693,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             new Update_League_Standings_Listener( $standings_service )
         );
 
-        $finalization = new Fixture_Finalization_Service( null, null, null, $dispatcher );
+        $finalization = new Fixture_Finalization_Service( null, null, $dispatcher );
         $outcomes     = $finalization->finalize( $fixture, $league, $this->create_result(), true );
 
         $this->assertContains( Fixture_Update_Status::TABLE_UPDATED, $outcomes );
@@ -714,7 +713,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             new Update_League_Standings_Listener( $standings_service )
         );
 
-        $finalization = new Fixture_Finalization_Service( null, null, null, $dispatcher );
+        $finalization = new Fixture_Finalization_Service( null, null, $dispatcher );
         $outcomes     = $finalization->finalize( $fixture, $league, $this->create_result(), false );
 
         $this->assertNotContains( Fixture_Update_Status::TABLE_UPDATED, $outcomes );
@@ -730,7 +729,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             new Update_League_Standings_Listener( null )
         );
 
-        $finalization = new Fixture_Finalization_Service( null, null, null, $dispatcher );
+        $finalization = new Fixture_Finalization_Service( null, null, $dispatcher );
 
         $this->expectException( LogicException::class );
         $this->expectExceptionMessageIsOrContains( 'Standings_Service has not been configured.' );
@@ -767,7 +766,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             }
         );
 
-        $finalization = new Fixture_Finalization_Service( null, null, null, $dispatcher );
+        $finalization = new Fixture_Finalization_Service( null, null, $dispatcher );
         $finalization->finalize( $fixture, $league, $this->create_result(), true );
 
         $this->assertSame( [ 'standings', 'reporting' ], $execution_order );

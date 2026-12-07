@@ -18,6 +18,7 @@ use Racketmanager\Public_Api;
 use Racketmanager\Domain\Communication\Ports\Message_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Services\Container\Simple_Container;
+use Racketmanager\Tests\Support\Test_Lifecycle_Resetter;
 
 final class Public_Api_Test extends TestCase {
 
@@ -26,12 +27,12 @@ final class Public_Api_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->original_racketmanager = $GLOBALS['racketmanager'] ?? null;
-        Public_Api::reset();
+        Test_Lifecycle_Resetter::reset_public_api();
         Plugin_Bootstrap::reset();
     }
 
     protected function tearDown(): void {
-        Public_Api::reset();
+        Test_Lifecycle_Resetter::reset_public_api();
         Plugin_Bootstrap::reset();
         $GLOBALS['racketmanager'] = $this->original_racketmanager;
         unset(
@@ -49,7 +50,7 @@ final class Public_Api_Test extends TestCase {
         $this->assertSame( $container, Public_Api::get_container() );
         $this->assertSame( $container, Public_Api::container() );
 
-        Public_Api::reset();
+        Test_Lifecycle_Resetter::reset_public_api();
         Plugin_Bootstrap::reset();
         $this->assertNull( Public_Api::get_container() );
 
@@ -58,7 +59,7 @@ final class Public_Api_Test extends TestCase {
     }
 
     public function test_get_user_returns_null_when_no_container_or_repository(): void {
-        Public_Api::reset();
+        Test_Lifecycle_Resetter::reset_public_api();
         $GLOBALS['racketmanager'] = null;
         $this->assertNull( Public_Api::get_user( 10 ) );
         $this->assertNull( Public_Api::get_user( 0 ) );
@@ -117,7 +118,7 @@ final class Public_Api_Test extends TestCase {
     }
 
     public function test_get_unread_message_count_when_repository_missing_or_invalid_id(): void {
-        Public_Api::reset();
+        Test_Lifecycle_Resetter::reset_public_api();
         $GLOBALS['racketmanager'] = null;
         $this->assertSame( 0, Public_Api::get_unread_message_count( 1 ) );
         $this->assertSame( 0, Public_Api::get_unread_message_count( 0 ) );
@@ -143,7 +144,7 @@ final class Public_Api_Test extends TestCase {
     }
 
     public function test_get_messages_delegation_and_fallbacks(): void {
-        Public_Api::reset();
+        Test_Lifecycle_Resetter::reset_public_api();
         $GLOBALS['racketmanager'] = null;
         $this->assertSame( [], Public_Api::get_messages( 15 ) );
         $this->assertSame( 0, Public_Api::get_messages( 15, [ 'count' => true ] ) );

@@ -793,6 +793,21 @@ final class Layer_Rules {
                 Rule_Mode::STRICT
             ),
             new Layer_Rule(
+                'all.no_test_seams',
+                'Production classes across all layers must not declare public test seams (explicit test-only docblock markers, or methods that reset singleton/container static state)',
+                'Backlog P5: isolate testing state using test helpers (e.g. Test_Lifecycle_Resetter) rather than adding public test seams to production code; only approved bootstrap infrastructure boundaries may declare @internal seams.',
+                [ self::SRC ],
+                Rule_Kind::FORBIDDEN_METHOD_DECLARATION,
+                [
+                    'allowed' => [
+                        'Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap::reset',
+                        'Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap::set_container',
+                        'Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher::set_container',
+                    ],
+                ],
+                Rule_Mode::STRICT
+            ),
+            new Layer_Rule(
                 'templates.no_globals_or_db',
                 'Templates must not read $wpdb or superglobals',
                 'Compute values in controllers/services or resolve via container instead of accessing $wpdb or superglobals directly (audit L10).',

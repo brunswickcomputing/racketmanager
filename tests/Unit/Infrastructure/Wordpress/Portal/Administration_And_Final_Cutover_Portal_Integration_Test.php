@@ -104,8 +104,8 @@ final class Administration_And_Final_Cutover_Portal_Integration_Test extends Tes
             $this->assertTrue( $this->registry->is_ported( $slug ), "Expected section {$slug} to be ported" );
         }
 
-        $ported = $this->registry->get_ported_sections();
-        $this->assertCount( 13, $ported );
+        $all_sections = $this->registry->all();
+        $this->assertCount( 13, $all_sections );
     }
 
     public function test_dispatches_seasons_to_admin_season_screen(): void {

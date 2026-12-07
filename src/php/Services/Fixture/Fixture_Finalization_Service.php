@@ -14,7 +14,6 @@ use Racketmanager\Domain\Enums\Fixture\Fixture_Update_Status;
 use Racketmanager\Domain\Result\Result;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Competition\Knockout_Progression_Service;
-use Racketmanager\Services\Result\Result_Reporting_Service;
 use Racketmanager\Services\Standings\Standings_Service;
 
 /**
@@ -28,13 +27,11 @@ class Fixture_Finalization_Service {
      *
      * @param Standings_Service_Interface|Standings_Service|null $standings_service   Standings service.
      * @param Knockout_Progression_Service|null                  $progression_service Progression service.
-     * @param Result_Reporting_Service|null                      $reporting_service   Result reporting service.
      * @param Domain_Event_Dispatcher_Interface|null             $event_dispatcher    Domain event dispatcher.
      */
     public function __construct(
         private readonly Standings_Service_Interface|Standings_Service|null $standings_service = null,
         private readonly ?Knockout_Progression_Service $progression_service = null,
-        private readonly ?Result_Reporting_Service $reporting_service = null,
         private readonly ?Domain_Event_Dispatcher_Interface $event_dispatcher = null,
     ) {
     }

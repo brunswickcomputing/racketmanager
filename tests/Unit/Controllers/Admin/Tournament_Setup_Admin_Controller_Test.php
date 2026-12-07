@@ -215,9 +215,6 @@ class Tournament_Setup_Admin_Controller_Test extends TestCase {
         self::assertTrue( $result['view_model']->errors->has( 'invalid_date' ) );
         self::assertSame( 'Invalid date', $result['view_model']->errors->message( 'invalid_date' ) );
         self::assertSame( '2023-12-31', $result['view_model']->rounds[0]['match_date'] );
-        $vars = $result['view_model']->to_template_vars();
-        self::assertArrayHasKey( 'rounds', $vars );
-        self::assertSame( '2023-12-31', $vars['rounds'][0]['match_date'] );
     }
 
     public function test_setup_page_throws_exception_if_tournament_not_found(): void {

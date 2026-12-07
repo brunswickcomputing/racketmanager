@@ -11,10 +11,10 @@ use Racketmanager\Domain\Shared\Serialized_Column;
  * Data Transfer Object for hydrating a Rubber entity from a rubber row.
  *
  * Strict allowlist of the `rubbers` table columns, the attachments services add to a row
- * (`players`, `reverse_rubbers`, `reverse_rubber`, `class`, `stats`) and the result keys persisted
- * inside the serialized `custom` column (`sets`, `stats`, `walkover`, `share`, `retired`, `abandoned`,
- * `cancelled`, `invalid`). `custom` is decoded and unslashed and its keys take precedence over the
- * table columns (as the legacy row merge did). Unknown row keys are dropped.
+ * (`players`, `reverse_rubbers`, `reverse_rubber`, `class`, `stats`) and active result fields
+ * (`sets`, `walkover`) from the serialized `custom` column. The decoded custom data retains
+ * status keys such as `share`, `retired` and `invalid` for derived-state calculations.
+ * Custom keys take precedence over table columns; unknown row keys are dropped.
  *
  * `null` means "not present in the row": the entity keeps its default for that property.
  */
@@ -42,11 +42,6 @@ readonly class Rubber_Hydration_DTO {
      * @param string|null    $group Group identifier or label.
      * @param int|null       $post_id Associated post identifier.
      * @param string|null    $walkover Walkover status or value.
-     * @param string|null    $invalid Invalid status or value.
-     * @param string|null    $abandoned Abandoned status or value.
-     * @param string|null    $share Share status or value.
-     * @param string|null    $cancelled Cancelled status or value.
-     * @param string|null    $retired Retired status or value.
      *
      * @return void
      */
@@ -71,11 +66,6 @@ readonly class Rubber_Hydration_DTO {
         public ?string $group = null,
         public ?int $post_id = null,
         public ?string $walkover = null,
-        public ?string $invalid = null,
-        public ?string $abandoned = null,
-        public ?string $share = null,
-        public ?string $cancelled = null,
-        public ?string $retired = null,
     ) {
     }
 
@@ -115,11 +105,6 @@ readonly class Rubber_Hydration_DTO {
             group: self::string( $row['group'] ?? null ),
             post_id: self::int( $row['post_id'] ?? null ),
             walkover: self::string( $row['walkover'] ?? null ),
-            invalid: self::string( $row['invalid'] ?? null ),
-            abandoned: self::string( $row['abandoned'] ?? null ),
-            share: self::string( $row['share'] ?? null ),
-            cancelled: self::string( $row['cancelled'] ?? null ),
-            retired: self::string( $row['retired'] ?? null ),
         );
     }
 

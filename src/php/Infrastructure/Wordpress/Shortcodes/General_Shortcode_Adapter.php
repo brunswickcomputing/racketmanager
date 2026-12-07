@@ -20,7 +20,6 @@ use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Player_Presenter_I
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\General\General_Request_Parser;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
-use Racketmanager\RacketManager;
 use function is_array;
 
 /**
@@ -30,7 +29,6 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
     /**
      * Initialises the shortcode controller with its required handlers, presenters, and optional services.
      *
-     * @param RacketManager|null                 $racketmanager Racket manager instance, if available.
      * @param Shortcode_View_Presenter_Interface $view_presenter Presenter used to render shortcode views.
      * @param Get_Players_Handler                $players_handler Handler used to retrieve players.
      * @param Get_Player_Handler                 $player_handler Handler used to retrieve a single player.
@@ -50,7 +48,6 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
      * @return void
      */
     public function __construct(
-        private ?RacketManager $racketmanager,
         private Shortcode_View_Presenter_Interface $view_presenter,
         private Get_Players_Handler $players_handler,
         private Get_Player_Handler $player_handler,

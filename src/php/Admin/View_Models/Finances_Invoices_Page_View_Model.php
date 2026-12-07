@@ -24,7 +24,6 @@ final readonly class Finances_Invoices_Page_View_Model {
      * @param string                $status
      * @param string                $billable_type
      * @param string                $total_amount_formatted
-     * @param float                 $total_amount
      * @param Error_Bag             $errors
      * @param string|null           $tab_title
      */
@@ -38,7 +37,6 @@ final readonly class Finances_Invoices_Page_View_Model {
         public int|string|null $club_id = null,
         public int|string|null $charge_id = null,
         public string $status = 'open',
-        public float $total_amount = 0.0,
         public Error_Bag $errors = new Error_Bag(),
         ?string $tab_title = null,
     ) {

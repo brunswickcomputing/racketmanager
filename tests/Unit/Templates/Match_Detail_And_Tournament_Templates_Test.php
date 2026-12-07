@@ -458,8 +458,8 @@ class Match_Detail_And_Tournament_Templates_Test extends TestCase {
 				],
 			]
 		);
-		$fixture->set_home_captain( 101 );
-		$fixture->set_away_captain( 202 );
+		$fixture->set_home_approver( 101 );
+		$fixture->set_away_approver( 202 );
 
 		$home_team = Team::from_object( (object) [ 'id' => 10, 'title' => 'Leigh 1' ] );
 		$away_team = Team::from_object( (object) [ 'id' => 20, 'title' => 'Westcliff 1' ] );

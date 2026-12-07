@@ -246,9 +246,7 @@ class Tournament_Admin_Controller_Test extends TestCase {
 
         self::assertSame( '2026-11-15', $result['view_model']->form_values['dateWithdraw'] );
         self::assertSame( 'Submitted Name', $result['view_model']->form_values['tournamentName'] );
-        $vars = $result['view_model']->to_template_vars();
-        self::assertArrayHasKey( 'form_values', $vars );
-        self::assertEquals( $post_data, $vars['form_values'] );
+        self::assertEquals( $post_data, $result['view_model']->form_values );
     }
 
     public function test_post_error_whitelists_unslashes_and_sanitizes_form_values(): void {
@@ -431,11 +429,6 @@ class Tournament_Admin_Controller_Test extends TestCase {
         self::assertCount( 3, $vm->available_events );
         self::assertSame( array( 101, 103 ), $vm->selected_entry_event_ids );
         self::assertFalse( property_exists( $tournament, 'entry_events' ) );
-
-        $template_vars = $vm->to_template_vars();
-        self::assertArrayHasKey( 'available_events', $template_vars );
-        self::assertSame( $vm->available_events, $template_vars['available_events'] );
-        self::assertSame( array( 101, 103 ), $template_vars['selected_entry_event_ids'] );
     }
 
     public function test_get_existing_tournament_falls_back_to_no_available_events_when_competition_lookup_fails(): void {

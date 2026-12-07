@@ -77,19 +77,6 @@ class Fixture_Service_Integration_Test extends TestCase {
         );
     }
 
-    public function test_update_fixture_location(): void {
-        $fixture = Fixture_Factory::from_object( (object)[ 'id' => 1, 'location' => 'Old' ] );
-        
-        $this->fixture_repository->expects( $this->once() )
-            ->method( 'save' )
-            ->with( $this->callback( function( $f ) {
-                return $f->get_location() === 'New Location';
-            } ) );
-
-        $this->service->update_fixture_location( $fixture, 'New Location' );
-        $this->assertEquals( 'New Location', $fixture->get_location() );
-    }
-
     public function test_set_fixture_date_and_sync_rubbers(): void {
         $fixture = Fixture_Factory::from_object( (object)[ 'id' => 10, 'date' => '2026-01-01 00:00:00' ] );
         

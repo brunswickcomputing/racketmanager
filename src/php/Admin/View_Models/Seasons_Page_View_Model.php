@@ -24,15 +24,4 @@ readonly final class Seasons_Page_View_Model {
         public ?string $season_name = null,
     ) {
     }
-
-    /**
-     * Export variables expected by templates/admin/show-seasons.php
-     *
-     * @return array<string, mixed>
-     */
-    public function to_template_vars(): array {
-        return array(
-            'seasons' => $this->seasons,
-        );
-    }
 }

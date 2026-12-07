@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Player\Ports\Player_Roster_Policy_Interface;
 use Racketmanager\Application\Tournament\Validators\Tournament_Entry_Input_Validator;
 use Racketmanager\Domain\DTO\Player\Player_Hydration_DTO;
+use Racketmanager\Domain\Event\Event_Eligibility_Policy;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
@@ -294,10 +295,6 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $v5           = new Tournament_Entry_Input_Validator();
         $v5->partner_eligibility( $partner_old, $junior_event, 2026, 'partner-1' );
         $this->assertContains( 'Partner is too old', $v5->get_error_messages() );
-
-        $res_no_year = Tournament_Entry_Input_Validator::check_player_event_eligibility( $partner_f_offset, $senior_event, 0 );
-        $this->assertFalse( $res_no_year['eligible'] );
-        $this->assertSame( 'missing_tournament_year', $res_no_year['reason'] );
     }
 
     #[DataProvider( 'junior_age_boundary_provider' )]
@@ -305,9 +302,9 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $event  = (object) [ 'type' => 'BS', 'age_limit' => $age_limit, 'age_offset' => 0 ];
         $player = (object) [ 'gender' => 'M', 'year_of_birth' => $birth_year ];
 
-        $result = Tournament_Entry_Input_Validator::check_player_event_eligibility( $player, $event, $tournament_end_year );
-        $this->assertSame( $expected_eligible, $result['eligible'] );
-        $this->assertSame( $expected_reason, $result['reason'] );
+        $policy_result = Event_Eligibility_Policy::check( $player, $event, $tournament_end_year )->to_array();
+        $this->assertSame( $expected_eligible, $policy_result['eligible'] );
+        $this->assertSame( $expected_reason, $policy_result['reason'] );
 
         $validator = new Tournament_Entry_Input_Validator();
         $validator->partner_eligibility( $player, $event, $tournament_end_year, 'partner-test' );
@@ -331,9 +328,9 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $event  = (object) [ 'type' => 'SD', 'age_limit' => $age_limit, 'age_offset' => $age_offset ];
         $player = (object) [ 'gender' => $gender, 'year_of_birth' => $birth_year ];
 
-        $result = Tournament_Entry_Input_Validator::check_player_event_eligibility( $player, $event, 2026 );
-        $this->assertSame( $expected_eligible, $result['eligible'] );
-        $this->assertSame( $expected_reason, $result['reason'] );
+        $policy_result = Event_Eligibility_Policy::check( $player, $event, 2026 )->to_array();
+        $this->assertSame( $expected_eligible, $policy_result['eligible'] );
+        $this->assertSame( $expected_reason, $policy_result['reason'] );
 
         $validator = new Tournament_Entry_Input_Validator();
         $validator->partner_eligibility( $player, $event, 2026, 'partner-test' );
@@ -362,7 +359,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $event  = (object) [ 'type' => 'MS', 'age_limit' => $age_limit, 'age_offset' => 0 ];
         $player = (object) [ 'gender' => 'M', 'year_of_birth' => $birth_year ];
 
-        $result = Tournament_Entry_Input_Validator::check_player_event_eligibility( $player, $event, $tournament_end_year );
+        $result = Event_Eligibility_Policy::check( $player, $event, $tournament_end_year )->to_array();
 
         $this->assertSame( $expected_eligible, $result['eligible'] );
         $this->assertSame( $expected_reason, $result['reason'] );
@@ -436,12 +433,12 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $this->assertSame( 'Custom message', $validator->get_message() );
     }
 
-    public function test_get_validated_events_returns_validated_events(): void {
+    public function test_events_entry_without_errors(): void {
+        $events = [ 1 => (object) [ 'id' => 1 ], 2 => (object) [ 'id' => 2 ] ];
         $validator = new Tournament_Entry_Input_Validator();
-        $events = [ 1 => [ 'event_id' => 1 ], 2 => [ 'event_id' => 2 ] ];
         $validator->events_entry( $events, null, [ 1, 2 ] );
 
-        $this->assertSame( $events, $validator->get_validated_events() );
+        $this->assertFalse( $validator->has_errors() );
     }
 
     public function test_telephone_validation(): void {

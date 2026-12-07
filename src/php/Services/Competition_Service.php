@@ -143,12 +143,6 @@ class Competition_Service implements Competition_Service_Interface {
         return $this->league_repository->get_by_event_id( $event->get_id(), $season );
     }
 
-    public function get_clubs_for_event( ?int $event_id, ?int $season = null ): array {
-        $event = $this->get_event_by_id( $event_id );
-
-        return $this->league_team_repository->get_clubs_by_event_id( $event->get_id(), $season );
-    }
-
     public function get_teams_for_event( ?int $event_id, ?int $season = null, ?int $club_id = null ): array {
         $event = $this->get_event_by_id( $event_id );
 
@@ -406,26 +400,6 @@ class Competition_Service implements Competition_Service_Interface {
             throw new Season_Not_Found_Exception( Competition_Message_Lookup::season_not_found( $season ) );
         }
         return $current_season;
-    }
-
-    public function verify_club_entry( $competition_id, $club_id, $season ): bool {
-        $competition = $this->get_by_id( $competition_id );
-
-        return $this->competition_repository->is_club_participating( $competition->get_id(), $club_id, $season );
-    }
-
-    public function get_active_events_for_competition( ?int $competition_id, ?int $season = null ): array {
-        $competition = $this->get_by_id( $competition_id );
-        $this->is_season_valid_for_competition( $competition, $season );
-        $events = $this->event_repository->find_by_competition_id( $competition->get_id() );
-        foreach ( $events as $i => $event ) {
-            if ( $season && empty( $event->get_season_by_name( (string) $season ) ) ) {
-                unset( $events[ $i ] );
-            } else {
-                $events[ $i ] = $event;
-            }
-        }
-        return $events;
     }
 
     /**

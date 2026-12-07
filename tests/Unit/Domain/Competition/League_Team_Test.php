@@ -314,7 +314,7 @@ class League_Team_Test extends TestCase {
         $ref        = new ReflectionClass( League_Team::class );
         $properties = $ref->getProperties( \ReflectionProperty::IS_PUBLIC );
 
-        $this->assertCount( 64, $properties );
+        $this->assertCount( 62, $properties );
 
         $sample_values = array(
             'int'                            => 1,

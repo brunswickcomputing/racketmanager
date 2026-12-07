@@ -31,21 +31,4 @@ readonly final class Tournament_Event_Config_Page_View_Model {
         public array $leagues = array(),
     ) {
     }
-
-    /**
-     * Export variables expected by templates/admin/includes/event-config.php.
-     *
-     * @return array<string,mixed>
-     */
-    public function to_template_vars(): array {
-        return array(
-            'competition' => $this->competition,
-            'event'       => $this->event,
-            'tournament'  => $this->tournament,
-            'new_event'   => $this->new_event,
-            'errors'      => $this->errors,
-            'tab'         => $this->tab,
-            'leagues'     => $this->leagues,
-        );
-    }
 }

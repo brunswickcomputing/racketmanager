@@ -69,34 +69,6 @@ final class Wp_Scheduler_Test extends TestCase {
         $this->assertFalse( $called_clear );
     }
 
-    public function test_clear_scheduled_events_clears_each_scheduled_hook_with_shared_args(): void {
-        $cleared   = [];
-        $hook_args = [ 12 ];
-
-        $GLOBALS['wp_stubs_next_scheduled_callback'] = static function ( string $hook, array $args ) use ( $hook_args ): int|false {
-            return 'hook_b' === $hook || $args !== $hook_args ? false : 1700000000;
-        };
-
-        $GLOBALS['wp_stubs_clear_scheduled_hook_callback'] = function ( string $hook, array $args ) use ( &$cleared ): int {
-            $cleared[] = [ $hook, $args ];
-            return 1;
-        };
-
-        Wp_Scheduler::clear_scheduled_events( [ 'hook_a', 'hook_b', 'hook_c' ], $hook_args );
-
-        $this->assertSame( [ [ 'hook_a', [ 12 ] ], [ 'hook_c', [ 12 ] ] ], $cleared );
-    }
-
-    public function test_clear_scheduled_events_with_no_names_does_nothing(): void {
-        $GLOBALS['wp_stubs_next_scheduled_callback'] = function (): never {
-            $this->fail( 'wp_next_scheduled should not be called.' );
-        };
-
-        Wp_Scheduler::clear_scheduled_events( [], [ 1 ] );
-
-        $this->assertTrue( true );
-    }
-
     public function test_get_schedule_date_returns_start_of_date_at_one_second_past_midnight(): void {
         $date_timestamp = strtotime( '2026-03-08' );
         $expected       = mktime(

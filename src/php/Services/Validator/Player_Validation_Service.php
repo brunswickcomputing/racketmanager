@@ -844,23 +844,6 @@ class Player_Validation_Service {
         return $this;
     }
 
-    /**
-     * Backwards-compatible alias for validate_players_involved.
-     *
-     * @param array       $players
-     * @param array       $player_numbers
-     * @param int|string  $rubber
-     * @param bool        $playoff
-     * @param bool        $reverse_rubber
-     * @param string|null $type
-     * @param string|null $event_type
-     *
-     * @return self
-     */
-    public function players_involved( array $players, array $player_numbers, int|string $rubber, bool $playoff, bool $reverse_rubber, ?string $type = null, ?string $event_type = null ): self {
-        return $this->validate_players_involved( $players, $player_numbers, $rubber, $playoff, $reverse_rubber, $type, $event_type );
-    }
-
     private function validate_team_players( array $team_players, array $player_numbers, int|string $rubber, string $opponent, bool $playoff, bool $reverse_rubber, ?string $type = null, bool $is_singles_doubles_setup = false ): void {
         foreach ( $player_numbers as $player_number ) {
             $player_ref = $team_players[ $player_number ] ?? '';

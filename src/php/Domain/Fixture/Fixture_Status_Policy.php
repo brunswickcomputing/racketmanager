@@ -9,12 +9,7 @@ use Racketmanager\Domain\Enums\Fixture_Status;
  * Encapsulated policy rules for fixture statuses and state flags.
  */
 final class Fixture_Status_Policy {
-    public const int STATUS_WALKOVER  = Fixture_Status::WALKOVER->value;
-    public const int STATUS_RETIRED   = Fixture_Status::RETIRED->value;
-    public const int STATUS_SHARED    = Fixture_Status::SHARED->value;
-    public const int STATUS_ABANDONED = Fixture_Status::ABANDONED->value;
     public const int STATUS_WITHDRAWN = Fixture_Status::WITHDRAWN->value;
-    public const int STATUS_CANCELLED = Fixture_Status::CANCELLED->value;
 
     /**
      * Calculates boolean status flags for a fixture from its status value and winner state.

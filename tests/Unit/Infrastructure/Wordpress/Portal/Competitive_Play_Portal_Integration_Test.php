@@ -84,10 +84,10 @@ final class Competitive_Play_Portal_Integration_Test extends TestCase {
         $this->assertTrue( $this->registry->is_ported( 'cups' ) );
         $this->assertTrue( $this->registry->is_ported( 'tournaments' ) );
 
-        $ported = $this->registry->get_ported_sections();
-        $this->assertArrayHasKey( 'leagues', $ported );
-        $this->assertArrayHasKey( 'cups', $ported );
-        $this->assertArrayHasKey( 'tournaments', $ported );
+        $all_sections = $this->registry->all();
+        $this->assertArrayHasKey( 'leagues', $all_sections );
+        $this->assertArrayHasKey( 'cups', $all_sections );
+        $this->assertArrayHasKey( 'tournaments', $all_sections );
     }
 
     public function test_dispatches_leagues_subviews_to_admin_league_screen(): void {

@@ -230,15 +230,6 @@ class Championship {
     }
 
     /**
-     * Get number advancing.
-     *
-     * @return int
-     */
-    public function num_advance(): int {
-        return $this->num_advance;
-    }
-
-    /**
      * Get the number of rounds.
      *
      * @return int
@@ -248,30 +239,12 @@ class Championship {
     }
 
     /**
-     * Get the number of teams.
-     *
-     * @return int
-     */
-    public function num_teams(): int {
-        return $this->num_teams;
-    }
-
-    /**
      * Get teams in the first round.
      *
      * @return int
      */
     public function num_teams_first_round(): int {
         return $this->num_teams_first_round;
-    }
-
-    /**
-     * Get the number of seeds.
-     *
-     * @return int
-     */
-    public function num_seeds(): int {
-        return $this->num_seeds;
     }
 
     /**
@@ -312,19 +285,6 @@ class Championship {
      */
     public function final_key_for_round( int $round ): string|false {
         return $this->keys_by_round[ $round ] ?? false;
-    }
-
-    /**
-     * Get the default / current final key.
-     *
-     * @return string|false
-     */
-    public function default_final_key(): string|false {
-        if ( '' !== $this->current_final ) {
-            return $this->current_final;
-        }
-
-        return $this->final_key_for_round( 1 );
     }
 
     /**
@@ -408,10 +368,6 @@ class Championship {
      */
     public function get_final_teams( string $final_round ): ?array {
         return $this->final_teams( $final_round );
-    }
-
-    public function get_finals_by_key(): array {
-        return $this->finals_by_key;
     }
 
     /**

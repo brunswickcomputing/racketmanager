@@ -134,8 +134,7 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
 
         $fixture_finalization_service = new Fixture_Finalization_Service(
             $this->standings_service,
-            $this->progression_service,
-            $this->result_reporting_service
+            $this->progression_service
         );
         $this->fixture_maintenance_service = $this->createMock( Fixture_Maintenance_Service::class );
 
@@ -691,8 +690,7 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
     private function create_manager_with_rubber_manager( Rubber_Result_Manager $rubber_manager ): Fixture_Result_Manager {
         $fixture_finalization_service = new Fixture_Finalization_Service(
             $this->standings_service,
-            $this->progression_service,
-            $this->result_reporting_service
+            $this->progression_service
         );
         $settings_service = $this->createMock( Settings_Service::class );
         $settings_service->method( 'get_all_options' )->willReturn( [] );
@@ -872,20 +870,6 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
         );
 
         $player_validator->run_fixture_checks( $fixture, $league, $rubbers, [] );
-    }
-
-    public function test_update_legs(): void {
-        $fixture = Fixture_Test_Factory::create( id: 123 );
-
-        $this->fixture_repository->expects( $this->once() )
-                                 ->method( 'save' )
-                                 ->with( $fixture );
-
-        $response = $this->manager->update_legs( $fixture, 1, 456 );
-
-        $this->assertEquals( 1, $fixture->get_leg() );
-        $this->assertEquals( 456, $fixture->get_linked_fixture() );
-        $this->assertTrue( $response->has_outcome( Fixture_Update_Status::LEGS_UPDATED ) );
     }
 
     public function test_apply_penalty_leg_1(): void {

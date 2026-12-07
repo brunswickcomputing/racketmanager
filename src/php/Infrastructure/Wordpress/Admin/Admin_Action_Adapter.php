@@ -22,6 +22,14 @@ use Racketmanager\Services\Admin\Admin_Message_Service;
  */
 final readonly class Admin_Action_Adapter {
 
+    /**
+     * Creates an instance with the admin message service and redirector.
+     *
+     * @param Admin_Message_Service      $message_service Service used to manage admin messages.
+     * @param Admin_Redirector_Interface $redirector Service used to perform admin redirects.
+     *
+     * @return void
+     */
     public function __construct(
         private Admin_Message_Service $message_service,
         private Admin_Redirector_Interface $redirector,
@@ -29,17 +37,19 @@ final readonly class Admin_Action_Adapter {
     }
 
     /**
-     * @return bool True when the current request is a POST.
+     * Determines whether the current request uses the POST method.
+     *
+     * @return bool True when the request method is POST, otherwise false.
      */
     public function is_post_request(): bool {
-        return 'POST' === strtoupper( strval( $_SERVER['REQUEST_METHOD'] ?? '' ) );
+        return 'POST' === strtoupper( strval( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) );
     }
 
     /**
      * Deliver the PRG redirect for a result, if it has one.
      *
      * @param array{redirect?:string,message?:string,message_type?:bool|string,flash_data?:array<string,mixed>} $result Controller result.
-     * @param bool                                                              $post_only Only redirect for POST requests.
+     * @param bool                                                                                              $post_only Only redirect for POST requests.
      *
      * @return bool True when a redirect was issued (the caller must not render the screen).
      */

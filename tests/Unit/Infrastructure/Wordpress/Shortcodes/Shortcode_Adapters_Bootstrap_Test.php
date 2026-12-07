@@ -296,7 +296,6 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         $this->assertInstanceOf( Login_Shortcode_Adapter::class, $login_adapter );
 
         $message_adapter = new Message_Shortcode_Adapter(
-            $this->racketmanager,
             $this->createStub( Shortcode_View_Presenter::class ),
             $this->createStub( Get_Messages_Handler::class ),
             $this->createStub( Get_Message_Handler::class ),
@@ -465,7 +464,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
 
         switch ( $var ) {
             case 'general':
-                return $this->general_adapter_forwarding( $racketmanager, $method_name, $dummy_output );
+                return $this->general_adapter_forwarding( $method_name, $dummy_output );
 
             case 'club':
                 return $this->club_adapter_forwarding( $method_name, $dummy_output );
@@ -483,10 +482,10 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
                 return $this->league_adapter_forwarding( $method_name, $dummy_output );
 
             case 'login':
-                return $this->login_adapter_forwarding( $racketmanager, $method_name, $dummy_output );
+                return $this->login_adapter_forwarding( $method_name, $dummy_output );
 
             case 'message':
-                return $this->message_adapter_forwarding( $racketmanager, $method_name, $dummy_output );
+                return $this->message_adapter_forwarding( $method_name, $dummy_output );
 
             case 'tournament':
                 return $this->tournament_adapter_forwarding( $method_name, $dummy_output );
@@ -499,9 +498,8 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         }
     }
 
-    private function login_adapter( ?RacketManager $racketmanager = null, array $overrides = [] ): Login_Shortcode_Adapter {
+    private function login_adapter( array $overrides = [] ): Login_Shortcode_Adapter {
         return new Login_Shortcode_Adapter(
-            $racketmanager ?? $this->racketmanager,
             $overrides['view_presenter'] ?? $this->createStub( Shortcode_View_Presenter::class ),
             $overrides[ Get_Login_Form_Handler::class ] ?? $this->createStub( Get_Login_Form_Handler::class ),
             $overrides[ Get_Password_Lost_Form_Handler::class ] ?? $this->createStub( Get_Password_Lost_Form_Handler::class ),
@@ -510,7 +508,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         );
     }
 
-    private function login_adapter_forwarding( RacketManager $racketmanager, string $method_name, string $dummy_output ): Login_Shortcode_Adapter {
+    private function login_adapter_forwarding( string $method_name, string $dummy_output ): Login_Shortcode_Adapter {
         $class = match ( $method_name ) {
             'login_form', 'render_login_form' => Get_Login_Form_Handler::class,
             'render_password_lost_form'       => Get_Password_Lost_Form_Handler::class,
@@ -529,10 +527,10 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         $view_presenter = $this->createMock( Shortcode_View_Presenter::class );
         $view_presenter->expects( $this->once() )->method( 'render' )->willReturn( $dummy_output );
 
-        return $this->login_adapter( $racketmanager, [ 'view_presenter' => $view_presenter, $class => $handler ] );
+        return $this->login_adapter( [ 'view_presenter' => $view_presenter, $class => $handler ] );
     }
 
-    private function message_adapter_forwarding( RacketManager $racketmanager, string $method_name, string $dummy_output ): Message_Shortcode_Adapter {
+    private function message_adapter_forwarding( string $method_name, string $dummy_output ): Message_Shortcode_Adapter {
         $class = match ( $method_name ) {
             'show_messages' => Get_Messages_Handler::class,
             'show_message'  => Get_Message_Handler::class,
@@ -548,7 +546,6 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         $view_presenter->expects( $this->once() )->method( 'render' )->willReturn( $dummy_output );
 
         return new Message_Shortcode_Adapter(
-            $racketmanager,
             $view_presenter,
             $class === Get_Messages_Handler::class ? $handler : $this->createStub( Get_Messages_Handler::class ),
             $class === Get_Message_Handler::class ? $handler : $this->createStub( Get_Message_Handler::class ),
@@ -556,9 +553,8 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         );
     }
 
-    private function general_adapter( ?RacketManager $racketmanager = null, array $overrides = [] ): General_Shortcode_Adapter {
+    private function general_adapter( array $overrides = [] ): General_Shortcode_Adapter {
         return new General_Shortcode_Adapter(
-            $racketmanager ?? $this->racketmanager,
             $overrides['view_presenter'] ?? $this->createStub( Shortcode_View_Presenter::class ),
             $overrides[ Get_Players_Handler::class ] ?? $this->createStub( Get_Players_Handler::class ),
             $overrides[ Get_Player_Handler::class ] ?? $this->createStub( Get_Player_Handler::class ),
@@ -574,7 +570,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         );
     }
 
-    private function general_adapter_forwarding( RacketManager $racketmanager, string $method_name, string $dummy_output ): General_Shortcode_Adapter {
+    private function general_adapter_forwarding( string $method_name, string $dummy_output ): General_Shortcode_Adapter {
         $class = match ( $method_name ) {
             'show_players'        => Get_Players_Handler::class,
             'show_player'         => Get_Player_Handler::class,
@@ -603,7 +599,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         $view_presenter = $this->createMock( Shortcode_View_Presenter::class );
         $view_presenter->expects( $this->once() )->method( 'render' )->willReturn( $dummy_output );
 
-        return $this->general_adapter( $racketmanager, [ 'view_presenter' => $view_presenter, $class => $handler ] );
+        return $this->general_adapter( [ 'view_presenter' => $view_presenter, $class => $handler ] );
     }
 
     private function club_adapter( array $overrides = [] ): Club_Shortcode_Adapter {
@@ -782,7 +778,6 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
                 new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway(),
                 new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' )
             ),
-            racketmanager: $overrides['racketmanager'] ?? $this->racketmanager,
             get_league_standings_handler: $overrides['get_league_standings_handler'] ?? $this->createStub( Get_League_Standings_Handler::class ),
             league_standings_presenter: $overrides['league_standings_presenter'] ?? $this->createStub( League_Standings_Presenter::class ),
             view_presenter: $overrides['view_presenter'] ?? $this->createStub( Shortcode_View_Presenter::class ),
@@ -871,7 +866,6 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             tournament_presenter: $overrides['tournament_presenter'] ?? new \Racketmanager\Presentation\Presenters\Tournament_Presenter(),
             player_presenter: $overrides['player_presenter'] ?? new \Racketmanager\Presentation\Presenters\Player_Presenter(),
             team_details_presenter: $overrides['team_details_presenter'] ?? new \Racketmanager\Presentation\Presenters\Team_Details_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway(), new \Racketmanager\Services\Settings_Service() ),
-            racketmanager: $overrides['racketmanager'] ?? $this->racketmanager,
             view_presenter: $overrides['view_presenter'] ?? $this->createStub( Shortcode_View_Presenter::class ),
             event_handler: $overrides['event_handler'] ?? $this->createStub( Get_Event_Handler::class ),
             standings_handler: $overrides['standings_handler'] ?? $this->createStub( Get_Event_Standings_Handler::class ),
@@ -883,8 +877,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             partner_handler: $overrides['partner_handler'] ?? $this->createStub( Get_Event_Partner_Handler::class ),
             team_matches_handler: $overrides['team_matches_handler'] ?? $this->createStub( Get_Event_Team_Matches_Handler::class ),
             team_order_players_handler: $overrides['team_order_players_handler'] ?? $this->createStub( Get_Team_Order_Players_Handler::class ),
-            dropdown_handler: $overrides['dropdown_handler'] ?? $this->createStub( Get_Event_Dropdown_Handler::class ),
-            template_renderer: $overrides['template_renderer'] ?? $this->createStub( Shortcode_Template_Renderer::class )
+            dropdown_handler: $overrides['dropdown_handler'] ?? $this->createStub( Get_Event_Dropdown_Handler::class )
         );
     }
 
@@ -920,7 +913,6 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         return new Tournament_Shortcode_Adapter(
             tournament_presenter: $overrides['tournament_presenter'] ?? new \Racketmanager\Presentation\Presenters\Tournament_Presenter(),
             player_presenter: $overrides['player_presenter'] ?? new \Racketmanager\Presentation\Presenters\Player_Presenter(),
-            racketmanager: $overrides['racketmanager'] ?? $this->racketmanager,
             view_presenter: $overrides['view_presenter'] ?? $this->createStub( Shortcode_View_Presenter::class ),
             tournament_handler: $overrides['tournament_handler'] ?? $this->createStub( Get_Tournament_Handler::class ),
             overview_handler: $overrides['overview_handler'] ?? $this->createStub( Get_Tournament_Overview_Handler::class ),

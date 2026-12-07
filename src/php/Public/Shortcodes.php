@@ -217,23 +217,6 @@ class Shortcodes {
     }
 
 
-    /**
-     * Check if template exists
-     *
-     * @param string $template template name.
-     * @param string|null $directory optional directory name.
-     *
-     * @return boolean
-     */
-    public function check_template( string $template, ?string $directory = null ): bool {
-        $template_dir = 'templates/';
-        if ( $directory ) {
-            $template_dir .= $directory . '/';
-        }
-
-        return file_exists( get_stylesheet_directory() . "/racketmanager/$template.php" ) || file_exists( get_template_directory() . "/racketmanager/$template.php" ) || file_exists( RACKETMANAGER_PATH . $template_dir . $template . '.php' );
-    }
-
     private function general_adapter(): General_Shortcode_Adapter {
         if ( ! $this->general_adapter instanceof General_Shortcode_Adapter ) {
             throw new LogicException( 'General_Shortcode_Adapter is required by Shortcodes but was not configured.' );
@@ -278,23 +261,6 @@ class Shortcodes {
      */
     public function show_favourites( array $atts ): string {
         return $this->general_adapter()->show_favourites( $atts );
-    }
-
-    /**
-     * Return error function
-     *
-     * @param string $msg message to display.
-     * @param string|null $template template suffix (modal or null).
-     *
-     * @return string output HTML
-     */
-    public function return_error( string $msg, ?string $template = null ): string {
-        $filename = ! empty( $template ) ? 'alert-' . $template : 'alert';
-
-        return $this->load_template( $filename, array(
-                'msg'   => $msg,
-                'class' => 'danger',
-            ) );
     }
 
     /**

@@ -23,6 +23,14 @@ use Racketmanager\Application\Ports\View_Renderer_Interface;
  */
 final readonly class Admin_Screen_Presenter {
 
+    /**
+     * Initialises the admin view dependencies.
+     *
+     * @param View_Renderer_Interface $renderer Renders view templates.
+     * @param Admin_Message_Service   $message_service Manages admin messages.
+     *
+     * @return void
+     */
     public function __construct(
         private View_Renderer_Interface $renderer,
         private Admin_Message_Service $message_service,
@@ -48,9 +56,9 @@ final readonly class Admin_Screen_Presenter {
      * Show notices and render the view model of a controller result.
      *
      * @param array{view_model?:object,message?:string,message_type?:bool|string} $result           Controller result.
-     * @param class-string                                                         $view_model_class Expected view model type.
-     * @param string|Closure(object):string                                        $template         Template path, or a resolver using the view model.
-     * @param bool                                                                 $strict           Throw on an unexpected view model instead of silently stopping.
+     * @param class-string                                                        $view_model_class Expected view model type.
+     * @param string|Closure(object):string                                       $template         Template path, or a resolver using the view model.
+     * @param bool                                                                $strict           Throw on an unexpected view model instead of silently stopping.
      *
      * @throws Invalid_Status_Exception When strict and the view model is missing or of the wrong type.
      */
@@ -66,7 +74,7 @@ final readonly class Admin_Screen_Presenter {
         $vm = $result['view_model'] ?? null;
         if ( ! ( $vm instanceof $view_model_class ) ) {
             if ( $strict ) {
-                throw new Invalid_Status_Exception( __( 'Invalid view model', 'racketmanager' ) );
+                throw new Invalid_Status_Exception( esc_html__( 'Invalid view model', 'racketmanager' ) );
             }
             return;
         }

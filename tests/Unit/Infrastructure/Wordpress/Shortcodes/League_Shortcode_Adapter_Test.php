@@ -32,7 +32,6 @@ use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\League_Standings_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\League_Service;
 use Racketmanager\Services\View\Php_View_Renderer;
@@ -66,7 +65,6 @@ class League_Shortcode_Adapter_Test extends TestCase {
                 new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway(),
                 new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' )
             ),
-            racketmanager: $overrides['racketmanager'] ?? $this->createStub( RacketManager::class ),
             get_league_standings_handler: $overrides['get_league_standings_handler'] ?? $this->createStub( Get_League_Standings_Handler::class ),
             league_standings_presenter: $overrides['league_standings_presenter'] ?? $this->createStub( League_Standings_Presenter::class ),
             view_presenter: $overrides['view_presenter'] ?? $this->createStub( Shortcode_View_Presenter::class ),
@@ -80,8 +78,7 @@ class League_Shortcode_Adapter_Test extends TestCase {
             match_dropdown_handler: $overrides['match_dropdown_handler'] ?? $this->createStub( Get_League_Match_Dropdown_Handler::class ),
             last_5_handler: $overrides['last_5_handler'] ?? $this->createStub( Get_League_Last_Five_Handler::class ),
             template_renderer: $overrides['template_renderer'] ?? $this->createStub( Shortcode_Template_Renderer::class ),
-            query_vars: $overrides['query_vars'] ?? new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Query_Vars(),
-            fixture_shortcode_adapter: $overrides['fixture_shortcode_adapter'] ?? null
+            query_vars: $overrides['query_vars'] ?? new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Query_Vars()
         );
     }
 
@@ -272,32 +269,6 @@ class League_Shortcode_Adapter_Test extends TestCase {
         $this->assertSame( '-1', get_query_var( 'match_day' ) );
     }
 
-    public function test_show_match_delegates_to_injected_fixture_adapter(): void {
-        $fixture_adapter = $this->createMock( Fixture_Shortcode_Adapter::class );
-        $fixture_adapter->expects( self::once() )
-            ->method( 'handle' )
-            ->with( [ 'match_id' => 5 ] )
-            ->willReturn( '<div class="match"></div>' );
-
-        $adapter = $this->create_adapter( [ 'fixture_shortcode_adapter' => $fixture_adapter ] );
-
-        $this->assertSame( '<div class="match"></div>', $adapter->show_match( [ 'match_id' => 5 ] ) );
-    }
-
-    public function test_show_match_renders_not_found_alert_when_fixture_adapter_absent(): void {
-        $view_presenter = $this->createMock( Shortcode_View_Presenter::class );
-        $view_presenter->expects( self::once() )
-            ->method( 'render' )
-            ->with( self::callback( fn( Shortcode_View_Model $vm ) => str_contains( print_r( $vm, true ), 'Match not found' ) ) )
-            ->willReturn( '<div class="alert"></div>' );
-
-        $adapter = $this->create_adapter( [
-            'view_presenter'          => $view_presenter,
-            'fixture_shortcode_adapter' => null,
-        ] );
-
-        $this->assertSame( '<div class="alert"></div>', $adapter->show_match( [ 'match_id' => 5 ] ) );
-    }
 
     public function test_present_championship_skips_fixture_when_optional_services_are_absent(): void {
         $fixture = $this->createStub( \Racketmanager\Domain\Fixture\Fixture::class );

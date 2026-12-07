@@ -23,6 +23,7 @@ use Racketmanager\Services\Fixture\Fixture_Maintenance_Service;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
+use Racketmanager\Tests\Support\Test_Lifecycle_Resetter;
 use ReflectionClass;
 use ReflectionMethod;
 use stdClass;
@@ -45,7 +46,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
-        Public_Api::reset();
+        Test_Lifecycle_Resetter::reset_public_api();
         Plugin_Bootstrap::reset();
         $this->backup_globals();
         $GLOBALS['wp_stubs_added_actions'] = [];
@@ -56,7 +57,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
         if ( '' !== $this->temp_dir ) {
             $this->remove_directory( $this->temp_dir );
         }
-        Public_Api::reset();
+        Test_Lifecycle_Resetter::reset_public_api();
         Plugin_Bootstrap::reset();
         $this->restore_globals();
         parent::tearDown();

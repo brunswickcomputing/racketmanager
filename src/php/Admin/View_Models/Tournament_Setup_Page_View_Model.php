@@ -32,21 +32,4 @@ readonly final class Tournament_Setup_Page_View_Model {
         public array $rounds = array(),
     ) {
     }
-
-    /**
-     * Export variables expected by templates/admin/tournament/setup.php.
-     *
-     * @return array<string,mixed>
-     */
-    public function to_template_vars(): array {
-        return array(
-            'tournament'  => $this->tournament,
-            'season'      => $this->season,
-            'match_dates' => $this->match_dates,
-            'match_count' => $this->match_count,
-            'league'      => $this->league,
-            'errors'      => $this->errors,
-            'rounds'      => $this->rounds,
-        );
-    }
 }

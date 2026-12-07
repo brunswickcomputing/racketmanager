@@ -130,8 +130,27 @@ final class Portal_Page_Router_Test extends TestCase {
         $this->assertSame( 403, $GLOBALS['wp_stubs_last_status_header'] ?? null );
     }
 
+    private function set_section_ported( string $slug, bool $is_ported ): void {
+        $config = $this->registry->get( $slug );
+        $this->assertNotNull( $config, "Config for slug '$slug' not found" );
+
+        $this->registry->register(
+            new Portal_Section_Config(
+                slug: $config->slug,
+                admin_page: $config->admin_page,
+                screen_class: $config->screen_class,
+                capability: $config->capability,
+                default_view: $config->default_view,
+                is_ported: $is_ported,
+                title: $config->title,
+                in_navigation: $config->in_navigation,
+                group: $config->group,
+            )
+        );
+    }
+
     public function test_seamlessly_redirects_unported_section_to_wp_admin(): void {
-        $this->registry->set_ported( 'seasons', false );
+        $this->set_section_ported( 'seasons', false );
 
         $query_vars = $this->createStub( Query_Vars_Interface::class );
         $query_vars->method( 'get' )->willReturnCallback(
@@ -165,7 +184,7 @@ final class Portal_Page_Router_Test extends TestCase {
     }
 
     public function test_dispatches_ported_section_to_screen(): void {
-        $this->registry->set_ported( 'clubs', true );
+        $this->set_section_ported( 'clubs', true );
 
         $query_vars = $this->createStub( Query_Vars_Interface::class );
         $query_vars->method( 'get' )->willReturnCallback(
@@ -209,7 +228,7 @@ final class Portal_Page_Router_Test extends TestCase {
     }
 
     public function test_dispatch_screen_renders_layout_starting_with_doctype_without_preceding_output(): void {
-        $this->registry->set_ported( 'clubs', true );
+        $this->set_section_ported( 'clubs', true );
         $query_vars = $this->createStub( Query_Vars_Interface::class );
         $query_vars->method( 'get' )->willReturnCallback(
             fn( string $key ) => match ( $key ) {

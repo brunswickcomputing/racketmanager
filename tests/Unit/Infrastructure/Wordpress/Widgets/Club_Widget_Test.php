@@ -12,6 +12,7 @@ use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
+use Racketmanager\Tests\Support\Test_Lifecycle_Resetter;
 
 #[AllowMockObjectsWithoutExpectations]
 final class Club_Widget_Test extends TestCase {
@@ -21,11 +22,11 @@ final class Club_Widget_Test extends TestCase {
 		parent::setUp();
 		$this->backup_globals();
 		unset( $GLOBALS['racketmanager'] );
-		Public_Api::reset();
+		Test_Lifecycle_Resetter::reset_public_api();
 	}
 
 	protected function tearDown(): void {
-		Public_Api::reset();
+		Test_Lifecycle_Resetter::reset_public_api();
 		$this->restore_globals();
 		parent::tearDown();
 	}

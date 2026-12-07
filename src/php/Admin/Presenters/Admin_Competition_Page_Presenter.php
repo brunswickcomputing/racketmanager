@@ -211,7 +211,7 @@ final readonly class Admin_Competition_Page_Presenter {
         if ( is_array( $form ) && $form ) {
             $current_season ??= (object) array( 'name' => $season ?? ( $form['season'] ?? null ) );
             foreach ( array( 'venue', 'max_teams', 'teams_per_club', 'teams_prom_relg', 'lowest_promotion', 'num_match_days', 'round_length', 'home_away_diff', 'filler_weeks', 'feeLeadTime' ) as $key ) {
-                if ( isset( $form[ $key ] ) ) {
+                if ( isset( $form[ $key ] ) && is_scalar( $form[ $key ] ) ) {
                     $target                  = 'feeLeadTime' === $key ? 'fee_lead_time' : $key;
                     $current_season->$target = intval( $form[ $key ] );
                 }
@@ -223,7 +223,7 @@ final readonly class Admin_Competition_Page_Presenter {
                 'dateClose' => 'date_closing',
                 'grade'     => 'grade',
             ) as $key => $target ) {
-                if ( isset( $form[ $key ] ) ) {
+                if ( isset( $form[ $key ] ) && is_scalar( $form[ $key ] ) ) {
                     $current_season->$target = sanitize_text_field( wp_unslash( strval( $form[ $key ] ) ) );
                 }
             }
@@ -231,7 +231,7 @@ final readonly class Admin_Competition_Page_Presenter {
                 'homeAway'        => 'home_away',
                 'fixedMatchDates' => 'fixed_match_dates',
             ) as $key => $target ) {
-                if ( isset( $form[ $key ] ) ) {
+                if ( isset( $form[ $key ] ) && is_scalar( $form[ $key ] ) ) {
                     $current_season->$target = 'true' === $form[ $key ];
                 }
             }
@@ -239,7 +239,7 @@ final readonly class Admin_Competition_Page_Presenter {
                 'feeClub' => 'fee_competition',
                 'feeTeam' => 'fee_event',
             ) as $key => $target ) {
-                if ( isset( $form[ $key ] ) ) {
+                if ( isset( $form[ $key ] ) && is_scalar( $form[ $key ] ) ) {
                     $current_season->$target = floatval( $form[ $key ] );
                 }
             }
@@ -257,6 +257,10 @@ final readonly class Admin_Competition_Page_Presenter {
         }
 
         $clubs = $this->club_service->get_clubs();
+        $page_message = isset( $flash_data['message'] ) && is_scalar( $flash_data['message'] )
+            ? (string) $flash_data['message']
+            : null;
+
         return new Season_Modify_Page_View_Model(
             competition: $competition,
             season: $season,
@@ -266,6 +270,7 @@ final readonly class Admin_Competition_Page_Presenter {
             edit_mode: $edit_mode,
             errors: $this->errors( $flash_data ),
             available_events: $available_events,
+            page_message: $page_message,
         );
     }
 

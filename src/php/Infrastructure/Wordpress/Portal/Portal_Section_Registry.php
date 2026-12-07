@@ -137,38 +137,11 @@ final class Portal_Section_Registry {
     }
 
     /**
-     * Set whether the specified section has been ported.
-     *
-     * @param string $slug Section slug.
-     * @param bool   $is_ported Whether the section is ported.
-     *
-     * @return void
-     */
-    public function set_ported( string $slug, bool $is_ported ): void {
-        $config = $this->get( $slug );
-        if ( $config ) {
-            $this->sections[ $this->normalize_slug( $slug ) ] = $config->with_ported( $is_ported );
-        }
-    }
-
-    /**
      * Return all registered sections.
      *
      * @return array<string, Portal_Section_Config>
      */
     public function all(): array {
         return $this->sections;
-    }
-
-    /**
-     * Return only sections that have been ported to the portal shell.
-     *
-     * @return array<string, Portal_Section_Config>
-     */
-    public function get_ported_sections(): array {
-        return array_filter(
-            $this->sections,
-            static fn( Portal_Section_Config $config ): bool => $config->is_ported
-        );
     }
 }

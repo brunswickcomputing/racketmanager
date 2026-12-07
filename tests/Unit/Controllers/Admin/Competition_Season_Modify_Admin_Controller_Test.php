@@ -13,6 +13,7 @@ use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
+use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Services\Admin\Competition\Competition_Season_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Club_Service;
@@ -150,6 +151,152 @@ final class Competition_Season_Modify_Admin_Controller_Test extends TestCase {
         self::assertInstanceOf( Season_Modify_Page_View_Model::class, $result['view_model'] );
         self::assertSame( 'New season', $result['message'] );
         self::assertSame( 'info', $result['message_type'] );
+        self::assertNull( $result['view_model']->page_message );
+    }
+
+    public function test_get_new_season_page_does_not_override_message_when_flash_data_has_errors(): void {
+        $competition = $this->createStub( Competition::class );
+        $competition->method( 'get_seasons' )->willReturn( array() );
+
+        $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+
+        $flash_data = array(
+            'errors'    => array( 'season' => 'Season is required' ),
+            'form_data' => array( 'max_teams' => '10' ),
+        );
+
+        $result = $this->controller->season_modify_page(
+            array( 'competition_id' => '1' ),
+            array(),
+            $flash_data
+        );
+
+        self::assertArrayHasKey( 'view_model', $result );
+        self::assertInstanceOf( Season_Modify_Page_View_Model::class, $result['view_model'] );
+        self::assertArrayNotHasKey( 'message', $result );
+        self::assertTrue( $result['view_model']->errors->has( 'season' ) );
+        self::assertSame( 'Season is required', $result['view_model']->errors->message( 'season' ) );
+        self::assertSame( 10, $result['view_model']->current_season->max_teams );
+    }
+
+    public function test_get_new_season_page_does_not_override_message_when_flash_data_has_message(): void {
+        $competition = $this->createStub( Competition::class );
+        $competition->method( 'get_seasons' )->willReturn( array() );
+
+        $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+
+        $flash_data = array(
+            'message' => 'Custom flash error message',
+        );
+
+        $result = $this->controller->season_modify_page(
+            array( 'competition_id' => '1' ),
+            array(),
+            $flash_data
+        );
+
+        self::assertArrayHasKey( 'view_model', $result );
+        self::assertArrayNotHasKey( 'message', $result );
+    }
+
+    public function test_get_new_season_page_does_not_override_message_when_message_service_has_message(): void {
+        $competition = $this->createStub( Competition::class );
+        $competition->method( 'get_seasons' )->willReturn( array() );
+
+        $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+
+        $message_service = new Admin_Message_Service( $this->createStub( \Racketmanager\Application\Admin\Ports\Flash_Message_Store_Interface::class ) );
+        $message_service->set_message( 'Flash message already set in service', 'danger' );
+
+        $controller = new Competition_Season_Modify_Admin_Controller(
+            $this->competition_service,
+            $this->dispatcher,
+            $this->guard,
+            $this->pages,
+            $message_service
+        );
+
+        $result = $controller->season_modify_page(
+            array( 'competition_id' => '1' ),
+            array(),
+            array()
+        );
+
+        self::assertArrayHasKey( 'view_model', $result );
+        self::assertArrayNotHasKey( 'message', $result );
+    }
+
+    public function test_get_new_season_page_real_controller_to_presenter_handoff_with_flash_data(): void {
+        $competition = $this->createStub( Competition::class );
+        $competition->method( 'get_id' )->willReturn( 1 );
+        $competition->method( 'get_seasons' )->willReturn( array() );
+
+        $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+        $this->competition_service->method( 'get_events_for_competition' )->willReturn( array() );
+
+        $flash_data = array(
+            'form_data' => array(
+                'season'          => 'Winter 2026',
+                'venue'           => '12',
+                'max_teams'       => '16',
+                'grade'           => 'Premier',
+                'homeAway'        => 'true',
+                'fixedMatchDates' => 'true',
+                'dateStart'       => '2026-10-01',
+                'dateEnd'         => '2027-03-31',
+            ),
+            'errors'    => array(
+                'date_start' => 'Start date is invalid',
+            ),
+        );
+
+        $result = $this->controller->season_modify_page(
+            array( 'competition_id' => '1' ),
+            array(),
+            $flash_data
+        );
+
+        self::assertArrayHasKey( 'view_model', $result );
+        $vm = $result['view_model'];
+        self::assertInstanceOf( Season_Modify_Page_View_Model::class, $vm );
+        self::assertFalse( $vm->edit_mode );
+        self::assertNotNull( $vm->current_season );
+        self::assertSame( 'Winter 2026', $vm->current_season->name );
+        self::assertSame( 12, $vm->current_season->venue );
+        self::assertSame( 16, $vm->current_season->max_teams );
+        self::assertSame( 'Premier', $vm->current_season->grade );
+        self::assertTrue( $vm->current_season->home_away );
+        self::assertTrue( $vm->current_season->fixed_match_dates );
+        self::assertSame( '2026-10-01', $vm->current_season->date_start );
+        self::assertSame( '2027-03-31', $vm->current_season->date_end );
+        self::assertTrue( $vm->errors->has( 'date_start' ) );
+        self::assertSame( 'Start date is invalid', $vm->errors->message( 'date_start' ) );
+        self::assertArrayNotHasKey( 'message', $result );
+    }
+
+    public function test_post_add_season_modify_executes_cleanly_without_debug_call_or_undefined_function(): void {
+        $this->guard->expects( self::once() )
+            ->method( 'assert_allowed' )
+            ->with( 'racketmanager_nonce', 'racketmanager_add-season', 'edit_seasons' );
+
+        $competition = $this->createStub( Competition::class );
+        $competition->method( 'get_id' )->willReturn( 1 );
+        $this->competition_service->method( 'get_competition' )->willReturn( $competition );
+        $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+
+        $result = $this->controller->season_modify_page(
+            array( 'competition_id' => '1' ),
+            array(
+                'addSeason'      => '1',
+                'competition_id' => '1',
+                'season'         => '2026',
+            )
+        );
+
+        self::assertArrayHasKey( 'redirect', $result );
+        self::assertStringContainsString( 'page=racketmanager-leagues', $result['redirect'] );
+        self::assertArrayHasKey( 'message', $result );
+        self::assertArrayHasKey( 'flash_data', $result );
     }
 
     public function test_get_edit_season_page_returns_view_model_without_info_message(): void {

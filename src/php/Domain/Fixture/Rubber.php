@@ -224,36 +224,6 @@ class Rubber {
      * @var string
      */
     public private(set) string $walkover = '';
-    /**
-     * Invalid
-     *
-     * @var string
-     */
-    public private(set) string $invalid = '';
-    /**
-     * Abandoned
-     *
-     * @var string
-     */
-    public private(set) string $abandoned = '';
-    /**
-     * Share
-     *
-     * @var string
-     */
-    public private(set) string $share = '';
-    /**
-     * Cancelled
-     *
-     * @var string
-     */
-    public private(set) string $cancelled = '';
-    /**
-     * Retired
-     *
-     * @var string
-     */
-    public private(set) string $retired = '';
 
     /**
      * Rubber construction function

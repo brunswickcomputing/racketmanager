@@ -485,7 +485,7 @@ class Rubber_Test extends TestCase {
         $this->assertSame( $custom['sets'], $rubber->sets );
         $this->assertSame( $custom['sets'], $rubber->custom['sets'] );
         $this->assertSame( "Rain delay at O'Neill Park", $rubber->custom['invalid'] );
-        $this->assertSame( "Rain delay at O'Neill Park", $rubber->invalid );
+        $this->assertFalse( property_exists( $rubber, 'invalid' ) );
         $this->assertTrue( $rubber->is_invalid );
         $this->assertTrue( $rubber->is_walkover );
         $this->assertSame( 'home', $rubber->walkover );

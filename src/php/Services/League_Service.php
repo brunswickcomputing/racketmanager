@@ -4,9 +4,12 @@ declare( strict_types=1 );
 namespace Racketmanager\Services;
 
 use Closure;
+use Exception;
 use InvalidArgumentException;
 use LogicException;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
+use Racketmanager\Exceptions\Database_Operation_Exception;
+use Racketmanager\Exceptions\Plugin_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Result_Update_Request;
 use Racketmanager\Domain\Enums\Team_Profile;
 use Racketmanager\Domain\Competition\League;
@@ -1006,7 +1009,7 @@ class League_Service implements League_Service_Interface {
      *
      * @throws InvalidArgumentException   If the season is empty.
      * @throws League_Not_Found_Exception If the league cannot be found.
-     * @throws RuntimeException           If required collaborators are unavailable.
+     * @throws Plugin_Exception | Exception If required collaborators are unavailable.
      */
     public function withdraw_team( object|int $league, int $team_id, string|int $season ): void {
         $league_id = is_int( $league ) ? $league : (int) ( method_exists( $league, 'get_id' ) ? $league->get_id() : ( $league->id ?? 0 ) );
@@ -1026,7 +1029,7 @@ class League_Service implements League_Service_Interface {
 
         $standings_service = $this->get_standings_service();
         if ( empty( $league_obj->is_championship ) && ! $standings_service ) {
-            throw new RuntimeException( 'Cannot update standings after team withdrawal: Standings_Service collaborator is required.' );
+            throw new Plugin_Exception( 'Cannot update standings after team withdrawal: Standings_Service collaborator is required.' );
         }
 
         $fixture_repository     = $this->get_fixture_repository();
@@ -1050,10 +1053,10 @@ class League_Service implements League_Service_Interface {
         $withdrawal_error = null;
         if ( ! empty( $fixture_ids ) ) {
             if ( ! $fixture_repository ) {
-                throw new RuntimeException( 'Cannot withdraw team from League: Fixture_Repository_Interface collaborator is required.' );
+                throw new Plugin_Exception( 'Cannot withdraw team from League: Fixture_Repository_Interface collaborator is required.' );
             }
             if ( ! $fixture_result_manager ) {
-                throw new RuntimeException( 'Cannot withdraw team from League: Fixture_Result_Manager collaborator is required.' );
+                throw new Plugin_Exception( 'Cannot withdraw team from League: Fixture_Result_Manager collaborator is required.' );
             }
             foreach ( $fixture_ids as $fixture_id ) {
                 $fixture = $fixture_repository->find_by_id( $fixture_id );
@@ -1088,7 +1091,7 @@ class League_Service implements League_Service_Interface {
                             $result      = Result_Factory::from_array( $result_data, (string) $fixture->get_home_team(), (string) $fixture->get_away_team() );
                             $fixture_result_manager->confirm_result( $fixture, '', null, $result );
                         }
-                    } catch ( \Racketmanager\Exceptions\Database_Operation_Exception $e ) {
+                    } catch ( Database_Operation_Exception $e ) {
                         $withdrawal_error = $e;
                         break;
                     }

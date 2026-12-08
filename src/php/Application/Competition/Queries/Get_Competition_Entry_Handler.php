@@ -154,6 +154,8 @@ final readonly class Get_Competition_Entry_Handler {
             return Competition_Entry_Result::error( __( 'Season not found', 'racketmanager' ) );
         }
 
+        $competition->set_current_season( $query->season );
+
         if ( ! empty( $competition_season['venue'] ) ) {
             try {
                 $venue_club                       = $this->club_service->get_club( (int) $competition_season['venue'] );

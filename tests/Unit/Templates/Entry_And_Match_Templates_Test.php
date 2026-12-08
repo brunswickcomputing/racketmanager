@@ -949,4 +949,312 @@ class Entry_And_Match_Templates_Test extends TestCase {
         $this->assertStringContainsString( 'href="/clubs/westcliff-hardcourt/"', $output );
         $this->assertStringContainsString( 'href="/clubs/leigh-tc/"', $output );
     }
+
+    public static function entry_phase_messaging_matrix_provider(): array {
+        return [
+            // League cases
+            'league_pending_unentered' => [
+                'template'       => 'entry-league',
+                'phase_flag'     => 'is_pending',
+                'entered'        => false,
+                'expected_alert' => 'warning',
+                'expected_text'  => 'League not currently open for entries',
+                'forbidden_text' => 'League entries are now closed.',
+            ],
+            'league_pending_entered' => [
+                'template'       => 'entry-league',
+                'phase_flag'     => 'is_pending',
+                'entered'        => true,
+                'expected_alert' => 'warning',
+                'expected_text'  => 'League not currently open for entries',
+                'forbidden_text' => 'League entries are now closed.',
+            ],
+            'league_open_unentered' => [
+                'template'       => 'entry-league',
+                'phase_flag'     => 'is_open',
+                'entered'        => false,
+                'expected_alert' => null,
+                'expected_text'  => null,
+                'forbidden_text' => 'alert_rm mt-3 alert--',
+            ],
+            'league_open_entered' => [
+                'template'       => 'entry-league',
+                'phase_flag'     => 'is_open',
+                'entered'        => true,
+                'expected_alert' => null,
+                'expected_text'  => null,
+                'forbidden_text' => 'alert_rm mt-3 alert--',
+            ],
+            'league_closed_unentered' => [
+                'template'       => 'entry-league',
+                'phase_flag'     => 'is_closed',
+                'entered'        => false,
+                'expected_alert' => 'warning',
+                'expected_text'  => 'League not currently open for entries',
+                'forbidden_text' => 'League entries are now closed.',
+            ],
+            'league_closed_entered' => [
+                'template'       => 'entry-league',
+                'phase_flag'     => 'is_closed',
+                'entered'        => true,
+                'expected_alert' => 'info',
+                'expected_text'  => 'League entries are now closed.',
+                'forbidden_text' => 'League not currently open for entries',
+            ],
+            'league_started_entered' => [
+                'template'       => 'entry-league',
+                'phase_flag'     => 'is_started',
+                'entered'        => true,
+                'expected_alert' => 'info',
+                'expected_text'  => 'League entries are now closed.',
+                'forbidden_text' => 'League not currently open for entries',
+            ],
+            'league_complete_entered' => [
+                'template'       => 'entry-league',
+                'phase_flag'     => 'is_complete',
+                'entered'        => true,
+                'expected_alert' => 'info',
+                'expected_text'  => 'League entries are now closed.',
+                'forbidden_text' => 'League not currently open for entries',
+            ],
+
+            // Cup cases
+            'cup_pending_unentered' => [
+                'template'       => 'entry-cup',
+                'phase_flag'     => 'is_pending',
+                'entered'        => false,
+                'expected_alert' => 'warning',
+                'expected_text'  => 'Cup not currently open for entries',
+                'forbidden_text' => 'Cup entries are now closed.',
+            ],
+            'cup_pending_entered' => [
+                'template'       => 'entry-cup',
+                'phase_flag'     => 'is_pending',
+                'entered'        => true,
+                'expected_alert' => 'warning',
+                'expected_text'  => 'Cup not currently open for entries',
+                'forbidden_text' => 'Cup entries are now closed.',
+            ],
+            'cup_open_unentered' => [
+                'template'       => 'entry-cup',
+                'phase_flag'     => 'is_open',
+                'entered'        => false,
+                'expected_alert' => null,
+                'expected_text'  => null,
+                'forbidden_text' => 'alert_rm mt-3 alert--',
+            ],
+            'cup_open_entered' => [
+                'template'       => 'entry-cup',
+                'phase_flag'     => 'is_open',
+                'entered'        => true,
+                'expected_alert' => null,
+                'expected_text'  => null,
+                'forbidden_text' => 'alert_rm mt-3 alert--',
+            ],
+            'cup_closed_unentered' => [
+                'template'       => 'entry-cup',
+                'phase_flag'     => 'is_closed',
+                'entered'        => false,
+                'expected_alert' => 'warning',
+                'expected_text'  => 'Cup not currently open for entries',
+                'forbidden_text' => 'Cup entries are now closed.',
+            ],
+            'cup_closed_entered' => [
+                'template'       => 'entry-cup',
+                'phase_flag'     => 'is_closed',
+                'entered'        => true,
+                'expected_alert' => 'info',
+                'expected_text'  => 'Cup entries are now closed.',
+                'forbidden_text' => 'Cup not currently open for entries',
+            ],
+            'cup_started_entered' => [
+                'template'       => 'entry-cup',
+                'phase_flag'     => 'is_started',
+                'entered'        => true,
+                'expected_alert' => 'info',
+                'expected_text'  => 'Cup entries are now closed.',
+                'forbidden_text' => 'Cup not currently open for entries',
+            ],
+            'cup_complete_entered' => [
+                'template'       => 'entry-cup',
+                'phase_flag'     => 'is_complete',
+                'entered'        => true,
+                'expected_alert' => 'info',
+                'expected_text'  => 'Cup entries are now closed.',
+                'forbidden_text' => 'Cup not currently open for entries',
+            ],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('entry_phase_messaging_matrix_provider')]
+    public function test_entry_templates_render_correct_phase_status_alert_across_all_phases(
+        string $template,
+        string $phase_flag,
+        bool $entered,
+        ?string $expected_alert,
+        ?string $expected_text,
+        string $forbidden_text
+    ): void {
+        $competition = Competition_Test_Factory::create(
+            id: 10,
+            name: 'Test Tournament/League',
+            type: ( 'entry-cup' === $template ) ? Competition_Type::CUP : Competition_Type::LEAGUE,
+        );
+
+        // Reset phase flags
+        $competition->set_is_open( false );
+        $competition->set_is_pending( false );
+        $competition->set_is_closed( false );
+        $competition->set_is_started( false );
+        $competition->set_is_complete( false );
+
+        // Apply targeted phase flag
+        $setter = 'set_' . $phase_flag;
+        $competition->$setter( true );
+
+        $club = Club_Test_Factory::create(
+            id: 20,
+            name: 'Crowstone TC',
+            shortcode: 'crowstone'
+        );
+        $club->set_entry( $entered ? [ 'some_event' => [ 'team' => 1 ] ] : [] );
+
+        $vars = [
+            'competition' => $competition,
+            'club'        => $club,
+            'events'      => [],
+            'season'      => '2027',
+            'match_days'  => [],
+            'mens_teams'  => [],
+            'ladies_teams'=> [],
+            'mixed_teams' => [],
+        ];
+
+        $warnings = [];
+        $output   = $this->render_and_capture_warnings(
+            fn() => $this->template_renderer->render( $template, $vars, 'entry' ),
+            $warnings
+        );
+
+        $this->assertSame( [], $warnings, "Rendering $template with $phase_flag must produce zero PHP warnings" );
+
+        if ( null === $expected_alert ) {
+            $this->assertStringNotContainsString( 'alert_rm mt-3 alert--', $output );
+            $this->assertStringNotContainsString( $forbidden_text, $output );
+        } else {
+            $this->assertStringContainsString( 'alert_rm mt-3 alert--' . $expected_alert, $output );
+            $this->assertStringContainsString( $expected_text, $output );
+            $this->assertStringNotContainsString( $forbidden_text, $output );
+
+            if ( 'info' === $expected_alert ) {
+                $this->assertStringContainsString( 'These are the latest entry details.', $output );
+            }
+        }
+    }
+
+    public function test_entry_form_future_pending_season_shows_warning_and_never_closed_notice_when_club_has_entries(): void {
+        $comp_service         = $this->createStub( Competition_Service::class );
+        $club_service         = $this->createStub( Club_Service::class );
+        $player_service       = $this->createStub( Player_Service::class );
+        $tournament_service   = $this->createStub( Tournament_Service::class );
+        $team_service         = $this->createStub( Team_Service::class );
+        $registration_service = $this->createStub( Registration_Service::class );
+        $comp_entry_service   = $this->createStub( Competition_Entry_Service::class );
+        $finance_service      = $this->createStub( Finance_Service::class );
+
+        $club_entry_selection = new Club_Entry_Selection_Service( $club_service, $player_service );
+
+        $handler = new Get_Competition_Entry_Handler(
+            club_entry_selection: $club_entry_selection,
+            competition_service: $comp_service,
+            tournament_service: $tournament_service,
+            player_service: $player_service,
+            club_service: $club_service,
+            team_service: $team_service,
+            registration_service: $registration_service,
+            competition_entry_service: $comp_entry_service,
+            finance_service: $finance_service,
+            event_query_service: $this->event_query_service()
+        );
+
+        $event = new class extends Event {
+            public function __construct() {
+                $this->set_id( 101 );
+                $this->set_name( 'Men Division 1' );
+                $this->set_type( 'MD' );
+                $this->set_status( '' );
+                $this->set_teams( [] );
+                $this->set_event_teams( [] );
+            }
+            public function get_id(): int {
+                return 101;
+            }
+        };
+
+        // Relative date offsets: current open season (2026), future pending season (2027)
+        $seasons = [
+            '2026' => [
+                'name'         => '2026',
+                'date_open'    => gmdate( 'Y-m-d', time() - ( 30 * 86400 ) ),
+                'date_closing' => gmdate( 'Y-m-d', time() + ( 30 * 86400 ) ),
+                'date_start'   => gmdate( 'Y-m-d', time() + ( 60 * 86400 ) ),
+                'date_end'     => gmdate( 'Y-m-d', time() + ( 120 * 86400 ) ),
+            ],
+            '2027' => [
+                'name'         => '2027',
+                'date_open'    => gmdate( 'Y-m-d', time() + ( 365 * 86400 ) ),
+                'date_closing' => gmdate( 'Y-m-d', time() + ( 395 * 86400 ) ),
+                'date_start'   => gmdate( 'Y-m-d', time() + ( 425 * 86400 ) ),
+                'date_end'     => gmdate( 'Y-m-d', time() + ( 485 * 86400 ) ),
+            ],
+        ];
+
+        $competition = Competition_Test_Factory::create(
+            id: 12,
+            name: 'Summer League',
+            type: Competition_Type::LEAGUE,
+            seasons: $seasons,
+            current_season: $seasons['2026'],
+        );
+
+        $club = Club_Test_Factory::create(
+            id: 5,
+            name: 'Crowstone TC',
+            shortcode: 'crowstone'
+        );
+        // Club has existing entries / teams
+        $club->set_entry( [ 101 => [ 'team' => 1 ] ] );
+
+        $comp_service->method( 'get_by_id' )->willReturn( $competition );
+        $comp_service->method( 'get_events_for_competition' )->willReturn( [ $event ] );
+        $comp_service->method( 'get_entry_events' )->willReturn( [ $event ] );
+        $club_service->method( 'get_club_by_shortcode' )->willReturn( $club );
+        $club_service->method( 'get_clubs' )->willReturn( 1 );
+        $team_service->method( 'get_teams_for_club' )->willReturn( [] );
+
+        $query = new Get_Competition_Entry_Query(
+            competition_name: 'Summer League',
+            season: '2027',
+            club_name: 'crowstone',
+            user_id: 1,
+            is_admin: true,
+            entry_level: 'captain'
+        );
+
+        $vm = $this->present_entry( $handler, $query );
+        $this->assertFalse( $vm->is_error() );
+        $this->assertSame( 'entry-league', $vm->template );
+
+        $warnings = [];
+        $output   = $this->render_and_capture_warnings(
+            fn() => $this->template_renderer->render( $vm->template, $vm->vars, $vm->template_type ),
+            $warnings
+        );
+
+        $this->assertSame( [], $warnings );
+        $this->assertStringContainsString( 'alert_rm mt-3 alert--warning', $output );
+        $this->assertStringContainsString( 'League not currently open for entries', $output );
+        $this->assertStringNotContainsString( 'League entries are now closed.', $output );
+        $this->assertStringNotContainsString( 'These are the latest entry details.', $output );
+    }
 }

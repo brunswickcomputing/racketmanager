@@ -80,7 +80,9 @@ $additional_information = __( 'Additional information', 'racketmanager' );
                     </div>
                     <?php
                     if ( ! $changes_allowed ) {
-                        if ( $entered ) {
+                        $alert_msg      = [];
+                        $entries_closed = ! empty( $competition->is_closed ) || ! empty( $competition->is_started ) || ! empty( $competition->is_complete );
+                        if ( $entries_closed && $entered ) {
                             $alert_class = 'info';
                             $alert_msg[] = __( 'League entries are now closed.', 'racketmanager' );
                             $alert_msg[] = __( 'These are the latest entry details.', 'racketmanager' );

@@ -36,11 +36,28 @@ $event_id            = $vm->event_id;
 /** @var array  $league_active_teams */
 $competition_type    = $event->competition->type instanceof BackedEnum ? $event->competition->type->value : (string) ( $event->competition->type ?? '' );
 $league_active_teams = $league_active_teams ?? array();
+$season_url          = Public_Api::manage_url(
+    $competition_type . 's',
+    'overview',
+    [
+        'competition_id' => (string) $event->competition->id,
+        'season'         => $season,
+    ]
+);
+$event_url           = Public_Api::manage_url(
+    $competition_type . 's',
+    'event',
+    [
+        'competition_id' => (string) $event->competition->id,
+        'season'         => $season,
+        'event_id'       => (string) $event->id,
+    ]
+);
 ?>
 <div class="container">
     <div class="row justify-content-end">
         <div class="col-auto racketmanager_breadcrumb">
-            <a href="<?php echo esc_url( Public_Api::manage_url( $competition_type . 's' ) ); ?>"><?php echo esc_html( ucfirst( $competition_type ) ); ?>s</a> &raquo; <a href="<?php echo esc_url( Public_Api::manage_url( $competition_type . 's', 'seasons', [ 'competition_id' => (string) $event->competition->id ] ) ); ?>"><?php echo esc_html( $event->competition->name ); ?></a> &raquo; <a href="<?php echo esc_url( Public_Api::manage_url( $competition_type . 's', 'overview', [ 'competition_id' => (string) $event->competition->id, 'season' => $season ] ) ); ?>"><?php echo esc_html( $season ); ?></a> &raquo; <a href="<?php echo esc_url( Public_Api::manage_url( $competition_type . 's', 'event', [ 'competition_id' => (string) $event->competition->id, 'season' => $season, 'event_id' => (string) $event->id ] ) ); ?>"><?php echo esc_html( $event->name ); ?></a> &raquo; <?php esc_html_e( 'Constitution', 'racketmanager' ); ?>
+            <a href="<?php echo esc_url( Public_Api::manage_url( $competition_type . 's' ) ); ?>"><?php echo esc_html( ucfirst( $competition_type ) ); ?>s</a> &raquo; <a href="<?php echo esc_url( Public_Api::manage_url( $competition_type . 's', 'seasons', [ 'competition_id' => (string) $event->competition->id ] ) ); ?>"><?php echo esc_html( $event->competition->name ); ?></a> &raquo; <a href="<?php echo esc_url( $season_url ); ?>"><?php echo esc_html( $season ); ?></a> &raquo; <a href="<?php echo esc_url( $event_url ); ?>"><?php echo esc_html( $event->name ); ?></a> &raquo; <?php esc_html_e( 'Constitution', 'racketmanager' ); ?>
         </div>
     </div>
     <div class="row justify-content-between">

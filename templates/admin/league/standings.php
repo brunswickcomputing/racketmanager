@@ -9,15 +9,20 @@ declare( strict_types=1 );
 namespace Racketmanager;
 
 use BackedEnum;
+use Racketmanager\Admin\View_Models\Cup_Draw_Page_View_Model;
 use Racketmanager\Admin\View_Models\League_Standings_Page_View_Model;
 use Racketmanager\Admin\View_Models\Tournament_Draw_Page_View_Model;
 use Racketmanager\Presentation\Presenters\League_Standings_Presenter;
 use stdClass;
 
-/** @var Tournament_Draw_Page_View_Model|League_Standings_Page_View_Model|stdClass $vm */
+/** @var Tournament_Draw_Page_View_Model|Cup_Draw_Page_View_Model|League_Standings_Page_View_Model|stdClass $vm */
 if ( isset( $vm ) && $vm instanceof Tournament_Draw_Page_View_Model ) {
     $league     = $vm->league;
     $tournament = $vm->tournament;
+    $season     = $vm->season;
+} elseif ( isset( $vm ) && $vm instanceof Cup_Draw_Page_View_Model ) {
+    $league     = $vm->league;
+    $tournament = null;
     $season     = $vm->season;
 } else {
     $league     = $league ?? $vars['league'] ?? $vm->league;
@@ -32,22 +37,35 @@ $teams = $teams ?? $vars['teams'] ?? $vm->teams;
 /** @var array $teams */
 ?>
 <?php
-$competition_type = ( isset( $league->event->competition->type ) && $league->event->competition->type instanceof BackedEnum )
+$competition_type      = ( isset( $league->event->competition->type ) && $league->event->competition->type instanceof BackedEnum )
     ? $league->event->competition->type->value
     : (string) ( $league->event->competition->type ?? '' );
+$is_draw_context       = ( isset( $vm ) && ( $vm instanceof Tournament_Draw_Page_View_Model || $vm instanceof Cup_Draw_Page_View_Model ) ) || ! empty( $tournament ) || 'draw' === ( $vm->view ?? ( $view ?? '' ) );
 $standings_action_args = [];
-if ( isset( $league->id ) ) {
-    $standings_action_args['league_id'] = (string) $league->id;
-}
 if ( isset( $season ) ) {
-    $standings_action_args['season'] = (string) $season;
+    $standings_action_args['season'] = $season;
 }
+
 if ( isset( $tournament ) && ! empty( $tournament->id ) ) {
     $standings_action_args['tournament'] = (string) $tournament->id;
-    $standings_action_url = \Racketmanager\Public_Api::manage_url( 'tournaments', 'draw', $standings_action_args );
+    if ( isset( $league->id ) ) {
+        $standings_action_args['league'] = (string) $league->id;
+    }
+    $standings_action_url = Public_Api::manage_url( 'tournaments', 'draw', $standings_action_args );
+} elseif ( $is_draw_context && 'cup' === $competition_type ) {
+    if ( isset( $league->event->competition->id ) ) {
+        $standings_action_args['competition_id'] = (string) $league->event->competition->id;
+    }
+    if ( isset( $league->id ) ) {
+        $standings_action_args['league'] = (string) $league->id;
+    }
+    $standings_action_url = Public_Api::manage_url( 'cups', 'draw', $standings_action_args );
 } else {
-    $section = $competition_type ? $competition_type . 's' : 'leagues';
-    $standings_action_url = \Racketmanager\Public_Api::manage_url( $section, 'league', $standings_action_args );
+    if ( isset( $league->id ) ) {
+        $standings_action_args['league_id'] = (string) $league->id;
+    }
+    $section              = $competition_type ? $competition_type . 's' : 'leagues';
+    $standings_action_url = Public_Api::manage_url( $section, 'league', $standings_action_args );
 }
 ?>
 <form id="teams-filter" action="<?php echo esc_url( $standings_action_url ); ?>" method="post" name="standings">
@@ -158,7 +176,7 @@ if ( isset( $tournament ) && ! empty( $tournament->id ) ) {
                         $team_args['tournament'] = (string) $tournament->id;
                     }
                 }
-                $team_link = \Racketmanager\Public_Api::manage_url( $competition_type . 's', 'team', $team_args );
+                $team_link = Public_Api::manage_url( $competition_type . 's', 'team', $team_args );
                 ?>
                 <tr class="<?php echo esc_html( $class ); ?>" id="team_<?php echo esc_html( $team->id ); ?>">
                     <th scope="row" class="check-column">

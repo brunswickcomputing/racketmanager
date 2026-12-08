@@ -1,11 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * Tournament Draw Admin Controller
- *
- * @package RacketManager
- * @subpackage Admin/Controllers
- */
 
 namespace Racketmanager\Admin\Controllers;
 
@@ -14,22 +8,30 @@ use Racketmanager\Application\Admin\Ports\Championship_Finals_Presenter_Interfac
 use Racketmanager\Application\Admin\Ports\Tournament_Draw_Admin_Controller_Interface;
 use Racketmanager\Admin\View_Models\Tournament_Draw_Page_View_Model;
 use Racketmanager\Admin\DTO\Championship\Draw_Action_Request_DTO;
-use Racketmanager\Domain\Competition\League;
-use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Admin\DTO\Championship\Draw_Action_Response_DTO;
-use Racketmanager\Domain\Tournament\Tournament;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Services\League_Service;
+use Throwable;
 
 /**
  * Handles draw-page orchestration and tab selection.
  */
-readonly final class Tournament_Draw_Admin_Controller implements Tournament_Draw_Admin_Controller_Interface {
+final readonly class Tournament_Draw_Admin_Controller implements Tournament_Draw_Admin_Controller_Interface {
 
+    /**
+     * Initialises the championship finals dependencies.
+     *
+     * @param Tournament_Service                      $tournament_service Provides tournament data and operations.
+     * @param League_Service                          $league_service Provides league data and operations.
+     * @param Draw_Action_Dispatcher                  $draw_action_dispatcher Dispatches draw-related actions.
+     * @param Action_Guard_Interface                  $action_guard Validates whether actions are allowed.
+     * @param Championship_Finals_Presenter_Interface $finals_presenter Presents championship finals data.
+     *
+     * @return void
+     */
     public function __construct(
         private Tournament_Service $tournament_service,
         private League_Service $league_service,
@@ -40,33 +42,37 @@ readonly final class Tournament_Draw_Admin_Controller implements Tournament_Draw
     }
 
     /**
-     * @return bool True when the current request is a POST.
+     * Determines whether the current HTTP request uses the POST method.
+     *
+     * @return bool True when the request method is POST; otherwise false.
      */
     private function is_post_request(): bool {
-        return 'POST' === strtoupper( strval( $_SERVER['REQUEST_METHOD'] ?? '' ) );
+        return 'POST' === strtoupper( strval( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) );
     }
 
     /**
-     * Controller for admin.php?page=racketmanager-tournaments&view=draw
+     * Builds the tournament draw page response.
      *
-     * @param array $query Typically $_GET
-     * @param array $post  Typically $_POST
-     * @return array{view_model:Tournament_Draw_Page_View_Model, redirect_tab:string, redirect?:string, message?:string, message_type?:bool|string}
+     * The method validates edit permissions, may dispatch a draw action from POST data, and returns a redirect URL for post/redirect/get handling when processing a POST request.
      *
-     * @throws Invalid_Status_Exception
-     * @throws Tournament_Not_Found_Exception
+     * @param array<string, mixed> $query Query parameters used to resolve the tournament, league, page, view, and active tab.
+     * @param array<string, mixed> $post Posted form data used to dispatch draw actions and build redirect state.
+     *
+     * @return array{view_model: Tournament_Draw_Page_View_Model, redirect_tab: string, message?: string, message_type?: string, redirect?: string} Page response data for rendering and optional redirect/message handling.
+     *
+     * @throws League_Not_Found_Exception | Throwable If the requested league cannot be found.
      */
     public function draw_page( array $query, array $post ): array {
         $this->action_guard->assert_capability( 'edit_matches' );
 
         $tournament_id = isset( $query['tournament'] ) ? (int) $query['tournament'] : null;
-        $league_id     = isset( $query['league'] ) ? (int) $query['league'] : null;
+        $league_id     = isset( $query['league'] ) ? (int) $query['league'] : ( isset( $query['league_id'] ) ? (int) $query['league_id'] : ( isset( $post['league_id'] ) ? (int) $post['league_id'] : null ) );
 
         $tournament = $this->tournament_service->get_tournament( $tournament_id );
 
         $league = $this->league_service->get_league( $league_id );
         if ( ! $league ) {
-            throw new Invalid_Status_Exception( __( 'League not found', 'racketmanager' ) );
+            throw new League_Not_Found_Exception( esc_html__( 'League not found', 'racketmanager' ) );
         }
 
         $response = $this->dispatch_action( $tournament_id, $league_id, $post );
@@ -115,6 +121,19 @@ readonly final class Tournament_Draw_Admin_Controller implements Tournament_Draw
         return $result;
     }
 
+    /**
+     * Builds and dispatches a draw action request.
+     *
+     * Sanitises the submitted season value before creating the request DTO.
+     *
+     * @param int|null            $tournament_id Tournament identifier, or null when unavailable.
+     * @param int|null            $league_id League identifier, or null when unavailable.
+     * @param array<string,mixed> $post Submitted action payload.
+     *
+     * @return Draw_Action_Response_DTO Response returned by the draw action dispatcher.
+     *
+     * @throws Throwable If the draw action dispatcher fails while handling the request.
+     */
     private function dispatch_action( ?int $tournament_id, ?int $league_id, array $post ): Draw_Action_Response_DTO {
         $dto = new Draw_Action_Request_DTO(
             tournament_id: $tournament_id,

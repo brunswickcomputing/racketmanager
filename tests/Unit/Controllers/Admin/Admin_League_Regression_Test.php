@@ -500,6 +500,140 @@ final class Admin_League_Regression_Test extends TestCase {
 		$this->assertStringContainsString( 'Legacy Team has withdrawn', $output );
 	}
 
+	public function test_standings_form_action_uses_league_id_for_regular_league(): void {
+		$output = $this->render_standings( array() );
+
+		$this->assertMatchesRegularExpression( '/action="[^"]*league_id=42[^"]*"/', $output );
+		$this->assertDoesNotMatchRegularExpression( '/action="[^"]*([?&])league=42[^"]*"/', $output );
+	}
+
+	public function test_standings_form_action_uses_league_for_tournament_draw_context(): void {
+		$competition                 = new \stdClass();
+		$competition->is_championship = true;
+		$competition->is_player_entry = false;
+		$competition->type           = 'tournament';
+		$competition->settings       = array( 'team_ranking' => 'auto' );
+		$event                       = new \stdClass();
+		$event->competition         = $competition;
+		$league                      = new \stdClass();
+		$league->id                  = 71;
+		$league->event               = $event;
+		$league->is_championship     = true;
+		$league->groups              = array();
+		$league->standings           = array();
+		$league->point_rule          = 'two';
+		$league->point_format        = '%d:%d';
+		$league->sport               = 'tennis';
+		$tournament = (object) array( 'id' => 21 );
+		$vm         = new \Racketmanager\Admin\View_Models\Tournament_Draw_Page_View_Model(
+			tournament: $tournament,
+			league: $league,
+			tab: 'preliminary',
+			season: '2026',
+			teams: array(),
+			view: 'draw'
+		);
+
+		ob_start();
+		try {
+			( static function () use ( $vm ): void {
+				require dirname( __DIR__, 4 ) . '/templates/admin/league/standings.php';
+			} )();
+			$output = (string) ob_get_contents();
+		} finally {
+			ob_end_clean();
+		}
+
+		$this->assertMatchesRegularExpression( '/action="[^"]*(manage\/tournaments\/draw|page=racketmanager-tournaments&view=draw)[^"]*"/', $output );
+		$this->assertMatchesRegularExpression( '/action="[^"]*([?&])league=71(&|"|$)/', $output );
+		$this->assertDoesNotMatchRegularExpression( '/action="[^"]*league_id=/', $output );
+	}
+
+	public function test_standings_form_action_uses_league_for_cup_draw_context(): void {
+		$competition                 = new \stdClass();
+		$competition->id             = 15;
+		$competition->is_championship = true;
+		$competition->is_player_entry = false;
+		$competition->type           = 'cup';
+		$competition->settings       = array( 'team_ranking' => 'auto' );
+		$event                       = new \stdClass();
+		$event->competition         = $competition;
+		$league                      = new \stdClass();
+		$league->id                  = 88;
+		$league->event               = $event;
+		$league->is_championship     = true;
+		$league->groups              = array();
+		$league->standings           = array();
+		$league->point_rule          = 'two';
+		$league->point_format        = '%d:%d';
+		$league->sport               = 'tennis';
+		$vm = new \Racketmanager\Admin\View_Models\Cup_Draw_Page_View_Model(
+			competition: $competition,
+			league: $league,
+			season: '2026',
+			tab: 'preliminary',
+			finals: array(),
+			view: 'draw'
+		);
+		$teams = array();
+
+		ob_start();
+		try {
+			( static function () use ( $vm, $teams ): void {
+				require dirname( __DIR__, 4 ) . '/templates/admin/league/standings.php';
+			} )();
+			$output = (string) ob_get_contents();
+		} finally {
+			ob_end_clean();
+		}
+
+		$this->assertMatchesRegularExpression( '/action="[^"]*(manage\/cups\/draw|page=racketmanager-cups&view=draw)[^"]*"/', $output );
+		$this->assertMatchesRegularExpression( '/action="[^"]*([?&])competition_id=15(&|"|$)/', $output );
+		$this->assertMatchesRegularExpression( '/action="[^"]*([?&])league=88(&|"|$)/', $output );
+		$this->assertDoesNotMatchRegularExpression( '/action="[^"]*league_id=/', $output );
+	}
+
+	public function test_standings_form_action_uses_league_id_for_non_draw_cup_league(): void {
+		$competition                 = new \stdClass();
+		$competition->id             = 15;
+		$competition->is_championship = true;
+		$competition->is_player_entry = false;
+		$competition->type           = 'cup';
+		$competition->settings       = array( 'team_ranking' => 'auto' );
+		$event                       = new \stdClass();
+		$event->competition         = $competition;
+		$league                      = new \stdClass();
+		$league->id                  = 88;
+		$league->event               = $event;
+		$league->is_championship     = true;
+		$league->groups              = array();
+		$league->standings           = array();
+		$league->point_rule          = 'two';
+		$league->point_format        = '%d:%d';
+		$league->sport               = 'tennis';
+		$vm                          = new \Racketmanager\Admin\View_Models\League_Standings_Page_View_Model(
+			league: $league,
+			season: '2026',
+			teams: array(),
+			view: 'league'
+		);
+
+		ob_start();
+		try {
+			( static function () use ( $vm ): void {
+				require dirname( __DIR__, 4 ) . '/templates/admin/league/standings.php';
+			} )();
+			$output = (string) ob_get_contents();
+		} finally {
+			ob_end_clean();
+		}
+
+		$this->assertMatchesRegularExpression( '/action="[^"]*(manage\/cups\/league|page=racketmanager-cups&view=league)[^"]*"/', $output );
+		$this->assertMatchesRegularExpression( '/action="[^"]*([?&])league_id=88(&|"|$)/', $output );
+		$this->assertDoesNotMatchRegularExpression( '/action="[^"]*([?&])league=88(&|"|$)/', $output );
+		$this->assertDoesNotMatchRegularExpression( '/action="[^"]*competition_id=/', $output );
+	}
+
 	/**
 	 * Minimal league-table row (the standings partial reads every column).
 	 */

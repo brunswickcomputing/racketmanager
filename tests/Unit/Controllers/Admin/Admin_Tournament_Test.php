@@ -24,6 +24,8 @@ use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Tournament\Tournament;
+use Racketmanager\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Wp_Admin_Redirector;
@@ -43,6 +45,7 @@ use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Team_Service;
 use Racketmanager\Services\Tournament_Service;
+use Racketmanager\Application\Admin\Ports\Tournament_Draw_Admin_Controller_Interface;
 use ReflectionClass;
 use stdClass;
 
@@ -292,5 +295,43 @@ final class Admin_Tournament_Test extends TestCase {
         $this->expectExceptionMessage( "Service 'Racketmanager\Admin\Controllers\Teams_Admin_Controller' is not available." );
 
         $screen->display_teams_list();
+    }
+
+    public function test_handle_display_catches_league_not_found_exception(): void {
+        $draw_controller = $this->createMock( Tournament_Draw_Admin_Controller_Interface::class );
+        $draw_controller->method( 'draw_page' )
+                        ->willThrowException( new League_Not_Found_Exception( 'League not found test' ) );
+
+        $screen = new Admin_Tournament(
+            message_service: $this->message_service,
+            actions: $this->actions,
+            screens: $this->screens,
+            draw_controller: $draw_controller,
+        );
+
+        ob_start();
+        $screen->handle_display( 'draw' );
+        $output = (string) ob_get_clean();
+
+        $this->assertStringContainsString( 'League not found test', $output );
+    }
+
+    public function test_handle_display_catches_competition_not_found_exception(): void {
+        $draw_controller = $this->createMock( Tournament_Draw_Admin_Controller_Interface::class );
+        $draw_controller->method( 'draw_page' )
+                        ->willThrowException( new Competition_Not_Found_Exception( 'Competition not found test' ) );
+
+        $screen = new Admin_Tournament(
+            message_service: $this->message_service,
+            actions: $this->actions,
+            screens: $this->screens,
+            draw_controller: $draw_controller,
+        );
+
+        ob_start();
+        $screen->handle_display( 'draw' );
+        $output = (string) ob_get_clean();
+
+        $this->assertStringContainsString( 'Competition not found test', $output );
     }
 }

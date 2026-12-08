@@ -41,7 +41,9 @@ use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Mode
 use Racketmanager\Admin\View_Models\Tournament_Team_Page_View_Model;
 use Racketmanager\Admin\View_Models\Teams_List_Page_View_Model;
 use Racketmanager\Admin\View_Models\Tournament_Tournaments_Page_View_Model;
+use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
@@ -156,7 +158,7 @@ final readonly class Admin_Tournament {
         try {
             $callback = $view_map[ $view ] ?? [ $this, 'display_tournaments_page' ];
             $callback();
-        } catch ( Tournament_Not_Found_Exception | Invalid_Status_Exception $e ) {
+        } catch ( Tournament_Not_Found_Exception | League_Not_Found_Exception | Competition_Not_Found_Exception | Invalid_Status_Exception $e ) {
             $this->message_service->set_message( $e->getMessage(), true );
             $this->message_service->show_message();
         }

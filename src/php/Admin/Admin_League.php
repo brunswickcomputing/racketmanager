@@ -11,6 +11,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Admin;
 
 use Closure;
+use Exception;
 use LogicException;
 use Racketmanager\Admin\Controllers\Admin_Page_Context;
 use Racketmanager\Admin\Controllers\Competition_Seasons_Admin_Controller;
@@ -48,7 +49,7 @@ use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Services\Admin\Admin_Message_Service;
-use Racketmanager\Services\Container\Simple_Container;
+use Throwable;
 
 /**
  * Bridge for the league administration screens.
@@ -59,27 +60,27 @@ final readonly class Admin_League {
     use Completes_Admin_Requests;
 
     /**
-     * Initialises the admin controller with messaging, action, screen, and child controller dependencies.
+     * Initialises the admin coordinator with services, presenters, and optional screen and controller dependencies.
      *
-     * @param Admin_Message_Service                              $message_service Service used to manage admin messages.
-     * @param Admin_Action_Adapter                               $actions Adapter used to register and handle admin actions.
-     * @param Admin_Screen_Presenter                             $screens Presenter used to manage admin screens.
-     * @param League_Competitions_Admin_Controller|Closure|null  $competitions_controller
-     * @param League_Overview_Admin_Controller|Closure|null      $overview_controller
-     * @param League_Setup_Admin_Controller|Closure|null         $setup_controller
-     * @param League_Setup_Event_Admin_Controller|Closure|null   $setup_event_controller
-     * @param League_Event_Admin_Controller|Closure|null         $event_controller
-     * @param League_Constitution_Admin_Controller|Closure|null  $constitution_controller
-     * @param League_Standings_Admin_Controller|Closure|null     $standings_controller
-     * @param League_Matches_Admin_Controller|Closure|null       $matches_controller
-     * @param League_Match_Admin_Controller|Closure|null         $match_controller
-     * @param League_Schedule_Admin_Controller|Closure|null      $schedule_controller
-     * @param Teams_Admin_Controller|Closure|null                $teams_controller
-     * @param Contact_Admin_Controller|Closure|null              $contact_controller
-     * @param Competition_Seasons_Admin_Controller|Closure|null  $seasons_controller
-     * @param Admin_Competition|Closure|null                     $competition_screen
-     * @param Admin_Club|Closure|null                            $club_screen
-     * @param Admin_Event|Closure|null                           $event_screen
+     * @param Admin_Message_Service                             $message_service Message service used to display admin notices and feedback.
+     * @param Admin_Action_Adapter                              $actions Adapter used to register and handle admin actions.
+     * @param Admin_Screen_Presenter                            $screens Presenter used to render admin screens.
+     * @param League_Competitions_Admin_Controller|Closure|null $competitions_controller Competitions controller instance, factory closure, or null.
+     * @param League_Overview_Admin_Controller|Closure|null     $overview_controller Overview controller instance, factory closure, or null.
+     * @param League_Setup_Admin_Controller|Closure|null        $setup_controller Setup controller instance, factory closure, or null.
+     * @param League_Setup_Event_Admin_Controller|Closure|null  $setup_event_controller Setup event controller instance, factory closure, or null.
+     * @param League_Event_Admin_Controller|Closure|null        $event_controller Event controller instance, factory closure, or null.
+     * @param League_Constitution_Admin_Controller|Closure|null $constitution_controller Constitution controller instance, factory closure, or null.
+     * @param League_Standings_Admin_Controller|Closure|null    $standings_controller Standings controller instance, factory closure, or null.
+     * @param League_Matches_Admin_Controller|Closure|null      $matches_controller Matches controller instance, factory closure, or null.
+     * @param League_Match_Admin_Controller|Closure|null        $match_controller Match controller instance, factory closure, or null.
+     * @param League_Schedule_Admin_Controller|Closure|null     $schedule_controller Schedule controller instance, factory closure, or null.
+     * @param Teams_Admin_Controller|Closure|null               $teams_controller Teams controller instance, factory closure, or null.
+     * @param Contact_Admin_Controller|Closure|null             $contact_controller Contact controller instance, factory closure, or null.
+     * @param Competition_Seasons_Admin_Controller|Closure|null $seasons_controller Seasons controller instance, factory closure, or null.
+     * @param Admin_Competition|Closure|null                    $competition_screen Competition screen instance, factory closure, or null.
+     * @param Admin_Club|Closure|null                           $club_screen Club screen instance, factory closure, or null.
+     * @param Admin_Event|Closure|null                          $event_screen Event screen instance, factory closure, or null.
      *
      * @return void
      */
@@ -109,24 +110,28 @@ final readonly class Admin_League {
     }
 
     /**
-     * Resolves an injected controller or screen dependency, invoking its factory closure if needed.
+     * Resolves a dependency to an instance of the requested class.
      *
      * @template T of object
-     * @param T|Closure():T|null $dependency
-     * @param class-string<T> $class
-     * @return T
+     *
+     * @param object|null $dependency Existing service instance or lazy resolver to validate.
+     * @param string      $class_name Required service class name.
+     *
+     * @return T Resolved service instance.
+     *
+     * @throws LogicException If the dependency cannot be resolved to the requested class.
      */
-    private function resolve( ?object $dependency, string $class ): object {
-        if ( $dependency instanceof $class ) {
+    private function resolve( ?object $dependency, string $class_name ): object {
+        if ( $dependency instanceof $class_name ) {
             return $dependency;
         }
         if ( $dependency instanceof Closure ) {
             $resolved = $dependency();
-            if ( $resolved instanceof $class ) {
+            if ( $resolved instanceof $class_name ) {
                 return $resolved;
             }
         }
-        throw new LogicException( esc_attr( "Service '$class' is not available." ) );
+        throw new LogicException( esc_attr( "Service '$class_name' is not available." ) );
     }
 
     /**
@@ -235,6 +240,7 @@ final readonly class Admin_League {
      * Displays the league constitution page through the constitution admin controller.
      *
      * @return void
+     * @throws Throwable When the constitution page cannot be displayed.
      */
     public function display_constitution_page(): void {
         $this->screens->apply_flash();
@@ -248,6 +254,7 @@ final readonly class Admin_League {
      * Displays the league page through the league standings admin controller.
      *
      * @return void
+     * @throws Exception When the league page cannot be displayed.
      */
     public function display_league_page(): void {
         $this->screens->apply_flash();
@@ -287,6 +294,7 @@ final readonly class Admin_League {
      * Displays the league schedule page using request data and available flash data.
      *
      * @return void
+     * @throws Throwable When Schedule page cannot be displayed.
      */
     public function display_schedule_page(): void {
         $flash = $this->screens->apply_flash();

@@ -18,6 +18,7 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use Racketmanager\Admin\DTO\Tournament\Tournament_Draw_Data_DTO;
 use Racketmanager\Domain\Tournament\Tournament;
+use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Handler_Interface;
@@ -413,10 +414,80 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             $this->passthrough_presenter()
         );
 
-        $this->expectException( Invalid_Status_Exception::class );
+        $this->expectException( League_Not_Found_Exception::class );
         $this->expectExceptionMessage( 'League not found' );
 
         $controller->draw_page( array( 'tournament' => 1, 'league' => 999 ), array() );
+    }
+
+    /**
+     * @throws ReflectionException
+     */
+    public function test_draw_page_resolves_league_with_precedence_and_fallbacks(): void {
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+
+        $tournament = $this->create_tournament_instance( 1, 'T', 2024 );
+        $league1    = $this->create_mock_league( 10 );
+        $league2    = $this->create_mock_league( 20 );
+        $league3    = $this->create_mock_league( 30 );
+
+        $tournament_service = $this->createMock( Tournament_Service::class );
+        $tournament_service->method( 'get_tournament' )->willReturn( $tournament );
+        $tournament_service->method( 'get_draw_data' )
+                           ->willReturnCallback( function( $t, $l ) use ( $tournament ) {
+                               return new Tournament_Draw_Data_DTO(
+                                   tournament: $tournament,
+                                   league: $l,
+                                   tab: 'draw',
+                                   season: '2024'
+                               );
+                           } );
+
+        $league_service = $this->createMock( League_Service::class );
+        $league_service->method( 'get_league' )
+                       ->willReturnCallback( function( $id ) use ( $league1, $league2, $league3 ) {
+                           return match ( (int) $id ) {
+                               10 => $league1,
+                               20 => $league2,
+                               30 => $league3,
+                               default => null,
+                           };
+                       } );
+
+        $guard      = $this->createMock( Action_Guard_Interface::class );
+        $dispatcher = $this->create_draw_action_dispatcher(
+            $this->createMock( Draw_Action_Handler_Interface::class ),
+            $guard
+        );
+
+        $controller = new Tournament_Draw_Admin_Controller(
+            $tournament_service,
+            $league_service,
+            $dispatcher,
+            $guard,
+            $this->passthrough_presenter()
+        );
+
+        // 1. $query['league'] takes precedence even if $query['league_id'] and $post['league_id'] are present.
+        $res1 = $controller->draw_page(
+            array( 'tournament' => 1, 'league' => 10, 'league_id' => 20 ),
+            array( 'league_id' => 30 )
+        );
+        self::assertSame( '10', (string) $res1['view_model']->league->id );
+
+        // 2. $query['league_id'] is used when $query['league'] is absent.
+        $res2 = $controller->draw_page(
+            array( 'tournament' => 1, 'league_id' => 20 ),
+            array( 'league_id' => 30 )
+        );
+        self::assertSame( '20', (string) $res2['view_model']->league->id );
+
+        // 3. $post['league_id'] is used when both $query['league'] and $query['league_id'] are absent.
+        $res3 = $controller->draw_page(
+            array( 'tournament' => 1 ),
+            array( 'league_id' => 30 )
+        );
+        self::assertSame( '30', (string) $res3['view_model']->league->id );
     }
 
     /**

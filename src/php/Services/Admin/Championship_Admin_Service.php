@@ -1,13 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * Championship Admin Service (generic)
- *
- * Pure application layer: no capability checks, no nonce checks, no output.
- *
- * @package RacketManager
- * @subpackage Services/Admin
- */
 
 namespace Racketmanager\Services\Admin;
 
@@ -37,7 +29,7 @@ use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Tournament_Service;
 use stdClass;
 
-readonly final class Championship_Admin_Service implements Draw_Action_Handler_Interface, Tournament_Overview_Action_Handler_Interface {
+final readonly class Championship_Admin_Service implements Draw_Action_Handler_Interface, Tournament_Overview_Action_Handler_Interface {
 
     public function __construct(
         private League_Service $league_service,
@@ -209,7 +201,7 @@ readonly final class Championship_Admin_Service implements Draw_Action_Handler_I
                 }
                 $this->league_service->add_team_to_league( $team_id, $dto->league_id, $season );
                 $messages[] = __( 'Team added', 'racketmanager' );
-            } catch ( Team_Not_Found_Exception|League_Not_Found_Exception $e ) {
+            } catch ( Team_Not_Found_Exception | League_Not_Found_Exception $e ) {
                 $messages[] = $e->getMessage();
                 $any_error  = true;
             }
@@ -293,14 +285,14 @@ readonly final class Championship_Admin_Service implements Draw_Action_Handler_I
             foreach ( (array) $post['fixture'] as $i => $fixture_id ) {
                 $fixture = $this->build_new_fixture_from_post_row( $league, $post, $i, $season, $final );
                 if ( null === $fixture ) {
-                    -- $num_fixtures;
+                    --$num_fixtures;
                     continue;
                 }
 
                 $fixtures[] = Fixture_Factory::from_object( $fixture );
             }
         } catch ( InvalidArgumentException $e ) {
-            return new Action_Result_DTO( sprintf( __( 'Fixture row %d: %s', 'racketmanager' ), $i + 1, $e->getMessage() ), Admin_Message_Type::ERROR );
+            return new Action_Result_DTO( sprintf( __( 'Fixture row %1$d: %2$s', 'racketmanager' ), $i + 1, $e->getMessage() ), Admin_Message_Type::ERROR );
         }
 
         foreach ( $fixtures as $fixture ) {
@@ -415,7 +407,7 @@ readonly final class Championship_Admin_Service implements Draw_Action_Handler_I
                 $fixtures[]    = array( $fixture instanceof Fixture ? $fixture : Fixture_Factory::from_object( $fixture ), $date_time, $i );
             }
         } catch ( InvalidArgumentException $e ) {
-            return new Action_Result_DTO( sprintf( __( 'Fixture row %d: %s', 'racketmanager' ), $i + 1, $e->getMessage() ), Admin_Message_Type::ERROR );
+            return new Action_Result_DTO( sprintf( __( 'Fixture row %1$d: %2$s', 'racketmanager' ), $i + 1, $e->getMessage() ), Admin_Message_Type::ERROR );
         }
 
         foreach ( $fixtures as [ $fixture, $date_time, $i ] ) {
@@ -495,9 +487,9 @@ readonly final class Championship_Admin_Service implements Draw_Action_Handler_I
 
     private function start_final_rounds( object $league ): bool {
         $championship_manager = $this->get_championship_manager();
-        $updates       = false;
-        $multiple_legs = false;
-        $round_name    = $league->championship->get_final_keys( 1 );
+        $updates              = false;
+        $multiple_legs        = false;
+        $round_name           = $league->championship->get_final_keys( 1 );
         if ( empty( $round_name ) || ! is_string( $round_name ) ) {
             return false;
         }
@@ -553,7 +545,8 @@ readonly final class Championship_Admin_Service implements Draw_Action_Handler_I
             $rank  = $parts[0] ?? '';
             $group = $parts[1] ?? '';
 
-            $teams = $this->league_query_service->get_league_teams( $league,
+            $teams = $this->league_query_service->get_league_teams(
+                $league,
                 array(
                     'rank'             => $rank,
                     'group'            => $group,
@@ -733,7 +726,7 @@ readonly final class Championship_Admin_Service implements Draw_Action_Handler_I
 
     /**
      * @param array<string,object> $teams
-     * @param array<int,int> $team_array
+     * @param array<int,int>       $team_array
      *
      * @return array{fixtures:Fixture[]}
      */
@@ -764,7 +757,7 @@ readonly final class Championship_Admin_Service implements Draw_Action_Handler_I
             $prev_round_name = $league->championship->get_final_keys( $prev_round );
         }
 
-        for ( $i = 0; $i < $num_fixtures; ++ $i ) {
+        for ( $i = 0; $i < $num_fixtures; ++$i ) {
             $fixture_data = array(
                 'date'      => $round_date . ' 00:00:00',
                 'match_day' => null,
@@ -790,7 +783,7 @@ readonly final class Championship_Admin_Service implements Draw_Action_Handler_I
             }
 
             if ( $first_round ) {
-                ++ $home_team;
+                ++$home_team;
                 $away_team = $num_first_round + 1 - $home_team;
             } else {
                 $home_team += 2;

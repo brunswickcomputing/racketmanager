@@ -15,6 +15,7 @@ use Racketmanager\Domain\DTO\League\League_Standings_DTO;
 use Racketmanager\Domain\Enums\Team_Profile;
 use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Competition\League_Team_Factory;
+use Racketmanager\Domain\Shared\Serialized_Column;
 use Racketmanager\Domain\Team\Team_Placeholder_Ref;
 use Racketmanager\Domain\Team\Team_Naming;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
@@ -807,7 +808,7 @@ class League_Team_Repository implements League_Team_Repository_Interface {
                     // Convert raw int to Enum safely.
                     profile: Team_Profile::tryFrom( (int) $row->profile ) ?? Team_Profile::ACTIVE,
                     status: (string) $row->status,
-                    additional_info: maybe_unserialize( $row->custom )
+                    additional_info: ! empty( $row->custom ) ? Serialized_Column::decode_array( $row->custom ) : null
                 );
             },
             $rows

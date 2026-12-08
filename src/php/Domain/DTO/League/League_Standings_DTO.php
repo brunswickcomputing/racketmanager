@@ -89,48 +89,11 @@ readonly class League_Standings_DTO {
      * @return self Hydrated standings instance.
      */
     public static function from_object( object|array $data ): self {
-        $row = (array) $data;
-
-        $raw_custom = $row['custom'] ?? $row['additional_info'] ?? null;
-        if ( empty( $raw_custom ) ) {
-            $custom = array();
-        } elseif ( is_array( $raw_custom ) ) {
-            $custom = Serialized_Column::unslash( $raw_custom );
-        } elseif ( is_object( $raw_custom ) ) {
-            $custom = Serialized_Column::unslash( (array) $raw_custom );
-        } else {
-            $decoded = Serialized_Column::decode_array( $raw_custom );
-            if ( is_string( $raw_custom ) && ( array( $raw_custom ) === $decoded || array( trim( $raw_custom ) ) === $decoded ) ) {
-                $custom = array();
-            } else {
-                $custom = Serialized_Column::unslash( $decoded );
-            }
-        }
-
-        $stats = is_array( $custom ) ? array_merge( $row, $custom ) : $row;
-
-        if ( isset( $row['points'] ) && is_numeric( $row['points'] ) ) {
-            $points = (float) $row['points'];
-        } else {
-            $points_plus = isset( $row['points_plus'] ) && is_numeric( $row['points_plus'] ) ? (float) $row['points_plus'] : 0.0;
-            $add_points  = isset( $row['add_points'] ) && is_numeric( $row['add_points'] ) ? (float) $row['add_points'] : 0.0;
-            $points      = $points_plus + $add_points;
-        }
-
-        $raw_profile = $row['profile'] ?? null;
-        if ( $raw_profile instanceof Team_Profile ) {
-            $profile = $raw_profile;
-        } elseif ( is_string( $raw_profile ) && ! is_numeric( $raw_profile ) && '' !== $raw_profile ) {
-            $profile = match ( strtoupper( $raw_profile ) ) {
-                'PENDING'   => Team_Profile::PENDING,
-                'ACTIVE'    => Team_Profile::ACTIVE,
-                'NEW'       => Team_Profile::NEW,
-                'WITHDRAWN' => Team_Profile::WITHDRAWN,
-                default     => Team_Profile::ACTIVE,
-            };
-        } else {
-            $profile = Team_Profile::tryFrom( (int) ( $raw_profile ?? 0 ) ) ?? Team_Profile::ACTIVE;
-        }
+        $row     = (array) $data;
+        $custom  = self::extract_custom( $row );
+        $stats   = array_merge( $row, $custom );
+        $points  = self::resolve_points( $row );
+        $profile = self::resolve_profile( $row['profile'] ?? null );
 
         return new self(
             id: (int) ( $row['id'] ?? 0 ),
@@ -147,10 +110,10 @@ readonly class League_Standings_DTO {
             rating: isset( $row['rating'] ) && is_numeric( $row['rating'] ) ? (float) $row['rating'] : 0.0,
             profile: $profile,
             status: isset( $row['status'] ) && is_scalar( $row['status'] ) ? (string) $row['status'] : '',
-            sets_won: self::to_int( $stats['sets_won'] ?? null, 0 ),
-            sets_allowed: self::to_int( $stats['sets_allowed'] ?? null, 0 ),
-            games_won: self::to_int( $stats['games_won'] ?? null, 0 ),
-            games_allowed: self::to_int( $stats['games_allowed'] ?? null, 0 ),
+            sets_won: self::to_int( $stats['sets_won'] ?? null ),
+            sets_allowed: self::to_int( $stats['sets_allowed'] ?? null ),
+            games_won: self::to_int( $stats['games_won'] ?? null ),
+            games_allowed: self::to_int( $stats['games_allowed'] ?? null ),
             sets_shared: self::to_nullable_string( $stats['sets_shared'] ?? null ),
             straight_set: self::to_nullable_array( $stats['straight_set'] ?? null ),
             split_set: self::to_nullable_array( $stats['split_set'] ?? null ),
@@ -162,6 +125,75 @@ readonly class League_Standings_DTO {
             matches_shared: self::to_nullable_int( $stats['matches_shared'] ?? null ),
             custom: $custom,
         );
+    }
+
+    /**
+     * Extracts and normalises custom standings data from raw row input.
+     *
+     * @param array $row Raw row array.
+     *
+     * @return array Decoded custom attributes.
+     */
+    private static function extract_custom( array $row ): array {
+        $raw_custom = $row['custom'] ?? $row['additional_info'] ?? null;
+        if ( empty( $raw_custom ) ) {
+            return array();
+        }
+
+        if ( is_array( $raw_custom ) ) {
+            $custom = $raw_custom;
+        } elseif ( is_object( $raw_custom ) ) {
+            $custom = (array) $raw_custom;
+        } else {
+            $decoded = Serialized_Column::decode_array( $raw_custom );
+            $custom  = is_string( $raw_custom ) && ( array( $raw_custom ) === $decoded || array( trim( $raw_custom ) ) === $decoded )
+                ? array()
+                : $decoded;
+        }
+
+        return Serialized_Column::unslash( $custom );
+    }
+
+    /**
+     * Resolves points value from explicit points or accumulated points columns.
+     *
+     * @param array $row Raw row array.
+     *
+     * @return float Calculated points value.
+     */
+    private static function resolve_points( array $row ): float {
+        if ( isset( $row['points'] ) && is_numeric( $row['points'] ) ) {
+            return (float) $row['points'];
+        }
+
+        $points_plus = isset( $row['points_plus'] ) && is_numeric( $row['points_plus'] ) ? (float) $row['points_plus'] : 0.0;
+        $add_points  = isset( $row['add_points'] ) && is_numeric( $row['add_points'] ) ? (float) $row['add_points'] : 0.0;
+
+        return $points_plus + $add_points;
+    }
+
+    /**
+     * Resolves team profile enum from enum instance, string name, or integer value.
+     *
+     * @param mixed $raw_profile Raw profile value.
+     *
+     * @return Team_Profile Resolved team profile enum.
+     */
+    private static function resolve_profile( mixed $raw_profile ): Team_Profile {
+        if ( $raw_profile instanceof Team_Profile ) {
+            return $raw_profile;
+        }
+
+        if ( is_string( $raw_profile ) && ! is_numeric( $raw_profile ) && '' !== $raw_profile ) {
+            return match ( strtoupper( $raw_profile ) ) {
+                'PENDING'   => Team_Profile::PENDING,
+                'NEW'       => Team_Profile::NEW,
+                'WITHDRAWN' => Team_Profile::WITHDRAWN,
+                default     => Team_Profile::ACTIVE,
+            };
+        }
+
+        return Team_Profile::tryFrom( (int) ( $raw_profile ?? 0 ) ) ?? Team_Profile::ACTIVE;
     }
 
     /**

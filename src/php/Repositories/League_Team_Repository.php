@@ -12,10 +12,8 @@ namespace Racketmanager\Repositories;
 
 use Closure;
 use Racketmanager\Domain\DTO\League\League_Standings_DTO;
-use Racketmanager\Domain\Enums\Team_Profile;
 use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Competition\League_Team_Factory;
-use Racketmanager\Domain\Shared\Serialized_Column;
 use Racketmanager\Domain\Team\Team_Placeholder_Ref;
 use Racketmanager\Domain\Team\Team_Naming;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
@@ -791,26 +789,7 @@ class League_Team_Repository implements League_Team_Repository_Interface {
         }
 
         return array_map(
-            function ( $row ) {
-                return new League_Standings_DTO(
-                    id: (int) $row->id,
-                    league_id: (int) $row->league_id,
-                    team_id: (int) $row->team_id,
-                    team_name: $row->team_name,
-                    season: (int) $row->season,
-                    points: (float) $row->points_plus + (float) $row->add_points,
-                    done_matches: (int) $row->done_matches,
-                    won_matches: (int) $row->won_matches,
-                    lost_matches: (int) $row->lost_matches,
-                    drawn_matches: (int) $row->draw_matches,
-                    rank: (int) $row->rank,
-                    rating: (float) $row->rating,
-                    // Convert raw int to Enum safely.
-                    profile: Team_Profile::tryFrom( (int) $row->profile ) ?? Team_Profile::ACTIVE,
-                    status: (string) $row->status,
-                    additional_info: ! empty( $row->custom ) ? Serialized_Column::decode_array( $row->custom ) : null
-                );
-            },
+            static fn( object $row ): League_Standings_DTO => League_Standings_DTO::from_object( $row ),
             $rows
         );
     }

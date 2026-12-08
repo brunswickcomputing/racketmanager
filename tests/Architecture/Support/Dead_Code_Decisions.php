@@ -429,9 +429,8 @@ final class Dead_Code_Decisions {
             'Racketmanager\\Domain\\DTO\\League\\League_Standings_DTO' => [
                 'category' => 'VIEW_MODEL_OR_DTO',
                 'evidence' => 'VERIFIED_VIEW_MODEL',
-                'reason'   => 'League_Standings_DTO::$additional_info and $drawn_matches are standings-table columns. Named DTO tests; standings templates iterate $vm rows.',
+                'reason'   => 'League_Standings_DTO::$drawn_matches is a standings-table column. Named DTO tests; standings templates iterate $vm rows.',
                 'members'  => [
-                    '$additional_info',
                     '$drawn_matches',
                 ],
             ],

@@ -90,6 +90,7 @@ wp-content/plugins/racketmanager/
 - docs/
   - architecture.md               (This document)
   - dependency-injection.md       (Lightweight DI container overview and usage)
+  - competition-scheduled-events.md (Automated cron events and operational workflows for competitions)
 
 Notes
 - Keep business logic in PHP classes under src/php (or includes/ if not using Composer), not inside templates.

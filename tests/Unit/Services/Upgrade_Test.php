@@ -25,7 +25,7 @@ use wpdb;
 require_once __DIR__ . '/../../wp-stubs.php';
 
 if ( ! defined( 'RACKETMANAGER_DBVERSION' ) ) {
-    define( 'RACKETMANAGER_DBVERSION', '10.0.20' );
+    define( 'RACKETMANAGER_DBVERSION', '10.0.21' );
 }
 
 final class Upgrade_Test extends TestCase {
@@ -81,10 +81,10 @@ final class Upgrade_Test extends TestCase {
         $db->expects( self::never() )->method( 'query' );
         $db->expects( self::never() )->method( 'get_results' );
 
-        $plugin = $this->make_plugin( '10.0.20' );
+        $plugin = $this->make_plugin( '10.0.21' );
         $plugin->expects( self::once() )
             ->method( 'update_plugin_options' )
-            ->with( [ 'dbversion' => '10.0.20', 'keep' => 'me' ] );
+            ->with( [ 'dbversion' => '10.0.21', 'keep' => 'me' ] );
 
         $GLOBALS['racketmanager'] = null;
         $this->expectOutputString( '' );
@@ -107,7 +107,7 @@ final class Upgrade_Test extends TestCase {
             ->method( 'update_plugin_options' )
             ->with( [ 'dbversion' => RACKETMANAGER_DBVERSION, 'keep' => 'me' ] );
 
-        $this->expectOutputString( '<p>starting 10.0.19 upgrade</p><p>starting 10.0.20 upgrade</p>' );
+        $this->expectOutputString( '<p>starting 10.0.19 upgrade</p><p>starting 10.0.20 upgrade</p><p>starting 10.0.21 upgrade</p>' );
 
         ( new Upgrade( $plugin, $db ) )->run();
     }
@@ -123,7 +123,56 @@ final class Upgrade_Test extends TestCase {
         $plugin = $this->make_plugin( '10.0.18' );
         $plugin->expects( self::once() )->method( 'update_plugin_options' );
 
-        $this->expectOutputString( '<p>starting 10.0.19 upgrade</p><p>starting 10.0.20 upgrade</p>' );
+        $this->expectOutputString( '<p>starting 10.0.19 upgrade</p><p>starting 10.0.20 upgrade</p><p>starting 10.0.21 upgrade</p>' );
+
+        ( new Upgrade( $plugin, $db ) )->run();
+    }
+
+    public function test_v10_0_21_migrates_orderofplay_column_to_json(): void {
+        $db         = $this->createMock( wpdb::class );
+        $db->prefix = 'wp_';
+        $db->method( 'prepare' )->willReturnCallback( static fn( $sql, ...$args ) => vsprintf( str_replace( '%s', "'%s'", (string) $sql ), $args ) );
+        $db->expects( self::atLeastOnce() )
+            ->method( 'get_var' )
+            ->willReturnCallback(
+                static function ( $sql ) {
+                    if ( str_contains( (string) $sql, 'SHOW TABLES LIKE' ) ) {
+                        return 'wp_racketmanager_tournaments';
+                    }
+                    if ( str_contains( (string) $sql, 'LIKE \'orderofplay\'' ) ) {
+                        return 'orderofplay';
+                    }
+                    return null;
+                }
+            );
+
+        $serialized = 'a:1:{i:0;a:2:{s:5:"court";s:7:"Court 1";s:7:"matches";a:1:{i:0;s:6:"160142";}}}';
+        $db->expects( self::once() )
+            ->method( 'get_results' )
+            ->with( 'SELECT `id`, `orderofplay` FROM `wp_racketmanager_tournaments`' )
+            ->willReturn(
+                [
+                    (object) [
+                        'id'          => 20,
+                        'orderofplay' => $serialized,
+                    ],
+                ]
+            );
+
+        $db->expects( self::once() )
+            ->method( 'update' )
+            ->with(
+                'wp_racketmanager_tournaments',
+                [ 'orderofplay' => '[{"court":"Court 1","matches":["160142"]}]' ],
+                [ 'id' => 20 ]
+            );
+
+        $plugin = $this->make_plugin( '10.0.20' );
+        $plugin->expects( self::once() )
+            ->method( 'update_plugin_options' )
+            ->with( [ 'dbversion' => '10.0.21', 'keep' => 'me' ] );
+
+        $this->expectOutputString( '<p>starting 10.0.21 upgrade</p>' );
 
         ( new Upgrade( $plugin, $db ) )->run();
     }
@@ -156,7 +205,8 @@ final class Upgrade_Test extends TestCase {
                 self::logicalAnd(
                     self::stringStartsWith( 'Upgrade successful' ),
                     self::stringContains( '<p>starting 10.0.19 upgrade</p>' ),
-                    self::stringContains( '<p>starting 10.0.20 upgrade</p>' )
+                    self::stringContains( '<p>starting 10.0.20 upgrade</p>' ),
+                    self::stringContains( '<p>starting 10.0.21 upgrade</p>' )
                 ),
                 false
             );

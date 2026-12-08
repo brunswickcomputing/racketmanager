@@ -512,6 +512,35 @@ class Admin_Plan_Templates_Test extends TestCase {
         $this->assertStringContainsString( 'Mens Open', $output );
     }
 
+    public function test_tournament_plan_restores_slots_from_matches_key_with_empty_placeholders(): void {
+        $finals = [
+            $this->make_fixture_details( 101, '1', '2' ),
+            $this->make_fixture_details( 102, '3', '4' ),
+            $this->make_fixture_details( 103, '5', '6' ),
+        ];
+
+        // Court 0 has match 101 in slot 0, and 102 in slot 2 (slot 1 is empty "0").
+        // Court 1 has empty slot 0 (""), match 103 in slot 1, slot 2 empty "0".
+        $output = $this->render_tournament_plan(
+            order_of_play: [
+                [ 'court' => 'Court 1', 'start_time' => '10:00', 'matches' => [ '101', '0', '102' ] ],
+                [ 'court' => 'Court 2', 'start_time' => '10:00', 'matches' => [ '', '103', '0' ] ],
+            ],
+            courts: 2,
+            finals: $finals,
+        );
+
+        // Court 0: slot 0 -> 101; slot 1 -> empty; slot 2 -> 102
+        $this->assertStringContainsString( 'class="matchId" name="match[0][0]" id="match-0-0" value="101"', $output );
+        $this->assertStringContainsString( 'class="matchId" name="match[0][1]" id="match-0-1" value=""', $output );
+        $this->assertStringContainsString( 'class="matchId" name="match[0][2]" id="match-0-2" value="102"', $output );
+
+        // Court 1: slot 0 -> empty; slot 1 -> 103; slot 2 -> empty
+        $this->assertStringContainsString( 'class="matchId" name="match[1][0]" id="match-1-0" value=""', $output );
+        $this->assertStringContainsString( 'class="matchId" name="match[1][1]" id="match-1-1" value="103"', $output );
+        $this->assertStringContainsString( 'class="matchId" name="match[1][2]" id="match-1-2" value=""', $output );
+    }
+
     public function test_tournament_plan_falls_back_to_placeholder_reference_without_title(): void {
         $vm = $this->tournament_vm(
             order_of_play: [],

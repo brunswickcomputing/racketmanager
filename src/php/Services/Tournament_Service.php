@@ -831,7 +831,7 @@ class Tournament_Service implements Tournament_Service_Interface {
         $fixture_length        = strtotime( $tournament->get_time_increment() );
         foreach ( $tournament->get_order_of_play() as $final_courts ) {
             $start_time = $tournament_start_time;
-            foreach ( $final_courts['fixtures'] as $fixture_id ) {
+            foreach ( $final_courts['matches'] as $fixture_id ) {
                 $fixture_time = gmdate( 'H:i', $start_time );
                 if ( ! empty( $fixture_id ) && ! in_array( $fixture_time, $times, true ) ) {
                     $times[] = $fixture_time;
@@ -1537,7 +1537,7 @@ class Tournament_Service implements Tournament_Service_Interface {
             $order_of_play[ $idx ]['court']      = $court_name;
             $order_of_play[ $idx ]['start_time'] = $start_time;
             foreach ( $court_schedule->slots as $slot_num => $slot ) {
-                $order_of_play[ $idx ]['fixtures'][ $slot_num ] = $slot->fixture_id;
+                $order_of_play[ $idx ]['matches'][ $slot_num ]  = $slot->fixture_id;
                 $time           = strtotime( $start_time ) + $slot->start_time;
                 $new_date       = gmdate( 'Y-m-d H:i:s', $time );
                 $fixture_update = $this->fixture_service->update_fixture_finals_data( $slot->fixture_id, $new_date, $court_name );

@@ -154,6 +154,14 @@ final readonly class Admin_Plan_Presenter {
             'fixtures'
         );
 
+        foreach ( $order_of_play as $court_data ) {
+            $items = $court_data['fixtures'] ?? ( $court_data['matches'] ?? array() );
+            if ( is_array( $items ) && ! empty( $items ) ) {
+                $max_slot_index = max( array_map( 'intval', array_keys( $items ) ) );
+                $max_schedules  = max( $max_schedules, $max_slot_index + 1, count( $items ) );
+            }
+        }
+
         $schedule_slots = $this->build_schedule_slots( $order_of_play, 'fixtures', $court_count, $max_schedules, $start_ref, $fixture_length );
 
         return new Tournament_Plan_Page_View_Model(
@@ -175,7 +183,7 @@ final readonly class Admin_Plan_Presenter {
     }
 
     /**
-     * Use the stored order of play when it matches the number of courts, otherwise build defaults.
+     * Use the stored order of play when available, otherwise build defaults.
      *
      * @param array|null $stored
      * @param int        $court_count
@@ -186,24 +194,23 @@ final readonly class Admin_Plan_Presenter {
      */
     private function normalise_order_of_play( ?array $stored, int $court_count, string $start_time, string $items_key ): array {
         $order_of_play = array();
-        if ( null !== $stored && count( $stored ) === $court_count ) {
-            foreach ( $stored as $court => $details ) {
-                $details                 = (array) $details;
-                $order_of_play[ $court ] = array(
-                    'court'      => (string) ( $details['court'] ?? 'Court ' . ( (int) $court + 1 ) ),
-                    'start_time' => (string) ( $details['start_time'] ?? $start_time ),
-                    $items_key   => is_array( $details[ $items_key ] ?? null ) ? $details[ $items_key ] : array(),
-                );
-            }
+        $stored_list   = ( null !== $stored ) ? array_values( $stored ) : array();
 
-            return $order_of_play;
+        if ( 0 === $court_count && ! empty( $stored_list ) ) {
+            $court_count = count( $stored_list );
         }
 
         for ( $i = 0; $i < $court_count; $i++ ) {
+            $details = isset( $stored_list[ $i ] ) ? (array) $stored_list[ $i ] : array();
+            $items   = $details[ $items_key ] ?? ( $details['matches'] ?? ( $details['fixtures'] ?? array() ) );
+            $items   = is_array( $items ) ? $items : (array) $items;
+
             $order_of_play[ $i ] = array(
-                'court'      => 'Court ' . ( $i + 1 ),
-                'start_time' => $start_time,
-                $items_key   => array(),
+                'court'      => (string) ( $details['court'] ?? 'Court ' . ( $i + 1 ) ),
+                'start_time' => (string) ( $details['start_time'] ?? ( $details['starttime'] ?? $start_time ) ),
+                $items_key   => $items,
+                'matches'    => $items,
+                'fixtures'   => $items,
             );
         }
 
@@ -233,7 +240,8 @@ final readonly class Admin_Plan_Presenter {
             $cells             = array();
 
             for ( $court = 0; $court < $court_count; $court++ ) {
-                $fixture_id = isset( $order_of_play[ $court ][ $items_key ][ $slot ] ) ? (int) $order_of_play[ $court ][ $items_key ][ $slot ] : null;
+                $raw_fixture_id = $order_of_play[ $court ][ $items_key ][ $slot ] ?? ( $order_of_play[ $court ]['matches'][ $slot ] ?? ( $order_of_play[ $court ]['fixtures'][ $slot ] ?? null ) );
+                $fixture_id     = ( ! empty( $raw_fixture_id ) && is_numeric( $raw_fixture_id ) && (int) $raw_fixture_id > 0 ) ? (int) $raw_fixture_id : null;
                 if ( $fixture_id ) {
                     foreach ( $this->fixture_detail_service->collect_fixture_player_ids( $fixture_id ) as $player_id ) {
                         if ( in_array( $player_id, $scheduled_players, true ) ) {

@@ -77,6 +77,7 @@ class Upgrade {
         $this->v10_0_18();
         $this->v10_0_19();
         $this->v10_0_20();
+        $this->v10_0_21();
 
         /*
         * Update version and dbversion
@@ -649,13 +650,28 @@ class Upgrade {
                 'racketmanager_rubbers'      => array( 'custom' ),
                 'racketmanager_results'      => array( 'custom' ),
                 'racketmanager_league_teams' => array( 'custom', 'roster' ),
-                'racketmanager_tournaments'  => array( 'information', 'order_of_play' ),
+                'racketmanager_tournaments'  => array( 'information', 'order_of_play', 'orderofplay' ),
             );
 
             foreach ( $tables_and_columns as $table_suffix => $columns ) {
                 $table = $this->wpdb->prefix . $table_suffix;
                 $this->migrate_table_columns_to_json( $table, $columns );
             }
+        }
+    }
+
+    /**
+     * Upgrade to 10.0.21
+     * Migrate orderofplay column in racketmanager_tournaments from serialized PHP to JSON format.
+     *
+     * @return void
+     */
+    private function v10_0_21(): void {
+        $version = '10.0.21';
+        if ( version_compare( $this->installed, $version, '<' ) ) {
+            $this->show_upgrade_step( $version );
+            $table = $this->wpdb->prefix . 'racketmanager_tournaments';
+            $this->migrate_table_columns_to_json( $table, array( 'orderofplay', 'order_of_play' ) );
         }
     }
 

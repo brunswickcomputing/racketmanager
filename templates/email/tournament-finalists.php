@@ -28,22 +28,25 @@ $email_subject = $vars['email_subject'] ?? $vm->email_subject ?? $email_subject 
 require 'email-header.php';
 $salutation_link = $addressee;
 require $salutation;
-$paragraph_text = sprintf( __('Congratulations on reaching the final of the %s %s Tournament.', 'racketmanager'), $organisation, $tournament->name );
+// Translators: %1$s is the organisation name, %2$s is the tournament name.
+$paragraph_text = sprintf( __( 'Congratulations on reaching the final of the %1$s %2$s Tournament.', 'racketmanager' ), $organisation, $tournament->name );
 require $paragraph;
-$paragraph_text = __( 'The order of play is now available to view.' , 'racketmanager' );
+$paragraph_text = __( 'The order of play is now available to view.', 'racketmanager' );
 require $paragraph;
 $action_link_text = __( 'Order of play', 'racketmanager' );
 require 'components/action-link.php';
 $paragraph_text = __( 'If you are playing doubles, please ensure that your playing partner is also aware of the start times of matches.', 'racketmanager' );
 require $paragraph;
-$paragraph_text = sprintf( __( 'There are %d rounds of matches scheduled, starting at %s with the last round scheduled for %s.', 'racketmanager' ), count( $rounds ), reset( $rounds ), end( $rounds ) );
+// Translators: %1$d is the number of rounds, %2$s is the start time of the first round, %3$s is the start time of the last round.
+$paragraph_text = sprintf( __( 'There are %1$d rounds of matches scheduled, starting at %2$s with the last round scheduled for %3$s.', 'racketmanager' ), count( $rounds ), reset( $rounds ), end( $rounds ) );
 require $paragraph;
 if ( ! empty( $tournament->information->referee ) ) {
     $referee = ', ' . $tournament->information->referee . ', ';
 } else {
     $referee = '';
 }
-$paragraph_text = sprintf( __( 'Please arrange to arrive at least 15 minutes prior to your scheduled match time. Report to the tournament referee%s when you arrive.', 'racketmanager' ), $referee );
+// Translators: %s is the name of the tournament referee.
+$paragraph_text = sprintf( __( 'Please arrange to arrive at least 15 minutes prior to your scheduled match time. Report to the tournament referee %s when you arrive.', 'racketmanager' ), $referee );
 require $paragraph;
 if ( ! empty( $tournament->information->match_format ) ) {
     $paragraph_text = $tournament->information->match_format;

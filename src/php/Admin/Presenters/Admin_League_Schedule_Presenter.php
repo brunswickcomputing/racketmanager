@@ -12,6 +12,8 @@ namespace Racketmanager\Admin\Presenters;
 
 use Racketmanager\Admin\View_Models\Admin_League_Schedule_Event_View_Model;
 use Racketmanager\Admin\View_Models\Admin_League_Schedule_Page_View_Model;
+use Racketmanager\Application\Ports\Manage_Url_Resolver_Interface;
+use Racketmanager\Public_Api;
 use function array_filter;
 use function array_key_exists;
 use function array_values;
@@ -30,6 +32,15 @@ use function method_exists;
  * @subpackage Admin\Presenters
  */
 final readonly class Admin_League_Schedule_Presenter {
+
+    /**
+     * Admin_League_Schedule_Presenter constructor.
+     *
+     * @param Manage_Url_Resolver_Interface|null $url_resolver URL resolver for admin and portal routes.
+     */
+    public function __construct(
+        private ?Manage_Url_Resolver_Interface $url_resolver = null,
+    ) {}
 
     /**
      * Build the admin league schedule page view model from competition, season, events, and schedule report data.
@@ -137,23 +148,28 @@ final readonly class Admin_League_Schedule_Presenter {
     }
 
     /**
-     * Builds the admin schedule link for a competition event.
+     * Builds the event schedule link for a competition event.
      *
      * @param string $comp_type Competition type to include in the link query string.
      * @param int    $competition_id Competition identifier to include in the link query string.
      * @param int    $event_id Event identifier to include in the link query string.
      * @param string $season Season value to include in the link query string.
      *
-     * @return string The generated admin schedule URL for the specified competition event.
+     * @return string The generated event schedule URL for the specified competition event.
      */
     private function build_event_link( string $comp_type, int $competition_id, int $event_id, string $season ): string {
-        return sprintf(
-            '/wp-admin/admin.php?page=racketmanager-league-schedule&competition_id=%d&competition_type=%s&season=%s&event_id=%d',
-            $competition_id,
-            $comp_type,
-            $season,
-            $event_id,
-        );
+        $query_args = [
+            'competition_id'   => (string) $competition_id,
+            'competition_type' => $comp_type,
+            'season'           => $season,
+            'event_id'         => (string) $event_id,
+        ];
+
+        if ( null !== $this->url_resolver ) {
+            return $this->url_resolver->get_url( 'leagues', 'matches', $query_args );
+        }
+
+        return Public_Api::manage_url( 'leagues', 'matches', $query_args );
     }
     /**
      * Normalises a schedule report payload into a consistent array structure.

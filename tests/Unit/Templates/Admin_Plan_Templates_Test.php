@@ -56,7 +56,7 @@ class Admin_Plan_Templates_Test extends TestCase {
     private const string CLASS_BTN_WARNING_FINALS_MATCH = 'btn btn-warning finals-match';
     private const string TAB_CONFIG_SCRIPT = "activaTab('config')";
     private const string CLASS_IS_INVALID = 'is-invalid';
-    private const string SELECTOR_SCHEDULE_FILTER = "id='schedule-filter'";
+    private const string SELECTOR_SCHEDULE_FILTER = 'id="schedule-filter"';
     private const string FORM_CUP_DETAILS = 'id="cupDetails"';
     private const string FORM_CUP_PLANNER = 'id="cup-planner"';
     private const string FORM_TOURNAMENT_DETAILS = 'id="tournamentDetails"';

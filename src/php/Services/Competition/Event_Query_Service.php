@@ -368,7 +368,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
         $hydrated_matches = [];
 
         foreach ( $matches as $match ) {
-            $match_id = is_object( $match ) ? $match->id ?? 0 : (int) $match;
+            $match_id = is_object( $match ) ? (int) $match->id ?? 0 : (int) $match;
             $fixture  = $fixture_lookup->find_by_id_with_relations( $match_id );
             if ( ! $fixture ) {
                 continue;
@@ -926,7 +926,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
                 $matches     = array();
                 if ( is_array( $raw_matches ) ) {
                     foreach ( $raw_matches as $row ) {
-                        $match_id = is_object( $row ) ? $row->id ?? 0 : (int) $row;
+                        $match_id = is_object( $row ) ? (int) $row->id ?? 0 : (int) $row;
                         $fixture  = $this->get_fixture_lookup()->find_by_id_with_relations( $match_id );
                         if ( $fixture ) {
                             $matches[] = $fixture;

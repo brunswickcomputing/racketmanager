@@ -255,7 +255,12 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
             )
         );
 
-        $container->set( Admin_League_Schedule_Presenter::class, fn() => new Admin_League_Schedule_Presenter() );
+        $container->set(
+            Admin_League_Schedule_Presenter::class,
+            fn( Simple_Container $c ) => new Admin_League_Schedule_Presenter(
+                $c->has( Manage_Url_Resolver_Interface::class ) ? $c->get( Manage_Url_Resolver_Interface::class ) : null
+            )
+        );
     }
 
     /**

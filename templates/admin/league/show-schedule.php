@@ -8,26 +8,41 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Admin_League_Schedule_Page_View_Model;
-use Racketmanager\Admin\View_Models\Admin_League_Schedule_Event_View_Model;
 
 /** @var Admin_League_Schedule_Page_View_Model $vm */
-$competition     = $vm->competition;
-$season          = $vm->season;
-$competition_id  = $vm->competition_id;
-$events          = $vm->events;
-$schedule_report = $vm->schedule_report;
-$schedule_report      = isset( $schedule_report ) && is_array( $schedule_report ) ? $schedule_report : array();
-$report_conflicts     = is_array( $schedule_report['conflicts'] ?? null ) ? $schedule_report['conflicts'] : array();
-$report_alerts        = is_array( $schedule_report['alerts'] ?? null ) ? $schedule_report['alerts'] : array();
-$duplicate_alerts     = array_filter( $report_alerts, static fn( $alert ): bool => 'duplicate_team' === ( $alert['type'] ?? '' ) );
-$equity_alerts        = array_filter( $report_alerts, static fn( $alert ): bool => 'duplicate_team' !== ( $alert['type'] ?? '' ) );
-$report_pairings      = is_array( $schedule_report['resource_pairings'] ?? null ) ? $schedule_report['resource_pairings'] : array();
-$has_schedule_report  = $report_conflicts || $report_alerts || $report_pairings;
+$competition         = $vm->competition;
+$season              = $vm->season;
+$competition_id      = $vm->competition_id;
+$events              = $vm->events;
+$schedule_report     = $vm->schedule_report;
+$schedule_report     = isset( $schedule_report ) && is_array( $schedule_report ) ? $schedule_report : array();
+$report_conflicts    = is_array( $schedule_report['conflicts'] ?? null ) ? $schedule_report['conflicts'] : array();
+$report_alerts       = is_array( $schedule_report['alerts'] ?? null ) ? $schedule_report['alerts'] : array();
+$duplicate_alerts    = array_filter( $report_alerts, static fn( $alert ): bool => 'duplicate_team' === ( $alert['type'] ?? '' ) );
+$equity_alerts       = array_filter( $report_alerts, static fn( $alert ): bool => 'duplicate_team' !== ( $alert['type'] ?? '' ) );
+$report_pairings     = is_array( $schedule_report['resource_pairings'] ?? null ) ? $schedule_report['resource_pairings'] : array();
+$has_schedule_report = $report_conflicts || $report_alerts || $report_pairings;
+$season_link_url     = Public_Api::manage_url(
+    $competition->get_type() . 's',
+    'overview',
+    [
+        'competition_id' => (string) $competition->id,
+        'season'         => $season,
+    ]
+);
+$action_url          = Public_Api::manage_url(
+    'leagues',
+    'plan',
+    [
+        'competition_id' => (string) $competition->id,
+        'season'         => $season,
+    ]
+);
 ?>
 <div class="container">
     <div class="row justify-content-end">
         <div class="col-auto racketmanager_breadcrumb">
-            <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $competition->get_type() . 's' ) ); ?>"><?php echo esc_html( ucfirst( $competition->get_type() ) ); ?>s</a> &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $competition->get_type() . 's', 'seasons', [ 'competition_id' => (string) $competition->id ] ) ); ?>"><?php echo esc_html( $competition->name ); ?></a> &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $competition->get_type() . 's', 'overview', [ 'competition_id' => (string) $competition->id, 'season' => (string) $season ] ) ); ?>"><?php echo esc_html( $season ); ?></a> &raquo; <?php esc_html_e( 'Schedule', 'racketmanager' ); ?>
+            <a href="<?php echo esc_url( Public_Api::manage_url( $competition->get_type() . 's' ) ); ?>"><?php echo esc_html( ucfirst( $competition->get_type() ) ); ?>s</a> &raquo; <a href="<?php echo esc_url( Public_Api::manage_url( $competition->get_type() . 's', 'seasons', [ 'competition_id' => (string) $competition->id ] ) ); ?>"><?php echo esc_html( $competition->name ); ?></a> &raquo; <a href="<?php echo esc_url( $season_link_url ); ?>"><?php echo esc_html( $season ); ?></a> &raquo; <?php esc_html_e( 'Schedule', 'racketmanager' ); ?>
         </div>
     </div>
     <div class="row justify-content-between">
@@ -42,8 +57,14 @@ $has_schedule_report  = $report_conflicts || $report_alerts || $report_pairings;
         </div>
     </div>
 
-    <?php if ( isset( $this ) && method_exists( $this, 'show_message' ) ) { $this->show_message(); } ?>
-    <?php if ( $has_schedule_report ) { ?>
+    <?php
+    if ( isset( $this ) && method_exists( $this, 'show_message' ) ) {
+        $this->show_message();
+    }
+    ?>
+    <?php
+    if ( $has_schedule_report ) {
+        ?>
         <div class="schedule-report mb-3" id="schedule-report">
             <details <?php echo $report_conflicts ? 'open' : ''; ?>>
                 <summary class="fw-bold">
@@ -56,7 +77,9 @@ $has_schedule_report  = $report_conflicts || $report_alerts || $report_pairings;
                     );
                     ?>
                 </summary>
-                <?php if ( $report_conflicts ) { ?>
+                <?php
+                if ( $report_conflicts ) {
+                    ?>
                     <h2 class="h5 mt-3"><?php esc_html_e( 'Court conflicts', 'racketmanager' ); ?></h2>
                     <p><?php esc_html_e( 'The following teams share a court and are both at home in the same week. Adjust the match times or days and schedule again.', 'racketmanager' ); ?></p>
                     <table class="table table-sm table-striped schedule-report__conflicts">
@@ -88,19 +111,25 @@ $has_schedule_report  = $report_conflicts || $report_alerts || $report_pairings;
                             <?php } ?>
                         </tbody>
                     </table>
-                <?php } ?>
-                <?php if ( $duplicate_alerts ) { ?>
+                    <?php
+                }
+                if ( $duplicate_alerts ) {
+                    ?>
                     <h2 class="h5 mt-3"><?php esc_html_e( 'Duplicate teams', 'racketmanager' ); ?></h2>
                     <ul class="schedule-report__duplicates">
                         <?php foreach ( $duplicate_alerts as $alert ) { ?>
                             <li><?php echo esc_html( (string) ( $alert['message'] ?? '' ) ); ?></li>
                         <?php } ?>
                     </ul>
-                <?php } ?>
-                <?php if ( $equity_alerts ) { ?>
+                    <?php
+                }
+                if ( $equity_alerts ) {
+                    ?>
                     <h2 class="h5 mt-3"><?php esc_html_e( 'Home and away equity', 'racketmanager' ); ?></h2>
                     <ul class="schedule-report__alerts">
-                        <?php foreach ( $equity_alerts as $alert ) { ?>
+                        <?php
+                        foreach ( $equity_alerts as $alert ) {
+                            ?>
                             <li>
                                 <?php
                                 printf(
@@ -113,10 +142,14 @@ $has_schedule_report  = $report_conflicts || $report_alerts || $report_pairings;
                                 );
                                 ?>
                             </li>
-                        <?php } ?>
+                            <?php
+                        }
+                        ?>
                     </ul>
-                <?php } ?>
-                <?php if ( $report_pairings ) { ?>
+                    <?php
+                }
+                if ( $report_pairings ) {
+                    ?>
                     <h2 class="h5 mt-3"><?php esc_html_e( 'Court sharing', 'racketmanager' ); ?></h2>
                     <table class="table table-sm table-striped schedule-report__pairings">
                         <thead class="table-dark">
@@ -126,7 +159,9 @@ $has_schedule_report  = $report_conflicts || $report_alerts || $report_pairings;
                             </tr>
                         </thead>
                         <tbody>
-                            <?php foreach ( $report_pairings as $resource => $pairing_teams ) { ?>
+                            <?php
+                            foreach ( $report_pairings as $resource => $pairing_teams ) {
+                                ?>
                                 <tr>
                                     <td><?php echo esc_html( (string) $resource ); ?></td>
                                     <td>
@@ -140,15 +175,21 @@ $has_schedule_report  = $report_conflicts || $report_alerts || $report_pairings;
                                         ?>
                                     </td>
                                 </tr>
-                            <?php } ?>
+                                <?php
+                            }
+                            ?>
                         </tbody>
                     </table>
-                <?php } ?>
+                    <?php
+                }
+                ?>
             </details>
         </div>
-    <?php } ?>
+        <?php
+    }
+    ?>
     <div id="">
-        <form id='schedule-filter' method='post' action='<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'leagues', 'plan', [ 'competition_id' => (string) $competition->id, 'season' => (string) $season ] ) ); ?>' class='form-control mb-3'>
+        <form id="schedule-filter" method="post" action="<?php echo esc_url( $action_url ); ?>" class="form-control mb-3">
             <?php wp_nonce_field( 'racketmanager_schedule-matches', 'racketmanager_nonce' ); ?>
 
             <input type="hidden" name="competition_id" value="<?php echo esc_html( $competition_id ); ?>" />

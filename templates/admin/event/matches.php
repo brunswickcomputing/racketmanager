@@ -8,15 +8,17 @@ declare( strict_types=1 );
 
 namespace Racketmanager;
 
+use Racketmanager\Admin\View_Models\League_Matches_Page_View_Model;
+use stdClass;
+
 /** @var array $matches */
-/** @var \Racketmanager\Admin\View_Models\League_Matches_Page_View_Model|\stdClass $vm */
+/** @var League_Matches_Page_View_Model|stdClass $vm */
 $matches = $matches ?? $vars['matches'] ?? $vm->matches;
 ?>
 <div class="container">
     <table class="table table-striped">
         <thead class="table-dark">
         <tr>
-            <th><?php esc_html_e( 'Round', 'racketmanager' ); ?></th>
             <th><?php esc_html_e( 'Date', 'racketmanager' ); ?></th>
             <th><?php esc_html_e( 'Match', 'racketmanager' ); ?></th>
             <th><?php esc_html_e( 'League', 'racketmanager' ); ?></th>
@@ -32,13 +34,12 @@ $matches = $matches ?? $vars['matches'] ?? $vm->matches;
                 $match_day = $match->match_day;
                 ?>
                 <tr>
-                    <td colspan="4"><?php echo __( 'Match Day', 'racketmanager' ) . ' matches.php' . esc_html( $match_day ); ?></td>
+                    <th colspan="3"><?php echo esc_html__( 'Match Day', 'racketmanager' ) . ' ' . esc_html( $match_day ); ?></th>
                 </tr>
                 <?php
             }
             ?>
             <tr>
-                <td></td>
                 <td><?php echo esc_html( $match->date ); ?></td>
                 <td><?php echo esc_html( $match->match_title ); ?></td>
                 <td><?php echo esc_html( $match->league->name ?? $match->league->title ?? '' ); ?></td>

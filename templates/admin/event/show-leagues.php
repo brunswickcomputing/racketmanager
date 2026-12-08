@@ -17,7 +17,7 @@ $league_matches_map = $vm->league_matches_map;
 $league_id          = $vm->league_id;
 $league_name        = $vm->league_name ?? $vm->league_title ?? '';
 $league_edit        = $vm->league_edit;
-$tab                = $vm->tab;
+$tab                = $vm->tab; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 ?>
 <div class="container">
     <?php require 'nav-tabs.php'; ?>

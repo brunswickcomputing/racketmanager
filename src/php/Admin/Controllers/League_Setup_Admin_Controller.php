@@ -51,7 +51,9 @@ final readonly class League_Setup_Admin_Controller {
         if ( isset( $post['action'] ) || isset( $post['rank'] ) ) {
             $result = $this->league_setup_dispatcher->handle( $query, $post );
 
-            $extra_args = array();
+            $extra_args = array(
+                'view' => 'setup',
+            );
             if ( null !== $result->tab_override && '' !== $result->tab_override ) {
                 $extra_args['tab'] = $result->tab_override;
             }

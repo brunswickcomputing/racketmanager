@@ -6,7 +6,10 @@ namespace Racketmanager\Tests\Unit\Admin\Presenters;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Presenters\Admin_League_Schedule_Presenter;
 use Racketmanager\Admin\View_Models\Admin_League_Schedule_Event_View_Model;
+use Racketmanager\Application\Ports\Manage_Url_Resolver_Interface;
 use Racketmanager\Domain\Competition\Competition;
+use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper;
+use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Url_Resolver;
 
 require_once dirname( __DIR__, 3 ) . '/wp-stubs.php';
 
@@ -133,7 +136,7 @@ final class Admin_League_Schedule_Presenter_Test extends TestCase {
         $this->assertSame( '2025', $vm->events[0]->season );
         // The event_link must use default season ('2026') even when event season is '2025'
         $this->assertSame(
-            '/wp-admin/admin.php?page=racketmanager-league-schedule&competition_id=10&competition_type=league&season=2026&event_id=1',
+            'https://example.test/wp-admin/admin.php?page=racketmanager-leagues&view=matches&competition_id=10&competition_type=league&season=2026&event_id=1',
             $vm->events[0]->event_link,
         );
         $this->assertTrue( $vm->events[0]->can_send_fixtures );
@@ -142,7 +145,7 @@ final class Admin_League_Schedule_Presenter_Test extends TestCase {
         $this->assertSame( 'Men Division 2', $vm->events[1]->name );
         $this->assertSame( '2026', $vm->events[1]->season );
         $this->assertSame(
-            '/wp-admin/admin.php?page=racketmanager-league-schedule&competition_id=10&competition_type=league&season=2026&event_id=2',
+            'https://example.test/wp-admin/admin.php?page=racketmanager-leagues&view=matches&competition_id=10&competition_type=league&season=2026&event_id=2',
             $vm->events[1]->event_link,
         );
         $this->assertFalse( $vm->events[1]->can_send_fixtures );
@@ -151,7 +154,7 @@ final class Admin_League_Schedule_Presenter_Test extends TestCase {
         $this->assertSame( 'Ladies Division 1', $vm->events[2]->name );
         $this->assertSame( '2026', $vm->events[2]->season );
         $this->assertSame(
-            '/wp-admin/admin.php?page=racketmanager-league-schedule&competition_id=10&competition_type=league&season=2026&event_id=3',
+            'https://example.test/wp-admin/admin.php?page=racketmanager-leagues&view=matches&competition_id=10&competition_type=league&season=2026&event_id=3',
             $vm->events[2]->event_link,
         );
         $this->assertFalse( $vm->events[2]->can_send_fixtures );
@@ -190,7 +193,7 @@ final class Admin_League_Schedule_Presenter_Test extends TestCase {
         $this->assertSame( '2025', $presented->season );
         // The event_link must use default season ('2026') even when event season is '2025'
         $this->assertSame(
-            '/wp-admin/admin.php?page=racketmanager-league-schedule&competition_id=10&competition_type=league&season=2026&event_id=42',
+            'https://example.test/wp-admin/admin.php?page=racketmanager-leagues&view=matches&competition_id=10&competition_type=league&season=2026&event_id=42',
             $presented->event_link,
         );
         $this->assertTrue( $presented->can_send_fixtures );
@@ -221,7 +224,7 @@ final class Admin_League_Schedule_Presenter_Test extends TestCase {
         $this->assertSame( '2025', $vm->events[0]->season );
         // The event_link must use default season ('2026') even when event season is '2025'
         $this->assertSame(
-            '/wp-admin/admin.php?page=racketmanager-league-schedule&competition_id=10&competition_type=league&season=2026&event_id=55',
+            'https://example.test/wp-admin/admin.php?page=racketmanager-leagues&view=matches&competition_id=10&competition_type=league&season=2026&event_id=55',
             $vm->events[0]->event_link,
         );
         $this->assertTrue( $vm->events[0]->can_send_fixtures );
@@ -230,7 +233,7 @@ final class Admin_League_Schedule_Presenter_Test extends TestCase {
         $this->assertSame( 'Masters Division', $vm->events[1]->name );
         $this->assertSame( '2026', $vm->events[1]->season );
         $this->assertSame(
-            '/wp-admin/admin.php?page=racketmanager-league-schedule&competition_id=10&competition_type=league&season=2026&event_id=56',
+            'https://example.test/wp-admin/admin.php?page=racketmanager-leagues&view=matches&competition_id=10&competition_type=league&season=2026&event_id=56',
             $vm->events[1]->event_link,
         );
         $this->assertFalse( $vm->events[1]->can_send_fixtures );
@@ -337,7 +340,7 @@ final class Admin_League_Schedule_Presenter_Test extends TestCase {
         $this->assertSame( 'Array Missing Season', $vm->events[0]->name );
         $this->assertSame( '2026', $vm->events[0]->season );
         $this->assertSame(
-            '/wp-admin/admin.php?page=racketmanager-league-schedule&competition_id=10&competition_type=league&season=2026&event_id=1',
+            'https://example.test/wp-admin/admin.php?page=racketmanager-leagues&view=matches&competition_id=10&competition_type=league&season=2026&event_id=1',
             $vm->events[0]->event_link,
         );
         $this->assertTrue( $vm->events[0]->can_send_fixtures );
@@ -347,7 +350,7 @@ final class Admin_League_Schedule_Presenter_Test extends TestCase {
         $this->assertSame( 'Array Null Season', $vm->events[1]->name );
         $this->assertSame( '2026', $vm->events[1]->season );
         $this->assertSame(
-            '/wp-admin/admin.php?page=racketmanager-league-schedule&competition_id=10&competition_type=league&season=2026&event_id=2',
+            'https://example.test/wp-admin/admin.php?page=racketmanager-leagues&view=matches&competition_id=10&competition_type=league&season=2026&event_id=2',
             $vm->events[1]->event_link,
         );
         $this->assertTrue( $vm->events[1]->can_send_fixtures );
@@ -357,7 +360,7 @@ final class Admin_League_Schedule_Presenter_Test extends TestCase {
         $this->assertSame( 'Array Empty Season', $vm->events[2]->name );
         $this->assertSame( '2026', $vm->events[2]->season );
         $this->assertSame(
-            '/wp-admin/admin.php?page=racketmanager-league-schedule&competition_id=10&competition_type=league&season=2026&event_id=3',
+            'https://example.test/wp-admin/admin.php?page=racketmanager-leagues&view=matches&competition_id=10&competition_type=league&season=2026&event_id=3',
             $vm->events[2]->event_link,
         );
         $this->assertFalse( $vm->events[2]->can_send_fixtures );
@@ -367,7 +370,7 @@ final class Admin_League_Schedule_Presenter_Test extends TestCase {
         $this->assertSame( 'Getter Null Season', $vm->events[3]->name );
         $this->assertSame( '2026', $vm->events[3]->season );
         $this->assertSame(
-            '/wp-admin/admin.php?page=racketmanager-league-schedule&competition_id=10&competition_type=league&season=2026&event_id=4',
+            'https://example.test/wp-admin/admin.php?page=racketmanager-leagues&view=matches&competition_id=10&competition_type=league&season=2026&event_id=4',
             $vm->events[3]->event_link,
         );
         $this->assertTrue( $vm->events[3]->can_send_fixtures );
@@ -377,7 +380,7 @@ final class Admin_League_Schedule_Presenter_Test extends TestCase {
         $this->assertSame( 'Getter Empty Season', $vm->events[4]->name );
         $this->assertSame( '2026', $vm->events[4]->season );
         $this->assertSame(
-            '/wp-admin/admin.php?page=racketmanager-league-schedule&competition_id=10&competition_type=league&season=2026&event_id=5',
+            'https://example.test/wp-admin/admin.php?page=racketmanager-leagues&view=matches&competition_id=10&competition_type=league&season=2026&event_id=5',
             $vm->events[4]->event_link,
         );
         $this->assertFalse( $vm->events[4]->can_send_fixtures );
@@ -387,7 +390,7 @@ final class Admin_League_Schedule_Presenter_Test extends TestCase {
         $this->assertSame( 'Object Missing Season', $vm->events[5]->name );
         $this->assertSame( '2026', $vm->events[5]->season );
         $this->assertSame(
-            '/wp-admin/admin.php?page=racketmanager-league-schedule&competition_id=10&competition_type=league&season=2026&event_id=6',
+            'https://example.test/wp-admin/admin.php?page=racketmanager-leagues&view=matches&competition_id=10&competition_type=league&season=2026&event_id=6',
             $vm->events[5]->event_link,
         );
         $this->assertTrue( $vm->events[5]->can_send_fixtures );
@@ -397,7 +400,7 @@ final class Admin_League_Schedule_Presenter_Test extends TestCase {
         $this->assertSame( 'Object Null Season', $vm->events[6]->name );
         $this->assertSame( '2026', $vm->events[6]->season );
         $this->assertSame(
-            '/wp-admin/admin.php?page=racketmanager-league-schedule&competition_id=10&competition_type=league&season=2026&event_id=7',
+            'https://example.test/wp-admin/admin.php?page=racketmanager-leagues&view=matches&competition_id=10&competition_type=league&season=2026&event_id=7',
             $vm->events[6]->event_link,
         );
         $this->assertFalse( $vm->events[6]->can_send_fixtures );
@@ -407,7 +410,7 @@ final class Admin_League_Schedule_Presenter_Test extends TestCase {
         $this->assertSame( 'Object Empty Season', $vm->events[7]->name );
         $this->assertSame( '2026', $vm->events[7]->season );
         $this->assertSame(
-            '/wp-admin/admin.php?page=racketmanager-league-schedule&competition_id=10&competition_type=league&season=2026&event_id=8',
+            'https://example.test/wp-admin/admin.php?page=racketmanager-leagues&view=matches&competition_id=10&competition_type=league&season=2026&event_id=8',
             $vm->events[7]->event_link,
         );
         $this->assertFalse( $vm->events[7]->can_send_fixtures );
@@ -426,7 +429,7 @@ final class Admin_League_Schedule_Presenter_Test extends TestCase {
         $this->assertSame( '', $vm->events[0]->name );
         $this->assertSame( '2026', $vm->events[0]->season );
         $this->assertSame(
-            '/wp-admin/admin.php?page=racketmanager-league-schedule&competition_id=10&competition_type=league&season=2026&event_id=0',
+            'https://example.test/wp-admin/admin.php?page=racketmanager-leagues&view=matches&competition_id=10&competition_type=league&season=2026&event_id=0',
             $vm->events[0]->event_link,
         );
         $this->assertFalse( $vm->events[0]->can_send_fixtures );
@@ -436,7 +439,7 @@ final class Admin_League_Schedule_Presenter_Test extends TestCase {
         $this->assertSame( '', $vm->events[1]->name );
         $this->assertSame( '2026', $vm->events[1]->season );
         $this->assertSame(
-            '/wp-admin/admin.php?page=racketmanager-league-schedule&competition_id=10&competition_type=league&season=2026&event_id=0',
+            'https://example.test/wp-admin/admin.php?page=racketmanager-leagues&view=matches&competition_id=10&competition_type=league&season=2026&event_id=0',
             $vm->events[1]->event_link,
         );
         $this->assertFalse( $vm->events[1]->can_send_fixtures );
@@ -500,6 +503,149 @@ final class Admin_League_Schedule_Presenter_Test extends TestCase {
 
         // Ensure array keys are strictly zero-indexed (dense array)
         $this->assertSame( array( 0, 1, 2 ), array_keys( $vm->events ) );
+    }
+
+    public function test_present_resolves_event_link_with_injected_resolver_in_admin_context(): void {
+        $resolver = $this->createMock( Manage_Url_Resolver_Interface::class );
+        $resolver->expects( $this->once() )
+            ->method( 'get_url' )
+            ->with(
+                'leagues',
+                'matches',
+                [
+                    'competition_id'   => '10',
+                    'competition_type' => 'league',
+                    'season'           => '2026',
+                    'event_id'         => '101',
+                ]
+            )
+            ->willReturn( 'https://example.com/wp-admin/admin.php?page=racketmanager-leagues&view=matches&competition_id=10&competition_type=league&season=2026&event_id=101' );
+
+        $presenter = new Admin_League_Schedule_Presenter( $resolver );
+        $vm        = $presenter->present(
+            $this->competition(),
+            '2026',
+            [
+                [
+                    'id'                     => 101,
+                    'name'                   => 'Premier Division',
+                    'season'                 => '2026',
+                    'match_count'            => 10,
+                    'match_completion_count' => 0,
+                ],
+            ]
+        );
+
+        $this->assertCount( 1, $vm->events );
+        $this->assertSame(
+            'https://example.com/wp-admin/admin.php?page=racketmanager-leagues&view=matches&competition_id=10&competition_type=league&season=2026&event_id=101',
+            $vm->events[0]->event_link
+        );
+    }
+
+    public function test_present_resolves_event_link_with_injected_resolver_in_portal_context(): void {
+        $resolver = $this->createMock( Manage_Url_Resolver_Interface::class );
+        $resolver->expects( $this->once() )
+            ->method( 'get_url' )
+            ->with(
+                'leagues',
+                'matches',
+                [
+                    'competition_id'   => '10',
+                    'competition_type' => 'league',
+                    'season'           => '2026',
+                    'event_id'         => '102',
+                ]
+            )
+            ->willReturn( 'https://example.com/manage/leagues/matches?competition_id=10&competition_type=league&season=2026&event_id=102' );
+
+        $presenter = new Admin_League_Schedule_Presenter( $resolver );
+        $vm        = $presenter->present(
+            $this->competition(),
+            '2026',
+            [
+                [
+                    'id'                     => 102,
+                    'name'                   => 'Division One',
+                    'season'                 => '2026',
+                    'match_count'            => 8,
+                    'match_completion_count' => 0,
+                ],
+            ]
+        );
+
+        $this->assertCount( 1, $vm->events );
+        $this->assertSame(
+            'https://example.com/manage/leagues/matches?competition_id=10&competition_type=league&season=2026&event_id=102',
+            $vm->events[0]->event_link
+        );
+    }
+
+    public function test_present_generates_correct_routes_with_real_url_resolver_in_admin_context(): void {
+        $mapper   = new Manage_Route_Mapper();
+        $resolver = new Manage_Url_Resolver( $mapper, force_portal_context: false );
+
+        $presenter = new Admin_League_Schedule_Presenter( $resolver );
+        $vm        = $presenter->present(
+            $this->competition(),
+            '2026',
+            [
+                [
+                    'id'   => 45,
+                    'name' => 'Championship',
+                ],
+            ]
+        );
+
+        $this->assertCount( 1, $vm->events );
+        $this->assertSame(
+            admin_url( 'admin.php?page=racketmanager-leagues&view=matches&competition_id=10&competition_type=league&season=2026&event_id=45' ),
+            $vm->events[0]->event_link
+        );
+    }
+
+    public function test_present_generates_correct_routes_with_real_url_resolver_in_portal_context(): void {
+        $mapper   = new Manage_Route_Mapper();
+        $resolver = new Manage_Url_Resolver( $mapper, force_portal_context: true );
+
+        $presenter = new Admin_League_Schedule_Presenter( $resolver );
+        $vm        = $presenter->present(
+            $this->competition(),
+            '2026',
+            [
+                [
+                    'id'   => 45,
+                    'name' => 'Championship',
+                ],
+            ]
+        );
+
+        $this->assertCount( 1, $vm->events );
+        $this->assertSame(
+            home_url( '/manage/leagues/matches?competition_id=10&competition_type=league&season=2026&event_id=45' ),
+            $vm->events[0]->event_link
+        );
+    }
+
+    public function test_present_falls_back_to_public_api_manage_url_when_resolver_is_null(): void {
+        $presenter = new Admin_League_Schedule_Presenter( null );
+        $vm        = $presenter->present(
+            $this->competition(),
+            '2026',
+            [
+                [
+                    'id'   => 77,
+                    'name' => 'Mixed League',
+                ],
+            ]
+        );
+
+        $this->assertCount( 1, $vm->events );
+        // In PHPUnit environment with default stubs, Public_Api::manage_url() resolves to admin URL
+        $this->assertSame(
+            'https://example.test/wp-admin/admin.php?page=racketmanager-leagues&view=matches&competition_id=10&competition_type=league&season=2026&event_id=77',
+            $vm->events[0]->event_link
+        );
     }
 
     private function competition(): Competition {

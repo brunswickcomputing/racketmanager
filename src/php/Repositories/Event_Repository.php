@@ -1504,7 +1504,17 @@ class Event_Repository implements Event_Repository_Interface {
         }
         $sql    .= Query_Builder::order_by_string( $orderby );
         $matches = $this->wpdb->get_results( $sql );
-        return $matches ?: [];
+        if ( empty( $matches ) || ! is_array( $matches ) ) {
+            $matches = [];
+        }
+
+        foreach ( $matches as $match ) {
+            if ( isset( $match->id ) ) {
+                $match->id = (int) $match->id;
+            }
+        }
+
+        return $matches;
     }
 
     /**

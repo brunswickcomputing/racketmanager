@@ -852,4 +852,34 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertInstanceOf( \Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface::class, $charge_repo_prop->getValue( $handler ) );
         $this->assertInstanceOf( \Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface::class, $tourn_repo_prop->getValue( $handler ) );
     }
+
+    public function test_admin_screens_provider_wires_admin_league_schedule_presenter_with_and_without_url_resolver(): void {
+        $provider = new \Racketmanager\Admin\Admin_Screens_Service_Provider();
+
+        // 1. Container without Manage_Url_Resolver_Interface
+        $container_without_resolver = new \Racketmanager\Services\Container\Simple_Container();
+        $provider->register( $container_without_resolver );
+
+        $this->assertTrue( $container_without_resolver->has( Admin_League_Schedule_Presenter::class ) );
+        $presenter_without = $container_without_resolver->get( Admin_League_Schedule_Presenter::class );
+        $this->assertInstanceOf( Admin_League_Schedule_Presenter::class, $presenter_without );
+
+        $ref_without = new \ReflectionClass( $presenter_without );
+        $resolver_prop_without = $ref_without->getProperty( 'url_resolver' );
+        $this->assertNull( $resolver_prop_without->getValue( $presenter_without ) );
+
+        // 2. Container with Manage_Url_Resolver_Interface
+        $container_with_resolver = new \Racketmanager\Services\Container\Simple_Container();
+        $mock_resolver = $this->createStub( \Racketmanager\Application\Ports\Manage_Url_Resolver_Interface::class );
+        $container_with_resolver->set( \Racketmanager\Application\Ports\Manage_Url_Resolver_Interface::class, fn() => $mock_resolver );
+        $provider->register( $container_with_resolver );
+
+        $this->assertTrue( $container_with_resolver->has( Admin_League_Schedule_Presenter::class ) );
+        $presenter_with = $container_with_resolver->get( Admin_League_Schedule_Presenter::class );
+        $this->assertInstanceOf( Admin_League_Schedule_Presenter::class, $presenter_with );
+
+        $ref_with = new \ReflectionClass( $presenter_with );
+        $resolver_prop_with = $ref_with->getProperty( 'url_resolver' );
+        $this->assertSame( $mock_resolver, $resolver_prop_with->getValue( $presenter_with ) );
+    }
 }

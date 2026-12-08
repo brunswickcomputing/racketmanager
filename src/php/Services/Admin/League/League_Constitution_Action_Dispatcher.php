@@ -161,6 +161,9 @@ final readonly class League_Constitution_Action_Dispatcher {
                 rank: Input::column( $post, 'rank' ),
                 status: Input::column( $post, 'status' ),
                 profile: Input::column( $post, 'profile' ),
+                captain: Input::column( $post, 'captain' ),
+                match_day: Input::column( $post, 'match_day' ),
+                match_time: Input::column( $post, 'match_time' ),
             );
         } catch ( InvalidArgumentException $e ) {
             return new Action_Result_DTO( message: $e->getMessage(), message_type: Admin_Message_Type::ERROR );

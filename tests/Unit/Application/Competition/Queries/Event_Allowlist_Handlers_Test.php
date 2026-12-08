@@ -41,7 +41,7 @@ class Event_Allowlist_Handlers_Test extends TestCase {
     public function test_events_handler_restricts_events_to_season_allowlist(): void {
         $result = $this->events_handler_result( [ 'entry_events' => [ 11, '13' ] ] );
 
-        $this->assertSame( [ 11, 13 ], array_map( static fn( object $event ): int => (int) $event->id, $result ) );
+        $this->assertSame( [ 11, 13 ], array_map( static fn( object $event ): int => (int) $event->event_id, $result ) );
     }
 
     public function test_events_handler_shows_all_events_when_allowlist_is_not_configured(): void {
@@ -85,7 +85,7 @@ class Event_Allowlist_Handlers_Test extends TestCase {
     }
 
     private function events(): array {
-        return [ (object) [ 'id' => 11 ], (object) [ 'id' => 12 ], (object) [ 'id' => 13 ] ];
+        return [ (object) [ 'event_id' => 11 ], (object) [ 'event_id' => 12 ], (object) [ 'event_id' => 13 ] ];
     }
 
     private function events_handler_result( array $season_overrides ): array {

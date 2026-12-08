@@ -133,6 +133,9 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
         $guard = $this->createStub( Action_Guard_Interface::class );
         $repo  = $this->createMock( League_Team_Repository_Interface::class );
 
+        $repo->expects( self::never() )
+            ->method( 'update_details' );
+
         $repo->expects( self::once() )
             ->method( 'set_constitution_rank' )
             ->with( 7929, 2347, 2, 'W1', '1' )
@@ -647,20 +650,25 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
     }
 
     public function test_save_constitution_insert_invokes_league_repository_and_returns_success(): void {
-        $guard             = $this->createStub( Action_Guard_Interface::class );
-        $league_repository = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
+        $guard                  = $this->createStub( Action_Guard_Interface::class );
+        $league_repository      = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
+        $league_team_repository = $this->createMock( League_Team_Repository_Interface::class );
 
         $league_repository->expects( self::once() )
             ->method( 'add_team_to_league' )
             ->with( 200, 10, '2026', '1', 'A', 0 )
-            ->willReturn( 1 );
+            ->willReturn( 42 );
 
-        $league     = League_Test_Factory::from_object( (object) array( 'id' => 200, 'title' => 'Div 1' ) );
+        $league_team_repository->expects( self::once() )
+            ->method( 'update_details' )
+            ->with( 42, 55, 'Saturday', "14:00'" );
+
+        $league = League_Test_Factory::from_object( (object) array( 'id' => 200, 'title' => 'Div 1' ) );
         $league_repository->expects( self::atLeastOnce() )->method( 'find_by_id' )->with( 200 )->willReturn( $league );
 
         $dispatcher = $this->new_dispatcher(
             $guard,
-            $this->league_team_repository,
+            $league_team_repository,
             $this->createStub( League_Service::class ),
             $this->league_schedule_service,
             $league_repository,
@@ -680,6 +688,9 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
                 'rank'               => array( 'new_1' => 1 ),
                 'status'             => array( 'new_1' => 'A' ),
                 'latest_season'      => '2026',
+                'captain'            => array( 'new_1' => ' 55abc' ),
+                'match_day'          => array( 'new_1' => " <b>Saturday</b> \t" ),
+                'match_time'         => array( 'new_1' => "14:00\\'" ),
             )
         );
 
@@ -687,21 +698,257 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
     }
 
+    public function test_save_constitution_insert_defaults_missing_and_null_details(): void {
+        $guard                  = $this->createStub( Action_Guard_Interface::class );
+        $league_repository      = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
+        $league_team_repository = $this->createMock( League_Team_Repository_Interface::class );
+
+        $league_repository->expects( self::exactly( 3 ) )
+            ->method( 'add_team_to_league' )
+            ->willReturn( 101, 102, 103 );
+
+        $expected_calls = array(
+            array( 101, 0, '', '' ),
+            array( 102, 0, '', '' ),
+            array( 103, 0, '', '' ),
+        );
+        $actual_calls   = array();
+
+        $league_team_repository->expects( self::exactly( 3 ) )
+            ->method( 'update_details' )
+            ->willReturnCallback(
+                static function ( int $id, int $captain, string $match_day, string $match_time ) use ( &$actual_calls ): bool {
+                    $actual_calls[] = array( $id, $captain, $match_day, $match_time );
+                    return true;
+                }
+            );
+
+        $league = League_Test_Factory::from_object( (object) array( 'id' => 200, 'title' => 'Div 1' ) );
+        $league_repository->expects( self::atLeastOnce() )->method( 'find_by_id' )->with( 200 )->willReturn( $league );
+
+        $dispatcher = $this->new_dispatcher(
+            $guard,
+            $league_team_repository,
+            $this->createStub( League_Service::class ),
+            $this->league_schedule_service,
+            $league_repository,
+            $this->event_repository,
+            $this->team_repository,
+            $this->promotion_relegation_service
+        );
+
+        // Row 1: keys omitted entirely.
+        // Row 2: keys present but null.
+        // Row 3: captain empty string, non-numeric strings falling back to defaults.
+        $result = $dispatcher->handle(
+            array(),
+            array(
+                'saveConstitution'   => '1',
+                'constitutionAction' => 'insert',
+                'table_id'           => array( 'new_1', 'new_2', 'new_3' ),
+                'team_id'            => array( 'new_1' => 10, 'new_2' => 20, 'new_3' => 30 ),
+                'league_id'          => array( 'new_1' => 200, 'new_2' => 200, 'new_3' => 200 ),
+                'rank'               => array( 'new_1' => 1, 'new_2' => 2, 'new_3' => 3 ),
+                'status'             => array( 'new_1' => 'A', 'new_2' => 'A', 'new_3' => 'A' ),
+                'latest_season'      => '2026',
+                'captain'            => array( 'new_2' => null, 'new_3' => '' ),
+                'match_day'          => array( 'new_2' => null, 'new_3' => '' ),
+                'match_time'         => array( 'new_2' => null, 'new_3' => '' ),
+            )
+        );
+
+        self::assertSame( 'Updated', $result->message );
+        self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
+        self::assertSame( $expected_calls, $actual_calls );
+    }
+
+    public function test_save_constitution_insert_with_non_int_id_never_updates_details(): void {
+        $guard                  = $this->createStub( Action_Guard_Interface::class );
+        $league_repository      = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
+        $league_team_repository = $this->createMock( League_Team_Repository_Interface::class );
+
+        $league_team_repository->expects( self::never() )
+            ->method( 'update_details' );
+
+        // If add_team_to_league returns true (boolean) instead of positive integer ID
+        $league_repository->expects( self::once() )
+            ->method( 'add_team_to_league' )
+            ->with( 200, 10, '2026', '1', 'A', 0 )
+            ->willReturn( true );
+
+        $league = League_Test_Factory::from_object( (object) array( 'id' => 200, 'title' => 'Div 1' ) );
+        $league_repository->expects( self::atLeastOnce() )->method( 'find_by_id' )->with( 200 )->willReturn( $league );
+
+        $dispatcher = $this->new_dispatcher(
+            $guard,
+            $league_team_repository,
+            $this->createStub( League_Service::class ),
+            $this->league_schedule_service,
+            $league_repository,
+            $this->event_repository,
+            $this->team_repository,
+            $this->promotion_relegation_service
+        );
+
+        $result = $dispatcher->handle(
+            array(),
+            array(
+                'saveConstitution'   => '1',
+                'constitutionAction' => 'insert',
+                'table_id'           => array( 'new_1' ),
+                'team_id'            => array( 'new_1' => 10 ),
+                'league_id'          => array( 'new_1' => 200 ),
+                'rank'               => array( 'new_1' => 1 ),
+                'status'             => array( 'new_1' => 'A' ),
+                'latest_season'      => '2026',
+                'captain'            => array( 'new_1' => 55 ),
+                'match_day'          => array( 'new_1' => 'Saturday' ),
+                'match_time'         => array( 'new_1' => '14:00' ),
+            )
+        );
+
+        self::assertSame( 'Updated', $result->message );
+        self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
+    }
+
+    public function test_save_constitution_command_dto_accepts_valid_arrays_and_defaults(): void {
+        $command = new \Racketmanager\Application\Admin\Commands\Save_League_Constitution_Command(
+            js_active: true,
+            latest_season: '2026',
+            constitution_action: 'insert',
+            table_id: array( '1' ),
+            team_id: array( '1' => 10 ),
+            league_id: array( '1' => 20 ),
+            rank: array( '1' => 1 ),
+            status: array( '1' => 'A' ),
+            profile: array( '1' => 0 )
+        );
+
+        self::assertSame( array(), $command->captain );
+        self::assertSame( array(), $command->match_day );
+        self::assertSame( array(), $command->match_time );
+
+        $command_with_details = new \Racketmanager\Application\Admin\Commands\Save_League_Constitution_Command(
+            js_active: true,
+            latest_season: '2026',
+            constitution_action: 'insert',
+            table_id: array( '1' ),
+            team_id: array( '1' => 10 ),
+            league_id: array( '1' => 20 ),
+            rank: array( '1' => 1 ),
+            status: array( '1' => 'A' ),
+            profile: array( '1' => 0 ),
+            captain: array( '1' => 5 ),
+            match_day: array( '1' => 'Monday' ),
+            match_time: array( '1' => '19:00' )
+        );
+
+        self::assertSame( array( '1' => 5 ), $command_with_details->captain );
+        self::assertSame( array( '1' => 'Monday' ), $command_with_details->match_day );
+        self::assertSame( array( '1' => '19:00' ), $command_with_details->match_time );
+    }
+
+    #[DataProvider( 'invalid_constitution_command_dto_nested_detail_data' )]
+    public function test_save_constitution_command_dto_rejects_nested_array_in_details( string $field, array $field_value ): void {
+        $this->expectException( \InvalidArgumentException::class );
+        $this->expectExceptionMessage( 'Invalid field: ' . $field );
+
+        $params = array(
+            'table_id'   => array( '1' ),
+            'team_id'    => array( '1' => 10 ),
+            'league_id'  => array( '1' => 20 ),
+            'rank'       => array( '1' => 1 ),
+            'status'     => array( '1' => 'A' ),
+            'profile'    => array( '1' => 0 ),
+            'captain'    => array(),
+            'match_day'  => array(),
+            'match_time' => array(),
+        );
+        $params[ $field ] = $field_value;
+
+        new \Racketmanager\Application\Admin\Commands\Save_League_Constitution_Command(
+            js_active: true,
+            latest_season: '2026',
+            constitution_action: 'insert',
+            table_id: $params['table_id'],
+            team_id: $params['team_id'],
+            league_id: $params['league_id'],
+            rank: $params['rank'],
+            status: $params['status'],
+            profile: $params['profile'],
+            captain: $params['captain'],
+            match_day: $params['match_day'],
+            match_time: $params['match_time']
+        );
+    }
+
+    public static function invalid_constitution_command_dto_nested_detail_data(): array {
+        return array(
+            'nested captain'    => array( 'captain', array( '1' => array( 'nested' => 1 ) ) ),
+            'nested match_day'  => array( 'match_day', array( '1' => array( 'nested' => 'Monday' ) ) ),
+            'nested match_time' => array( 'match_time', array( '1' => array( 'nested' => '19:00' ) ) ),
+        );
+    }
+
+    #[DataProvider( 'invalid_constitution_nested_detail_data' )]
+    public function test_save_constitution_rejects_nested_array_in_details( string $field, array $field_value ): void {
+        $guard      = $this->createStub( Action_Guard_Interface::class );
+        $dispatcher = $this->new_dispatcher(
+            $guard,
+            $this->league_team_repository,
+            $this->createStub( League_Service::class ),
+            $this->league_schedule_service,
+            $this->league_repository,
+            $this->event_repository,
+            $this->team_repository,
+            $this->promotion_relegation_service
+        );
+
+        $post = array(
+            'saveConstitution'   => '1',
+            'constitutionAction' => 'insert',
+            'table_id'           => array( 'new_1' ),
+            'team_id'            => array( 'new_1' => 10 ),
+            'league_id'          => array( 'new_1' => 200 ),
+            'rank'               => array( 'new_1' => 1 ),
+            'status'             => array( 'new_1' => 'A' ),
+            'latest_season'      => '2026',
+            $field               => $field_value,
+        );
+
+        $result = $dispatcher->handle( array(), $post );
+
+        self::assertSame( 'Invalid field: ' . $field, $result->message );
+        self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+    }
+
+    public static function invalid_constitution_nested_detail_data(): array {
+        return array(
+            'nested captain'    => array( 'captain', array( 'new_1' => array( 'nested' => 1 ) ) ),
+            'nested match_day'  => array( 'match_day', array( 'new_1' => array( 'nested' => 'Saturday' ) ) ),
+            'nested match_time' => array( 'match_time', array( 'new_1' => array( 'nested' => '14:00' ) ) ),
+        );
+    }
+
     public function test_save_constitution_insert_failure_returns_no_updates(): void {
-        $guard             = $this->createStub( Action_Guard_Interface::class );
-        $league_repository = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
+        $guard                  = $this->createStub( Action_Guard_Interface::class );
+        $league_repository      = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
+        $league_team_repository = $this->createMock( League_Team_Repository_Interface::class );
+
+        $league_team_repository->expects( self::never() )
+            ->method( 'update_details' );
 
         $league_repository->expects( self::once() )
             ->method( 'add_team_to_league' )
             ->with( 200, 10, '2026', '1', 'A', 0 )
             ->willReturn( false );
 
-        $league     = League_Test_Factory::from_object( (object) array( 'id' => 200, 'title' => 'Div 1' ) );
+        $league = League_Test_Factory::from_object( (object) array( 'id' => 200, 'title' => 'Div 1' ) );
         $league_repository->expects( self::atLeastOnce() )->method( 'find_by_id' )->with( 200 )->willReturn( $league );
 
         $dispatcher = $this->new_dispatcher(
             $guard,
-            $this->league_team_repository,
+            $league_team_repository,
             $this->createStub( League_Service::class ),
             $this->league_schedule_service,
             $league_repository,

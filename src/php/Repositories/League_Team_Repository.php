@@ -22,7 +22,6 @@ use Racketmanager\Domain\Ports\Fixture_Lookup_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
 use Racketmanager\Domain\DTO\League\League_Player_Entry_DTO;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
-use stdClass;
 use wpdb;
 
 /**
@@ -54,9 +53,9 @@ class League_Team_Repository implements League_Team_Repository_Interface {
     /**
      * Initialises the league team repository with database access and optional related repositories.
      *
-     * @param wpdb|null                                 $wpdb WordPress database instance. Defaults to the global database instance when null.
-     * @param Club_Repository_Interface|null            $club_repository Optional club repository dependency.
-     * @param Team_Repository_Interface|null            $team_repository Optional team repository dependency.
+     * @param wpdb|null                             $wpdb WordPress database instance. Defaults to the global database instance when null.
+     * @param Club_Repository_Interface|null        $club_repository Optional club repository dependency.
+     * @param Team_Repository_Interface|null        $team_repository Optional team repository dependency.
      * @param Fixture_Lookup_Interface|Closure|null $fixture_repository Optional fixture lookup (with relations) or factory callback.
      *
      * @return void

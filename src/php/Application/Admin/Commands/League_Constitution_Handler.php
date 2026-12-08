@@ -147,8 +147,14 @@ final readonly class League_Constitution_Handler {
                 $profile  = '0';
                 $league   = $league_id > 0 ? $this->league_repository->find_by_id( $league_id ) : null;
                 $rank_str = null !== $rank ? (string) $rank : null;
-                $inserted = $league && $this->league_repository->add_team_to_league( (int) $league->id, (int) $team, $latest_season, $rank_str, $status, (int) $profile );
+                $inserted = $league ? $this->league_repository->add_team_to_league( (int) $league->id, (int) $team, $latest_season, $rank_str, $status, (int) $profile ) : false;
                 if ( $inserted ) {
+                    if ( is_int( $inserted ) && $inserted > 0 ) {
+                        $captain    = isset( $command->captain[ $table_id ] ) ? (int) $command->captain[ $table_id ] : 0;
+                        $match_day  = isset( $command->match_day[ $table_id ] ) ? (string) $command->match_day[ $table_id ] : '';
+                        $match_time = isset( $command->match_time[ $table_id ] ) ? (string) $command->match_time[ $table_id ] : '';
+                        $this->league_team_repository->update_details( $inserted, $captain, $match_day, $match_time );
+                    }
                     ++$updates;
                 }
             } elseif ( 'update' === $constitution_action ) {

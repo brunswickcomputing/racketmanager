@@ -224,6 +224,246 @@ class Competition_Season_Service_Test extends TestCase {
 		$this->assertSame( 'Summer 2026', $dispatched_events[0]->season_name );
 	}
 
+	public function test_cascade_season_to_events_seeds_constitution_for_league_competition_with_previous_season(): void {
+		$competition = Competition_Test_Factory::create( id: 10, type: Competition_Type::LEAGUE );
+		// Event without parent competition, simulating hydration via Event_Repository::find_by_competition_id.
+		$event = $this->make_event( 50, [ '2025' => [ 'name' => '2025' ] ], null );
+		$this->assertNull( $event->competition );
+
+		$team_one = (object) [
+			'team_id'       => 101,
+			'old_league_id' => 22,
+			'old_rank'      => 1,
+			'status'        => 'P1',
+			'captain'       => 55,
+			'match_day'     => 'Monday',
+			'match_time'    => '19:00',
+		];
+		$team_two = (object) [
+			'team_id'       => 102,
+			'old_league_id' => 22,
+			'old_rank'      => 2,
+			'status'        => 'W',
+			'captain'       => 66,
+			'match_day'     => 'Tuesday',
+			'match_time'    => '18:30',
+		];
+
+		$event_repo = $this->createMock( Event_Repository_Interface::class );
+		$event_repo->expects( $this->once() )
+			->method( 'find_by_competition_id' )
+			->with( 10 )
+			->willReturn( [ $event ] );
+		$event_repo->expects( $this->once() )
+			->method( 'update_seasons' )
+			->with(
+				50,
+				$this->callback(
+					static function ( array $seasons ): bool {
+						return isset( $seasons['2025'], $seasons['2026'] )
+							&& '2026' === $seasons['2026']['name'];
+					}
+				)
+			)
+			->willReturn( true );
+		$event_repo->expects( $this->once() )
+			->method( 'build_constitution' )
+			->with(
+				50,
+				[
+					'offset' => 0,
+					'limit'  => 99999999,
+					'season' => '2025',
+					'club'   => false,
+				]
+			)
+			->willReturn( [ $team_one, $team_two ] );
+
+		$league = $this->createStub( League::class );
+		League_Test_Factory::set_property( $league, 'id', 22 );
+
+		$league_repo = $this->createMock( League_Repository_Interface::class );
+		$league_repo->expects( $this->once() )->method( 'find_by_id' )->with( 22 )->willReturn( $league );
+		$league_repo->expects( $this->exactly( 2 ) )
+			->method( 'add_team_to_league' )
+			->willReturnCallback(
+				function ( int $league_id, int $team_id, string $season, string $rank, string $status, int $profile ): int {
+					$this->assertSame( 22, $league_id );
+					$this->assertSame( '2026', $season );
+					$this->assertSame( '', $status );
+					$this->assertSame( 0, $profile );
+					if ( 101 === $team_id ) {
+						$this->assertSame( '1', $rank );
+						return 301;
+					}
+					$this->assertSame( 102, $team_id );
+					$this->assertSame( '2', $rank );
+					return 302;
+				}
+			);
+
+		$league_team_repo = $this->createMock( League_Team_Repository_Interface::class );
+		$league_team_repo->expects( $this->exactly( 2 ) )
+			->method( 'update_details' )
+			->willReturnCallback(
+				function ( int $league_team_id, int $captain, string $match_day, string $match_time ): bool {
+					if ( 301 === $league_team_id ) {
+						$this->assertSame( 55, $captain );
+						$this->assertSame( 'Monday', $match_day );
+						$this->assertSame( '19:00', $match_time );
+						return true;
+					}
+					$this->assertSame( 302, $league_team_id );
+					$this->assertSame( 66, $captain );
+					$this->assertSame( 'Tuesday', $match_day );
+					$this->assertSame( '18:30', $match_time );
+					return true;
+				}
+			);
+
+		$service = new Competition_Season_Service(
+			$league_team_repo,
+			$this->createStub( Club_Repository_Interface::class ),
+			$event_repo,
+			$league_repo
+		);
+
+		$season                 = new \stdClass();
+		$season->name           = '2026';
+		$season->home_away      = 'true';
+		$season->num_match_days = 10;
+		$season->match_dates    = [];
+
+		$service->cascade_season_to_events( $competition, $season );
+
+		$this->assertSame( $competition, $event->competition );
+		$this->assertSame( 301, $team_one->league_team_id );
+		$this->assertSame( 302, $team_two->league_team_id );
+		$this->assertSame( '', $team_one->status );
+		$this->assertSame( 'W', $team_two->status );
+	}
+
+	public function test_add_season_to_event_seeds_constitution_when_competition_passed_explicitly(): void {
+		$competition = Competition_Test_Factory::create( id: 10, type: Competition_Type::LEAGUE );
+		$event       = $this->make_event( 50, [ '2025' => [ 'name' => '2025' ] ], null );
+		$this->assertNull( $event->competition );
+
+		$team = (object) [
+			'team_id'       => 101,
+			'old_league_id' => 22,
+			'old_rank'      => 1,
+			'status'        => '',
+			'captain'       => 55,
+			'match_day'     => 'Monday',
+			'match_time'    => '19:00',
+		];
+
+		$event_repo = $this->createMock( Event_Repository_Interface::class );
+		$event_repo->expects( $this->once() )->method( 'update_seasons' )->willReturn( true );
+		$event_repo->expects( $this->once() )
+			->method( 'build_constitution' )
+			->with(
+				50,
+				[
+					'offset' => 0,
+					'limit'  => 99999999,
+					'season' => '2025',
+					'club'   => false,
+				]
+			)
+			->willReturn( [ $team ] );
+
+		$league = $this->createStub( League::class );
+		League_Test_Factory::set_property( $league, 'id', 22 );
+
+		$league_repo = $this->createMock( League_Repository_Interface::class );
+		$league_repo->expects( $this->once() )->method( 'find_by_id' )->with( 22 )->willReturn( $league );
+		$league_repo->expects( $this->once() )
+			->method( 'add_team_to_league' )
+			->with( 22, 101, '2026', '1', '', 0 )
+			->willReturn( 301 );
+
+		$league_team_repo = $this->createMock( League_Team_Repository_Interface::class );
+		$league_team_repo->expects( $this->once() )
+			->method( 'update_details' )
+			->with( 301, 55, 'Monday', '19:00' )
+			->willReturn( true );
+
+		$service = new Competition_Season_Service(
+			$league_team_repo,
+			$this->createStub( Club_Repository_Interface::class ),
+			$event_repo,
+			$league_repo
+		);
+
+		$service->add_season_to_event( $event, [ 'name' => '2026' ], $competition );
+
+		$this->assertSame( $competition, $event->competition );
+		$this->assertSame( 301, $team->league_team_id );
+	}
+
+	public function test_cascade_season_to_events_skips_seeding_for_non_league_competition(): void {
+		$competition = Competition_Test_Factory::create( id: 10, type: Competition_Type::TOURNAMENT );
+		$event       = $this->make_event( 50, [ '2025' => [ 'name' => '2025' ] ], null );
+
+		$event_repo = $this->createMock( Event_Repository_Interface::class );
+		$event_repo->expects( $this->once() )
+			->method( 'find_by_competition_id' )
+			->with( 10 )
+			->willReturn( [ $event ] );
+		$event_repo->expects( $this->once() )->method( 'update_seasons' )->willReturn( true );
+		$event_repo->expects( $this->never() )->method( 'build_constitution' );
+
+		$league_repo = $this->createMock( League_Repository_Interface::class );
+		$league_repo->expects( $this->never() )->method( 'add_team_to_league' );
+
+		$service = new Competition_Season_Service(
+			$this->createStub( League_Team_Repository_Interface::class ),
+			$this->createStub( Club_Repository_Interface::class ),
+			$event_repo,
+			$league_repo
+		);
+
+		$season       = new \stdClass();
+		$season->name = '2026';
+
+		$service->cascade_season_to_events( $competition, $season );
+
+		$this->assertSame( $competition, $event->competition );
+		$this->assertArrayHasKey( '2026', $event->get_seasons() );
+	}
+
+	public function test_cascade_season_to_events_skips_seeding_when_event_has_no_previous_season(): void {
+		$competition = Competition_Test_Factory::create( id: 10, type: Competition_Type::LEAGUE );
+		$event       = $this->make_event( 50, [], null );
+
+		$event_repo = $this->createMock( Event_Repository_Interface::class );
+		$event_repo->expects( $this->once() )
+			->method( 'find_by_competition_id' )
+			->with( 10 )
+			->willReturn( [ $event ] );
+		$event_repo->expects( $this->once() )->method( 'update_seasons' )->willReturn( true );
+		$event_repo->expects( $this->never() )->method( 'build_constitution' );
+
+		$league_repo = $this->createMock( League_Repository_Interface::class );
+		$league_repo->expects( $this->never() )->method( 'add_team_to_league' );
+
+		$service = new Competition_Season_Service(
+			$this->createStub( League_Team_Repository_Interface::class ),
+			$this->createStub( Club_Repository_Interface::class ),
+			$event_repo,
+			$league_repo
+		);
+
+		$season       = new \stdClass();
+		$season->name = '2026';
+
+		$service->cascade_season_to_events( $competition, $season );
+
+		$this->assertSame( $competition, $event->competition );
+		$this->assertArrayHasKey( '2026', $event->get_seasons() );
+	}
+
 	// ---------------------------------------------------------------------
 	// resolve_current_season()
 	// ---------------------------------------------------------------------

@@ -115,7 +115,10 @@ class Competition_Season_Service implements Competition_Season_Service_Interface
 
         foreach ( $events as $event ) {
             if ( $event instanceof Event ) {
-                $this->add_season_to_event( $event, $event_season );
+                if ( null === $event->competition ) {
+                    $event->set_competition( $competition );
+                }
+                $this->add_season_to_event( $event, $event_season, $competition );
             }
         }
 
@@ -131,11 +134,12 @@ class Competition_Season_Service implements Competition_Season_Service_Interface
      * "Event added" / "Season added to competition"). The legacy Event::add_season
      * `$racketmanager->set_message( 'Season added' )` is not reproduced here.
      *
-     * @param Event $event Event entity.
-     * @param array $season Season data.
+     * @param Event            $event       Event entity.
+     * @param array            $season      Season data.
+     * @param Competition|null $competition Optional parent competition entity.
      * @return void
      */
-    public function add_season_to_event( Event $event, array $season ): void {
+    public function add_season_to_event( Event $event, array $season, ?Competition $competition = null ): void {
         $seasons                    = $event->get_seasons();
         $seasons[ $season['name'] ] = $season;
         $event->set_seasons( $seasons );
@@ -144,11 +148,16 @@ class Competition_Season_Service implements Competition_Season_Service_Interface
             $this->event_repository->update_seasons( (int) $event->id, $seasons );
         }
 
-        if ( $event->competition && ! empty( $event->competition->is_league ) ) {
+        $active_competition = $competition ?? $event->competition;
+        if ( null !== $competition && null === $event->competition ) {
+            $event->set_competition( $competition );
+        }
+
+        if ( $active_competition && ! empty( $active_competition->is_league ) ) {
             $curr_season = end( $seasons );
             $prev_season = prev( $seasons );
             if ( $prev_season && ! empty( $prev_season['name'] ) && ! empty( $event->id ) ) {
-                $teams = $this->build_event_constitution( (int) $event->id, array( 'season' => $prev_season['name'] ) );
+                $teams = $this->build_event_constitution( $event->id, array( 'season' => $prev_season['name'] ) );
                 $event->set_constitutions( $teams );
             } else {
                 $teams = array();
@@ -205,7 +214,7 @@ class Competition_Season_Service implements Competition_Season_Service_Interface
 
         $constitutions = $this->event_repository->build_constitution( $event_id, $args );
 
-        return self::normalize_constitution_rows( is_array( $constitutions ) ? $constitutions : array() );
+        return self::normalize_constitution_rows( $constitutions );
     }
 
     /**

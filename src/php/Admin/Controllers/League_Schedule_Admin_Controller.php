@@ -1,28 +1,35 @@
 <?php
 declare( strict_types=1 );
-/**
- * League Schedule Admin Controller
- *
- * Handles view=plan on league screens.
- *
- * @package RacketManager
- * @subpackage Admin/Controllers
- */
 
 namespace Racketmanager\Admin\Controllers;
 
 use Racketmanager\Admin\Presenters\Admin_League_Schedule_Presenter;
 use Racketmanager\Admin\View_Models\Admin_League_Schedule_Page_View_Model;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Services\Admin\League\League_Schedule_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition_Service;
 
+/**
+ * Handles the WordPress admin league schedule page workflow.
+ *
+ * The controller enforces the required admin capability, dispatches submitted schedule actions into redirect responses with flash data, and assembles competition event schedule counts for presentation on read requests.
+ */
 final readonly class League_Schedule_Admin_Controller {
 
+    /**
+     * Initialises the league schedule handler with its required services.
+     *
+     * @param Competition_Service               $competition_service Provides competition-related operations.
+     * @param Event_Repository_Interface        $event_repository Retrieves and persists event data.
+     * @param Admin_League_Schedule_Presenter   $admin_league_schedule_presenter Formats league schedule data for the admin interface.
+     * @param League_Schedule_Action_Dispatcher $league_schedule_dispatcher Dispatches league schedule actions.
+     * @param Action_Guard_Interface            $action_guard Authorizes protected actions.
+     *
+     * @return void
+     */
     public function __construct(
         private Competition_Service $competition_service,
         private Event_Repository_Interface $event_repository,
@@ -33,14 +40,17 @@ final readonly class League_Schedule_Admin_Controller {
     }
 
     /**
-     * @param array<string, mixed> $query      Typically $_GET
-     * @param array<string, mixed> $post       Typically $_POST
-     * @param array<string, mixed> $flash_data Flash data already popped by the bridge (schedule report).
+     * Builds the league schedule page response or handles a submitted schedule action.
      *
-     * @return array{view_model?:Admin_League_Schedule_Page_View_Model, redirect?:string, message?:string, message_type?:bool|string, flash_data?:array<string, mixed>}
+     * Authorises the request, resolves the competition and season, and returns either a redirect payload after a POST action or a view model for rendering the schedule page.
      *
-     * @throws Invalid_Status_Exception
-     * @throws Competition_Not_Found_Exception
+     * @param array<string, mixed> $query Request query parameters, including the competition identifier and optional season.
+     * @param array<string, mixed> $post Submitted form data, including the competition identifier and optional schedule action.
+     * @param array<string, mixed> $flash_data Flash data from a previous schedule action to include in the schedule report.
+     *
+     * @return array{redirect: string, message: mixed, message_type: mixed, flash_data: array<string, mixed>}|array{view_model: mixed}
+     *
+     * @throws Competition_Not_Found_Exception When no valid competition identifier is provided.
      */
     public function schedule_page( array $query, array $post, array $flash_data = array() ): array {
         $this->action_guard->assert_capability( 'edit_leagues' );
@@ -50,7 +60,7 @@ final readonly class League_Schedule_Admin_Controller {
         $competition_id = isset( $query['competition_id'] ) ? intval( $query['competition_id'] ) : intval( $post['competition_id'] ?? 0 );
 
         if ( ! $competition_id ) {
-            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) );
+            throw new Competition_Not_Found_Exception( esc_html__( 'Competition not found', 'racketmanager' ) );
         }
 
         $competition = $this->competition_service->get_competition( $competition_id );
@@ -58,7 +68,9 @@ final readonly class League_Schedule_Admin_Controller {
         if ( $is_post && isset( $post['scheduleAction'] ) ) {
             $result = $this->league_schedule_dispatcher->handle( $query, $post );
 
-            $extra_args = array();
+            $extra_args = array(
+                'view' => 'plan',
+            );
             if ( null !== $result->tab_override && '' !== $result->tab_override ) {
                 $extra_args['tab'] = $result->tab_override;
             }

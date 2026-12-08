@@ -63,19 +63,21 @@ readonly class Get_Competition_Events_Handler {
 
         try {
             $events = $this->competition_service->get_events_with_details_for_competition( (int) $competition->get_id(), $season_int );
+            $events = $this->filter_by_allowlist( $competition, $season_name, $events );
+
+            $template = '' !== $query->template ? 'events-' . $query->template : 'events';
+
+            $result = new Competition_Events_Result(
+                competition: $competition,
+                events: $events,
+                template: $template
+            );
         } catch ( Season_Not_Found_Exception $e ) {
-            return Competition_Events_Result::error( $e->getMessage() );
+            $result = Competition_Events_Result::error( $e->getMessage() );
         }
 
-        $events = $this->filter_by_allowlist( $competition, $season_name, $events );
 
-        $template = '' !== $query->template ? 'events-' . $query->template : 'events';
-
-        return new Competition_Events_Result(
-            competition: $competition,
-            events: $events,
-            template: $template
-        );
+        return $result;
     }
 
     /**
@@ -98,7 +100,7 @@ readonly class Get_Competition_Events_Handler {
         return array_values(
             array_filter(
                 $events,
-                static fn( $event ): bool => in_array( (int) ( is_array( $event ) ? ( $event['id'] ?? 0 ) : ( $event->id ?? 0 ) ), $allowed_ids, true )
+                static fn( $event ): bool => in_array( (int) ( $event->event_id ), $allowed_ids, true )
             )
         );
     }

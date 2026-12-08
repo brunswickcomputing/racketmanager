@@ -40,11 +40,12 @@ interface Competition_Season_Service_Interface {
     /**
      * Add season to event.
      *
-     * @param Event $event  Event entity.
-     * @param array $season Season data.
+     * @param Event            $event       Event entity.
+     * @param array            $season      Season data.
+     * @param Competition|null $competition Optional parent competition entity.
      * @return void
      */
-    public function add_season_to_event( Event $event, array $season ): void;
+    public function add_season_to_event( Event $event, array $season, ?Competition $competition = null ): void;
 
     /**
      * Build constitution array for an event.

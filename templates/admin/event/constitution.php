@@ -52,43 +52,35 @@ if ( empty( $event->is_box ) && empty( $seasons ) ) {
     $constitution_exists = $constitution_exists ?? $vars['constitution_exists'] ?? $vm->constitution_exists ?? ! empty( $teams );
     $leagues             = $leagues ?? $vars['leagues'] ?? $vm->leagues ?? array();
     $standing_status     = $standing_status ?? $vars['standing_status'] ?? $vm->standing_status ?? Standing_Status_Lookup::all();
-    ?>
-    <h2 class="header"><?php esc_html_e( 'Constitution', 'racketmanager' ); ?> - <?php echo esc_html( $latest_season ); ?></h2>
-    <form id="teams-filter" method="post" action="
-    <?php
-    echo esc_url(
-        \Racketmanager\Public_Api::manage_url(
-            'leagues',
-            'constitution',
-            [
-                'competition_id' => $event->competition->id ?? '',
-                'event_id'       => (string) $event_id,
-                'season'         => $latest_season,
-            ]
-        )
+    $last_league         = ! empty( $leagues ) && is_array( $leagues ) ? end( $leagues ) : null;
+    $last_league_id      = is_object( $last_league ) && isset( $last_league->id ) ? (string) $last_league->id : '';
+    $form_action         = Public_Api::manage_url(
+        'leagues',
+        'constitution',
+        [
+            'competition_id' => $event->competition->id ?? '',
+            'event_id'       => (string) $event_id,
+            'season'         => $latest_season,
+        ]
+    );
+    $add_teams_action    = Public_Api::manage_url(
+        'leagues',
+        'teams',
+        [
+            'league_id' => (string) $last_league_id,
+            'season'    => $latest_season,
+            'type'      => 'constitution',
+        ]
     );
     ?>
-                                                    ">
+    <h2 class="header"><?php esc_html_e( 'Constitution', 'racketmanager' ); ?> - <?php echo esc_html( $latest_season ); ?></h2>
+    <form id="teams-filter" method="post" action="<?php echo esc_url( $form_action ); ?>">
         <div class="mb-3">
             <?php
             if ( $updates_allowed ) {
                 ?>
                 <input type="submit" value="<?php esc_html_e( 'Save', 'racketmanager' ); ?>" name="saveConstitution" id="saveConstitution" class="btn btn-primary action" />
-                <a id="addTeams" class="btn btn-secondary" href="
-                <?php
-                echo esc_url(
-                    \Racketmanager\Public_Api::manage_url(
-                        'leagues',
-                        'teams',
-                        [
-                            'league_id' => (string) end( $leagues )->id,
-                            'season'    => $latest_season,
-                            'type'      => 'constitution',
-                        ]
-                    )
-                );
-                ?>
-                                                                    "><?php esc_html_e( 'Add Teams', 'racketmanager' ); ?></a>
+                <a id="addTeams" class="btn btn-secondary" href="<?php echo esc_url( $add_teams_action ); ?>"><?php esc_html_e( 'Add Teams', 'racketmanager' ); ?></a>
                 <?php
             }
             ?>
@@ -163,6 +155,9 @@ if ( empty( $event->is_box ) && empty( $seasons ) ) {
                             <th scope="row" class="check-column">
                                 <label for="table-<?php echo esc_html( $team->table_id ); ?>" class="visually-hidden"><?php esc_html_e( 'Check all', 'racketmanager' ); ?></label><input type="checkbox" value="<?php echo esc_html( $team->table_id ); ?>" name="table[<?php echo esc_html( $team->table_id ); ?>]" id="table-<?php echo esc_html( $team->table_id ); ?>" />
                                 <input type="hidden" name="table_id[<?php echo esc_html( $team->table_id ); ?>]" value="<?php echo esc_html( $team->table_id ); ?>" />
+                                <input type="hidden" name="captain[<?php echo esc_html( $team->table_id ); ?>]" value="<?php echo esc_attr( $team->captain ?? 0 ); ?>" />
+                                <input type="hidden" name="match_day[<?php echo esc_html( $team->table_id ); ?>]" value="<?php echo esc_attr( $team->match_day ?? '' ); ?>" />
+                                <input type="hidden" name="match_time[<?php echo esc_html( $team->table_id ); ?>]" value="<?php echo esc_attr( $team->match_time ?? '' ); ?>" />
                             </th>
                             <td>
                                 <?php echo esc_html( $team->old_league_name ?? $team->old_league_title ?? '' ); ?>

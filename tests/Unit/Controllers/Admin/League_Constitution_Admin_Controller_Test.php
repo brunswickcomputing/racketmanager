@@ -68,4 +68,111 @@ final class League_Constitution_Admin_Controller_Test extends TestCase {
         self::assertArrayNotHasKey( 'view_model', $result );
         self::assertStringContainsString( 'page=racketmanager-leagues', $result['redirect'] );
     }
+
+    public function test_multi_season_resolves_latest_season_and_preceding_event_season(): void {
+        $seasons = array(
+            '2024' => array( 'name' => '2024' ),
+            '2025' => array( 'name' => '2025' ),
+            '2026' => array( 'name' => '2026' ),
+        );
+
+        $season_service      = $this->createMock( \Racketmanager\Services\Season_Service::class );
+        $season_service->method( 'get_all_seasons' )->willReturn( array( (object) array( 'name' => '2026' ) ) );
+
+        $event_query_service = $this->createMock( \Racketmanager\Services\Competition\Event_Query_Service::class );
+        $event_query_service->method( 'get_leagues' )->willReturn( array( (object) array( 'id' => 1 ) ) );
+        $event_query_service->method( 'get_teams' )->willReturn( 4 );
+        $event_query_service->method( 'get_constitution' )->willReturn( array( (object) array( 'id' => 100 ) ) );
+
+        $league_query_service = $this->createMock( \Racketmanager\Services\Competition\League_Query_Service::class );
+        $league_query_service->method( 'get_num_teams' )->willReturn( 4 );
+
+        $controller = $this->resolve_controller(
+            League_Constitution_Admin_Controller::class,
+            array(
+                'event_repository'     => $this->repository_with_event( $seasons ),
+                'season_service'       => $season_service,
+                'event_query_service'  => $event_query_service,
+                'league_query_service' => $league_query_service,
+            )
+        );
+
+        $result = $controller->constitution_page( array( 'event_id' => '10', 'season' => '2026' ), array() );
+
+        self::assertInstanceOf( League_Constitution_Page_View_Model::class, $result['view_model'] );
+        self::assertTrue( $result['view_model']->has_content );
+        self::assertSame( '2026', $result['view_model']->latest_season );
+        self::assertSame( '2025', $result['view_model']->latest_event_season );
+    }
+
+    public function test_intermediate_season_resolves_previous_event_season(): void {
+        $seasons = array(
+            '2024' => array( 'name' => '2024' ),
+            '2025' => array( 'name' => '2025' ),
+            '2026' => array( 'name' => '2026' ),
+        );
+
+        $season_service      = $this->createMock( \Racketmanager\Services\Season_Service::class );
+        $season_service->method( 'get_all_seasons' )->willReturn( array( (object) array( 'name' => '2025' ) ) );
+
+        $event_query_service = $this->createMock( \Racketmanager\Services\Competition\Event_Query_Service::class );
+        $event_query_service->method( 'get_leagues' )->willReturn( array( (object) array( 'id' => 1 ) ) );
+        $event_query_service->method( 'get_teams' )->willReturn( 4 );
+        $event_query_service->method( 'get_constitution' )->willReturn( array( (object) array( 'id' => 100 ) ) );
+
+        $league_query_service = $this->createMock( \Racketmanager\Services\Competition\League_Query_Service::class );
+        $league_query_service->method( 'get_num_teams' )->willReturn( 4 );
+
+        $controller = $this->resolve_controller(
+            League_Constitution_Admin_Controller::class,
+            array(
+                'event_repository'     => $this->repository_with_event( $seasons ),
+                'season_service'       => $season_service,
+                'event_query_service'  => $event_query_service,
+                'league_query_service' => $league_query_service,
+            )
+        );
+
+        $result = $controller->constitution_page( array( 'event_id' => '10', 'season' => '2025' ), array() );
+
+        self::assertInstanceOf( League_Constitution_Page_View_Model::class, $result['view_model'] );
+        self::assertTrue( $result['view_model']->has_content );
+        self::assertSame( '2025', $result['view_model']->latest_season );
+        self::assertSame( '2024', $result['view_model']->latest_event_season );
+    }
+
+    public function test_first_season_has_empty_latest_event_season(): void {
+        $seasons = array(
+            '2024' => array( 'name' => '2024' ),
+            '2025' => array( 'name' => '2025' ),
+        );
+
+        $season_service      = $this->createMock( \Racketmanager\Services\Season_Service::class );
+        $season_service->method( 'get_all_seasons' )->willReturn( array( (object) array( 'name' => '2024' ) ) );
+
+        $event_query_service = $this->createMock( \Racketmanager\Services\Competition\Event_Query_Service::class );
+        $event_query_service->method( 'get_leagues' )->willReturn( array( (object) array( 'id' => 1 ) ) );
+        $event_query_service->method( 'get_teams' )->willReturn( 4 );
+        $event_query_service->method( 'get_constitution' )->willReturn( array( (object) array( 'id' => 100 ) ) );
+
+        $league_query_service = $this->createMock( \Racketmanager\Services\Competition\League_Query_Service::class );
+        $league_query_service->method( 'get_num_teams' )->willReturn( 4 );
+
+        $controller = $this->resolve_controller(
+            League_Constitution_Admin_Controller::class,
+            array(
+                'event_repository'     => $this->repository_with_event( $seasons ),
+                'season_service'       => $season_service,
+                'event_query_service'  => $event_query_service,
+                'league_query_service' => $league_query_service,
+            )
+        );
+
+        $result = $controller->constitution_page( array( 'event_id' => '10', 'season' => '2024' ), array() );
+
+        self::assertInstanceOf( League_Constitution_Page_View_Model::class, $result['view_model'] );
+        self::assertTrue( $result['view_model']->has_content );
+        self::assertSame( '2024', $result['view_model']->latest_season );
+        self::assertSame( '', $result['view_model']->latest_event_season );
+    }
 }

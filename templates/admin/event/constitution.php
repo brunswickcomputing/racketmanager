@@ -67,7 +67,7 @@ if ( empty( $event->is_box ) && empty( $seasons ) ) {
         'leagues',
         'teams',
         [
-            'league_id' => (string) $last_league_id,
+            'league_id' => $last_league_id,
             'season'    => $latest_season,
             'type'      => 'constitution',
         ]

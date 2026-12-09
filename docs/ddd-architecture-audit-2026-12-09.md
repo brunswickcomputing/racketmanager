@@ -1,0 +1,291 @@
+# DDD / Hexagonal Architecture Audit — RacketManager (9 December 2026)
+
+> **Supersedes `docs/ddd-architecture-audit-2026-12-post-merge.md` for the purpose of tracking architectural debt.** The earlier reports (`docs/ddd-architecture-audit-2026-10.md`, `docs/ddd-architecture-audit-2026-11.md`, `docs/ddd-architecture-audit-2026-12.md`, `docs/ddd-architecture-audit-2026-12-post-merge.md`) are fully actioned and remain as the history of those remediation cycles. This report looks at what the guardrail suite does **not** measure.
+
+**Date:** 2026-12-09  
+**Plugin version:** 10.0.0 (`racketmanager.php`, `Requires PHP: 8.4`)  
+**Toolchain:** PHP 8.4.27 · PHPUnit 13.5.2 · nikic/php-parser 5.10.0 · Jest 30.5.2 · @babel/parser 7.29.14 · esbuild 0.28.2  
+**Tree audited:** commit `e87dce6` (clean working tree)  
+**Scope:** `src/php/` (1,247 files: `Application/` 424, `Domain/` 243, `Admin/` 162, `Infrastructure/` 125, `Services/` 113, `Presentation/` 86, `Exceptions/` 48, `Repositories/` 35, root files 4, `Rest/` 3, `Cli/` 2, `Sports/` 1, `Public/` 1), `templates/` (307 PHP files, 329 files in total), `src/js/` (106 files), the root files `racketmanager.php`, `functions.php` and `uninstall.php`, `tests/` and `.github/workflows/ci.yml`.  
+**Test count:** 9,356 PHPUnit tests listed (`Architecture` 393, `Integration` 149, `Unit` 8,814). Jest architecture ratchet: 41 tests in 2 suites.
+
+---
+
+## Legend and limits
+
+Every figure is tagged with how it was obtained:
+
+- **[A]** — measured by the PHP architecture suite (`tests/Architecture/`, php-parser AST). Authoritative.
+- **[J]** — measured by the Jest ratchet (`tests/js/architecture/`).
+- **[V]** — verified by reading the file at the cited line.
+- **[M]** — regex count over source files. Approximate: comments and docblocks are included, so treat these as ±10% and as upper bounds for `object` / `mixed` / `array` type counts.
+
+What was and was not run:
+
+- **Run:** `./vendor/bin/phpunit --testsuite Architecture` (393 tests, 3,141 assertions, green in 8.7 s) and `npm test -- tests/js/architecture` (41 tests, green).
+- **Not run:** the `Unit` and `Integration` PHPUnit suites, the rest of the Jest suite, PHPCS and Qodana. Nothing in this report is a claim about whether those pass.
+- **No code was changed** by the audit. Items that could not be confirmed are listed in §8.
+
+---
+
+## 1. Executive summary
+
+The layer boundaries the earlier audits set out to enforce are in place:
+
+- All **46 PHP rules** in `tests/Architecture/Rules/Layer_Rules.php` are strict and pass; `tests/Architecture/baseline.json` is `{}` **[A]**.
+- All **3 JS/template rules** pass; `tests/js/architecture/baseline.json` is `{}` **[J]**.
+- `src/php/` contains no `class_alias`, no `@deprecated` tag, no `TODO` / `FIXME` / `@todo`, no `var_dump` / `print_r` **[M]**. `template-tags.php` and `src/php/aliases.php` no longer exist **[V]**.
+
+The remaining debt sits where the rules do not look:
+
+1. **Six live defects**, two of which break user-facing pages, hidden because `tests/wp-stubs.php` still defines plugin functions that production deleted (§3).
+2. **The domain model is still setter-driven** behind large legacy services: 469 `set_*` methods in `Domain/`, four entities over 1,500 lines, and `Services/` classes of up to 2,379 lines reached through ports that mirror them method for method (§4.1, §4.2).
+3. **`Application/` is not framework-free and does not only depend inward**: it imports `Infrastructure\*` in 16 files, `Admin\DTO\*` in 20 and the `RacketManager` root class in 4, and it calls WordPress translation, scheduling and error APIs directly (§4.2).
+4. **Guardrail and CI gaps**: no rule covers the items in 3, inline `<script>` in templates, `$GLOBALS` writes, or superglobals outside the request parsers; CI does not run PHPCS, PHPStan or ESLint, and its smoke test checks nothing (§4.6).
+
+---
+
+## 2. Guardrail status
+
+| Suite | Rules | Strict | Ratchet | Baseline | Result |
+|---|---|---|---|---|---|
+| PHP `Architecture` (`tests/Architecture/`) | 46 | 46 | 0 | `{}` | 393 tests green **[A]** |
+| Jest ratchet (`tests/js/architecture/`) | 3 | 3 | 0 | `{}` | 41 tests green **[J]** |
+
+Five rules were added since the post-merge report (41 → 46): `domain.no_presentation_dtos`, `domain.no_stdclass`, `repositories.no_php_serialize`, `all.no_test_seams`, `templates.no_do_shortcode`. The full catalogue is in Appendix A.
+
+Because every rule is strict with an empty baseline, the suite now only prevents regression. It carries no remaining-debt figure, which is why this report proposes new ratchet rules (Appendix B) so the next phase has numbers to reduce.
+
+---
+
+## 3. Defects to fix first
+
+| ID | Defect | Evidence |
+|---|---|---|
+| DEF-1 | Tournament payment pages call a function that no longer exists, so they fatal when a fee is due. | `get_currency_amount()` in `templates/entry/tournament-payment.php:93` **[V]** and `templates/entry/tournament-payment-complete.php:87`; the only definition is the stub at `tests/wp-stubs.php:22` |
+| DEF-2 | Club invoice detail renders empty in production. | `Infrastructure/Wordpress/Shortcodes/Club_Shortcode_Adapter.php:332` guards `show_invoice()` with `function_exists`, and the function is gone |
+| DEF-3 | Tests cannot catch DEF-1 or DEF-2. | `tests/wp-stubs.php` defines 41 `Racketmanager\*` functions that production no longer has **[M]** |
+| DEF-4 | Uninstall never drops the plugin tables. | `uninstall.php:32-37` runs `$wpdb->prepare( 'DROP TABLE %s', $t )`, which quotes the table name as a string literal; it needs the `%i` identifier placeholder **[V]** |
+| DEF-5 | The CI "Composer Autoload Smoke Test" checks nothing. | `racketmanager.php:23-25` exits when `ABSPATH` is undefined, so the `php -r "require 'racketmanager.php'; …"` step in `.github/workflows/ci.yml` stops with exit code 0; the classes it then names (`Racketmanager\Player`, `Racketmanager\Charges`, …) no longer exist **[V]** |
+| DEF-6 | A nonce call that does nothing sits in an Application handler. | `Application/League/Queries/Get_League_Matches_Handler.php:20-22` calls `wp_verify_nonce( 'matches' )` with one argument and ignores the result **[V]** |
+
+Related, not confirmed: `tests/Unit/Template_Tags_Decoupling_Test.php` and the two runner fixtures in `tests/Unit/Infrastructure/Wordpress/Templates/Fixtures/` (`template_tag_wrapper_runner.php`, `template_tags_helper_runner.php`) still target the deleted `template-tags.php`. Whether they fail, skip or pass vacuously was not established.
+
+---
+
+## 4. Findings by layer
+
+### 4.1 Domain (243 files)
+
+| ID | Severity | Finding | Evidence |
+|---|---|---|---|
+| DOM-1 | High | Entities are large and driven by generic setters. State is `public private(set)`, so writes are guarded, but the model is still a property bag. | 469 `function set_` in `Domain/` **[M]**: `Competition` 74, `Event` 54, `League` 49, `Fixture` 44, `Tournament` 39, `League_Team` 37, `Player` 27, `Team` 23, `Club` 22, `Invoice` 16. Line counts: `Fixture.php` 2,341, `Competition.php` 2,082, `League.php` 1,534, `Event.php` 1,529, `Tournament.php` 1,391, `League_Team.php` 1,236 |
+| DOM-2 | High | Aggregates hold each other's objects instead of identifiers, and one event carries a whole aggregate. | `Tournament.php:137` holds `?Competition`; `Event.php:394` and `:458` hold `?League`; `League.php:445` holds `?Event`; `Domain/Fixture/Events/Fixture_Result_Finalized_Event.php:33` carries a `League` |
+| DOM-3 | High | Row mapping lives inside the Domain. | `from_object` and `from_array` are each defined 65 times **[M]** (25 in `DTO/`, about 40 in entity folders); `Event.php:588` and `League.php:582` take a raw `object $row`; `json_decode` in `Event.php:81`, `Competition.php:2041`, `Results_Report.php:142` |
+| DOM-4 | Medium | Domain events cover three aggregates only. | `record_event` is called in `Fixture.php` (`:1718`, `:2044`), `Tournament_Entry.php` (`:232`, `:273`, `:301`) and `Invoice.php:605`. 11 event classes, 9 listeners. `Competition`, `League`, `Event`, `Player`, `Team`, `Club` and `Tournament` record none |
+| DOM-5 | Medium | Repository ports are fat and loosely typed. | 27 port interfaces; `Event_Repository_Interface` 28 methods, `League_Repository_Interface` 27, `Fixture_Repository_Interface` 24, `Tournament_Repository_Interface` 21, `League_Team_Repository_Interface` 21. About 100 port methods return `array`, `object` or `mixed` **[M]** |
+| DOM-6 | Medium | Folders are organised by technical type beside the contexts. | `DTO/` 69 files (28% of the layer), `Enums/` 10, `Value_Objects/` 12, `Shared/` 6; `Event/` (eligibility) and `Events/` (domain-event plumbing) mean different things; `Match/` (4 files) overlaps `Fixture/` |
+| DOM-7 | Medium | Primitive obsession and direct clock reads remain. | Entity ids are `?int` although `Player_Id` and `Team_Id` exist; status and type literals (`'W'`, `'L'`, `'championship'`, `'league'`) appear about 27 times **[M]**; `Invoice.php:599`, `Events/Abstract_Domain_Event.php:15`, `Value_Objects/Date_Range.php:88` and `Tournament.php:321` read the current time instead of taking it from `Domain\Ports\Clock_Interface` |
+| DOM-8 | Low | 69 `phpcs:` suppressions, 40 of them `ExceptionNotEscaped`. | `Fixture.php` 13, `Tournament_Entry.php` 10, `Tournament_Schedule_Policy.php` 8 **[M]** |
+
+Clean: no `__()` or HTML in `Domain/`, no `#[AllowDynamicProperties]`, no real `serialize` / `unserialize`, the event-recording trait and dispatcher port exist, and the money / date / season / id value objects are `final readonly`.
+
+### 4.2 Application (424 files) and Services (113 files)
+
+| ID | Severity | Finding | Evidence |
+|---|---|---|---|
+| APP-1 | High | God services remain in `Services/`. | `Competition_Entry_Service` 2,379 lines, 20 constructor parameters; `Tournament_Service` 1,632 lines, 42 public methods; `Competition_Service` 1,219 lines, 51 public methods; `League_Service` 1,142; `Fixture/Fixture_Result_Manager` 1,040 lines, 21 constructor parameters; `Finance_Service` 1,001 |
+| APP-2 | High | Application ports mirror those services method for method, so handlers still depend on the legacy surface. | `Competition_Service_Interface` 46 methods, `Competition_Config_Validator_Interface` 44, `Tournament_Service_Interface` 42, `Player_Service_Interface` 25, `Event_Query_Service_Interface` 23 |
+| APP-3 | High | `Application/` imports outer layers. No rule covers this. | 16 files import `Racketmanager\Infrastructure\*` (request DTOs in `Submit_*_Command`, `Tournament_Service_Interface`, `Fixture_Result_Manager_Interface`, `Competition_Entry_Service_Interface`; `Wp_Scheduler` in `Admin/Commands/Competition_Season_Handler.php:17`; `Option_Service` in `Login/Services/Auth_Service.php:14`; `Response` in `Ports/Json_Response_Factory_Interface.php:12`). 20 files import `Racketmanager\Admin\DTO\*` (`Action_Result_DTO`, `Admin_Message_Type`). The four `Tournament/Notifications/Send_Tournament_*_Email_Handler` classes import the `Racketmanager\RacketManager` root class and read `$this->racketmanager->admin_email` **[V]** |
+| APP-4 | High | WordPress runtime calls inside Application and Services. `application.no_request_parsing` covers sanitising only. | Translation calls: 658 in Application, 435 in Services. `WP_Error` / `WP_User` / `is_wp_error`: 95 and 130. `wp_schedule_single_event`: `Competition_Season_Handler.php:569,583,618,653`, `Fixture/Listeners/Schedule_Fixture_Report_Listener.php:31`. Direct `get_option`: 5 calls in the four `Send_Tournament_*_Email_Handler` classes (the other 11 `get_option` matches go through `Option_Gateway_Interface`, which is correct). `get_permalink` and `get_the_ID` in `Get_League_Matches_Handler.php:79,106` **[V]**. Sanitise / escape calls in Services: 309, mostly `Services/Admin/*` dispatchers **[M]** |
+| APP-5 | High | Admin and Presentation bypass the ports and import the concrete services. | `Competition_Service` is imported by Admin controllers 26 times, `Tournament_Service` 15, `League_Service` 10, `Finance_Service` 4 **[M]** |
+| APP-6 | High | No transaction port. | Transactions exist only in `Repositories/Concerns/Wpdb_Transactions.php` (used by the Fixture, Tournament, Team and Invoice repositories), so multi-write handlers such as `Competition_Season_Handler` rely on per-repository atomicity |
+| APP-7 | High | Business rules live outside the Domain. | `Services/Competition_Service.php:805` `calculate_team_ratings`; `Services/Championship_Factory.php:322` `calculate_num_seeds`, `:342` `determine_current_final`; `Services/Fixture/Fixture_Permission_Service.php:321` `determine_player_cap_update_mode`; `Application/Competition/Queries/Get_Competition_Entry_Handler.php:674` `calculate_player_age`; `Standings_Service::calculate_points`; `Fixture_Result_Manager::apply_penalty` |
+| APP-8 | Medium | Mixed error contract. | `return false` / `return null`: 36 in Application, 136 in Services; catch-all `catch ( Throwable\|Exception )`: 13 and 25; `error_log`: 2 and 10 **[M]** |
+| APP-9 | Medium | Loose shapes. | `array $args` / `array $data` parameters: 41 in Application, 85 in Services; `Application/Common/` holds 19 static lookup classes; `Application/Login/Services/Auth_Service.php` is a WordPress-heavy `*_Service` inside Application |
+| APP-10 | Medium | Notifications are sent synchronously from legacy services. | `Services/Notification/Notification_Service.php`, `Notify_Service.php`; `Infrastructure/Gateways/Mail/Wp_Mailer.php:20` is the single `wp_mail` call site, behind `Mailer_Interface` |
+
+Existing ports to build on: `Domain\Ports\Clock_Interface`, `Application\Ports\Option_Gateway_Interface` and `Application\Ports\Settings_Service_Interface` already exist and are used by most handlers. The gap is the remaining direct calls, plus ports that do not exist yet (translator, current user, scheduler, logger, transaction manager).
+
+Clean: no `wp_mail` or `wp_remote_*` in either layer, and only 3 `new` of collaborators in Application.
+
+### 4.3 Infrastructure (125 files) and Repositories (35 files)
+
+| ID | Severity | Finding | Evidence |
+|---|---|---|---|
+| INF-1 | High | AJAX security is per method, not central. | `Infrastructure/Wordpress/Ajax/Ajax_Registry.php:18-45` only wraps `add_action`. The Club controller checks the nonce in 5 of 5 adapter methods (`Club_Ajax_Adapter.php:125,179,226,255,282`). The Account (8 actions), Admin (13), Frontend (12), Tournament (6), Finance (2) and Fixture controllers, and all ownership / capability checks, were **not traced** |
+| INF-2 | High | Superglobals outside the request parsers. | 8 `*_Ajax_Controller::get_request()` methods use `array_merge( $_GET, $_POST )`; 10 hits in `Shortcodes/*Adapter`; the Admin bridges (`Admin_Cup`, `Admin_League`, `Admin_Tournament`, …) pass whole `$_GET` / `$_POST` arrays to controllers (about 139 hits in `Admin/`) **[M]** |
+| INF-3 | Medium | Repository SQL relies on blanket suppressions, and `$wpdb` is fetched globally. | 14,410 lines, 129 `phpcs:ignore` **[M]**; about 27 classes run `global $wpdb` in the constructor (e.g. `Charge_Repository.php:34-38` **[V]**) instead of having it injected |
+| INF-4 | Medium | Repository return types are loose. | `Club_Repository::find_all(): array\|int` (`:233`), `Team_Repository::find_all(): array\|int` (`:758`), `Charge_Repository::save( object $entity ): int\|bool` (`:47`) |
+| INF-5 | Medium | Upgrades are a monolith with fragile failure detection. | `Services/Upgrade.php` is 802 lines with about 28 version steps; `Admin/Controllers/Upgrade_Admin_Controller.php:94-144` detects failure by reading `$GLOBALS['EZSQL_ERROR']` and the output buffer |
+| INF-6 | Medium | Shortcode adapters are uneven. | `League_Shortcode_Adapter` goes request parser → handler → presenter throughout; `Tournament_Shortcode_Adapter.php:408,429,431` calls `competition_service` directly and duck-types with `method_exists` |
+| INF-7 | Low | Misplaced folders. | `src/php/Rest/` (3 files) beside `Infrastructure/Wordpress/Rest/` (1); `Cli/` (2); `Public/` (1); `Sports/` (1); 48 classes in a context-less `Exceptions/`; `sql/` is empty |
+| INF-8 | Low | `global` reads of WordPress state. | `global $wp` in `Wp_Query_Vars.php` (4) and `Competition_Request.php:159`; `global $wp_query` in `Portal_Page_Router.php:111`; `global $wpdb` in `Plugin_Bootstrap.php:220` and `Activator.php:163` |
+| INF-9 | Low | The Stripe webhook route accepts GET and POST. | `Rest/Rest_Resources.php:303`; the handler verifies the signature (`:891-893`), so this is hardening only |
+
+Clean: gateways sit behind ports (`Stripe_Payment_Gateway` → `Payment_Gateway_Interface`, `Lta_Wtn_Gateway_Adapter` → `Rating_Gateway_Interface`); no `unserialize` outside `Serialized_Data_Migration_Service`; no `permission_callback => '__return_true'`; every repository class implements an interface (the nine files without `implements` are query objects and helpers).
+
+Retirement candidates once every site has migrated: `Json_Column::is_serialized` guards (`Domain/Shared/Json_Column.php:43,143`, `Fixture_Hydration_DTO.php:261`), `Cli/Migrate_Serialized_Data_Command` and `Infrastructure/Migration/`.
+
+### 4.4 Delivery: Admin (162), Presentation (86), templates (329), bootstrap
+
+| ID | Severity | Finding | Evidence |
+|---|---|---|---|
+| DEL-1 | High | The `RacketManager` singleton and service locator survive. | `src/php/RacketManager.php`: `get_instance()` (`:211`), `resolve_service()` (`:172`), about 12 public mutable properties (`:48-135`), 34 methods. `Plugin_Bootstrap.php:147` sets `$GLOBALS['racketmanager']`; `Presentation_Service_Provider.php:134-135` reads `$app?->site_url` and `$app?->site_name` |
+| DEL-2 | High | Global state is swapped during rendering. | `Presentation/Presenters/League_Standings_Presenter.php:81` and `Presentation/View/Shortcode_Template_Renderer.php:83-89` write `$GLOBALS['league']` and `$GLOBALS['event']`; two AJAX adapters call `$GLOBALS['racketmanager_*_callback']` |
+| DEL-3 | High | Presenters query repositories while rendering. | `Notification_Presenter` takes five repositories (`Presentation_Service_Provider.php:124-139`); `Order_Of_Play_Presenter` takes `fixture_repository` (`:179-185`) |
+| DEL-4 | High | Inline JavaScript in templates. The Jest ratchet scans `src/js` and inline `on*=` only. | 24 templates contain `<script`, 19 under `templates/admin/` (e.g. `admin/championship.php:20`, `admin/cup/draw.php:24`, `admin/league/standings.php:392`, `forms/register-page.php:30`) |
+| DEL-5 | Medium | Templates satisfy `templates.require_vm` while still using loose variables. | 121 `?? $vars[...]` fallbacks **[M]** (e.g. `templates/entry/tournament-payment.php:18-27` **[V]**); 231 `require` / `include` by path; 166 static calls into plugin classes, mostly `Public_Api::manage_url` |
+| DEL-6 | Medium | `functions.php` is nearly dead but still loaded. | `debug_to_console`, `log_trace` and `wp_get_current_url` have no production callers; the file also registers 28 rewrite tags on `init` (`:62-92`) and is required by `Plugin_Bootstrap.php:324` **[V]** |
+| DEL-7 | Medium | DI wiring is concentrated in very large providers. | `Admin_Screens_Service_Provider` 1,196 lines; `Competition_Service_Provider` 1,148; `Admin_Service_Provider` 833; `Admin_Redirect_Url_Builder` 812 |
+| DEL-8 | Low | An unescaped echo with a suppression. | `templates/account/message.php:45` echoes `$frame_source` into an iframe `srcdoc` under `phpcs:ignore EscapeOutput`; it needs sanitising or a documented trust boundary |
+| DEL-9 | Low | Bootstrap 4 markup remains. | `templates/admin/players/players.php:42` uses `data-toggle`, `data-placement`, `data-html` |
+
+Not `Admin_Display` debt: the 13 `Admin_*` root classes (`Admin_Cup`, `Admin_League`, `Admin_Tournament`, …) are `final readonly` bridges that only route to `Admin/Controllers/*`. Renaming them (`*_Screen_Bridge`) is cosmetic.
+
+### 4.5 JavaScript and assets
+
+| ID | Severity | Finding | Evidence |
+|---|---|---|---|
+| JS-1 | Medium | No REST transport. Everything posts form-encoded to `admin-ajax.php`. | `src/js/config/ajax-config.js` **[V]**; no REST call found in `src/js` |
+| JS-2 | Medium | Server-returned HTML is written with `innerHTML`. | 91 `innerHTML` assignments **[M]**, including `src/js/features/admin/admin-ajax.js:322` and `:578` (`response.responseJSON.data`) **[V]** |
+| JS-3 | Low | jQuery leftovers. | `css/jquery/` ships jQuery UI 1.13.2; `jquery` 4.0.0 is still a devDependency; `.eslintrc.json` enables the jquery env and turns `no-undef` off; `Asset_Manager.php:191-212` prints a global `RacketManagerAjaxL10n` in an inline script **[V]** |
+
+### 4.6 Tests, tooling and documentation
+
+| ID | Severity | Finding | Evidence |
+|---|---|---|---|
+| QA-1 | High | Tests run against stubs that are out of step with production. | See DEF-3. 708 unit test files against 15 integration files; no test uses a real database and CI has no MySQL service |
+| QA-2 | Medium | CI does not enforce the project's own coding standard or type checks. | `.github/workflows/ci.yml` runs PHPUnit, Jest and a SonarQube Cloud scan, and `codeql.yml` exists, but there is no PHPCS (`phpcs.xml.dist`), PHPStan, ESLint or Qodana step; ESLint is not installed; `composer phpcs` exists but is local only |
+| QA-3 | Medium | Stale guidance. | `docs/architecture.md:277` still shows a `['jquery', 'jquery-ui-core']` enqueue; the docblock at `tests/Architecture/Rules/Layer_Rules.php:13` points at the November report's Appendix A.1; the docblock at `tests/Architecture/Ports_Location_Test.php:14-16` lists only `Domain/Ports/` and omits `Domain/<Context>/Ports/`. `.junie/guidelines.md` and the audit index in `docs/architecture.md` / `docs/archive/README.md` were refreshed alongside this report |
+
+---
+
+## 5. Deprecated functions and classes
+
+- **None found** in `src/php`: `@deprecated` tags, `class_alias`, `get_page_by_title`, `date_i18n`, `strftime`, `FILTER_SANITIZE_STRING`, `utf8_encode`, `create_function`, `get_currentuserinfo`, `like_escape`, `mysql_*` (searched in `Infrastructure/` and `Repositories/`).
+- **Not cleanly verified:** the same API search over `Admin/` and `templates/` returned unreliable results and should be re-run (§8).
+- **Legacy usage that remains:**
+  - `wp_redirect` rather than `wp_safe_redirect` in `Infrastructure/Wordpress/Portal/Portal_Page_Router.php:101,142`.
+  - `add_option( 'racketmanager', …, '', 'yes' )` in `Activator.php:40` (empty deprecated parameter, string autoload flag).
+  - Bootstrap 4 `data-toggle` attributes (DEL-9).
+  - Calls to deleted plugin functions (DEF-1, DEF-2).
+
+---
+
+## 6. Roadmap
+
+### P0 — this week: correctness
+
+| Item | Action | Closes |
+|---|---|---|
+| P0-1 | Replace `get_currency_amount()` in the two payment templates with a formatted value on `$vm`. | DEF-1 |
+| P0-2 | Render the club invoice through the invoice presenter instead of `show_invoice()`. | DEF-2 |
+| P0-3 | Delete the 41 plugin-function stubs from `tests/wp-stubs.php` and fix whatever then fails. | DEF-3, QA-1 |
+| P0-4 | Use `%i` in `uninstall.php`; also remove the plugin's other options, transients and cron events. | DEF-4 |
+| P0-5 | Replace the CI smoke test with one that defines `ABSPATH`, loads the stubs and boots the container. | DEF-5 |
+| P0-6 | Remove the no-op nonce call from `Get_League_Matches_Handler`. | DEF-6 |
+| P0-7 | Add a strict rule that bare function calls in templates must resolve to a PHP, WordPress or declared function (Appendix B). | DEF-1, DEF-2 |
+| P0-8 | Delete or rewrite the tests that still target `template-tags.php`. | §3 |
+
+### P1 — next release: close the guardrail gaps
+
+Add each rule in Appendix B as a ratchet and commit its baseline. Then:
+
+| Item | Action | Closes |
+|---|---|---|
+| P1-1 | `Ajax_Registry` requires a nonce action and a capability at registration; trace the remaining controllers first. | INF-1 |
+| P1-2 | One request source for AJAX, shortcodes and Admin bridges, in `Infrastructure/Wordpress/Request/`. | INF-2 |
+| P1-3 | Move the 24 inline `<script>` blocks to ES modules driven by `data-action`. | DEL-4 |
+| P1-4 | Remove the `?? $vars[...]` fallbacks. | DEL-5 |
+| P1-5 | Stop writing `$GLOBALS`; inject `$wpdb` into repositories. | DEL-2, INF-3 |
+| P1-6 | Admin controllers and presenters type-hint Application ports, not `Services\*` classes. | APP-5 |
+| P1-7 | Move request DTOs and `Action_Result_DTO` to where Application may depend on them, or map them at the boundary. | APP-3 |
+| P1-8 | Run PHPCS, PHPStan (with a baseline) and ESLint in CI, alongside the existing SonarQube Cloud scan. | QA-2 |
+| P1-9 | Refresh `docs/architecture.md` and the stale comments in the architecture tests. | QA-3 |
+
+### P2 — version 11.0: dissolve `Services/`
+
+| Item | Action | Closes |
+|---|---|---|
+| P2-1 | Split the mirror ports per use case; move the rules in APP-7 into Domain services or entity methods. | APP-1, APP-2, APP-7 |
+| P2-2 | Add translator, current-user, scheduler, logger and transaction-manager ports; route the remaining direct calls through the existing clock, option and settings ports. | APP-4, APP-6 |
+| P2-3 | Replace `WP_Error` / `false` returns with exceptions or result objects. | APP-8 |
+| P2-4 | Retire the `RacketManager` singleton and `functions.php`; move the rewrite tags to `Infrastructure/Wordpress/`. | DEL-1, DEL-6 |
+| P2-5 | Presenters become pure mappers over read models returned by query handlers. | DEL-3 |
+| P2-6 | Fold `Rest/`, `Cli/`, `Public/` and `Sports/` into `Infrastructure/`; move exceptions into their contexts. | INF-7 |
+| P2-7 | One migration class per version, with a runner and typed failure reporting. | INF-5 |
+| P2-8 | Send notifications through domain events and the async queue. | APP-10 |
+
+### P3 — version 12.0: deepen the model
+
+| Item | Action | Closes |
+|---|---|---|
+| P3-1 | Replace setters with intention-revealing methods, starting with `Competition`, `Event`, `League` and `Fixture`. | DOM-1 |
+| P3-2 | Reference other aggregates by id; events carry ids and scalars. | DOM-2 |
+| P3-3 | Move row mapping out of Domain into repository mappers. | DOM-3 |
+| P3-4 | Record events on the remaining aggregates. | DOM-4 |
+| P3-5 | Split repository ports into read and write; typed criteria and results. | DOM-5, INF-4 |
+| P3-6 | Regroup Domain folders by context; rename `Event/` (eligibility). | DOM-6 |
+| P3-7 | Adopt id value objects and enums for result codes and competition types; take time from the clock port. | DOM-7 |
+| P3-8 | Move the JS transport to REST with JSON; render from data, not server HTML. | JS-1, JS-2 |
+| P3-9 | Add real-database integration tests and a MySQL service in CI. | QA-1 |
+
+---
+
+## 7. Next steps
+
+1. Do P0-1 to P0-3 together: fix the two payment templates and the invoice adapter, delete the stubs, and run the full suite. That run is the real measure of P0.
+2. Trace nonce, capability and ownership checks for the Account, Admin, Frontend, Tournament, Finance and Fixture AJAX controllers (INF-1). Only Club is proven.
+3. Add the Appendix B rules as ratchets and record their baselines, so P1 and P2 have numbers to reduce.
+
+---
+
+## 8. Not verified
+
+- Whether the `Unit` and `Integration` suites and the full Jest suite pass at `e87dce6`.
+- Nonce coverage for every AJAX controller except Club, and capability / ownership checks for all of them.
+- Deprecated WordPress API usage in `Admin/` and `templates/`; unescaped `echo` counts in templates; inline `style=` counts.
+- Whether `Presentation/View_Models` expose Domain entities to templates (`$vm->league->…` graphs).
+- Whether `Stripe\Exception` types escape the payment adapter.
+- Which catch-all blocks in Application and Services swallow the error.
+- `Event_Shortcode_Adapter` (only League and Tournament were read).
+- `Admin.php` (675 lines), `Public_Api.php` (275) and `Activator.php` (205) were not read in full.
+
+---
+
+## Appendix A — Guardrail catalogue at `e87dce6`
+
+**PHP (46, all strict)** — `tests/Architecture/Rules/Layer_Rules.php` **[A]**
+
+- **Domain (10):** `domain.no_wpdb`, `domain.no_outer_layer_imports`, `domain.no_superglobals`, `domain.no_wordpress_functions`, `domain.no_util_static`, `domain.no_untyped_constructor`, `domain.no_lenient_from_object`, `domain.no_public_mutable_properties`, `domain.no_presentation_dtos`, `domain.no_stdclass`.
+- **Application (9):** `application.no_wpdb`, `application.no_global_racketmanager`, `application.no_superglobals`, `application.no_concrete_repositories`, `application.no_presentation_imports`, `application.no_concrete_services`, `application.no_util_static`, `application.no_global_wp`, `application.no_request_parsing`.
+- **Services and Repositories (8):** `services.no_wpdb`, `services.no_global_racketmanager`, `services.no_presentation_imports`, `services.no_concrete_repositories`, `services.no_superglobals`, `services.no_wordpress_hooks`, `repositories.no_service_imports`, `repositories.no_php_serialize`.
+- **Cross-cutting (11):** `all.no_legacy_helper_calls`, `all.no_deprecated_helper_calls`, `all.no_deprecated_template_includes`, `all.no_get_instance_outside_bootstrap`, `all.no_alias_class_references`, `all.strict_types`, `all.no_extract`, `all.no_fallback_construction`, `all.no_literal_container_keys`, `all.no_literal_resolve_service`, `all.no_test_seams`.
+- **Templates (5):** `templates.no_globals_or_db`, `templates.no_global_racketmanager`, `templates.no_do_shortcode`, `templates.no_legacy_helper_calls`, `templates.require_vm`.
+- **Admin (2):** `admin.no_template_require`, `admin.no_admin_display_inheritance`.
+- **Scanner (1):** `scanner.parse_error`.
+
+Alongside the rule catalogue the suite also runs `Ports_Location_Test`, `Baseline_Integrity_Test`, the dead-code auditor and the support tests.
+
+**JS / templates (3, all strict)** — `tests/js/architecture/support/rules.js` **[J]**: `js.jquery_reference`, `js.window_global_assignment`, `templates.inline_event_handler`.
+
+## Appendix B — Proposed rules
+
+Ids are suggestions. All start as ratchets except the first.
+
+| Proposed id | What it forbids | Roadmap | Closes |
+|---|---|---|---|
+| `templates.no_unresolved_function_calls` (strict) | A bare function call in a template that is not a PHP, WordPress or declared plugin function | P0-7 | DEF-1, DEF-2 |
+| `application.no_outer_layer_imports` | `Infrastructure\*`, `Admin\*`, `Rest\*`, `Public\*` and the root `RacketManager` class in `Application/` | P1 | APP-3 |
+| `application.no_wordpress_functions` | WordPress runtime calls in `Application/` (translation, options, hooks, scheduling, URLs, `WP_Error`) | P1 | APP-4 |
+| `infrastructure.superglobals_only_in_request` | Superglobals in `Infrastructure/` outside `Wordpress/Request/` | P1 | INF-2 |
+| `admin.no_superglobals` | Superglobals in `Admin/` | P1 | INF-2 |
+| `admin.no_concrete_services`, `presentation.no_concrete_services` | Imports of `Services\*` classes other than through Application ports | P1 | APP-5 |
+| `presentation.no_repository_ports` | Repository ports injected into presenters | P1 | DEL-3 |
+| `all.no_globals_write` | Assignments to `$GLOBALS[...]` outside the composition root | P1 | DEL-2 |
+| `repositories.no_global_wpdb` | `global $wpdb` in `Repositories/` | P1 | INF-3 |
+| `templates.no_inline_script` (Jest) | `<script>` blocks in templates | P1 | DEL-4 |
+| `templates.no_vars_fallback` | `?? $vars[...]` and bare-variable fallbacks in templates | P1 | DEL-5 |
+| AJAX registration test | An action registered without a nonce action and capability | P1 | INF-1 |
+| `domain.no_generic_setters` | New `set_*` methods on entities | P3 | DOM-1 |

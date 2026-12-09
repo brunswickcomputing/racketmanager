@@ -2,307 +2,11 @@
 declare(strict_types=1);
 
 namespace Racketmanager {
-    if ( ! function_exists( 'Racketmanager\show_alert' ) ) {
-        function show_alert( string $message, string $type = 'info', ?string $template = null ): string {
-            return sprintf( "<div class='alert alert-%s'>%s</div>", $type, $message );
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\the_match_time' ) ) {
-        function the_match_time( $start_time ): void {
-            if ( '00:00' === $start_time ) {
-                echo '';
-            } else {
-                echo (string) $start_time;
-            }
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\get_currency_amount' ) ) {
-        function get_currency_amount( $amount ): string {
-            if ( null !== $amount && '' !== $amount ) {
-                return '£' . (string) $amount;
-            }
-            return '';
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\the_currency_amount' ) ) {
-        function the_currency_amount( $amount ): void {
-            if ( null !== $amount && '' !== $amount ) {
-                echo '£' . (string) $amount;
-            }
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\latest_results' ) ) {
-        function latest_results( int $club_id = 0, array $args = array() ): void {}
-    }
-
-    if ( ! function_exists( 'Racketmanager\daily_matches' ) ) {
-        function daily_matches( array $args = array() ): void {}
-    }
-
-    if ( ! function_exists( 'Racketmanager\upcoming_matches' ) ) {
-        function upcoming_matches( int $club_id = 0, array $args = array() ): void {}
-    }
-
-    if ( ! function_exists( 'Racketmanager\show_score' ) ) {
-        function show_score( int $match_id, array $args = array() ): string {
-            $args['id'] = $match_id;
-            $shortcode  = '[score';
-            foreach ( $args as $key => $value ) {
-                $shortcode .= ' ' . $key . "='" . $value . "'";
-            }
-            return do_shortcode( $shortcode . ']' );
-        }
-    }
-
-
-    if ( ! function_exists( 'Racketmanager\player_search' ) ) {
-        function player_search( string $search_string, array $args = [] ): string {
-            return "<div>Player search for: $search_string</div>";
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\event_dropdown' ) ) {
-        function event_dropdown( int $competition_id, array $args = array() ): string {
-            return "<select name='event_id'></select>";
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\league_dropdown' ) ) {
-        function league_dropdown( int $event_id, array $args = array() ): string {
-            return "<select name='league_id'></select>";
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\season_dropdown' ) ) {
-        function season_dropdown( int $league_id, array $args = array() ): string {
-            return "<select name='season'></select>";
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\league_standings' ) ) {
-        function league_standings( int $league_id, array $args = array() ): void {
-            $defaults          = array(
-                'season'   => false,
-                'template' => 'last5',
-                'group'    => false,
-                'home'     => 0,
-            );
-            $args              = array_merge( $defaults, $args );
-            $args['league_id'] = $league_id;
-
-            $shortcode = '[standings';
-            foreach ( $args as $key => $value ) {
-                $shortcode .= ' ' . $key . "='" . $value . "'";
-            }
-            $shortcode .= ']';
-            echo do_shortcode( $shortcode );
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\league_matches' ) ) {
-        function league_matches( int $league_id, array $args = array() ): void {
-            $defaults          = array(
-                'season'                   => '',
-                'template'                 => '',
-                'mode'                     => '',
-                'limit'                    => 'true',
-                'match_day'                => 'current',
-                'group'                    => false,
-                'order'                    => false,
-                'show_match_day_selection' => '',
-                'time'                     => '',
-                'team'                     => 0,
-                'home_only'                => 'false',
-                'match_date'               => false,
-                'dateformat'               => '',
-            );
-            $args              = array_merge( $defaults, $args );
-            $args['league_id'] = $league_id;
-
-            $shortcode = '[matches';
-            foreach ( $args as $key => $value ) {
-                $shortcode .= ' ' . $key . "='" . $value . "'";
-            }
-            $shortcode .= ']';
-            echo do_shortcode( $shortcode );
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\league_crosstable' ) ) {
-        function league_crosstable( int $league_id, array $args = array() ): void {
-            $defaults          = array(
-                'season'   => false,
-                'group'    => '',
-                'template' => '',
-                'mode'     => '',
-            );
-            $args              = array_merge( $defaults, $args );
-            $args['league_id'] = $league_id;
-
-            $shortcode = '[crosstable';
-            foreach ( $args as $key => $value ) {
-                $shortcode .= ' ' . $key . "='" . $value . "'";
-            }
-            $shortcode .= ']';
-            echo do_shortcode( $shortcode );
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\league_teams' ) ) {
-        function league_teams( int $league_id, array $args = array() ): void {
-            $defaults          = array(
-                'season'   => false,
-                'template' => '',
-                'group'    => false,
-            );
-            $args              = array_merge( $defaults, $args );
-            $args['league_id'] = $league_id;
-
-            $shortcode = '[teams';
-            foreach ( $args as $key => $value ) {
-                $shortcode .= ' ' . $key . "='" . $value . "'";
-            }
-            $shortcode .= ']';
-            echo do_shortcode( $shortcode );
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\league_players' ) ) {
-        function league_players( int|string $league_id, array $args = array() ): void {
-            $defaults          = array(
-                'season'   => false,
-                'template' => '',
-                'group'    => false,
-            );
-            $args              = array_merge( $defaults, $args );
-            $args['league_id'] = intval( $league_id );
-
-            $shortcode = '[league-players';
-            foreach ( $args as $key => $value ) {
-                $shortcode .= ' ' . $key . "='" . $value . "'";
-            }
-            $shortcode .= ']';
-            echo do_shortcode( $shortcode );
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\get_league_template' ) ) {
-        function get_league_template( string $template = '', ?\Racketmanager\Application\League\DTOs\League_View_State $view_state = null ): string {
-            return $view_state?->get_template( $template ) ?? '';
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\match_dropdown' ) ) {
-        function match_dropdown( int $league_id, array $args = array() ): string {
-            return "<select name='match_id'></select>";
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\team_order_players' ) ) {
-        function team_order_players( int $event_id, array $args = array() ): string {
-            return "<div class='team-order-players'></div>";
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\event_team_match_dropdown' ) ) {
-        function event_team_match_dropdown( int $event_id, array $args = array() ): string {
-            return "<select name='team_matches'></select>";
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\show_team_edit_modal' ) ) {
-        function show_team_edit_modal( int $team_id, array $args = array() ): string {
-            return "<div class='modal-team-edit'></div>";
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\last_5_matches' ) ) {
-        function last_5_matches( int $league_id, array $args = array() ): string {
-            return "<div class='last-5-matches'></div>";
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\is_lta_number_required' ) ) {
-        function is_lta_number_required(): bool {
-            $container = \Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher::container();
-            if ( null !== $container ) {
-                if ( $container->is_registered( \Racketmanager\Application\Player\Ports\Player_Roster_Policy_Interface::class ) ) {
-                    $policy = $container->get( \Racketmanager\Application\Player\Ports\Player_Roster_Policy_Interface::class );
-                    if ( $policy instanceof \Racketmanager\Application\Player\Ports\Player_Roster_Policy_Interface ) {
-                        return $policy->is_lta_number_required();
-                    }
-                }
-                if ( $container->is_registered( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ) ) {
-                    $service = $container->get( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class );
-                    if ( $service instanceof \Racketmanager\Infrastructure\Wordpress\Options\Option_Service ) {
-                        return $service->is_lta_number_required();
-                    }
-                }
-
-                return false;
-            }
-
-            return (bool) ( $GLOBALS['wp_stubs_is_lta_number_required'] ?? false );
-        }
-    }
-
     if ( ! function_exists( 'Racketmanager\do_action' ) ) {
         function do_action( string $hook_name, ...$arg ): void {
             if ( isset( $GLOBALS['wp_stubs_do_action_callback'] ) && is_callable( $GLOBALS['wp_stubs_do_action_callback'] ) ) {
                 ( $GLOBALS['wp_stubs_do_action_callback'] )( $hook_name, ...$arg );
             }
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\constitution_notification' ) ) {
-        function constitution_notification( int $event_id, array $args = [] ): string {
-            return "Constitution notification for event $event_id";
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\withdrawn_team_email' ) ) {
-        function withdrawn_team_email( array $args = [] ): string {
-            return 'Withdrawn team notification';
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\manage_url' ) ) {
-        function manage_url( string $section, string $view = '', array $query_args = [] ): string {
-            $container = \Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher::container();
-            if ( null !== $container && $container->is_registered( \Racketmanager\Application\Ports\Manage_Url_Resolver_Interface::class ) ) {
-                $resolver = $container->get( \Racketmanager\Application\Ports\Manage_Url_Resolver_Interface::class );
-                if ( $resolver instanceof \Racketmanager\Application\Ports\Manage_Url_Resolver_Interface ) {
-                    return $resolver->get_url( $section, $view, $query_args );
-                }
-            }
-
-            $route_mapper = new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper();
-            $admin_page   = $route_mapper->section_to_admin_page( $section );
-            $query        = [ 'page' => $admin_page ];
-            if ( '' !== $view ) {
-                $query['view'] = $view;
-            }
-            $query = array_merge( $query, $query_args );
-
-            return admin_url( 'admin.php?' . http_build_query( $query ) );
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\is_manage_portal_context' ) ) {
-        function is_manage_portal_context(): bool {
-            $container = \Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher::container();
-            if ( null !== $container && $container->is_registered( \Racketmanager\Application\Ports\Manage_Url_Resolver_Interface::class ) ) {
-                $resolver = $container->get( \Racketmanager\Application\Ports\Manage_Url_Resolver_Interface::class );
-                if ( $resolver instanceof \Racketmanager\Application\Ports\Manage_Url_Resolver_Interface ) {
-                    return $resolver->is_portal_context();
-                }
-            }
-
-            return false;
         }
     }
 
@@ -521,6 +225,20 @@ namespace {
         }
     }
 
+    if ( ! function_exists( 'delete_option' ) ) {
+        function delete_option( $option ) {
+            $GLOBALS['wp_stubs_deleted_options'][] = $option;
+            if ( isset( $GLOBALS['wp_stubs_delete_option'] ) && is_callable( $GLOBALS['wp_stubs_delete_option'] ) ) {
+                return ( $GLOBALS['wp_stubs_delete_option'] )( $option );
+            }
+            if ( isset( $GLOBALS['wp_stubs_options'][ $option ] ) ) {
+                unset( $GLOBALS['wp_stubs_options'][ $option ] );
+                return true;
+            }
+            return true;
+        }
+    }
+
     if ( ! function_exists( 'is_page' ) ) {
         function is_page( $page = '' ) {
             if ( isset( $GLOBALS['wp_stubs_is_page'] ) && is_callable( $GLOBALS['wp_stubs_is_page'] ) ) {
@@ -560,6 +278,7 @@ namespace {
         #[\AllowDynamicProperties]
         class wpdb {
             public $prefix = "wp_";
+            public $options = "wp_options";
             public $racketmanager = "wp_racketmanager_leagues";
             public $racketmanager_leagues = "wp_racketmanager_leagues";
             public $racketmanager_league_teams = "wp_racketmanager_league_teams";
@@ -596,28 +315,30 @@ namespace {
             public function __construct( $dbuser, $dbpassword, $dbname, $dbhost ) {
             }
 
+            public function esc_like( $text ) {
+                return addcslashes( (string) $text, "_%\\\\" );
+            }
+
             public function prepare( $query, ...$args ) {
                 if ( empty($args) ) return $query;
                 if ( is_array($args[0]) && count($args) === 1 ) $args = $args[0];
                 
-                $prepared_args = [];
-                foreach ($args as $arg) {
-                    if (is_string($arg)) {
-                        $prepared_args[] = "\'" . addslashes($arg) . "\'";
-                    } else {
-                        $prepared_args[] = $arg;
-                    }
-                }
-
                 $query = str_replace( "\'%s\'", "%s", $query );
-                $query = str_replace( "%d", "%s", $query );
-                $query = str_replace( "%f", "%s", $query );
-                
-                try {
-                    return vsprintf( $query, $prepared_args );
-                } catch (\Throwable $e) {
-                    return $query;
-                }
+                $arg_idx = 0;
+                $query = preg_replace_callback( \'/(?<!%)%([sdfi])/\', function( $m ) use ( &$args, &$arg_idx ) {
+                    if ( ! array_key_exists( $arg_idx, $args ) ) {
+                        return $m[0];
+                    }
+                    $arg = $args[ $arg_idx++ ];
+                    if ( "i" === $m[1] ) {
+                        return "`" . str_replace( "`", "``", (string) $arg ) . "`";
+                    }
+                    if ( is_string( $arg ) ) {
+                        return "\'" . addslashes( $arg ) . "\'";
+                    }
+                    return (string) $arg;
+                }, $query );
+                return $query;
             }
             public function get_row( $query, $output = "OBJECT" ) { 
                 if ( $this->get_row_callback ) return ($this->get_row_callback)($query);
@@ -951,11 +672,6 @@ namespace {
     if ( ! function_exists( 'wp_timezone' ) ) {
         function wp_timezone(): DateTimeZone {
             return new DateTimeZone( date_default_timezone_get() );
-        }
-    }
-
-    if ( ! function_exists( 'show_alert' ) ) {
-        function show_alert( string $message, string $type = 'info', ?string $template = null ): void {
         }
     }
 
@@ -1567,6 +1283,20 @@ namespace {
                 return $GLOBALS['wp_stubs_clear_scheduled_hook_callback']( $hook, $args );
             }
             return 0;
+        }
+    }
+
+    if ( ! isset( $GLOBALS['wp_unscheduled_hooks'] ) ) {
+        $GLOBALS['wp_unscheduled_hooks'] = [];
+    }
+
+    if ( ! function_exists( 'wp_unschedule_hook' ) ) {
+        function wp_unschedule_hook( $hook ) {
+            if ( isset( $GLOBALS['wp_stubs_unschedule_hook_callback'] ) ) {
+                return ( $GLOBALS['wp_stubs_unschedule_hook_callback'] )( $hook );
+            }
+            $GLOBALS['wp_unscheduled_hooks'][] = $hook;
+            return true;
         }
     }
 
@@ -2308,6 +2038,52 @@ namespace {
         );
     }
 
+    if ( ! class_exists( 'WP_Role' ) ) {
+        eval(
+            '
+        class WP_Role {
+            public string $name = "";
+            public array $capabilities = array();
+
+            public function __construct( $role = "", $capabilities = array() ) {
+                $this->name         = (string) $role;
+                $this->capabilities = (array) $capabilities;
+            }
+
+            public function add_cap( $cap, $grant = true ): void {
+                $this->capabilities[ $cap ] = (bool) $grant;
+            }
+
+            public function remove_cap( $cap ): void {
+                unset( $this->capabilities[ $cap ] );
+            }
+
+            public function has_cap( $cap ): bool {
+                return ! empty( $this->capabilities[ $cap ] );
+            }
+        }
+        '
+        );
+    }
+
+    if ( ! function_exists( 'get_role' ) ) {
+        function get_role( $role ) {
+            if ( isset( $GLOBALS['wp_stubs_get_role_callback'] ) ) {
+                return ( $GLOBALS['wp_stubs_get_role_callback'] )( $role );
+            }
+            if ( isset( $GLOBALS['wp_stubs_roles'][ $role ] ) ) {
+                return $GLOBALS['wp_stubs_roles'][ $role ];
+            }
+            if ( ! isset( $GLOBALS['wp_roles_storage'] ) ) {
+                $GLOBALS['wp_roles_storage'] = array(
+                    'administrator' => new \WP_Role( 'administrator', array() ),
+                    'editor'        => new \WP_Role( 'editor', array() ),
+                );
+            }
+            return $GLOBALS['wp_roles_storage'][ $role ] ?? null;
+        }
+    }
+
     if ( ! function_exists( 'register_widget' ) ) {
         function register_widget( $widget ): void {
             $GLOBALS['wp_stubs_registered_widgets'][] = $widget;
@@ -2316,91 +2092,6 @@ namespace {
 
     if ( ! function_exists( 'wp_reset_postdata' ) ) {
         function wp_reset_postdata(): void {}
-    }
-}
-
-namespace Racketmanager {
-
-    if ( ! function_exists( 'Racketmanager\show_club_role_modal' ) ) {
-        function show_club_role_modal( $club_role_id, array $args = array() ): string {
-            return 'club-role-modal:' . (int) $club_role_id . ':' . ( $args['modal'] ?? '' );
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\show_purchase_order_modal' ) ) {
-        function show_purchase_order_modal( $invoice_id, array $args = array() ): string {
-            return 'purchase-order-modal:' . (int) $invoice_id;
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\show_invoice' ) ) {
-        function show_invoice( $invoice_id, array $args = array() ): string {
-            return 'invoice:' . (int) $invoice_id;
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\show_message' ) ) {
-        function show_message( $message_id ): string {
-            return 'message-content:' . (int) $message_id;
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\tournament_withdrawal_modal' ) ) {
-        function tournament_withdrawal_modal( $tournament_id, array $args = array() ): string {
-            return 'tournament-withdrawal-modal:' . (int) $tournament_id;
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\event_partner_modal' ) ) {
-        function event_partner_modal( $event_id, array $args = array() ): string {
-            if ( isset( $GLOBALS['racketmanager_event_partner_modal_callback'] ) ) {
-                return ( $GLOBALS['racketmanager_event_partner_modal_callback'] )( $event_id, $args );
-            }
-            return 'event-partner-modal:' . (int) $event_id;
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\result_notification' ) ) {
-        function result_notification( $match_id, $args = array() ) {
-            return 'Result notification for match ' . $match_id;
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\captain_result_notification' ) ) {
-        function captain_result_notification( $match_id, $args = array() ) {
-            return 'Captain result notification for match ' . $match_id;
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\match_team_withdrawn_notification' ) ) {
-        function match_team_withdrawn_notification( $match_id, $args = array() ) {
-            return 'Team withdrawn notification for match ' . $match_id;
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\show_standings' ) ) {
-        function show_standings( string $key ): bool {
-            global $league;
-            if ( isset( $league->standings[ $key ] ) && 1 === (int) $league->standings[ $key ] ) {
-                return true;
-            }
-            return false;
-        }
-    }
-}
-
-namespace Racketmanager {
-
-    if ( ! function_exists( 'Racketmanager\match_header' ) ) {
-        function match_header( int $match_id, array $args = array() ): string {
-            return 'match header content';
-        }
-    }
-
-    if ( ! function_exists( 'Racketmanager\match_detail' ) ) {
-        function match_detail( int $match_id, array $args = array() ): string {
-            return 'match detail content';
-        }
     }
 }
 

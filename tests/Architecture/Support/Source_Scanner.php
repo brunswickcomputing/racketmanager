@@ -39,7 +39,7 @@ final class Source_Scanner {
 
     /**
      * Scan every PHP file in the plugin that architecture rules may target: `src/php/**`,
-     * `templates/**` and the root helper files `functions.php` / `template-tags.php`.
+     * `templates/**` and the root helper file `functions.php`.
      *
      * @return array<string, Source_File> Keyed by plugin-root-relative path, sorted.
      */

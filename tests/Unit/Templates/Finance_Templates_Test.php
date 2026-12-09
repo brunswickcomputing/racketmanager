@@ -361,30 +361,21 @@ class Finance_Templates_Test extends TestCase {
         );
 
         $result = $handler->handle( new Get_Club_Invoices_Query( club_name: 'Leigh', invoice_ref: '22', is_admin: true ) );
-        $club_presenter = new Club_Presenter();
-        $return_url = $result->club ? $club_presenter->get_link( $result->club, 'invoices' ) : '';
-        $details = function_exists( '\Racketmanager\show_invoice' ) ? \Racketmanager\show_invoice( $result->invoice->id ) : '';
+
+        $this->assertSame( 'invoice', $result->template_ref );
+        $this->assertSame( $invoice, $result->invoice );
+        $this->assertTrue( $result->user_can_manage->club );
+
         $invoice_vm = $this->presenter->present_club_invoice_detail(
             invoice: $result->invoice,
             club: $result->club,
-            return_url: $return_url,
-            details: $details
-        );
-        $view = new \Racketmanager\Presentation\View_Models\Shortcode_View_Model(
-            template: $result->template_ref,
-            vars: [
-                'club'            => $result->club,
-                'user_can_manage' => $result->user_can_manage,
-                'invoices'        => null,
-                'invoice'         => $invoice_vm,
-            ],
-            template_type: 'club'
+            return_url: '/clubs/leigh/invoices/',
+            details: '<p>Invoice details content</p>'
         );
 
-        $this->assertSame( 'invoice', $view->template );
-        $this->assertSame( 22, $view->vars['invoice']->id );
-        $this->assertSame( '/clubs/leigh/invoices/', $view->vars['invoice']->return_url );
-        $this->assertTrue( $view->vars['user_can_manage']->club );
+        $this->assertSame( 22, $invoice_vm->id );
+        $this->assertSame( '/clubs/leigh/invoices/', $invoice_vm->return_url );
+        $this->assertSame( '<p>Invoice details content</p>', $invoice_vm->details );
     }
 
     public function test_invoice_template_renders_login_message_when_not_logged_in(): void {

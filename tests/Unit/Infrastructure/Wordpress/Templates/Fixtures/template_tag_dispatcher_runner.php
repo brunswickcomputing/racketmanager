@@ -1,11 +1,10 @@
 <?php
 /**
- * Child-process runner for template tag wrapper parity tests.
+ * Child-process runner for template tag dispatcher parity tests.
  *
- * Loads the real template-tags.php WITHOUT tests/wp-stubs.php (which defines guarded stubs with the same
- * names) and replays every fixture case against a recording container.
+ * Replays every fixture case against a recording container via Template_Tag_Dispatcher::render().
  *
- * Usage: php template_tag_wrapper_runner.php <fixture.json>
+ * Usage: php template_tag_dispatcher_runner.php <fixture.json>
  * Output: JSON list of {class, method, args} (or {error}) per fixture case, in fixture order.
  */
 

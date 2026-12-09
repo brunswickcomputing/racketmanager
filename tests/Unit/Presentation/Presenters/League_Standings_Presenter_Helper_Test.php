@@ -214,20 +214,6 @@ final class League_Standings_Presenter_Helper_Test extends TestCase {
         self::assertSame( '', League_Standings_Presenter::get_league_template( null, 'unknown', $view_state ) );
     }
 
-    public function test_global_get_league_template_resolves_view_state(): void {
-        $view_state = new League_View_State(
-            templates: [
-                'standings' => 'standings-custom.php',
-            ]
-        );
-
-        // Explicit view state argument.
-        self::assertSame( 'standings-custom.php', \Racketmanager\get_league_template( 'standings', $view_state ) );
-
-        // Empty without view state.
-        self::assertSame( '', \Racketmanager\get_league_template( 'standings' ) );
-    }
-
     public function test_standings_view_model_delegates_to_presenter_helpers(): void {
         $league = (object) [
             'standings' => [

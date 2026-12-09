@@ -217,7 +217,7 @@ final class Template_Tag_Dispatcher_Test extends TestCase {
     }
 
     /**
-     * Replays every public template-tag wrapper (real template-tags.php) in an isolated PHP process and
+     * Replays every mapped template tag in an isolated PHP process and
      * checks the adapter call matches what the legacy do_shortcode() string path produced.
      * The fixture was derived from the pre-refactor wrappers parsed with WordPress shortcode_parse_atts().
      */
@@ -260,7 +260,7 @@ final class Template_Tag_Dispatcher_Test extends TestCase {
      * @return array<int, array<string, mixed>>
      */
     private function run_runner(): array {
-        $command = escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( self::FIXTURE_DIR . '/template_tag_wrapper_runner.php' )
+        $command = escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( self::FIXTURE_DIR . '/template_tag_dispatcher_runner.php' )
             . ' ' . escapeshellarg( self::FIXTURE_DIR . '/template_tag_legacy_expectations.json' );
         $process = proc_open( $command, [ 1 => [ 'pipe', 'w' ], 2 => [ 'pipe', 'w' ] ], $pipes );
         $this->assertIsResource( $process );

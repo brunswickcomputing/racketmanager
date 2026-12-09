@@ -122,6 +122,8 @@ final class Layer_Rules_Test extends TestCase {
         yield 'templates.no_global_racketmanager' => [ 'templates.no_global_racketmanager', 'templates/x.php', "<?php\nnamespace Racketmanager;\nglobal \$racketmanager;", 'global $racketmanager' ];
         yield 'templates.no_do_shortcode (templates)' => [ 'templates.no_do_shortcode', 'templates/x.php', "<?php\nnamespace Racketmanager;\necho do_shortcode( '[club]' );", 'do_shortcode()' ];
         yield 'templates.no_legacy_helper_calls' => [ 'templates.no_legacy_helper_calls', 'templates/x.php', "<?php\nnamespace Racketmanager;\necho seo_url( 'x' );", 'Racketmanager\seo_url()' ];
+        yield 'templates.no_unresolved_function_calls (unresolved call)' => [ 'templates.no_unresolved_function_calls', 'templates/x.php', "<?php\nnamespace Racketmanager;\nget_currency_amount( 12 );", 'get_currency_amount()' ];
+        yield 'templates.no_unresolved_function_calls (fully-qualified missing call)' => [ 'templates.no_unresolved_function_calls', 'templates/x.php', "<?php\nnamespace Racketmanager;\n\\Racketmanager\\missing_function();", 'Racketmanager\missing_function()' ];
         yield 'admin.no_template_require' => [ 'admin.no_template_require', 'src/php/Admin/Admin_League.php', "<?php\nnamespace Racketmanager\\Admin;\n" . 'class Admin_League { function f() { require_once RACKETMANAGER_PATH . "templates/admin/league/show.php"; } }', 'templates/admin/league/show.php' ];
         yield 'scanner.parse_error' => [ 'scanner.parse_error', 'src/php/Services/Broken.php', "<?php\nnamespace Racketmanager\\Services;\nclass Broken { function f( { }", 'parse error' ];
 
@@ -203,6 +205,7 @@ final class Layer_Rules_Test extends TestCase {
         yield 'admin.no_template_require ignores non-template includes' => [ 'admin.no_template_require', 'src/php/Admin/Admin_League.php', "<?php\nnamespace Racketmanager\\Admin;\nclass Admin_League { function f() { require_once RACKETMANAGER_PATH . 'functions.php'; } }" ];
         yield 'templates.no_globals_or_db ignores local variables' => [ 'templates.no_globals_or_db', 'templates/x.php', "<?php\nnamespace Racketmanager;\necho \$vm->title, \$post->ID;" ];
         yield 'templates.no_do_shortcode ignores Template_Tag_Dispatcher' => [ 'templates.no_do_shortcode', 'templates/x.php', "<?php\nnamespace Racketmanager;\nfunction c() { return \\Racketmanager\\Infrastructure\\Wordpress\\Templates\\Template_Tag_Dispatcher::render( 'club' ); }" ];
+        yield 'templates.no_unresolved_function_calls allows PHP, WordPress, plugin and allowlisted functions, and ignores methods' => [ 'templates.no_unresolved_function_calls', 'templates/x.php', "<?php\nnamespace Racketmanager;\necho esc_html( (string) strlen( 'hello' ) );\n\\Racketmanager\\debug_to_console( 'test' );\nsydney_masonry_data();\n\$vm->render();\n\\Racketmanager\\Presentation\\Formatters\\Currency_Formatter::format_currency( 10 );" ];
 
         // November 2026 audit rules (N1–N10).
         yield 'domain.no_public_mutable_properties ignores readonly, private(set), static, const and non-public' => [ 'domain.no_public_mutable_properties', 'src/php/Domain/Competition/Competition.php', "<?php\nnamespace Racketmanager\\Domain\\Competition;\n" . 'class Competition { public const int MAX = 1; public readonly int $id; public private(set) string $name = ""; public static array $cache = []; protected int $a = 0; private int $b = 0; public function __construct( public readonly int $x = 0, public protected(set) int $y = 0, private int $z = 0 ) { $this->id = 1; } }' ];
@@ -340,6 +343,7 @@ final class Layer_Rules_Test extends TestCase {
                 'templates.no_do_shortcode',
                 'templates.no_legacy_helper_calls',
                 'templates.require_vm',
+                'templates.no_unresolved_function_calls',
                 'admin.no_template_require',
                 'admin.no_admin_display_inheritance',
                 'scanner.parse_error',

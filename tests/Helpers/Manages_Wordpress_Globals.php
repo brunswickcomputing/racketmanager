@@ -108,6 +108,13 @@ trait Manages_Wordpress_Globals {
         'wp_stubs_users',
         'wp_stubs_users_not_found',
         'wp_stubs_get_users',
+        'wp_stubs_deleted_options',
+        'wp_unscheduled_hooks',
+        'wp_stubs_roles',
+        'wp_roles_storage',
+        'wp_stubs_unschedule_hook_callback',
+        'wp_stubs_delete_option',
+        'wp_stubs_get_role_callback',
     ];
 
     protected function backup_globals(): void {

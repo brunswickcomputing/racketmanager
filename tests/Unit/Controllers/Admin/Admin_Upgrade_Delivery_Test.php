@@ -13,6 +13,7 @@ use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
+use Racketmanager\Public_Api;
 use Racketmanager\RacketManager;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
@@ -215,11 +216,9 @@ final class Admin_Upgrade_Delivery_Test extends TestCase {
         self::assertStringNotContainsString( '[', $captured_flash_message );
         self::assertStringNotContainsString( ']', $captured_flash_message );
 
-        if ( function_exists( '\Racketmanager\show_alert' ) ) {
-            $alert = \Racketmanager\show_alert( $captured_flash_message, 'danger' );
-            self::assertTrue( str_contains( $alert, 'alert--danger' ) || str_contains( $alert, 'alert-danger' ) );
-            self::assertStringNotContainsString( 'type=\'danger\'', $alert );
-            self::assertStringContainsString( '&#91;Unknown column', $alert );
-        }
+        $alert = Public_Api::show_alert( $captured_flash_message, 'danger' );
+        self::assertTrue( str_contains( $alert, 'alert--danger' ) || str_contains( $alert, 'alert-danger' ) );
+        self::assertStringNotContainsString( 'type=\'danger\'', $alert );
+        self::assertStringContainsString( '&#91;Unknown column', $alert );
     }
 }

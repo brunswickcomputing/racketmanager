@@ -19,10 +19,8 @@ use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use Racketmanager\Tests\Support\Test_Lifecycle_Resetter;
 
 #[AllowMockObjectsWithoutExpectations]
-final class Template_Tags_Decoupling_Test extends TestCase {
+final class Public_Api_Container_Resolution_Test extends TestCase {
     use Manages_Wordpress_Globals;
-
-    private const HELPER_RUNNER = __DIR__ . '/Infrastructure/Wordpress/Templates/Fixtures/template_tags_helper_runner.php';
 
     protected function setUp(): void {
         parent::setUp();
@@ -40,84 +38,77 @@ final class Template_Tags_Decoupling_Test extends TestCase {
         parent::tearDown();
     }
 
-    /**
-     * Executes the child process runner running the real template-tags.php.
-     *
-     * @param string $scenario
-     * @return array<string, mixed>
-     */
-    private function run_helper_runner( string $scenario ): array {
-        $payload = json_encode( [ 'scenario' => $scenario ], JSON_THROW_ON_ERROR );
-        $command = escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( self::HELPER_RUNNER ) . ' ' . escapeshellarg( $payload );
+    public function test_no_container_and_no_global_returns_defaults(): void {
+        global $racketmanager;
+        $racketmanager = null;
+        Test_Lifecycle_Resetter::reset_public_api();
 
-        $process = proc_open( $command, [ 1 => [ 'pipe', 'w' ], 2 => [ 'pipe', 'w' ] ], $pipes );
-        $this->assertIsResource( $process );
-        $stdout = (string) stream_get_contents( $pipes[1] );
-        $stderr = (string) stream_get_contents( $pipes[2] );
-        fclose( $pipes[1] );
-        fclose( $pipes[2] );
-        $exit = proc_close( $process );
-
-        $this->assertSame( 0, $exit, 'Helper runner failed: ' . $stderr . $stdout );
-        $decoded = json_decode( $stdout, true, 512, JSON_THROW_ON_ERROR );
-        $this->assertIsArray( $decoded );
-        return $decoded;
+        $this->assertFalse( Public_Api::is_lta_number_required() );
+        $this->assertFalse( Public_Api::is_manage_portal_context() );
+        $this->assertSame( admin_url( 'admin.php?page=racketmanager-clubs&view=club&club_id=10' ), Public_Api::manage_url( 'clubs', 'club', [ 'club_id' => 10 ] ) );
     }
 
-    public function test_real_template_tags_no_container_and_no_global(): void {
-        $result = $this->run_helper_runner( 'no_container_no_global' );
+    public function test_resolves_via_bootstrap_roster_policy(): void {
+        $policy = $this->createMock( Player_Roster_Policy_Interface::class );
+        $policy->method( 'is_lta_number_required' )->willReturn( true );
 
-        $this->assertFalse( $result['is_lta_required'] );
-        $this->assertFalse( $result['is_portal_context'] );
-        $this->assertSame( 'http://example.com/wp-admin/admin.php?page=racketmanager-clubs&view=club&club_id=10', $result['manage_url'] );
+        $container = new Simple_Container();
+        $container->set( Player_Roster_Policy_Interface::class, fn() => $policy );
+        Plugin_Bootstrap::set_container( $container );
+
+        $this->assertTrue( Public_Api::is_lta_number_required() );
     }
 
-    public function test_real_template_tags_resolves_via_bootstrap_roster_policy(): void {
-        $result = $this->run_helper_runner( 'bootstrap_container_policy' );
+    public function test_resolves_via_bootstrap_option_service(): void {
+        $gateway = $this->createMock( Option_Gateway_Interface::class );
+        $gateway->method( 'get_option' )
+            ->willReturnCallback( fn( string $opt, mixed $def = null ) => ( 'racketmanager' === $opt ) ? [ 'rosters' => [ 'btm' => '1' ] ] : $def );
+        $option_service = new Option_Service( $gateway );
 
-        $this->assertTrue( $result['is_lta_required'] );
+        $container = new Simple_Container();
+        $container->set( Option_Service::class, fn() => $option_service );
+        Plugin_Bootstrap::set_container( $container );
+
+        $this->assertTrue( Public_Api::is_lta_number_required() );
     }
 
-    public function test_real_template_tags_resolves_via_bootstrap_option_service(): void {
-        $result = $this->run_helper_runner( 'bootstrap_container_option_service' );
+    public function test_policy_takes_precedence_over_option_service(): void {
+        $policy = $this->createMock( Player_Roster_Policy_Interface::class );
+        $policy->method( 'is_lta_number_required' )->willReturn( true );
 
-        $this->assertTrue( $result['is_lta_required'] );
+        $gateway = $this->createMock( Option_Gateway_Interface::class );
+        $gateway->method( 'get_option' )
+            ->willReturnCallback( fn( string $opt, mixed $def = null ) => ( 'racketmanager' === $opt ) ? [ 'rosters' => [ 'btm' => '' ] ] : $def );
+        $option_service = new Option_Service( $gateway );
+
+        $container = new Simple_Container();
+        $container->set( Player_Roster_Policy_Interface::class, fn() => $policy );
+        $container->set( Option_Service::class, fn() => $option_service );
+        Plugin_Bootstrap::set_container( $container );
+
+        $this->assertTrue( Public_Api::is_lta_number_required() );
     }
 
-    public function test_real_template_tags_policy_takes_precedence_over_option_service(): void {
-        $result = $this->run_helper_runner( 'policy_takes_precedence_over_option_service' );
+    public function test_resolves_via_dispatcher_container(): void {
+        $container = new Simple_Container();
+        $resolver  = new Manage_Url_Resolver(
+            new Manage_Route_Mapper(),
+            force_portal_context: true
+        );
+        $container->set( Manage_Url_Resolver_Interface::class, fn() => $resolver );
+        Plugin_Bootstrap::set_container( $container );
 
-        $this->assertTrue( $result['is_lta_required'] );
+        $this->assertTrue( Public_Api::is_manage_portal_context() );
+        $this->assertSame( home_url( '/manage/clubs/club?club_id=99' ), Public_Api::manage_url( 'clubs', 'club', [ 'club_id' => 99 ] ) );
     }
 
-    public function test_real_template_tags_resolves_via_public_api_container(): void {
-        $result = $this->run_helper_runner( 'public_api_container_resolution' );
+    public function test_absent_services_in_container_falls_back_gracefully(): void {
+        $container = new Simple_Container();
+        Plugin_Bootstrap::set_container( $container );
 
-        $this->assertTrue( $result['is_portal_context'] );
-        $this->assertSame( 'http://example.com/manage/competitions', $result['manage_url'] );
-    }
-
-    public function test_real_template_tags_resolves_via_dispatcher_container_override(): void {
-        $result = $this->run_helper_runner( 'dispatcher_container_override' );
-
-        $this->assertTrue( $result['is_portal_context'] );
-        $this->assertSame( 'http://example.com/manage/clubs/club?club_id=99', $result['manage_url'] );
-    }
-
-    public function test_real_template_tags_absent_services_in_container_falls_back_gracefully(): void {
-        $result = $this->run_helper_runner( 'absent_services_in_container' );
-
-        $this->assertFalse( $result['is_lta_required'] );
-        $this->assertFalse( $result['is_portal_context'] );
-        $this->assertSame( 'http://example.com/wp-admin/admin.php?page=racketmanager-clubs', $result['manage_url'] );
-    }
-
-    public function test_real_template_tags_ignores_legacy_global_racketmanager(): void {
-        $result = $this->run_helper_runner( 'global_racketmanager_ignored' );
-
-        $this->assertFalse( $result['is_lta_required'] );
-        $this->assertFalse( $result['is_portal_context'] );
-        $this->assertSame( 'http://example.com/wp-admin/admin.php?page=racketmanager-clubs', $result['manage_url'] );
+        $this->assertFalse( Public_Api::is_lta_number_required() );
+        $this->assertFalse( Public_Api::is_manage_portal_context() );
+        $this->assertSame( admin_url( 'admin.php?page=racketmanager-clubs' ), Public_Api::manage_url( 'clubs' ) );
     }
 
     public function test_manage_url_resolves_portal_or_admin_urls(): void {
@@ -219,12 +210,14 @@ final class Template_Tags_Decoupling_Test extends TestCase {
 
         $gateway = $this->createMock( Option_Gateway_Interface::class );
         $gateway->method( 'get_option' )
-            ->willReturnCallback( function( string $option, mixed $default = null ) {
-                if ( $option === 'racketmanager' ) {
-                    return [ 'rosters' => [ 'btm' => '1' ] ];
+            ->willReturnCallback(
+                static function ( string $option, mixed $default_val = null ) {
+                    if ( 'racketmanager' === $option ) {
+                        return [ 'rosters' => [ 'btm' => '1' ] ];
+                    }
+                    return $default_val;
                 }
-                return $default;
-            } );
+            );
 
         $option_service = new Option_Service( $gateway );
 
@@ -244,7 +237,7 @@ final class Template_Tags_Decoupling_Test extends TestCase {
 
         $gateway = $this->createMock( Option_Gateway_Interface::class );
         $gateway->method( 'get_option' )
-            ->willReturnCallback( fn( string $opt, mixed $def = null ) => $opt === 'racketmanager' ? [ 'rosters' => [ 'btm' => '' ] ] : $def );
+            ->willReturnCallback( fn( string $opt, mixed $def = null ) => ( 'racketmanager' === $opt ) ? [ 'rosters' => [ 'btm' => '' ] ] : $def );
         $option_service = new Option_Service( $gateway );
 
         $container = new Simple_Container();
@@ -272,13 +265,38 @@ final class Template_Tags_Decoupling_Test extends TestCase {
         $this->assertFalse( Public_Api::is_lta_number_required() );
 
         // Legacy options array is also ignored
-        $racketmanager = new class {
+        $racketmanager = new class() {
             public function get_options( string $type ): array {
-                return $type === 'rosters' ? [ 'btm' => '1' ] : [];
+                return 'rosters' === $type ? [ 'btm' => '1' ] : [];
             }
         };
 
         $this->assertFalse( Public_Api::is_lta_number_required() );
+    }
+
+    public function test_ignores_legacy_global_racketmanager(): void {
+        global $racketmanager;
+        Test_Lifecycle_Resetter::reset_public_api();
+
+        $gateway = $this->createMock( Option_Gateway_Interface::class );
+        $gateway->method( 'get_option' )
+            ->willReturnCallback( fn( string $opt, mixed $def = null ) => ( 'racketmanager' === $opt ) ? [ 'rosters' => [ 'btm' => '1' ] ] : $def );
+
+        $legacy_container = new Simple_Container();
+        $legacy_resolver  = new Manage_Url_Resolver(
+            new Manage_Route_Mapper(),
+            force_portal_context: true
+        );
+        $legacy_container->set( Manage_Url_Resolver_Interface::class, fn() => $legacy_resolver );
+
+        $racketmanager = (object) [
+            'option_service' => new Option_Service( $gateway ),
+            'container'      => $legacy_container,
+        ];
+
+        $this->assertFalse( Public_Api::is_lta_number_required() );
+        $this->assertFalse( Public_Api::is_manage_portal_context() );
+        $this->assertSame( admin_url( 'admin.php?page=racketmanager-clubs' ), Public_Api::manage_url( 'clubs' ) );
     }
 
     public function test_is_lta_number_required_returns_false_when_no_container_and_no_global(): void {

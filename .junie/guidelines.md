@@ -43,7 +43,7 @@ This document provides project-specific rules and architectural constraints for 
 
 ### Test Authoring Rules
 - **Unit Tests:** Place in `tests/Unit/`. You **must** mock external dependencies or WordPress core functions using PHPUnit's mocking framework or the provided stubs in `tests/wp-stubs.php`. Never touch the live database here.
-- **Stubs are for WordPress only.** Never add a stub for a `Racketmanager\*` function or class to `tests/wp-stubs.php`: a stub for code that production no longer has makes a fatal error pass its tests (audit DEF-1 to DEF-3: 41 such function stubs remain and are to be deleted, not extended). If a test needs a plugin function, the function must exist in production code.
+- **Stubs are for WordPress only.** Never add a stub for a `Racketmanager\*` function or class to `tests/wp-stubs.php`: a stub for code that production no longer has makes a fatal error pass its tests (audit DEF-1 to DEF-3: the deleted plugin-function stubs have been removed and are guarded by `Wp_Stubs_Guard_Test`). If a test needs a plugin function, the function must exist in production code.
 - **Integration Tests:** Place in `tests/Integration/`. Use these for testing flows that interact directly with the database, options table, or complex hook sequences.
 - **Namespace:** Follow the `Racketmanager\Tests\` namespace, mapping via PSR-4 to the `tests/` directory.
 
@@ -105,5 +105,5 @@ final class Simple_Sanity_Test extends TestCase {
 
 ## 4. Quality Assurance & Diagnostics
 - WordPress stubs are provided in `tests/wp-stubs.php` to facilitate isolated testing. They mean a passing unit test is not proof that a template or adapter works in WordPress: when you touch a template, check that every function it calls is defined in production code.
-- CI (`.github/workflows/ci.yml`) runs PHPUnit, Jest and a SonarQube Cloud scan. It does **not** run PHPCS, PHPStan or ESLint (audit QA-2), so run `composer phpcs` on the files you changed before finishing.
+- CI (`.github/workflows/ci.yml`) runs a Composer smoke test (syntax lint and container boot under stubs), PHPUnit, Jest and a SonarQube Cloud scan. It does **not** run PHPCS, PHPStan or ESLint (audit QA-2), so run `composer phpcs` on the files you changed before finishing.
 - Utilize `qodana.yaml` for static analysis verification prior to committing major structural changes.

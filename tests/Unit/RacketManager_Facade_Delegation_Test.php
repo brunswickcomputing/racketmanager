@@ -39,7 +39,7 @@ final class RacketManager_Facade_Delegation_Test extends TestCase {
         $this->backup_globals();
 
         $this->container = new Simple_Container();
-        // Constructing RacketManager loads template-tags.php, which clashes with test stubs.
+        // Constructing RacketManager boots container and registers hooks; bypass constructor for isolated unit testing.
         $this->facade            = ( new \ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
         $this->facade->container = $this->container;
     }

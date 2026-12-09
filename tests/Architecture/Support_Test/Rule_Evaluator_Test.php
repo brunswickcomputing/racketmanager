@@ -595,4 +595,133 @@ PHP;
         self::assertCount( 1, $matching );
         self::assertStringContainsString( '(test seam: resets static state)', $matching[0] );
     }
+
+    public function test_unresolved_function_call_detects_unknown_and_fq_missing_calls(): void {
+        $code = <<<'PHP'
+<?php
+namespace Racketmanager;
+
+unknown_func();
+\Racketmanager\missing_function();
+PHP;
+        $file = Source_Scanner::scan_source( $code, 'templates/test.php' );
+        $rule = $this->rule( Rule_Kind::UNRESOLVED_FUNCTION_CALL, [], [ 'templates/' ] );
+
+        $violations = ( new Rule_Evaluator() )->evaluate( $rule, [ $file->path => $file ] );
+
+        self::assertSame(
+            [
+                'templates/test.php:4 — unknown_func()',
+                'templates/test.php:5 — Racketmanager\missing_function()',
+            ],
+            $this->describe( $violations )
+        );
+    }
+
+    public function test_unresolved_function_call_allows_php_wordpress_plugin_and_allowlisted_calls(): void {
+        $code = <<<'PHP'
+<?php
+namespace Racketmanager;
+
+echo esc_html( (string) strlen( 'hello' ) );
+sydney_masonry_data();
+debug_to_console( 'info' );
+$obj->method_call();
+Sample_Class::static_call();
+PHP;
+        $file = Source_Scanner::scan_source( $code, 'templates/test.php' );
+        $rule = $this->rule( Rule_Kind::UNRESOLVED_FUNCTION_CALL, [ 'allow' => [ 'sydney_masonry_data' ] ], [ 'templates/' ] );
+
+        $violations = ( new Rule_Evaluator() )->evaluate( $rule, [ $file->path => $file ] );
+
+        self::assertSame( [], $this->describe( $violations ) );
+    }
+
+    public function test_unresolved_function_call_honors_case_insensitivity(): void {
+        $code = <<<'PHP'
+<?php
+namespace Racketmanager;
+
+echo ESC_HTML( STRLEN( 'x' ) );
+DEBUG_TO_CONSOLE( 'y' );
+SYDNEY_MASONRY_DATA();
+PHP;
+        $file = Source_Scanner::scan_source( $code, 'templates/test.php' );
+        $rule = $this->rule( Rule_Kind::UNRESOLVED_FUNCTION_CALL, [ 'allow' => [ 'sydney_masonry_data' ] ], [ 'templates/' ] );
+
+        $violations = ( new Rule_Evaluator() )->evaluate( $rule, [ $file->path => $file ] );
+
+        self::assertSame( [], $this->describe( $violations ) );
+    }
+
+    public function test_unresolved_function_call_resolves_fully_qualified_php_and_wordpress_functions(): void {
+        $code = <<<'PHP'
+<?php
+namespace Racketmanager;
+
+echo \esc_html( (string) \strlen( 'hello' ) );
+PHP;
+        $file = Source_Scanner::scan_source( $code, 'templates/test.php' );
+        $rule = $this->rule( Rule_Kind::UNRESOLVED_FUNCTION_CALL, [], [ 'templates/' ] );
+
+        $violations = ( new Rule_Evaluator() )->evaluate( $rule, [ $file->path => $file ] );
+
+        self::assertSame( [], $this->describe( $violations ) );
+    }
+
+    public function test_unresolved_function_call_supports_global_namespace_templates(): void {
+        $code = <<<'PHP'
+<?php
+echo esc_html( (string) strlen( 'hello' ) );
+non_existent_global_function();
+PHP;
+        $file = Source_Scanner::scan_source( $code, 'templates/test.php' );
+        $rule = $this->rule( Rule_Kind::UNRESOLVED_FUNCTION_CALL, [], [ 'templates/' ] );
+
+        $violations = ( new Rule_Evaluator() )->evaluate( $rule, [ $file->path => $file ] );
+
+        self::assertSame(
+            [ 'templates/test.php:3 — non_existent_global_function()' ],
+            $this->describe( $violations )
+        );
+    }
+
+    public function test_unresolved_function_call_ignores_function_exists_string_arguments(): void {
+        $code = <<<'PHP'
+<?php
+namespace Racketmanager;
+
+if ( function_exists( 'sydney_masonry_data' ) && function_exists( 'some_unknown_func_string' ) ) {
+    esc_html( 'guard' );
+}
+PHP;
+        $file = Source_Scanner::scan_source( $code, 'templates/test.php' );
+        $rule = $this->rule( Rule_Kind::UNRESOLVED_FUNCTION_CALL, [], [ 'templates/' ] );
+
+        $violations = ( new Rule_Evaluator() )->evaluate( $rule, [ $file->path => $file ] );
+
+        self::assertSame( [], $this->describe( $violations ) );
+    }
+
+    public function test_unresolved_function_call_flags_wordpress_class_methods_called_as_functions(): void {
+        $code = <<<'PHP'
+<?php
+namespace Racketmanager;
+
+get_store();
+parse_block_styles();
+PHP;
+        $file = Source_Scanner::scan_source( $code, 'templates/test.php' );
+        $rule = $this->rule( Rule_Kind::UNRESOLVED_FUNCTION_CALL, [], [ 'templates/' ] );
+
+        $violations = ( new Rule_Evaluator() )->evaluate( $rule, [ $file->path => $file ] );
+
+        self::assertSame(
+            [
+                'templates/test.php:4 — get_store()',
+                'templates/test.php:5 — parse_block_styles()',
+            ],
+            $this->describe( $violations )
+        );
+    }
 }

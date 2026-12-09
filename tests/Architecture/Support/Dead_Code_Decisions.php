@@ -918,7 +918,7 @@ final class Dead_Code_Decisions {
             'Racketmanager\\Infrastructure\\Wordpress\\Templates\\Template_Tag_Dispatcher' => [
                 'category' => 'WP_LIFECYCLE_OR_HOOK',
                 'evidence' => 'BOUNDARY_TEST_SEAM',
-                'reason'   => 'Approved @internal seam Template_Tag_Dispatcher::set_container(), allowlisted by all.no_test_seams. PHPUnit and template_tags_helper_runner inject a test container. Not a Domain/Application/Services seam.',
+                'reason'   => 'Approved @internal seam Template_Tag_Dispatcher::set_container(), allowlisted by all.no_test_seams. PHPUnit tests inject a test container. Not a Domain/Application/Services seam.',
                 'members'  => [
                     'set_container',
                 ],

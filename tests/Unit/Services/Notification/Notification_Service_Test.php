@@ -28,34 +28,6 @@ namespace Racketmanager\Services\Notification {
     }
 }
 
-namespace Racketmanager {
-    if ( ! function_exists( 'Racketmanager\result_notification' ) ) {
-        function result_notification( $match_id, $args ): string {
-            return 'Result Notification';
-        }
-    }
-    if ( ! function_exists( 'Racketmanager\captain_result_notification' ) ) {
-        function captain_result_notification( $match_id, $args ): string {
-            return 'Captain Result Notification';
-        }
-    }
-    if ( ! function_exists( 'Racketmanager\match_notification' ) ) {
-        function match_notification( $match_id, $args ): string {
-            return 'Match Notification';
-        }
-    }
-    if ( ! function_exists( 'Racketmanager\match_date_change_notification' ) ) {
-        function match_date_change_notification( $match_id, $args ): string {
-            return 'Date Change Notification';
-        }
-    }
-    if ( ! function_exists( 'Racketmanager\match_team_withdrawn_notification' ) ) {
-        function match_team_withdrawn_notification( $match_id, $args ): string {
-            return 'Withdrawn Notification';
-        }
-    }
-}
-
 namespace Racketmanager\Tests\Unit\Services\Notification {
 
     use PHPUnit\Framework\MockObject\MockObject;

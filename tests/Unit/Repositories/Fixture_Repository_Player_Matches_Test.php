@@ -25,6 +25,9 @@ class Fixture_Repository_Player_Matches_Test extends TestCase {
         $this->captured_sql = [];
         $this->wpdb         = $this->createMock( wpdb::class );
         $this->wpdb->prefix = 'wp_';
+        $this->wpdb->method( 'esc_like' )->willReturnCallback(
+            static fn( string $text ): string => addcslashes( $text, '_%\\' )
+        );
         $this->wpdb->method( 'prepare' )->willReturnCallback(
             static function ( string $query, ...$args ): string {
                 $args = isset( $args[0] ) && is_array( $args[0] ) ? $args[0] : $args;

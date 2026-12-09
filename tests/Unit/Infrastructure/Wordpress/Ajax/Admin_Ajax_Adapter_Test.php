@@ -19,6 +19,7 @@ use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Request_Guard;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\RacketManager;
@@ -172,23 +173,32 @@ class Admin_Ajax_Adapter_Test extends TestCase {
 
     public function test_register_hooks_routes_all_admin_actions(): void {
         $controller = new Admin_Ajax_Controller( $this->createStub( Admin_Ajax_Adapter::class ) );
-        $registry   = new Ajax_Registry();
+        $guard      = $this->createStub( Ajax_Request_Guard::class );
+        $registry   = new Ajax_Registry( $guard );
         $GLOBALS['wp_action_hooks'] = [];
         $controller->register_hooks( $registry );
 
-        $this->assertSame( [ $controller, 'save_add_points' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_save_add_points'][0] );
-        $this->assertSame( [ $controller, 'insert_home_stadium' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_insert_home_stadium'][0] );
-        $this->assertSame( [ $controller, 'get_event_dropdown' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_get_event_dropdown'][0] );
-        $this->assertSame( [ $controller, 'get_league_dropdown' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_get_league_dropdown'][0] );
-        $this->assertSame( [ $controller, 'set_season_dropdown' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_get_season_dropdown'][0] );
-        $this->assertSame( [ $controller, 'set_match_dropdown' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_get_match_dropdown'][0] );
-        $this->assertSame( [ $controller, 'check_team_exists' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_check_team_exists'][0] );
-        $this->assertSame( [ $controller, 'email_constitution' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_email_constitution'][0] );
-        $this->assertSame( [ $controller, 'notify_competition_entries_open' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_notify_competition_entries_open'][0] );
-        $this->assertSame( [ $controller, 'notify_tournament_entries_open' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_notify_tournament_entries_open'][0] );
-        $this->assertSame( [ $controller, 'notify_teams_fixture' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_notify_teams'][0] );
-        $this->assertSame( [ $controller, 'set_tournament_dates' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_set_tournament_dates'][0] );
-        $this->assertSame( [ $controller, 'send_fixtures' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_send_fixtures'][0] );
+        $expected_actions = [
+            'save_add_points',
+            'insert_home_stadium',
+            'get_event_dropdown',
+            'get_league_dropdown',
+            'get_season_dropdown',
+            'get_match_dropdown',
+            'check_team_exists',
+            'email_constitution',
+            'notify_competition_entries_open',
+            'notify_tournament_entries_open',
+            'notify_teams',
+            'set_tournament_dates',
+            'send_fixtures',
+        ];
+
+        foreach ( $expected_actions as $action ) {
+            $this->assertArrayHasKey( 'wp_ajax_racketmanager_' . $action, $GLOBALS['wp_action_hooks'] );
+            $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_' . $action][0] );
+            $this->assertArrayHasKey( $action, $registry->policies() );
+        }
     }
 
     public function test_save_add_points_success(): void {

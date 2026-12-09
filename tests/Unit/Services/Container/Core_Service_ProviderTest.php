@@ -43,6 +43,7 @@ use Racketmanager\Infrastructure\Time\Wordpress_Clock;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Account_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Account_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Request_Guard;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
@@ -209,6 +210,7 @@ class Core_Service_ProviderTest extends TestCase {
         $this->assertTrue( $this->container->has( Json_Response_Factory_Interface::class ) );
         $this->assertTrue( $this->container->has( Json_Response_Factory::class ) );
 
+        $this->assertTrue( $this->container->has( Ajax_Request_Guard::class ) );
         $this->assertTrue( $this->container->has( Ajax_Registry::class ) );
 
         $this->assertTrue( $this->container->has( View_Renderer_Interface::class ) );
@@ -356,6 +358,7 @@ class Core_Service_ProviderTest extends TestCase {
         $this->assertInstanceOf( Wp_Option_Gateway::class, $this->container->get( Option_Gateway_Interface::class ) );
         $this->assertInstanceOf( Security_Service::class, $this->container->get( Security_Service_Interface::class ) );
         $this->assertInstanceOf( Json_Response_Factory::class, $this->container->get( Json_Response_Factory_Interface::class ) );
+        $this->assertInstanceOf( Ajax_Request_Guard::class, $this->container->get( Ajax_Request_Guard::class ) );
         $this->assertInstanceOf( Ajax_Registry::class, $this->container->get( Ajax_Registry::class ) );
         $this->assertInstanceOf( Php_View_Renderer::class, $this->container->get( View_Renderer_Interface::class ) );
         $this->assertInstanceOf( Lta_Wtn_Gateway_Adapter::class, $this->container->get( Rating_Gateway_Interface::class ) );
@@ -409,6 +412,12 @@ class Core_Service_ProviderTest extends TestCase {
         $this->assertSame( $security, $this->container->get( Security_Service::class ) );
 
         $this->assertSame( $this->container->get( Json_Response_Factory_Interface::class ), $this->container->get( Json_Response_Factory::class ) );
+
+        $guard = $this->container->get( Ajax_Request_Guard::class );
+        $this->assertSame( $guard, $this->container->get( Ajax_Request_Guard::class ) );
+
+        $registry = $this->container->get( Ajax_Registry::class );
+        $this->assertSame( $registry, $this->container->get( Ajax_Registry::class ) );
 
         $view_renderer = $this->container->get( View_Renderer_Interface::class );
         $this->assertSame( $view_renderer, $this->container->get( View_Renderer_Interface::class ) );

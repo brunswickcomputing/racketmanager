@@ -17,6 +17,7 @@ use Racketmanager\Exceptions\Stripe_API_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Request_Guard;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Controller;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
@@ -89,22 +90,35 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
 
     public function test_register_hooks_uses_single_priv_and_nopriv_ownership(): void {
         $controller = new Tournament_Ajax_Controller( $this->createStub( RacketManager::class ) );
-        $registry   = new Ajax_Registry();
+        $guard      = $this->createStub( Ajax_Request_Guard::class );
+        $registry   = new Ajax_Registry( $guard );
         $GLOBALS['wp_action_hooks'] = array();
         $controller->register_hooks( $registry );
 
-        $this->assertSame( array( $controller, 'tournament_entry_request' ), $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_tournament_entry'][0] );
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_tournament_entry', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_tournament_entry'][0] );
         $this->assertSame( array( $controller, 'logged_out' ), $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_tournament_entry'][0] );
-        $this->assertSame( array( $controller, 'tournament_payment_create' ), $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_tournament_payment_create'][0] );
+
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_tournament_payment_create', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_tournament_payment_create'][0] );
         $this->assertSame( array( $controller, 'logged_out' ), $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_tournament_payment_create'][0] );
-        $this->assertSame( array( $controller, 'tournament_withdrawal' ), $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_tournament_withdrawal'][0] );
+
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_tournament_withdrawal', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_tournament_withdrawal'][0] );
         $this->assertSame( array( $controller, 'logged_out_modal' ), $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_tournament_withdrawal'][0] );
-        $this->assertSame( array( $controller, 'confirm_tournament_withdrawal' ), $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_confirm_tournament_withdrawal'][0] );
+
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_confirm_tournament_withdrawal', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_confirm_tournament_withdrawal'][0] );
         $this->assertSame( array( $controller, 'logged_out_modal' ), $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_confirm_tournament_withdrawal'][0] );
-        $this->assertSame( array( $controller, 'team_partner' ), $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_team_partner'][0] );
+
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_team_partner', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_team_partner'][0] );
         $this->assertSame( array( $controller, 'logged_out_modal' ), $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_team_partner'][0] );
-        $this->assertSame( array( $controller, 'validate_partner' ), $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_validate_partner'][0] );
+
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_validate_partner', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_validate_partner'][0] );
         $this->assertSame( array( $controller, 'logged_out_modal' ), $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_validate_partner'][0] );
+
         $this->assertCount( 1, $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_tournament_entry'] );
     }
 

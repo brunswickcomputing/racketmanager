@@ -113,7 +113,7 @@ Clean: no `wp_mail` or `wp_remote_*` in either layer, and only 3 `new` of collab
 
 | ID | Severity | Finding | Evidence |
 |---|---|---|---|
-| INF-1 | High | AJAX security is per method, not central. | `Infrastructure/Wordpress/Ajax/Ajax_Registry.php:18-45` only wraps `add_action`. The Club controller checks the nonce in 5 of 5 adapter methods (`Club_Ajax_Adapter.php:125,179,226,255,282`). The Account (8 actions), Admin (13), Frontend (12), Tournament (6), Finance (2) and Fixture controllers, and all ownership / capability checks, were **not traced** |
+| INF-1 | High | AJAX security is per method, not central. | `Infrastructure/Wordpress/Ajax/Ajax_Registry.php` now enforces security centrally via `Ajax_Request_Guard` with mandatory `Ajax_Action_Policy` instances (nonce action, nonce field, capabilities, failure format). All 60 actions across the 7 controller/coordinator areas (Account 8, Admin 13, Club 5, Finance 2, Frontend 12, Tournament 6, Fixture 14) are catalogued in `docs/ajax-security-trace-2026-12.md`, migrated to explicit policies, and verified by `tests/Unit/Infrastructure/Wordpress/Ajax/Ajax_Registration_Policy_Test.php`. Closed in P1-1. |
 | INF-2 | High | Superglobals outside the request parsers. | 8 `*_Ajax_Controller::get_request()` methods use `array_merge( $_GET, $_POST )`; 10 hits in `Shortcodes/*Adapter`; the Admin bridges (`Admin_Cup`, `Admin_League`, `Admin_Tournament`, …) pass whole `$_GET` / `$_POST` arrays to controllers (about 139 hits in `Admin/`) **[M]** |
 | INF-3 | Medium | Repository SQL relies on blanket suppressions, and `$wpdb` is fetched globally. | 14,410 lines, 129 `phpcs:ignore` **[M]**; about 27 classes run `global $wpdb` in the constructor (e.g. `Charge_Repository.php:34-38` **[V]**) instead of having it injected |
 | INF-4 | Medium | Repository return types are loose. | `Club_Repository::find_all(): array\|int` (`:233`), `Team_Repository::find_all(): array\|int` (`:758`), `Charge_Repository::save( object $entity ): int\|bool` (`:47`) |
@@ -194,7 +194,7 @@ Add each rule in Appendix B as a ratchet and commit its baseline. Then:
 
 | Item | Action | Closes |
 |---|---|---|
-| P1-1 | `Ajax_Registry` requires a nonce action and a capability at registration; trace the remaining controllers first. | INF-1 |
+| P1-1 | `Ajax_Registry` requires a nonce action and a capability at registration; trace the remaining controllers first. | INF-1 (Done) |
 | P1-2 | One request source for AJAX, shortcodes and Admin bridges, in `Infrastructure/Wordpress/Request/`. | INF-2 |
 | P1-3 | Move the 22 inline `<script>` blocks (in 22 templates) to ES modules driven by `data-action`. The 24 script-bearing templates include 2 external Stripe `src` tags, which are not counted. | DEL-4 |
 | P1-4 | Remove the `?? $vars[...]` fallbacks. | DEL-5 |
@@ -236,7 +236,7 @@ Add each rule in Appendix B as a ratchet and commit its baseline. Then:
 ## 7. Next steps
 
 1. Do P0-1 to P0-3 together: fix the two payment templates and the invoice adapter, delete the stubs, and run the full suite. That run is the real measure of P0.
-2. Trace nonce, capability and ownership checks for the Account, Admin, Frontend, Tournament, Finance and Fixture AJAX controllers (INF-1). Only Club is proven.
+2. Trace nonce, capability and ownership checks for the Account, Admin, Frontend, Tournament, Finance and Fixture AJAX controllers (INF-1). Done: documented in `docs/ajax-security-trace-2026-12.md`; central runtime enforcement via `Ajax_Request_Guard` and `Ajax_Registry` completed, asserted by `Ajax_Registration_Policy_Test.php`.
 3. Add the Appendix B rules as ratchets and record their baselines, so P1 and P2 have numbers to reduce.
 
 ---
@@ -244,7 +244,7 @@ Add each rule in Appendix B as a ratchet and commit its baseline. Then:
 ## 8. Not verified
 
 - Whether the `Unit` and `Integration` suites and the full Jest suite pass at `e87dce6`.
-- Nonce coverage for every AJAX controller except Club, and capability / ownership checks for all of them.
+- Nonce coverage for every AJAX controller except Club, and capability / ownership checks for all of them: **traced**: all 60 actions migrated to explicit policies and enforced by `Ajax_Request_Guard` / `Ajax_Registry`; asserted in `Ajax_Registration_Policy_Test.php` (ownership checks recorded in trace).
 - Deprecated WordPress API usage in `Admin/` and `templates/`; unescaped `echo` counts in templates; inline `style=` counts.
 - Whether `Presentation/View_Models` expose Domain entities to templates (`$vm->league->…` graphs).
 - Whether `Stripe\Exception` types escape the payment adapter.
@@ -304,5 +304,5 @@ Jest ratchet debt (`tests/js/architecture/baseline.json`): `templates.no_inline_
 | `repositories.no_global_wpdb` | `global $wpdb` in `Repositories/` | P1 | INF-3 | 25 |
 | `templates.no_inline_script` (Jest) | `<script>` blocks in templates | P1 | DEL-4 | 22 |
 | `templates.no_vars_fallback` | `?? $vars[...]` and bare-variable fallbacks in templates | P1 | DEL-5 | 842 |
-| AJAX registration test | An action registered without a nonce action and capability | P1 | INF-1 | pending Step 6 |
+| AJAX registration test | An action registered without a nonce action and capability | P1 | INF-1 | Done (`tests/Unit/Infrastructure/Wordpress/Ajax/Ajax_Registration_Policy_Test.php`) |
 | `domain.no_generic_setters` | New `set_*` methods on entities | P3 | DOM-1 | P3 |

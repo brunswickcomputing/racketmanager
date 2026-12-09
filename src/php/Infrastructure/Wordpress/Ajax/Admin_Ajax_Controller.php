@@ -14,19 +14,71 @@ class Admin_Ajax_Controller {
     ) {}
 
     public function register_hooks( Ajax_Registry $registry ): void {
-        $registry->register( 'save_add_points', [ $this, 'save_add_points' ] );
-        $registry->register( 'insert_home_stadium', [ $this, 'insert_home_stadium' ] );
-        $registry->register( 'get_event_dropdown', [ $this, 'get_event_dropdown' ] );
-        $registry->register( 'get_league_dropdown', [ $this, 'get_league_dropdown' ] );
-        $registry->register( 'get_season_dropdown', [ $this, 'set_season_dropdown' ] );
-        $registry->register( 'get_match_dropdown', [ $this, 'set_match_dropdown' ] );
-        $registry->register( 'check_team_exists', [ $this, 'check_team_exists' ] );
-        $registry->register( 'email_constitution', [ $this, 'email_constitution' ] );
-        $registry->register( 'notify_competition_entries_open', [ $this, 'notify_competition_entries_open' ] );
-        $registry->register( 'notify_tournament_entries_open', [ $this, 'notify_tournament_entries_open' ] );
-        $registry->register( 'notify_teams', [ $this, 'notify_teams_fixture' ] );
-        $registry->register( 'set_tournament_dates', [ $this, 'set_tournament_dates' ] );
-        $registry->register( 'send_fixtures', [ $this, 'send_fixtures' ] );
+        $registry->register(
+            'save_add_points',
+            [ $this, 'save_add_points' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ 'edit_leagues' ], 'security', Ajax_Failure_Format::JSON )
+        );
+        $registry->register(
+            'insert_home_stadium',
+            [ $this, 'insert_home_stadium' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ 'edit_leagues' ], 'security', Ajax_Failure_Format::JSON )
+        );
+        $registry->register(
+            'get_event_dropdown',
+            [ $this, 'get_event_dropdown' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ 'edit_leagues' ], 'security', Ajax_Failure_Format::JSON )
+        );
+        $registry->register(
+            'get_league_dropdown',
+            [ $this, 'get_league_dropdown' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ 'edit_leagues' ], 'security', Ajax_Failure_Format::JSON )
+        );
+        $registry->register(
+            'get_season_dropdown',
+            [ $this, 'set_season_dropdown' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ 'edit_leagues' ], 'security', Ajax_Failure_Format::JSON )
+        );
+        $registry->register(
+            'get_match_dropdown',
+            [ $this, 'set_match_dropdown' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ 'edit_leagues' ], 'security', Ajax_Failure_Format::JSON )
+        );
+        $registry->register(
+            'check_team_exists',
+            [ $this, 'check_team_exists' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ 'edit_leagues' ], 'security', Ajax_Failure_Format::JSON )
+        );
+        $registry->register(
+            'email_constitution',
+            [ $this, 'email_constitution' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ 'edit_leagues' ], 'security', Ajax_Failure_Format::JSON )
+        );
+        $registry->register(
+            'notify_competition_entries_open',
+            [ $this, 'notify_competition_entries_open' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ 'edit_leagues' ], 'security', Ajax_Failure_Format::JSON )
+        );
+        $registry->register(
+            'notify_tournament_entries_open',
+            [ $this, 'notify_tournament_entries_open' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ 'edit_leagues' ], 'security', Ajax_Failure_Format::JSON )
+        );
+        $registry->register(
+            'notify_teams',
+            [ $this, 'notify_teams_fixture' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ 'edit_matches', 'edit_leagues' ], 'security', Ajax_Failure_Format::JSON )
+        );
+        $registry->register(
+            'set_tournament_dates',
+            [ $this, 'set_tournament_dates' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ 'edit_leagues', 'racketmanager_settings' ], 'security', Ajax_Failure_Format::JSON )
+        );
+        $registry->register(
+            'send_fixtures',
+            [ $this, 'send_fixtures' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ 'edit_matches', 'edit_leagues' ], 'security', Ajax_Failure_Format::JSON )
+        );
     }
 
     #[NoReturn]

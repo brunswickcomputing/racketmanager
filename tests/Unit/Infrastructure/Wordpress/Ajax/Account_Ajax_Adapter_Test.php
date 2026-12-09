@@ -11,7 +11,10 @@ use Racketmanager\Domain\Player\User_Factory;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Account_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Account_Ajax_Controller;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Action_Policy;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Capability;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Request_Guard;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
@@ -72,41 +75,50 @@ class Account_Ajax_Adapter_Test extends TestCase {
 
     public function test_register_hooks_uses_single_priv_and_nopriv_ownership(): void {
         $controller = new Account_Ajax_Controller( $this->createStub( RacketManager::class ) );
-        $registry   = new Ajax_Registry();
+        $guard      = $this->createStub( Ajax_Request_Guard::class );
+        $registry   = new Ajax_Registry( $guard );
         $GLOBALS['wp_action_hooks'] = array();
         $controller->register_hooks( $registry );
 
         // add_favourite: priv only
-        $this->assertSame( array( $controller, 'add_favourite' ), $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_add_favourite'][0] );
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_add_favourite', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_add_favourite'][0] );
         $this->assertArrayNotHasKey( 'wp_ajax_nopriv_racketmanager_add_favourite', $GLOBALS['wp_action_hooks'] );
+        $this->assertSame( 'ajax-nonce', $registry->policies()['add_favourite']->nonce_action );
 
         // get_message: priv + nopriv logged_out
-        $this->assertSame( array( $controller, 'get_user_message' ), $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_get_message'][0] );
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_get_message', $GLOBALS['wp_action_hooks'] );
         $this->assertSame( array( $controller, 'logged_out' ), $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_get_message'][0] );
 
         // delete_message: priv + nopriv logged_out
-        $this->assertSame( array( $controller, 'delete_message' ), $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_delete_message'][0] );
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_delete_message', $GLOBALS['wp_action_hooks'] );
         $this->assertSame( array( $controller, 'logged_out' ), $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_delete_message'][0] );
 
         // delete_messages: priv only
-        $this->assertSame( array( $controller, 'delete_messages' ), $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_delete_messages'][0] );
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_delete_messages', $GLOBALS['wp_action_hooks'] );
         $this->assertArrayNotHasKey( 'wp_ajax_nopriv_racketmanager_delete_messages', $GLOBALS['wp_action_hooks'] );
 
-        // deletes_message (typo alias): nopriv only -> logged_out
-        $this->assertSame( array( $controller, 'logged_out' ), $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_deletes_message'][0] );
+        // deletes_message (typo alias): nopriv only -> logged_out (guarded with policy)
+        $this->assertArrayHasKey( 'wp_ajax_nopriv_racketmanager_deletes_message', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_deletes_message'][0] );
         $this->assertArrayNotHasKey( 'wp_ajax_racketmanager_deletes_message', $GLOBALS['wp_action_hooks'] );
+        $this->assertSame( 'racketmanager_delete-messages', $registry->policies()['deletes_message']->nonce_action );
 
         // reset_password: nopriv only
-        $this->assertSame( array( $controller, 'reset_password' ), $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_reset_password'][0] );
+        $this->assertArrayHasKey( 'wp_ajax_nopriv_racketmanager_reset_password', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_reset_password'][0] );
         $this->assertArrayNotHasKey( 'wp_ajax_racketmanager_reset_password', $GLOBALS['wp_action_hooks'] );
 
         // login: nopriv only
-        $this->assertSame( array( $controller, 'login' ), $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_login'][0] );
+        $this->assertArrayHasKey( 'wp_ajax_nopriv_racketmanager_login', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_login'][0] );
         $this->assertArrayNotHasKey( 'wp_ajax_racketmanager_login', $GLOBALS['wp_action_hooks'] );
 
         // update_account: priv -> update_account, nopriv -> login
-        $this->assertSame( array( $controller, 'update_account' ), $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_update_account'][0] );
-        $this->assertSame( array( $controller, 'login' ), $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_update_account'][0] );
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_update_account', $GLOBALS['wp_action_hooks'] );
+        $this->assertArrayHasKey( 'wp_ajax_nopriv_racketmanager_update_account', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_update_account'][0] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_update_account'][0] );
     }
 
     public function test_logged_out_returns_401_with_array(): void {

@@ -5,7 +5,10 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Component;
 
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Action_Policy;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Capability;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Request_Guard;
 use Racketmanager\Infrastructure\Wordpress\Component\Component_Coordinator;
 use Racketmanager\Infrastructure\Wordpress\Export\Export_Delivery_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Club_Shortcode_Adapter;
@@ -40,7 +43,7 @@ final class Component_Coordinator_Test extends TestCase {
         $GLOBALS['wp_action_hooks'] = array();
 
         $this->container     = new Simple_Container();
-        $this->ajax_registry = new Ajax_Registry();
+        $this->ajax_registry = new Ajax_Registry( $this->createStub( Ajax_Request_Guard::class ) );
         $this->coordinator   = new Component_Coordinator( $this->container, $this->ajax_registry );
 
         $this->app            = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
@@ -61,8 +64,12 @@ final class Component_Coordinator_Test extends TestCase {
         $tournament_ajax = $this->createMock( \Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Controller::class );
 
         $account_ajax->expects( self::once() )->method( 'register_hooks' )->with( $this->ajax_registry )
-            ->willReturnCallback( static function ( \Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry $registry ) use ( $account_ajax ) {
-                $registry->register( 'account_test_action', [ $account_ajax, 'add_favourite' ] );
+            ->willReturnCallback( static function ( Ajax_Registry $registry ) use ( $account_ajax ) {
+                $registry->register(
+                    'account_test_action',
+                    [ $account_ajax, 'add_favourite' ],
+                    new Ajax_Action_Policy( 'ajax-nonce', [ Ajax_Capability::LOGGED_IN ], 'security', \Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Failure_Format::JSON )
+                );
             } );
         $club_ajax->expects( self::once() )->method( 'register_hooks' )->with( $this->ajax_registry );
         $finance_ajax->expects( self::once() )->method( 'register_hooks' )->with( $this->ajax_registry );
@@ -103,25 +110,25 @@ final class Component_Coordinator_Test extends TestCase {
         $this->coordinator->init_components( $this->app );
 
         self::assertArrayHasKey( 'wp_ajax_racketmanager_match_card', $GLOBALS['wp_action_hooks'] );
-        self::assertSame( [ $fixture_ajax, 'print_match_card' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_match_card'][0] );
+        self::assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_match_card'][0] );
 
         self::assertArrayHasKey( 'wp_ajax_nopriv_racketmanager_match_rubber_status', $GLOBALS['wp_action_hooks'] );
         self::assertSame( [ $fixture_ajax, 'logged_out_modal' ], $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_match_rubber_status'][0] );
 
         self::assertArrayHasKey( 'wp_ajax_racketmanager_set_fixture_date', $GLOBALS['wp_action_hooks'] );
-        self::assertSame( [ $fixture_ajax, 'set_fixture_date' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_set_fixture_date'][0] );
+        self::assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_set_fixture_date'][0] );
 
         self::assertArrayHasKey( 'wp_ajax_racketmanager_set_match_date', $GLOBALS['wp_action_hooks'] );
-        self::assertSame( [ $fixture_ajax, 'set_fixture_date' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_set_match_date'][0] );
+        self::assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_set_match_date'][0] );
 
         self::assertArrayHasKey( 'wp_ajax_racketmanager_set_fixture_status', $GLOBALS['wp_action_hooks'] );
-        self::assertSame( [ $fixture_ajax, 'set_fixture_status' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_set_fixture_status'][0] );
+        self::assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_set_fixture_status'][0] );
 
         self::assertArrayHasKey( 'wp_ajax_racketmanager_set_match_status', $GLOBALS['wp_action_hooks'] );
-        self::assertSame( [ $fixture_ajax, 'set_fixture_status' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_set_match_status'][0] );
+        self::assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_set_match_status'][0] );
 
         self::assertArrayHasKey( 'wp_ajax_racketmanager_account_test_action', $GLOBALS['wp_action_hooks'] );
-        self::assertSame( [ $account_ajax, 'add_favourite' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_account_test_action'][0] );
+        self::assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_account_test_action'][0] );
 
         self::assertFalse( property_exists( $this->app, 'ajax_account' ) );
         self::assertFalse( property_exists( $this->app, 'ajax_club' ) );

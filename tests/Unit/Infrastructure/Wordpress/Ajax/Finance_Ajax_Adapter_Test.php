@@ -14,6 +14,7 @@ use Racketmanager\Application\General\Queries\Get_Purchase_Order_Query;
 use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Request_Guard;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Controller;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
@@ -88,14 +89,19 @@ class Finance_Ajax_Adapter_Test extends TestCase {
 
     public function test_register_hooks_uses_single_priv_and_nopriv_ownership(): void {
         $controller = new Finance_Ajax_Controller( $this->createStub( RacketManager::class ) );
-        $registry   = new Ajax_Registry();
+        $guard      = $this->createStub( Ajax_Request_Guard::class );
+        $registry   = new Ajax_Registry( $guard );
         $GLOBALS['wp_action_hooks'] = array();
         $controller->register_hooks( $registry );
 
-        $this->assertSame( array( $controller, 'show_purchase_order_modal' ), $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_purchase_order_modal'][0] );
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_purchase_order_modal', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_purchase_order_modal'][0] );
         $this->assertSame( array( $controller, 'logged_out_modal' ), $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_purchase_order_modal'][0] );
-        $this->assertSame( array( $controller, 'set_purchase_order' ), $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_set_purchase_order'][0] );
+
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_set_purchase_order', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_set_purchase_order'][0] );
         $this->assertSame( array( $controller, 'logged_out_modal' ), $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_set_purchase_order'][0] );
+
         $this->assertCount( 1, $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_purchase_order_modal'] );
         $this->assertCount( 1, $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_set_purchase_order'] );
     }

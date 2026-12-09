@@ -22,11 +22,36 @@ class Club_Ajax_Controller {
     ) {}
 
     public function register_hooks( Ajax_Registry $registry ): void {
-        $registry->register_with_unauthenticated( 'update_club', array( $this, 'update_club' ), array( $this, 'logged_out' ) );
-        $registry->register_with_unauthenticated( 'club_player_request', array( $this, 'club_player_request' ), array( $this, 'logged_out' ) );
-        $registry->register_with_unauthenticated( 'club_players_remove', array( $this, 'club_player_remove' ), array( $this, 'logged_out' ) );
-        $registry->register_with_unauthenticated( 'club_role_modal', array( $this, 'show_club_role_modal' ), array( $this, 'logged_out_modal' ) );
-        $registry->register_with_unauthenticated( 'set_club_role', array( $this, 'set_club_role' ), array( $this, 'logged_out_modal' ) );
+        $registry->register_with_unauthenticated(
+            'update_club',
+            [ $this, 'update_club' ],
+            [ $this, 'logged_out' ],
+            new Ajax_Action_Policy( 'club-update', [ Ajax_Capability::LOGGED_IN ], 'racketmanager_nonce', Ajax_Failure_Format::JSON )
+        );
+        $registry->register_with_unauthenticated(
+            'club_player_request',
+            [ $this, 'club_player_request' ],
+            [ $this, 'logged_out' ],
+            new Ajax_Action_Policy( 'club-player-request', [ Ajax_Capability::LOGGED_IN ], 'racketmanager_nonce', Ajax_Failure_Format::JSON )
+        );
+        $registry->register_with_unauthenticated(
+            'club_players_remove',
+            [ $this, 'club_player_remove' ],
+            [ $this, 'logged_out' ],
+            new Ajax_Action_Policy( 'club-player-remove', [ Ajax_Capability::LOGGED_IN ], 'racketmanager_nonce', Ajax_Failure_Format::JSON )
+        );
+        $registry->register_with_unauthenticated(
+            'club_role_modal',
+            [ $this, 'show_club_role_modal' ],
+            [ $this, 'logged_out_modal' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ Ajax_Capability::LOGGED_IN ], 'security', Ajax_Failure_Format::MODAL )
+        );
+        $registry->register_with_unauthenticated(
+            'set_club_role',
+            [ $this, 'set_club_role' ],
+            [ $this, 'logged_out_modal' ],
+            new Ajax_Action_Policy( 'racketmanager_club-role-update', [ Ajax_Capability::LOGGED_IN ], 'racketmanager_nonce', Ajax_Failure_Format::JSON )
+        );
     }
 
     #[NoReturn]

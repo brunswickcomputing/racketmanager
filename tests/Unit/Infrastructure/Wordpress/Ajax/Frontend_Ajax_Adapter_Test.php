@@ -41,6 +41,7 @@ use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Request_Guard;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Controller;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
@@ -251,20 +252,35 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
     public function test_register_hooks_routes_all_frontend_actions(): void {
         $controller = new Frontend_Ajax_Controller( $this->createStub( RacketManager::class ) );
-        $registry   = new Ajax_Registry();
+        $guard      = $this->createStub( Ajax_Request_Guard::class );
+        $registry   = new Ajax_Registry( $guard );
         $GLOBALS['wp_action_hooks'] = [];
         $controller->register_hooks( $registry );
 
-        $this->assertSame( [ $controller, 'update_team' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_update_team'][0] );
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_update_team', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_update_team'][0] );
         $this->assertSame( [ $controller, 'logged_out' ], $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_update_team'][0] );
-        $this->assertSame( [ $controller, 'update_player' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_update_player'][0] );
+
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_update_player', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_update_player'][0] );
         $this->assertSame( [ $controller, 'logged_out' ], $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_update_player'][0] );
-        $this->assertSame( [ $controller, 'cup_entry' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_cup_entry'][0] );
-        $this->assertSame( [ $controller, 'league_entry' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_league_entry'][0] );
-        $this->assertSame( [ $controller, 'search_players' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_search_players'][0] );
-        $this->assertSame( [ $controller, 'search_players' ], $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_search_players'][0] );
-        $this->assertSame( [ $controller, 'tab_data' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_get_tab_data'][0] );
-        $this->assertSame( [ $controller, 'get_player_details' ], $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_get_player_details'][0] );
+
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_cup_entry', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_cup_entry'][0] );
+
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_league_entry', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_league_entry'][0] );
+
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_search_players', $GLOBALS['wp_action_hooks'] );
+        $this->assertArrayHasKey( 'wp_ajax_nopriv_racketmanager_search_players', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_search_players'][0] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_search_players'][0] );
+
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_get_tab_data', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_get_tab_data'][0] );
+
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_get_player_details', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_get_player_details'][0] );
     }
 
     public function test_logged_out_returns_401(): void {

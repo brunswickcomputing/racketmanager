@@ -76,6 +76,7 @@ use Racketmanager\Infrastructure\Time\Wordpress_Clock;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Account_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Account_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Request_Guard;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
@@ -227,7 +228,20 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set( Json_Response_Factory_Interface::class, fn(): Json_Response_Factory_Interface => new Json_Response_Factory() );
         $container->alias( Json_Response_Factory::class, Json_Response_Factory_Interface::class );
 
-        $container->set( Ajax_Registry::class, fn(): Ajax_Registry => new Ajax_Registry() );
+        $container->set(
+            Ajax_Request_Guard::class,
+            fn( Simple_Container $c ): Ajax_Request_Guard => new Ajax_Request_Guard(
+                $c->get( Security_Service_Interface::class ),
+                $c->get( Json_Response_Factory_Interface::class )
+            )
+        );
+
+        $container->set(
+            Ajax_Registry::class,
+            fn( Simple_Container $c ): Ajax_Registry => new Ajax_Registry(
+                $c->get( Ajax_Request_Guard::class )
+            )
+        );
 
         $container->set( View_Renderer_Interface::class, fn(): View_Renderer_Interface => new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ) );
         $container->alias( Php_View_Renderer::class, View_Renderer_Interface::class );

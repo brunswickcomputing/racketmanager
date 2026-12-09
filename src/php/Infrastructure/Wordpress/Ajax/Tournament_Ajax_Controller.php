@@ -26,12 +26,42 @@ class Tournament_Ajax_Controller {
     }
 
     public function register_hooks( Ajax_Registry $registry ): void {
-        $registry->register_with_unauthenticated( 'tournament_entry', array( $this, 'tournament_entry_request' ), array( $this, 'logged_out' ) );
-        $registry->register_with_unauthenticated( 'tournament_payment_create', array( $this, 'tournament_payment_create' ), array( $this, 'logged_out' ) );
-        $registry->register_with_unauthenticated( 'tournament_withdrawal', array( $this, 'tournament_withdrawal' ), array( $this, 'logged_out_modal' ) );
-        $registry->register_with_unauthenticated( 'confirm_tournament_withdrawal', array( $this, 'confirm_tournament_withdrawal' ), array( $this, 'logged_out_modal' ) );
-        $registry->register_with_unauthenticated( 'team_partner', array( $this, 'team_partner' ), array( $this, 'logged_out_modal' ) );
-        $registry->register_with_unauthenticated( 'validate_partner', array( $this, 'validate_partner' ), array( $this, 'logged_out_modal' ) );
+        $registry->register_with_unauthenticated(
+            'tournament_entry',
+            [ $this, 'tournament_entry_request' ],
+            [ $this, 'logged_out' ],
+            new Ajax_Action_Policy( 'racketmanager_tournament-entry', [ Ajax_Capability::LOGGED_IN ], 'racketmanager_nonce', Ajax_Failure_Format::JSON )
+        );
+        $registry->register_with_unauthenticated(
+            'tournament_payment_create',
+            [ $this, 'tournament_payment_create' ],
+            [ $this, 'logged_out' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ Ajax_Capability::LOGGED_IN ], 'security', Ajax_Failure_Format::JSON )
+        );
+        $registry->register_with_unauthenticated(
+            'tournament_withdrawal',
+            [ $this, 'tournament_withdrawal' ],
+            [ $this, 'logged_out_modal' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ Ajax_Capability::LOGGED_IN ], 'security', Ajax_Failure_Format::MODAL )
+        );
+        $registry->register_with_unauthenticated(
+            'confirm_tournament_withdrawal',
+            [ $this, 'confirm_tournament_withdrawal' ],
+            [ $this, 'logged_out_modal' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ Ajax_Capability::LOGGED_IN ], 'security', Ajax_Failure_Format::JSON )
+        );
+        $registry->register_with_unauthenticated(
+            'team_partner',
+            [ $this, 'team_partner' ],
+            [ $this, 'logged_out_modal' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ Ajax_Capability::LOGGED_IN ], 'security', Ajax_Failure_Format::MODAL )
+        );
+        $registry->register_with_unauthenticated(
+            'validate_partner',
+            [ $this, 'validate_partner' ],
+            [ $this, 'logged_out_modal' ],
+            new Ajax_Action_Policy( 'racketmanager_team-partner', [ Ajax_Capability::LOGGED_IN ], 'racketmanager_nonce', Ajax_Failure_Format::JSON )
+        );
     }
 
     #[NoReturn]

@@ -22,14 +22,50 @@ class Account_Ajax_Controller {
     ) {}
 
     public function register_hooks( Ajax_Registry $registry ): void {
-        $registry->register( 'add_favourite', array( $this, 'add_favourite' ) );
-        $registry->register_with_unauthenticated( 'get_message', array( $this, 'get_user_message' ), array( $this, 'logged_out' ) );
-        $registry->register_with_unauthenticated( 'delete_message', array( $this, 'delete_message' ), array( $this, 'logged_out' ) );
-        $registry->register( 'delete_messages', array( $this, 'delete_messages' ) );
-        $registry->register_unauthenticated( 'deletes_message', array( $this, 'logged_out' ) );
-        $registry->register_unauthenticated( 'reset_password', array( $this, 'reset_password' ) );
-        $registry->register_unauthenticated( 'login', array( $this, 'login' ) );
-        $registry->register_with_unauthenticated( 'update_account', array( $this, 'update_account' ), array( $this, 'login' ) );
+        $registry->register(
+            'add_favourite',
+            [ $this, 'add_favourite' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ Ajax_Capability::LOGGED_IN ], 'security', Ajax_Failure_Format::JSON )
+        );
+        $registry->register_with_unauthenticated(
+            'get_message',
+            [ $this, 'get_user_message' ],
+            [ $this, 'logged_out' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ Ajax_Capability::LOGGED_IN ], 'security', Ajax_Failure_Format::JSON )
+        );
+        $registry->register_with_unauthenticated(
+            'delete_message',
+            [ $this, 'delete_message' ],
+            [ $this, 'logged_out' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ Ajax_Capability::LOGGED_IN ], 'security', Ajax_Failure_Format::JSON )
+        );
+        $registry->register(
+            'delete_messages',
+            [ $this, 'delete_messages' ],
+            new Ajax_Action_Policy( 'racketmanager_delete-messages', [ Ajax_Capability::LOGGED_IN ], 'racketmanager_nonce', Ajax_Failure_Format::JSON )
+        );
+        $registry->register_unauthenticated(
+            'deletes_message',
+            [ $this, 'logged_out' ],
+            new Ajax_Action_Policy( 'racketmanager_delete-messages', [ Ajax_Capability::PUBLIC ], 'racketmanager_nonce', Ajax_Failure_Format::JSON )
+        );
+        $registry->register_unauthenticated(
+            'reset_password',
+            [ $this, 'reset_password' ],
+            new Ajax_Action_Policy( 'reset_password', [ Ajax_Capability::PUBLIC ], 'racketmanager_nonce', Ajax_Failure_Format::JSON )
+        );
+        $registry->register_unauthenticated(
+            'login',
+            [ $this, 'login' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ Ajax_Capability::PUBLIC ], 'security', Ajax_Failure_Format::JSON )
+        );
+        $registry->register_with_unauthenticated(
+            'update_account',
+            [ $this, 'update_account' ],
+            [ $this, 'login' ],
+            new Ajax_Action_Policy( 'member_account', [ Ajax_Capability::LOGGED_IN ], 'racketmanager_nonce', Ajax_Failure_Format::JSON ),
+            new Ajax_Action_Policy( 'ajax-nonce', [ Ajax_Capability::PUBLIC ], 'security', Ajax_Failure_Format::JSON )
+        );
     }
 
     #[NoReturn]

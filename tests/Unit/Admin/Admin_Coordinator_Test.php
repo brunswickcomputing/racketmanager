@@ -334,7 +334,8 @@ final class Admin_Coordinator_Test extends TestCase {
     }
 
     public function test_admin_registers_ajax_hooks_on_ajax_registry(): void {
-        $registry      = new \Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry();
+        $guard         = $this->createStub( \Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Request_Guard::class );
+        $registry      = new \Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry( $guard );
 
         $ajax_controller = $this->createMock( Admin_Ajax_Controller::class );
         $ajax_controller->expects( self::once() )

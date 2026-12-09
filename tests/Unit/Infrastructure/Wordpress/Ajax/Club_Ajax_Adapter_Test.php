@@ -13,6 +13,7 @@ use Racketmanager\Domain\Player\User_Factory;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
+use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Request_Guard;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Controller;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
@@ -99,20 +100,31 @@ class Club_Ajax_Adapter_Test extends TestCase {
 
     public function test_register_hooks_uses_single_priv_and_nopriv_ownership(): void {
         $controller = new Club_Ajax_Controller( $this->createStub( RacketManager::class ) );
-        $registry   = new Ajax_Registry();
+        $guard      = $this->createStub( Ajax_Request_Guard::class );
+        $registry   = new Ajax_Registry( $guard );
         $GLOBALS['wp_action_hooks'] = array();
         $controller->register_hooks( $registry );
 
-        $this->assertSame( array( $controller, 'update_club' ), $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_update_club'][0] );
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_update_club', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_update_club'][0] );
         $this->assertSame( array( $controller, 'logged_out' ), $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_update_club'][0] );
-        $this->assertSame( array( $controller, 'club_player_request' ), $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_club_player_request'][0] );
+
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_club_player_request', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_club_player_request'][0] );
         $this->assertSame( array( $controller, 'logged_out' ), $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_club_player_request'][0] );
-        $this->assertSame( array( $controller, 'club_player_remove' ), $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_club_players_remove'][0] );
+
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_club_players_remove', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_club_players_remove'][0] );
         $this->assertSame( array( $controller, 'logged_out' ), $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_club_players_remove'][0] );
-        $this->assertSame( array( $controller, 'show_club_role_modal' ), $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_club_role_modal'][0] );
+
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_club_role_modal', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_club_role_modal'][0] );
         $this->assertSame( array( $controller, 'logged_out_modal' ), $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_club_role_modal'][0] );
-        $this->assertSame( array( $controller, 'set_club_role' ), $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_set_club_role'][0] );
+
+        $this->assertArrayHasKey( 'wp_ajax_racketmanager_set_club_role', $GLOBALS['wp_action_hooks'] );
+        $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_set_club_role'][0] );
         $this->assertSame( array( $controller, 'logged_out_modal' ), $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_set_club_role'][0] );
+
         $this->assertCount( 1, $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_update_club'] );
     }
 

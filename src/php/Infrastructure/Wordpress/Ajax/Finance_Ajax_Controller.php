@@ -35,8 +35,18 @@ class Finance_Ajax_Controller {
     ) {}
 
     public function register_hooks( Ajax_Registry $registry ): void {
-        $registry->register_with_unauthenticated( 'purchase_order_modal', array( $this, 'show_purchase_order_modal' ), array( $this, 'logged_out_modal' ) );
-        $registry->register_with_unauthenticated( 'set_purchase_order', array( $this, 'set_purchase_order' ), array( $this, 'logged_out_modal' ) );
+        $registry->register_with_unauthenticated(
+            'purchase_order_modal',
+            [ $this, 'show_purchase_order_modal' ],
+            [ $this, 'logged_out_modal' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ Ajax_Capability::LOGGED_IN ], 'security', Ajax_Failure_Format::MODAL )
+        );
+        $registry->register_with_unauthenticated(
+            'set_purchase_order',
+            [ $this, 'set_purchase_order' ],
+            [ $this, 'logged_out_modal' ],
+            new Ajax_Action_Policy( 'purchase-order-update', [ Ajax_Capability::LOGGED_IN ], 'racketmanager_nonce', Ajax_Failure_Format::JSON )
+        );
     }
 
     #[NoReturn]

@@ -811,6 +811,14 @@ final class Dead_Code_Decisions {
                     'clear_listeners',
                 ],
             ],
+            'Racketmanager\\Infrastructure\\Wordpress\\Ajax\\Ajax_Registry' => [
+                'category' => 'WP_LIFECYCLE_OR_HOOK',
+                'evidence' => 'NAMED_TEST_CONSUMER',
+                'reason'   => 'Ajax_Registry::nopriv_policies() exposes registered unauthenticated and public AJAX security policies for inspection by architecture and registration policy test suites (Ajax_Registration_Policy_Test). Removing it would prevent programmatic verification of guarded unauthenticated companion policies.',
+                'members'  => [
+                    'nopriv_policies',
+                ],
+            ],
             'Racketmanager\\Infrastructure\\Wordpress\\Bootstrap\\Plugin_Bootstrap' => [
                 'category' => 'WP_LIFECYCLE_OR_HOOK',
                 'evidence' => 'BOUNDARY_TEST_SEAM',

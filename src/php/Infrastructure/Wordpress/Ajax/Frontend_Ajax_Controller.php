@@ -16,19 +16,77 @@ class Frontend_Ajax_Controller {
     ) {}
 
     public function register_hooks( Ajax_Registry $registry ): void {
-        $registry->register_with_unauthenticated( 'update_team', [ $this, 'update_team' ], [ $this, 'logged_out' ] );
-        $registry->register_with_unauthenticated( 'update_player', [ $this, 'update_player' ], [ $this, 'logged_out' ] );
-        $registry->register_with_unauthenticated( 'cup_entry', [ $this, 'cup_entry' ], [ $this, 'logged_out' ] );
-        $registry->register_with_unauthenticated( 'league_entry', [ $this, 'league_entry' ], [ $this, 'logged_out' ] );
-        $registry->register_with_unauthenticated( 'team_edit_modal', [ $this, 'show_team_edit_modal' ], [ $this, 'logged_out_modal' ] );
+        $registry->register_with_unauthenticated(
+            'update_team',
+            [ $this, 'update_team' ],
+            [ $this, 'logged_out' ],
+            new Ajax_Action_Policy( 'team-update', [ Ajax_Capability::LOGGED_IN ], 'racketmanager_nonce', Ajax_Failure_Format::JSON )
+        );
+        $registry->register_with_unauthenticated(
+            'update_player',
+            [ $this, 'update_player' ],
+            [ $this, 'logged_out' ],
+            new Ajax_Action_Policy( 'racketmanager_update-player', [ Ajax_Capability::LOGGED_IN ], 'racketmanager_nonce', Ajax_Failure_Format::JSON )
+        );
+        $registry->register_with_unauthenticated(
+            'cup_entry',
+            [ $this, 'cup_entry' ],
+            [ $this, 'logged_out' ],
+            new Ajax_Action_Policy( 'racketmanager_cup-entry', [ Ajax_Capability::LOGGED_IN ], 'racketmanager_nonce', Ajax_Failure_Format::JSON )
+        );
+        $registry->register_with_unauthenticated(
+            'league_entry',
+            [ $this, 'league_entry' ],
+            [ $this, 'logged_out' ],
+            new Ajax_Action_Policy( 'racketmanager_league-entry', [ Ajax_Capability::LOGGED_IN ], 'racketmanager_nonce', Ajax_Failure_Format::JSON )
+        );
+        $registry->register_with_unauthenticated(
+            'team_edit_modal',
+            [ $this, 'show_team_edit_modal' ],
+            [ $this, 'logged_out_modal' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ Ajax_Capability::LOGGED_IN ], 'security', Ajax_Failure_Format::MODAL )
+        );
 
-        $registry->register( 'get_team_info', [ $this, 'get_team_event_info' ] );
-        $registry->register( 'search_players', [ $this, 'search_players' ], true );
-        $registry->register( 'get_tab_data', [ $this, 'tab_data' ], true );
-        $registry->register( 'show_team_order_players', [ $this, 'show_team_order_players' ], true );
-        $registry->register( 'validate_team_order', [ $this, 'validate_team_order' ], true );
-        $registry->register( 'get_event_team_match_dropdown', [ $this, 'get_event_team_match_dropdown' ], true );
-        $registry->register( 'get_player_details', [ $this, 'get_player_details' ] );
+        $registry->register(
+            'get_team_info',
+            [ $this, 'get_team_event_info' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ Ajax_Capability::LOGGED_IN ], 'security', Ajax_Failure_Format::JSON )
+        );
+        $registry->register(
+            'search_players',
+            [ $this, 'search_players' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ Ajax_Capability::PUBLIC ], 'security', Ajax_Failure_Format::JSON ),
+            true
+        );
+        $registry->register(
+            'get_tab_data',
+            [ $this, 'tab_data' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ Ajax_Capability::PUBLIC ], 'security', Ajax_Failure_Format::JSON ),
+            true
+        );
+        $registry->register(
+            'show_team_order_players',
+            [ $this, 'show_team_order_players' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ Ajax_Capability::PUBLIC ], 'security', Ajax_Failure_Format::JSON ),
+            true
+        );
+        $registry->register(
+            'validate_team_order',
+            [ $this, 'validate_team_order' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ Ajax_Capability::PUBLIC ], 'security', Ajax_Failure_Format::JSON ),
+            true
+        );
+        $registry->register(
+            'get_event_team_match_dropdown',
+            [ $this, 'get_event_team_match_dropdown' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ Ajax_Capability::PUBLIC ], 'security', Ajax_Failure_Format::JSON ),
+            true
+        );
+        $registry->register(
+            'get_player_details',
+            [ $this, 'get_player_details' ],
+            new Ajax_Action_Policy( 'ajax-nonce', [ Ajax_Capability::LOGGED_IN ], 'security', Ajax_Failure_Format::JSON )
+        );
     }
 
     #[NoReturn]

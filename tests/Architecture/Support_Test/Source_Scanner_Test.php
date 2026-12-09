@@ -436,6 +436,124 @@ final class Source_Scanner_Test extends TestCase {
         );
     }
 
+    public function test_globals_writes_records_assignments_compound_assignments_nested_writes_and_unset_but_not_reads(): void {
+        $code = <<<'PHP'
+        <?php
+        $read_a = $GLOBALS['wpdb'];
+        $read_b = $GLOBALS['_POST']['field'];
+        if ( isset( $GLOBALS['league'] ) ) {}
+
+        $GLOBALS['league'] = $val;
+        $GLOBALS['count'] += 1;
+        unset( $GLOBALS['event'] );
+        $GLOBALS['nested']['deep']['key'] = 42;
+        unset( $GLOBALS['nested_unset']['deep'] );
+        [ $GLOBALS['destructured_a'], $GLOBALS['destructured_b'] ] = [ 1, 2 ];
+        $GLOBALS[$dynamic_key] = 'dynamic';
+        PHP;
+
+        $file = Source_Scanner::scan_source( $code, 'in-memory/globals_writes.php' );
+
+        self::assertFalse( $file->has_parse_error(), (string) $file->parse_error );
+        self::assertSame(
+            [
+                [ 'name' => 'league', 'line' => 6 ],
+                [ 'name' => 'count', 'line' => 7 ],
+                [ 'name' => 'event', 'line' => 8 ],
+                [ 'name' => 'nested', 'line' => 9 ],
+                [ 'name' => 'nested_unset', 'line' => 10 ],
+                [ 'name' => 'destructured_a', 'line' => 11 ],
+                [ 'name' => 'destructured_b', 'line' => 11 ],
+                [ 'name' => '{expr}', 'line' => 12 ],
+            ],
+            $file->globals_writes,
+            'globals_writes records assignments, AssignOp, unset, nested writes, destructuring and dynamic keys; reads are excluded'
+        );
+        self::assertSame(
+            [ 'league', 'count', 'event', 'nested', 'nested_unset', 'destructured_a', 'destructured_b', '{expr}' ],
+            $file->globals_write_names()
+        );
+    }
+
+    public function test_globals_writes_records_reference_assignments_and_increment_decrement_once_per_mutation(): void {
+        $code = <<<'PHP'
+        <?php
+        $GLOBALS['reference'] = &$value;
+        $GLOBALS['post_inc']++;
+        ++$GLOBALS['pre_inc'];
+        $GLOBALS['post_dec']--;
+        --$GLOBALS['pre_dec'];
+
+        $read = $GLOBALS['read_only'];
+        PHP;
+
+        $file = Source_Scanner::scan_source( $code, 'in-memory/globals_mutations.php' );
+
+        self::assertFalse( $file->has_parse_error(), (string) $file->parse_error );
+        self::assertSame(
+            [
+                [ 'name' => 'reference', 'line' => 2 ],
+                [ 'name' => 'post_inc', 'line' => 3 ],
+                [ 'name' => 'pre_inc', 'line' => 4 ],
+                [ 'name' => 'post_dec', 'line' => 5 ],
+                [ 'name' => 'pre_dec', 'line' => 6 ],
+            ],
+            $file->globals_writes,
+            'reference assignments and increments/decrements are writes, each recorded once; reads are excluded'
+        );
+    }
+
+    public function test_coalesce_fallbacks_records_variable_rooted_expressions_on_coalesce_and_coalesce_assign(): void {
+        $code = <<<'PHP'
+        <?php
+        $a = $x ?? $vars['a'];
+        $b = $x ?? $league;
+        $c = $x ?? $vm->name;
+        $d = $event ?? $vars['event'] ?? $vm->event;
+        $e ??= $vars['assigned'];
+        $f = $x ?? $vars['first']['second'];
+        $g = $x ?? $vars['item']->sub;
+        $h = $x ?? $vm?->safe_prop;
+        PHP;
+
+        $file = Source_Scanner::scan_source( $code, 'in-memory/coalesce_fallbacks.php' );
+
+        self::assertFalse( $file->has_parse_error(), (string) $file->parse_error );
+        self::assertSame(
+            [
+                [ 'root_variable' => 'vars', 'expr' => '$vars[\'a\']', 'op' => '??', 'line' => 2 ],
+                [ 'root_variable' => 'league', 'expr' => '$league', 'op' => '??', 'line' => 3 ],
+                [ 'root_variable' => 'vm', 'expr' => '$vm->name', 'op' => '??', 'line' => 4 ],
+                [ 'root_variable' => 'vm', 'expr' => '$vm->event', 'op' => '??', 'line' => 5 ],
+                [ 'root_variable' => 'vars', 'expr' => '$vars[\'event\']', 'op' => '??', 'line' => 5 ],
+                [ 'root_variable' => 'vars', 'expr' => '$vars[\'assigned\']', 'op' => '??=', 'line' => 6 ],
+                [ 'root_variable' => 'vars', 'expr' => '$vars[\'first\'][\'second\']', 'op' => '??', 'line' => 7 ],
+                [ 'root_variable' => 'vars', 'expr' => '$vars[\'item\']->sub', 'op' => '??', 'line' => 8 ],
+                [ 'root_variable' => 'vm', 'expr' => '$vm?->safe_prop', 'op' => '??', 'line' => 9 ],
+            ],
+            $file->coalesce_fallbacks
+        );
+    }
+
+    public function test_coalesce_fallbacks_ignores_non_variable_rooted_fallbacks(): void {
+        $code = <<<'PHP'
+        <?php
+        $a = $x ?? '';
+        $b = $x ?? 0;
+        $c = $x ?? null;
+        $d = $x ?? [];
+        $e = $x ?? new \stdClass();
+        $f = $x ?? sanitize_text_field( $vars['input'] );
+        $g = $x ?? $this->get_default();
+        $h = $x ?? ( $flag ? $vars['a'] : $vars['b'] );
+        PHP;
+
+        $file = Source_Scanner::scan_source( $code, 'in-memory/non_variable_fallbacks.php' );
+
+        self::assertFalse( $file->has_parse_error(), (string) $file->parse_error );
+        self::assertSame( [], $file->coalesce_fallbacks, 'literals, new, function calls, method calls, and ternaries are not variable-rooted fallbacks' );
+    }
+
     /**
      * @return array<int, array{name: string, fallback: ?string, line: int}>
      */

@@ -58,6 +58,10 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
     public array $literal_key_method_calls = [];
     /** @var array<int,array{class: ?string, name: string, visibility: string, static: bool, docblock: ?string, resets_static_state: bool, has_test_docblock: bool, line: int}> */
     public array $declared_methods = [];
+    /** @var array<int,array{name: string, line: int}> */
+    public array $globals_writes = [];
+    /** @var array<int,array{root_variable: string, expr: string, op: string, line: int}> */
+    public array $coalesce_fallbacks = [];
 
     /** @var array<int,?string> Stack of enclosing class-like names (null for anonymous classes). */
     private array $class_stack = [];
@@ -79,6 +83,14 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
             $node instanceof Expr\FuncCall      => $this->enter_func_call( $node ),
             $node instanceof Expr\Variable      => $this->enter_variable( $node ),
             $node instanceof Expr\ArrayDimFetch => $this->enter_array_dim_fetch( $node ),
+            $node instanceof Expr\Assign,
+            $node instanceof Expr\AssignRef,
+            $node instanceof Expr\AssignOp      => $this->enter_assign( $node ),
+            $node instanceof Expr\PreInc,
+            $node instanceof Expr\PostInc,
+            $node instanceof Expr\PreDec,
+            $node instanceof Expr\PostDec       => $this->enter_globals_write( $node->var ),
+            $node instanceof Stmt\Unset_        => $this->enter_unset( $node ),
             $node instanceof Expr\New_          => $this->enter_new( $node ),
             $node instanceof Expr\StaticCall    => $this->enter_static_call( $node ),
             $node instanceof Expr\ClassConstFetch,
@@ -385,13 +397,162 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
         }
     }
 
+    private function enter_assign( Expr\Assign|Expr\AssignRef|Expr\AssignOp $node ): void {
+        $this->enter_globals_write( $node->var );
+    }
+
+    private function enter_globals_write( Expr $target ): void {
+        foreach ( self::extract_write_targets( $target ) as $write_target ) {
+            $name = self::globals_write_name( $write_target );
+            if ( null !== $name ) {
+                $this->globals_writes[] = [ 'name' => $name, 'line' => $write_target->getStartLine() ];
+            }
+        }
+    }
+
+    private function enter_unset( Stmt\Unset_ $node ): void {
+        foreach ( $node->vars as $target ) {
+            $name = self::globals_write_name( $target );
+            if ( null !== $name ) {
+                $this->globals_writes[] = [ 'name' => $name, 'line' => $target->getStartLine() ];
+            }
+        }
+    }
+
     /**
-     * `$x ?? new Class` / `$x ??= new Class`. Only the operand directly to the right of the operator is
-     * inspected, so a chain `$a ?? $b ?? new X()` (parsed right-associatively) records X exactly once.
+     * @return array<int, Expr>
+     */
+    private static function extract_write_targets( Expr $target ): array {
+        if ( $target instanceof Expr\Array_ || $target instanceof Expr\List_ ) {
+            $targets = [];
+            foreach ( $target->items as $item ) {
+                if ( null !== $item ) {
+                    $targets = array_merge( $targets, self::extract_write_targets( $item->value ) );
+                }
+            }
+
+            return $targets;
+        }
+
+        return [ $target ];
+    }
+
+    /**
+     * If the target is rooted in $GLOBALS[...], returns the root key name (e.g. 'league') or '{expr}'.
+     * Returns null if the target is not rooted in $GLOBALS.
+     */
+    private static function globals_write_name( Expr $target ): ?string {
+        if ( $target instanceof Expr\Variable && 'GLOBALS' === $target->name ) {
+            return '{expr}';
+        }
+
+        if ( ! $target instanceof Expr\ArrayDimFetch ) {
+            return null;
+        }
+
+        $fetch = $target;
+        $dim   = $fetch->dim;
+        while ( $fetch->var instanceof Expr\ArrayDimFetch ) {
+            $fetch = $fetch->var;
+            $dim   = $fetch->dim;
+        }
+
+        if ( ! ( $fetch->var instanceof Expr\Variable && 'GLOBALS' === $fetch->var->name ) ) {
+            return null;
+        }
+
+        if ( $dim instanceof Scalar\String_ ) {
+            return $dim->value;
+        }
+
+        return '{expr}';
+    }
+
+    /**
+     * Returns the name of the root variable if the expression is rooted in a variable
+     * (e.g. `$vars['x']` -> 'vars', `$league->id` -> 'league', `$vm` -> 'vm').
+     * Returns null for non-variable-rooted expressions (literals, calls, new, casts, ternary, etc.).
+     */
+    public static function root_variable_name( Expr $expr ): ?string {
+        $node = $expr;
+        while ( true ) {
+            if ( $node instanceof Expr\ArrayDimFetch ) {
+                $node = $node->var;
+            } elseif ( $node instanceof Expr\PropertyFetch || $node instanceof Expr\NullsafePropertyFetch ) {
+                $node = $node->var;
+            } else {
+                break;
+            }
+        }
+
+        if ( $node instanceof Expr\Variable && is_string( $node->name ) ) {
+            return $node->name;
+        }
+
+        return null;
+    }
+
+    public static function render_variable_rooted_expr( Expr $expr ): string {
+        if ( $expr instanceof Expr\Variable ) {
+            return is_string( $expr->name ) ? '$' . $expr->name : '${expr}';
+        }
+
+        if ( $expr instanceof Expr\ArrayDimFetch ) {
+            $dim = self::render_dim( $expr->dim );
+
+            return self::render_variable_rooted_expr( $expr->var ) . '[' . $dim . ']';
+        }
+
+        if ( $expr instanceof Expr\PropertyFetch ) {
+            $name = $expr->name instanceof Identifier ? $expr->name->toString() : '{expr}';
+
+            return self::render_variable_rooted_expr( $expr->var ) . '->' . $name;
+        }
+
+        if ( $expr instanceof Expr\NullsafePropertyFetch ) {
+            $name = $expr->name instanceof Identifier ? $expr->name->toString() : '{expr}';
+
+            return self::render_variable_rooted_expr( $expr->var ) . '?->' . $name;
+        }
+
+        return '{expr}';
+    }
+
+    private static function render_dim( ?Expr $dim ): string {
+        if ( null === $dim ) {
+            return '';
+        }
+        if ( $dim instanceof Scalar\String_ ) {
+            return "'" . $dim->value . "'";
+        }
+        if ( $dim instanceof Scalar\Int_ ) {
+            return (string) $dim->value;
+        }
+        if ( $dim instanceof Expr\Variable && is_string( $dim->name ) ) {
+            return '$' . $dim->name;
+        }
+
+        return '{expr}';
+    }
+
+    /**
+     * `$x ?? new Class` / `$x ??= new Class`, and variable-rooted fallback expressions (`$x ?? $vars['a']`).
+     * Only the operand directly to the right of the operator is inspected.
      */
     private function leave_coalesce( Expr $right, string $op, Expr $node ): void {
         if ( $right instanceof Expr\New_ && $right->class instanceof Name ) {
             $this->fallback_news[] = [ 'class' => $right->class->toString(), 'op' => $op, 'line' => $node->getStartLine() ];
+        }
+
+        $target_expr = $right instanceof Expr\BinaryOp\Coalesce ? $right->left : $right;
+        $root_var    = self::root_variable_name( $target_expr );
+        if ( null !== $root_var ) {
+            $this->coalesce_fallbacks[] = [
+                'root_variable' => $root_var,
+                'expr'          => self::render_variable_rooted_expr( $target_expr ),
+                'op'            => $op,
+                'line'          => $target_expr->getStartLine(),
+            ];
         }
     }
 

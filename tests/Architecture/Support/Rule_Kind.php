@@ -106,4 +106,18 @@ enum Rule_Kind: string {
      * WordPress core stubs, plugin-declared functions or an explicit allowlist.
      */
     case UNRESOLVED_FUNCTION_CALL = 'unresolved_function_call';
+
+    /**
+     * Arguments: optional variable names (without `$`) to forbid writes to. An empty list forbids all writes.
+     * Flags assignments, compound assignments and unset() whose target is rooted in `$GLOBALS[...]`.
+     * Detail: `$GLOBALS['league'] =`.
+     */
+    case FORBIDDEN_GLOBALS_WRITE = 'forbidden_globals_write';
+
+    /**
+     * Arguments: optional `['allow' => [...]]` (or a list of allowed root variable names, without `$`).
+     * Flags `??` and `??=` expressions whose right operand is rooted in a variable not on the allow list.
+     * Detail: `?? $vars['x']` or `?? $league`.
+     */
+    case FORBIDDEN_COALESCE_FALLBACK = 'forbidden_coalesce_fallback';
 }

@@ -724,4 +724,121 @@ PHP;
             $this->describe( $violations )
         );
     }
+
+    public function test_forbidden_globals_write_flags_writes_and_unset_but_not_reads(): void {
+        $code = <<<'PHP'
+<?php
+namespace Racketmanager;
+
+$read_val = $GLOBALS['wpdb'];
+if ( isset( $GLOBALS['event'] ) ) {}
+
+$GLOBALS['league'] = $val;
+$GLOBALS['count'] += 1;
+unset( $GLOBALS['event'] );
+$GLOBALS['nested']['deep'] = 42;
+unset( $GLOBALS['nested_unset']['deep'] );
+PHP;
+
+        $file = Source_Scanner::scan_source( $code, 'src/php/test.php' );
+        $rule = $this->rule( Rule_Kind::FORBIDDEN_GLOBALS_WRITE, [], [ 'src/php/' ] );
+
+        $violations = ( new Rule_Evaluator() )->evaluate( $rule, [ $file->path => $file ] );
+
+        self::assertSame(
+            [
+                "src/php/test.php:7 — \$GLOBALS['league'] =",
+                "src/php/test.php:8 — \$GLOBALS['count'] =",
+                "src/php/test.php:9 — \$GLOBALS['event'] =",
+                "src/php/test.php:10 — \$GLOBALS['nested'] =",
+                "src/php/test.php:11 — \$GLOBALS['nested_unset'] =",
+            ],
+            $this->describe( $violations )
+        );
+    }
+
+    public function test_forbidden_globals_write_filters_by_variable_name(): void {
+        $code = <<<'PHP'
+<?php
+namespace Racketmanager;
+
+$GLOBALS['league'] = $val;
+$GLOBALS['other'] = 123;
+unset( $GLOBALS['league'] );
+PHP;
+
+        $file = Source_Scanner::scan_source( $code, 'src/php/test.php' );
+        $rule = $this->rule( Rule_Kind::FORBIDDEN_GLOBALS_WRITE, [ 'league' ], [ 'src/php/' ] );
+
+        $violations = ( new Rule_Evaluator() )->evaluate( $rule, [ $file->path => $file ] );
+
+        self::assertSame(
+            [
+                "src/php/test.php:4 — \$GLOBALS['league'] =",
+                "src/php/test.php:6 — \$GLOBALS['league'] =",
+            ],
+            $this->describe( $violations )
+        );
+    }
+
+    public function test_forbidden_globals_write_is_not_triggered_by_fixture_globals_access_reads(): void {
+        $rule       = $this->rule( Rule_Kind::FORBIDDEN_GLOBALS_WRITE, [], [ self::FIXTURES ] );
+        $violations = ( new Rule_Evaluator() )->evaluate( $rule, self::$files );
+
+        self::assertSame( [], $this->describe( $violations ), 'globals_access.php reads $GLOBALS, which must not trigger write violations' );
+    }
+
+    public function test_forbidden_coalesce_fallback_flags_unallowed_variable_fallbacks_and_ignores_allowed_and_literals(): void {
+        $code = <<<'PHP'
+<?php
+namespace Racketmanager;
+
+$a = $x ?? $vars['a'];
+$b = $x ?? $league;
+$c = $x ?? $vm->a;
+$d = $x ?? '';
+$e = $x ?? 0;
+$f = $x ?? null;
+$g = $x ?? new \stdClass();
+$h = $x ?? $this->method();
+PHP;
+
+        $file = Source_Scanner::scan_source( $code, 'templates/test.php' );
+        $rule = $this->rule( Rule_Kind::FORBIDDEN_COALESCE_FALLBACK, [ 'allow' => [ 'vm', 'this' ] ], [ 'templates/' ] );
+
+        $violations = ( new Rule_Evaluator() )->evaluate( $rule, [ $file->path => $file ] );
+
+        self::assertSame(
+            [
+                "templates/test.php:4 — ?? \$vars['a']",
+                'templates/test.php:5 — ?? $league',
+            ],
+            $this->describe( $violations )
+        );
+    }
+
+    public function test_forbidden_coalesce_fallback_handles_chains_and_assignment_operators(): void {
+        $code = <<<'PHP'
+<?php
+namespace Racketmanager;
+
+$event = $event ?? $vars['event'] ?? $vm->event;
+$assigned ??= $vars['assigned'];
+$nested = $x ?? $vars['first']['second'];
+PHP;
+
+        $file = Source_Scanner::scan_source( $code, 'templates/test.php' );
+        $rule = $this->rule( Rule_Kind::FORBIDDEN_COALESCE_FALLBACK, [ 'allow' => [ 'vm' ] ], [ 'templates/' ] );
+
+        $violations = ( new Rule_Evaluator() )->evaluate( $rule, [ $file->path => $file ] );
+
+        self::assertSame(
+            [
+                "templates/test.php:4 — ?? \$vars['event']",
+                "templates/test.php:5 — ?? \$vars['assigned']",
+                "templates/test.php:6 — ?? \$vars['first']['second']",
+            ],
+            $this->describe( $violations )
+        );
+    }
 }

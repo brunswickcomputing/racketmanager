@@ -76,6 +76,8 @@ final class Rule_Evaluator {
             Rule_Kind::REQUIRE_VARIABLE                 => $this->require_variables( $rule, $file ),
             Rule_Kind::FORBIDDEN_METHOD_DECLARATION     => $this->forbidden_method_declarations( $rule, $file ),
             Rule_Kind::UNRESOLVED_FUNCTION_CALL         => $this->unresolved_function_calls( $rule, $file ),
+            Rule_Kind::FORBIDDEN_GLOBALS_WRITE          => $this->forbidden_globals_writes( $rule, $file ),
+            Rule_Kind::FORBIDDEN_COALESCE_FALLBACK      => $this->forbidden_coalesce_fallbacks( $rule, $file ),
         };
     }
 
@@ -377,6 +379,42 @@ final class Rule_Evaluator {
 
             $detail       = ( $call['fallback'] ?? $call['name'] ) . '()';
             $violations[] = $this->violation( $rule, $file, $call['line'], $detail );
+        }
+
+        return $violations;
+    }
+
+    /**
+     * @return array<int, Violation>
+     */
+    private function forbidden_globals_writes( Layer_Rule $rule, Source_File $file ): array {
+        $names      = $this->variable_names( $rule );
+        $violations = [];
+        foreach ( $file->globals_writes as $write ) {
+            if ( [] === $names || Name_Pattern::matches_any( $names, $write['name'] ) ) {
+                $detail       = '{expr}' === $write['name']
+                    ? '$GLOBALS[{expr}] ='
+                    : "\$GLOBALS['" . $write['name'] . "'] =";
+                $violations[] = $this->violation( $rule, $file, $write['line'], $detail );
+            }
+        }
+
+        return $violations;
+    }
+
+    /**
+     * @return array<int, Violation>
+     */
+    private function forbidden_coalesce_fallbacks( Layer_Rule $rule, Source_File $file ): array {
+        $allow      = array_map( static fn( string $name ): string => ltrim( $name, '$' ), $this->keyed_patterns( $rule, 'allow' ) );
+        $violations = [];
+        foreach ( $file->coalesce_fallbacks as $fallback ) {
+            if ( [] !== $allow && Name_Pattern::matches_any( $allow, $fallback['root_variable'] ) ) {
+                continue;
+            }
+
+            $detail       = '?? ' . $fallback['expr'];
+            $violations[] = $this->violation( $rule, $file, $fallback['line'], $detail );
         }
 
         return $violations;

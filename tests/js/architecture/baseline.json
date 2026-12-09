@@ -1,1 +1,26 @@
-{}
+{
+    "templates.no_inline_script": {
+        "templates/admin/championship.php|inline": 1,
+        "templates/admin/cup/draw.php|inline": 1,
+        "templates/admin/cup/plan.php|inline": 1,
+        "templates/admin/cup/show-season.php|inline": 1,
+        "templates/admin/event/constitution.php|inline": 1,
+        "templates/admin/includes/competition-config.php|inline": 1,
+        "templates/admin/includes/contact.php|inline": 1,
+        "templates/admin/includes/event-config.php|inline": 1,
+        "templates/admin/includes/overview.php|inline": 1,
+        "templates/admin/includes/show-seasons.php|inline": 1,
+        "templates/admin/league/show-event.php|inline": 1,
+        "templates/admin/league/show-schedule.php|inline": 1,
+        "templates/admin/league/show-season.php|inline": 1,
+        "templates/admin/league/standings.php|inline": 1,
+        "templates/admin/show-league.php|inline": 1,
+        "templates/admin/show-results.php|inline": 1,
+        "templates/admin/show-settings.php|inline": 1,
+        "templates/admin/tournament/draw.php|inline": 1,
+        "templates/admin/tournament/overview.php|inline": 1,
+        "templates/admin/tournament/plan.php|inline": 1,
+        "templates/admin/tournament/show-tournament.php|inline": 1,
+        "templates/forms/register-page.php|inline": 1
+    }
+}

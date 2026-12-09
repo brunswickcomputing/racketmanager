@@ -13,6 +13,7 @@ const { compareCodeUnits } = require('./support/sort');
 const jquery = getRule('js.jquery_reference');
 const windowGlobal = getRule('js.window_global_assignment');
 const inlineHandler = getRule('templates.inline_event_handler');
+const inlineScript = getRule('templates.no_inline_script');
 
 const file = (name, source) => ({ file: name, source });
 const keys = (violations) => violations.map((violation) => violation.key()).sort(compareCodeUnits);
@@ -292,6 +293,89 @@ describe('templates.inline_event_handler', () => {
   });
 });
 
+describe('templates.no_inline_script', () => {
+  test('reports inline <script> blocks with line numbers, keyed by inline', () => {
+    const source = [
+      '<div class="box">',
+      '<script type="text/javascript">',
+      '  (function() { init(); })();',
+      '</script>',
+      '<p>middle</p>',
+      '<script>',
+      '  alert("inline");',
+      '</script>',
+      '</div>',
+    ].join('\n');
+    const violations = inlineScript.scan('templates/t.php', source);
+    expect(violations.map((violation) => violation.describe())).toEqual([
+      'templates/t.php:2 inline',
+      'templates/t.php:6 inline',
+    ]);
+    expect(keys(violations)).toEqual(['templates/t.php|inline', 'templates/t.php|inline']);
+  });
+
+  test('ignores external src-only scripts and whitespace-only bodies', () => {
+    const source = [
+      '<script src="https://js.stripe.com/v3/"></script>',
+      '<script type="text/javascript" src="/dist/js/bundle.js"></script>',
+      '<script src="https://example.com/widget.js">   \n  </script>',
+    ].join('\n');
+    expect(inlineScript.scan('templates/clean.php', source)).toEqual([]);
+  });
+
+  test('flags a script with src that also carries an inline body, keyed by src', () => {
+    const source = '<script src="fallback.js">console.log("fallback");</script>';
+    const violations = inlineScript.scan('templates/mixed.php', source);
+    expect(violations.map((violation) => violation.describe())).toEqual([
+      'templates/mixed.php:1 src=fallback.js',
+    ]);
+    expect(keys(violations)).toEqual(['templates/mixed.php|src=fallback.js']);
+  });
+
+  test('ignores templates without script tags', () => {
+    const source = [
+      '<div class="container">',
+      '  <h2>Title</h2>',
+      '  <p>No scripts here.</p>',
+      '</div>',
+    ].join('\n');
+    expect(inlineScript.scan('templates/clean.php', source)).toEqual([]);
+  });
+
+  test('recognises a closing tag with whitespace before the >', () => {
+    expect(keys(inlineScript.scan('templates/ws.php', '<script>alert(1)</script >'))).toEqual([
+      'templates/ws.php|inline',
+    ]);
+    expect(keys(inlineScript.scan('templates/ws.php', '<script>alert(1)</script\n>'))).toEqual([
+      'templates/ws.php|inline',
+    ]);
+  });
+
+  test('treats an unclosed <script> block as inline', () => {
+    expect(keys(inlineScript.scan('templates/unclosed.php', '<script>alert(1)'))).toEqual([
+      'templates/unclosed.php|inline',
+    ]);
+  });
+
+  test('reads src through PHP ?> inside a quoted attribute without truncating the tag', () => {
+    const source = '<script src="<?php echo esc_url( $u ); ?>"></script>';
+    expect(inlineScript.scan('templates/php-src.php', source)).toEqual([]);
+    const withBody = '<script src="<?php echo esc_url( $u ); ?>">x()</script>';
+    expect(keys(inlineScript.scan('templates/php-src.php', withBody))).toEqual([
+      'templates/php-src.php|src=<?php echo esc_url( $u ); ?>',
+    ]);
+  });
+
+  test('does not read data-src as src', () => {
+    expect(keys(inlineScript.scan('templates/data-src.php', '<script data-src="a.js">x()</script>'))).toEqual([
+      'templates/data-src.php|inline',
+    ]);
+    expect(keys(inlineScript.scan('templates/data-src.php', '<script data-src="a.js"></script>'))).toEqual([
+      'templates/data-src.php|inline',
+    ]);
+  });
+});
+
 describe('Baseline', () => {
   const v = (ruleId, name, detail) => ({ key: () => `${name}|${detail}`, ruleId, describe: () => `${name}:1 ${detail}` });
 
@@ -455,11 +539,13 @@ describe('catalogue', () => {
       'js.jquery_reference': file('src/js/p.js', 'jQuery(x);'),
       'js.window_global_assignment': file('src/js/p.js', 'window.foo = 1;'),
       'templates.inline_event_handler': file('templates/p.php', '<a onclick="x()">'),
+      'templates.no_inline_script': file('templates/p.php', '<script>alert(1);</script>'),
     };
     const negatives = {
       'js.jquery_reference': file('src/js/n.js', '// jQuery\ndocument.querySelector(x);'),
       'js.window_global_assignment': file('src/js/n.js', 'window.location = x; window.ns = window.ns || {}; globalThis.ns ||= {}; foo.window.y = 1;'),
       'templates.inline_event_handler': file('templates/n.php', '<a data-action="x">'),
+      'templates.no_inline_script': file('templates/n.php', '<script src="https://example.com/app.js"></script>'),
     };
     for (const rule of RULES) {
       expect(positives[rule.id]).toBeDefined();

@@ -241,6 +241,13 @@ function globalAssignments(ast) {
 const INLINE_HANDLER_PATTERN =
   /\son(click|dblclick|change|input|submit|reset|load|unload|beforeunload|blur|focus|focusin|focusout|keyup|keydown|keypress|mouseover|mouseout|mousedown|mouseup|mousemove|mouseenter|mouseleave|select|scroll|resize|error|abort|toggle|dragstart|dragend|dragover|dragenter|dragleave|drag|drop|touchstart|touchend|touchmove|touchcancel|paste|copy|cut|wheel|contextmenu|invalid|search|hashchange|popstate)\s*=/gi;
 
+// `<script ...>` opening tags in templates, with a quote-aware attribute list so a `>` inside a quoted
+// attribute value (e.g. PHP `?>` in `src="<?php echo esc_url( $u ); ?>"`) does not end the tag. The
+// body runs to the closing `</script\s*>` tag, or to the end of the file when the block is unclosed.
+const SCRIPT_BLOCK_PATTERN = /<script\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)(?:<\/script\s*>|$)/gi;
+// `src` must be a whole attribute name, so `data-src="..."` is not read as `src`.
+const SCRIPT_SRC_PATTERN = /(?:^|\s)src\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+
 const RULES = [
   {
     id: 'js.jquery_reference',
@@ -286,6 +293,28 @@ const RULES = [
       );
     },
   },
+  {
+    id: 'templates.no_inline_script',
+    description: 'inline <script> block in a template',
+    remediation:
+      'Backlog item 16 (audit 2026-12 P1-3 / DEL-4): move inline <script> blocks to ES modules driven by data-action attributes.',
+    scope: 'templates',
+    scan(file, source) {
+      return collect(this.id, file, source, source, SCRIPT_BLOCK_PATTERN, (match) => {
+        const attrs = match[1];
+        const body = match[2];
+        const srcMatch = attrs.match(SCRIPT_SRC_PATTERN);
+        const hasInlineBody = body.trim().length > 0;
+        if (!hasInlineBody && srcMatch) {
+          return null;
+        }
+        if (srcMatch) {
+          return `src=${srcMatch[1] ?? srcMatch[2] ?? srcMatch[3]}`;
+        }
+        return 'inline';
+      });
+    },
+  },
 ];
 
 /**
@@ -321,6 +350,8 @@ module.exports = {
   getRule,
   evaluate,
   INLINE_HANDLER_PATTERN,
+  SCRIPT_BLOCK_PATTERN,
+  SCRIPT_SRC_PATTERN,
   GLOBAL_OBJECTS,
   GLOBAL_ASSIGNMENT_EXEMPT,
   jqueryReferences,

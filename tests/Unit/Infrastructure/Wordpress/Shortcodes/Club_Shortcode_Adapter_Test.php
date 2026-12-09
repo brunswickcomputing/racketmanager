@@ -34,7 +34,10 @@ use Racketmanager\Exceptions\Role_Assignment_Not_Found_Exception;
 use Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Club_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\General_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
+use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Presentation\Presenters\Club_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
@@ -94,6 +97,8 @@ class Club_Shortcode_Adapter_Test extends TestCase {
     }
 
     protected function tearDown(): void {
+        Template_Tag_Dispatcher::set_container( null );
+        remove_shortcode( 'invoice' );
         $this->restore_globals();
         parent::tearDown();
     }
@@ -564,12 +569,31 @@ class Club_Shortcode_Adapter_Test extends TestCase {
         $finance                          = $this->createMock( Finance_Service::class );
         $finance->expects( $this->once() )->method( 'get_invoice' )->with( 5 )->willReturn( $this->invoice( 5, 10 ) );
 
+        $recording_adapter = new class() {
+            /** @var array<int, array<string, mixed>> */
+            public array $calls = [];
+
+            /**
+             * @param array<string, mixed> $args
+             */
+            public function show_invoice( array $args = [] ): string {
+                $this->calls[] = $args;
+                return 'rendered-invoice-' . ( $args['id'] ?? '' );
+            }
+        };
+
+        $container = new Simple_Container();
+        $container->set( General_Shortcode_Adapter::class, fn() => $recording_adapter );
+        Template_Tag_Dispatcher::set_container( $container );
+        add_shortcode( 'invoice', [ $recording_adapter, 'show_invoice' ] );
+
         $this->adapter(
             [ 'club_service' => $this->club_service_for( $this->club() ), 'finance' => $finance, 'renderer' => $this->capturing_renderer() ]
         )->show_club_invoices( [ 'template' => 'pdf' ] );
 
         $this->assertSame( 'club/invoice-pdf', $this->rendered[0]['path'] );
-        $this->assertSame( 'invoice:5', $this->rendered[0]['vars']['invoice']->details );
+        $this->assertSame( 'rendered-invoice-5', $this->rendered[0]['vars']['invoice']->details );
+        $this->assertSame( [ [ 'id' => '5' ] ], $recording_adapter->calls );
     }
 
     public function test_show_club_invoices_rejects_invoice_of_another_club(): void {
@@ -577,9 +601,28 @@ class Club_Shortcode_Adapter_Test extends TestCase {
         $finance                          = $this->createStub( Finance_Service::class );
         $finance->method( 'get_invoice' )->willReturn( $this->invoice( 5, 99 ) );
 
+        $recording_adapter = new class() {
+            /** @var array<int, array<string, mixed>> */
+            public array $calls = [];
+
+            /**
+             * @param array<string, mixed> $args
+             */
+            public function show_invoice( array $args = [] ): string {
+                $this->calls[] = $args;
+                return 'rendered-invoice-' . ( $args['id'] ?? '' );
+            }
+        };
+
+        $container = new Simple_Container();
+        $container->set( General_Shortcode_Adapter::class, fn() => $recording_adapter );
+        Template_Tag_Dispatcher::set_container( $container );
+        add_shortcode( 'invoice', [ $recording_adapter, 'show_invoice' ] );
+
         $output = $this->adapter( [ 'club_service' => $this->club_service_for( $this->club() ), 'finance' => $finance ] )->show_club_invoices( [] );
 
         $this->assertStringContainsString( 'Invoice not for this club', $output );
+        $this->assertSame( [], $recording_adapter->calls );
     }
 
     public function test_show_club_invoices_unknown_invoice_renders_alert(): void {

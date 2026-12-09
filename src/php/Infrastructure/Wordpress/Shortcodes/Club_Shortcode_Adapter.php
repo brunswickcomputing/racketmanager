@@ -19,6 +19,7 @@ use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Club\Club_Request_Parser;
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Club_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
@@ -329,7 +330,7 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
 
         if ( 'invoice' === $result->template_ref && $result->invoice ) {
             $return_url = $result->club ? $club_presenter->get_link( $result->club, 'invoices' ) : '';
-            $details    = function_exists( '\Racketmanager\show_invoice' ) ? \Racketmanager\show_invoice( $result->invoice->id ) : '';
+            $details    = Template_Tag_Dispatcher::render( 'invoice', [ 'id' => $result->invoice->id ] );
             $invoice_vm = $invoice_presenter->present_club_invoice_detail(
                 invoice: $result->invoice,
                 club: $result->club,

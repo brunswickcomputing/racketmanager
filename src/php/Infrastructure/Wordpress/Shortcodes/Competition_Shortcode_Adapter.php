@@ -39,6 +39,7 @@ use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Tournament\Tournament_Entry;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Service_Missing_Exception;
+use Racketmanager\Presentation\Formatters\Currency_Formatter;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
@@ -759,6 +760,11 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
         $site_url             = defined( 'RACKETMANAGER_SITE' ) ? RACKETMANAGER_SITE : '/';
         $tournament_presenter = $this->tournament_presenter;
 
+        $currency            = $result->stripe?->currency ?: null;
+        $total_due_formatted = ( null !== $result->total_due && 0.0 !== (float) $result->total_due )
+            ? Currency_Formatter::format_currency( $result->total_due, $currency )
+            : '';
+
         $vars = [
             'tournament'           => $result->tournament,
             'player'               => $result->player,
@@ -766,6 +772,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
             'payment_complete_url' => $tournament_presenter->get_payment_complete_url( $result->tournament, $site_url ),
             'tournament_header'    => $tournament_presenter->present_header( $result->tournament ),
             'total_due'            => $result->total_due,
+            'total_due_formatted'  => $total_due_formatted,
             'invoice_id'           => $result->invoice_id,
             'stripe'               => $result->stripe,
         ];

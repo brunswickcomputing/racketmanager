@@ -5,7 +5,9 @@ namespace Racketmanager\Tests\Unit\Templates;
 
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Competition\DTOs\Competition_Payment_Result;
 use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
+use Racketmanager\Application\Finance\DTOs\Stripe_Settings;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Clubs_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Clubs_Query;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Entry_Handler;
@@ -237,6 +239,8 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $vm = $this->adapter( $presenter )->present_payment( $handler->handle( $query ) );
         $this->assertFalse( $vm->is_error() );
         $this->assertSame( 'tournament-payment', $vm->template );
+        $this->assertSame( 25.00, $vm->vars['total_due'] );
+        $this->assertSame( '£25.00', $vm->vars['total_due_formatted'] );
         $this->assertStringContainsString( 'entry-form/autumn-closed-tournament/payment-complete/', $vm->vars['payment_complete_url'] );
 
         $warnings = [];
@@ -247,8 +251,74 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
 
         $this->assertSame( [], $warnings, 'Rendering tournament-payment must produce zero warnings' );
         $this->assertStringContainsString( 'You now need to pay your entry fee', $output );
+        $this->assertStringContainsString( 'Total: £25.00', $output );
         $this->assertStringContainsString( 'id="paymentCompleteUrl"', $output );
         $this->assertStringContainsString( 'entry-form/autumn-closed-tournament/payment-complete/', $output );
+
+        // Zero total_due: no total block, no warning
+        $finance_service_zero = $this->createStub( Finance_Service::class );
+        $finance_service_zero->method( 'get_charge' )->willReturn( $charge );
+        $finance_service_zero->method( 'get_invoices_by_criteria' )->willReturn( [] );
+        $handler_zero = new Get_Competition_Payment_Handler(
+            tournament_service: $tournament_service,
+            player_service: $player_service,
+            finance_service: $finance_service_zero,
+            entry_service: $comp_entry_service
+        );
+        $vm_zero = $this->adapter( $presenter )->present_payment( $handler_zero->handle( $query ) );
+        $this->assertSame( 0.0, $vm_zero->vars['total_due'] );
+        $this->assertSame( '', $vm_zero->vars['total_due_formatted'] );
+        $warnings_zero = [];
+        $out_zero      = $this->render_and_capture_warnings(
+            fn() => $this->template_renderer->render( $vm_zero->template, $vm_zero->vars, $vm_zero->template_type ),
+            $warnings_zero
+        );
+        $this->assertSame( [], $warnings_zero );
+        $this->assertStringNotContainsString( 'Total:', $out_zero );
+        $this->assertStringContainsString( 'There are no outstanding entry fees.', $out_zero );
+
+        // Negative total_due (refund): formatted negative amount, refund message unchanged
+        $finance_service_neg = $this->createStub( Finance_Service::class );
+        $finance_service_neg->method( 'get_charge' )->willReturn( $charge );
+        $finance_service_neg->method( 'get_invoices_by_criteria' )->willReturn(
+            [
+                (object) [ 'id' => 102, 'amount' => -15.00 ],
+            ]
+        );
+        $handler_neg = new Get_Competition_Payment_Handler(
+            tournament_service: $tournament_service,
+            player_service: $player_service,
+            finance_service: $finance_service_neg,
+            entry_service: $comp_entry_service
+        );
+        $vm_neg = $this->adapter( $presenter )->present_payment( $handler_neg->handle( $query ) );
+        $this->assertSame( -15.00, $vm_neg->vars['total_due'] );
+        $this->assertSame( '-£15.00', $vm_neg->vars['total_due_formatted'] );
+        $warnings_neg = [];
+        $out_neg      = $this->render_and_capture_warnings(
+            fn() => $this->template_renderer->render( $vm_neg->template, $vm_neg->vars, $vm_neg->template_type ),
+            $warnings_neg
+        );
+        $this->assertSame( [], $warnings_neg );
+        $this->assertStringContainsString( 'Total: -£15.00', $out_neg );
+        $this->assertStringContainsString( 'You are due a refund which will be processed when entries close.', $out_neg );
+
+        // Blank billingCurrency: falls back to Currency_Formatter::get_currency_code()
+        $query_blank_currency = new Get_Competition_Payment_Query(
+            competition_type: 'tournament',
+            tournament_name: 'Autumn Closed',
+            player_id: 42,
+            billing_options: [ 'billingCurrency' => '' ]
+        );
+        $vm_blank = $this->adapter( $presenter )->present_payment( $handler->handle( $query_blank_currency ) );
+        $this->assertSame( '£25.00', $vm_blank->vars['total_due_formatted'] );
+        $warnings_blank = [];
+        $out_blank      = $this->render_and_capture_warnings(
+            fn() => $this->template_renderer->render( $vm_blank->template, $vm_blank->vars, $vm_blank->template_type ),
+            $warnings_blank
+        );
+        $this->assertSame( [], $warnings_blank );
+        $this->assertStringContainsString( 'Total: £25.00', $out_blank );
     }
 
     public function test_tournament_events_and_single_event_render_with_presenter_urls_and_zero_warnings(): void {
@@ -658,6 +728,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $this->assertFalse( $vm->is_error() );
         $this->assertSame( 'tournament-payment-complete', $vm->template );
         $this->assertNull( $vm->vars['total_due'] );
+        $this->assertSame( '', $vm->vars['total_due_formatted'] );
         $this->assertStringContainsString( 'entry-form/spring-open-tournament/payment-complete/', $vm->vars['payment_complete_url'] );
 
         $warnings = [];
@@ -670,7 +741,92 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $this->assertStringContainsString( 'Payment status', $output );
         $this->assertStringContainsString( 'You have been entered into the tournament.', $output );
         $this->assertStringContainsString( 'There are no outstanding entry fees.', $output );
+        $this->assertStringNotContainsString( 'Total:', $output );
         $this->assertStringNotContainsString( 'id="paymentCompleteUrl"', $output );
+
+        // Fee due on complete: formatted total displayed
+        $vm_fee = $this->adapter( $presenter )->present_payment(
+            new Competition_Payment_Result(
+                tournament: $tournament,
+                player: $player,
+                tournament_entry: $entry,
+                total_due: 35.00,
+                invoice_id: 101,
+                stripe: new Stripe_Settings( [ 'billingCurrency' => 'GBP' ] ),
+                complete: true,
+                template: 'tournament-payment-complete'
+            )
+        );
+        $this->assertSame( '£35.00', $vm_fee->vars['total_due_formatted'] );
+        $warnings_fee = [];
+        $out_fee      = $this->render_and_capture_warnings(
+            fn() => $this->template_renderer->render( $vm_fee->template, $vm_fee->vars, $vm_fee->template_type ),
+            $warnings_fee
+        );
+        $this->assertSame( [], $warnings_fee );
+        $this->assertStringContainsString( 'Total: £35.00', $out_fee );
+
+        // Zero total_due: no total block, no warning
+        $vm_complete_zero = $this->adapter( $presenter )->present_payment(
+            new Competition_Payment_Result(
+                tournament: $tournament,
+                player: $player,
+                tournament_entry: $entry,
+                total_due: 0.0,
+                complete: true,
+                template: 'tournament-payment-complete'
+            )
+        );
+        $this->assertSame( '', $vm_complete_zero->vars['total_due_formatted'] );
+        $warnings_zero = [];
+        $out_zero      = $this->render_and_capture_warnings(
+            fn() => $this->template_renderer->render( $vm_complete_zero->template, $vm_complete_zero->vars, $vm_complete_zero->template_type ),
+            $warnings_zero
+        );
+        $this->assertSame( [], $warnings_zero );
+        $this->assertStringNotContainsString( 'Total:', $out_zero );
+
+        // Negative total_due (refund): formatted negative amount, refund message unchanged
+        $vm_complete_neg = $this->adapter( $presenter )->present_payment(
+            new Competition_Payment_Result(
+                tournament: $tournament,
+                player: $player,
+                tournament_entry: $entry,
+                total_due: -20.00,
+                complete: true,
+                template: 'tournament-payment-complete'
+            )
+        );
+        $this->assertSame( '-£20.00', $vm_complete_neg->vars['total_due_formatted'] );
+        $warnings_neg = [];
+        $out_neg      = $this->render_and_capture_warnings(
+            fn() => $this->template_renderer->render( $vm_complete_neg->template, $vm_complete_neg->vars, $vm_complete_neg->template_type ),
+            $warnings_neg
+        );
+        $this->assertSame( [], $warnings_neg );
+        $this->assertStringContainsString( 'Total: -£20.00', $out_neg );
+        $this->assertStringContainsString( 'You are due a refund which will be processed when entries close.', $out_neg );
+
+        // Blank billingCurrency: falls back to Currency_Formatter::get_currency_code()
+        $vm_complete_blank = $this->adapter( $presenter )->present_payment(
+            new Competition_Payment_Result(
+                tournament: $tournament,
+                player: $player,
+                tournament_entry: $entry,
+                total_due: 15.00,
+                stripe: new Stripe_Settings( [ 'billingCurrency' => '' ] ),
+                complete: true,
+                template: 'tournament-payment-complete'
+            )
+        );
+        $this->assertSame( '£15.00', $vm_complete_blank->vars['total_due_formatted'] );
+        $warnings_blank = [];
+        $out_blank      = $this->render_and_capture_warnings(
+            fn() => $this->template_renderer->render( $vm_complete_blank->template, $vm_complete_blank->vars, $vm_complete_blank->template_type ),
+            $warnings_blank
+        );
+        $this->assertSame( [], $warnings_blank );
+        $this->assertStringContainsString( 'Total: £15.00', $out_blank );
     }
 
     public function test_tournament_entry_renders_with_presenter_back_url_and_zero_warnings(): void {

@@ -15,6 +15,7 @@ use PhpParser\Node\Stmt;
 use PhpParser\Node\UnionType;
 use PhpParser\Node\UseItem;
 use PhpParser\NodeVisitorAbstract;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Collects the facts recorded in Source_File from an AST that has already been passed through
@@ -252,10 +253,10 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
 
     /**
      * A docblock declares a test seam only through an explicit, line-anchored marker:
-     * a `@test` tag, an `@internal` tag whose description states test-only intent, or a
      * parenthetical such as "(primarily for testing)". Incidental prose ("Used for testing the
      * connection") and e-mail addresses ("admin@test.example") never match.
      */
+    #[Test]
     private static function docblock_declares_test_seam( string $docblock ): bool {
         return 1 === preg_match( '/^[ \t]*(?:\/\*\*)?[ \t]*\*?[ \t]*@test\b/mi', $docblock )
             || 1 === preg_match( '/^[ \t]*(?:\/\*\*)?[ \t]*\*?[ \t]*@internal\b[^\r\n]*\b(?:for\s+test(?:ing|s)?|test\s+(?:isolation|lifecycle|only))\b/mi', $docblock )

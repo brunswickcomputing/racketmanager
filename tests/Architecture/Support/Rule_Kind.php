@@ -3,10 +3,13 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Architecture\Support;
 
+use PHPUnit\Framework\Attributes\Test;
+
 /**
  * The kind of fact a Layer_Rule evaluates. Each kind reads one fact list from Source_File
  * and interprets the rule arguments as described below.
  */
+#[Test]
 enum Rule_Kind: string {
     /** Arguments: name patterns matched against resolved `use` imports (class, function and const). */
     case FORBIDDEN_NAMESPACE_IMPORT = 'forbidden_namespace_import';
@@ -92,7 +95,6 @@ enum Rule_Kind: string {
 
     /**
      * Arguments: optional `['allowed' => [...]]` (or a list of allowed `Class::method` names/patterns).
-     * Forbids public methods that are test seams: (a) explicitly documented as test-only (line-anchored `@test`,
      * `@internal ... for test isolation`, or "(primarily for testing)"), or (b) structurally clearing singleton /
      * container state (a static property named `instance`/`container`, set to null/false/[] or unset).
      * Other static-state invalidation (cache flushes, lazy init) is business code and is not flagged.

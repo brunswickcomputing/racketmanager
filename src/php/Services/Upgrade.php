@@ -3,8 +3,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
+use Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service;
 use Racketmanager\Infrastructure\Wordpress\Page_Installer;
 use Racketmanager\RacketManager;
+use RuntimeException;
 use wpdb;
 
 /**
@@ -318,7 +320,7 @@ class Upgrade {
             if ( empty( $rows ) ) {
                 return;
             }
-            $migration_service = new \Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service( $this->wpdb );
+            $migration_service = new Serialized_Data_Migration_Service( $this->wpdb );
             foreach ( $rows as $row ) {
                 $raw     = $row->seasons;
                 $decoded = null;
@@ -371,7 +373,7 @@ class Upgrade {
             $this->wpdb->query( "ALTER TABLE `$table` CHANGE `seasons` `seasons` JSON NULL DEFAULT NULL" );
             // Fetch id and seasons for migration.
             $rows = $this->wpdb->get_results( "SELECT id, seasons FROM `$table`" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching
-            $migration_service = new \Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service( $this->wpdb );
+            $migration_service = new Serialized_Data_Migration_Service( $this->wpdb );
             foreach ( $rows as $row ) {
                 $raw = $row->seasons;
                 if ( is_null( $raw ) || '' === $raw ) {
@@ -429,7 +431,7 @@ class Upgrade {
             $table = $this->wpdb->prefix . 'racketmanager_competitions';
             // Fetch id and settings for all rows.
             $rows = $this->wpdb->get_results( "SELECT id, settings FROM $table" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-            $migration_service = new \Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service( $this->wpdb );
+            $migration_service = new Serialized_Data_Migration_Service( $this->wpdb );
             foreach ( $rows as $row ) {
                 $id           = (int) $row->id;
                 $settings     = $row->settings;
@@ -708,13 +710,13 @@ class Upgrade {
      * Upgrade to 10.0.23: migrate all remaining serialized columns across custom tables to strict JSON.
      *
      * @return void
-     * @throws \RuntimeException When database migration encounters errors.
+     * @throws RuntimeException When database migration encounters errors.
      */
     private function v10_0_23(): void {
         $version = '10.0.23';
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
-            $migration_service = new \Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service( $this->wpdb );
+            $migration_service = new Serialized_Data_Migration_Service( $this->wpdb );
             $summary           = $migration_service->migrate_all( 500, false );
 
             if ( ! empty( $summary->errors ) ) {
@@ -723,7 +725,7 @@ class Upgrade {
                 $sample_msgs  = array_slice( $summary->errors, 0, $sample_count );
                 $sample_text  = implode( '; ', $sample_msgs );
 
-                throw new \RuntimeException(
+                throw new RuntimeException(
                     sprintf(
                         'Migration to JSON encountered %d error(s) (sample: %s). Please inspect and repair using "wp racketmanager migrate-serialized-data".',
                         $error_count,
@@ -766,7 +768,7 @@ class Upgrade {
             return;
         }
 
-        $migration_service = new \Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service( $this->wpdb );
+        $migration_service = new Serialized_Data_Migration_Service( $this->wpdb );
 
         foreach ( $rows as $row ) {
             $update_data = array();

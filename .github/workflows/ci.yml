@@ -2,7 +2,7 @@
 # Workflow: Continuous Integration (CI)
 # Purpose:
 #   Runs automated tests and code quality analysis on pushes and pull requests.
-#   - Composer Autoload Smoke Test: Installs non-dev dependencies, instantiates RacketManager and checks that core classes and methods exist.
+#   - Composer Autoload Smoke Test: Installs non-dev dependencies, checks root file syntax, boots the plugin container under WordPress stubs, and resolves shortcode adapters and core ports.
 #   - PHPUnit: Executes PHP unit tests with code coverage (pcov) and JUnit logging.
 #   - Jest: Executes JavaScript unit tests with coverage reporting.
 #   - SonarQube Cloud: Downloads test/coverage reports and submits quality analysis via secretless OIDC authentication (no SONAR_TOKEN secret).
@@ -56,10 +56,13 @@ jobs:
         run: |
           set -euo pipefail
           composer install --no-dev --prefer-dist -o
-      - name: Bootstrap plugin and instantiate core class
+      - name: Lint root PHP files and run bootstrap smoke test
         run: |
           set -euo pipefail
-          php -r "require 'racketmanager.php'; \\Racketmanager\\RacketManager::get_instance(); if (!class_exists('Racketmanager\\\\Player')) { throw new Exception('Player class missing'); } if (!method_exists('Racketmanager\\\\Player','get_instance')) { throw new Exception('Player::get_instance missing'); } if (!class_exists('Racketmanager\\\\Club')) { throw new Exception('Club class missing'); } if (!method_exists('Racketmanager\\\\Club','get_instance')) { throw new Exception('Club::get_instance missing'); } if (!class_exists('Racketmanager\\\\Tournament')) { throw new Exception('Tournament class missing'); } if (!class_exists('Racketmanager\\\\Charges')) { throw new Exception('Charges class missing'); } if (!class_exists('Racketmanager\\\\Invoice')) { throw new Exception('Invoice class missing'); } if (!class_exists('Racketmanager\\\\Tournament_Entry')) { throw new Exception('Tournament_Entry class missing'); } echo 'OK';"
+          php -l racketmanager.php
+          php -l uninstall.php
+          php -l functions.php
+          php tests/smoke/plugin-bootstrap-smoke.php
 
 
   phpunit:

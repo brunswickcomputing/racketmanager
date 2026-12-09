@@ -274,18 +274,34 @@ Alongside the rule catalogue the suite also runs `Ports_Location_Test`, `Baselin
 
 Ids are suggestions. All start as ratchets except the first.
 
-| Proposed id | What it forbids | Roadmap | Closes |
-|---|---|---|---|
-| `templates.no_unresolved_function_calls` (strict) | A bare function call in a template that is not a PHP, WordPress or declared plugin function | P0-7 | DEF-1, DEF-2 |
-| `application.no_outer_layer_imports` | `Infrastructure\*`, `Admin\*`, `Rest\*`, `Public\*` and the root `RacketManager` class in `Application/` | P1 | APP-3 |
-| `application.no_wordpress_functions` | WordPress runtime calls in `Application/` (translation, options, hooks, scheduling, URLs, `WP_Error`) | P1 | APP-4 |
-| `infrastructure.superglobals_only_in_request` | Superglobals in `Infrastructure/` outside `Wordpress/Request/` | P1 | INF-2 |
-| `admin.no_superglobals` | Superglobals in `Admin/` | P1 | INF-2 |
-| `admin.no_concrete_services`, `presentation.no_concrete_services` | Imports of `Services\*` classes other than through Application ports | P1 | APP-5 |
-| `presentation.no_repository_ports` | Repository ports injected into presenters | P1 | DEL-3 |
-| `all.no_globals_write` | Assignments to `$GLOBALS[...]` outside the composition root | P1 | DEL-2 |
-| `repositories.no_global_wpdb` | `global $wpdb` in `Repositories/` | P1 | INF-3 |
-| `templates.no_inline_script` (Jest) | `<script>` blocks in templates | P1 | DEL-4 |
-| `templates.no_vars_fallback` | `?? $vars[...]` and bare-variable fallbacks in templates | P1 | DEL-5 |
-| AJAX registration test | An action registered without a nonce action and capability | P1 | INF-1 |
-| `domain.no_generic_setters` | New `set_*` methods on entities | P3 | DOM-1 |
+*Ratchet baseline counts recorded 2026-12-09 (`tests/Architecture/baseline.json`):*
+- `admin.no_concrete_services`: 235 occurrences across 235 distinct keys
+- `admin.no_superglobals`: 188 occurrences across 56 distinct keys
+- `all.no_globals_write`: 8 occurrences across 3 distinct keys
+- `application.no_outer_layer_imports`: 60 occurrences across 60 distinct keys
+- `application.no_wordpress_classes`: 50 occurrences across 32 distinct keys (companion to `application.no_wordpress_functions` for `WP_Error`, `WP_User`, `WP_Post`, `WP_Query`)
+- `application.no_wordpress_functions`: 725 occurrences across 171 distinct keys
+- `infrastructure.superglobals_only_in_request`: 43 occurrences across 29 distinct keys
+- `presentation.no_concrete_services`: 39 occurrences across 39 distinct keys
+- `presentation.no_repository_ports`: 16 occurrences across 16 distinct keys
+- `repositories.no_global_wpdb`: 25 occurrences across 25 distinct keys
+- `templates.no_vars_fallback`: 842 occurrences across 806 distinct keys
+Total PHP ratchet debt: 2,231 occurrences across 1,472 keys.
+
+| Proposed id | What it forbids | Roadmap | Closes | Baseline (2026-12-09) |
+|---|---|---|---|---|
+| `templates.no_unresolved_function_calls` (strict) | A bare function call in a template that is not a PHP, WordPress or declared plugin function | P0-7 | DEF-1, DEF-2 | strict (0) |
+| `application.no_outer_layer_imports` | `Infrastructure\*`, `Admin\*`, `Rest\*`, `Public\*` and the root `RacketManager` class in `Application/` | P1 | APP-3 | 60 |
+| `application.no_wordpress_functions` | WordPress runtime calls in `Application/` (translation, options, hooks, scheduling, URLs) | P1 | APP-4 | 725 |
+| `application.no_wordpress_classes` | `WP_Error`, `WP_User`, `WP_Post`, `WP_Query` core classes in `Application/` | P1 | APP-8 | 50 |
+| `infrastructure.superglobals_only_in_request` | Superglobals in `Infrastructure/` outside `Wordpress/Request/` | P1 | INF-2 | 43 |
+| `admin.no_superglobals` | Superglobals in `Admin/` | P1 | INF-2 | 188 |
+| `admin.no_concrete_services` | Imports of `Services\*` classes in `Admin/` other than through Application ports | P1 | APP-5 | 235 |
+| `presentation.no_concrete_services` | Imports of `Services\*` classes in `Presentation/` other than through Application ports | P1 | APP-5 | 39 |
+| `presentation.no_repository_ports` | Repository ports injected into presenters (`Presentation/Presenters/`) | P1 | DEL-3 | 16 |
+| `all.no_globals_write` | Assignments to `$GLOBALS[...]` outside the composition root | P1 | DEL-2 | 8 |
+| `repositories.no_global_wpdb` | `global $wpdb` in `Repositories/` | P1 | INF-3 | 25 |
+| `templates.no_inline_script` (Jest) | `<script>` blocks in templates | P1 | DEL-4 | pending Step 3 |
+| `templates.no_vars_fallback` | `?? $vars[...]` and bare-variable fallbacks in templates | P1 | DEL-5 | 842 |
+| AJAX registration test | An action registered without a nonce action and capability | P1 | INF-1 | pending Step 6 |
+| `domain.no_generic_setters` | New `set_*` methods on entities | P3 | DOM-1 | P3 |

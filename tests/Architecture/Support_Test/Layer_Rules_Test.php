@@ -152,6 +152,20 @@ final class Layer_Rules_Test extends TestCase {
         yield 'templates.require_vm (no variables at all)' => [ 'templates.require_vm', 'templates/includes/divider.php', "<?php\nnamespace Racketmanager;\n?><hr />", 'missing $vm' ];
         yield 'admin.no_admin_display_inheritance' => [ 'admin.no_admin_display_inheritance', 'src/php/Admin/Admin_Result.php', "<?php\nnamespace Racketmanager\\Admin;\n" . 'class Admin_Result extends Admin_Display {}', 'extends Racketmanager\Admin\Admin_Display' ];
         yield 'admin.no_admin_display_inheritance (final, fq parent)' => [ 'admin.no_admin_display_inheritance', 'src/php/Admin/Admin_Index.php', "<?php\nnamespace Racketmanager\\Admin;\n" . 'final class Admin_Index extends \Racketmanager\Admin\Admin_Display {}', 'extends Racketmanager\Admin\Admin_Display' ];
+
+        // December 2026 audit ratchet rules (P1).
+        yield 'application.no_outer_layer_imports (infrastructure)' => [ 'application.no_outer_layer_imports', 'src/php/Application/Club/Handlers/H.php', $app . 'use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;' . "\n" . 'class H {}', 'depends on Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry' ];
+        yield 'application.no_outer_layer_imports (god class)' => [ 'application.no_outer_layer_imports', 'src/php/Application/Club/Handlers/H.php', $app . 'use Racketmanager\RacketManager;' . "\n" . 'class H {}', 'depends on Racketmanager\RacketManager' ];
+        yield 'application.no_wordpress_functions' => [ 'application.no_wordpress_functions', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f() { return __( "Save", "racketmanager" ); } }', '__()' ];
+        yield 'application.no_wordpress_classes' => [ 'application.no_wordpress_classes', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f(): \WP_Error { return new \WP_Error(); } }', 'WP_Error' ];
+        yield 'repositories.no_global_wpdb' => [ 'repositories.no_global_wpdb', 'src/php/Repositories/Club_Repository.php', "<?php\nnamespace Racketmanager\\Repositories;\nclass Club_Repository { function f() { global \$wpdb; } }", 'global $wpdb' ];
+        yield 'infrastructure.superglobals_only_in_request' => [ 'infrastructure.superglobals_only_in_request', 'src/php/Infrastructure/Wordpress/Ajax/Ajax_Registry.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Wordpress\\Ajax;\nclass Ajax_Registry { function f() { return \$_POST['action']; } }", '$_POST' ];
+        yield 'presentation.no_concrete_services' => [ 'presentation.no_concrete_services', 'src/php/Presentation/Presenters/Club_Presenter.php', "<?php\nnamespace Racketmanager\\Presentation\\Presenters;\nuse Racketmanager\\Services\\Club_Service;\nclass Club_Presenter {}", 'depends on Racketmanager\Services\Club_Service' ];
+        yield 'presentation.no_repository_ports' => [ 'presentation.no_repository_ports', 'src/php/Presentation/Presenters/Club_Presenter.php', "<?php\nnamespace Racketmanager\\Presentation\\Presenters;\nuse Racketmanager\\Domain\\Club\\Ports\\Club_Repository_Interface;\nclass Club_Presenter { public function __construct( private Club_Repository_Interface \$r ) {} }", 'depends on Racketmanager\Domain\Club\Ports\Club_Repository_Interface' ];
+        yield 'all.no_globals_write' => [ 'all.no_globals_write', 'src/php/Services/Team_Service.php', $svc . 'class Team_Service { function f() { $GLOBALS[\'league\'] = "test"; } }', '$GLOBALS[\'league\'] =' ];
+        yield 'admin.no_superglobals' => [ 'admin.no_superglobals', 'src/php/Admin/Admin_League.php', "<?php\nnamespace Racketmanager\\Admin;\nclass Admin_League { function f() { return \$_GET['id']; } }", '$_GET' ];
+        yield 'admin.no_concrete_services' => [ 'admin.no_concrete_services', 'src/php/Admin/Admin_League.php', "<?php\nnamespace Racketmanager\\Admin;\nuse Racketmanager\\Services\\League_Service;\nclass Admin_League {}", 'depends on Racketmanager\Services\League_Service' ];
+        yield 'templates.no_vars_fallback' => [ 'templates.no_vars_fallback', 'templates/league.php', "<?php\nnamespace Racketmanager;\n\$x = \$vars['name'] ?? \$league;", '?? $league' ];
     }
 
     #[DataProvider( 'positive_cases' )]
@@ -246,6 +260,9 @@ final class Layer_Rules_Test extends TestCase {
         yield 'templates.require_vm does not apply to static templates' => [ 'templates.require_vm', 'templates/includes/loading.php', "<?php\nnamespace Racketmanager;\n?><div class=\"loading\"></div>" ];
         yield 'admin.no_admin_display_inheritance ignores imports, type hints and new' => [ 'admin.no_admin_display_inheritance', 'src/php/Admin/Admin_Screens_Service_Provider.php', "<?php\nnamespace Racketmanager\\Admin;\nuse Racketmanager\\Admin\\Admin_Display;\nclass P { function f( Admin_Display \$d ) { return new Admin_Display(); } }" ];
         yield 'admin.no_admin_display_inheritance ignores other parents' => [ 'admin.no_admin_display_inheritance', 'src/php/Admin/Admin_Result.php', "<?php\nnamespace Racketmanager\\Admin;\nfinal readonly class Admin_Result extends Admin_Bridge { use Completes_Admin_Requests; }" ];
+        yield 'infrastructure.superglobals_only_in_request allows Request directory' => [ 'infrastructure.superglobals_only_in_request', 'src/php/Infrastructure/Wordpress/Request/Club/Club_Request_Parser.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Wordpress\\Request\\Club;\nclass Club_Request_Parser { function f() { return \$_POST['name']; } }" ];
+        yield 'all.no_globals_write allows bootstrap' => [ 'all.no_globals_write', 'src/php/Infrastructure/Wordpress/Bootstrap/Plugin_Bootstrap.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Wordpress\\Bootstrap;\nclass Plugin_Bootstrap { function f() { \$GLOBALS['racketmanager'] = 1; } }" ];
+        yield 'templates.no_vars_fallback allows vm and this' => [ 'templates.no_vars_fallback', 'templates/league.php', "<?php\nnamespace Racketmanager;\n\$x = \$vm->name ?? \$vm->default ?? '';" ];
     }
 
     #[DataProvider( 'negative_cases' )]
@@ -283,7 +300,7 @@ final class Layer_Rules_Test extends TestCase {
     public function test_for_prefix_and_provide_partition_the_catalogue(): void {
         $all      = Layer_Rules::ids();
         $provided = [];
-        foreach ( [ [ 'domain.' ], [ 'application.' ], [ 'services.', 'repositories.' ], [ 'all.', 'templates.', 'admin.', 'scanner.' ] ] as $prefixes ) {
+        foreach ( [ [ 'domain.' ], [ 'application.' ], [ 'services.', 'repositories.' ], [ 'infrastructure.', 'presentation.' ], [ 'all.', 'templates.', 'admin.', 'scanner.' ] ] as $prefixes ) {
             foreach ( Layer_Rules::provide( ...$prefixes ) as $id => $args ) {
                 self::assertArrayNotHasKey( $id, $provided, "Rule `$id` is provided by more than one prefix group." );
                 self::assertSame( $id, $args[0]->id );

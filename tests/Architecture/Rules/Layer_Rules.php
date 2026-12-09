@@ -14,7 +14,7 @@ use Racketmanager\Tests\Architecture\Support\Rule_Mode;
  *
  * Rules are data: add a Layer_Rule here and it runs as its own PHPUnit case in the matching
  * `*_Layer_Test` / `Cross_Cutting_Test` data provider. Rule ids are prefixed by the layer they
- * protect (`domain.`, `application.`, `services.`, `repositories.`, `all.`, `templates.`, `admin.`,
+ * protect (`domain.`, `application.`, `services.`, `repositories.`, `infrastructure.`, `presentation.`, `all.`, `templates.`, `admin.`,
  * `scanner.`); the prefix is also the baseline key namespace.
  *
  * Modes:
@@ -56,6 +56,22 @@ final class Layer_Rules {
 
     /** Every concrete class under Services\ — interfaces declared there are legacy ports and remain allowed (audit 2026-11, N1/N9). */
     private const string CONCRETE_SERVICES = '/^Racketmanager\\\\Services\\\\(?!.*_Interface$)/i';
+
+    /** Outer layers and the god class forbidden in Application. */
+    private const array APPLICATION_FORBIDDEN_OUTER = [
+        '/^Racketmanager\\\\(Infrastructure|Admin|Rest|Public)\\\\/i',
+        '/^Racketmanager\\\\RacketManager$/i',
+    ];
+
+    /** WordPress core classes forbidden in Application. */
+    private const array WORDPRESS_CLASSES = [ 'WP_Error', 'WP_User', 'WP_Post', 'WP_Query' ];
+
+    /** Repository ports and concrete repositories forbidden in presenters. */
+    private const array REPOSITORY_PORTS = [
+        '/^Racketmanager\\\\Repositories\\\\/i',
+        '/^Repositories\\\\/i',
+        '/.*_Repository_Interface$/i',
+    ];
 
     /**
      * Plugin collaborators that must be constructor-injected rather than constructed as a `?? new` fallback.
@@ -354,7 +370,7 @@ final class Layer_Rules {
         }
 
         $rules = [];
-        foreach ( [ ...self::domain(), ...self::application(), ...self::services_and_repositories(), ...self::cross_cutting() ] as $rule ) {
+        foreach ( [ ...self::domain(), ...self::application(), ...self::services_and_repositories(), ...self::delivery(), ...self::cross_cutting() ] as $rule ) {
             if ( isset( $rules[ $rule->id ] ) ) {
                 // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
                 throw new InvalidArgumentException( sprintf( 'Duplicate architecture rule id `%s`.', $rule->id ) );
@@ -608,6 +624,33 @@ final class Layer_Rules {
                 self::REQUEST_PARSING_FUNCTIONS,
                 Rule_Mode::STRICT
             ),
+            new Layer_Rule(
+                'application.no_outer_layer_imports',
+                'Application code must not depend on outer layers (Infrastructure, Admin, Rest, Public) or the RacketManager god class',
+                'Move request DTOs and result DTOs to where Application may depend on them or map at the boundary, and invert outer-layer dependencies through ports (audit 2026-12 P1-7, APP-3).',
+                [ self::APPLICATION ],
+                Rule_Kind::FORBIDDEN_DEPENDENCY,
+                self::APPLICATION_FORBIDDEN_OUTER,
+                Rule_Mode::RATCHET
+            ),
+            new Layer_Rule(
+                'application.no_wordpress_functions',
+                'Application code must not call WordPress runtime functions',
+                'Route WordPress runtime calls (translation, options, hooks, scheduling, URLs) through domain/application ports (audit 2026-12 P1, APP-4).',
+                [ self::APPLICATION ],
+                Rule_Kind::FORBIDDEN_FUNCTION_CALL,
+                self::WORDPRESS_FUNCTIONS,
+                Rule_Mode::RATCHET
+            ),
+            new Layer_Rule(
+                'application.no_wordpress_classes',
+                'Application code must not reference WordPress core classes (WP_Error, WP_User, WP_Post, WP_Query)',
+                'Replace WP_Error with exceptions or Result types, and use Domain entities or DTOs instead of WordPress core objects (audit 2026-12 P1, APP-8).',
+                [ self::APPLICATION ],
+                Rule_Kind::FORBIDDEN_CLASS_REFERENCE,
+                self::WORDPRESS_CLASSES,
+                Rule_Mode::RATCHET
+            ),
         ];
     }
 
@@ -691,6 +734,51 @@ final class Layer_Rules {
                 [ 'serialize', 'unserialize', 'maybe_serialize', 'maybe_unserialize' ],
                 Rule_Mode::STRICT,
                 [ self::INFRASTRUCTURE . 'Migration/Serialized_Data_Migration_Service.php' ]
+            ),
+            new Layer_Rule(
+                'repositories.no_global_wpdb',
+                'Repositories must not declare global $wpdb',
+                'Inject $wpdb into repositories through constructor injection via the container (audit 2026-12 P1-5, INF-3).',
+                [ self::REPOSITORIES ],
+                Rule_Kind::FORBIDDEN_GLOBAL,
+                [ 'wpdb' ],
+                Rule_Mode::RATCHET
+            ),
+        ];
+    }
+
+    /**
+     * @return array<int, Layer_Rule>
+     */
+    private static function delivery(): array {
+        return [
+            new Layer_Rule(
+                'infrastructure.superglobals_only_in_request',
+                'Infrastructure code outside of Infrastructure/Wordpress/Request/ must not read superglobals',
+                'Read HTTP input only through dedicated request parsers in Infrastructure/Wordpress/Request/ (audit 2026-12 P1-2, INF-2).',
+                [ self::INFRASTRUCTURE ],
+                Rule_Kind::FORBIDDEN_VARIABLE,
+                self::SUPERGLOBALS,
+                Rule_Mode::RATCHET,
+                [ self::INFRASTRUCTURE . 'Wordpress/Request/' ]
+            ),
+            new Layer_Rule(
+                'presentation.no_concrete_services',
+                'Presentation code must depend on Application ports, never on concrete Services\* classes',
+                'Type-hint Application query/command ports instead of concrete Services classes (audit 2026-12 P1-6, APP-5).',
+                [ self::PRESENTATION ],
+                Rule_Kind::FORBIDDEN_DEPENDENCY,
+                [ self::CONCRETE_SERVICES ],
+                Rule_Mode::RATCHET
+            ),
+            new Layer_Rule(
+                'presentation.no_repository_ports',
+                'Presentation presenters must not depend on repositories or repository ports',
+                'Pass read models or view models from Application queries into presenters instead of injecting repository ports (audit 2026-12 P1, DEL-3).',
+                [ self::PRESENTATION . 'Presenters/' ],
+                Rule_Kind::FORBIDDEN_DEPENDENCY,
+                self::REPOSITORY_PORTS,
+                Rule_Mode::RATCHET
             ),
         ];
     }
@@ -820,6 +908,16 @@ final class Layer_Rules {
                 Rule_Mode::STRICT
             ),
             new Layer_Rule(
+                'all.no_globals_write',
+                'Code across all layers must not write to $GLOBALS outside the composition root',
+                'Inject dependencies or state through constructor injection or return values instead of writing to $GLOBALS (audit 2026-12 P1-5, DEL-2).',
+                [ self::SRC, 'functions.php' ],
+                Rule_Kind::FORBIDDEN_GLOBALS_WRITE,
+                [],
+                Rule_Mode::RATCHET,
+                [ self::INFRASTRUCTURE . 'Wordpress/Bootstrap/' ]
+            ),
+            new Layer_Rule(
                 'templates.no_globals_or_db',
                 'Templates must not read $wpdb or superglobals',
                 'Compute values in controllers/services or resolve via container instead of accessing $wpdb or superglobals directly (audit L10).',
@@ -877,6 +975,15 @@ final class Layer_Rules {
                 Rule_Mode::STRICT
             ),
             new Layer_Rule(
+                'templates.no_vars_fallback',
+                'Templates must not use null-coalescing fallbacks to bare variables or $vars',
+                'Provide all required template data via properties or methods on $vm instead of ?? fallbacks (audit 2026-12 P1-4, DEL-5).',
+                [ self::TEMPLATES ],
+                Rule_Kind::FORBIDDEN_COALESCE_FALLBACK,
+                [ 'allow' => [ 'vm', 'this' ] ],
+                Rule_Mode::RATCHET
+            ),
+            new Layer_Rule(
                 'admin.no_template_require',
                 'Admin screens must not require templates/admin/* inline',
                 'Backlog P2-9: migrate the screen to Admin/Controllers/* + PRG and render through Php_View_Renderer with a $vm (audit L9).',
@@ -896,6 +1003,24 @@ final class Layer_Rules {
                     'contexts' => [ 'extends' ],
                 ],
                 Rule_Mode::STRICT
+            ),
+            new Layer_Rule(
+                'admin.no_superglobals',
+                'Admin code must not read superglobals',
+                'Read HTTP input through Infrastructure/Wordpress/Request/ parsers and pass typed Request DTOs into Admin controllers (audit 2026-12 P1-2, INF-2).',
+                [ self::ADMIN ],
+                Rule_Kind::FORBIDDEN_VARIABLE,
+                self::SUPERGLOBALS,
+                Rule_Mode::RATCHET
+            ),
+            new Layer_Rule(
+                'admin.no_concrete_services',
+                'Admin code must depend on Application ports, never on concrete Services\* classes',
+                'Type-hint Application query/command ports instead of concrete Services classes (audit 2026-12 P1-6, APP-5).',
+                [ self::ADMIN ],
+                Rule_Kind::FORBIDDEN_DEPENDENCY,
+                [ self::CONCRETE_SERVICES ],
+                Rule_Mode::RATCHET
             ),
             new Layer_Rule(
                 'scanner.parse_error',

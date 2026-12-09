@@ -105,14 +105,14 @@ final readonly class Competition_Season_Handler {
     /**
      * Validates competition ID and season identifier, and retrieves the competition domain model.
      *
-     * @param int                  $competition_id Competition ID.
+     * @param int|null             $competition_id Competition ID.
      * @param string|null          $season Season identifier.
      * @param array<string, mixed> $form_data Form data for error flash data.
      * @param Competition|null     $competition Output parameter populated with the retrieved competition.
      *
      * @return Action_Result_DTO|null Error result if validation or retrieval fails, null otherwise.
      */
-    private function validate_competition_and_season( int $competition_id, ?string $season, array $form_data, ?Competition &$competition = null ): ?Action_Result_DTO {
+    private function validate_competition_and_season( ?int $competition_id, ?string $season, array $form_data, ?Competition &$competition = null ): ?Action_Result_DTO {
         $validator = $this->get_validator();
         $validator = $validator->competition( $competition_id );
         if ( ! $validator->has_errors() ) {

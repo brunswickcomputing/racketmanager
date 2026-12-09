@@ -3,10 +3,11 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
+use Racketmanager\Exceptions\Plugin_Exception;
 use Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service;
 use Racketmanager\Infrastructure\Wordpress\Page_Installer;
 use Racketmanager\RacketManager;
-use RuntimeException;
+use Random\RandomException;
 use wpdb;
 
 /**
@@ -53,6 +54,7 @@ class Upgrade {
      * Run the upgrade
      *
      * @return void
+     * @throws RandomException When migration fails.
      */
     public function run(): void {
         $this->wpdb->show_errors();
@@ -307,6 +309,7 @@ class Upgrade {
      * Make competition season a JSON object, not array
      *
      * @return void
+     * @throws RandomException When migration fails.
      */
     private function v10_0_7(): void {
         $version = '10.0.7';
@@ -364,6 +367,8 @@ class Upgrade {
     /**
      * Upgrade to 10.0.8
      * Migrate racketmanager_events.seasons from serialized PHP to JSON strings
+     *
+     * @throws RandomException When migration fails.
      */
     private function v10_0_8(): void {
         $version = '10.0.8';
@@ -372,7 +377,7 @@ class Upgrade {
             $table = $this->wpdb->prefix . 'racketmanager_events';
             $this->wpdb->query( "ALTER TABLE `$table` CHANGE `seasons` `seasons` JSON NULL DEFAULT NULL" );
             // Fetch id and seasons for migration.
-            $rows = $this->wpdb->get_results( "SELECT id, seasons FROM `$table`" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching
+            $rows              = $this->wpdb->get_results( "SELECT id, seasons FROM `$table`" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching
             $migration_service = new Serialized_Data_Migration_Service( $this->wpdb );
             foreach ( $rows as $row ) {
                 $raw = $row->seasons;
@@ -423,6 +428,8 @@ class Upgrade {
     /**
      * Upgrade to 10.0.9
      * Convert racketmanager_competitions.settings from serialized PHP/array to JSON string
+     *
+     * @throws RandomException When migration fails.
      */
     private function v10_0_9(): void {
         $version = '10.0.9';
@@ -430,7 +437,7 @@ class Upgrade {
             $this->show_upgrade_step( $version );
             $table = $this->wpdb->prefix . 'racketmanager_competitions';
             // Fetch id and settings for all rows.
-            $rows = $this->wpdb->get_results( "SELECT id, settings FROM $table" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
+            $rows              = $this->wpdb->get_results( "SELECT id, settings FROM $table" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
             $migration_service = new Serialized_Data_Migration_Service( $this->wpdb );
             foreach ( $rows as $row ) {
                 $id           = (int) $row->id;
@@ -653,6 +660,7 @@ class Upgrade {
      * Comprehensive migration of legacy PHP serialized columns to JSON format across all tables.
      *
      * @return void
+     * @throws RandomException When migration fails.
      */
     private function v10_0_20(): void {
         $version = '10.0.20';
@@ -677,6 +685,7 @@ class Upgrade {
      * Migrate orderofplay column in racketmanager_tournaments from serialized PHP to JSON format.
      *
      * @return void
+     * @throws RandomException When migration fails.
      */
     private function v10_0_21(): void {
         $version = '10.0.21';
@@ -710,7 +719,7 @@ class Upgrade {
      * Upgrade to 10.0.23: migrate all remaining serialized columns across custom tables to strict JSON.
      *
      * @return void
-     * @throws RuntimeException When database migration encounters errors.
+     * @throws Plugin_Exception | RandomException When database migration encounters errors.
      */
     private function v10_0_23(): void {
         $version = '10.0.23';
@@ -725,11 +734,11 @@ class Upgrade {
                 $sample_msgs  = array_slice( $summary->errors, 0, $sample_count );
                 $sample_text  = implode( '; ', $sample_msgs );
 
-                throw new RuntimeException(
+                throw new Plugin_Exception(
                     sprintf(
                         'Migration to JSON encountered %d error(s) (sample: %s). Please inspect and repair using "wp racketmanager migrate-serialized-data".',
-                        $error_count,
-                        $sample_text
+                        esc_html( $error_count ),
+                        esc_html( $sample_text )
                     )
                 );
             }
@@ -739,9 +748,11 @@ class Upgrade {
     /**
      * Migrate specified columns in a database table from serialized PHP to JSON strings.
      *
-     * @param string   $table   Table name.
+     * @param string   $table Table name.
      * @param string[] $columns Columns to migrate.
+     *
      * @return void
+     * @throws Plugin_Exception|RandomException When migration fails.
      */
     private function migrate_table_columns_to_json( string $table, array $columns ): void {
         $table_exists = $this->wpdb->get_var( $this->wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) );

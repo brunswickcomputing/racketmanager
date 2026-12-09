@@ -20,7 +20,17 @@ get_header();
                 <div class="taxonomy-description"><?php the_archive_description(); ?></div>
             </header><!-- .page-header -->
             <div class="posts-layout">
-                <div class="row" <?php sydney_masonry_data(); ?>>
+                <?php
+                if ( function_exists( 'sydney_masonry_data' ) ) {
+                    ?>
+                    <div class="row" <?php sydney_masonry_data(); ?>>
+                    <?php
+                } else {
+                    ?>
+                    <div class="row">
+                    <?php
+                }
+                ?>
                     <?php
                     while ( have_posts() ) {
                         the_post();

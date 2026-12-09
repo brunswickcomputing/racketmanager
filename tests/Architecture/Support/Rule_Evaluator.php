@@ -7,12 +7,23 @@ namespace Racketmanager\Tests\Architecture\Support;
  * Evaluates a Layer_Rule against scanned Source_File facts and returns every violation.
  */
 final class Rule_Evaluator {
+    public function __construct(
+        private ?Function_Catalogue $catalogue = null,
+    ) {
+    }
+
     /**
      * @param array<string, Source_File> $files Scanned files keyed by plugin-root-relative path.
      *
      * @return array<int, Violation> Sorted by file then line.
      */
     public function evaluate( Layer_Rule $rule, array $files ): array {
+        if ( Rule_Kind::UNRESOLVED_FUNCTION_CALL === $rule->kind && null === $this->catalogue ) {
+            $evaluator = new self( Function_Catalogue::from_files( $files ) );
+
+            return $evaluator->evaluate( $rule, $files );
+        }
+
         $violations = [];
         foreach ( $files as $file ) {
             if ( ! $rule->applies_to( $file->path ) ) {
@@ -64,6 +75,7 @@ final class Rule_Evaluator {
             Rule_Kind::FORBIDDEN_LITERAL_CONTAINER_KEY  => $this->forbidden_literal_container_keys( $rule, $file ),
             Rule_Kind::REQUIRE_VARIABLE                 => $this->require_variables( $rule, $file ),
             Rule_Kind::FORBIDDEN_METHOD_DECLARATION     => $this->forbidden_method_declarations( $rule, $file ),
+            Rule_Kind::UNRESOLVED_FUNCTION_CALL         => $this->unresolved_function_calls( $rule, $file ),
         };
     }
 
@@ -345,6 +357,26 @@ final class Rule_Evaluator {
 
             $detail       = sprintf( '%s() (test seam: %s)', $fq_method, implode( ', ', $reasons ) );
             $violations[] = $this->violation( $rule, $file, $method['line'], $detail );
+        }
+
+        return $violations;
+    }
+
+    /**
+     * @return array<int, Violation>
+     */
+    private function unresolved_function_calls( Layer_Rule $rule, Source_File $file ): array {
+        $catalogue  = $this->catalogue ?? Function_Catalogue::from_files( [ $file->path => $file ] );
+        $allow      = $this->keyed_patterns( $rule, 'allow' );
+        $violations = [];
+
+        foreach ( $file->function_calls as $call ) {
+            if ( $catalogue->is_resolved( $call['name'], $call['fallback'], $allow ) ) {
+                continue;
+            }
+
+            $detail       = ( $call['fallback'] ?? $call['name'] ) . '()';
+            $violations[] = $this->violation( $rule, $file, $call['line'], $detail );
         }
 
         return $violations;

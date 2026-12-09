@@ -320,6 +320,9 @@ final class Layer_Rules {
         self::TEMPLATES . 'tournament/match-unavailable.php',
     ];
 
+    /** Theme functions called by templates that are allowlisted for templates.no_unresolved_function_calls. */
+    public const array THEME_FUNCTIONS = [ 'sydney_masonry_data' ];
+
     /**
      * Legacy helpers retired in v11.0: no caller may remain. Both the namespaced and the global
      * spelling are listed because no root function of these names exists, so either resolution is a bug.
@@ -861,6 +864,17 @@ final class Layer_Rules {
                 [ 'vm' ],
                 Rule_Mode::STRICT,
                 self::STATIC_AND_WP_TEMPLATES
+            ),
+            new Layer_Rule(
+                'templates.no_unresolved_function_calls',
+                'Templates must not call undefined functions (only PHP built-ins, WordPress core, plugin-declared functions and allowlisted theme functions are allowed)',
+                'Wrap theme functions in function_exists() or pass data via $vm instead of calling bare functions (audit 2026-12 P0-7).',
+                [ self::TEMPLATES ],
+                Rule_Kind::UNRESOLVED_FUNCTION_CALL,
+                [
+                    'allow' => self::THEME_FUNCTIONS,
+                ],
+                Rule_Mode::STRICT
             ),
             new Layer_Rule(
                 'admin.no_template_require',

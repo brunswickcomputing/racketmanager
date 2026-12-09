@@ -99,4 +99,11 @@ enum Rule_Kind: string {
      * Allowlisted `Class::method` entries are exempt; their health is checked by Test_Seam_Allowlist.
      */
     case FORBIDDEN_METHOD_DECLARATION = 'forbidden_method_declarations';
+
+    /**
+     * Arguments: optional `['allow' => [...]]` (or a list of allowed function names).
+     * Forbids bare function calls that cannot be resolved against PHP internal functions,
+     * WordPress core stubs, plugin-declared functions or an explicit allowlist.
+     */
+    case UNRESOLVED_FUNCTION_CALL = 'unresolved_function_call';
 }

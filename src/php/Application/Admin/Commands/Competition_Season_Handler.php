@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Admin\Commands;
 
+use Exception;
 use Racketmanager\Application\Competition\Ports\Competition_Config_Validator_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
@@ -11,6 +12,7 @@ use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Exceptions\Charge_Not_Found_Exception;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
@@ -65,9 +67,52 @@ final readonly class Competition_Season_Handler {
      * @throws Throwable When validation fails.
      */
     public function handle_add_season( Add_Competition_Season_Command $command ): Action_Result_DTO {
-        $competition_id = $command->competition_id;
-        $season         = $command->season;
+        $error_result = $this->validate_add_season( $command, $competition );
+        if ( null !== $error_result ) {
+            return $error_result;
+        }
 
+        $this->schedule_open_activities( (int) $competition->id, (object) $command->season_data );
+
+        return new Action_Result_DTO(
+            message: __( 'Season added to competition', 'racketmanager' ),
+            message_type: Admin_Message_Type::SUCCESS,
+            query_params: array(
+                'season' => $command->season,
+                'view'   => 'modify',
+            ),
+        );
+    }
+
+    /**
+     * Validates command data and configuration for adding a competition season.
+     *
+     * @param Add_Competition_Season_Command $command Command containing competition and season data.
+     * @param Competition|null               $competition Output parameter populated with the retrieved competition when found.
+     *
+     * @return Action_Result_DTO|null Error result if validation fails, or null if valid.
+     * @throws Throwable When an error occurs during date setting.
+     */
+    private function validate_add_season( Add_Competition_Season_Command $command, ?Competition &$competition = null ): ?Action_Result_DTO {
+        $error_result = $this->validate_competition_and_season( $command->competition_id, $command->season, $command->form_data, $competition );
+        if ( null !== $error_result ) {
+            return $error_result;
+        }
+
+        return $this->validate_season_settings( (object) $command->season_data, $competition, $command->form_data );
+    }
+
+    /**
+     * Validates competition ID and season identifier, and retrieves the competition domain model.
+     *
+     * @param int                  $competition_id Competition ID.
+     * @param string|null          $season Season identifier.
+     * @param array<string, mixed> $form_data Form data for error flash data.
+     * @param Competition|null     $competition Output parameter populated with the retrieved competition.
+     *
+     * @return Action_Result_DTO|null Error result if validation or retrieval fails, null otherwise.
+     */
+    private function validate_competition_and_season( int $competition_id, ?string $season, array $form_data, ?Competition &$competition = null ): ?Action_Result_DTO {
         $validator = $this->get_validator();
         $validator = $validator->competition( $competition_id );
         if ( ! $validator->has_errors() ) {
@@ -75,77 +120,92 @@ final readonly class Competition_Season_Handler {
         }
 
         if ( $validator->has_errors() ) {
-            $err_flds = $validator->get_error_fields();
-            $err_msgs = $validator->get_error_messages();
-            $errors   = array();
-            foreach ( $err_flds as $i => $field ) {
-                $errors[ $field ] = $err_msgs[ $i ] ?? __( 'Invalid field', 'racketmanager' );
-            }
-
-            return new Action_Result_DTO(
-                message: $validator->get_first_error_message() ?? __( 'Invalid competition or season', 'racketmanager' ),
-                message_type: Admin_Message_Type::ERROR,
-                flash_data: array(
-                    'errors'    => $errors,
-                    'form_data' => $command->form_data,
-                ),
+            return $this->format_error_result(
+                $validator->get_first_error_message() ?? __( 'Invalid competition or season', 'racketmanager' ),
+                $this->map_field_errors( $validator->get_error_fields(), $validator->get_error_messages() ),
+                $form_data,
             );
         }
 
         try {
             $competition = $this->competition_service->get_competition( $competition_id );
         } catch ( Competition_Not_Found_Exception $e ) {
-            return new Action_Result_DTO(
-                message: $e->getMessage(),
-                message_type: Admin_Message_Type::ERROR,
-                flash_data: array(
-                    'errors'    => array( 'competition' => $e->getMessage() ),
-                    'form_data' => $command->form_data,
-                ),
+            return $this->format_error_result(
+                $e->getMessage(),
+                array( 'competition' => $e->getMessage() ),
+                $form_data,
             );
         }
 
-        $current_season      = (object) $command->season_data;
+        return null;
+    }
+
+    /**
+     * Validates season entry events and sets competition season dates.
+     *
+     * @param object               $current_season Season data object.
+     * @param Competition          $competition Competition entity.
+     * @param array<string, mixed> $form_data Submitted form data.
+     *
+     * @return Action_Result_DTO|null Error result if validation fails, or null if valid.
+     * @throws Throwable When an error occurs during date setting.
+     */
+    private function validate_season_settings( object $current_season, Competition $competition, array $form_data ): ?Action_Result_DTO {
         $entry_events_result = $this->validate_entry_events( $current_season, (int) $competition->id, null );
         if ( ! empty( $entry_events_result->error ) ) {
-            return new Action_Result_DTO(
-                message: $entry_events_result->err_msgs[0] ?? __( 'Invalid entry events', 'racketmanager' ),
-                message_type: Admin_Message_Type::ERROR,
-                flash_data: array(
-                    'errors'    => array( 'entry_events' => $entry_events_result->err_msgs[0] ?? __( 'Invalid entry events', 'racketmanager' ) ),
-                    'form_data' => $command->form_data,
-                ),
+            $error_message = $entry_events_result->err_msgs[0] ?? __( 'Invalid entry events', 'racketmanager' );
+            return $this->format_error_result(
+                $error_message,
+                array( 'entry_events' => $error_message ),
+                $form_data,
             );
         }
 
         $dates_result = $this->set_competition_dates( $current_season, $competition );
-
         if ( ! empty( $dates_result->error ) ) {
-            $err_flds = $dates_result->err_flds ?? array();
-            $err_msgs = $dates_result->err_msgs ?? array();
-            $errors   = array();
-            foreach ( $err_flds as $i => $field ) {
-                $errors[ $field ] = $err_msgs[ $i ] ?? __( 'Invalid field', 'racketmanager' );
-            }
-
-            return new Action_Result_DTO(
-                message: __( 'Errors found', 'racketmanager' ),
-                message_type: Admin_Message_Type::ERROR,
-                flash_data: array(
-                    'errors'    => $errors,
-                    'form_data' => $command->form_data,
-                ),
+            return $this->format_error_result(
+                __( 'Errors found', 'racketmanager' ),
+                $this->map_field_errors( $dates_result->err_flds ?? array(), $dates_result->err_msgs ?? array() ),
+                $form_data,
             );
         }
 
-        $this->schedule_open_activities( (int) $competition->id, $current_season );
+        return null;
+    }
 
+    /**
+     * Maps error fields and messages to an associative array.
+     *
+     * @param array<int, string> $err_flds Field names.
+     * @param array<int, string> $err_msgs Corresponding error messages.
+     *
+     * @return array<string, string> Associative array of field => error message.
+     */
+    private function map_field_errors( array $err_flds, array $err_msgs ): array {
+        $errors = array();
+        foreach ( $err_flds as $i => $field ) {
+            $errors[ $field ] = $err_msgs[ $i ] ?? __( 'Invalid field', 'racketmanager' );
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Creates an error action result DTO with flash errors and form data.
+     *
+     * @param string                $message Flash error message displayed to the admin.
+     * @param array<string, string> $errors Associative array mapping field names to error messages.
+     * @param array<string, mixed>  $form_data Form data submitted with the command.
+     *
+     * @return Action_Result_DTO Error action result DTO.
+     */
+    private function format_error_result( string $message, array $errors, array $form_data ): Action_Result_DTO {
         return new Action_Result_DTO(
-            message: __( 'Season added to competition', 'racketmanager' ),
-            message_type: Admin_Message_Type::SUCCESS,
-            query_params: array(
-                'season' => $season,
-                'view'   => 'modify',
+            message: $message,
+            message_type: Admin_Message_Type::ERROR,
+            flash_data: array(
+                'errors'    => $errors,
+                'form_data' => $form_data,
             ),
         );
     }
@@ -158,100 +218,62 @@ final readonly class Competition_Season_Handler {
      * @param Edit_Competition_Season_Command $command Command containing the competition identifier, season identifier, submitted season data, and form data.
      *
      * @return Action_Result_DTO Result describing validation failure, successful update, or no-op status.
+     * @throws Throwable When validation fails or an error occurs during date updates.
      */
     public function handle_edit_season( Edit_Competition_Season_Command $command ): Action_Result_DTO {
-        $competition_id = $command->competition_id;
-        $season         = $command->season;
-
-        $validator = $this->get_validator();
-        $validator = $validator->competition( $competition_id );
-        if ( ! $validator->has_errors() ) {
-            $validator = $validator->season( null !== $season && '' !== $season ? $season : null );
+        $error_result = $this->validate_edit_season( $command, $dates_result );
+        if ( null !== $error_result ) {
+            return $error_result;
         }
 
-        if ( $validator->has_errors() ) {
-            $err_flds = $validator->get_error_fields();
-            $err_msgs = $validator->get_error_messages();
-            $errors   = array();
-            foreach ( $err_flds as $i => $field ) {
-                $errors[ $field ] = $err_msgs[ $i ] ?? __( 'Invalid field', 'racketmanager' );
-            }
+        $is_updated = ! empty( $dates_result->updates );
 
-            return new Action_Result_DTO(
-                message: $validator->get_first_error_message() ?? __( 'Invalid competition or season', 'racketmanager' ),
-                message_type: Admin_Message_Type::ERROR,
-                flash_data: array(
-                    'errors'    => $errors,
-                    'form_data' => $command->form_data,
-                ),
-            );
-        }
+        return new Action_Result_DTO(
+            message: $is_updated ? __( 'Season updated', 'racketmanager' ) : __( 'No updates', 'racketmanager' ),
+            message_type: $is_updated ? Admin_Message_Type::SUCCESS : Admin_Message_Type::WARNING,
+            query_params: array(
+                'season' => $command->season,
+                'view'   => 'modify',
+            ),
+        );
+    }
 
-        try {
-            $competition = $this->competition_service->get_competition( $competition_id );
-        } catch ( Competition_Not_Found_Exception $e ) {
-            return new Action_Result_DTO(
-                message: $e->getMessage(),
-                message_type: Admin_Message_Type::ERROR,
-                flash_data: array(
-                    'errors'    => array( 'competition' => $e->getMessage() ),
-                    'form_data' => $command->form_data,
-                ),
-            );
+    /**
+     * Validates command data and configuration for editing a competition season.
+     *
+     * @param Edit_Competition_Season_Command $command Command containing competition and season data.
+     * @param object|null                     $dates_result Output parameter populated with dates update results on success.
+     *
+     * @return Action_Result_DTO|null Error result if validation fails, or null if valid.
+     * @throws Throwable When an error occurs during date setting.
+     */
+    private function validate_edit_season( Edit_Competition_Season_Command $command, ?object &$dates_result = null ): ?Action_Result_DTO {
+        $error_result = $this->validate_competition_and_season( $command->competition_id, $command->season, $command->form_data, $competition );
+        if ( null !== $error_result ) {
+            return $error_result;
         }
 
         $current_season      = (object) $command->season_data;
-        $entry_events_result = $this->validate_entry_events( $current_season, (int) $competition->id, $season );
+        $entry_events_result = $this->validate_entry_events( $current_season, (int) $competition->id, $command->season );
         if ( ! empty( $entry_events_result->error ) ) {
-            return new Action_Result_DTO(
-                message: $entry_events_result->err_msgs[0] ?? __( 'Invalid entry events', 'racketmanager' ),
-                message_type: Admin_Message_Type::ERROR,
-                flash_data: array(
-                    'errors'    => array( 'entry_events' => $entry_events_result->err_msgs[0] ?? __( 'Invalid entry events', 'racketmanager' ) ),
-                    'form_data' => $command->form_data,
-                ),
+            $error_message = $entry_events_result->err_msgs[0] ?? __( 'Invalid entry events', 'racketmanager' );
+            return $this->format_error_result(
+                $error_message,
+                array( 'entry_events' => $error_message ),
+                $command->form_data,
             );
         }
 
         $dates_result = $this->set_competition_dates( $current_season, $competition );
-
         if ( ! empty( $dates_result->error ) ) {
-            $err_flds = $dates_result->err_flds ?? array();
-            $err_msgs = $dates_result->err_msgs ?? array();
-            $errors   = array();
-            foreach ( $err_flds as $i => $field ) {
-                $errors[ $field ] = $err_msgs[ $i ] ?? __( 'Invalid field', 'racketmanager' );
-            }
-
-            return new Action_Result_DTO(
-                message: __( 'Errors found', 'racketmanager' ),
-                message_type: Admin_Message_Type::ERROR,
-                flash_data: array(
-                    'errors'    => $errors,
-                    'form_data' => $command->form_data,
-                ),
+            $dto = $this->format_error_result(
+                __( 'Errors found', 'racketmanager' ),
+                $this->map_field_errors( $dates_result->err_flds ?? array(), $dates_result->err_msgs ?? array() ),
+                $command->form_data,
             );
         }
 
-        if ( ! empty( $dates_result->updates ) ) {
-            return new Action_Result_DTO(
-                message: __( 'Season updated', 'racketmanager' ),
-                message_type: Admin_Message_Type::SUCCESS,
-                query_params: array(
-                    'season' => $season,
-                    'view'   => 'modify',
-                ),
-            );
-        }
-
-        return new Action_Result_DTO(
-            message: __( 'No updates', 'racketmanager' ),
-            message_type: Admin_Message_Type::WARNING,
-            query_params: array(
-                'season' => $season,
-                'view'   => 'modify',
-            ),
-        );
+        return $dto ?? null;
     }
 
     /**
@@ -317,171 +339,337 @@ final readonly class Competition_Season_Handler {
      * @throws Throwable If date calculation, finance charge retrieval/update, invoice scheduling, match-date generation, or competition persistence fails.
      */
     private function update_competition_season_settings( object $current_season, Competition $competition ): bool {
-        $updates = false;
-        if ( ! empty( $current_season->fee_lead_time ) ) {
-            $fee_lead_time = $current_season->fee_lead_time * 7;
-            $fee_date      = Date_Util::amend_date( $current_season->date_start, $fee_lead_time, '-' );
+        $fee_date       = $this->calculate_fee_date( $current_season );
+        $charge_updated = $this->sync_finance_charge( $current_season, $competition, $fee_date );
+
+        $season = $competition->get_season_by_name( $current_season->name ) ?: null;
+
+        if ( $season ) {
+            $season_updated = $this->handle_existing_season_update( $season, $current_season, $competition );
         } else {
-            $fee_date = $current_season->date_start;
+            $this->handle_new_season_addition( $current_season, $competition );
+            $season_updated = false;
         }
 
+        return $season_updated || $charge_updated;
+    }
+
+    /**
+     * Calculates the fee date for a competition season based on fee lead time.
+     *
+     * @param object $season Season settings object containing start date and optional fee lead time (in weeks).
+     *
+     * @return string Calculated fee date.
+     *
+     * @throws Exception If date calculation fails.
+     */
+    private function calculate_fee_date( object $season ): string {
+        if ( ! empty( $season->fee_lead_time ) ) {
+            $fee_lead_time = $season->fee_lead_time * 7;
+            return Date_Util::amend_date( $season->date_start, $fee_lead_time, '-' );
+        }
+
+        return $season->date_start;
+    }
+
+    /**
+     * Synchronises finance charges for a competition season.
+     *
+     * Updates an existing charge or creates a new one when fees are configured.
+     *
+     * @param object      $current_season Incoming season settings.
+     * @param Competition $competition Current competition domain model.
+     * @param string      $fee_date Target fee date for the charge.
+     *
+     * @return bool True if a charge was updated or created, false otherwise.
+     *
+     * @throws Throwable If charge retrieval, updating, creation, or invoice scheduling fails.
+     */
+    private function sync_finance_charge( object $current_season, Competition $competition, string $fee_date ): bool {
         if ( ! empty( $current_season->fee_id ) ) {
             try {
-                $charge        = $this->finance_service->get_charge( $current_season->fee_id );
-                $charge_update = false;
-                if ( floatval( $charge->fee_competition ) !== $current_season->fee_competition ) {
-                    $charge->set_fee_competition( $current_season->fee_competition );
-                    $charge_update = true;
-                }
-                if ( floatval( $charge->fee_event ) !== $current_season->fee_event ) {
-                    $charge->set_fee_event( $current_season->fee_event );
-                    $charge_update = true;
-                }
-                if ( $charge->date !== $fee_date ) {
-                    $charge->set_date( $fee_date );
-                    $charge_update = true;
-                }
-                if ( $charge_update ) {
-                    $this->schedule_invoice_send( (int) $charge->id );
-                }
+                $charge   = $this->finance_service->get_charge( $current_season->fee_id );
+                $response = $this->update_existing_charge( $charge, $current_season, $fee_date );
             } catch ( Charge_Not_Found_Exception ) {
-                $charge_create = true;
+                $response = $this->create_finance_charge( $current_season, $competition, $fee_date );
             }
-        } elseif ( ! empty( $current_season->fee_competition ) || ! empty( $current_season->fee_event ) ) {
-            $charge_create = true;
+            return $response;
         }
 
-        $season = empty( $competition->get_season_by_name( $current_season->name ) ) ? null : $competition->get_season_by_name( $current_season->name );
-        if ( $season ) {
-            if ( empty( $season['date_open'] ) || $season['date_open'] !== $current_season->date_open ) {
-                $updates             = true;
-                $season['date_open'] = $current_season->date_open;
-            }
-            if ( empty( $season['date_end'] ) || $season['date_end'] !== $current_season->date_end ) {
-                $updates            = true;
-                $season['date_end'] = $current_season->date_end;
-            }
-            if ( empty( $season['date_start'] ) || $season['date_start'] !== $current_season->date_start ) {
-                $updates              = true;
-                $season['date_start'] = $current_season->date_start;
-            }
-            if ( empty( $season['date_closing'] ) || $season['date_closing'] !== $current_season->date_closing ) {
-                $updates                = true;
-                $season['date_closing'] = $current_season->date_closing;
-            }
-            if ( $competition->is_league ) {
-                if ( empty( $season['max_teams'] ) || $season['max_teams'] !== $current_season->max_teams ) {
-                    $updates             = true;
-                    $season['max_teams'] = $current_season->max_teams;
-                }
-                if ( empty( $season['teams_per_club'] ) || $season['teams_per_club'] !== $current_season->teams_per_club ) {
-                    $updates                  = true;
-                    $season['teams_per_club'] = $current_season->teams_per_club;
-                }
-                if ( empty( $season['teams_prom_relg'] ) || $season['teams_prom_relg'] !== $current_season->teams_prom_relg ) {
-                    $updates                   = true;
-                    $season['teams_prom_relg'] = $current_season->teams_prom_relg;
-                }
-                if ( empty( $season['lowest_promotion'] ) || $season['lowest_promotion'] !== $current_season->lowest_promotion ) {
-                    $updates                    = true;
-                    $season['lowest_promotion'] = $current_season->lowest_promotion;
-                }
-                if ( empty( $season['num_match_days'] ) || $season['num_match_days'] !== $current_season->num_match_days ) {
-                    $match_days_change        = true;
-                    $updates                  = true;
-                    $season['num_match_days'] = $current_season->num_match_days;
-                }
-                if ( empty( $season['filler_weeks'] ) || $season['filler_weeks'] !== $current_season->filler_weeks ) {
-                    $updates                = true;
-                    $season['filler_weeks'] = $current_season->filler_weeks;
-                }
-            } elseif ( ( $season['venue'] ?? null ) !== $current_season->venue ) {
-                $updates         = true;
-                $season['venue'] = $current_season->venue;
-            }
-            if ( ( $competition->is_league || $competition->is_cup ) && ( empty( $season['home_away_diff'] ) || $season['home_away_diff'] !== $current_season->home_away_diff ) ) {
-                $updates                  = true;
-                $season['home_away_diff'] = $current_season->home_away_diff;
-            }
-            if ( empty( $season['round_length'] ) || $season['round_length'] !== $current_season->round_length ) {
-                $updates                = true;
-                $season['round_length'] = $current_season->round_length;
-            }
-            if ( empty( $season['competition_code'] ) ) {
-                if ( ! empty( $current_season->competition_code ) ) {
-                    $updates                    = true;
-                    $season['competition_code'] = $current_season->competition_code;
-                } else {
-                    $season['competition_code'] = null;
-                }
-            } elseif ( $season['competition_code'] !== $current_season->competition_code ) {
-                $updates                    = true;
-                $season['competition_code'] = $current_season->competition_code;
-            }
-            if ( empty( $season['fixed_match_dates'] ) || $season['fixed_match_dates'] !== $current_season->fixed_match_dates ) {
-                $updates                     = true;
-                $season['fixed_match_dates'] = $current_season->fixed_match_dates;
-            }
-            if ( empty( $season['home_away'] ) || $season['home_away'] !== $current_season->home_away ) {
-                $updates             = true;
-                $season['home_away'] = $current_season->home_away;
-            }
-            if ( empty( $season['grade'] ) || $season['grade'] !== $current_season->grade ) {
-                $updates         = true;
-                $season['grade'] = $current_season->grade;
-            }
-            if ( property_exists( $current_season, 'entry_events' ) ) {
-                $existing_entry_events = isset( $season['entry_events'] ) ? (array) $season['entry_events'] : null;
-                $new_entry_events      = null !== $current_season->entry_events ? (array) $current_season->entry_events : null;
-                if ( $existing_entry_events !== $new_entry_events ) {
-                    $updates                = true;
-                    $season['entry_events'] = $new_entry_events;
-                }
-            }
-            if ( $updates ) {
-                if ( ! empty( $match_days_change ) ) {
-                    $season['match_dates'] = $this->set_match_dates( $current_season );
-                }
-                $updates = $this->competition_service->update_season( $competition, $season );
-                $events  = $this->competition_service->get_events_for_competition( (int) $competition->get_id() );
-                if ( $events ) {
-                    $event_season                   = array();
-                    $event_season['name']           = $season['name'];
-                    $event_season['home_away']      = $season['home_away'];
-                    $event_season['num_match_days'] = $season['num_match_days'];
-                    $event_season['match_dates']    = $season['match_dates'] ?? array();
-                    foreach ( $events as $event ) {
-                        if ( $event->update_season( $event_season ) && ! empty( $event->id ) ) {
-                            $this->event_repository->update_seasons( (int) $event->id, $event->get_seasons() );
-                        }
-                    }
-                }
+        if ( $this->has_configured_fees( $current_season ) ) {
+            $response = $this->create_finance_charge( $current_season, $competition, $fee_date );
+        } else {
+            $response = false;
+        }
+
+        return $response;
+    }
+
+    /**
+     * Updates an existing finance charge if season fee attributes or fee date have changed.
+     *
+     * @param Charge $charge Existing charge domain model.
+     * @param object $current_season Incoming season settings.
+     * @param string $fee_date Target fee date.
+     *
+     * @return bool True if the charge was updated, false otherwise.
+     *
+     * @throws Throwable If invoice scheduling fails.
+     */
+    private function update_existing_charge( Charge $charge, object $current_season, string $fee_date ): bool {
+        $updated = false;
+
+        if ( floatval( $charge->fee_competition ) !== (float) ( $current_season->fee_competition ?? 0 ) ) {
+            $charge->set_fee_competition( $current_season->fee_competition );
+            $updated = true;
+        }
+
+        if ( floatval( $charge->fee_event ) !== (float) ( $current_season->fee_event ?? 0 ) ) {
+            $charge->set_fee_event( $current_season->fee_event );
+            $updated = true;
+        }
+
+        if ( $charge->date !== $fee_date ) {
+            $charge->set_date( $fee_date );
+            $updated = true;
+        }
+
+        if ( $updated && isset( $charge->id ) ) {
+            $this->schedule_invoice_send( (int) $charge->id );
+        }
+
+        return $updated;
+    }
+
+    /**
+     * Creates a new finance charge and schedules invoice delivery.
+     *
+     * @param object      $current_season Incoming season settings.
+     * @param Competition $competition Current competition domain model.
+     * @param string      $fee_date Target fee date.
+     *
+     * @return bool Always true on successful creation.
+     *
+     * @throws Throwable If charge persistence or invoice scheduling fails.
+     */
+    private function create_finance_charge( object $current_season, Competition $competition, string $fee_date ): bool {
+        $charge                  = new stdClass();
+        $charge->competition_id  = $competition->id;
+        $charge->season          = $current_season->name;
+        $charge->date            = $fee_date;
+        $charge->fee_competition = $current_season->fee_competition;
+        $charge->fee_event       = $current_season->fee_event;
+
+        $result = $this->finance_service->add_charge( $charge );
+        if ( is_object( $result ) && isset( $result->id ) ) {
+            $this->schedule_invoice_send( (int) $result->id );
+        }
+
+        return true;
+    }
+
+    /**
+     * Checks whether any competition or event fee is configured.
+     *
+     * @param object $season Season settings object.
+     *
+     * @return bool True if fees are configured, false otherwise.
+     */
+    private function has_configured_fees( object $season ): bool {
+        return ! empty( $season->fee_competition ) || ! empty( $season->fee_event );
+    }
+
+    /**
+     * Handles updating an existing season and cascading updates to events.
+     *
+     * @param array       $season Existing stored season array.
+     * @param object      $current_season Incoming season settings.
+     * @param Competition $competition Current competition domain model.
+     *
+     * @return bool True if season updates were persisted, false otherwise.
+     *
+     * @throws Throwable If match date recalculation, persistence, or event updates fail.
+     */
+    private function handle_existing_season_update( array $season, object $current_season, Competition $competition ): bool {
+        $match_days_change = false;
+        $updates           = $this->sync_season_attributes( $season, $current_season, $competition, $match_days_change );
+
+        if ( ! $updates ) {
+            return false;
+        }
+
+        if ( $match_days_change ) {
+            $season['match_dates'] = $this->set_match_dates( $current_season );
+        }
+
+        $persisted = $this->competition_service->update_season( $competition, $season );
+        $this->cascade_season_to_events( $competition, $season );
+
+        return $persisted;
+    }
+
+    /**
+     * Synchronises and diffs season attributes from incoming settings into the existing season array.
+     *
+     * @param array       $season Stored season array (modified by reference).
+     * @param object      $current_season Incoming season settings.
+     * @param Competition $competition Current competition domain model.
+     * @param bool        $match_days_change Flag set to true if num_match_days changed (modified by reference).
+     *
+     * @return bool True if any season attribute was changed, false otherwise.
+     */
+    private function sync_season_attributes( array &$season, object $current_season, Competition $competition, bool &$match_days_change ): bool {
+        $common_fields = array(
+            'date_open',
+            'date_end',
+            'date_start',
+            'date_closing',
+            'round_length',
+            'fixed_match_dates',
+            'home_away',
+            'grade',
+        );
+
+        $updates = $this->sync_fields( $season, $current_season, $common_fields );
+
+        if ( $competition->is_league ) {
+            $league_fields = array(
+                'max_teams',
+                'teams_per_club',
+                'teams_prom_relg',
+                'lowest_promotion',
+                'filler_weeks',
+            );
+
+            $updates = $this->sync_fields( $season, $current_season, $league_fields ) || $updates;
+
+            if ( $this->sync_field( $season, 'num_match_days', $current_season->num_match_days ?? null ) ) {
+                $match_days_change = true;
+                $updates           = true;
             }
         } else {
-            $current_season->match_dates = $this->set_match_dates( $current_season );
-            $season                      = $current_season;
-            if ( $this->competition_service->add_season( $competition, $season ) ) {
-                $this->competition_season_service->cascade_season_to_events( $competition, $season );
+            $updates = $this->sync_field( $season, 'venue', $current_season->venue ?? null ) || $updates;
+        }
+
+        if ( $competition->is_league || $competition->is_cup ) {
+            $updates = $this->sync_field( $season, 'home_away_diff', $current_season->home_away_diff ?? null ) || $updates;
+        }
+
+        $incoming_competition_code = ! empty( $current_season->competition_code ) ? $current_season->competition_code : null;
+        $updates                   = $this->sync_field( $season, 'competition_code', $incoming_competition_code ) || $updates;
+
+        if ( property_exists( $current_season, 'entry_events' ) ) {
+            $existing_entry_events = $this->resolve_entry_events( $season );
+            $new_entry_events      = $this->resolve_entry_events( $current_season );
+
+            if ( $existing_entry_events !== $new_entry_events ) {
+                $updates                = true;
+                $season['entry_events'] = $new_entry_events;
             }
         }
 
-        if ( ! empty( $charge_create ) ) {
-            $charge                  = new stdClass();
-            $charge->competition_id  = $competition->id;
-            $charge->season          = $current_season->name;
-            $charge->date            = $fee_date;
-            $charge->fee_competition = $current_season->fee_competition;
-            $charge->fee_event       = $current_season->fee_event;
-            $charge                  = $this->finance_service->add_charge( $charge );
-            if ( is_object( $charge ) && isset( $charge->id ) ) {
-                $this->schedule_invoice_send( (int) $charge->id );
+        return $updates;
+    }
+
+    /**
+     * Resolves the entry events from a season array or object.
+     *
+     * @param array|object|null $season Season data containing an entry_events value, or null.
+     *
+     * @return array|null Entry events cast to an array, or null when unavailable.
+     */
+    private function resolve_entry_events( array|object|null $season ): ?array {
+        if ( is_object( $season ) ) {
+            return null !== $season->entry_events ? (array) $season->entry_events : null;
+        } elseif ( is_array( $season ) ) {
+            return isset( $season['entry_events'] ) ? (array) $season['entry_events'] : null;
+        } else {
+            return null;
+        }
+    }
+
+    /**
+     * Synchronises a list of field attributes from a source object into the target season array.
+     *
+     * @param array    $season Target season array (modified by reference).
+     * @param object   $source Source object containing properties.
+     * @param string[] $fields List of field names to synchronise.
+     *
+     * @return bool True if any field was updated, false otherwise.
+     */
+    private function sync_fields( array &$season, object $source, array $fields ): bool {
+        $updated = false;
+
+        foreach ( $fields as $field ) {
+            if ( $this->sync_field( $season, $field, $source->$field ?? null ) ) {
+                $updated = true;
             }
-            $updates = true;
-        } elseif ( ! empty( $charge_update ) ) {
-            $updates = true;
         }
 
-        return (bool) $updates;
+        return $updated;
+    }
+
+    /**
+     * Synchronises a single field into the target season array if absent or changed.
+     *
+     * @param array  $season Target season array (modified by reference).
+     * @param string $field Field key name.
+     * @param mixed  $new_value New value to assign.
+     *
+     * @return bool True if the field value was changed, false otherwise.
+     */
+    private function sync_field( array &$season, string $field, mixed $new_value ): bool {
+        if ( empty( $season[ $field ] ) || $season[ $field ] !== $new_value ) {
+            $season[ $field ] = $new_value;
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Cascades updated season settings to all events associated with a competition.
+     *
+     * @param Competition $competition Current competition domain model.
+     * @param array       $season Stored season array.
+     *
+     * @return void
+     */
+    private function cascade_season_to_events( Competition $competition, array $season ): void {
+        $events = $this->competition_service->get_events_for_competition( (int) $competition->get_id() );
+        if ( ! $events ) {
+            return;
+        }
+
+        $event_season                   = array();
+        $event_season['name']           = $season['name'];
+        $event_season['home_away']      = $season['home_away'];
+        $event_season['num_match_days'] = $season['num_match_days'];
+        $event_season['match_dates']    = $season['match_dates'] ?? array();
+
+        foreach ( $events as $event ) {
+            if ( $event->update_season( $event_season ) && ! empty( $event->id ) ) {
+                $this->event_repository->update_seasons( (int) $event->id, $event->get_seasons() );
+            }
+        }
+    }
+
+    /**
+     * Handles adding a brand-new season to a competition and cascading to events.
+     *
+     * @param object      $current_season Incoming season settings.
+     * @param Competition $competition Current competition domain model.
+     *
+     * @return void
+     *
+     * @throws Exception If match date generation fails.
+     */
+    private function handle_new_season_addition( object $current_season, Competition $competition ): void {
+        $current_season->match_dates = $this->set_match_dates( $current_season );
+        $season                      = $current_season;
+        if ( $this->competition_service->add_season( $competition, $season ) ) {
+            $this->competition_season_service->cascade_season_to_events( $competition, $season );
+        }
     }
 
     /**
@@ -493,7 +681,7 @@ final readonly class Competition_Season_Handler {
      *
      * @return array<int, string> Zero-based list of calculated match dates.
      *
-     * @throws \Exception When a match date cannot be amended.
+     * @throws Exception When a match date cannot be amended.
      */
     private function set_match_dates( object $season ): array {
         $match_dates  = array();
@@ -528,6 +716,7 @@ final readonly class Competition_Season_Handler {
      * @param object $season Season data used to schedule opening activities.
      *
      * @return void
+     * @throws Throwable When an error occurs during scheduling.
      */
     private function schedule_open_activities( int $competition_id, object $season ): void {
         try {
@@ -673,7 +862,7 @@ final readonly class Competition_Season_Handler {
         $result->err_flds = array();
         $result->err_msgs = array();
 
-        if ( ! property_exists( $current_season, 'entry_events' ) || null === $current_season->entry_events ) {
+        if ( ! property_exists( $current_season, 'entry_events' ) || empty( $current_season->entry_events ) ) {
             return $result;
         }
 
@@ -684,26 +873,20 @@ final readonly class Competition_Season_Handler {
             return $result;
         }
 
-        if ( empty( $current_season->entry_events ) ) {
-            return $result;
+        $season_param     = ! empty( $season ) ? $season : null;
+        $available_events = $this->competition_service->get_events_for_competition( $competition_id, $season_param );
+
+        $valid_event_ids = array();
+        foreach ( $available_events as $ev ) {
+            $valid_event_ids[] = (int) ( is_object( $ev ) ? ( $ev->id ?? 0 ) : $ev );
         }
-
-        $available_events = $this->competition_service->get_events_for_competition(
-            $competition_id,
-            null !== $season && '' !== (string) $season ? $season : null
-        );
-
-        $valid_event_ids = array_map(
-            static fn( $ev ): int => (int) ( is_object( $ev ) ? ( $ev->id ?? ( method_exists( $ev, 'get_id' ) ? $ev->get_id() : 0 ) ) : $ev ),
-            $available_events
-        );
 
         foreach ( $current_season->entry_events as $event_id ) {
             if ( ! is_int( $event_id ) || $event_id <= 0 || ! in_array( $event_id, $valid_event_ids, true ) ) {
                 $result->error      = true;
                 $result->err_flds[] = 'entry_events';
                 $result->err_msgs[] = __( 'One or more selected entry events are not available for this competition season', 'racketmanager' );
-                return $result;
+                break;
             }
         }
 

@@ -14,6 +14,7 @@ use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Inter
 use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\Ports\Competition_Config_Validator_Factory_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
@@ -78,16 +79,16 @@ final class Competition_Season_Handler_Test extends TestCase {
             ->method( 'get_first_error_message' )
             ->willReturn( 'Competition not found' );
 
-        $formData = array(
+        $form_data = array(
             'competition_id' => '1',
             'season'         => '2025',
             'venue'          => '5',
         );
-        $command  = new Add_Competition_Season_Command(
+        $command   = new Add_Competition_Season_Command(
             competition_id: 1,
             season: '2025',
             season_data: array(),
-            form_data: $formData,
+            form_data: $form_data,
         );
 
         $handler = $this->create_handler();
@@ -97,7 +98,7 @@ final class Competition_Season_Handler_Test extends TestCase {
         self::assertSame( 'Competition not found', $result->message );
         self::assertIsArray( $result->flash_data );
         self::assertSame( array( 'competition' => 'Competition not found' ), $result->flash_data['errors'] );
-        self::assertSame( $formData, $result->flash_data['form_data'] );
+        self::assertSame( $form_data, $result->flash_data['form_data'] );
     }
 
     public function test_handle_add_season_competition_not_found_returns_flash_data(): void {
@@ -118,12 +119,12 @@ final class Competition_Season_Handler_Test extends TestCase {
             ->with( 1 )
             ->willThrowException( new Competition_Not_Found_Exception( 'Competition not found' ) );
 
-        $formData = array( 'competition_id' => '1', 'season' => '2025' );
-        $command  = new Add_Competition_Season_Command(
+        $form_data = array( 'competition_id' => '1', 'season' => '2025' );
+        $command   = new Add_Competition_Season_Command(
             competition_id: 1,
             season: '2025',
             season_data: array(),
-            form_data: $formData,
+            form_data: $form_data,
         );
 
         $handler = $this->create_handler();
@@ -133,7 +134,231 @@ final class Competition_Season_Handler_Test extends TestCase {
         self::assertSame( 'Competition not found', $result->message );
         self::assertIsArray( $result->flash_data );
         self::assertSame( array( 'competition' => 'Competition not found' ), $result->flash_data['errors'] );
-        self::assertSame( $formData, $result->flash_data['form_data'] );
+        self::assertSame( $form_data, $result->flash_data['form_data'] );
+    }
+
+    public function test_handle_add_season_entry_events_validation_failure_returns_flash_data(): void {
+        $this->validator->expects( self::once() )
+            ->method( 'competition' )
+            ->with( 1 )
+            ->willReturnSelf();
+        $this->validator->expects( self::once() )
+            ->method( 'season' )
+            ->with( '2025' )
+            ->willReturnSelf();
+        $this->validator->expects( self::exactly( 2 ) )
+            ->method( 'has_errors' )
+            ->willReturn( false );
+
+        $competition = new Competition( 'League 1', 'league', 'open', null, array(), 1 );
+        $this->competition_service->expects( self::once() )
+            ->method( 'get_competition' )
+            ->with( 1 )
+            ->willReturn( $competition );
+
+        $form_data = array( 'competition_id' => '1', 'season' => '2025' );
+        $command   = new Add_Competition_Season_Command(
+            competition_id: 1,
+            season: '2025',
+            season_data: array( 'entry_events' => 'invalid_format' ),
+            form_data: $form_data,
+        );
+
+        $handler = $this->create_handler();
+        $result  = $handler->handle_add_season( $command );
+
+        self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+        self::assertSame( 'Invalid entry events format', $result->message );
+        self::assertIsArray( $result->flash_data );
+        self::assertSame( array( 'entry_events' => 'Invalid entry events format' ), $result->flash_data['errors'] );
+        self::assertSame( $form_data, $result->flash_data['form_data'] );
+    }
+
+    public function test_handle_add_season_dates_validation_failure_returns_flash_data(): void {
+        $this->validator->expects( self::once() )
+            ->method( 'competition' )
+            ->with( 1 )
+            ->willReturnSelf();
+        $this->validator->expects( self::once() )
+            ->method( 'season' )
+            ->with( '2025' )
+            ->willReturnSelf();
+        $this->validator->expects( self::exactly( 2 ) )
+            ->method( 'has_errors' )
+            ->willReturn( false );
+
+        $competition = new Competition( 'League 1', 'league', 'open', null, array(), 1 );
+        $this->competition_service->expects( self::once() )
+            ->method( 'get_competition' )
+            ->with( 1 )
+            ->willReturn( $competition );
+
+        $dates_validator = $this->createMock( Competition_Config_Validator_Interface::class );
+        $dates_validator->method( 'season' )->willReturnSelf();
+        $dates_validator->method( 'grade' )->willReturnSelf();
+        $dates_validator->method( 'date' )->willReturnSelf();
+        $dates_validator->method( 'max_teams' )->willReturnSelf();
+        $dates_validator->method( 'teams_per_club' )->willReturnSelf();
+        $dates_validator->method( 'teams_prom_relg' )->willReturnSelf();
+        $dates_validator->method( 'lowest_promotion' )->willReturnSelf();
+        $dates_validator->method( 'num_match_days' )->willReturnSelf();
+        $dates_validator->method( 'venue' )->willReturnSelf();
+        $dates_validator->method( 'match_date_option' )->willReturnSelf();
+        $dates_validator->method( 'fixture_type' )->willReturnSelf();
+        $dates_validator->method( 'round_length' )->willReturnSelf();
+        $dates_validator->method( 'fixture_gap' )->willReturnSelf();
+        $dates_validator->method( 'filler_weeks' )->willReturnSelf();
+        $dates_validator->method( 'fees' )->willReturnSelf();
+        $dates_validator->expects( self::once() )
+            ->method( 'has_errors' )
+            ->willReturn( true );
+
+        $details           = new \stdClass();
+        $details->error    = true;
+        $details->err_flds = array( 'date_start' );
+        $details->err_msgs = array( 'Invalid start date' );
+        $dates_validator->expects( self::once() )
+            ->method( 'get_details' )
+            ->willReturn( $details );
+
+        $validator_factory = $this->createMock( Competition_Config_Validator_Factory_Interface::class );
+        $validator_factory->expects( self::exactly( 2 ) )
+            ->method( 'create' )
+            ->willReturnOnConsecutiveCalls( $this->validator, $dates_validator );
+
+        $form_data = array( 'competition_id' => '1', 'season' => '2025' );
+        $command   = new Add_Competition_Season_Command(
+            competition_id: 1,
+            season: '2025',
+            season_data: array(
+                'name'              => '2025',
+                'grade'             => null,
+                'date_open'         => null,
+                'date_end'          => null,
+                'date_closing'      => null,
+                'date_start'        => 'invalid-date',
+                'max_teams'         => null,
+                'teams_per_club'    => null,
+                'teams_prom_relg'   => null,
+                'lowest_promotion'  => null,
+                'num_match_days'    => null,
+                'fixed_match_dates' => null,
+                'home_away'         => null,
+                'round_length'      => null,
+                'home_away_diff'    => null,
+                'filler_weeks'      => null,
+                'fee_lead_time'     => null,
+                'fee_competition'   => null,
+                'fee_event'         => null,
+            ),
+            form_data: $form_data,
+        );
+
+        $handler = new Competition_Season_Handler(
+            $this->competition_service,
+            $this->finance_service,
+            $this->season_service,
+            $this->event_repository,
+            $validator_factory,
+        );
+        $result  = $handler->handle_add_season( $command );
+
+        self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+        self::assertSame( 'Errors found', $result->message );
+        self::assertIsArray( $result->flash_data );
+        self::assertSame( array( 'date_start' => 'Invalid start date' ), $result->flash_data['errors'] );
+        self::assertSame( $form_data, $result->flash_data['form_data'] );
+    }
+
+    public function test_handle_add_season_success(): void {
+        $this->validator->expects( self::once() )
+            ->method( 'competition' )
+            ->with( 1 )
+            ->willReturnSelf();
+        $this->validator->expects( self::once() )
+            ->method( 'season' )
+            ->with( '2025' )
+            ->willReturnSelf();
+        $this->validator->expects( self::exactly( 2 ) )
+            ->method( 'has_errors' )
+            ->willReturn( false );
+
+        $competition = new Competition( 'League 1', 'league', 'open', null, array(), 1 );
+        $this->competition_service->expects( self::exactly( 2 ) )
+            ->method( 'get_competition' )
+            ->with( 1 )
+            ->willReturn( $competition );
+        $this->competition_service->expects( self::once() )
+            ->method( 'add_season' )
+            ->willReturn( true );
+        $this->season_service->expects( self::once() )
+            ->method( 'cascade_season_to_events' );
+
+        $dates_validator = $this->createMock( Competition_Config_Validator_Interface::class );
+        $dates_validator->method( 'season' )->willReturnSelf();
+        $dates_validator->method( 'grade' )->willReturnSelf();
+        $dates_validator->method( 'date' )->willReturnSelf();
+        $dates_validator->method( 'max_teams' )->willReturnSelf();
+        $dates_validator->method( 'teams_per_club' )->willReturnSelf();
+        $dates_validator->method( 'teams_prom_relg' )->willReturnSelf();
+        $dates_validator->method( 'lowest_promotion' )->willReturnSelf();
+        $dates_validator->method( 'num_match_days' )->willReturnSelf();
+        $dates_validator->method( 'venue' )->willReturnSelf();
+        $dates_validator->method( 'match_date_option' )->willReturnSelf();
+        $dates_validator->method( 'fixture_type' )->willReturnSelf();
+        $dates_validator->method( 'round_length' )->willReturnSelf();
+        $dates_validator->method( 'fixture_gap' )->willReturnSelf();
+        $dates_validator->method( 'filler_weeks' )->willReturnSelf();
+        $dates_validator->method( 'fees' )->willReturnSelf();
+        $dates_validator->expects( self::once() )
+            ->method( 'has_errors' )
+            ->willReturn( false );
+
+        $validator_factory = $this->createMock( Competition_Config_Validator_Factory_Interface::class );
+        $validator_factory->expects( self::exactly( 2 ) )
+            ->method( 'create' )
+            ->willReturnOnConsecutiveCalls( $this->validator, $dates_validator );
+
+        $form_data = array( 'competition_id' => '1', 'season' => '2025' );
+        $command   = new Add_Competition_Season_Command(
+            competition_id: 1,
+            season: '2025',
+            season_data: array(
+                'name'              => '2025',
+                'grade'             => null,
+                'date_open'         => null,
+                'date_end'          => null,
+                'date_closing'      => null,
+                'date_start'        => '2025-05-01',
+                'max_teams'         => null,
+                'teams_per_club'    => null,
+                'teams_prom_relg'   => null,
+                'lowest_promotion'  => null,
+                'num_match_days'    => null,
+                'fixed_match_dates' => null,
+                'home_away'         => null,
+                'round_length'      => 7,
+                'home_away_diff'    => null,
+                'filler_weeks'      => null,
+                'fee_lead_time'     => null,
+                'fee_competition'   => null,
+                'fee_event'         => null,
+            ),
+            form_data: $form_data,
+        );
+
+        $handler = new Competition_Season_Handler(
+            $this->competition_service,
+            $this->finance_service,
+            $this->season_service,
+            $this->event_repository,
+            $validator_factory,
+        );
+        $result  = $handler->handle_add_season( $command );
+
+        self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
+        self::assertSame( 'Season added to competition', $result->message );
+        self::assertSame( array( 'season' => '2025', 'view' => 'modify' ), $result->query_params );
     }
 
     public function test_handle_edit_season_validation_failure_returns_flash_data_with_errors_and_form_data(): void {
@@ -154,12 +379,12 @@ final class Competition_Season_Handler_Test extends TestCase {
             ->method( 'get_first_error_message' )
             ->willReturn( 'Season is required' );
 
-        $formData = array( 'competition_id' => '1', 'season' => '' );
-        $command  = new Edit_Competition_Season_Command(
+        $form_data = array( 'competition_id' => '1', 'season' => '' );
+        $command   = new Edit_Competition_Season_Command(
             competition_id: 1,
             season: '',
             season_data: array(),
-            form_data: $formData,
+            form_data: $form_data,
         );
 
         $handler = $this->create_handler();
@@ -169,7 +394,7 @@ final class Competition_Season_Handler_Test extends TestCase {
         self::assertSame( 'Season is required', $result->message );
         self::assertIsArray( $result->flash_data );
         self::assertSame( array( 'season' => 'Season is required' ), $result->flash_data['errors'] );
-        self::assertSame( $formData, $result->flash_data['form_data'] );
+        self::assertSame( $form_data, $result->flash_data['form_data'] );
     }
 
     public function test_handle_edit_season_competition_not_found_returns_flash_data(): void {
@@ -190,12 +415,12 @@ final class Competition_Season_Handler_Test extends TestCase {
             ->with( 1 )
             ->willThrowException( new Competition_Not_Found_Exception( 'Competition not found' ) );
 
-        $formData = array( 'competition_id' => '1', 'season' => '2025' );
-        $command  = new Edit_Competition_Season_Command(
+        $form_data = array( 'competition_id' => '1', 'season' => '2025' );
+        $command   = new Edit_Competition_Season_Command(
             competition_id: 1,
             season: '2025',
             season_data: array(),
-            form_data: $formData,
+            form_data: $form_data,
         );
 
         $handler = $this->create_handler();
@@ -205,6 +430,364 @@ final class Competition_Season_Handler_Test extends TestCase {
         self::assertSame( 'Competition not found', $result->message );
         self::assertIsArray( $result->flash_data );
         self::assertSame( array( 'competition' => 'Competition not found' ), $result->flash_data['errors'] );
-        self::assertSame( $formData, $result->flash_data['form_data'] );
+        self::assertSame( $form_data, $result->flash_data['form_data'] );
+    }
+
+    public function test_handle_edit_season_entry_events_validation_failure_returns_flash_data(): void {
+        $this->validator->expects( self::once() )
+            ->method( 'competition' )
+            ->with( 1 )
+            ->willReturnSelf();
+        $this->validator->expects( self::once() )
+            ->method( 'season' )
+            ->with( '2025' )
+            ->willReturnSelf();
+        $this->validator->expects( self::exactly( 2 ) )
+            ->method( 'has_errors' )
+            ->willReturn( false );
+
+        $competition = new Competition( 'League 1', 'league', 'open', null, array(), 1 );
+        $this->competition_service->expects( self::once() )
+            ->method( 'get_competition' )
+            ->with( 1 )
+            ->willReturn( $competition );
+
+        $form_data = array( 'competition_id' => '1', 'season' => '2025' );
+        $command   = new Edit_Competition_Season_Command(
+            competition_id: 1,
+            season: '2025',
+            season_data: array( 'entry_events' => 'invalid_format' ),
+            form_data: $form_data,
+        );
+
+        $handler = $this->create_handler();
+        $result  = $handler->handle_edit_season( $command );
+
+        self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+        self::assertSame( 'Invalid entry events format', $result->message );
+        self::assertIsArray( $result->flash_data );
+        self::assertSame( array( 'entry_events' => 'Invalid entry events format' ), $result->flash_data['errors'] );
+        self::assertSame( $form_data, $result->flash_data['form_data'] );
+    }
+
+    public function test_handle_edit_season_dates_validation_failure_returns_flash_data(): void {
+        $this->validator->expects( self::once() )
+            ->method( 'competition' )
+            ->with( 1 )
+            ->willReturnSelf();
+        $this->validator->expects( self::once() )
+            ->method( 'season' )
+            ->with( '2025' )
+            ->willReturnSelf();
+        $this->validator->expects( self::exactly( 2 ) )
+            ->method( 'has_errors' )
+            ->willReturn( false );
+
+        $competition = new Competition( 'League 1', 'league', 'open', null, array(), 1 );
+        $this->competition_service->expects( self::once() )
+            ->method( 'get_competition' )
+            ->with( 1 )
+            ->willReturn( $competition );
+
+        $dates_validator = $this->createMock( Competition_Config_Validator_Interface::class );
+        $dates_validator->method( 'season' )->willReturnSelf();
+        $dates_validator->method( 'grade' )->willReturnSelf();
+        $dates_validator->method( 'date' )->willReturnSelf();
+        $dates_validator->method( 'max_teams' )->willReturnSelf();
+        $dates_validator->method( 'teams_per_club' )->willReturnSelf();
+        $dates_validator->method( 'teams_prom_relg' )->willReturnSelf();
+        $dates_validator->method( 'lowest_promotion' )->willReturnSelf();
+        $dates_validator->method( 'num_match_days' )->willReturnSelf();
+        $dates_validator->method( 'venue' )->willReturnSelf();
+        $dates_validator->method( 'match_date_option' )->willReturnSelf();
+        $dates_validator->method( 'fixture_type' )->willReturnSelf();
+        $dates_validator->method( 'round_length' )->willReturnSelf();
+        $dates_validator->method( 'fixture_gap' )->willReturnSelf();
+        $dates_validator->method( 'filler_weeks' )->willReturnSelf();
+        $dates_validator->method( 'fees' )->willReturnSelf();
+        $dates_validator->expects( self::once() )
+            ->method( 'has_errors' )
+            ->willReturn( true );
+
+        $details           = new \stdClass();
+        $details->error    = true;
+        $details->err_flds = array( 'date_start' );
+        $details->err_msgs = array( 'Invalid start date' );
+        $dates_validator->expects( self::once() )
+            ->method( 'get_details' )
+            ->willReturn( $details );
+
+        $validator_factory = $this->createMock( Competition_Config_Validator_Factory_Interface::class );
+        $validator_factory->expects( self::exactly( 2 ) )
+            ->method( 'create' )
+            ->willReturnOnConsecutiveCalls( $this->validator, $dates_validator );
+
+        $form_data = array( 'competition_id' => '1', 'season' => '2025' );
+        $command   = new Edit_Competition_Season_Command(
+            competition_id: 1,
+            season: '2025',
+            season_data: array(
+                'name'              => '2025',
+                'grade'             => null,
+                'date_open'         => null,
+                'date_end'          => null,
+                'date_closing'      => null,
+                'date_start'        => 'invalid-date',
+                'max_teams'         => null,
+                'teams_per_club'    => null,
+                'teams_prom_relg'   => null,
+                'lowest_promotion'  => null,
+                'num_match_days'    => null,
+                'fixed_match_dates' => null,
+                'home_away'         => null,
+                'round_length'      => null,
+                'home_away_diff'    => null,
+                'filler_weeks'      => null,
+                'fee_lead_time'     => null,
+                'fee_competition'   => null,
+                'fee_event'         => null,
+            ),
+            form_data: $form_data,
+        );
+
+        $handler = new Competition_Season_Handler(
+            $this->competition_service,
+            $this->finance_service,
+            $this->season_service,
+            $this->event_repository,
+            $validator_factory,
+        );
+        $result  = $handler->handle_edit_season( $command );
+
+        self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+        self::assertSame( 'Errors found', $result->message );
+        self::assertIsArray( $result->flash_data );
+        self::assertSame( array( 'date_start' => 'Invalid start date' ), $result->flash_data['errors'] );
+        self::assertSame( $form_data, $result->flash_data['form_data'] );
+    }
+
+    public function test_handle_edit_season_success_with_updates(): void {
+        $this->validator->expects( self::once() )
+            ->method( 'competition' )
+            ->with( 1 )
+            ->willReturnSelf();
+        $this->validator->expects( self::once() )
+            ->method( 'season' )
+            ->with( '2025' )
+            ->willReturnSelf();
+        $this->validator->expects( self::exactly( 2 ) )
+            ->method( 'has_errors' )
+            ->willReturn( false );
+
+        $season_array = array(
+            'name'              => '2025',
+            'grade'             => null,
+            'date_open'         => null,
+            'date_end'          => null,
+            'date_closing'      => null,
+            'date_start'        => '2025-01-01',
+            'max_teams'         => null,
+            'teams_per_club'    => null,
+            'teams_prom_relg'   => null,
+            'lowest_promotion'  => null,
+            'num_match_days'    => null,
+            'fixed_match_dates' => null,
+            'home_away'         => null,
+            'round_length'      => 7,
+            'home_away_diff'    => null,
+            'filler_weeks'      => null,
+            'fee_lead_time'     => null,
+            'fee_competition'   => null,
+            'fee_event'         => null,
+        );
+
+        $competition = new Competition( 'League 1', 'league', 'open', array( '2025' => $season_array ), null, 1 );
+
+        $this->competition_service->expects( self::once() )
+            ->method( 'get_competition' )
+            ->with( 1 )
+            ->willReturn( $competition );
+        $this->competition_service->expects( self::once() )
+            ->method( 'get_events_for_competition' )
+            ->with( 1 )
+            ->willReturn( array() );
+        $this->competition_service->expects( self::once() )
+            ->method( 'update_season' )
+            ->willReturn( true );
+
+        $dates_validator = $this->createMock( Competition_Config_Validator_Interface::class );
+        $dates_validator->method( 'season' )->willReturnSelf();
+        $dates_validator->method( 'grade' )->willReturnSelf();
+        $dates_validator->method( 'date' )->willReturnSelf();
+        $dates_validator->method( 'max_teams' )->willReturnSelf();
+        $dates_validator->method( 'teams_per_club' )->willReturnSelf();
+        $dates_validator->method( 'teams_prom_relg' )->willReturnSelf();
+        $dates_validator->method( 'lowest_promotion' )->willReturnSelf();
+        $dates_validator->method( 'num_match_days' )->willReturnSelf();
+        $dates_validator->method( 'venue' )->willReturnSelf();
+        $dates_validator->method( 'match_date_option' )->willReturnSelf();
+        $dates_validator->method( 'fixture_type' )->willReturnSelf();
+        $dates_validator->method( 'round_length' )->willReturnSelf();
+        $dates_validator->method( 'fixture_gap' )->willReturnSelf();
+        $dates_validator->method( 'filler_weeks' )->willReturnSelf();
+        $dates_validator->method( 'fees' )->willReturnSelf();
+        $dates_validator->expects( self::once() )
+            ->method( 'has_errors' )
+            ->willReturn( false );
+
+        $validator_factory = $this->createMock( Competition_Config_Validator_Factory_Interface::class );
+        $validator_factory->expects( self::exactly( 2 ) )
+            ->method( 'create' )
+            ->willReturnOnConsecutiveCalls( $this->validator, $dates_validator );
+
+        $form_data = array( 'competition_id' => '1', 'season' => '2025' );
+        $command   = new Edit_Competition_Season_Command(
+            competition_id: 1,
+            season: '2025',
+            season_data: array(
+                'name'              => '2025',
+                'grade'             => null,
+                'date_open'         => null,
+                'date_end'          => null,
+                'date_closing'      => null,
+                'date_start'        => '2025-05-01',
+                'max_teams'         => null,
+                'teams_per_club'    => null,
+                'teams_prom_relg'   => null,
+                'lowest_promotion'  => null,
+                'num_match_days'    => null,
+                'fixed_match_dates' => null,
+                'home_away'         => null,
+                'round_length'      => 7,
+                'home_away_diff'    => null,
+                'filler_weeks'      => null,
+                'fee_lead_time'     => null,
+                'fee_competition'   => null,
+                'fee_event'         => null,
+            ),
+            form_data: $form_data,
+        );
+
+        $handler = new Competition_Season_Handler(
+            $this->competition_service,
+            $this->finance_service,
+            $this->season_service,
+            $this->event_repository,
+            $validator_factory,
+        );
+        $result  = $handler->handle_edit_season( $command );
+
+        self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
+        self::assertSame( 'Season updated', $result->message );
+        self::assertSame( array( 'season' => '2025', 'view' => 'modify' ), $result->query_params );
+    }
+
+    public function test_handle_edit_season_no_updates_returns_warning(): void {
+        $this->validator->expects( self::once() )
+            ->method( 'competition' )
+            ->with( 1 )
+            ->willReturnSelf();
+        $this->validator->expects( self::once() )
+            ->method( 'season' )
+            ->with( '2025' )
+            ->willReturnSelf();
+        $this->validator->expects( self::exactly( 2 ) )
+            ->method( 'has_errors' )
+            ->willReturn( false );
+
+        $season_array = array(
+            'name'              => '2025',
+            'grade'             => null,
+            'date_open'         => null,
+            'date_end'          => null,
+            'date_closing'      => null,
+            'date_start'        => '2025-05-01',
+            'max_teams'         => null,
+            'teams_per_club'    => null,
+            'teams_prom_relg'   => null,
+            'lowest_promotion'  => null,
+            'num_match_days'    => null,
+            'fixed_match_dates' => null,
+            'home_away'         => null,
+            'round_length'      => 7,
+            'home_away_diff'    => null,
+            'filler_weeks'      => null,
+            'fee_lead_time'     => null,
+            'fee_competition'   => null,
+            'fee_event'         => null,
+        );
+
+        $competition = new Competition( 'League 1', 'league', 'open', array( '2025' => $season_array ), null, 1 );
+
+        $this->competition_service->expects( self::once() )
+            ->method( 'get_competition' )
+            ->with( 1 )
+            ->willReturn( $competition );
+
+        $dates_validator = $this->createMock( Competition_Config_Validator_Interface::class );
+        $dates_validator->method( 'season' )->willReturnSelf();
+        $dates_validator->method( 'grade' )->willReturnSelf();
+        $dates_validator->method( 'date' )->willReturnSelf();
+        $dates_validator->method( 'max_teams' )->willReturnSelf();
+        $dates_validator->method( 'teams_per_club' )->willReturnSelf();
+        $dates_validator->method( 'teams_prom_relg' )->willReturnSelf();
+        $dates_validator->method( 'lowest_promotion' )->willReturnSelf();
+        $dates_validator->method( 'num_match_days' )->willReturnSelf();
+        $dates_validator->method( 'venue' )->willReturnSelf();
+        $dates_validator->method( 'match_date_option' )->willReturnSelf();
+        $dates_validator->method( 'fixture_type' )->willReturnSelf();
+        $dates_validator->method( 'round_length' )->willReturnSelf();
+        $dates_validator->method( 'fixture_gap' )->willReturnSelf();
+        $dates_validator->method( 'filler_weeks' )->willReturnSelf();
+        $dates_validator->method( 'fees' )->willReturnSelf();
+        $dates_validator->expects( self::once() )
+            ->method( 'has_errors' )
+            ->willReturn( false );
+
+        $validator_factory = $this->createMock( Competition_Config_Validator_Factory_Interface::class );
+        $validator_factory->expects( self::exactly( 2 ) )
+            ->method( 'create' )
+            ->willReturnOnConsecutiveCalls( $this->validator, $dates_validator );
+
+        $form_data = array( 'competition_id' => '1', 'season' => '2025' );
+        $command   = new Edit_Competition_Season_Command(
+            competition_id: 1,
+            season: '2025',
+            season_data: array(
+                'name'              => '2025',
+                'grade'             => null,
+                'date_open'         => null,
+                'date_end'          => null,
+                'date_closing'      => null,
+                'date_start'        => '2025-05-01',
+                'max_teams'         => null,
+                'teams_per_club'    => null,
+                'teams_prom_relg'   => null,
+                'lowest_promotion'  => null,
+                'num_match_days'    => null,
+                'fixed_match_dates' => null,
+                'home_away'         => null,
+                'round_length'      => 7,
+                'home_away_diff'    => null,
+                'filler_weeks'      => null,
+                'fee_lead_time'     => null,
+                'fee_competition'   => null,
+                'fee_event'         => null,
+            ),
+            form_data: $form_data,
+        );
+
+        $handler = new Competition_Season_Handler(
+            $this->competition_service,
+            $this->finance_service,
+            $this->season_service,
+            $this->event_repository,
+            $validator_factory,
+        );
+        $result  = $handler->handle_edit_season( $command );
+
+        self::assertSame( Admin_Message_Type::WARNING, $result->message_type );
+        self::assertSame( 'No updates', $result->message );
+        self::assertSame( array( 'season' => '2025', 'view' => 'modify' ), $result->query_params );
     }
 }

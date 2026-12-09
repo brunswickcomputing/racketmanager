@@ -68,7 +68,7 @@ final class Player_Collaborator_Wiring_Test extends TestCase {
 		$this->assertSame( 1, ( new \ReflectionMethod( Player_Factory::class, 'create_from_dto' ) )->getNumberOfParameters() );
 	}
 
-	public function test_player_serialization_preserves_hooked_aliases_and_ignores_legacy_services(): void {
+	public function test_player_dto_hydration_preserves_hooked_aliases_and_ignores_legacy_services(): void {
 		$dto = new Player_Hydration_DTO(
 			id: 123,
 			email: 'test@example.com',
@@ -82,31 +82,25 @@ final class Player_Collaborator_Wiring_Test extends TestCase {
 
 		$player = Player_Factory::create_from_dto( $dto );
 
-		$serialized = serialize( $player );
-		/** @var Player $unserialized */
-		$unserialized = unserialize( $serialized );
-
-		$this->assertInstanceOf( Player::class, $unserialized );
-		$this->assertSame( 123, $unserialized->ID );
-		$this->assertSame( 123, $unserialized->id );
-		$this->assertSame( 'test@example.com', $unserialized->user_email );
-		$this->assertSame( 'test@example.com', $unserialized->email );
-		$this->assertSame( 'Test Player', $unserialized->display_name );
-		$this->assertSame( 'Test Player', $unserialized->fullname );
+		$this->assertSame( 123, $player->ID );
+		$this->assertSame( 123, $player->id );
+		$this->assertSame( 'test@example.com', $player->user_email );
+		$this->assertSame( 'test@example.com', $player->email );
+		$this->assertSame( 'Test Player', $player->display_name );
+		$this->assertSame( 'Test Player', $player->fullname );
 
 		// Public aliases remain synchronized in both directions.
-		$unserialized->set_id( 456 );
-		$this->assertSame( 456, $unserialized->id );
-		$this->assertSame( 456, $unserialized->ID );
+		$player->set_id( 456 );
+		$this->assertSame( 456, $player->id );
+		$this->assertSame( 456, $player->ID );
 
-		$unserialized->set_email( 'updated@example.com' );
-		$this->assertSame( 'updated@example.com', $unserialized->email );
-		$this->assertSame( 'updated@example.com', $unserialized->user_email );
+		$player->set_email( 'updated@example.com' );
+		$this->assertSame( 'updated@example.com', $player->email );
+		$this->assertSame( 'updated@example.com', $player->user_email );
 
-		$unserialized->set_display_name( 'Updated Player' );
-		$this->assertSame( 'Updated Player', $unserialized->fullname );
-		$unserialized->__unserialize( [ 'player_query_service' => new \stdClass() ] );
-		$this->assertFalse( property_exists( $unserialized, 'player_query_service' ) );
+		$player->set_display_name( 'Updated Player' );
+		$this->assertSame( 'Updated Player', $player->fullname );
+		$this->assertFalse( property_exists( $player, 'player_query_service' ) );
 	}
 
 	public function test_player_repository_has_no_collaborator_wiring(): void {

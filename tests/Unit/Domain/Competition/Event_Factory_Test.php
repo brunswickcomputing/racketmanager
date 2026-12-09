@@ -176,7 +176,7 @@ final class Event_Factory_Test extends TestCase {
 			'type'           => 'XD',
 			'competition_id' => '3',
 			'num_sets'       => '3',
-			'settings'       => serialize( array( 'num_rubbers' => '4', 'age_limit' => 'open', 'sport' => 'badminton' ) ),
+   'settings'       => json_encode( array( 'num_rubbers' => '4', 'age_limit' => 'open', 'sport' => 'badminton' ) ),
 			'seasons'        => '[]',
 			'unknown_column' => 'dropped',
 		);
@@ -256,7 +256,7 @@ final class Event_Factory_Test extends TestCase {
 			'competition_id' => '2',
 			'num_sets'       => null,
 			'num_rubbers'    => null,
-			'settings'       => serialize( array() ),
+			'settings'       => json_encode( array() ),
 			'seasons'        => '[]',
 		);
 
@@ -276,13 +276,13 @@ final class Event_Factory_Test extends TestCase {
 		$this->assertSame( 0, $missing->num_rubbers );
 
 		// Settings still take precedence over the restored column defaults.
-		$row->settings = serialize( array( 'num_sets' => '5', 'num_rubbers' => '6' ) );
+  $row->settings = json_encode( array( 'num_sets' => '5', 'num_rubbers' => '6' ) );
 		$overridden    = Event_Factory::from_object( $row );
 		$this->assertSame( 5, $overridden->num_sets );
 		$this->assertSame( 6, $overridden->num_rubbers );
 
 		// Explicit column values are never replaced.
-		$row->settings    = serialize( array() );
+  $row->settings    = json_encode( array() );
 		$row->num_sets    = '1';
 		$row->num_rubbers = '2';
 		$explicit         = Event_Factory::from_object( $row );
@@ -317,7 +317,7 @@ final class Event_Factory_Test extends TestCase {
 
 		$settings_row = (object) array_merge(
 			(array) $empty_row,
-			array( 'settings' => serialize( array( 'num_sets' => '5', 'num_rubbers' => '6' ) ) )
+   array( 'settings' => json_encode( array( 'num_sets' => '5', 'num_rubbers' => '6' ) ) )
 		);
 		$settings_event = Event::from_object( $settings_row );
 		$this->assertSame( 5, $settings_event->num_sets, 'settings continue to override empty row columns' );

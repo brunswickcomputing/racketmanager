@@ -12,7 +12,7 @@ use Racketmanager\Domain\Value_Objects\Match_Day;
 use Racketmanager\Domain\Value_Objects\Points;
 use Racketmanager\Domain\Value_Objects\Season_Identifier;
 use Racketmanager\Domain\Value_Objects\Team_Slot;
-use Racketmanager\Domain\Shared\Serialized_Column;
+use Racketmanager\Domain\Shared\Json_Column;
 use Throwable;
 
 /**
@@ -150,7 +150,7 @@ readonly class Fixture_Hydration_DTO {
      * @throws InvalidArgumentException|Throwable If a required serialized value cannot be unserialized or normalized.
      */
     public static function from_object( object $data ): self {
-        $custom = self::unserialize_value( $data->custom ?? null, 'custom' );
+        $custom = self::decode_value( $data->custom ?? null, 'custom' );
         if ( is_string( $custom ) && '' === trim( $custom ) ) {
             $custom = array();
         }
@@ -159,11 +159,7 @@ readonly class Fixture_Hydration_DTO {
             $custom = (array) $custom;
         }
 
-        try {
-            $comments = self::unserialize_value( $data->comments ?? null, 'comments' );
-        } catch ( InvalidArgumentException ) {
-            $comments = $data->comments ?? null;
-        }
+        $comments = self::decode_value( $data->comments ?? null, 'comments' );
         if ( ! is_array( $comments ) && ! is_null( $comments ) ) {
             $comments = array( 'legacy' => $comments );
         }
@@ -245,50 +241,33 @@ readonly class Fixture_Hydration_DTO {
     }
 
     /**
-     * Unserializes a serialized or JSON-encoded string value for a fixture hydration field.
+     * Decodes a JSON-encoded string value for a fixture hydration field, rejecting PHP-serialized strings.
      *
      * @param mixed  $value The value to inspect and decode.
-     * @param string $field The fixture hydration field name used for error reporting.
+     * @param string $field The fixture hydration field name.
      *
-     * @return mixed The original value when not serialized/JSON, or the decoded value.
-     * @throws InvalidArgumentException | Throwable If the serialized value cannot be unserialized.
+     * @return mixed The decoded value, original non-string value, or null if serialized/empty/invalid.
      */
-    private static function unserialize_value( mixed $value, string $field ): mixed {
+    private static function decode_value( mixed $value, string $field ): mixed {
         if ( ! is_string( $value ) ) {
             return $value;
         }
 
-        $decoded = Serialized_Column::decode_json_first( $value, false );
-        if ( false === $decoded && 'b:0;' !== trim( $value ) && self::is_serialized( $value ) ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing exception message in domain layer.
-            throw new InvalidArgumentException( sprintf( 'Unable to unserialize Fixture hydration field "%s".', $field ) );
+        $trimmed = trim( $value );
+        if ( '' === $trimmed ) {
+            return null;
         }
 
-        return $decoded;
-    }
-
-    /**
-     * Determines whether the provided string appears to be serialized data.
-     *
-     * @param string $data The string to inspect.
-     *
-     * @return bool True if the string matches a serialized data format, false otherwise.
-     * @throws Throwable No exceptions are thrown by this method.
-     */
-    private static function is_serialized( string $data ): bool {
-        $data = trim( $data );
-        if ( 'N;' === $data ) {
-            return true;
-        }
-        if ( strlen( $data ) < 4 || ':' !== $data[1] ) {
-            return false;
-        }
-        $last = substr( $data, -1 );
-        if ( ';' !== $last && '}' !== $last ) {
-            return false;
+        if ( Json_Column::is_serialized( $trimmed ) ) {
+            return null;
         }
 
-        return in_array( $data[0], array( 'a', 'O', 's', 'b', 'i', 'd' ), true );
+        $decoded = Json_Column::decode( $value );
+        if ( null !== $decoded ) {
+            return $decoded;
+        }
+
+        return $value;
     }
 
     /**

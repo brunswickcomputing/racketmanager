@@ -13,7 +13,7 @@ namespace Racketmanager\Domain\Competition;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\DTO\Competition\League_Team_Hydration_DTO;
 use Racketmanager\Domain\Enums\Team_Profile;
-use Racketmanager\Domain\Shared\Serialized_Column;
+use Racketmanager\Domain\Shared\Json_Column;
 use Racketmanager\Domain\Shared\Typed_Property_Hydrator;
 use Racketmanager\Domain\Team\Team_Placeholder_Ref;
 
@@ -461,7 +461,7 @@ class League_Team {
         if ( ! isset( $this->club ) ) {
             $this->club = null;
         }
-        $this->roster       = Serialized_Column::decode_legacy( $this->roster );
+        $this->roster       = is_string( $this->roster ) ? ( Json_Column::decode_roster( $this->roster ) ?? false ) : $this->roster;
         $this->is_withdrawn = Standing_Status::is_withdrawn( $this->status );
         $this->status_icon  = Standing_Status::icon( $this->status );
         if ( ! empty( $this->title ) && str_contains( $this->title, '_' ) ) {

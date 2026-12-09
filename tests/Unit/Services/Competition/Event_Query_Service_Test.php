@@ -382,7 +382,7 @@ class Event_Query_Service_Test extends TestCase {
             'team_id'   => 20,
             'name'      => 'Club A 1',
             'team_type' => 'P',
-            'roster'    => serialize( [ 123 ] ),
+            'roster'    => wp_json_encode( [ 123 ] ),
         ];
         $event_repository->expects( $this->once() )
             ->method( 'query_teams' )
@@ -437,6 +437,59 @@ class Event_Query_Service_Test extends TestCase {
         $this->assertSame( [ 1 => 'Jane Doe' ], $enriched->teams[0]->player );
         $this->assertSame( [ 1 => 123 ], $enriched->teams[0]->player_id );
         $this->assertSame( [ $player_entity ], $enriched->players );
+    }
+
+    public function test_get_club_rejects_serialized_roster_without_deserialization(): void {
+        $event_repository = $this->createMock( Event_Repository_Interface::class );
+        $club_repository = $this->createMock( Club_Repository_Interface::class );
+        $team_repository = $this->createMock( Team_Repository_Interface::class );
+
+        $event = $this->event();
+        $club_input = (object) [ 'id' => 133 ];
+
+        $team_row = (object) [
+            'id'        => 10,
+            'club_id'   => 133,
+            'team_id'   => 20,
+            'name'      => 'Club A 1',
+            'team_type' => 'P',
+            'roster'    => serialize( [ 123 ] ),
+        ];
+        $event_repository->expects( $this->once() )
+            ->method( 'query_teams' )
+            ->willReturn( [ $team_row ] );
+
+        $club_entity = $this->createMock( Club::class );
+        $club_repository->expects( $this->atLeastOnce() )
+            ->method( 'find_by_id' )
+            ->with( 133 )
+            ->willReturn( $club_entity );
+
+        // With a serialized roster rejected to null, team repository find_by_id must NOT be called for player roster loading.
+        $team_repository->expects( $this->never() )
+            ->method( 'find_by_id' );
+
+        $event_repository->expects( $this->exactly( 2 ) )
+            ->method( 'query_matches' )
+            ->willReturn( [] );
+
+        $event_repository->expects( $this->atLeastOnce() )
+            ->method( 'query_players' )
+            ->willReturn( [] );
+
+        $service = new Event_Query_Service(
+            $event_repository,
+            fixture_repository: $this->createStub( Fixture_Repository_Interface::class ),
+            rubber_repository: $this->createStub( Rubber_Repository_Interface::class ),
+            team_repository: $team_repository,
+            club_repository: $club_repository,
+            player_repository: $this->createStub( Player_Repository_Interface::class ),
+            fixture_lookup: $this->createStub( \Racketmanager\Domain\Ports\Fixture_Lookup_Interface::class )
+        );
+
+        $enriched = $service->get_club( $event, $club_input );
+        $this->assertCount( 1, $enriched->teams );
+        $this->assertNull( $enriched->teams[0]->roster );
     }
 
     public function test_set_season_request_season_takes_precedence_and_is_strict(): void {

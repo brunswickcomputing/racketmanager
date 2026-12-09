@@ -20,7 +20,7 @@ use wpdb;
 require_once __DIR__ . '/../../../wp-stubs.php';
 
 if ( ! defined( 'RACKETMANAGER_DBVERSION' ) ) {
-    define( 'RACKETMANAGER_DBVERSION', '10.0.21' );
+    define( 'RACKETMANAGER_DBVERSION', '10.0.23' );
 }
 
 #[AllowMockObjectsWithoutExpectations]

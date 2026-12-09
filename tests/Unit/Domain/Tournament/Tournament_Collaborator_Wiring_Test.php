@@ -124,7 +124,7 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 		$this->assertSame( $competition, $resolved_comp );
 	}
 
-	public function test_tournament_serialization_and_unserialization_safely_ignores_stale_properties(): void {
+	public function test_tournament_dto_hydration_safely_ignores_stale_properties(): void {
 		$dto = new Tournament_Hydration_DTO(
 			id: 101,
 			name: 'Winter Classic',
@@ -135,28 +135,23 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 
 		$tournament = Tournament_Factory::create_from_dto( $dto );
 
-		$serialized = serialize( $tournament );
-		/** @var Tournament $unserialized */
-		$unserialized = unserialize( $serialized );
+		$this->assertInstanceOf( Tournament::class, $tournament );
+		$this->assertSame( 101, $tournament->id );
+		$this->assertSame( 'Winter Classic', $tournament->name );
+		$this->assertSame( 22, $tournament->competition_id );
 
-		$this->assertInstanceOf( Tournament::class, $unserialized );
-		$this->assertSame( 101, $unserialized->id );
-		$this->assertSame( 'Winter Classic', $unserialized->name );
-		$this->assertSame( 22, $unserialized->competition_id );
-
-		// Stale cached payload simulation with legacy properties
-		$stale_payload = serialize( [
+		// Stale cached payload simulation with legacy properties via DTO
+		$dto_stale = Tournament_Hydration_DTO::from_object( (object) [
 			'id'             => 101,
 			'name'           => 'Winter Classic',
 			'date_display'   => '2026-12-20',
 			'option_gateway' => 'dummy',
 			'site_url'       => 'http://example.com',
 		] );
-		$unserialized_stale = new Tournament();
-		$unserialized_stale->__unserialize( unserialize( $stale_payload ) );
-		$this->assertSame( 101, $unserialized_stale->id );
-		$this->assertSame( 'Winter Classic', $unserialized_stale->name );
-		$this->assertFalse( property_exists( $unserialized_stale, 'option_gateway' ) );
+		$tournament_stale = Tournament_Factory::create_from_dto( $dto_stale );
+		$this->assertSame( 101, $tournament_stale->id );
+		$this->assertSame( 'Winter Classic', $tournament_stale->name );
+		$this->assertFalse( property_exists( $tournament_stale, 'option_gateway' ) );
 	}
 
 	public function test_tournament_repository_wires_competition_on_hydrated_tournaments(): void {
@@ -268,7 +263,7 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 		$competition = Competition_Test_Factory::create( 12, 'Tournament', Competition_Type::TOURNAMENT );
 
 		$competition_repository = $this->createMock( Competition_Repository_Interface::class );
-		$competition_repository->expects( $this->atLeastOnce() )
+		$competition_repository->expects( $this->exactly( 2 ) )
 			->method( 'find_by_id' )
 			->with( 12 )
 			->willReturn( $competition );
@@ -289,16 +284,16 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 			competition_repository: $competition_repository
 		);
 
-		// First call: populates serialized cache
+		// First call: populates cache
 		$first = $repo->find_by_id( 77 );
 		$this->assertInstanceOf( Tournament::class, $first );
 
-		// Second call: cache hit deserializes object and attaches competition
+		// Second call: cache hit in serialize mode always refreshes competition collaborator
 		$second = $repo->find_by_id( 77 );
 		$this->assertInstanceOf( Tournament::class, $second );
 		$this->assertNotNull( $second->get_competition(), 'Competition was not attached on cache hit.' );
 
 		$resolved = $second->get_competition_object();
-		$this->assertSame( $competition, $resolved );
+		$this->assertSame( $competition, $resolved, 'Cache hit did not rewire live competition instance.' );
 	}
 }

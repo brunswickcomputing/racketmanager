@@ -17,12 +17,17 @@ final class League_Standings_Purity_Test extends TestCase {
         }
     }
 
-    public function test_standings_configuration_survives_serialization_without_services(): void {
+    public function test_standings_configuration_persists_without_services(): void {
         $league = League_Test_Factory::from_object( (object) [ 'title' => 'Division 1', 'standings' => [ 'points' => 1 ] ] );
-        $restored = unserialize( serialize( $league ) );
+        $dto    = \Racketmanager\Domain\DTO\Competition\League_Hydration_DTO::from_object( (object) [
+            'name'      => $league->get_name(),
+            'standings' => $league->standings,
+        ] );
+        $restored = new League( $dto );
+        $restored->set_standings( $league->standings );
 
         $this->assertSame( $league->standings, $restored->standings );
         $this->assertSame( 'Division 1', $restored->get_name() );
-        $this->assertArrayNotHasKey( 'standings_service', $restored->__serialize() );
+        $this->assertFalse( ( new ReflectionClass( League::class ) )->hasProperty( 'standings_service' ) );
     }
 }

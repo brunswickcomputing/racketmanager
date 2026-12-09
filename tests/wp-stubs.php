@@ -1366,13 +1366,24 @@ namespace {
 
     if ( ! function_exists( 'wp_cache_flush' ) ) {
         function wp_cache_flush(): bool {
+            $GLOBALS['wp_stubs_cache_flush_calls'] = ( $GLOBALS['wp_stubs_cache_flush_calls'] ?? 0 ) + 1;
             $GLOBALS['wp_stubs_cache'] = [];
             return true;
         }
     }
 
+    if ( ! function_exists( 'wp_cache_supports' ) ) {
+        function wp_cache_supports( string $feature ): bool {
+            return 'flush_group' === $feature && ( $GLOBALS['wp_stubs_cache_supports_flush_group'] ?? true );
+        }
+    }
+
     if ( ! function_exists( 'wp_cache_flush_group' ) ) {
         function wp_cache_flush_group( string $group ): bool {
+            $GLOBALS['wp_stubs_cache_flushed_groups'][] = $group;
+            if ( ! wp_cache_supports( 'flush_group' ) ) {
+                return false;
+            }
             if ( ! empty( $GLOBALS['wp_stubs_cache_enabled'] ) ) {
                 unset( $GLOBALS['wp_stubs_cache'][ $group ] );
             }
@@ -2653,7 +2664,7 @@ namespace {
         define( 'RACKETMANAGER_VERSION', '1.0.0' );
     }
     if ( ! defined( 'RACKETMANAGER_DBVERSION' ) ) {
-        define( 'RACKETMANAGER_DBVERSION', '10.0.21' );
+        define( 'RACKETMANAGER_DBVERSION', '10.0.23' );
     }
     if ( ! defined( 'WP_CONTENT_DIR' ) ) {
         define( 'WP_CONTENT_DIR', sys_get_temp_dir() . '/wp-content' );
@@ -2667,6 +2678,7 @@ namespace {
             'class WP_CLI {
                 public static array $logs = [];
                 public static array $errors = [];
+                public static array $warnings = [];
                 public static array $successes = [];
 
                 public static function log( $msg ): void {
@@ -2675,6 +2687,10 @@ namespace {
 
                 public static function error( $msg ): void {
                     self::$errors[] = $msg;
+                }
+
+                public static function warning( $msg ): void {
+                    self::$warnings[] = $msg;
                 }
 
                 public static function success( $msg ): void {
@@ -2686,6 +2702,7 @@ namespace {
                 public static function reset(): void {
                     self::$logs = [];
                     self::$errors = [];
+                    self::$warnings = [];
                     self::$successes = [];
                 }
             }'

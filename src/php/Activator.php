@@ -146,6 +146,18 @@ class Activator {
 
     /**
      * Install/update database tables
+     *
+     * Semi-structured custom table columns store strictly valid JSON strings:
+     *  - racketmanager_competitions: `settings` (JSON), `seasons` (JSON)
+     *  - racketmanager_events: `settings` (JSON), `seasons` (JSON)
+     *  - racketmanager_leagues: `settings` (JSON), `seasons` (JSON)
+     *  - racketmanager_invoices: `details` (JSON)
+     *  - racketmanager_matches: `custom` (JSON), `comments` (JSON)
+     *  - racketmanager_results_report: `result_object` (JSON)
+     *  - racketmanager_rubbers: `custom` (JSON)
+     *  - racketmanager_league_teams: `custom` (JSON)
+     *  - racketmanager_teams: `roster` (JSON), `custom` (JSON)
+     *  - racketmanager_tournaments: `orderofplay` (JSON), `information` (JSON)
      */
     public static function install(): void {
         global $wpdb;

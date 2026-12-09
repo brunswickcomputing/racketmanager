@@ -166,8 +166,8 @@ final class Entity_Hydration_Characterization_Test extends TestCase {
             'name'           => 'Men Premier',
             'type'           => 'league',
             'num_sets'       => '3',
-            'settings'       => serialize( [ 'num_matches_per_page' => '10' ] ),
-            'seasons'        => serialize( [ '2026' => [ 'name' => '2026' ] ] ),
+            'settings'       => json_encode( [ 'num_matches_per_page' => '10' ] ),
+            'seasons'        => json_encode( [ '2026' => [ 'name' => '2026' ] ] ),
         ];
         $from_factory = Event_Factory::from_object( $raw, $comp );
         $from_lenient = Event::from_object( $raw, $comp );
@@ -200,7 +200,7 @@ final class Entity_Hydration_Characterization_Test extends TestCase {
             'type'           => 'league',
             'competition_id' => 1,
             'num_sets'       => '3',
-            'seasons'        => serialize( [ '2026' => [ 'name' => '2026' ] ] ),
+            'seasons'        => json_encode( [ '2026' => [ 'name' => '2026' ] ] ),
         ];
         $event = Event_Factory::from_object( $event_raw, $comp );
 
@@ -208,8 +208,8 @@ final class Entity_Hydration_Characterization_Test extends TestCase {
             'id'       => '100',
             'event_id' => '10',
             'title'    => 'Division 1',
-            'settings' => serialize( [ 'point_rule' => 'standard' ] ),
-            'seasons'  => serialize( [ '2026' => [ 'name' => '2026', 'rounds' => [] ] ] ),
+            'settings' => json_encode( [ 'point_rule' => 'standard' ] ),
+            'seasons'  => json_encode( [ '2026' => [ 'name' => '2026', 'rounds' => [] ] ] ),
         ];
         $from_factory = League_Factory::from_object( $raw, $event );
         $from_lenient = League::from_object( $raw, $event );
@@ -239,7 +239,7 @@ final class Entity_Hydration_Characterization_Test extends TestCase {
             'points_minus'  => '6.0',
             'diff'          => '12.0',
             'status'        => '+',
-            'custom'        => serialize( [ 'club_id' => '12', 'extra_note' => 'promoted' ] ),
+            'custom'        => json_encode( [ 'club_id' => '12', 'extra_note' => 'promoted' ] ),
         ];
         $from_factory = League_Team_Factory::from_object( $raw );
         $from_lenient = League_Team::from_object( $raw );
@@ -272,7 +272,7 @@ final class Entity_Hydration_Characterization_Test extends TestCase {
             'status'        => '1',
             'home_points'   => '2.0',
             'away_points'   => '1.0',
-            'custom'        => serialize( [
+            'custom'        => json_encode( [
                 'sets' => [
                     1 => [ 'player1' => '6', 'player2' => '4' ],
                     2 => [ 'player1' => '4', 'player2' => '6' ],

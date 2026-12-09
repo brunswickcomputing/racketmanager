@@ -914,30 +914,6 @@ class Player {
     }
 
     /**
-     * Serialize the object state.
-     *
-     * @return array Object properties as an associative array.
-     */
-    public function __serialize(): array {
-        return get_object_vars( $this );
-    }
-
-    /**
-     * Restore object state from serialized data.
-     *
-     * @param array $data Associative array of property names and values to restore.
-     *
-     * @return void
-     */
-    public function __unserialize( array $data ): void {
-        foreach ( $data as $key => $value ) {
-            if ( property_exists( $this, $key ) ) {
-                $this->$key = $value;
-            }
-        }
-    }
-
-    /**
      * Set player wtn function
      *
      * @param array $wtn world tennis number array.

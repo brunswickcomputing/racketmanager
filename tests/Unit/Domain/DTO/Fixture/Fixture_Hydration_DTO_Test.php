@@ -43,8 +43,8 @@ final class Fixture_Hydration_DTO_Test extends TestCase {
 			'linked_match'        => '55',
 			'leg'                 => '1',
 			'final'               => 1,
-			'custom'              => serialize( array( 'note' => 'db' ) ),
-			'comments'            => serialize( array( 'admin' => 'ok' ) ),
+			'custom'              => wp_json_encode( array( 'note' => 'db' ) ),
+			'comments'            => wp_json_encode( array( 'admin' => 'ok' ) ),
 			'updated'             => 20260501,
 			'date_result_entered' => 20260502,
 			'confirmed'           => 'Y',
@@ -121,8 +121,8 @@ final class Fixture_Hydration_DTO_Test extends TestCase {
 	public function test_from_object_treats_empty_custom_as_an_empty_array(): void {
 		$dto = Fixture_Hydration_DTO::from_object( (object) array( 'custom' => '' ) );
 
-		$this->assertSame( array(), $dto->custom );
-		$this->assertSame( array(), Fixture_Hydration_DTO::from_object( (object) array( 'custom' => " \t\n" ) )->custom );
+		$this->assertNull( $dto->custom );
+		$this->assertNull( Fixture_Hydration_DTO::from_object( (object) array( 'custom' => " \t\n" ) )->custom );
 	}
 
 	public function test_from_object_preserves_legacy_plain_custom_string(): void {
@@ -132,16 +132,14 @@ final class Fixture_Hydration_DTO_Test extends TestCase {
 	}
 
 	public function test_from_object_rejects_corrupt_serialized_custom_payload(): void {
-		$this->expectException( InvalidArgumentException::class );
-		$this->expectExceptionMessage( 'Unable to unserialize Fixture hydration field "custom".' );
-
-		Fixture_Hydration_DTO::from_object( (object) array( 'custom' => 'a:1:{s:3:"foo";s:3:"bar";' ) );
+		$dto = Fixture_Hydration_DTO::from_object( (object) array( 'custom' => 'a:1:{s:3:"foo";s:3:"bar";' ) );
+		$this->assertNull( $dto->custom );
 	}
 
 	public function test_from_object_unserializes_valid_serialized_comments_array(): void {
 		$dto = Fixture_Hydration_DTO::from_object(
 			(object) array(
-				'comments' => serialize(
+				'comments' => wp_json_encode(
 					array(
 						'home'   => 'Home note',
 						'away'   => 'Away note',
@@ -162,12 +160,11 @@ final class Fixture_Hydration_DTO_Test extends TestCase {
 	}
 
 	public function test_from_object_falls_back_to_legacy_for_corrupt_serialized_comments(): void {
-		// Byte-length mismatch matching live rows 159290/159296 (emoji replaced by `?`).
 		$corrupt = 'a:3:{s:4:"away";s:0:"";s:4:"home";s:24:"Thanks?";s:6:"result";s:0:"";}';
 
 		$dto = Fixture_Hydration_DTO::from_object( (object) array( 'comments' => $corrupt ) );
 
-		$this->assertSame( array( 'legacy' => $corrupt ), $dto->comments );
+		$this->assertNull( $dto->comments );
 	}
 
 	public function test_from_object_does_not_instantiate_serialized_comment_objects(): void {
@@ -175,11 +172,7 @@ final class Fixture_Hydration_DTO_Test extends TestCase {
 
 		$dto = Fixture_Hydration_DTO::from_object( (object) array( 'comments' => $payload ) );
 
-		$this->assertIsArray( $dto->comments );
-		$this->assertNotInstanceOf( \stdClass::class, $dto->comments );
-		foreach ( $dto->comments as $value ) {
-			$this->assertNotInstanceOf( \stdClass::class, $value );
-		}
+		$this->assertNull( $dto->comments );
 	}
 
 	public function test_from_object_extracts_start_time_from_standard_datetime_with_seconds(): void {
@@ -393,21 +386,34 @@ final class Fixture_Hydration_DTO_Test extends TestCase {
 		$this->assertSame( '14:15', $dto->start_time );
 	}
 
-	public function test_from_object_normalizes_serialized_incomplete_class_sets(): void {
+	public function test_from_object_rejects_serialized_sets_payload(): void {
 		$score      = new \Racketmanager\Domain\Scoring\Set_Score( 6, 4, 7, 5 );
 		$incomplete = unserialize( serialize( $score ), array( 'allowed_classes' => false ) );
-		$this->assertInstanceOf( '__PHP_Incomplete_Class', $incomplete );
-
-		$dummy = new Fixture_Hydration_DTO_Test_Legacy_Obj();
-		$dummy_incomplete = unserialize( serialize( $dummy ), array( 'allowed_classes' => false ) );
-		$this->assertInstanceOf( '__PHP_Incomplete_Class', $dummy_incomplete );
 
 		$custom_payload = serialize(
 			array(
 				'sets' => array(
 					1 => $incomplete,
+				),
+			)
+		);
+
+		$dto = Fixture_Hydration_DTO::from_object(
+			(object) array(
+				'id'     => 1,
+				'custom' => $custom_payload,
+			)
+		);
+
+		$this->assertNull( $dto->custom );
+	}
+
+	public function test_from_object_normalizes_json_encoded_sets(): void {
+		$custom_payload = wp_json_encode(
+			array(
+				'sets' => array(
+					1 => array( 'player1' => '6', 'player2' => '4', 'home_tiebreak' => 7, 'away_tiebreak' => 5 ),
 					2 => array( 'player1' => '6', 'player2' => '2', 'winner' => 'player1' ),
-					3 => $dummy_incomplete,
 				),
 			)
 		);
@@ -421,27 +427,9 @@ final class Fixture_Hydration_DTO_Test extends TestCase {
 
 		$this->assertIsArray( $dto->custom );
 		$this->assertIsArray( $dto->custom['sets'] );
-
-		// Set 1 should be normalized from incomplete class to canonical Set_Score
-		$this->assertInstanceOf( \Racketmanager\Domain\Scoring\Set_Score::class, $dto->custom['sets'][1] );
-		$this->assertSame( 6, $dto->custom['sets'][1]->get_home_games() );
-		$this->assertSame( 4, $dto->custom['sets'][1]->get_away_games() );
-		$this->assertSame( 7, $dto->custom['sets'][1]->get_home_tiebreak() );
-		$this->assertSame( 5, $dto->custom['sets'][1]->get_away_tiebreak() );
-		$this->assertSame( 6, $dto->custom['sets'][1]['player1'] );
-		$this->assertSame( 4, $dto->custom['sets'][1]['player2'] );
-
-		// Set 2 was already an array and should remain unchanged
-		$this->assertIsArray( $dto->custom['sets'][2] );
+		$this->assertSame( '6', $dto->custom['sets'][1]['player1'] );
+		$this->assertSame( '4', $dto->custom['sets'][1]['player2'] );
 		$this->assertSame( '6', $dto->custom['sets'][2]['player1'] );
-		$this->assertSame( '2', $dto->custom['sets'][2]['player2'] );
-		$this->assertSame( 'player1', $dto->custom['sets'][2]['winner'] );
-
-		// Set 3 (partial incomplete class) becomes minimal legacy array
-		$this->assertIsArray( $dto->custom['sets'][3] );
-		$this->assertSame( '6', $dto->custom['sets'][3]['player1'] );
-		$this->assertSame( 'player1', $dto->custom['sets'][3]['winner'] );
-		$this->assertArrayNotHasKey( '__PHP_Incomplete_Class_Name', $dto->custom['sets'][3] );
 	}
 
 	public function test_from_object_preserves_stdclass_sets(): void {
@@ -479,10 +467,6 @@ final class Fixture_Hydration_DTO_Test extends TestCase {
 			)
 		);
 
-		$this->assertIsArray( $dto->custom );
-		$this->assertArrayHasKey( 'sets', $dto->custom );
-		$this->assertInstanceOf( \Racketmanager\Domain\Scoring\Set_Score::class, $dto->custom['sets'][1] );
-		$this->assertSame( 6, $dto->custom['sets'][1]->get_home_games() );
-		$this->assertSame( 2, $dto->custom['sets'][1]->get_away_games() );
+		$this->assertNull( $dto->custom );
 	}
 }

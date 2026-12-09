@@ -154,7 +154,7 @@ class League_Team_Hydration_DTO_Test extends TestCase {
 			'title'      => 'Team Alpha',
 			'diff'       => 8,
 			'add_points' => '0',
-			'custom'     => serialize(
+			'custom'     => wp_json_encode(
 				array(
 					'add_points'   => 2,
 					'title'        => "O\\'Brien Park",
@@ -191,14 +191,21 @@ class League_Team_Hydration_DTO_Test extends TestCase {
 	}
 
 	public function test_roster_is_decoded_from_serialized_column(): void {
-		$dto = League_Team_Hydration_DTO::from_object( (object) array( 'roster' => serialize( array( 77, 78 ) ) ) );
+		$dto = League_Team_Hydration_DTO::from_object( (object) array( 'roster' => wp_json_encode( array( 77, 78 ) ) ) );
 		$this->assertSame( array( 77, 78 ), $dto->roster );
 
 		$already_decoded = League_Team_Hydration_DTO::from_object( (object) array( 'roster' => array( 1 ) ) );
 		$this->assertSame( array( 1 ), $already_decoded->roster );
 
 		$empty = League_Team_Hydration_DTO::from_object( (object) array( 'roster' => '' ) );
-		$this->assertSame( '', $empty->roster );
+		$this->assertNull( $empty->roster );
+
+		$serialized = League_Team_Hydration_DTO::from_object( (object) array(
+			'roster' => serialize( array( 77, 78 ) ),
+			'custom' => serialize( array( 'test' => 1 ) ),
+		) );
+		$this->assertNull( $serialized->roster, 'serialized roster must be rejected to null' );
+		$this->assertSame( array(), $serialized->custom, 'serialized custom must be rejected to empty array' );
 	}
 
 	public function test_unknown_row_keys_are_dropped_and_keys_are_trimmed(): void {
@@ -222,7 +229,7 @@ class League_Team_Hydration_DTO_Test extends TestCase {
 			'id'          => '1',
 			'title'       => 'Team_Alpha',
 			'points_plus' => '3',
-			'custom'      => serialize( array( 'games_won' => 2 ) ),
+			'custom'      => wp_json_encode( array( 'games_won' => 2 ) ),
 		);
 
 		$this->assertEquals( League_Team_Hydration_DTO::from_object( (object) $data ), League_Team_Hydration_DTO::from_array( $data ) );

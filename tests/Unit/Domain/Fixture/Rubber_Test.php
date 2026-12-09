@@ -479,7 +479,7 @@ class Rubber_Test extends TestCase {
             'match_id' => 100,
             'date'     => '2026-06-01 10:30:00',
             'type'     => 'XD',
-            'custom'   => serialize( $custom ),
+            'custom'   => wp_json_encode( $custom ),
         ] );
 
         $this->assertSame( $custom['sets'], $rubber->sets );
@@ -494,7 +494,7 @@ class Rubber_Test extends TestCase {
     public function test_hydrates_serialized_custom_containing_stdclass_rows(): void {
         $custom = [ 'sets' => [ 1 => (object) [ 'player1' => '6', 'player2' => '3' ] ] ];
 
-        $rubber = Rubber::from_object( (object) [ 'id' => 1, 'match_id' => 2, 'custom' => serialize( $custom ) ] );
+        $rubber = Rubber::from_object( (object) [ 'id' => 1, 'match_id' => 2, 'custom' => $custom ] );
 
         $this->assertInstanceOf( stdClass::class, $rubber->sets[1] );
         $this->assertSame( '6', $rubber->sets[1]->player1 );

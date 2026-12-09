@@ -13,7 +13,7 @@ namespace Racketmanager\Domain\Competition;
 use BackedEnum;
 use InvalidArgumentException;
 use Racketmanager\Domain\DTO\Competition\League_Hydration_DTO;
-use Racketmanager\Domain\Shared\Serialized_Column;
+use Racketmanager\Domain\Shared\Json_Column;
 use Racketmanager\Domain\Shared\Typed_Property_Hydrator;
 use Racketmanager\Domain\Tournament\Championship;
 
@@ -71,7 +71,7 @@ class League {
         get => null !== $this->raw_unparsed_seasons ? $this->raw_unparsed_seasons : $this->get_seasons_collection()->all();
         set {
             if ( is_string( $value ) ) {
-                $decoded = Serialized_Column::decode_json_first( $value );
+                $decoded = Json_Column::decode( $value );
                 if ( is_array( $decoded ) ) {
                     $this->seasons_collection   = new Season_Collection( $decoded );
                     $this->raw_unparsed_seasons = null;
@@ -603,30 +603,6 @@ class League {
     }
 
     /**
-     * Serialize the object properties for storage or transport.
-     *
-     * @return array Serialized object properties.
-     */
-    public function __serialize(): array {
-        return get_object_vars( $this );
-    }
-
-    /**
-     * Restore the object state from serialized data.
-     *
-     * @param array $data Serialized data keyed by property name.
-     *
-     * @return void
-     */
-    public function __unserialize( array $data ): void {
-        foreach ( $data as $key => $value ) {
-            if ( property_exists( $this, $key ) ) {
-                $this->$key = $value;
-            }
-        }
-    }
-
-    /**
      * Get the id
      *
      * @return int|null
@@ -1115,17 +1091,17 @@ class League {
     }
 
     /**
-     * Decode only legacy PHP-serialized arrays (used for persisted point rules).
+     * Decode JSON-persisted arrays (used for persisted point rules).
      *
      * @param mixed $value Value to decode.
      * @return mixed
      */
     private static function decode_serialized_array( mixed $value ): mixed {
-        if ( ! is_string( $value ) || ! preg_match( '/^a:\d+:\{.*\}$/sD', trim( $value ) ) ) {
+        if ( ! is_string( $value ) ) {
             return $value;
         }
-        $decoded = Serialized_Column::unserialize_safe( trim( $value ), false );
-        return is_array( $decoded ) ? $decoded : false;
+        $decoded = Json_Column::decode( $value );
+        return is_array( $decoded ) ? $decoded : $value;
     }
 
     /**

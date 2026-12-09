@@ -21,7 +21,6 @@ final class Aggregate_Value_Object_Backing_Test extends TestCase {
         return array(
             'array'      => array( $seasons, $seasons ),
             'JSON'       => array( json_encode( $seasons ), $seasons ),
-            'serialized' => array( serialize( $seasons ), $seasons ),
             'empty JSON' => array( '[]', array() ),
             'empty'      => array( array(), array() ),
         );
@@ -49,7 +48,18 @@ final class Aggregate_Value_Object_Backing_Test extends TestCase {
         $this->assertSame( count( $expected ), $event->num_seasons );
     }
 
-    public function test_league_updates_box_round_keys_and_survives_serialization(): void {
+    public function test_serialized_seasons_are_rejected_without_deserialization(): void {
+        $serialized = serialize( array( '2026' => array( 'name' => '2026', 'rounds' => array( 1 ) ) ) );
+
+        $league = new League( League_Hydration_DTO::from_object( (object) array( 'name' => 'A', 'seasons' => $serialized ) ) );
+        $this->assertSame( array(), $league->get_seasons_collection()->all() );
+
+        $event = Event::from_object( (object) array( 'name' => 'A', 'type' => 'MD', 'competition_id' => 1, 'seasons' => $serialized ) );
+        $this->assertSame( array(), $event->get_seasons_collection()->all() );
+        $this->assertSame( array(), $event->get_seasons() );
+    }
+
+    public function test_league_updates_box_round_keys_and_persists_rounds(): void {
         $seasons = array( '1' => array( 'name' => '1' ), '2' => array( 'name' => '2' ) );
         $league = new League();
         $league->set_seasons( json_encode( $seasons ) );
@@ -60,10 +70,10 @@ final class Aggregate_Value_Object_Backing_Test extends TestCase {
         $this->assertSame( $seasons, $league->get_seasons_collection()->all() );
         $this->assertSame( $seasons, $league->seasons );
 
-        $restored = unserialize( serialize( $league ) );
+        $restored = new League( League_Hydration_DTO::from_object( (object) array( 'name' => 'A', 'seasons' => json_encode( $league->get_seasons() ) ) ) );
         $this->assertSame( $seasons, $restored->get_seasons_collection()->all() );
         $this->assertSame( $seasons, $restored->get_seasons() );
-        $restored->set_seasons( serialize( array( '3' => array( 'name' => '3' ) ) ) );
+        $restored->set_seasons( json_encode( array( '3' => array( 'name' => '3' ) ) ) );
         $this->assertSame( array( 3 => array( 'name' => '3' ) ), $restored->get_seasons_collection()->all() );
     }
 

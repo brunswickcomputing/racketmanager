@@ -3,7 +3,6 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
-use Racketmanager\Domain\Shared\Serialized_Column;
 use Racketmanager\Infrastructure\Wordpress\Page_Installer;
 use Racketmanager\RacketManager;
 use wpdb;
@@ -78,6 +77,8 @@ class Upgrade {
         $this->v10_0_19();
         $this->v10_0_20();
         $this->v10_0_21();
+        $this->v10_0_22();
+        $this->v10_0_23();
 
         /*
         * Update version and dbversion
@@ -317,6 +318,7 @@ class Upgrade {
             if ( empty( $rows ) ) {
                 return;
             }
+            $migration_service = new \Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service( $this->wpdb );
             foreach ( $rows as $row ) {
                 $raw     = $row->seasons;
                 $decoded = null;
@@ -324,12 +326,16 @@ class Upgrade {
                     // Try JSON first.
                     $json = json_decode( $raw, true );
                     if ( json_last_error() === JSON_ERROR_NONE && is_array( $json ) ) {
-                        // Already JSON; skip.
+                        // Already JSON array; skip.
                         continue;
                     }
-                    // Fallback: maybe serialized array.
-                    if ( is_serialized( $raw ) ) {
-                        $decoded = maybe_unserialize( $raw );
+                    // Try safe migration of legacy PHP serialized array.
+                    $res = $migration_service->migrate_value( $raw );
+                    if ( $res['migrated'] && null !== $res['value'] ) {
+                        $parsed = json_decode( $res['value'], true );
+                        if ( is_array( $parsed ) ) {
+                            $decoded = $parsed;
+                        }
                     }
                 } elseif ( is_array( $raw ) ) {
                     $decoded = $raw;
@@ -365,6 +371,7 @@ class Upgrade {
             $this->wpdb->query( "ALTER TABLE `$table` CHANGE `seasons` `seasons` JSON NULL DEFAULT NULL" );
             // Fetch id and seasons for migration.
             $rows = $this->wpdb->get_results( "SELECT id, seasons FROM `$table`" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching
+            $migration_service = new \Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service( $this->wpdb );
             foreach ( $rows as $row ) {
                 $raw = $row->seasons;
                 if ( is_null( $raw ) || '' === $raw ) {
@@ -382,13 +389,15 @@ class Upgrade {
                         // Only update if normalised differs.
                         $needs_update = ( $json !== $raw );
                     } else {
-                        // Try unserialize; if it is an array, encode to JSON.
-                        $maybe = @maybe_unserialize( $raw );
-                        if ( is_array( $maybe ) || is_object( $maybe ) ) {
-                            if ( is_object( $maybe ) ) {
-                                $maybe = (array) $maybe;
+                        // Try safe migration of legacy PHP serialized array or object.
+                        $res = $migration_service->migrate_value( $raw );
+                        if ( $res['migrated'] && null !== $res['value'] ) {
+                            $parsed = json_decode( $res['value'], true );
+                            if ( is_array( $parsed ) || is_object( $parsed ) ) {
+                                $json = wp_json_encode( (array) $parsed );
+                            } else {
+                                $json = '[]';
                             }
-                            $json = wp_json_encode( $maybe );
                         } else {
                             // Fallback: treat as string but wrap to a valid JSON array.
                             $json = '[]';
@@ -420,6 +429,7 @@ class Upgrade {
             $table = $this->wpdb->prefix . 'racketmanager_competitions';
             // Fetch id and settings for all rows.
             $rows = $this->wpdb->get_results( "SELECT id, settings FROM $table" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
+            $migration_service = new \Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service( $this->wpdb );
             foreach ( $rows as $row ) {
                 $id           = (int) $row->id;
                 $settings     = $row->settings;
@@ -431,11 +441,14 @@ class Upgrade {
                     if ( json_last_error() === JSON_ERROR_NONE && is_array( $decoded ) ) {
                         $json = $settings; // already JSON.
                     } else {
-                        // Try to unserialize legacy PHP.
-                        $maybe = @maybe_unserialize( $settings );
-                        if ( is_array( $maybe ) ) {
-                            $json         = wp_json_encode( $maybe );
-                            $needs_update = true;
+                        // Try safe migration of legacy PHP serialized array.
+                        $res = $migration_service->migrate_value( $settings );
+                        if ( $res['migrated'] && null !== $res['value'] ) {
+                            $parsed = json_decode( $res['value'], true );
+                            if ( is_array( $parsed ) ) {
+                                $json         = wp_json_encode( $parsed );
+                                $needs_update = true;
+                            }
                         }
                     }
                 } elseif ( is_array( $settings ) ) {
@@ -644,17 +657,14 @@ class Upgrade {
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
             $tables_and_columns = array(
-                'racketmanager_events'       => array( 'settings' ),
-                'racketmanager_leagues'      => array( 'settings', 'seasons', 'custom' ),
-                'racketmanager_fixtures'     => array( 'custom', 'comments' ),
-                'racketmanager_rubbers'      => array( 'custom' ),
-                'racketmanager_results'      => array( 'custom' ),
-                'racketmanager_league_teams' => array( 'custom', 'roster' ),
-                'racketmanager_tournaments'  => array( 'information', 'order_of_play', 'orderofplay' ),
+                'racketmanager_competitions' => array( 'settings', 'seasons' ),
+                'racketmanager_events'       => array( 'settings', 'seasons' ),
+                'racketmanager_leagues'      => array( 'settings', 'seasons' ),
+                'racketmanager_tournaments'  => array( 'information' ),
             );
 
             foreach ( $tables_and_columns as $table_suffix => $columns ) {
-                $table = $this->wpdb->prefix . $table_suffix;
+                $table = ( 'racketmanager_leagues' === $table_suffix && isset( $this->wpdb->racketmanager ) ) ? $this->wpdb->racketmanager : $this->wpdb->prefix . $table_suffix;
                 $this->migrate_table_columns_to_json( $table, $columns );
             }
         }
@@ -671,7 +681,56 @@ class Upgrade {
         if ( version_compare( $this->installed, $version, '<' ) ) {
             $this->show_upgrade_step( $version );
             $table = $this->wpdb->prefix . 'racketmanager_tournaments';
-            $this->migrate_table_columns_to_json( $table, array( 'orderofplay', 'order_of_play' ) );
+            $this->migrate_table_columns_to_json( $table, array( 'orderofplay' ) );
+        }
+    }
+
+    /**
+     * Upgrade to 10.0.22: clear legacy serialized entity cache entries.
+     *
+     * @return void
+     */
+    private function v10_0_22(): void {
+        $version = '10.0.22';
+        if ( version_compare( $this->installed, $version, '<' ) ) {
+            $this->show_upgrade_step( $version );
+            if ( wp_cache_supports( 'flush_group' ) ) {
+                foreach ( array( 'tournaments', 'clubs', 'players', 'competitions', 'leagues' ) as $group ) {
+                    wp_cache_flush_group( $group );
+                }
+            } else {
+                wp_cache_flush();
+            }
+        }
+    }
+
+    /**
+     * Upgrade to 10.0.23: migrate all remaining serialized columns across custom tables to strict JSON.
+     *
+     * @return void
+     * @throws \RuntimeException When database migration encounters errors.
+     */
+    private function v10_0_23(): void {
+        $version = '10.0.23';
+        if ( version_compare( $this->installed, $version, '<' ) ) {
+            $this->show_upgrade_step( $version );
+            $migration_service = new \Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service( $this->wpdb );
+            $summary           = $migration_service->migrate_all( 500, false );
+
+            if ( ! empty( $summary->errors ) ) {
+                $error_count  = count( $summary->errors );
+                $sample_count = min( 3, $error_count );
+                $sample_msgs  = array_slice( $summary->errors, 0, $sample_count );
+                $sample_text  = implode( '; ', $sample_msgs );
+
+                throw new \RuntimeException(
+                    sprintf(
+                        'Migration to JSON encountered %d error(s) (sample: %s). Please inspect and repair using "wp racketmanager migrate-serialized-data".',
+                        $error_count,
+                        $sample_text
+                    )
+                );
+            }
         }
     }
 
@@ -707,28 +766,15 @@ class Upgrade {
             return;
         }
 
+        $migration_service = new \Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service( $this->wpdb );
+
         foreach ( $rows as $row ) {
             $update_data = array();
             foreach ( $valid_columns as $column ) {
                 $raw = $row->$column;
-                if ( null === $raw || '' === $raw ) {
-                    continue;
-                }
-
-                if ( is_string( $raw ) ) {
-                    $trimmed = trim( $raw );
-                    // Check if already valid JSON.
-                    json_decode( $trimmed, true );
-                    if ( JSON_ERROR_NONE === json_last_error() ) {
-                        continue;
-                    }
-
-                    if ( Serialized_Column::is_serialized( $trimmed ) ) {
-                        $decoded = Serialized_Column::unserialize_safe( $trimmed, array( \stdClass::class ) );
-                        if ( false !== $decoded ) {
-                            $update_data[ $column ] = wp_json_encode( $decoded );
-                        }
-                    }
+                $res = $migration_service->migrate_value( $raw );
+                if ( $res['migrated'] && null !== $res['value'] ) {
+                    $update_data[ $column ] = $res['value'];
                 }
             }
 

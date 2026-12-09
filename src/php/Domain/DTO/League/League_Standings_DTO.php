@@ -11,7 +11,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Domain\DTO\League;
 
 use Racketmanager\Domain\Enums\Team_Profile;
-use Racketmanager\Domain\Shared\Serialized_Column;
+use Racketmanager\Domain\Shared\Json_Column;
 
 /**
  * Class to implement the League Standings Data Transfer Object
@@ -145,13 +145,13 @@ readonly class League_Standings_DTO {
         } elseif ( is_object( $raw_custom ) ) {
             $custom = (array) $raw_custom;
         } else {
-            $decoded = Serialized_Column::decode_array( $raw_custom );
+            $decoded = Json_Column::decode_array( $raw_custom );
             $custom  = is_string( $raw_custom ) && ( array( $raw_custom ) === $decoded || array( trim( $raw_custom ) ) === $decoded )
                 ? array()
                 : $decoded;
         }
 
-        return Serialized_Column::unslash( $custom );
+        return Json_Column::unslash( $custom );
     }
 
     /**

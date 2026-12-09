@@ -37,11 +37,14 @@ use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface;
 use Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
+use Racketmanager\Domain\Events\Domain_Event_Serializer_Interface;
 use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\Ports\Rating_Gateway_Interface;
 use Racketmanager\Application\Account\Ports\User_Favourites_Gateway_Interface;
+use Racketmanager\Infrastructure\Events\Json_Domain_Event_Serializer;
 use Racketmanager\Infrastructure\Events\Simple_Domain_Event_Dispatcher;
 use Racketmanager\Infrastructure\Events\Wordpress_Async_Domain_Event_Queue;
+use Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service;
 use Racketmanager\Infrastructure\Gateways\Account\Wp_User_Favourites_Gateway;
 use Racketmanager\Infrastructure\Gateways\Mail\Wp_Mailer;
 use Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway;
@@ -124,6 +127,7 @@ use Racketmanager\Services\Settings_Service;
 use Racketmanager\Services\Validator\Competition_Config_Validator_Factory;
 use Racketmanager\Services\View\Php_View_Renderer;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
+use wpdb;
 
 /**
  * Service provider for core infrastructure, gateways, shared repositories, and general handlers.
@@ -163,7 +167,10 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set( Domain_Event_Dispatcher_Interface::class, fn(): Domain_Event_Dispatcher_Interface => new Simple_Domain_Event_Dispatcher() );
         $container->alias( Simple_Domain_Event_Dispatcher::class, Domain_Event_Dispatcher_Interface::class );
 
-        $container->set( Async_Domain_Event_Queue_Interface::class, fn( Simple_Container $c ): Async_Domain_Event_Queue_Interface => new Wordpress_Async_Domain_Event_Queue( $c->get( Domain_Event_Dispatcher_Interface::class ) ) );
+        $container->set( Domain_Event_Serializer_Interface::class, fn(): Domain_Event_Serializer_Interface => new Json_Domain_Event_Serializer() );
+        $container->alias( Json_Domain_Event_Serializer::class, Domain_Event_Serializer_Interface::class );
+
+        $container->set( Async_Domain_Event_Queue_Interface::class, fn( Simple_Container $c ): Async_Domain_Event_Queue_Interface => new Wordpress_Async_Domain_Event_Queue( $c->get( Domain_Event_Dispatcher_Interface::class ), $c->get( Domain_Event_Serializer_Interface::class ) ) );
         $container->alias( Wordpress_Async_Domain_Event_Queue::class, Async_Domain_Event_Queue_Interface::class );
 
         $container->set( Rating_Gateway_Interface::class, fn(): Rating_Gateway_Interface => new Lta_Wtn_Gateway_Adapter() );
@@ -422,6 +429,13 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             Export_Delivery_Adapter::class,
             fn( Simple_Container $c ): Export_Delivery_Adapter => new Export_Delivery_Adapter(
                 $c->get( RacketManager::class )
+            )
+        );
+
+        $container->set(
+            Serialized_Data_Migration_Service::class,
+            fn( Simple_Container $c ): Serialized_Data_Migration_Service => new Serialized_Data_Migration_Service(
+                $c->has_definition( wpdb::class ) ? $c->get( wpdb::class ) : null
             )
         );
     }

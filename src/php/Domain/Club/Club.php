@@ -515,18 +515,4 @@ class Club {
     public function set_removed_date( ?string $removed_date ): void {
         $this->removed_date = $removed_date;
     }
-
-    /**
-     * Unserialize callback, safely ignoring stale dynamic properties from cache.
-     *
-     * @param array $data Serialized data.
-     * @return void
-     */
-    public function __unserialize( array $data ): void {
-        foreach ( $data as $key => $value ) {
-            if ( property_exists( $this, $key ) ) {
-                $this->$key = $value;
-            }
-        }
-    }
 }

@@ -195,9 +195,9 @@ class League_Cache_Invalidator {
     private function snapshot_from_db_row( object $db_row ): array {
         $seasons = array();
         if ( ! empty( $db_row->seasons ) ) {
-            $unserialized = maybe_unserialize( $db_row->seasons );
-            if ( is_array( $unserialized ) ) {
-                $seasons = array_map( 'strval', array_keys( $unserialized ) );
+            $decoded = \Racketmanager\Domain\Shared\Json_Column::decode( $db_row->seasons );
+            if ( is_array( $decoded ) ) {
+                $seasons = array_map( 'strval', array_keys( $decoded ) );
             }
         }
 

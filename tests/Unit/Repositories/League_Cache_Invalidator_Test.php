@@ -79,7 +79,7 @@ class League_Cache_Invalidator_Test extends TestCase {
 	}
 
 	/**
-	 * Test capture_snapshot reads from database when not cached and unserializes seasons.
+	 * Test capture_snapshot reads from database when not cached and decodes JSON seasons.
 	 */
 	public function test_capture_snapshot_from_db_row_with_serialized_seasons(): void {
 		$this->wpdb->expects( $this->once() )
@@ -89,8 +89,7 @@ class League_Cache_Invalidator_Test extends TestCase {
 					'id'       => 11,
 					'title'    => 'Division 1',
 					'event_id' => 4,
-					// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Testing DB serialized string decoding.
-					'seasons'  => serialize( array( '2024' => array(), '2025' => array() ) ),
+					'seasons'  => wp_json_encode( array( '2024' => array(), '2025' => array() ) ),
 				)
 			);
 		$this->wpdb->method( 'prepare' )->willReturnArgument( 0 );

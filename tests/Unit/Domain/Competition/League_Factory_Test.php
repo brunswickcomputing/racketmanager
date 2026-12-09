@@ -234,8 +234,8 @@ class League_Factory_Test extends TestCase {
 			'id'       => '8',
 			'title'    => 'Division 1',
 			'event_id' => '5',
-			'settings' => serialize( array( 'num_matches_per_page' => '20' ) ),
-			'seasons'  => serialize( array( '2026' => array( 'name' => '2026' ) ) ),
+			'settings' => wp_json_encode( array( 'num_matches_per_page' => '20' ) ),
+			'seasons'  => wp_json_encode( array( '2026' => array( 'name' => '2026' ) ) ),
 		);
 		$data = (array) $row;
 

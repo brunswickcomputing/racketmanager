@@ -5,7 +5,7 @@ namespace Racketmanager\Domain\DTO\Competition;
 
 use InvalidArgumentException;
 use Racketmanager\Domain\Competition\League;
-use Racketmanager\Domain\Shared\Serialized_Column;
+use Racketmanager\Domain\Shared\Json_Column;
 
 /**
  * Data Transfer Object for hydrating an Event entity from raw data.
@@ -110,22 +110,18 @@ readonly class Event_Hydration_DTO {
      * @return array
      */
     private static function decode_serialized_array( mixed $value ): array {
-        if ( is_string( $value ) ) {
-            $decoded = Serialized_Column::decode_json_first( $value );
-            return is_array( $decoded ) ? $decoded : [];
-        }
-        return is_array( $value ) ? $value : [];
+        return Json_Column::decode_array( $value );
     }
 
     /**
-     * Decodes seasons data, decoding serialized/JSON strings if possible, otherwise retaining the raw value.
+     * Decodes seasons data, decoding JSON strings if possible, otherwise retaining the raw value.
      *
      * @param mixed $value Seasons value.
      * @return array|string
      */
     private static function decode_serialized_seasons( mixed $value ): array|string {
         if ( is_string( $value ) ) {
-            $decoded = Serialized_Column::decode_json_first( $value );
+            $decoded = Json_Column::decode( $value );
             if ( is_array( $decoded ) ) {
                 return $decoded;
             }

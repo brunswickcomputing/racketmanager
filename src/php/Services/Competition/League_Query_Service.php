@@ -281,9 +281,9 @@ class League_Query_Service implements League_Query_Service_Interface {
                     if ( '' !== $current_class ) {
                         $row_classes[] = $current_class;
                     }
-                    $custom = isset( $team->custom ) ? stripslashes_deep( maybe_unserialize( $team->custom ) ) : array();
+                    $custom = isset( $team->custom ) ? \Racketmanager\Domain\Shared\Json_Column::unslash( \Racketmanager\Domain\Shared\Json_Column::decode_array( $team->custom ) ) : array();
                     $team->set_custom( $custom );
-                    $roster = isset( $team->roster ) ? maybe_unserialize( $team->roster ) : null;
+                    $roster = \Racketmanager\Domain\Shared\Json_Column::decode_roster( $team->roster ?? null );
                     $team->set_roster( $roster );
                     $title = htmlspecialchars( stripslashes( $team->title ?? '' ), ENT_QUOTES );
                     $team->set_title( $title );
@@ -442,7 +442,7 @@ class League_Query_Service implements League_Query_Service_Interface {
             $team->club    = null;
         }
         $team->stadium          = isset( $team->stadium ) ? stripslashes( (string) $team->stadium ) : '';
-        $team->roster           = isset( $team->roster ) ? maybe_unserialize( $team->roster ) : null;
+        $team->roster           = \Racketmanager\Domain\Shared\Json_Column::decode_roster( $team->roster ?? null );
         $team->points_formatted = array(
             'primary'   => sprintf( $league->point_format ?? '%d:%d', $team->points_plus ?? 0, $team->points_minus ?? 0 ),
             'secondary' => sprintf( $league->point_2_format ?? '%d:%d', $team->points_2_plus ?? 0, $team->points_2_minus ?? 0 ),

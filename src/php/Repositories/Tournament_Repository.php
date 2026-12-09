@@ -66,7 +66,7 @@ class Tournament_Repository implements Tournament_Repository_Interface {
      * @return void
      */
     public function wire_tournament_collaborators( Tournament $tournament ): void {
-        if ( null === $tournament->get_competition() && ! empty( $tournament->competition_id ) && $this->competition_repository ) {
+        if ( ! empty( $tournament->competition_id ) && $this->competition_repository ) {
             try {
                 $competition = $this->competition_repository->find_by_id( (int) $tournament->competition_id );
                 $tournament->set_competition( $competition );

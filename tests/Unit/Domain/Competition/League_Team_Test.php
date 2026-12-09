@@ -60,15 +60,34 @@ class League_Team_Test extends TestCase {
         $this->assertSame( 'Team Alpha', $league_team->title );
     }
 
-    public function test_hydrates_serialized_custom_and_roster_columns(): void {
+    public function test_serialized_custom_and_roster_columns_are_rejected_without_deserialization(): void {
+        $row = (object) [
+            'id'        => 25,
+            'table_id'  => 500,
+            'team_id'   => 25,
+            'league_id' => 3,
+            'season'    => '2026',
+            'roster'    => serialize( [ 77, 78 ] ),
+            'custom'    => serialize( [ 'add_points' => 2 ] ),
+            'title'     => 'Team Alpha',
+        ];
+
+        $league_team = League_Team::from_object( $row );
+
+        $this->assertNull( $league_team->roster );
+        $this->assertSame( [], $league_team->custom );
+        $this->assertSame( 'Team Alpha', $league_team->title );
+    }
+
+    public function test_hydrates_json_custom_and_roster_columns(): void {
         $row = (object) [
             'id'             => 25,
             'table_id'       => 500,
             'team_id'        => 25,
             'league_id'      => 3,
             'season'         => '2026',
-            'roster'         => serialize( [ 77, 78 ] ),
-            'custom'         => serialize( [ 'add_points' => 2, 'title' => "O\\'Brien Park" ] ),
+            'roster'         => json_encode( [ 77, 78 ] ),
+            'custom'         => json_encode( [ 'add_points' => 2, 'title' => "O\\'Brien Park" ] ),
             'points_plus'    => 10.0,
             'points_minus'   => 2.0,
             'points_2_plus'  => 5,
@@ -93,7 +112,7 @@ class League_Team_Test extends TestCase {
             'table_id'  => 500,
             'club_id'   => 10,
             'team_type' => 'P',
-            'roster'    => serialize( [ 77 ] ),
+            'roster'    => json_encode( [ 77 ] ),
         ];
 
         $league_team = League_Team_Factory::from_object( $row );
@@ -127,7 +146,7 @@ class League_Team_Test extends TestCase {
             'diff'           => '8',
             'rank'           => '2',
             'profile'        => '1',
-            'custom'         => serialize( [ 'games_won' => '12', 'games_allowed' => '4' ] ),
+            'custom'         => json_encode( [ 'games_won' => '12', 'games_allowed' => '4' ] ),
             'unknown_column' => 'dropped',
         ];
 

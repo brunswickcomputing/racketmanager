@@ -57,7 +57,7 @@ final class Rubber_Factory_Test extends TestCase {
             'status'        => '',
             'type'          => 'XD',
             'rubber_number' => '1',
-            'custom'        => serialize( [ 'sets' => [], 'share' => true, 'stats' => [ 'x' => 1 ] ] ),
+            'custom'        => wp_json_encode( [ 'sets' => [], 'share' => true, 'stats' => [ 'x' => 1 ] ] ),
         ] );
 
         $this->assertSame( 7, $rubber->id );

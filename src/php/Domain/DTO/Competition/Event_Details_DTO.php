@@ -1,16 +1,9 @@
 <?php
 declare( strict_types=1 );
-/**
- * Event_Details_DTO API: Event_Details_DTO class
- *
- * @author Paul Moffat
- * @package RacketManager
- * @subpackage Domain
- */
 
 namespace Racketmanager\Domain\DTO\Competition;
 
-use Racketmanager\Domain\Shared\Serialized_Column;
+use Racketmanager\Domain\Shared\Json_Column;
 
 /**
  * Class to implement the Event Details Data Transfer Object
@@ -26,8 +19,17 @@ class Event_Details_DTO {
     public mixed $age_limit;
     public mixed $age_offset;
 
-    public function __construct( $data ) {
-        $settings          = Serialized_Column::decode_array( $data->settings ?? null );
+    /**
+     * Initialises the event summary from persisted row data.
+     *
+     * Decodes the settings payload and casts numeric aggregate fields to integers before assigning object state.
+     *
+     * @param object{settings?: string|null, event_id: int|string, event_name: string, format: string, num_leagues: int|string, num_teams: int|string, num_clubs: int|string, num_players: int|string} $data Persisted event aggregate data.
+     *
+     * @return void
+     */
+    public function __construct( object $data ) {
+        $settings          = Json_Column::decode_array( $data->settings ?? null );
         $this->event_id    = (int) $data->event_id;
         $this->event_name  = $data->event_name;
         $this->format      = $data->format;
@@ -38,5 +40,4 @@ class Event_Details_DTO {
         $this->num_clubs   = (int) $data->num_clubs;
         $this->num_players = (int) $data->num_players;
     }
-
 }

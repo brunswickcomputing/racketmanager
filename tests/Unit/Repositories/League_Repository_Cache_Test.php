@@ -184,8 +184,7 @@ class League_Repository_Cache_Test extends TestCase {
                     'id'       => 25,
                     'title'    => 'Uncached Div',
                     'event_id' => 7,
-                    // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Testing DB serialized string decoding.
-                    'seasons'  => serialize( array( '2024' => array(), '2025' => array() ) ),
+                    'seasons'  => wp_json_encode( array( '2024' => array(), '2025' => array() ) ),
                 )
             );
 
@@ -280,8 +279,7 @@ class League_Repository_Cache_Test extends TestCase {
                     'id'       => 44,
                     'title'    => 'Uncached Div 4',
                     'event_id' => 9,
-                    // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Testing DB serialized string decoding.
-                    'seasons'  => serialize( array( '2023' => array() ) ),
+                    'seasons'  => wp_json_encode( array( '2023' => array() ) ),
                 )
             );
 
@@ -406,8 +404,7 @@ class League_Repository_Cache_Test extends TestCase {
                     'id'       => 65,
                     'title'    => 'Row Title',
                     'event_id' => 12,
-                    // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Testing DB serialized string decoding.
-                    'seasons'  => serialize( array( '2022' => array() ) ),
+                    'seasons'  => wp_json_encode( array( '2022' => array() ) ),
                 )
             );
         $this->wpdb->expects( $this->once() )->method( 'delete' )->willReturn( 1 );

@@ -826,33 +826,6 @@ class Tournament {
     }
 
     /**
-     * Prepares the object data for serialization, excluding the competition reference.
-     *
-     * @return array The object data to serialize.
-     */
-    public function __serialize(): array {
-        $data = get_object_vars( $this );
-        unset( $data['competition'] );
-
-        return $data;
-    }
-
-    /**
-     * Restores the object's state from serialized data.
-     *
-     * @param array $data The serialized data used to restore object properties.
-     *
-     * @return void
-     */
-    public function __unserialize( array $data ): void {
-        foreach ( $data as $key => $value ) {
-            if ( property_exists( $this, $key ) ) {
-                $this->$key = $value;
-            }
-        }
-    }
-
-    /**
      * Get associated Competition object.
      *
      * @return Competition|null

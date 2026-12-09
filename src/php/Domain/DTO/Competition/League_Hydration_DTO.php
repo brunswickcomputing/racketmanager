@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Domain\DTO\Competition;
 
 use InvalidArgumentException;
-use Racketmanager\Domain\Shared\Serialized_Column;
+use Racketmanager\Domain\Shared\Json_Column;
 
 /**
  * Data Transfer Object for hydrating a League entity from raw data.
@@ -68,13 +68,13 @@ class League_Hydration_DTO {
     public static function from_object( object $data ): self {
         $seasons = $data->seasons ?? [];
         if ( is_string( $seasons ) ) {
-            $decoded = Serialized_Column::decode_json_first( $seasons );
+            $decoded = Json_Column::decode( $seasons );
             $seasons = is_array( $decoded ) ? $decoded : [];
         }
 
         $settings = $data->settings ?? [];
         if ( is_string( $settings ) ) {
-            $decoded_settings = Serialized_Column::decode_json_first( $settings );
+            $decoded_settings = Json_Column::decode( $settings );
             $settings         = is_array( $decoded_settings ) ? $decoded_settings : [];
         }
 

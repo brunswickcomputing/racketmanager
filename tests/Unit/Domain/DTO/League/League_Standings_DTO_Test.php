@@ -227,20 +227,21 @@ class League_Standings_DTO_Test extends TestCase {
         $dto = League_Standings_DTO::from_object( $row );
 
         $this->assertSame( 'Delta Tennis Club', $dto->team_name );
-        $this->assertSame( 12, $dto->sets_won );
-        $this->assertSame( 8, $dto->sets_allowed );
-        $this->assertSame( 90, $dto->games_won );
-        $this->assertSame( 72, $dto->games_allowed );
-        $this->assertSame( '1', $dto->sets_shared );
-        $this->assertSame( array( 'won' => 3, 'lost' => 2 ), $dto->straight_set );
+        // Serialized PHP strings are safely rejected without deserialization, falling back to empty custom defaults.
+        $this->assertSame( 0, $dto->sets_won );
+        $this->assertSame( 0, $dto->sets_allowed );
+        $this->assertSame( 0, $dto->games_won );
+        $this->assertSame( 0, $dto->games_allowed );
+        $this->assertNull( $dto->sets_shared );
+        $this->assertNull( $dto->straight_set );
         $this->assertNull( $dto->split_set );
         $this->assertNull( $dto->no_team );
         $this->assertNull( $dto->no_player );
-        $this->assertSame( 7, $dto->rubbers_won );
+        $this->assertNull( $dto->rubbers_won );
         $this->assertNull( $dto->rubbers_shared );
-        $this->assertSame( 4, $dto->matches_won );
-        $this->assertSame( 0, $dto->matches_shared );
-        $this->assertSame( $custom_data, $dto->custom );
+        $this->assertNull( $dto->matches_won );
+        $this->assertNull( $dto->matches_shared );
+        $this->assertSame( array(), $dto->custom );
     }
 
     public function test_from_object_with_empty_and_null_custom(): void {

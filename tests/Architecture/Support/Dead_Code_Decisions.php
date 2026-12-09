@@ -496,28 +496,12 @@ final class Dead_Code_Decisions {
                     'group_label',
                 ],
             ],
-            'Racketmanager\\Domain\\Events\\Abstract_Domain_Event' => [
-                'category' => 'DOMAIN_MODEL_CONTRACT',
-                'evidence' => 'UNVERIFIED_DOMAIN_API',
-                'reason'   => 'Abstract_Domain_Event::get_occurred_on() implements Domain_Event_Interface. Named event tests; production listeners rarely read the timestamp.',
-                'members'  => [
-                    'get_occurred_on',
-                ],
-            ],
             'Racketmanager\\Domain\\Events\\Domain_Event_Dispatcher_Interface' => [
                 'category' => 'DOMAIN_MODEL_CONTRACT',
                 'evidence' => 'VERIFIED_PORT_CONTRACT',
                 'reason'   => 'clear_listeners() is on the domain dispatcher port so in-process listeners can be dropped. Simple_Domain_Event_Dispatcher implements it. Named consumers: event dispatcher unit/integration tests. Not an allowlisted bootstrap test seam (no @internal); production never calls it. Risk if removed: tests would need a new Domain reset API.',
                 'members'  => [
                     'clear_listeners',
-                ],
-            ],
-            'Racketmanager\\Domain\\Events\\Domain_Event_Interface' => [
-                'category' => 'DOMAIN_MODEL_CONTRACT',
-                'evidence' => 'UNVERIFIED_DOMAIN_API',
-                'reason'   => 'Domain_Event_Interface::get_occurred_on() is required of every domain event. Named event tests; production listeners key off event class, not timestamp.',
-                'members'  => [
-                    'get_occurred_on',
                 ],
             ],
             'Racketmanager\\Domain\\Finance\\Charge' => [
@@ -761,7 +745,6 @@ final class Dead_Code_Decisions {
                 'evidence' => 'UNVERIFIED_DOMAIN_API',
                 'reason'   => 'Date_Range contains/get_start/get_end complete the VO. Named Date_Range tests; competition date checks often compare raw timestamps.',
                 'members'  => [
-                    'contains',
                     'get_end',
                     'get_start',
                 ],

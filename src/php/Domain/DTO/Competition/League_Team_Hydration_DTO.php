@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\DTO\Competition;
 
-use Racketmanager\Domain\Shared\Serialized_Column;
+use Racketmanager\Domain\Shared\Json_Column;
 
 /**
  * Data Transfer Object for hydrating a League_Team entity from a league-team row.
@@ -135,7 +135,7 @@ readonly class League_Team_Hydration_DTO {
      */
     public static function from_object( object $data ): self {
         $row    = (array) $data;
-        $custom = empty( $row['custom'] ) ? array() : Serialized_Column::unslash( Serialized_Column::decode_array( $row['custom'] ) );
+        $custom = empty( $row['custom'] ) ? array() : Json_Column::unslash( Json_Column::decode_array( $row['custom'] ) );
         $row    = array_merge( $row, $custom );
         $row    = array_combine( array_map( 'trim', array_keys( $row ) ), array_values( $row ) );
 
@@ -176,7 +176,7 @@ readonly class League_Team_Hydration_DTO {
             team_type: self::string( $row['team_type'] ?? null ),
             league_status: self::string( $row['league_status'] ?? null ),
             custom: $custom,
-            roster: array_key_exists( 'roster', $row ) ? Serialized_Column::decode_json_first( $row['roster'] ) : null,
+            roster: array_key_exists( 'roster', $row ) ? Json_Column::decode_roster( $row['roster'] ) : null,
             players: isset( $row['players'] ) && is_array( $row['players'] ) ? $row['players'] : null,
             sets_won: self::int( $row['sets_won'] ?? null ),
             sets_allowed: self::int( $row['sets_allowed'] ?? null ),

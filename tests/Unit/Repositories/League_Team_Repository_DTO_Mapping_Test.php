@@ -268,11 +268,12 @@ class League_Team_Repository_DTO_Mapping_Test extends TestCase {
         $this->assertCount( 1, $results );
         $standing = $results[0];
         $this->assertSame( Team_Profile::NEW, $standing->profile );
-        $this->assertSame( 8, $standing->sets_won );
-        $this->assertSame( 4, $standing->sets_allowed );
-        $this->assertSame( 55, $standing->games_won );
-        $this->assertSame( 40, $standing->games_allowed );
-        $this->assertSame( $custom_legacy, $standing->custom );
+        // Serialized PHP strings are safely rejected without deserialization, returning default stats.
+        $this->assertSame( 0, $standing->sets_won );
+        $this->assertSame( 0, $standing->sets_allowed );
+        $this->assertSame( 0, $standing->games_won );
+        $this->assertSame( 0, $standing->games_allowed );
+        $this->assertSame( array(), $standing->custom );
     }
 
     public function test_find_league_standings_returns_cached_results_when_available(): void {

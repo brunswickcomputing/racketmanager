@@ -86,6 +86,13 @@ final class Layer_Rules_Test extends TestCase {
         yield 'services.no_concrete_repositories (fq type, no use)' => [ 'services.no_concrete_repositories', 'src/php/Services/Team_Service.php', $svc . 'class Team_Service { public function __construct( private \Racketmanager\Repositories\Team_Repository $repository ) {} }', 'Racketmanager\Repositories\Team_Repository' ];
         yield 'repositories.no_service_imports' => [ 'repositories.no_service_imports', 'src/php/Repositories/User_Repository.php', "<?php\nnamespace Racketmanager\\Repositories;\n" . 'use Racketmanager\Services\Club_Service;' . "\n" . 'class User_Repository {}', 'depends on Racketmanager\Services\Club_Service' ];
         yield 'repositories.no_service_imports (fq type, no use)' => [ 'repositories.no_service_imports', 'src/php/Repositories/User_Repository.php', "<?php\nnamespace Racketmanager\\Repositories;\n" . 'class User_Repository { public function __construct( private \Racketmanager\Services\Club_Service $s ) {} }', 'depends on Racketmanager\Services\Club_Service' ];
+        yield 'repositories.no_php_serialize (serialize in repository)' => [ 'repositories.no_php_serialize', 'src/php/Repositories/Competition_Repository.php', "<?php\nnamespace Racketmanager\\Repositories;\nclass Competition_Repository { function f( \$data ) { return serialize( \$data ); } }", 'serialize()' ];
+        yield 'repositories.no_php_serialize (maybe_unserialize in infrastructure)' => [ 'repositories.no_php_serialize', 'src/php/Infrastructure/Events/Wordpress_Async_Domain_Event_Queue.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Events;\nclass Wordpress_Async_Domain_Event_Queue { function f( \$data ) { return maybe_unserialize( \$data ); } }", 'maybe_unserialize()' ];
+        yield 'repositories.no_php_serialize (unserialize in repository)' => [ 'repositories.no_php_serialize', 'src/php/Repositories/League_Repository.php', "<?php\nnamespace Racketmanager\\Repositories;\nclass League_Repository { function f( \$data ) { return unserialize( \$data ); } }", 'unserialize()' ];
+        yield 'repositories.no_php_serialize (maybe_serialize in persistence)' => [ 'repositories.no_php_serialize', 'src/php/Infrastructure/Persistence/Some_Repository.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Persistence;\nclass Some_Repository { function f( \$data ) { return maybe_serialize( \$data ); } }", 'maybe_serialize()' ];
+        yield 'repositories.no_php_serialize (maybe_unserialize in services/upgrade)' => [ 'repositories.no_php_serialize', 'src/php/Services/Upgrade.php', "<?php\nnamespace Racketmanager\\Services;\nclass Upgrade { function f( \$data ) { return maybe_unserialize( \$data ); } }", 'maybe_unserialize()' ];
+        yield 'repositories.no_php_serialize (unserialize in admin)' => [ 'repositories.no_php_serialize', 'src/php/Admin/Controllers/Upgrade_Admin_Controller.php', "<?php\nnamespace Racketmanager\\Admin\\Controllers;\nclass Upgrade_Admin_Controller { function f( \$data ) { return unserialize( \$data ); } }", 'unserialize()' ];
+        yield 'repositories.no_php_serialize (serialize in application)' => [ 'repositories.no_php_serialize', 'src/php/Application/Club/Handlers/Register_Club_Handler.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\nclass Register_Club_Handler { function f( \$data ) { return serialize( \$data ); } }", 'serialize()' ];
 
         yield 'all.no_legacy_helper_calls (unqualified in root namespace)' => [ 'all.no_legacy_helper_calls', 'src/php/Admin.php', "<?php\nnamespace Racketmanager;\n" . 'class Admin { function f() { return get_league( 1 ); } }', 'Racketmanager\get_league()' ];
         yield 'all.no_legacy_helper_calls (use function)' => [ 'all.no_legacy_helper_calls', 'src/php/Services/Team_Service.php', $svc . 'use function Racketmanager\seo_url;' . "\n" . 'class Team_Service { function f() { return seo_url( "x" ); } }', 'Racketmanager\seo_url()' ];
@@ -316,6 +323,7 @@ final class Layer_Rules_Test extends TestCase {
                 'repositories.no_service_imports',
                 'services.no_superglobals',
                 'services.no_wordpress_hooks',
+                'repositories.no_php_serialize',
                 'all.no_legacy_helper_calls',
                 'all.no_deprecated_helper_calls',
                 'all.no_deprecated_template_includes',
@@ -342,7 +350,6 @@ final class Layer_Rules_Test extends TestCase {
 
     public function test_domain_no_stdclass_excludes_serialization_and_encoding_utilities(): void {
         $rule = Layer_Rules::get( 'domain.no_stdclass' );
-        self::assertFalse( $rule->applies_to( 'src/php/Domain/Shared/Serialized_Column.php' ) );
         self::assertFalse( $rule->applies_to( 'src/php/Domain/Value_Objects/Json_Encoder.php' ) );
         self::assertFalse( $rule->applies_to( 'src/php/Domain/Scoring/Set_Normalizer.php' ) );
         self::assertTrue( $rule->applies_to( 'src/php/Domain/Fixture/Fixture.php' ) );
@@ -395,6 +402,19 @@ final class Layer_Rules_Test extends TestCase {
 
         self::assertCount( 1, $violations );
         self::assertStringContainsString( 'depends on Racketmanager\\Services\\Team_Service', $violations[0]->detail );
+    }
+
+    public function test_repositories_no_php_serialize_excludes_migration_service_alone(): void {
+        $rule = Layer_Rules::get( 'repositories.no_php_serialize' );
+        self::assertFalse( $rule->applies_to( 'src/php/Infrastructure/Migration/Serialized_Data_Migration_Service.php' ) );
+        self::assertTrue( $rule->applies_to( 'src/php/Repositories/Competition_Repository.php' ) );
+        self::assertTrue( $rule->applies_to( 'src/php/Repositories/League_Repository.php' ) );
+        self::assertTrue( $rule->applies_to( 'src/php/Infrastructure/Events/Wordpress_Async_Domain_Event_Queue.php' ) );
+        self::assertTrue( $rule->applies_to( 'src/php/Infrastructure/Persistence/Some_Repository.php' ) );
+        self::assertTrue( $rule->applies_to( 'src/php/Services/Upgrade.php' ) );
+        self::assertTrue( $rule->applies_to( 'src/php/Admin/Controllers/Upgrade_Admin_Controller.php' ) );
+        self::assertTrue( $rule->applies_to( 'src/php/Application/Club/Handlers/Register_Club_Handler.php' ) );
+        self::assertTrue( $rule->applies_to( 'src/php/Domain/Shared/Json_Column.php' ) );
     }
 
     public function test_all_no_fallback_construction_excludes_container_and_bootstrap(): void {

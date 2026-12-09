@@ -96,7 +96,7 @@ final class Admin_Page_Router_Test extends TestCase {
         $plugin          = $this->createMock( RacketManager::class );
         $plugin->options = array(
             'version'   => RACKETMANAGER_VERSION,
-            'dbversion' => '10.0.0',
+            'dbversion' => '10.0.21',
         );
 
         $called       = false;

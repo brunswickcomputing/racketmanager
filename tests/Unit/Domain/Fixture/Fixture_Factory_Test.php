@@ -43,8 +43,8 @@ class Fixture_Factory_Test extends TestCase {
 			'away_team'    => '4',
 			'status'       => '2',
 			'winner_id'    => '0',
-			'custom'       => serialize( [ 'walkover' => '1', 'sets' => [ '6-4', '6-2' ] ] ),
-			'comments'     => serialize( [ 'note' => 'Great match' ] ),
+			'custom'       => wp_json_encode( [ 'walkover' => '1', 'sets' => [ '6-4', '6-2' ] ] ),
+			'comments'     => wp_json_encode( [ 'note' => 'Great match' ] ),
 			'linked_match' => '789',
 		];
 

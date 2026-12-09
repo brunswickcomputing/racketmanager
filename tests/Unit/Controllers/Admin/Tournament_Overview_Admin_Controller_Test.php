@@ -123,7 +123,9 @@ class Tournament_Overview_Admin_Controller_Test extends TestCase {
         $dispatcher = $this->createMock( Tournament_Overview_Action_Dispatcher::class );
         $action_guard = $this->createMock( Action_Guard_Interface::class );
 
-        $tournament = unserialize( sprintf( 'O:%d:"Racketmanager\Domain\Tournament\Tournament":0:{}', strlen( 'Racketmanager\Domain\Tournament\Tournament' ) ) );
+        $tournament = ( new \ReflectionClass( Tournament::class ) )->newInstanceWithoutConstructor();
+        $tournament->set_id( 123 );
+        $tournament->set_name( 'Test' );
         $tournament_service->method( 'get_tournament' )->willReturn( $tournament );
         $tournament_service->method( 'get_tournament_overview' )->willReturn( new Tournament_Overview_DTO( [ 'id' => 123, 'name' => 'Test' ] ) );
         $tournament_service->method( 'get_leagues_by_event_for_tournament' )->willReturn( [] );

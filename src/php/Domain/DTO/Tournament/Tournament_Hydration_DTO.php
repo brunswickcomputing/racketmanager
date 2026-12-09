@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\DTO\Tournament;
 
-use Racketmanager\Domain\Shared\Serialized_Column;
+use Racketmanager\Domain\Shared\Json_Column;
 
 /**
  * Data Transfer Object for hydrating a Tournament entity from raw data.
@@ -12,26 +12,26 @@ readonly class Tournament_Hydration_DTO {
     /**
      * Creates a new instance with competition, scheduling, venue, entry, payment, and additional information.
      *
-     * @param int|null          $id The unique identifier.
-     * @param string            $name The name.
-     * @param int|null          $competition_id The competition identifier.
-     * @param string|null       $season The season.
-     * @param int|null          $num_courts The number of courts.
-     * @param string|null       $start_time The start time.
-     * @param string            $date_end The end date.
-     * @param string|null       $date_closing The closing date.
-     * @param string|null       $date_withdrawal The withdrawal date.
-     * @param string|null       $date_open The opening date.
-     * @param string|null       $date_start The start date.
-     * @param int|null          $venue The venue identifier.
-     * @param string            $venue_name The venue name.
-     * @param array|string|null $order_of_play The order of play data.
-     * @param string|null       $time_increment The time increment.
-     * @param string|null       $competition_code The competition code.
-     * @param string|null       $grade The grade.
-     * @param int|null                       $num_entries The number of entries.
-     * @param string                         $type The type.
-     * @param float|null                     $payments The payment amount.
+     * @param int|null                        $id The unique identifier.
+     * @param string                          $name The name.
+     * @param int|null                        $competition_id The competition identifier.
+     * @param string|null                     $season The season.
+     * @param int|null                        $num_courts The number of courts.
+     * @param string|null                     $start_time The start time.
+     * @param string                          $date_end The end date.
+     * @param string|null                     $date_closing The closing date.
+     * @param string|null                     $date_withdrawal The withdrawal date.
+     * @param string|null                     $date_open The opening date.
+     * @param string|null                     $date_start The start date.
+     * @param int|null                        $venue The venue identifier.
+     * @param string                          $venue_name The venue name.
+     * @param array|string|null               $order_of_play The order of play data.
+     * @param string|null                     $time_increment The time increment.
+     * @param string|null                     $competition_code The competition code.
+     * @param string|null                     $grade The grade.
+     * @param int|null                        $num_entries The number of entries.
+     * @param string                          $type The type.
+     * @param float|null                      $payments The payment amount.
      * @param Tournament_Information_DTO|null $information Additional information.
      *
      * @return void
@@ -71,13 +71,13 @@ readonly class Tournament_Hydration_DTO {
     public static function from_object( object $data ): self {
         $information = $data->information ?? null;
         if ( is_string( $information ) ) {
-            $decoded     = Serialized_Column::decode_json_first( $information );
+            $decoded     = Json_Column::decode( $information );
             $information = ( null !== $decoded && false !== $decoded ) ? $decoded : $information;
         }
 
         $order_of_play = $data->order_of_play ?? ( $data->orderofplay ?? null );
         if ( is_string( $order_of_play ) ) {
-            $decoded = Serialized_Column::decode_json_first( $order_of_play );
+            $decoded = Json_Column::decode( $order_of_play );
             if ( is_array( $decoded ) ) {
                 $order_of_play = $decoded;
             }

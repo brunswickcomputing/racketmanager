@@ -15,7 +15,7 @@ use InvalidArgumentException;
 use Racketmanager\Domain\DTO\Competition\Event_Config_DTO;
 use Racketmanager\Domain\DTO\Competition\Event_Hydration_DTO;
 use Racketmanager\Domain\Match\Match_Day;
-use Racketmanager\Domain\Shared\Serialized_Column;
+use Racketmanager\Domain\Shared\Json_Column;
 use Racketmanager\Domain\Shared\Typed_Property_Hydrator;
 use Racketmanager\Domain\Value_Objects\Json_Encoder;
 use Racketmanager\Domain\Value_Objects\Match_Start_Time;
@@ -68,7 +68,7 @@ class Event {
         set {
             $this->seasons_assigned = true;
             if ( is_string( $value ) ) {
-                $decoded = Serialized_Column::decode_json_first( $value );
+                $decoded = Json_Column::decode( $value );
                 if ( is_array( $decoded ) ) {
                     $this->seasons_collection   = new Season_Collection( $decoded );
                     $this->raw_unparsed_seasons = null;

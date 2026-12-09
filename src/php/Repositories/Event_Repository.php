@@ -702,7 +702,7 @@ class Event_Repository implements Event_Repository_Interface {
 
             if ( is_array( $stats ) ) {
                 foreach ( $stats as $s => $stat ) {
-                    $stat->custom = stripslashes_deep( maybe_unserialize( $stat->custom ) );
+                    $stat->custom = \Racketmanager\Domain\Shared\Json_Column::unslash( \Racketmanager\Domain\Shared\Json_Column::decode_array( $stat->custom ) );
                     $stats[ $s ]  = $stat;
                 }
             } else {
@@ -830,7 +830,7 @@ class Event_Repository implements Event_Repository_Interface {
                 $id
             )
         );
-        return $result ? (array) maybe_unserialize( $result->settings ) : [];
+        return $result ? \Racketmanager\Domain\Shared\Json_Column::decode_array( $result->settings ) : [];
     }
 
     /**

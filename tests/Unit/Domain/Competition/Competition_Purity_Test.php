@@ -82,7 +82,7 @@ class Competition_Purity_Test extends TestCase {
 		$this->assertFalse( $rc->hasMethod( 'get_matches' ), 'Competition::get_matches must not exist.' );
 	}
 
-	public function test_serialize_unserialize_roundtrip(): void {
+	public function test_dto_hydration_roundtrip(): void {
 		$competition = new Competition(
 			'Summer League',
 			Competition_Type::LEAGUE,
@@ -92,12 +92,26 @@ class Competition_Purity_Test extends TestCase {
 			15
 		);
 
-		$serialized   = serialize( $competition );
-		$unserialized = unserialize( $serialized );
+		$dto = \Racketmanager\Domain\DTO\Competition\Competition_Hydration_DTO::from_object( (object) [
+			'id'        => $competition->id,
+			'name'      => $competition->name,
+			'type'      => $competition->type->value,
+			'age_group' => $competition->age_group,
+			'seasons'   => json_encode( $competition->seasons ),
+			'settings'  => json_encode( $competition->settings->all() ),
+		] );
+		$hydrated = new Competition(
+			$dto->name,
+			$dto->type,
+			$dto->age_group,
+			$dto->seasons,
+			$dto->settings,
+			$dto->id
+		);
 
-		$this->assertInstanceOf( Competition::class, $unserialized );
-		$this->assertSame( 15, $unserialized->id );
-		$this->assertSame( 'Summer League', $unserialized->name );
-		$this->assertSame( 'league', $unserialized->settings->get( 'mode' ) );
+		$this->assertInstanceOf( Competition::class, $hydrated );
+		$this->assertSame( 15, $hydrated->id );
+		$this->assertSame( 'Summer League', $hydrated->name );
+		$this->assertSame( 'league', $hydrated->settings->get( 'mode' ) );
 	}
 }

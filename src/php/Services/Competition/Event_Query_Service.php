@@ -439,7 +439,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
 
         $event_teams = is_array( $result ) ? $result : [];
         foreach ( $event_teams as $i => $event_team ) {
-            $event_team->roster = maybe_unserialize( $event_team->roster );
+            $event_team->roster = \Racketmanager\Domain\Shared\Json_Column::decode_roster( $event_team->roster ?? null );
             $event_team->club   = $club_repo->find_by_id( (int) $event_team->club_id );
             if ( str_contains( (string) $event_team->name, '_' ) ) {
                 $team_name = Team_Naming::generate_name( (string) $event_team->name, $this->get_fixture_lookup(), '__' );
@@ -505,7 +505,7 @@ class Event_Query_Service implements Event_Query_Service_Interface {
             $class        = ( 'alternate' === $class ) ? '' : 'alternate';
             $captain_id   = $team->captain ?? null;
             $captain      = $captain_id ? get_userdata( $captain_id ) : null;
-            $team->roster = isset( $team->roster ) ? maybe_unserialize( $team->roster ) : null;
+            $team->roster = \Racketmanager\Domain\Shared\Json_Column::decode_roster( $team->roster ?? null );
             $team->title  = htmlspecialchars( stripslashes( (string) ( $team->title ?? '' ) ), ENT_QUOTES );
             if ( ! empty( $captain ) ) {
                 $team->captain      = $captain->display_name;

@@ -88,7 +88,7 @@ final class Event_Season_Persistence_Test extends TestCase {
 		);
 	}
 
-	public function test_legacy_serialized_settings_and_seasons_keep_their_keys_and_json_wire_format(): void {
+	public function test_json_settings_and_seasons_keep_their_keys_and_json_wire_format(): void {
 		$seasons  = array( '2026' => array( 'name' => '2026', 'rounds' => array( 1, 2 ) ) );
 		$settings = array( 'mode' => 'knockout' );
 		$event    = Event::from_object(
@@ -96,8 +96,8 @@ final class Event_Season_Persistence_Test extends TestCase {
                 'name'           => 'Open',
                 'type'           => 'singles',
                 'competition_id' => 10,
-                'settings'       => serialize( $settings ),
-                'seasons'        => serialize( $seasons ),
+                'settings'       => json_encode( $settings ),
+                'seasons'        => json_encode( $seasons ),
             )
         );
 
@@ -107,6 +107,21 @@ final class Event_Season_Persistence_Test extends TestCase {
 		$this->assertFalse( $event->update_seasons( $seasons ) );
 		$this->assertTrue( $event->update_seasons( array( '2027' => array( 'name' => '2027' ) ) ) );
 		$this->assertSame( '{"2027":{"name":"2027"}}', $event->get_seasons_json() );
+	}
+
+	public function test_serialized_settings_and_seasons_are_rejected_without_deserialization(): void {
+		$event = Event::from_object(
+			(object) array(
+				'name'           => 'Open',
+				'type'           => 'singles',
+				'competition_id' => 10,
+				'settings'       => serialize( array( 'mode' => 'knockout' ) ),
+				'seasons'        => serialize( array( '2026' => array( 'name' => '2026' ) ) ),
+			)
+		);
+
+		$this->assertSame( array(), $event->get_settings() );
+		$this->assertSame( array(), $event->get_seasons() );
 	}
 
 	public function test_invalid_serialized_settings_are_empty_and_invalid_seasons_remain_unmodified(): void {

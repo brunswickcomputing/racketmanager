@@ -11,6 +11,7 @@ use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Team;
+use Racketmanager\Domain\DTO\Competition\League_Hydration_DTO;
 use Racketmanager\Domain\DTO\Player\Player_Hydration_DTO;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
@@ -43,7 +44,7 @@ final class Production_Hydration_Regression_Test extends TestCase {
         parent::tearDown();
     }
 
-    public function test_event_hydrates_empty_string_serialized_settings_to_declared_types(): void {
+    public function test_event_hydrates_empty_string_json_settings_to_declared_types(): void {
         $competition = Competition_Test_Factory::create(
             id: 1,
             settings: array( 'mode' => 'league' ),
@@ -56,7 +57,7 @@ final class Production_Hydration_Regression_Test extends TestCase {
             'type'           => 'doubles',
             'competition_id' => '1',
             'seasons'        => '',
-            'settings'       => serialize(
+            'settings'       => json_encode(
                 array(
                     'num_rubbers'          => '',
                     'num_sets'             => '',
@@ -86,7 +87,7 @@ final class Production_Hydration_Regression_Test extends TestCase {
         $this->assertSame( array(), $event->num_courts_available );
     }
 
-    public function test_event_hydrates_numeric_string_serialized_settings_to_declared_types(): void {
+    public function test_event_hydrates_numeric_string_json_settings_to_declared_types(): void {
         $competition = Competition_Test_Factory::create(
             id: 1,
             settings: array( 'mode' => 'league' ),
@@ -99,7 +100,7 @@ final class Production_Hydration_Regression_Test extends TestCase {
                 'name'           => 'Summer League Event',
                 'type'           => 'singles',
                 'competition_id' => '1',
-                'settings'       => serialize(
+                'settings'       => json_encode(
                     array(
                         'num_advance' => '2',
                         'is_box'      => '1',
@@ -115,7 +116,7 @@ final class Production_Hydration_Regression_Test extends TestCase {
         $this->assertFalse( $event->entry_open );
     }
 
-    public function test_league_hydrates_empty_string_serialized_settings_to_declared_types(): void {
+    public function test_league_hydrates_empty_string_json_settings_to_declared_types(): void {
         $competition = Competition_Test_Factory::create(
             id: 1,
             settings: array( 'mode' => 'league' ),
@@ -128,7 +129,7 @@ final class Production_Hydration_Regression_Test extends TestCase {
             'title'    => 'Division 1',
             'event_id' => '12',
             'seasons'  => '',
-            'settings' => serialize(
+            'settings' => json_encode(
                 array(
                     'num_teams_per_page'       => '',
                     'num_matches_per_page'     => '',
@@ -153,7 +154,7 @@ final class Production_Hydration_Regression_Test extends TestCase {
         }
     }
 
-    public function test_league_hydrates_numeric_string_serialized_settings_to_declared_types(): void {
+    public function test_league_hydrates_numeric_string_json_settings_to_declared_types(): void {
         $competition = Competition_Test_Factory::create(
             id: 1,
             settings: array( 'mode' => 'league' ),
@@ -165,7 +166,7 @@ final class Production_Hydration_Regression_Test extends TestCase {
             (object) array(
                 'id'       => '34',
                 'title'    => 'Division 1',
-                'settings' => serialize(
+                'settings' => json_encode(
                     array(
                         'num_advance'        => '20',
                         'num_teams_per_page' => '20',
@@ -183,27 +184,25 @@ final class Production_Hydration_Regression_Test extends TestCase {
         $this->assertFalse( property_exists( $league, 'is_archive' ) );
     }
 
-    public function test_league_unserialize_ignores_obsolete_presentation_keys(): void {
+    public function test_league_hydration_dto_ignores_obsolete_presentation_keys(): void {
         $competition = Competition_Test_Factory::create(
             id: 1,
             settings: array( 'mode' => 'league' ),
             type: Competition_Type::LEAGUE
         );
         $event       = Event::from_object( (object) array( 'id' => 12, 'name' => 'Summer', 'type' => 'singles', 'competition_id' => 1 ), $competition );
-        $league      = League::from_object( (object) array( 'id' => '34', 'title' => 'Division 1' ), $event );
-
-        $data                       = $league->__serialize();
-        $data['templates']          = array( 'standings' => 'x' );
-        $data['num_matches_per_page'] = 99;
-        $data['pagination_matches'] = '<a>1</a>';
-        $data['title']              = 'Renamed';
-
-        $restored = ( new \ReflectionClass( League::class ) )->newInstanceWithoutConstructor();
-        $restored->__unserialize( $data );
+        $dto         = League_Hydration_DTO::from_object( (object) array(
+            'id'                   => '34',
+            'title'                => 'Renamed',
+            'templates'            => array( 'standings' => 'x' ),
+            'num_matches_per_page' => 99,
+            'pagination_matches'   => '<a>1</a>',
+        ) );
+        $restored    = new League( $dto, $event );
 
         $this->assertSame( 'Renamed', $restored->title );
         foreach ( array( 'templates', 'num_matches_per_page', 'pagination_matches' ) as $removed_property ) {
-            $this->assertFalse( property_exists( $restored, $removed_property ), "Unserialize must ignore $removed_property." );
+            $this->assertFalse( property_exists( $restored, $removed_property ), "Hydration must ignore $removed_property." );
         }
     }
 

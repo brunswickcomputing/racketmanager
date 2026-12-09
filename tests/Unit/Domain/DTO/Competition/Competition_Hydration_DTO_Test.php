@@ -12,14 +12,14 @@ use Racketmanager\Domain\DTO\Competition\League_Hydration_DTO;
 use stdClass;
 
 class Competition_Hydration_DTO_Test extends TestCase {
-	public function test_league_dto_unserializes_php_settings_and_seasons(): void {
+	public function test_league_dto_decodes_json_settings_and_seasons(): void {
 		$dto = League_Hydration_DTO::from_object( (object) array(
 			'id'       => '7',
 			'title'    => 'Division 1',
 			'event_id' => '3',
 			'sequence' => '1',
-			'settings' => serialize( array( 'num_match_days' => 14 ) ),
-			'seasons'  => serialize( array( '2026' => array( 'name' => '2026' ) ) ),
+			'settings' => wp_json_encode( array( 'num_match_days' => 14 ) ),
+			'seasons'  => wp_json_encode( array( '2026' => array( 'name' => '2026' ) ) ),
 		) );
 
 		$this->assertSame( 7, $dto->id );
@@ -58,12 +58,12 @@ class Competition_Hydration_DTO_Test extends TestCase {
 		$this->assertFalse( method_exists( $dto, 'to_std_class' ) );
 	}
 
-	public function test_event_dto_unserializes_settings_and_keeps_json_seasons(): void {
+	public function test_event_dto_decodes_json_settings_and_keeps_json_seasons(): void {
 		$dto = Event_Hydration_DTO::from_object( (object) array(
 			'id'             => '11',
 			'name'           => 'Open Doubles',
-			'settings'       => serialize( array( 'num_sets' => 5 ) ),
-			'seasons'        => serialize( array( array( 'name' => '2026' ) ) ),
+			'settings'       => wp_json_encode( array( 'num_sets' => 5 ) ),
+			'seasons'        => wp_json_encode( array( array( 'name' => '2026' ) ) ),
 			'competition_id' => '4',
 		) );
 

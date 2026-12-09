@@ -153,7 +153,7 @@ final class Competition_Repository_Resolver_Hydration_Test extends TestCase {
 				'status'       => 'active',
 				'profile'      => 0,
 				'group'        => null,
-				'roster'       => serialize( [ 7, 8 ] ),
+				'roster'       => wp_json_encode( [ 7, 8 ] ),
 				'club_id'      => 4,
 				'team_type'    => 'club',
 				'event_name'   => 'Mens Doubles',

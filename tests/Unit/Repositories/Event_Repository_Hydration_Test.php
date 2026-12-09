@@ -178,7 +178,7 @@ final class Event_Repository_Hydration_Test extends TestCase {
 			'type'           => 'MD',
 			'num_sets'       => 3,
 			'num_rubbers'    => 1,
-			'settings'       => serialize( array( 'primary_league' => 45 ) ),
+			'settings'       => wp_json_encode( array( 'primary_league' => 45 ) ),
 			'seasons'        => '[]',
 			'competition_id' => 9,
 		);

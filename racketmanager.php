@@ -32,7 +32,7 @@ $site_url .= '/';
 
 define( 'RACKETMANAGER', 'racketmanager' );
 define( 'RACKETMANAGER_VERSION', '10.0.0' );
-define( 'RACKETMANAGER_DBVERSION', '10.0.21' );
+define( 'RACKETMANAGER_DBVERSION', '10.0.23' );
 define( 'RACKETMANAGER_SITE', $site_url );
 define( 'RACKETMANAGER_URL', esc_url( plugin_dir_url( __FILE__ ) ) );
 define( 'RACKETMANAGER_PATH', plugin_dir_path( __FILE__ ) );
@@ -136,4 +136,5 @@ add_action(
 // -----------------------------------------------------------------------------
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
     WP_CLI::add_command( 'racketmanager export', 'Racketmanager\Cli\Export_Command' );
+    WP_CLI::add_command( 'racketmanager migrate-serialized-data', 'Racketmanager\Cli\Migrate_Serialized_Data_Command' );
 }

@@ -448,10 +448,10 @@ namespace Racketmanager\Tests\Unit\Services\Fixture {
                 'away_points' => 0,
                 'home_team'   => '10',
                 'away_team'   => '20',
-                'custom'      => serialize( [
+                'custom'      => wp_json_encode( [
                     'sets' => [
-                        1 => $incomplete1,
-                        2 => $incomplete2,
+                        1 => [ 'player1' => '6', 'player2' => '4' ],
+                        2 => [ 'player1' => '7', 'player2' => '5' ],
                     ],
                 ] ),
             ];

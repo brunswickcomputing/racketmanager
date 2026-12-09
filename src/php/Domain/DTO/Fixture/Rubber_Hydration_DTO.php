@@ -5,14 +5,14 @@ namespace Racketmanager\Domain\DTO\Fixture;
 
 use Racketmanager\Domain\Scoring\Set_Normalizer;
 use Racketmanager\Domain\Scoring\Set_Score;
-use Racketmanager\Domain\Shared\Serialized_Column;
+use Racketmanager\Domain\Shared\Json_Column;
 
 /**
  * Data Transfer Object for hydrating a Rubber entity from a rubber row.
  *
  * Strict allowlist of the `rubbers` table columns, the attachments services add to a row
  * (`players`, `reverse_rubbers`, `reverse_rubber`, `class`, `stats`) and active result fields
- * (`sets`, `walkover`) from the serialized `custom` column. The decoded custom data retains
+ * (`sets`, `walkover`) from the JSON `custom` column. The decoded custom data retains
  * status keys such as `share`, `retired` and `invalid` for derived-state calculations.
  * Custom keys take precedence over table columns; unknown row keys are dropped.
  *
@@ -77,11 +77,17 @@ readonly class Rubber_Hydration_DTO {
      * @return self New instance populated with normalized values from the source object.
      */
     public static function from_object( object $data ): self {
-        $row = (array) $data;
-        if ( ! empty( $row['custom'] ) ) {
-            $row = array_merge( $row, Serialized_Column::unslash( Serialized_Column::decode_array( $row['custom'] ) ) );
+        $row        = (array) $data;
+        $custom_raw = $row['custom'] ?? null;
+        if ( is_string( $custom_raw ) && '' === trim( $custom_raw ) ) {
+            $custom = '';
+        } else {
+            $custom = array_key_exists( 'custom', $row ) ? Json_Column::decode_unslashed( $row['custom'] ) : null;
         }
-        $custom = array_key_exists( 'custom', $row ) ? Serialized_Column::decode_unslashed( $row['custom'] ) : null;
+
+        if ( ! empty( $custom ) && is_array( $custom ) ) {
+            $row = array_merge( $row, $custom );
+        }
         $custom = Set_Normalizer::normalize_custom( $custom );
 
         return new self(

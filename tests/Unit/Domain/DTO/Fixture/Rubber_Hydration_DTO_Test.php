@@ -9,7 +9,7 @@ use Racketmanager\Domain\DTO\Fixture\Rubber_Hydration_DTO;
 final class Rubber_Hydration_DTO_Test extends TestCase {
 
     public function test_from_object_casts_string_db_row_and_merges_serialized_custom(): void {
-        $custom = serialize( [ 'sets' => [ 1 => [ 'player1' => '6', 'player2' => '3' ] ], 'stats' => [ 'aces' => 2 ], 'walkover' => 'home', 'share' => true ] );
+        $custom = wp_json_encode( [ 'sets' => [ 1 => [ 'player1' => '6', 'player2' => '3' ] ], 'stats' => [ 'aces' => 2 ], 'walkover' => 'home', 'share' => true ] );
         $dto    = Rubber_Hydration_DTO::from_object( (object) [
             'id'            => '7',
             'match_id'      => '12',
@@ -103,31 +103,21 @@ final class Rubber_Hydration_DTO_Test extends TestCase {
     }
 
     public function test_from_array_matches_from_object(): void {
-        $data = [ 'id' => '3', 'match_id' => '4', 'date' => '2026-01-01 10:00', 'custom' => serialize( [ 'sets' => [] ] ) ];
+        $data = [ 'id' => '3', 'match_id' => '4', 'date' => '2026-01-01 10:00', 'custom' => wp_json_encode( [ 'sets' => [] ] ) ];
 
         $this->assertEquals( Rubber_Hydration_DTO::from_object( (object) $data ), Rubber_Hydration_DTO::from_array( $data ) );
     }
 
-    public function test_from_object_normalizes_incomplete_class_sets(): void {
-        $score      = new \Racketmanager\Domain\Scoring\Set_Score( 6, 3, 7, 2 );
-        $incomplete = unserialize( serialize( $score ), [ 'allowed_classes' => false ] );
-        $this->assertInstanceOf( '__PHP_Incomplete_Class', $incomplete );
-
+    public function test_from_object_rejects_serialized_custom(): void {
         $dto = Rubber_Hydration_DTO::from_object(
             (object) [
                 'id'       => 1,
                 'match_id' => 2,
-                'custom'   => serialize( [ 'sets' => [ 1 => $incomplete ] ] ),
+                'custom'   => serialize( [ 'sets' => [ 1 => [ 'player1' => '6', 'player2' => '3' ] ] ] ),
             ]
         );
 
-        $this->assertIsArray( $dto->sets );
-        $this->assertInstanceOf( \Racketmanager\Domain\Scoring\Set_Score::class, $dto->sets[1] );
-        $this->assertSame( 6, $dto->sets[1]->get_home_games() );
-        $this->assertSame( 3, $dto->sets[1]->get_away_games() );
-        $this->assertSame( 7, $dto->sets[1]->get_home_tiebreak() );
-        $this->assertSame( 2, $dto->sets[1]->get_away_tiebreak() );
-        $this->assertSame( 6, $dto->sets[1]['player1'] );
-        $this->assertSame( 3, $dto->sets[1]['player2'] );
+        $this->assertNull( $dto->sets );
+        $this->assertNull( $dto->custom );
     }
 }

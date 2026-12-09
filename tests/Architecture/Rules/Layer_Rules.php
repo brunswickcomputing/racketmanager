@@ -512,7 +512,6 @@ final class Layer_Rules {
                 [ 'stdClass' ],
                 Rule_Mode::STRICT,
                 [
-                    self::DOMAIN . 'Shared/Serialized_Column.php',
                     self::DOMAIN . 'Value_Objects/Json_Encoder.php',
                     self::DOMAIN . 'Scoring/Set_Normalizer.php',
                 ]
@@ -679,6 +678,16 @@ final class Layer_Rules {
                 Rule_Kind::FORBIDDEN_FUNCTION_CALL,
                 self::WORDPRESS_HOOK_FUNCTIONS,
                 Rule_Mode::STRICT
+            ),
+            new Layer_Rule(
+                'repositories.no_php_serialize',
+                'Production code across all layers must not use PHP serialization functions (serialize, unserialize, maybe_serialize, maybe_unserialize)',
+                'Persist semi-structured custom table data as JSON (wp_json_encode/json_decode/Json_Column) and domain events using Domain_Event_Serializer; PHP serialization is strictly forbidden in custom persistence, queues, services, and controllers outside dedicated one-time migration services (audit backlog Step 4).',
+                [ self::SRC ],
+                Rule_Kind::FORBIDDEN_FUNCTION_CALL,
+                [ 'serialize', 'unserialize', 'maybe_serialize', 'maybe_unserialize' ],
+                Rule_Mode::STRICT,
+                [ self::INFRASTRUCTURE . 'Migration/Serialized_Data_Migration_Service.php' ]
             ),
         ];
     }

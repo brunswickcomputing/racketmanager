@@ -63,7 +63,7 @@ class League_Team_Repository_Test extends TestCase {
             'table_id'  => 500,
             'club_id'   => 10,
             'team_type' => 'P',
-            'roster'    => serialize( [ 77 ] ),
+            'roster'    => wp_json_encode( [ 77 ] ),
         ];
 
         $league_team = $repository->hydrate( $row );
@@ -378,14 +378,14 @@ class League_Team_Repository_Test extends TestCase {
     }
 
     public function test_hydrate_without_injected_repositories_does_not_enrich(): void {
-        $lt = new League_Team_Repository( $this->wpdb )->hydrate( (object) [ 'id' => 1, 'table_id' => 2, 'club_id' => 3, 'team_type' => 'P', 'roster' => serialize( [ 1 ] ) ] );
+        $lt = new League_Team_Repository( $this->wpdb )->hydrate( (object) [ 'id' => 1, 'table_id' => 2, 'club_id' => 3, 'team_type' => 'P', 'roster' => wp_json_encode( [ 1 ] ) ] );
         $this->assertNull( $lt->club );
         $this->assertSame( [], $lt->players );
     }
 
     public function test_hydrate_non_player_team_skips_team_repository(): void {
         $club = Club::from_object( (object) [ 'id' => 3, 'name' => 'C' ] );
-        $lt   = $this->make_repo( 1, 0, $club )->hydrate( (object) [ 'id' => 1, 'table_id' => 2, 'club_id' => 3, 'team_type' => 'D', 'roster' => serialize( [ 1 ] ) ] );
+        $lt   = $this->make_repo( 1, 0, $club )->hydrate( (object) [ 'id' => 1, 'table_id' => 2, 'club_id' => 3, 'team_type' => 'D', 'roster' => wp_json_encode( [ 1 ] ) ] );
         $this->assertSame( $club, $lt->club );
         $this->assertSame( [], $lt->players );
     }
@@ -399,12 +399,12 @@ class League_Team_Repository_Test extends TestCase {
         $player = Player_Factory::from_object( (object) [ 'id' => 5, 'display_name' => 'A B' ] );
         $team   = Team_Factory::from_object( (object) [ 'id' => 9 ] );
         $team->set_players( [ $player ] );
-        $lt = $this->make_repo( 0, 1, null, $team, 9 )->hydrate( (object) [ 'id' => 9, 'table_id' => 2, 'team_type' => 'P', 'roster' => serialize( [] ) ] );
+        $lt = $this->make_repo( 0, 1, null, $team, 9 )->hydrate( (object) [ 'id' => 9, 'table_id' => 2, 'team_type' => 'P', 'roster' => wp_json_encode( [] ) ] );
         $this->assertSame( [ $player ], $lt->players );
     }
 
     public function test_hydrate_lowercase_p_is_not_a_player_team(): void {
-        $lt = $this->make_repo( 0, 0 )->hydrate( (object) [ 'id' => 9, 'table_id' => 2, 'team_type' => 'p', 'roster' => serialize( [ 1 ] ) ] );
+        $lt = $this->make_repo( 0, 0 )->hydrate( (object) [ 'id' => 9, 'table_id' => 2, 'team_type' => 'p', 'roster' => wp_json_encode( [ 1 ] ) ] );
         $this->assertSame( [], $lt->players );
     }
 
@@ -414,13 +414,19 @@ class League_Team_Repository_Test extends TestCase {
     }
 
     public function test_hydrate_missing_team_yields_empty_players(): void {
-        $lt = $this->make_repo( 0, 1, null, null, 4 )->hydrate( (object) [ 'id' => 4, 'table_id' => 2, 'team_type' => 'P', 'roster' => serialize( [ 1 ] ) ] );
+        $lt = $this->make_repo( 0, 1, null, null, 4 )->hydrate( (object) [ 'id' => 4, 'table_id' => 2, 'team_type' => 'P', 'roster' => wp_json_encode( [ 1 ] ) ] );
         $this->assertSame( [], $lt->players );
     }
 
     public function test_hydrate_prefers_team_id_over_id(): void {
         $team = Team_Factory::from_object( (object) [ 'id' => 77 ] );
-        $this->make_repo( 0, 1, null, $team, 77 )->hydrate( (object) [ 'id' => 4, 'team_id' => 77, 'table_id' => 2, 'team_type' => 'P', 'roster' => serialize( [ 1 ] ) ] );
+        $this->make_repo( 0, 1, null, $team, 77 )->hydrate( (object) [ 'id' => 4, 'team_id' => 77, 'table_id' => 2, 'team_type' => 'P', 'roster' => wp_json_encode( [ 1 ] ) ] );
+    }
+
+    public function test_hydrate_serialized_roster_is_rejected_and_skips_team_lookup(): void {
+        $lt = $this->make_repo( 0, 0 )->hydrate( (object) [ 'id' => 4, 'table_id' => 2, 'team_type' => 'P', 'roster' => serialize( [ 1 ] ) ] );
+        $this->assertNull( $lt->roster );
+        $this->assertSame( [], $lt->players );
     }
 
     public function test_find_teams_missing_match_day_returns_empty_without_query_for_empty_or_invalid_ids(): void {

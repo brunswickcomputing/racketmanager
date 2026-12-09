@@ -106,12 +106,12 @@ final class Serialized_Data_Migration_Integration_Test extends TestCase {
         $db->prefix = 'custom_';
         $service    = new Serialized_Data_Migration_Service( $db );
 
-        $comp_name = $service->resolve_table_name( 'competitions', Serialized_Data_Migration_Service::TARGET_TABLES['competitions'] );
+        $comp_name = $service->resolve_table_name( Serialized_Data_Migration_Service::TARGET_TABLES['competitions'] );
         self::assertSame( 'custom_racketmanager_competitions', $comp_name );
 
         // With racketmanager property set on $db:
         $db->racketmanager = 'custom_racketmanager_leagues';
-        $league_name       = $service->resolve_table_name( 'leagues', Serialized_Data_Migration_Service::TARGET_TABLES['leagues'] );
+        $league_name       = $service->resolve_table_name( Serialized_Data_Migration_Service::TARGET_TABLES['leagues'] );
         self::assertSame( 'custom_racketmanager_leagues', $league_name );
     }
 
@@ -640,7 +640,7 @@ final class Serialized_Data_Migration_Integration_Test extends TestCase {
             $db->method( 'prepare' )->willReturnCallback( static fn( $sql, ...$args ) => vsprintf( str_replace( [ '%s', '%d' ], [ "'%s'", '%d' ], (string) $sql ), $args ) );
 
             $service    = new Serialized_Data_Migration_Service( $db );
-            $table_name = $service->resolve_table_name( $key, $table_def );
+            $table_name = $service->resolve_table_name( $table_def );
             $cols       = $table_def['columns'];
 
             $db->expects( self::atLeastOnce() )
@@ -803,5 +803,47 @@ final class Serialized_Data_Migration_Integration_Test extends TestCase {
         self::assertNotNull( $result_e['error'] );
         self::assertSame( 'Unsupported serialized format: E:', $result_e['error'] );
         self::assertSame( $enum_serialized, $result_e['value'] );
+    }
+
+    public function test_is_serialized_string_handles_valid_and_invalid_inputs(): void {
+        // Null sentinel
+        self::assertTrue( Serialized_Data_Migration_Service::is_serialized_string( 'N;' ) );
+
+        // Short length / invalid delimiter
+        self::assertFalse( Serialized_Data_Migration_Service::is_serialized_string( 'N' ) );
+        self::assertFalse( Serialized_Data_Migration_Service::is_serialized_string( 'N;x' ) );
+        self::assertFalse( Serialized_Data_Migration_Service::is_serialized_string( 'foo;' ) );
+        self::assertFalse( Serialized_Data_Migration_Service::is_serialized_string( 'a-1:{};' ) );
+
+        // Invalid trailing characters (neither ; nor })
+        self::assertFalse( Serialized_Data_Migration_Service::is_serialized_string( 's:4:"test":' ) );
+        self::assertFalse( Serialized_Data_Migration_Service::is_serialized_string( 'a:0:{}x' ) );
+
+        // String token type.
+        self::assertTrue( Serialized_Data_Migration_Service::is_serialized_string( 's:4:"test";' ) );
+        self::assertFalse( Serialized_Data_Migration_Service::is_serialized_string( 's:4:test;' ) );
+        self::assertFalse( Serialized_Data_Migration_Service::is_serialized_string( 's:abc:"test";' ) );
+
+        // Structure token types: array, object, enum, custom.
+        self::assertTrue( Serialized_Data_Migration_Service::is_serialized_string( 'a:1:{i:0;s:1:"a";}' ) );
+        self::assertTrue( Serialized_Data_Migration_Service::is_serialized_string( 'O:8:"stdClass":0:{}' ) );
+        self::assertTrue( Serialized_Data_Migration_Service::is_serialized_string( 'E:11:"Suit:Hearts";' ) );
+        self::assertTrue( Serialized_Data_Migration_Service::is_serialized_string( 'C:9:"CustomSer":5:{hello}' ) );
+        self::assertFalse( Serialized_Data_Migration_Service::is_serialized_string( 'a:abc:{}' ) );
+
+        // Scalar token types: boolean, integer, double.
+        self::assertTrue( Serialized_Data_Migration_Service::is_serialized_string( 'b:1;' ) );
+        self::assertTrue( Serialized_Data_Migration_Service::is_serialized_string( 'b:0;' ) );
+        self::assertTrue( Serialized_Data_Migration_Service::is_serialized_string( 'i:123;' ) );
+        self::assertTrue( Serialized_Data_Migration_Service::is_serialized_string( 'i:-456;' ) );
+        self::assertTrue( Serialized_Data_Migration_Service::is_serialized_string( 'd:3.14;' ) );
+        self::assertTrue( Serialized_Data_Migration_Service::is_serialized_string( 'd:1.2E+3;' ) );
+        self::assertFalse( Serialized_Data_Migration_Service::is_serialized_string( 'b:invalid;' ) );
+        self::assertFalse( Serialized_Data_Migration_Service::is_serialized_string( 'i:abc;' ) );
+        self::assertFalse( Serialized_Data_Migration_Service::is_serialized_string( 'd:abc;' ) );
+
+        // Unsupported tokens
+        self::assertFalse( Serialized_Data_Migration_Service::is_serialized_string( 'x:1;' ) );
+        self::assertFalse( Serialized_Data_Migration_Service::is_serialized_string( 'z:123;' ) );
     }
 }

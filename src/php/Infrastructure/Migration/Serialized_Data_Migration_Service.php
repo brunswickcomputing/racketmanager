@@ -5,6 +5,8 @@ namespace Racketmanager\Infrastructure\Migration;
 
 use InvalidArgumentException;
 use LogicException;
+use Racketmanager\Exceptions\Plugin_Exception;
+use Random\RandomException;
 use RuntimeException;
 use SplObjectStorage;
 use stdClass;
@@ -83,16 +85,16 @@ class Serialized_Data_Migration_Service {
     /**
      * Resolves the full table name for a table configuration definition.
      *
-     * @param string                                                 $key Table key.
      * @param array{suffix: string, columns: string[], property?: string} $def Table definition.
+     *
      * @return string Full database table name.
      */
-    public function resolve_table_name( string $key, array $def ): string {
+    public function resolve_table_name( array $def ): string {
         $db = $this->require_wpdb();
         if ( isset( $def['property'] ) && ! empty( $db->{$def['property']} ) ) {
             return (string) $db->{$def['property']};
         }
-        $prefix = isset( $db->prefix ) ? (string) $db->prefix : 'wp_';
+        $prefix = $db->prefix ?? 'wp_';
         return $prefix . $def['suffix'];
     }
 
@@ -105,18 +107,18 @@ class Serialized_Data_Migration_Service {
     public function find_target_table( string $input ): ?array {
         $db             = $this->require_wpdb();
         $trimmed        = strtolower( trim( $input ) );
-        $prefix         = strtolower( isset( $db->prefix ) ? (string) $db->prefix : 'wp_' );
+        $prefix         = strtolower( $db->prefix ?? 'wp_' );
         $without_prefix = str_starts_with( $trimmed, $prefix ) ? substr( $trimmed, strlen( $prefix ) ) : $trimmed;
 
         foreach ( self::TARGET_TABLES as $key => $def ) {
-            $table_name = $this->resolve_table_name( $key, $def );
+            $table_name = $this->resolve_table_name( $def );
             $full_name  = strtolower( $table_name );
             if (
-                $trimmed === strtolower( $key )
-                || $trimmed === strtolower( $def['suffix'] )
-                || $trimmed === $full_name
-                || $without_prefix === strtolower( $def['suffix'] )
-                || ( isset( $def['property'] ) && $trimmed === strtolower( $def['property'] ) )
+                strtolower( $key ) === $trimmed
+                || strtolower( $def['suffix'] ) === $trimmed
+                || $full_name === $trimmed
+                || strtolower( $def['suffix'] ) === $without_prefix
+                || ( isset( $def['property'] ) && strtolower( $def['property'] ) === $trimmed )
             ) {
                 return [
                     'key'        => $key,
@@ -138,7 +140,7 @@ class Serialized_Data_Migration_Service {
      * @param string|null   $table_filter      Optional single table filter.
      * @return Migration_Summary
      *
-     * @throws InvalidArgumentException When the table filter specifies an unknown table.
+     * @throws InvalidArgumentException | RandomException When the table filter specifies an unknown table.
      */
     public function migrate_all(
         int $batch_size = 100,
@@ -151,7 +153,7 @@ class Serialized_Data_Migration_Service {
         if ( null !== $table_filter && '' !== trim( $table_filter ) ) {
             $matched = $this->find_target_table( $table_filter );
             if ( null === $matched ) {
-                throw new InvalidArgumentException( sprintf( 'Unknown target table: %s', $table_filter ) );
+                throw new InvalidArgumentException( esc_html( sprintf( 'Unknown target table: %s', $table_filter ) ) );
             }
             $tables_to_migrate[ $matched['key'] ] = [
                 'table_name' => $matched['table_name'],
@@ -160,7 +162,7 @@ class Serialized_Data_Migration_Service {
         } else {
             foreach ( self::TARGET_TABLES as $key => $def ) {
                 $tables_to_migrate[ $key ] = [
-                    'table_name' => $this->resolve_table_name( $key, $def ),
+                    'table_name' => $this->resolve_table_name( $def ),
                     'columns'    => $def['columns'],
                 ];
             }
@@ -172,7 +174,7 @@ class Serialized_Data_Migration_Service {
         $all_errors            = [];
         $table_results         = [];
 
-        foreach ( $tables_to_migrate as $key => $target ) {
+        foreach ( $tables_to_migrate as $target ) {
             $result = $this->migrate_table(
                 $target['table_name'],
                 $target['columns'],
@@ -203,12 +205,14 @@ class Serialized_Data_Migration_Service {
     /**
      * Migrates specified columns for a single table.
      *
-     * @param string        $table             Full table name.
-     * @param string[]      $columns           Candidate columns.
-     * @param int           $batch_size        Batch size for pagination.
-     * @param bool          $dry_run           Whether to simulate without saving.
+     * @param string        $table Full table name.
+     * @param string[]      $columns Candidate columns.
+     * @param int           $batch_size Batch size for pagination.
+     * @param bool          $dry_run Whether to simulate without saving.
      * @param callable|null $progress_callback Optional progress callback.
+     *
      * @return Migration_Table_Result
+     * @throws RandomException When the table cannot be migrated.
      */
     public function migrate_table(
         string $table,
@@ -217,9 +221,47 @@ class Serialized_Data_Migration_Service {
         bool $dry_run = false,
         ?callable $progress_callback = null
     ): Migration_Table_Result {
-        $db = $this->require_wpdb();
+        $db     = $this->require_wpdb();
+        $result = $this->check_table_preconditions( $db, $table, $columns );
 
-        // 1. Check table existence.
+        if ( null === $result ) {
+            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+            $total_rows = (int) $db->get_var( "SELECT COUNT(*) FROM `$table`" );
+            if ( 0 === $total_rows ) {
+                $result = new Migration_Table_Result(
+                    table: $table,
+                    scanned_rows: 0,
+                    migrated_rows: 0,
+                    migrated_fields: 0,
+                    message: 'Table is empty'
+                );
+            } else {
+                $valid_columns = $this->get_valid_columns( $db, $table, $columns );
+                $result        = $this->migrate_table_batches(
+                    $db,
+                    $table,
+                    $valid_columns,
+                    $total_rows,
+                    $batch_size,
+                    $dry_run,
+                    $progress_callback
+                );
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Checks whether a table exists and is ready for migration.
+     *
+     * @param wpdb     $db Database connection used to inspect the table.
+     * @param string   $table Table name to validate.
+     * @param string[] $columns Candidate column names to validate for migration.
+     *
+     * @return Migration_Table_Result|null A skip result when the table is missing, a readiness result when validation fails, or null when the table is ready.
+     */
+    private function check_table_preconditions( wpdb $db, string $table, array $columns ): ?Migration_Table_Result {
         $table_exists = $db->get_var( $db->prepare( 'SHOW TABLES LIKE %s', $table ) );
         if ( ! $table_exists ) {
             return new Migration_Table_Result(
@@ -229,48 +271,33 @@ class Serialized_Data_Migration_Service {
             );
         }
 
-        // 2. Discover existing target columns in table.
-        $valid_columns = [];
-        foreach ( $columns as $column ) {
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-            $exists = $db->get_var( "SHOW COLUMNS FROM `$table` LIKE '$column'" );
-            if ( ! empty( $exists ) ) {
-                $valid_columns[] = $column;
-            }
-        }
+        $valid_columns = $this->get_valid_columns( $db, $table, $columns );
+        return $this->validate_table_readiness( $db, $table, $valid_columns );
+    }
 
-        if ( empty( $valid_columns ) ) {
-            return new Migration_Table_Result(
-                table: $table,
-                skipped: true,
-                message: 'No candidate columns found in table'
-            );
-        }
-
-        // 3. Check for 'id' primary key column.
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        $has_id = (bool) $db->get_var( "SHOW COLUMNS FROM `$table` LIKE 'id'" );
-        if ( ! $has_id ) {
-            return new Migration_Table_Result(
-                table: $table,
-                skipped: true,
-                message: "Table does not have an 'id' primary key column"
-            );
-        }
-
-        // 4. Count total rows.
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-        $total_rows = (int) $db->get_var( "SELECT COUNT(*) FROM `$table`" );
-        if ( 0 === $total_rows ) {
-            return new Migration_Table_Result(
-                table: $table,
-                scanned_rows: 0,
-                migrated_rows: 0,
-                migrated_fields: 0,
-                message: 'Table is empty'
-            );
-        }
-
+    /**
+     * Executes paginated batch migration over table rows.
+     *
+     * @param wpdb          $db                WordPress database instance.
+     * @param string        $table             Full table name.
+     * @param string[]      $valid_columns     Validated columns to migrate.
+     * @param int           $total_rows        Total row count in the table.
+     * @param int           $batch_size        Batch size for pagination.
+     * @param bool          $dry_run           Dry-run simulation flag.
+     * @param callable|null $progress_callback Optional progress callback.
+     *
+     * @return Migration_Table_Result
+     * @throws RandomException When value migration fails.
+     */
+    private function migrate_table_batches(
+        wpdb $db,
+        string $table,
+        array $valid_columns,
+        int $total_rows,
+        int $batch_size,
+        bool $dry_run,
+        ?callable $progress_callback
+    ): Migration_Table_Result {
         $last_id         = 0;
         $scanned_rows    = 0;
         $migrated_rows   = 0;
@@ -281,7 +308,7 @@ class Serialized_Data_Migration_Service {
         while ( true ) {
             // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $sql = $db->prepare(
-                "SELECT `id`, $column_select FROM `$table` WHERE `id` > %d ORDER BY `id` ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+                "SELECT `id`, $column_select FROM `$table` WHERE `id` > %d ORDER BY `id` LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
                 $last_id,
                 $batch_size
             );
@@ -294,42 +321,18 @@ class Serialized_Data_Migration_Service {
 
             foreach ( $rows as $row ) {
                 $last_id = (int) $row->id;
-                $scanned_rows++;
-                $update_data = [];
+                ++$scanned_rows;
 
-                foreach ( $valid_columns as $column ) {
-                    $raw = $row->$column ?? null;
-                    $res = $this->migrate_value( $raw );
-                    if ( null !== $res['error'] ) {
-                        $errors[] = sprintf( 'Table %s row ID %d column %s: %s', $table, $row->id, $column, $res['error'] );
-                    } elseif ( $res['migrated'] ) {
-                        $update_data[ $column ] = $res['value'];
-                    }
-                }
-
-                if ( ! empty( $update_data ) ) {
-                    if ( $dry_run ) {
-                        $migrated_rows++;
-                        $migrated_fields += count( $update_data );
-                    } else {
-                        $updated = $db->update(
-                            $table,
-                            $update_data,
-                            [ 'id' => $row->id ]
-                        );
-                        if ( false === $updated ) {
-                            $errors[] = sprintf(
-                                'Table %s row ID %d update failed: %s',
-                                $table,
-                                $row->id,
-                                ! empty( $db->last_error ) ? $db->last_error : 'Database update returned false'
-                            );
-                        } else {
-                            $migrated_rows++;
-                            $migrated_fields += count( $update_data );
-                        }
-                    }
-                }
+                $update_data = $this->migrate_row_values( $row, $table, $valid_columns, $errors );
+                $this->apply_row_update(
+                    $table,
+                    (int) $row->id,
+                    $update_data,
+                    $dry_run,
+                    $migrated_rows,
+                    $migrated_fields,
+                    $errors
+                );
             }
 
             if ( null !== $progress_callback ) {
@@ -351,36 +354,170 @@ class Serialized_Data_Migration_Service {
     }
 
     /**
+     * Migrates field values for a single row and collects any migration errors.
+     *
+     * @param stdClass $row           Database row object.
+     * @param string   $table         Full table name.
+     * @param string[] $valid_columns Valid columns to migrate.
+     * @param string[] $errors        Accumulated error list by reference.
+     * @return array<string, mixed> Column updates to apply.
+     * @throws RandomException When value migration fails unexpectedly.
+     */
+    private function migrate_row_values( stdClass $row, string $table, array $valid_columns, array &$errors ): array {
+        $update_data = [];
+        foreach ( $valid_columns as $column ) {
+            $raw = $row->$column ?? null;
+            $res = $this->migrate_value( $raw );
+            if ( null !== $res['error'] ) {
+                $errors[] = sprintf( 'Table %s row ID %d column %s: %s', $table, $row->id, $column, $res['error'] );
+            } elseif ( $res['migrated'] ) {
+                $update_data[ $column ] = $res['value'];
+            }
+        }
+        return $update_data;
+    }
+
+    /**
+     * Applies updates to a row or simulates them during dry run.
+     *
+     * @param string               $table           Full table name.
+     * @param int                  $row_id          Row ID.
+     * @param array<string, mixed> $update_data     Updated column values.
+     * @param bool                 $dry_run         Dry run flag.
+     * @param int                  $migrated_rows   Migrated rows counter by reference.
+     * @param int                  $migrated_fields Migrated fields counter by reference.
+     * @param string[]             $errors          Errors list by reference.
+     */
+    private function apply_row_update(
+        string $table,
+        int $row_id,
+        array $update_data,
+        bool $dry_run,
+        int &$migrated_rows,
+        int &$migrated_fields,
+        array &$errors
+    ): void {
+        if ( empty( $update_data ) ) {
+            return;
+        }
+
+        if ( $dry_run ) {
+            ++$migrated_rows;
+            $migrated_fields += count( $update_data );
+            return;
+        }
+
+        $db      = $this->require_wpdb();
+        $updated = $db->update(
+            $table,
+            $update_data,
+            [ 'id' => $row_id ]
+        );
+        if ( false === $updated ) {
+            $errors[] = sprintf(
+                'Table %s row ID %d update failed: %s',
+                $table,
+                $row_id,
+                ! empty( $db->last_error ) ? $db->last_error : 'Database update returned false'
+            );
+        } else {
+            ++$migrated_rows;
+            $migrated_fields += count( $update_data );
+        }
+    }
+
+    /**
+     * Discovers which candidate columns exist in the table.
+     *
+     * @param wpdb     $db      WordPress database connection.
+     * @param string   $table   Full table name.
+     * @param string[] $columns Candidate columns.
+     * @return string[] Existing columns.
+     */
+    private function get_valid_columns( wpdb $db, string $table, array $columns ): array {
+        $valid_columns = [];
+        foreach ( $columns as $column ) {
+            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            $exists = $db->get_var( "SHOW COLUMNS FROM `$table` LIKE '$column'" );
+            if ( ! empty( $exists ) ) {
+                $valid_columns[] = $column;
+            }
+        }
+        return $valid_columns;
+    }
+
+    /**
+     * Validates table readiness for migration.
+     *
+     * @param wpdb     $db            WordPress database connection.
+     * @param string   $table         Full table name.
+     * @param string[] $valid_columns Discovered valid columns.
+     * @return Migration_Table_Result|null Result if table should be skipped, null if ready.
+     */
+    private function validate_table_readiness( wpdb $db, string $table, array $valid_columns ): ?Migration_Table_Result {
+        if ( empty( $valid_columns ) ) {
+            return new Migration_Table_Result( table: $table, skipped: true, message: 'No candidate columns found in table' );
+        }
+
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $has_id = (bool) $db->get_var( "SHOW COLUMNS FROM `$table` LIKE 'id'" );
+        if ( ! $has_id ) {
+            return new Migration_Table_Result( table: $table, skipped: true, message: "Table does not have an 'id' primary key column" );
+        }
+
+        return null;
+    }
+
+    /**
      * Converts a raw database column value from serialized PHP to JSON if needed.
      *
      * @param mixed $raw Raw value from database.
+     *
      * @return array{migrated: bool, value: ?string, error: ?string}
+     * @throws RandomException When the value cannot be migrated.
      */
     public function migrate_value( mixed $raw ): array {
-        if ( null === $raw || '' === $raw ) {
-            return [ 'migrated' => false, 'value' => null, 'error' => null ];
-        }
-
-        if ( ! is_string( $raw ) ) {
-            return [ 'migrated' => false, 'value' => null, 'error' => null ];
+        if ( ! is_string( $raw ) || '' === trim( $raw ) ) {
+            return [
+                'migrated' => false,
+                'value'    => null,
+                'error'    => null,
+            ];
         }
 
         $trimmed = trim( $raw );
-        if ( '' === $trimmed ) {
-            return [ 'migrated' => false, 'value' => null, 'error' => null ];
-        }
 
-        // If already valid JSON, do nothing.
         if ( self::is_json_string( $trimmed ) ) {
-            return [ 'migrated' => false, 'value' => $trimmed, 'error' => null ];
+            return [
+                'migrated' => false,
+                'value'    => $trimmed,
+                'error'    => null,
+            ];
         }
 
-        // If not serialized PHP, do nothing (e.g. plain scalar text).
         if ( ! self::is_serialized_string( $trimmed ) ) {
-            return [ 'migrated' => false, 'value' => $raw, 'error' => null ];
+            $response = [
+                'migrated' => false,
+                'value'    => $raw,
+                'error'    => null,
+            ];
+        } else {
+            $response = $this->convert_serialized_to_json( $trimmed, $raw );
         }
 
-        // Detect unsupported serialization formats (C: for custom Serializable, E: for PHP Enums).
+        return $response;
+    }
+
+    /**
+     * Converts a confirmed serialized PHP string payload into JSON or returns an error.
+     *
+     * @param string $trimmed Trimmed candidate serialized string.
+     * @param string $raw Original raw string.
+     *
+     * @return array{migrated: bool, value: string, error: ?string}
+     * @throws RandomException When the serialized string is not supported.
+     */
+    private function convert_serialized_to_json( string $trimmed, string $raw ): array {
         if ( str_starts_with( $trimmed, 'C:' ) || str_starts_with( $trimmed, 'E:' ) ) {
             return [
                 'migrated' => false,
@@ -389,7 +526,6 @@ class Serialized_Data_Migration_Service {
             ];
         }
 
-        // Safe unserialize without arbitrary object instantiation.
         $decoded = self::unserialize_safe( $trimmed );
 
         if ( false === $decoded && 'b:0;' !== $trimmed && 'b:0' !== rtrim( $trimmed, ';' ) ) {
@@ -402,28 +538,29 @@ class Serialized_Data_Migration_Service {
 
         try {
             $normalized = self::normalize_decoded_data( $decoded );
+            $json       = function_exists( 'wp_json_encode' ) ? wp_json_encode( $normalized ) : json_encode( $normalized ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode
+
+            if ( false !== $json ) {
+                $response = [
+                    'migrated' => true,
+                    'value'    => $json,
+                    'error'    => null,
+                ];
+            }
+
+            $error = 'Failed to JSON encode unserialized payload: ' . json_last_error_msg();
         } catch ( RuntimeException $e ) {
-            return [
-                'migrated' => false,
-                'value'    => $raw,
-                'error'    => $e->getMessage(),
-            ];
+            $error = $e->getMessage();
         }
 
-        $json = function_exists( 'wp_json_encode' ) ? wp_json_encode( $normalized ) : json_encode( $normalized );
-        if ( false === $json ) {
-            return [
+        if ( empty( $response ) ) {
+            $response = [
                 'migrated' => false,
                 'value'    => $raw,
-                'error'    => 'Failed to JSON encode unserialized payload: ' . json_last_error_msg(),
+                'error'    => $error,
             ];
         }
-
-        return [
-            'migrated' => true,
-            'value'    => $json,
-            'error'    => null,
-        ];
+        return $response;
     }
 
     /**
@@ -439,8 +576,7 @@ class Serialized_Data_Migration_Service {
         $first = $data[0] ?? '';
         $last  = substr( $data, -1 );
         if ( ( '{' === $first && '}' === $last ) || ( '[' === $first && ']' === $last ) || ( '"' === $first && '"' === $last ) ) {
-            json_decode( $data, true );
-            return JSON_ERROR_NONE === json_last_error();
+            return json_validate( $data );
         }
         return false;
     }
@@ -455,34 +591,20 @@ class Serialized_Data_Migration_Service {
         if ( 'N;' === $data ) {
             return true;
         }
-        if ( strlen( $data ) < 4 || ':' !== $data[1] ) {
-            return false;
-        }
-        $last_char = substr( $data, -1 );
-        if ( ';' !== $last_char && '}' !== $last_char ) {
-            return false;
-        }
-        $token = $data[0];
-        switch ( $token ) {
-            case 's':
-                if ( '"' !== substr( $data, -2, 1 ) ) {
-                    return false;
-                }
-                // Fall through.
-            case 'a':
-            case 'O':
-            case 'E':
-            case 'C':
-                return (bool) preg_match( "/^$token:[0-9]+:/s", $data );
-            case 'b':
-            case 'i':
-            case 'd':
-                return (bool) preg_match( "/^$token:[0-9.E+-]+;$/", $data );
-            default:
-                return false;
-        }
-    }
 
+        if ( strlen( $data ) < 4 || ':' !== $data[1] || ! in_array( substr( $data, -1 ), [ ';', '}' ], true ) ) {
+            return false;
+        }
+
+        $token = $data[0];
+
+        return match ( $token ) {
+            's'             => '"' === substr( $data, -2, 1 ) && preg_match( '/^s:\d+:/', $data ),
+            'a', 'O', 'E', 'C' => (bool) preg_match( "/^$token:[0-9]+:/s", $data ),
+            'b', 'i', 'd'      => (bool) preg_match( "/^$token:[0-9.E+-]+;$/", $data ),
+            default         => false,
+        };
+    }
     /**
      * Unserializes legacy PHP serialized data safely without arbitrary class instantiation.
      *
@@ -492,16 +614,16 @@ class Serialized_Data_Migration_Service {
      * @return mixed Unserialized data or false on failure.
      */
     public static function unserialize_safe( string $data ): mixed {
-        // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- Safe allowlisted deserialization strictly for database migration to JSON without arbitrary object instantiation.
+        // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize, WordPress.PHP.NoSilencedErrors.Discouraged -- Safe allowlisted deserialization strictly for database migration to JSON without arbitrary object instantiation.
         $res = @unserialize( $data, [ 'allowed_classes' => [ stdClass::class ] ] );
         if ( false !== $res || 'b:0;' === $data || 'b:0' === rtrim( $data, ';' ) ) {
             return $res;
         }
 
-        // Attempt repair for malformed serialized strings with string length mismatches (e.g. UTF-8 multi-byte or replaced emojis).
+        // Attempt repair for malformed serialized strings with string length mismatches (e.g. UTF-8 multibyte or replaced emojis).
         $repaired = self::repair_serialized_string_lengths( $data );
         if ( $repaired !== $data ) {
-            // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- Safe allowlisted deserialization strictly for database migration to JSON without arbitrary object instantiation.
+            // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize, WordPress.PHP.NoSilencedErrors.Discouraged -- Safe allowlisted deserialization strictly for database migration to JSON without arbitrary object instantiation.
             return @unserialize( $repaired, [ 'allowed_classes' => [ stdClass::class ] ] );
         }
 
@@ -509,14 +631,14 @@ class Serialized_Data_Migration_Service {
     }
 
     /**
-     * Repairs string length descriptors in serialized PHP strings (s:N:"...";).
+     * Repairs string length descriptors in serialized PHP strings (s:N:"";).
      *
      * @param string $data Serialized string with potentially mismatched byte lengths.
      * @return string Repaired serialized string.
      */
     public static function repair_serialized_string_lengths( string $data ): string {
         $result = preg_replace_callback(
-            '/s:(\d+):"(.*?)";(?=[a-zOENsbida]:|}|$)/s',
+            '/s:(\d+):"(.*?)";(?=[OENsbida]:|}|$)/s',
             static function ( array $matches ): string {
                 return 's:' . strlen( $matches[2] ) . ':"' . $matches[2] . '";';
             },
@@ -527,7 +649,12 @@ class Serialized_Data_Migration_Service {
     }
 
     /**
-     * Recursively normalizes decoded data into clean nested arrays/scalars.
+     * Maximum recursion depth permitted during decoded data normalisation.
+     */
+    public const int MAX_NORMALIZATION_DEPTH = 128;
+
+    /**
+     * Recursively normalises decoded data into clean nested arrays/scalars.
      *
      * Strips PHP private/protected property null byte prefixes (\x00Class\x00 and \x00*\x00),
      * and removes __PHP_Incomplete_Class_Name markers.
@@ -540,8 +667,9 @@ class Serialized_Data_Migration_Service {
      * @param int                   $depth           Current recursion depth.
      * @param string|null           $guard_key       Per-call random key for array cycle detection.
      * @param stdClass|null         $guard_marker    Per-call unique marker object for array cycle detection.
+     *
      * @return mixed Clean normalized data.
-     * @throws RuntimeException When cycle, depth limit, guard key collision, or property name collision is detected.
+     * @throws Plugin_Exception | RandomException When cycle, depth limit, guard key collision, or property name collision is detected.
      */
     public static function normalize_decoded_data(
         mixed &$data,
@@ -550,13 +678,11 @@ class Serialized_Data_Migration_Service {
         ?string $guard_key = null,
         ?stdClass $guard_marker = null
     ): mixed {
-        if ( $depth > 128 ) {
-            throw new RuntimeException( 'Maximum recursion depth exceeded during normalization' );
+        if ( $depth > self::MAX_NORMALIZATION_DEPTH ) {
+            throw new Plugin_Exception( 'Maximum recursion depth exceeded during normalization' );
         }
 
-        if ( null === $visited_objects ) {
-            $visited_objects = new SplObjectStorage();
-        }
+        $visited_objects ??= new SplObjectStorage();
 
         if ( null === $guard_key || null === $guard_marker ) {
             $guard_key    = '__rm_cycle_guard_' . bin2hex( random_bytes( 16 ) ) . '__';
@@ -564,58 +690,113 @@ class Serialized_Data_Migration_Service {
         }
 
         if ( is_object( $data ) ) {
-            if ( $visited_objects->contains( $data ) ) {
-                throw new RuntimeException( 'Recursive object reference detected' );
-            }
-            $visited_objects->attach( $data );
-
-            $props = (array) $data;
-            unset( $props['__PHP_Incomplete_Class_Name'] );
-            $normalized = [];
-            try {
-                foreach ( $props as $key => $val ) {
-                    $clean_key = is_string( $key ) ? (string) preg_replace( '/^\x00.*?\x00/', '', $key ) : $key;
-                    if ( array_key_exists( $clean_key, $normalized ) ) {
-                        throw new RuntimeException( 'Property name collision detected for key: ' . $clean_key );
-                    }
-                    $normalized[ $clean_key ] = self::normalize_decoded_data( $val, $visited_objects, $depth + 1, $guard_key, $guard_marker );
-                }
-            } finally {
-                $visited_objects->detach( $data );
-            }
-
-            return $normalized;
+            return self::normalize_object( $data, $visited_objects, $depth, $guard_key, $guard_marker );
         }
 
         if ( is_array( $data ) ) {
-            if ( array_key_exists( $guard_key, $data ) ) {
-                if ( $data[ $guard_key ] === $guard_marker ) {
-                    throw new RuntimeException( 'Recursive array reference detected' );
-                }
-                throw new RuntimeException( 'Guard key collision detected for key: ' . $guard_key );
-            }
-
-            $data[ $guard_key ] = $guard_marker;
-            $normalized         = [];
-            try {
-                foreach ( $data as $key => &$val ) {
-                    if ( $guard_key === $key ) {
-                        continue;
-                    }
-                    $clean_key = is_string( $key ) ? (string) preg_replace( '/^\x00.*?\x00/', '', $key ) : $key;
-                    if ( array_key_exists( $clean_key, $normalized ) ) {
-                        throw new RuntimeException( 'Property name collision detected for key: ' . $clean_key );
-                    }
-                    $normalized[ $clean_key ] = self::normalize_decoded_data( $val, $visited_objects, $depth + 1, $guard_key, $guard_marker );
-                }
-            } finally {
-                unset( $data[ $guard_key ] );
-            }
-
-            return $normalized;
+            return self::normalize_array( $data, $visited_objects, $depth, $guard_key, $guard_marker );
         }
 
         return $data;
+    }
+
+    /**
+     * Normalises an object into an associative array after stripping null-byte prefixes and detecting cycles.
+     *
+     * @param object           $data            Object to normalize.
+     * @param SplObjectStorage $visited_objects Visited objects set for cycle detection.
+     * @param int              $depth           Current recursion depth.
+     * @param string           $guard_key       Per-call random key for array cycle detection.
+     * @param stdClass         $guard_marker    Per-call unique marker object for array cycle detection.
+     *
+     * @return array<string|int, mixed> Clean normalized array representation of object properties.
+     * @throws Plugin_Exception | RandomException When recursion or collision detected.
+     */
+    private static function normalize_object(
+        object $data,
+        SplObjectStorage $visited_objects,
+        int $depth,
+        string $guard_key,
+        stdClass $guard_marker
+    ): array {
+        if ( $visited_objects->contains( $data ) ) {
+            throw new Plugin_Exception( 'Recursive object reference detected' );
+        }
+
+        $visited_objects->attach( $data );
+        $props = (array) $data;
+        unset( $props['__PHP_Incomplete_Class_Name'] );
+
+        $normalized = [];
+        try {
+            foreach ( $props as $key => $val ) {
+                $clean_key = self::clean_property_key( $key );
+                if ( array_key_exists( $clean_key, $normalized ) ) {
+                    throw new Plugin_Exception( 'Property name collision detected for key: ' . $clean_key );
+                }
+                $normalized[ $clean_key ] = self::normalize_decoded_data( $val, $visited_objects, $depth + 1, $guard_key, $guard_marker );
+            }
+        } finally {
+            $visited_objects->detach( $data );
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * Normalises an array after detecting reference cycles and property collisions.
+     *
+     * @param array            $data            Array to normalize (passed by reference).
+     * @param SplObjectStorage $visited_objects Visited objects set for cycle detection.
+     * @param int              $depth           Current recursion depth.
+     * @param string           $guard_key       Per-call random key for array cycle detection.
+     * @param stdClass         $guard_marker    Per-call unique marker object for array cycle detection.
+     *
+     * @return array<string|int, mixed> Clean normalized array.
+     * @throws Plugin_Exception | RandomException When recursion or collision detected.
+     */
+    private static function normalize_array(
+        array &$data,
+        SplObjectStorage $visited_objects,
+        int $depth,
+        string $guard_key,
+        stdClass $guard_marker
+    ): array {
+        if ( array_key_exists( $guard_key, $data ) ) {
+            if ( $data[ $guard_key ] === $guard_marker ) {
+                throw new Plugin_Exception( 'Recursive array reference detected' );
+            }
+            throw new Plugin_Exception( esc_html( 'Guard key collision detected for key: ' . $guard_key ) );
+        }
+
+        $data[ $guard_key ] = $guard_marker;
+        $normalized         = [];
+        try {
+            foreach ( $data as $key => &$val ) {
+                if ( $guard_key === $key ) {
+                    continue;
+                }
+                $clean_key = self::clean_property_key( $key );
+                if ( array_key_exists( $clean_key, $normalized ) ) {
+                    throw new Plugin_Exception( esc_html( 'Property name collision detected for key: ' . $clean_key ) );
+                }
+                $normalized[ $clean_key ] = self::normalize_decoded_data( $val, $visited_objects, $depth + 1, $guard_key, $guard_marker );
+            }
+        } finally {
+            unset( $data[ $guard_key ] );
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * Strips PHP private/protected property null byte prefixes (\x00Class\x00 and \x00*\x00).
+     *
+     * @param string|int $key Property or array key.
+     * @return string|int Cleaned key.
+     */
+    private static function clean_property_key( string|int $key ): string|int {
+        return is_string( $key ) ? (string) preg_replace( '/^\x00[^\x00]*+\x00/', '', $key ) : $key;
     }
 
     /**

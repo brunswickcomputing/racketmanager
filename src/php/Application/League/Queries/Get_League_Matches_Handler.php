@@ -17,10 +17,6 @@ class Get_League_Matches_Handler {
     ) {}
 
     public function handle( Get_League_Matches_Query $query ): League_Matches_Result {
-        if ( function_exists( 'wp_verify_nonce' ) ) {
-            wp_verify_nonce( 'matches' );
-        }
-
         $league = null;
         if ( ! empty( $query->league_id ) ) {
             $league = $this->league_service->get_league( $query->league_id );

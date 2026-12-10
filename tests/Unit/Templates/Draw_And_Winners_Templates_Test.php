@@ -29,6 +29,7 @@ use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
@@ -216,7 +217,7 @@ class Draw_And_Winners_Templates_Test extends TestCase {
 
         $handler = new Get_Tournament_Winners_Handler( $tourn_service );
         $result  = $handler->handle( new Get_Tournament_Winners_Query( tournament_id: 55 ) );
-        $adapter = new Tournament_Shortcode_Adapter( tournament_presenter: new Tournament_Presenter(), player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter() );
+        $adapter = new Tournament_Shortcode_Adapter( tournament_presenter: new Tournament_Presenter(), player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(), request: new Wp_Http_Request() );
         $vm      = $adapter->present_winners( $result );
 
         $this->assertFalse( $vm->is_error() );
@@ -574,7 +575,7 @@ class Draw_And_Winners_Templates_Test extends TestCase {
         $handler   = new Get_Tournament_Draws_Handler( $tournament_service );
 
         $result  = $handler->handle( new Get_Tournament_Draws_Query( tournament_id: 20, draw_id: 'mens-doubles' ) );
-        $adapter = new Tournament_Shortcode_Adapter( tournament_presenter: $presenter, player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter() );
+        $adapter = new Tournament_Shortcode_Adapter( tournament_presenter: $presenter, player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(), request: new Wp_Http_Request() );
         $vm      = $adapter->present_draws( $result );
 
         $this->assertFalse( $vm->is_error() );

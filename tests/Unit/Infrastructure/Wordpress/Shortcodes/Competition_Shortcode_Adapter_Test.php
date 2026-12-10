@@ -18,6 +18,7 @@ use Racketmanager\Application\Competition\Queries\Get_Competitions_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competitions_Query;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Request_Parser;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Domain\DTO\Competition\Competition_Overview_DTO;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Tournament\Tournament;
@@ -88,6 +89,7 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
             'competition_shortcode_presenter' => $this->competition_shortcode_presenter(),
             'tournament_presenter' => new Tournament_Presenter(),
             'player_presenter' => new Player_Presenter(),
+            'request' => new Wp_Http_Request(),
         ];
 
         return new Competition_Shortcode_Adapter( ...array_merge( $defaults, $args ) );

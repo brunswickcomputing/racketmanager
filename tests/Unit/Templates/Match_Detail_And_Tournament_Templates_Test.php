@@ -24,6 +24,7 @@ use Racketmanager\Domain\Scoring\Set_Score;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Option_Request;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter;
 use Racketmanager\Tests\Helpers\Creates_Team_Match_Row_Presenter;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
@@ -211,7 +212,8 @@ class Match_Detail_And_Tournament_Templates_Test extends TestCase {
 		$result     = $handler->handle( $query );
 		$adapter    = new Tournament_Shortcode_Adapter(
 			tournament_presenter: $presenter,
-			player_presenter: new Player_Presenter()
+			player_presenter: new Player_Presenter(),
+			request: new Wp_Http_Request()
 		);
 		$view_model = $adapter->present_match( $result );
 
@@ -307,7 +309,7 @@ class Match_Detail_And_Tournament_Templates_Test extends TestCase {
 		$presenter = new Tournament_Presenter( 'Y-m-d' );
 		$handler   = new Get_Tournament_Match_Handler( $tournament_service, $fixture_service );
 		$result    = $handler->handle( new Get_Tournament_Match_Query( 'summer-championship-2026', 555, $referrer ) );
-		$adapter   = new Tournament_Shortcode_Adapter( tournament_presenter: $presenter, player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter() );
+		$adapter   = new Tournament_Shortcode_Adapter( tournament_presenter: $presenter, player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(), request: new Wp_Http_Request() );
 
 		return $adapter->present_match( $result );
 	}
@@ -409,7 +411,8 @@ class Match_Detail_And_Tournament_Templates_Test extends TestCase {
 		$result     = $handler->handle( new Get_Tournament_Match_Query( 'autumn-box-league', 777 ) );
 		$adapter    = new Tournament_Shortcode_Adapter(
 			tournament_presenter: $presenter,
-			player_presenter: new Player_Presenter()
+			player_presenter: new Player_Presenter(),
+			request: new Wp_Http_Request()
 		);
 		$view_model = $adapter->present_match( $result );
 
@@ -743,7 +746,8 @@ class Match_Detail_And_Tournament_Templates_Test extends TestCase {
 		$result     = $handler->handle( new Get_Tournament_Match_Query( 'played-finals', 999 ) );
 		$adapter    = new Tournament_Shortcode_Adapter(
 			tournament_presenter: $presenter,
-			player_presenter: new Player_Presenter()
+			player_presenter: new Player_Presenter(),
+			request: new Wp_Http_Request()
 		);
 		$view_model = $adapter->present_match( $result );
 
@@ -840,7 +844,8 @@ class Match_Detail_And_Tournament_Templates_Test extends TestCase {
 		$result     = $handler->handle( new Get_Tournament_Match_Query( 'incomplete-class-champ', 1001 ) );
 		$adapter    = new Tournament_Shortcode_Adapter(
 			tournament_presenter: $presenter,
-			player_presenter: new Player_Presenter()
+			player_presenter: new Player_Presenter(),
+			request: new Wp_Http_Request()
 		);
 		$view_model = $adapter->present_match( $result );
 

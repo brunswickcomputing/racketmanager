@@ -20,6 +20,7 @@ use Racketmanager\Domain\Player\Player;
 use Racketmanager\Tests\Helpers\Player_Test_Factory;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\League_Shortcode_Adapter;
 use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter;
 use Racketmanager\Presentation\Presenters\Fixture_Presenter;
@@ -630,7 +631,8 @@ class Matches_Team_List_Template_Test extends TestCase {
             tournament_presenter: $tournament_presenter,
             team_details_presenter: $team_details_presenter,
             player_presenter: new Player_Presenter(),
-            fixture_presenter: new Fixture_Presenter( new Fixture_Link_Service(), $option_gateway, new Php_View_Renderer( dirname( $this->template_path, 2 ) . '/' ) )
+            fixture_presenter: new Fixture_Presenter( new Fixture_Link_Service(), $option_gateway, new Php_View_Renderer( dirname( $this->template_path, 2 ) . '/' ) ),
+            request: new Wp_Http_Request()
         );
 
         $result = $adapter->present_teams( $handler->handle( new Get_League_Teams_Query( league_id: 1, team_id: '12' ) ) );
@@ -780,7 +782,8 @@ class Matches_Team_List_Template_Test extends TestCase {
             tournament_presenter: $tournament_presenter,
             team_details_presenter: $team_details_presenter,
             player_presenter: new Player_Presenter(),
-            fixture_presenter: new Fixture_Presenter( new Fixture_Link_Service(), $option_gateway, new Php_View_Renderer( dirname( $this->template_path, 2 ) . '/' ) )
+            fixture_presenter: new Fixture_Presenter( new Fixture_Link_Service(), $option_gateway, new Php_View_Renderer( dirname( $this->template_path, 2 ) . '/' ) ),
+            request: new Wp_Http_Request()
         );
 
         $result = $adapter->present_teams( $handler->handle( new Get_League_Teams_Query( league_id: 1, team_id: '12' ) ) );

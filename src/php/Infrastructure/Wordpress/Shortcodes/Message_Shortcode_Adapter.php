@@ -4,13 +4,12 @@ declare( strict_types=1 );
 namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 
 use Racketmanager\Application\Message\Queries\Get_Message_Handler;
-use Racketmanager\Application\Message\Queries\Get_Message_Query;
 use Racketmanager\Application\Message\Queries\Get_Messages_Handler;
-use Racketmanager\Application\Message\Queries\Get_Messages_Query;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Message_Presenter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Message\Message_Request_Parser;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use function is_array;
@@ -26,6 +25,7 @@ readonly class Message_Shortcode_Adapter implements Shortcode_Adapter_Interface 
      * @param Get_Messages_Handler               $messages_handler Handler used to retrieve message collections.
      * @param Get_Message_Handler                $message_handler Handler used to retrieve a single message.
      * @param Message_Presenter_Interface        $message_presenter Presenter used to convert messages into view models.
+     * @param Http_Request_Interface             $request Unified HTTP request source.
      * @param Security_Service_Interface|null    $security_service Optional security service used to inspect the current user context.
      * @param Query_Vars_Interface|null          $query_vars Optional query variables provider used to read request query data.
      *
@@ -36,6 +36,7 @@ readonly class Message_Shortcode_Adapter implements Shortcode_Adapter_Interface 
         private Get_Messages_Handler $messages_handler,
         private Get_Message_Handler $message_handler,
         private Message_Presenter_Interface $message_presenter,
+        private Http_Request_Interface $request,
         private ?Security_Service_Interface $security_service = null,
         private ?Query_Vars_Interface $query_vars = null
     ) {}
@@ -130,10 +131,10 @@ readonly class Message_Shortcode_Adapter implements Shortcode_Adapter_Interface 
     /**
      * Retrieves the current HTTP GET parameters.
      *
-     * @return array The contents of the $_GET superglobal, or an empty array when unavailable.
+     * @return array The query parameters, or an empty array when unavailable.
      */
     private function extract_get_params(): array {
-        return $_GET ?? [];
+        return $this->request->query();
     }
 
     /**

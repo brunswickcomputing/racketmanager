@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\League\Queries\Get_League_Matches_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Matches_Query;
 use Racketmanager\Infrastructure\Wordpress\Request\League\League_Request_Parser;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Application\League\Queries\Get_League_Teams_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Teams_Query;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\League_Shortcode_Adapter;
@@ -116,7 +117,8 @@ class Request_State_Presentation_Test extends TestCase {
                 $option_gateway,
                 new \Racketmanager\Services\View\Php_View_Renderer( ( defined( 'RACKETMANAGER_PATH' ) ? RACKETMANAGER_PATH : dirname( __DIR__, 3 ) . '/' ) . 'templates/' )
             ),
-            template_renderer: $args['template_renderer'] ?? null
+            template_renderer: $args['template_renderer'] ?? null,
+            request: new Wp_Http_Request()
         );
     }
 
@@ -131,7 +133,7 @@ class Request_State_Presentation_Test extends TestCase {
         $service->method( 'get_tournament_with_details' )->willReturn( new Tournament_Details_DTO( $tournament, $competition, $this->createStub( Club::class ) ) );
         $service->method( 'get_tournaments' )->willReturn( [ $tournament ] );
         $handler = new Get_Tournament_Handler( $service );
-        $adapter = new Tournament_Shortcode_Adapter( tournament_presenter: new Tournament_Presenter(), player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter() );
+        $adapter = new Tournament_Shortcode_Adapter( tournament_presenter: new Tournament_Presenter(), player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(), request: new Wp_Http_Request() );
         $result = $adapter->present_tournament( $handler->handle( new Get_Tournament_Query( tournament: 'Summer Open', post_id: 73 ) ) );
 
         self::assertSame( 'https://example.test/page/73', $result->vars['form_action'] );

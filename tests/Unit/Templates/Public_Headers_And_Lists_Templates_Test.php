@@ -14,6 +14,7 @@ use Racketmanager\Domain\DTO\Competition\Competition_Overview_DTO;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Tests\Helpers\Player_Test_Factory;
 use Racketmanager\Domain\Tournament\Tournament;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Competition_Shortcode_Adapter;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
@@ -297,7 +298,8 @@ class Public_Headers_And_Lists_Templates_Test extends TestCase {
         $vm    = ( new Competition_Shortcode_Adapter(
             competition_shortcode_presenter: $competition_presenter,
             tournament_presenter: new Tournament_Presenter(),
-            player_presenter: new Player_Presenter()
+            player_presenter: new Player_Presenter(),
+            request: new Wp_Http_Request()
         ) )->present_competitions( $handler->handle( $query ) );
 
         $this->assertEquals( 'competitions', $vm->template );
@@ -387,7 +389,8 @@ class Public_Headers_And_Lists_Templates_Test extends TestCase {
         $vm      = ( new Competition_Shortcode_Adapter(
             competition_shortcode_presenter: $competition_presenter,
             tournament_presenter: new Tournament_Presenter(),
-            player_presenter: new Player_Presenter()
+            player_presenter: new Player_Presenter(),
+            request: new Wp_Http_Request()
         ) )->present_overview( $handler->handle( $query ) );
 
         $this->assertEquals( 'overview', $vm->template );

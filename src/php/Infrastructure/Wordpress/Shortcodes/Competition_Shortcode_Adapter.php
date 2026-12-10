@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 
 use BackedEnum;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Request_Parser;
 use Racketmanager\Application\Competition\DTOs\Competition_Clubs_Result;
 use Racketmanager\Application\Competition\DTOs\Competition_Entry_Result;
@@ -16,22 +17,16 @@ use Racketmanager\Application\Competition\DTOs\Competition_Winners_Result;
 use Racketmanager\Application\Competition\DTOs\Competitions_List_Result;
 use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Clubs_Handler;
-use Racketmanager\Application\Competition\Queries\Get_Competition_Clubs_Query;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Dropdown_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Entry_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Entry_Query;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Events_Handler;
-use Racketmanager\Application\Competition\Queries\Get_Competition_Events_Query;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Overview_Handler;
-use Racketmanager\Application\Competition\Queries\Get_Competition_Overview_Query;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Payment_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Players_Handler;
-use Racketmanager\Application\Competition\Queries\Get_Competition_Players_Query;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Teams_Handler;
-use Racketmanager\Application\Competition\Queries\Get_Competition_Teams_Query;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Winners_Handler;
-use Racketmanager\Application\Competition\Queries\Get_Competition_Winners_Query;
 use Racketmanager\Application\Competition\Queries\Get_Competitions_Handler;
 use Racketmanager\Application\Competition\Queries\Tournament_Entry_Access;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
@@ -83,6 +78,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
      * @param Competition_Shortcode_Presenter       $competition_shortcode_presenter Competition shortcode presenter.
      * @param Tournament_Presenter                  $tournament_presenter Tournament presenter.
      * @param Player_Presenter                      $player_presenter Player presenter.
+     * @param Http_Request_Interface                $request Request.
      * @param Competition_Service|null              $competition_service Competition service.
      * @param Club_Service|null                     $club_service Club service.
      * @param Team_Service|null                     $team_service Team service.
@@ -113,6 +109,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
         private Competition_Shortcode_Presenter $competition_shortcode_presenter,
         private Tournament_Presenter $tournament_presenter,
         private Player_Presenter $player_presenter,
+        private Http_Request_Interface $request,
         private ?Competition_Service $competition_service = null,
         ?Club_Service $club_service = null,
         ?Team_Service $team_service = null,
@@ -169,7 +166,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
         }
         $query_vars = $this->extract_query_vars();
         $user_id    = is_user_logged_in() ? get_current_user_id() : null;
-        $query      = Competition_Request_Parser::competitions( $atts, $query_vars, $_GET ?? [], $user_id ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $query      = Competition_Request_Parser::competitions( $atts, $query_vars, $this->request->query(), $user_id );
 
         $result = $this->competitions_handler->handle( $query );
         if ( $result->is_error() ) {
@@ -190,7 +187,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
     public function show_competition( array|string $atts = [] ): string {
         if ( $this->get_competition_handler && $this->competition_shortcode_presenter ) {
             $query_vars = $this->extract_query_vars();
-            $get        = $_GET ?? []; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            $get        = $this->request->query();
             $query      = Competition_Request_Parser::competition( is_array( $atts ) ? $atts : [], $query_vars, $get );
             $vm         = $this->get_competition_handler->handle( $query );
 
@@ -210,7 +207,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
     public function show_competition_overview( array|string $atts = [] ): string {
         if ( $this->overview_handler && $this->view_presenter ) {
             $query_vars = $this->extract_query_vars();
-            $get        = $_GET ?? []; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            $get        = $this->request->query();
             $query      = Competition_Request_Parser::competition_overview( is_array( $atts ) ? $atts : [], $query_vars, $get );
             $result     = $this->overview_handler->handle( $query );
 
@@ -230,11 +227,12 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
      * @param array|string $atts Query attributes.
      *
      * @return string
+     * @throws Throwable If competition events cannot be rendered.
      */
     public function show_competition_events( array|string $atts = [] ): string {
         if ( $this->events_handler && $this->view_presenter ) {
             $query_vars = $this->extract_query_vars();
-            $get        = $_GET ?? []; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            $get        = $this->request->query();
             $query      = Competition_Request_Parser::competition_events( is_array( $atts ) ? $atts : [], $query_vars, $get );
             $result     = $this->events_handler->handle( $query );
 
@@ -258,7 +256,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
     public function show_competition_teams( array|string $atts = [] ): string {
         if ( $this->teams_handler && $this->view_presenter ) {
             $query_vars = $this->extract_query_vars();
-            $get        = $_GET ?? []; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            $get        = $this->request->query();
             $query      = Competition_Request_Parser::competition_teams( is_array( $atts ) ? $atts : [], $query_vars, $get );
             $result     = $this->teams_handler->handle( $query );
 
@@ -282,7 +280,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
     public function show_competition_clubs( array|string $atts = [] ): string {
         if ( $this->clubs_handler && $this->view_presenter ) {
             $query_vars = $this->extract_query_vars();
-            $get        = $_GET ?? []; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            $get        = $this->request->query();
             $query      = Competition_Request_Parser::competition_clubs( is_array( $atts ) ? $atts : [], $query_vars, $get );
             $result     = $this->clubs_handler->handle( $query );
 
@@ -306,7 +304,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
     public function show_competition_players( array|string $atts = [] ): string {
         if ( $this->players_handler && $this->view_presenter ) {
             $query_vars = $this->extract_query_vars();
-            $get        = $_GET ?? []; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            $get        = $this->request->query();
             $query      = Competition_Request_Parser::competition_players( is_array( $atts ) ? $atts : [], $query_vars, $get );
             $result     = $this->players_handler->handle( $query );
 
@@ -330,7 +328,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
     public function show_competition_winners( array|string $atts = [] ): string {
         if ( $this->winners_handler && $this->view_presenter ) {
             $query_vars = $this->extract_query_vars();
-            $get        = $_GET ?? []; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            $get        = $this->request->query();
             $query      = Competition_Request_Parser::competition_winners( is_array( $atts ) ? $atts : [], $query_vars, $get );
             $result     = $this->winners_handler->handle( $query );
 

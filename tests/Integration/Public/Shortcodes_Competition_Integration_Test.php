@@ -16,6 +16,7 @@ use Racketmanager\Application\Competition\Queries\Get_Competition_Winners_Handle
 use Racketmanager\Application\Competition\Queries\Get_Competitions_Handler;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\DTO\Competition\Competition_Overview_DTO;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Competition_Shortcode_Adapter;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
@@ -115,6 +116,7 @@ class Shortcodes_Competition_Integration_Test extends TestCase {
             competition_shortcode_presenter: $presenter,
             tournament_presenter: new Tournament_Presenter(),
             player_presenter: new Player_Presenter(),
+            request: new Wp_Http_Request(),
             competition_service: $comp_service,
             club_service: $club_service,
             team_service: $team_service,

@@ -32,6 +32,7 @@ use Racketmanager\Domain\DTO\Fixture\Fixture_Details_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Infrastructure\Persistence\Legacy_Fixture_Listing_Finder;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Matches_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Matches_List_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
@@ -560,6 +561,7 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
             new Get_Match_Header_Handler( $service ),
             new Get_Match_Detail_Handler( $service, $players, $rubbers ?? $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ) ),
             new Match_Shortcode_Presenter( new Shortcode_View_Presenter( new Shortcode_Template_Renderer( $renderer, new Club_Presenter(), new Player_Presenter() ) ), new Fixture_Presenter( new Fixture_Link_Service(), $this->createStub( Option_Gateway_Interface::class ), $renderer ), $players ),
+            new Wp_Http_Request(),
             new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Query_Vars()
         );
     }

@@ -13,6 +13,7 @@ use Racketmanager\Domain\Communication\Message;
 use Racketmanager\Domain\Communication\Message_Factory;
 use Racketmanager\Domain\Player\User;
 use Racketmanager\Domain\Player\User_Factory;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Message_Shortcode_Adapter;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Message_Presenter;
@@ -240,6 +241,7 @@ class Message_Shortcode_Handlers_Test extends TestCase {
             $this->createStub( Get_Messages_Handler::class ),
             $handler,
             new Message_Presenter(),
+            request: new Wp_Http_Request(),
             security_service: new class implements \Racketmanager\Application\Ports\Security_Service_Interface {
                 public function is_user_logged_in(): bool { return true; }
                 public function get_current_user_id(): int { return 101; }
@@ -287,6 +289,7 @@ class Message_Shortcode_Handlers_Test extends TestCase {
             $handler,
             $this->createStub( Get_Message_Handler::class ),
             new Message_Presenter(),
+            request: new Wp_Http_Request(),
             security_service: new class implements \Racketmanager\Application\Ports\Security_Service_Interface {
                 public function is_user_logged_in(): bool { return true; }
                 public function get_current_user_id(): int { return 101; }
@@ -324,6 +327,7 @@ class Message_Shortcode_Handlers_Test extends TestCase {
             $handler,
             $this->createStub( Get_Message_Handler::class ),
             new Message_Presenter(),
+            request: new Wp_Http_Request(),
             security_service: new class implements \Racketmanager\Application\Ports\Security_Service_Interface {
                 public function is_user_logged_in(): bool { return true; }
                 public function get_current_user_id(): int { return 101; }
@@ -349,7 +353,8 @@ class Message_Shortcode_Handlers_Test extends TestCase {
             $this->view_presenter,
             $messages_handler,
             $message_handler,
-            new Message_Presenter()
+            new Message_Presenter(),
+            request: new Wp_Http_Request()
         );
 
         $this->assertNotEmpty( $adapter->show_messages( [] ) );

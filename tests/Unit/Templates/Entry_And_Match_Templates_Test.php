@@ -7,6 +7,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Entry_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Entry_Query;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Competition_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\League_Shortcode_Adapter;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
@@ -113,7 +114,8 @@ class Entry_And_Match_Templates_Test extends TestCase {
                 new Player_Presenter()
             ),
             tournament_presenter: $tournament_presenter ?? new Tournament_Presenter(),
-            player_presenter: new Player_Presenter()
+            player_presenter: new Player_Presenter(),
+            request: new Wp_Http_Request()
         );
 
         return $adapter->present_entry( $result );
@@ -553,6 +555,7 @@ class Entry_And_Match_Templates_Test extends TestCase {
             team_details_presenter: new Team_Details_Presenter( new Wp_Option_Gateway(), new Settings_Service() ),
             player_presenter: new Player_Presenter(),
             fixture_presenter: new Fixture_Presenter( new Fixture_Link_Service(), new Wp_Option_Gateway(), new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ) ),
+            request: new Wp_Http_Request(),
             template_renderer: $this->template_renderer
         );
 

@@ -26,6 +26,7 @@ use Racketmanager\Application\League\Queries\Get_League_Teams_Handler;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\League_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Fixture_Shortcode_Adapter;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
@@ -65,6 +66,7 @@ class League_Shortcode_Adapter_Test extends TestCase {
                 new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway(),
                 new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' )
             ),
+            request: $overrides['request'] ?? new Wp_Http_Request(),
             get_league_standings_handler: $overrides['get_league_standings_handler'] ?? $this->createStub( Get_League_Standings_Handler::class ),
             league_standings_presenter: $overrides['league_standings_presenter'] ?? $this->createStub( League_Standings_Presenter::class ),
             view_presenter: $overrides['view_presenter'] ?? $this->createStub( Shortcode_View_Presenter::class ),

@@ -25,6 +25,7 @@ use Racketmanager\Presentation\Presenters\League_Standings_Presenter;
 use Racketmanager\Presentation\Presenters\Notification_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\League_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Presentation\View_Models\League_Standings_View_Model;
@@ -88,7 +89,8 @@ final class Public_Links_Modernization_Test extends TestCase {
                 $option_gateway,
                 $this->view_renderer
             ),
-            template_renderer: $args['template_renderer'] ?? $this->template_renderer
+            template_renderer: $args['template_renderer'] ?? $this->template_renderer,
+            request: new Wp_Http_Request()
         );
     }
 
@@ -451,7 +453,8 @@ final class Public_Links_Modernization_Test extends TestCase {
         $vm = ( new \Racketmanager\Infrastructure\Wordpress\Shortcodes\Competition_Shortcode_Adapter(
             competition_shortcode_presenter: $competition_presenter,
             tournament_presenter: $tournament_presenter,
-            player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter()
+            player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(),
+            request: new Wp_Http_Request()
         ) )->present_entry( $handler->handle( $query ) );
         $this->assertSame( 'entry-form-clubs-list', $vm->template );
         $this->assertArrayHasKey( 'club_urls', $vm->vars );
@@ -965,7 +968,7 @@ final class Public_Links_Modernization_Test extends TestCase {
 
         $presenter = new Tournament_Presenter( 'j M Y' );
         $handler   = new Get_Tournament_Overview_Handler( $tournament_service );
-        $adapter   = new Tournament_Shortcode_Adapter( tournament_presenter: $presenter, player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter() );
+        $adapter   = new Tournament_Shortcode_Adapter( tournament_presenter: $presenter, player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(), request: new Wp_Http_Request() );
         $vm        = $adapter->present_overview( $handler->handle( new Get_Tournament_Overview_Query( tournament_id: 25 ) ) );
 
         $this->assertFalse( $vm->is_error() );
@@ -1006,7 +1009,7 @@ final class Public_Links_Modernization_Test extends TestCase {
 
         $presenter = new Tournament_Presenter( 'j M Y' );
         $handler   = new Get_Tournament_Overview_Handler( $tournament_service );
-        $adapter   = new Tournament_Shortcode_Adapter( tournament_presenter: $presenter, player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter() );
+        $adapter   = new Tournament_Shortcode_Adapter( tournament_presenter: $presenter, player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(), request: new Wp_Http_Request() );
         $vm        = $adapter->present_overview( $handler->handle( new Get_Tournament_Overview_Query( tournament_id: 26 ) ) );
 
         $this->assertFalse( $vm->is_error() );

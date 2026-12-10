@@ -29,6 +29,7 @@ use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Shared\Seo_Slug;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Parser;
 use Racketmanager\Presentation\Presenters\Order_Of_Play_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
@@ -58,6 +59,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      *
      * @param Tournament_Presenter                   $tournament_presenter Presenter used to format tournament data.
      * @param Player_Presenter                       $player_presenter Presenter used to format player data.
+     * @param Http_Request_Interface                 $request HTTP request source.
      * @param Shortcode_View_Presenter|null          $view_presenter Optional view presenter instance.
      * @param Get_Tournament_Handler|null            $tournament_handler Optional handler for retrieving tournament data.
      * @param Get_Tournament_Overview_Handler|null   $overview_handler Optional handler for retrieving tournament overview data.
@@ -80,6 +82,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
     public function __construct(
         private Tournament_Presenter $tournament_presenter,
         private Player_Presenter $player_presenter,
+        private Http_Request_Interface $request,
         ?Shortcode_View_Presenter $view_presenter = null,
         private ?Get_Tournament_Handler $tournament_handler = null,
         private ?Get_Tournament_Overview_Handler $overview_handler = null,
@@ -832,7 +835,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      * @return array GET request parameters, or an empty array when none are available.
      */
     private function extract_get_params(): array {
-        return $_GET ?? []; // phpcs:ignore WordPress.Security.NonceVerification.Recommended.
+        return $this->request->query();
     }
 
     /**
@@ -856,5 +859,4 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
     private function normalize_atts( array|string $atts ): array {
         return is_array( $atts ) ? $atts : [];
     }
-
 }

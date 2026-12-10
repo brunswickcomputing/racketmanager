@@ -16,6 +16,7 @@ use Racketmanager\Application\Login\Queries\Get_Password_Reset_Form_Query;
 use Racketmanager\Domain\Player\User;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Login\Login_Request_Parser;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Login_Shortcode_Adapter;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
@@ -236,7 +237,8 @@ class Login_Shortcode_Handlers_Test extends TestCase {
             $login_handler,
             $password_lost_handler,
             $password_reset_handler,
-            $member_account_handler
+            $member_account_handler,
+            request: new Wp_Http_Request()
         );
 
         $this->assertNotEmpty( $adapter->render_login_form( [] ) );

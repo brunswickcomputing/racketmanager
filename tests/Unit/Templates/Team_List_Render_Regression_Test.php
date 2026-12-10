@@ -23,6 +23,7 @@ use Racketmanager\Presentation\Presenters\Favourite_Presenter;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Infrastructure\Gateways\Account\Wp_User_Favourites_Gateway;
 use Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Security\Security_Service;
 use Racketmanager\Presentation\Presenters\Team_Details_Presenter;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
@@ -82,7 +83,8 @@ class Team_List_Render_Regression_Test extends TestCase {
                 $option_gateway,
                 new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' )
             ),
-            template_renderer: $args['template_renderer'] ?? $this->template_renderer
+            template_renderer: $args['template_renderer'] ?? $this->template_renderer,
+            request: new Wp_Http_Request()
         );
     }
 

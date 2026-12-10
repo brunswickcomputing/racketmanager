@@ -12,6 +12,7 @@ use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Parser;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter;
 use Racketmanager\Presentation\Presenters\Order_Of_Play_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
@@ -139,6 +140,7 @@ class Get_Order_Of_Play_Handler_Test extends TestCase
         $adapter = new Tournament_Shortcode_Adapter(
             tournament_presenter: new Tournament_Presenter(),
             player_presenter: new Player_Presenter(),
+            request: new Wp_Http_Request(),
             order_of_play_presenter: $this->order_of_play_presenter
         );
         $vm = $adapter->present_order_of_play($result);
@@ -205,6 +207,7 @@ class Get_Order_Of_Play_Handler_Test extends TestCase
         $adapter = new Tournament_Shortcode_Adapter(
             tournament_presenter: new Tournament_Presenter(),
             player_presenter: new Player_Presenter(),
+            request: new Wp_Http_Request(),
             order_of_play_presenter: $this->order_of_play_presenter
         );
         $vm = $adapter->present_order_of_play($result);
@@ -234,6 +237,7 @@ class Get_Order_Of_Play_Handler_Test extends TestCase
         $adapter = new Tournament_Shortcode_Adapter(
             tournament_presenter: new Tournament_Presenter(),
             player_presenter: new Player_Presenter(),
+            request: new Wp_Http_Request(),
             order_of_play_presenter: $this->order_of_play_presenter
         );
         $vm = $adapter->present_order_of_play($result);

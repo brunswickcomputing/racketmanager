@@ -26,6 +26,7 @@ use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\League_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter;
 use Racketmanager\Presentation\Presenters\Fixture_Presenter;
 use Racketmanager\Presentation\Presenters\League_Archive_Presenter;
@@ -74,6 +75,7 @@ class League_Shortcode_Adapter_Mapping_Test extends TestCase {
             team_details_presenter: $overrides['team_details_presenter'] ?? new Team_Details_Presenter( $this->createStub( Option_Gateway_Interface::class ), $settings ),
             player_presenter: $overrides['player_presenter'] ?? new Player_Presenter(),
             fixture_presenter: $overrides['fixture_presenter'] ?? $this->createStub( Fixture_Presenter::class ),
+            request: $overrides['request'] ?? new Wp_Http_Request(),
             get_league_standings_handler: $this->createStub( Get_League_Standings_Handler::class ),
             league_standings_presenter: $this->createStub( League_Standings_Presenter::class ),
             view_presenter: $this->createStub( Shortcode_View_Presenter::class ),

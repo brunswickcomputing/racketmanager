@@ -38,6 +38,7 @@ use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Team\Team_Factory;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\League_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Presentation\Presenters\League_Archive_Presenter;
 use Racketmanager\Presentation\Presenters\Fixture_Presenter;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
@@ -129,6 +130,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
                 $option_gateway,
                 new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' )
             ),
+            request: new Wp_Http_Request(),
             get_league_standings_handler: $get_league_standings_handler,
             league_standings_presenter: $league_standings_presenter,
             view_presenter: $view_presenter,
@@ -628,7 +630,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
         $renderer       = $this->create_renderer();
 
         $league_repository = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
-        $league_repository->expects( $this->exactly( 2 ) )
+        $league_repository->expects( $this->exactly( 3 ) )
             ->method( 'get_match_day' )
             ->with( 1, '', 'current' )
             ->willReturn( 2 );

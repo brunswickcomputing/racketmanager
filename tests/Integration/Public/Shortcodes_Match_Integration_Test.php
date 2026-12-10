@@ -37,6 +37,7 @@ namespace Racketmanager\Tests\Integration\Public {
     use Racketmanager\Application\Ports\Option_Gateway_Interface;
     use Racketmanager\Domain\Fixture\Fixture;
     use Racketmanager\Domain\Fixture\Fixture_Factory;
+    use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
     use Racketmanager\Infrastructure\Wordpress\Shortcodes\Matches_Shortcode_Adapter;
     use Racketmanager\Presentation\Presenters\Club_Presenter;
     use Racketmanager\Presentation\Presenters\Match_Shortcode_Presenter;
@@ -168,7 +169,8 @@ namespace Racketmanager\Tests\Integration\Public {
                 new Get_Match_Score_Handler( $detail_service ),
                 new Get_Match_Header_Handler( $detail_service ),
                 new Get_Match_Detail_Handler( $detail_service, $this->createStub( Player_Service::class ), $this->createStub( Rubber_Repository_Interface::class ) ),
-                new Match_Shortcode_Presenter( new Shortcode_View_Presenter( new Shortcode_Template_Renderer( $renderer, new Club_Presenter(), new Player_Presenter() ) ), new Fixture_Presenter( $link_service, $this->createStub( Option_Gateway_Interface::class ), $renderer ), $this->createStub( Player_Service::class ) )
+                new Match_Shortcode_Presenter( new Shortcode_View_Presenter( new Shortcode_Template_Renderer( $renderer, new Club_Presenter(), new Player_Presenter() ) ), new Fixture_Presenter( $link_service, $this->createStub( Option_Gateway_Interface::class ), $renderer ), $this->createStub( Player_Service::class ) ),
+                new Wp_Http_Request()
             );
             $this->container->set( Matches_Shortcode_Adapter::class, fn() => $this->shortcode );
         }

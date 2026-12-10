@@ -17,6 +17,7 @@ use Racketmanager\Application\Login\Queries\Get_Password_Lost_Form_Query;
 use Racketmanager\Application\Login\Queries\Get_Password_Reset_Form_Handler;
 use Racketmanager\Application\Login\Queries\Get_Password_Reset_Form_Query;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Login_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
@@ -59,7 +60,8 @@ class Login_Shortcode_Adapter_Test extends TestCase {
             $this->login_form_handler,
             $this->password_lost_form_handler,
             $this->password_reset_form_handler,
-            $this->member_account_form_handler
+            $this->member_account_form_handler,
+            new Wp_Http_Request()
         );
     }
 
@@ -129,7 +131,8 @@ class Login_Shortcode_Adapter_Test extends TestCase {
                 $login_form_handler,
                 $this->password_lost_form_handler,
                 $this->password_reset_form_handler,
-                $this->member_account_form_handler
+                $this->member_account_form_handler,
+                new Wp_Http_Request()
             );
 
             $output = $adapter->render_login_form( [], '' );
@@ -165,6 +168,7 @@ class Login_Shortcode_Adapter_Test extends TestCase {
                 $this->password_lost_form_handler,
                 $this->password_reset_form_handler,
                 $this->member_account_form_handler,
+                new Wp_Http_Request(),
                 security_service: $security_service
             );
 
@@ -204,6 +208,7 @@ class Login_Shortcode_Adapter_Test extends TestCase {
                 $this->password_lost_form_handler,
                 $this->password_reset_form_handler,
                 $this->member_account_form_handler,
+                new Wp_Http_Request(),
                 security_service: $security_service
             );
 
@@ -249,6 +254,7 @@ class Login_Shortcode_Adapter_Test extends TestCase {
                 $this->password_lost_form_handler,
                 $this->password_reset_form_handler,
                 $this->member_account_form_handler,
+                new Wp_Http_Request(),
                 security_service: $security_service
             );
 

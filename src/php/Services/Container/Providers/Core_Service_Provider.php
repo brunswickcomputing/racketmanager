@@ -541,6 +541,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 password_lost_form_handler: $c->get( Get_Password_Lost_Form_Handler::class ),
                 password_reset_form_handler: $c->get( Get_Password_Reset_Form_Handler::class ),
                 member_account_form_handler: $c->get( Get_Member_Account_Form_Handler::class ),
+                request: $c->get( Http_Request_Interface::class ),
                 security_service: $c->get( Security_Service_Interface::class ),
                 query_vars: $c->get( Query_Vars_Interface::class )
             )
@@ -557,6 +558,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 messages_handler: $c->get( Get_Messages_Handler::class ),
                 message_handler: $c->get( Get_Message_Handler::class ),
                 message_presenter: $c->get( Message_Presenter_Interface::class ),
+                request: $c->get( Http_Request_Interface::class ),
                 security_service: $c->get( Security_Service_Interface::class ),
                 query_vars: $c->get( Query_Vars_Interface::class )
             )
@@ -611,6 +613,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 alert_handler: $c->get( Get_Alert_Handler::class ),
                 player_presenter: $c->get( Player_Presenter_Interface::class ),
                 invoice_presenter: $c->get( Invoice_Presenter_Interface::class ),
+                request: $c->get( Http_Request_Interface::class ),
                 template_renderer: $c->get( Template_Renderer_Interface::class ),
                 security_service: $c->get( Security_Service_Interface::class ),
                 query_vars: $c->get( Query_Vars_Interface::class )

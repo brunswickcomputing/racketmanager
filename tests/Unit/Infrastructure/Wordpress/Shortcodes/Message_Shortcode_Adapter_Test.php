@@ -11,6 +11,7 @@ use Racketmanager\Application\Message\Queries\Get_Message_Query;
 use Racketmanager\Application\Message\Queries\Get_Messages_Handler;
 use Racketmanager\Application\Message\Queries\Get_Messages_Query;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Message_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Message_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
@@ -45,7 +46,8 @@ class Message_Shortcode_Adapter_Test extends TestCase {
             $view_presenter,
             $this->messages_handler,
             $this->message_handler,
-            new Message_Presenter()
+            new Message_Presenter(),
+            new Wp_Http_Request()
         );
     }
 

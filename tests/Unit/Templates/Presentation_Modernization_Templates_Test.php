@@ -56,6 +56,7 @@ use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Domain\Tournament\Tournament_Entry;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Competition_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
@@ -338,6 +339,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $adapter = new Tournament_Shortcode_Adapter(
             tournament_presenter: $presenter,
             player_presenter: new Player_Presenter(),
+            request: new Wp_Http_Request(),
             competition_service: $competition_service
         );
 
@@ -433,7 +435,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $handler = new Get_Tournament_Draws_Handler(
             tournament_service: $tournament_service
         );
-        $adapter = new Tournament_Shortcode_Adapter( tournament_presenter: $presenter, player_presenter: new Player_Presenter() );
+        $adapter = new Tournament_Shortcode_Adapter( tournament_presenter: $presenter, player_presenter: new Player_Presenter(), request: new Wp_Http_Request() );
 
         $tournament = $this->getMockBuilder( Tournament::class )
                            ->onlyMethods( [ 'is_event_allowed' ] )
@@ -481,7 +483,8 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         );
         $adapter = new Tournament_Shortcode_Adapter(
             tournament_presenter: $presenter,
-            player_presenter: $player_presenter
+            player_presenter: $player_presenter,
+            request: new Wp_Http_Request()
         );
 
         $tournament = new Tournament();
@@ -948,7 +951,8 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
                 new Player_Presenter()
             ),
             tournament_presenter: $tournament_presenter ?? new Tournament_Presenter(),
-            player_presenter: $player_presenter ?? new Player_Presenter()
+            player_presenter: $player_presenter ?? new Player_Presenter(),
+            request: new Wp_Http_Request()
         );
     }
 

@@ -22,6 +22,7 @@ use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Scoring\Set_Score;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Tournament\Tournament;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
@@ -171,7 +172,8 @@ class Match_Tournament_Real_Template_Test extends TestCase {
         $handler = new Get_Tournament_Matches_Handler( $service );
         $adapter = new Tournament_Shortcode_Adapter(
             tournament_presenter: new Tournament_Presenter(),
-            player_presenter: new Player_Presenter()
+            player_presenter: new Player_Presenter(),
+            request: new Wp_Http_Request()
         );
 
         return $this->view_presenter()->render( $adapter->present_matches( $handler->handle( new Get_Tournament_Matches_Query( 9, $selected ) ) ) );
@@ -641,7 +643,8 @@ class Match_Tournament_Real_Template_Test extends TestCase {
         $handler   = new Get_Tournament_Draws_Handler( $tournament_service );
         $adapter   = new Tournament_Shortcode_Adapter(
             tournament_presenter: $presenter,
-            player_presenter: new Player_Presenter()
+            player_presenter: new Player_Presenter(),
+            request: new Wp_Http_Request()
         );
 
         $result = $handler->handle( new Get_Tournament_Draws_Query( 5, 12 ) );
@@ -714,7 +717,8 @@ class Match_Tournament_Real_Template_Test extends TestCase {
         $handler          = new Get_Tournament_Players_Handler( $tournament_service );
         $adapter          = new Tournament_Shortcode_Adapter(
             tournament_presenter: $presenter,
-            player_presenter: $player_presenter
+            player_presenter: $player_presenter,
+            request: new Wp_Http_Request()
         );
 
         $result = $handler->handle( new Get_Tournament_Players_Query( 5, 101 ) );

@@ -6,6 +6,7 @@ namespace Racketmanager\Tests\Unit\Templates;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Handler;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Request_Parser;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Query;
 use Racketmanager\Application\Event\Queries\Get_Event_Handler;
 use Racketmanager\Application\Event\Queries\Get_Event_Query;
@@ -465,7 +466,7 @@ class Parent_Page_Templates_Test extends TestCase {
             tab: 'draws'
         );
 
-        $adapter = new Tournament_Shortcode_Adapter( tournament_presenter: $this->tournament_presenter, player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter() );
+        $adapter = new Tournament_Shortcode_Adapter( tournament_presenter: $this->tournament_presenter, player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(), request: new Wp_Http_Request() );
         $vm      = $adapter->present_tournament( $handler->handle( $query ) );
 
         $this->assertSame( 'draws', $vm->vars['tab'] );
@@ -517,7 +518,7 @@ class Parent_Page_Templates_Test extends TestCase {
         $tournament_service->method( 'get_tournaments' )->willReturn( [ $details ] );
 
         $handler = new Get_Tournament_Handler( $tournament_service );
-        $adapter = new Tournament_Shortcode_Adapter( tournament_presenter: $this->tournament_presenter, player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter() );
+        $adapter = new Tournament_Shortcode_Adapter( tournament_presenter: $this->tournament_presenter, player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(), request: new Wp_Http_Request() );
 
         // 1. With match_day -> tab forced to matches
         $query1 = new Get_Tournament_Query( tournament: 88, match_day: '2026-09-02' );

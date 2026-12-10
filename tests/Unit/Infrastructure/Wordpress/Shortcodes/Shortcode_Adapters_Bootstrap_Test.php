@@ -114,6 +114,7 @@ use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\League_Standings_Presenter;
 use Racketmanager\Presentation\Presenters\Matches_List_Presenter;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Club_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Competition_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Email_Shortcode_Adapter;
@@ -299,7 +300,8 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             $this->createStub( Shortcode_View_Presenter::class ),
             $this->createStub( Get_Messages_Handler::class ),
             $this->createStub( Get_Message_Handler::class ),
-            new \Racketmanager\Presentation\Presenters\Message_Presenter()
+            new \Racketmanager\Presentation\Presenters\Message_Presenter(),
+            new Wp_Http_Request()
         );
         $this->assertInstanceOf( Message_Shortcode_Adapter::class, $message_adapter );
 
@@ -504,7 +506,8 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             $overrides[ Get_Login_Form_Handler::class ] ?? $this->createStub( Get_Login_Form_Handler::class ),
             $overrides[ Get_Password_Lost_Form_Handler::class ] ?? $this->createStub( Get_Password_Lost_Form_Handler::class ),
             $overrides[ Get_Password_Reset_Form_Handler::class ] ?? $this->createStub( Get_Password_Reset_Form_Handler::class ),
-            $overrides[ Get_Member_Account_Form_Handler::class ] ?? $this->createStub( Get_Member_Account_Form_Handler::class )
+            $overrides[ Get_Member_Account_Form_Handler::class ] ?? $this->createStub( Get_Member_Account_Form_Handler::class ),
+            $overrides['request'] ?? new Wp_Http_Request()
         );
     }
 
@@ -549,7 +552,8 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             $view_presenter,
             $class === Get_Messages_Handler::class ? $handler : $this->createStub( Get_Messages_Handler::class ),
             $class === Get_Message_Handler::class ? $handler : $this->createStub( Get_Message_Handler::class ),
-            new \Racketmanager\Presentation\Presenters\Message_Presenter()
+            new \Racketmanager\Presentation\Presenters\Message_Presenter(),
+            new Wp_Http_Request()
         );
     }
 
@@ -566,7 +570,8 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             $overrides[ Get_Team_Order_Handler::class ] ?? $this->createStub( Get_Team_Order_Handler::class ),
             $overrides[ Get_Alert_Handler::class ] ?? $this->createStub( Get_Alert_Handler::class ),
             $overrides['player_presenter'] ?? new \Racketmanager\Presentation\Presenters\Player_Presenter(),
-            $overrides['invoice_presenter'] ?? new \Racketmanager\Presentation\Presenters\Invoice_Presenter()
+            $overrides['invoice_presenter'] ?? new \Racketmanager\Presentation\Presenters\Invoice_Presenter(),
+            $overrides['request'] ?? new Wp_Http_Request()
         );
     }
 
@@ -670,6 +675,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             competition_shortcode_presenter: $overrides['competition_shortcode_presenter'] ?? new Competition_Shortcode_Presenter( new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ), new \Racketmanager\Presentation\Presenters\Club_Presenter(), new Player_Presenter() ),
             tournament_presenter: $overrides['tournament_presenter'] ?? new Tournament_Presenter(),
             player_presenter: $overrides['player_presenter'] ?? new Player_Presenter(),
+            request: $overrides['request'] ?? new Wp_Http_Request(),
             competition_service: $comp_service,
             club_service: $club_service,
             team_service: $overrides['team_service'] ?? $this->createStub( Team_Service::class ),
@@ -734,7 +740,8 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             $overrides['score'] ?? $this->createStub( Get_Match_Score_Handler::class ),
             $overrides['header'] ?? $this->createStub( Get_Match_Header_Handler::class ),
             $overrides['detail'] ?? $this->createStub( Get_Match_Detail_Handler::class ),
-            $overrides['match_presenter'] ?? $this->createStub( Match_Shortcode_Presenter::class )
+            $overrides['match_presenter'] ?? $this->createStub( Match_Shortcode_Presenter::class ),
+            $overrides['request'] ?? new Wp_Http_Request()
         );
     }
 
@@ -778,6 +785,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
                 new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway(),
                 new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' )
             ),
+            request: $overrides['request'] ?? new Wp_Http_Request(),
             get_league_standings_handler: $overrides['get_league_standings_handler'] ?? $this->createStub( Get_League_Standings_Handler::class ),
             league_standings_presenter: $overrides['league_standings_presenter'] ?? $this->createStub( League_Standings_Presenter::class ),
             view_presenter: $overrides['view_presenter'] ?? $this->createStub( Shortcode_View_Presenter::class ),
@@ -913,6 +921,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         return new Tournament_Shortcode_Adapter(
             tournament_presenter: $overrides['tournament_presenter'] ?? new \Racketmanager\Presentation\Presenters\Tournament_Presenter(),
             player_presenter: $overrides['player_presenter'] ?? new \Racketmanager\Presentation\Presenters\Player_Presenter(),
+            request: $overrides['request'] ?? new Wp_Http_Request(),
             view_presenter: $overrides['view_presenter'] ?? $this->createStub( Shortcode_View_Presenter::class ),
             tournament_handler: $overrides['tournament_handler'] ?? $this->createStub( Get_Tournament_Handler::class ),
             overview_handler: $overrides['overview_handler'] ?? $this->createStub( Get_Tournament_Overview_Handler::class ),

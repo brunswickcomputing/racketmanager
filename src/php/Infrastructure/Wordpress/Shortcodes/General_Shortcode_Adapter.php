@@ -18,6 +18,7 @@ use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Invoice_Presenter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Player_Presenter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\General\General_Request_Parser;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use function is_array;
@@ -41,6 +42,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
      * @param Get_Alert_Handler                  $alert_handler Handler used to retrieve alert data.
      * @param Player_Presenter_Interface         $player_presenter Presenter used to format player data.
      * @param Invoice_Presenter_Interface        $invoice_presenter Presenter used to format invoice data.
+     * @param Http_Request_Interface             $request Unified HTTP request source.
      * @param Template_Renderer_Interface|null   $template_renderer Optional template renderer.
      * @param Security_Service_Interface|null    $security_service Optional security service.
      * @param Query_Vars_Interface|null          $query_vars Optional query variables provider.
@@ -60,6 +62,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
         private Get_Alert_Handler $alert_handler,
         private Player_Presenter_Interface $player_presenter,
         private Invoice_Presenter_Interface $invoice_presenter,
+        private Http_Request_Interface $request,
         private ?Template_Renderer_Interface $template_renderer = null,
         private ?Security_Service_Interface $security_service = null,
         private ?Query_Vars_Interface $query_vars = null
@@ -73,8 +76,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
      * @return string Rendered players directory output, or rendered error output when the query fails.
      */
     public function show_players( array|string $atts = [] ): string {
-        $is_logged_in = $this->security_service ? $this->security_service->is_user_logged_in() : ( function_exists( 'is_user_logged_in' ) && is_user_logged_in() );
-        $user_id      = $is_logged_in ? ( $this->security_service ? $this->security_service->get_current_user_id() : ( function_exists( 'get_current_user_id' ) ? get_current_user_id() : null ) ) : null;
+        [ $is_logged_in, $user_id ] = $this->resolve_user_context();
 
         $query = General_Request_Parser::players(
             $this->normalize_atts( $atts ),
@@ -86,15 +88,12 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
 
         $result = $this->players_handler->handle( $query );
         if ( $result->is_error() ) {
-            return $this->view_presenter->render( Shortcode_View_Model::for_error( $result->error_message ?? '' ) );
+            return $this->render_error( $result->error_message ?? '' );
         }
 
-        $search_results = null;
-        if ( ( ! empty( $result->players ) || ! empty( $result->search_string ) ) && $this->template_renderer ) {
-            $search_results = $this->template_renderer->render( 'players-list', [ 'players' => $result->players ] );
-        }
+        $search_results = $this->render_players_list( $result->players, $result->search_string );
 
-        $filename = ! empty( $result->template ) ? 'players-' . $result->template : 'players';
+        $filename = $this->resolve_template( 'players', $result->template );
 
         $player_vm = $this->player_presenter->present_players_directory(
             search_string: $result->search_string ?? '',
@@ -122,10 +121,10 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
 
         $result = $this->player_handler->handle( $query );
         if ( $result->is_error() || null === $result->player ) {
-            return $this->view_presenter->render( Shortcode_View_Model::for_error( $result->error_message ?? __( 'Player not found', 'racketmanager' ) ) );
+            return $this->render_error( $result->error_message ?? __( 'Player not found', 'racketmanager' ) );
         }
 
-        $filename = ! empty( $result->template ) ? 'player-' . $result->template : 'player';
+        $filename = $this->resolve_template( 'player', $result->template );
 
         $player_vm = $this->player_presenter->present_player(
             player: $result->player,
@@ -147,8 +146,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
      * @return string Rendered favourites view, or rendered error view when favourites retrieval fails.
      */
     public function show_favourites( array|string $atts = [] ): string {
-        $is_logged_in = $this->security_service ? $this->security_service->is_user_logged_in() : ( function_exists( 'is_user_logged_in' ) && is_user_logged_in() );
-        $user_id      = $is_logged_in ? ( $this->security_service ? $this->security_service->get_current_user_id() : ( function_exists( 'get_current_user_id' ) ? get_current_user_id() : null ) ) : null;
+        [ $is_logged_in, $user_id ] = $this->resolve_user_context();
 
         $query = General_Request_Parser::favourites(
             $this->normalize_atts( $atts ),
@@ -160,10 +158,10 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
 
         $result = $this->favourites_handler->handle( $query );
         if ( $result->is_error() ) {
-            return $this->view_presenter->render( Shortcode_View_Model::for_error( $result->error_message ?? '' ) );
+            return $this->render_error( $result->error_message ?? '' );
         }
 
-        $filename = ! empty( $result->template ) ? 'form-favourites-' . $result->template : 'form-favourites';
+        $filename = $this->resolve_template( 'form-favourites', $result->template );
 
         return $this->view_presenter->render( Shortcode_View_Model::for_template( $filename, [ 'favourite_types' => $result->favourite_types ], 'form' ) );
     }
@@ -187,7 +185,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
 
         $result = $this->invoice_handler->handle( $query );
         if ( $result->is_error() || null === $result->invoice ) {
-            return $this->view_presenter->render( Shortcode_View_Model::for_error( $result->error_message ?? __( 'Invoice not found', 'racketmanager' ) ) );
+            return $this->render_error( $result->error_message ?? __( 'Invoice not found', 'racketmanager' ) );
         }
 
         $invoice_vm = $this->invoice_presenter->present_invoice(
@@ -200,7 +198,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
             login_url: $result->login_url
         );
 
-        $filename = ! empty( $result->template ) ? 'invoice-' . $result->template : 'invoice';
+        $filename = $this->resolve_template( 'invoice', $result->template );
 
         return $this->view_presenter->render(
             Shortcode_View_Model::for_template(
@@ -234,10 +232,10 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
 
         $result = $this->purchase_order_handler->handle( $query );
         if ( $result->is_error() || null === $result->invoice ) {
-            return $this->view_presenter->render( Shortcode_View_Model::for_error( $result->error_message ?? __( 'Invoice not found', 'racketmanager' ), 'modal' ) );
+            return $this->render_error( $result->error_message ?? __( 'Invoice not found', 'racketmanager' ), 'modal' );
         }
 
-        $filename = ! empty( $result->template ) ? 'purchase-order-modal-' . $result->template : 'purchase-order-modal';
+        $filename = $this->resolve_template( 'purchase-order-modal', $result->template );
 
         return $this->view_presenter->render(
             Shortcode_View_Model::for_template(
@@ -263,8 +261,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
      * @return string Rendered memberships output or rendered error message.
      */
     public function show_memberships( array|string $atts = [] ): string {
-        $is_logged_in = $this->security_service ? $this->security_service->is_user_logged_in() : ( function_exists( 'is_user_logged_in' ) && is_user_logged_in() );
-        $user_id      = $is_logged_in ? ( $this->security_service ? $this->security_service->get_current_user_id() : ( function_exists( 'get_current_user_id' ) ? get_current_user_id() : null ) ) : null;
+        [ $is_logged_in, $user_id ] = $this->resolve_user_context();
 
         $query = General_Request_Parser::memberships(
             $this->normalize_atts( $atts ),
@@ -276,12 +273,12 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
 
         $result = $this->memberships_handler->handle( $query );
         if ( $result->is_error() ) {
-            return $this->view_presenter->render( Shortcode_View_Model::for_error( $result->error_message ?? __( 'Player not found', 'racketmanager' ) ) );
+            return $this->render_error( $result->error_message ?? __( 'Player not found', 'racketmanager' ) );
         }
 
         $template_args['clubs']         = array_map( fn( $c ) => $this->player_presenter->present_club_membership( $c ), $result->clubs );
         $template_args['clubs_archive'] = array_map( fn( $c ) => $this->player_presenter->present_club_membership( $c ), $result->clubs_archive );
-        $filename                       = ! empty( $result->template ) ? 'player-clubs-' . $result->template : 'player-clubs';
+        $filename                       = $this->resolve_template( 'player-clubs', $result->template );
 
         return $this->view_presenter->render( Shortcode_View_Model::for_template( $filename, $template_args, 'account' ) );
     }
@@ -305,10 +302,10 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
 
         $result = $this->player_search_handler->handle( $query );
         if ( $result->is_error() ) {
-            return $this->view_presenter->render( Shortcode_View_Model::for_error( $result->error_message ?? '' ) );
+            return $this->render_error( $result->error_message ?? '' );
         }
 
-        $filename = ! empty( $result->template ) ? 'players-list-' . $result->template : 'players-list';
+        $filename = $this->resolve_template( 'players-list', $result->template );
 
         return $this->view_presenter->render( Shortcode_View_Model::for_template( $filename, [ 'players' => $result->players ] ) );
     }
@@ -333,10 +330,10 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
 
         $result = $this->team_order_handler->handle( $query );
         if ( $result->is_error() ) {
-            return $this->view_presenter->render( Shortcode_View_Model::for_error( $result->error_message ?? '' ) );
+            return $this->render_error( $result->error_message ?? '' );
         }
 
-        $filename = ! empty( $result->template ) ? 'team-order-' . $result->template : 'team-order';
+        $filename = $this->resolve_template( 'team-order', $result->template );
 
         return $this->view_presenter->render(
             Shortcode_View_Model::for_template(
@@ -369,7 +366,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
         );
 
         $result   = $this->alert_handler->handle( $query );
-        $filename = ! empty( $result->template ) ? 'alert-' . $result->template : 'alert';
+        $filename = $this->resolve_template( 'alert', $result->template );
 
         return $this->view_presenter->render(
             Shortcode_View_Model::for_template(
@@ -402,6 +399,65 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
     }
 
     /**
+     * Renders the players list template if search criteria or players are present and a renderer is configured.
+     *
+     * @param array       $players List of players to render.
+     * @param string|null $search_string Optional search string.
+     *
+     * @return string|null Rendered players list HTML, or null when criteria are not met or no renderer is configured.
+     */
+    private function render_players_list( array $players, ?string $search_string ): ?string {
+        if ( ( ! empty( $players ) || ! empty( $search_string ) ) && $this->template_renderer ) {
+            return $this->template_renderer->render( 'players-list', [ 'players' => $players ] );
+        }
+
+        return null;
+    }
+
+    /**
+     * Renders a shortcode error view using the provided message and optional alert variant.
+     *
+     * @param string|null $message Error message to display, or empty string if none provided.
+     * @param string|null $variant Optional alert variant (e.g. 'modal').
+     *
+     * @return string Rendered error output.
+     */
+    private function render_error( ?string $message = '', ?string $variant = null ): string {
+        return $this->view_presenter->render( Shortcode_View_Model::for_error( $message ?? '', $variant ) );
+    }
+
+    /**
+     * Resolves the template filename by appending an optional template suffix to the base prefix.
+     *
+     * @param string      $prefix Base template filename prefix.
+     * @param string|null $template Optional template suffix.
+     *
+     * @return string Suffix-appended template name when provided, or the base prefix.
+     */
+    private function resolve_template( string $prefix, ?string $template ): string {
+        return ! empty( $template ) ? $prefix . '-' . $template : $prefix;
+    }
+
+    /**
+     * Resolves the current user authentication status and user identifier.
+     *
+     * @return array{0: bool, 1: ?int} Tuple of [ is_logged_in, user_id ].
+     */
+    private function resolve_user_context(): array {
+        $is_logged_in = $this->security_service?->is_user_logged_in()
+                        ?? ( function_exists( 'is_user_logged_in' ) && is_user_logged_in() );
+
+        if ( ! $is_logged_in ) {
+            return [ false, null ];
+        }
+
+        $user_id = $this->security_service?->get_current_user_id()
+                   ?? ( function_exists( 'get_current_user_id' ) ? get_current_user_id() : null );
+
+        return [ true, $user_id ];
+    }
+
+    /**
      * Extracts query variables from the configured query variable provider.
      *
      * Returns an empty array when no query variable provider is available.
@@ -418,7 +474,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
      * @return array GET parameters from the current request, or an empty array when none are available.
      */
     private function extract_get_params(): array {
-        return $_GET ?? [];
+        return $this->request->query();
     }
 
     /**

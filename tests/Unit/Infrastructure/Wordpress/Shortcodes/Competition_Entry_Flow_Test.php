@@ -18,6 +18,7 @@ use Racketmanager\Domain\Tournament\Tournament_Entry;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Exceptions\Service_Missing_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Query_Vars;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Competition_Shortcode_Adapter;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
@@ -74,6 +75,7 @@ class Competition_Entry_Flow_Test extends TestCase {
             'competition_shortcode_presenter' => $this->create_competition_presenter(),
             'tournament_presenter' => new Tournament_Presenter(),
             'player_presenter' => new Player_Presenter(),
+            'request' => new Wp_Http_Request(),
         ];
 
         return new Competition_Shortcode_Adapter( ...array_merge( $defaults, $args ) );

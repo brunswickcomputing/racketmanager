@@ -18,6 +18,7 @@ use Racketmanager\Domain\Competition\Season_Collection;
 use Racketmanager\Domain\DTO\Club\Club_Player_DTO;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Domain\Tournament\Tournament_Entry;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Competition_Shortcode_Adapter;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
@@ -103,7 +104,8 @@ final class Entry_Tournament_Handler_Permissions_Test extends TestCase {
                 new Player_Presenter()
             ),
             tournament_presenter: new Tournament_Presenter( 'd/m/Y' ),
-            player_presenter: new Player_Presenter()
+            player_presenter: new Player_Presenter(),
+            request: new Wp_Http_Request()
         );
 
         return $adapter->present_entry( $result );

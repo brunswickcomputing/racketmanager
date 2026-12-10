@@ -37,6 +37,7 @@ use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Exceptions\Fixture_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Argument_Exception;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Competition_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Event_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\League_Shortcode_Adapter;
@@ -143,6 +144,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
                 $option_gateway,
                 new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' )
             ),
+            request: $args['request'] ?? new Wp_Http_Request(),
             template_renderer: $args['template_renderer'] ?? null,
             competition_service: $args['competition_service'] ?? null,
             team_service: $args['team_service'] ?? null,
@@ -945,7 +947,8 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         $vm        = new Competition_Shortcode_Adapter(
             competition_shortcode_presenter: $this->competition_presenter(),
             tournament_presenter: $presenter,
-            player_presenter: new Player_Presenter()
+            player_presenter: new Player_Presenter(),
+            request: new Wp_Http_Request()
         )->present_clubs( $handler->handle( new Get_Competition_Clubs_Query( competition_id: 1, club_identifier: '5', template: '' ) ) );
 
         $this->assertSame( 'clubs', $vm->template, (string) $vm->error_message );

@@ -10,15 +10,15 @@ use Racketmanager\Application\Login\Queries\Get_Password_Reset_Form_Handler;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Login\Login_Request_Parser;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use function is_array;
-use function is_object;
 
 /**
  * Adapts login-related shortcode rendering to the corresponding form handlers and view presenter.
  *
- * Normalizes shortcode attributes, gathers request and query context, delegates form preparation
+ * Normalises shortcode attributes, gathers request and query context, delegates form preparation
  * to dedicated handlers, and renders either raw HTML or template-backed view models.
  *
  * Supports login, password lost, password reset, and member account form output. Uses injected
@@ -34,6 +34,7 @@ readonly class Login_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      * @param Get_Password_Lost_Form_Handler     $password_lost_form_handler Handler responsible for generating the password lost form.
      * @param Get_Password_Reset_Form_Handler    $password_reset_form_handler Handler responsible for generating the password reset form.
      * @param Get_Member_Account_Form_Handler    $member_account_form_handler Handler responsible for generating the member account form.
+     * @param Http_Request_Interface             $request Unified HTTP request source.
      * @param Security_Service_Interface|null    $security_service Optional security service used for validation and access checks.
      * @param Query_Vars_Interface|null          $query_vars Optional query variables provider used to read request context.
      *
@@ -45,6 +46,7 @@ readonly class Login_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         private Get_Password_Lost_Form_Handler $password_lost_form_handler,
         private Get_Password_Reset_Form_Handler $password_reset_form_handler,
         private Get_Member_Account_Form_Handler $member_account_form_handler,
+        private Http_Request_Interface $request,
         private ?Security_Service_Interface $security_service = null,
         private ?Query_Vars_Interface $query_vars = null
     ) {}
@@ -106,7 +108,7 @@ readonly class Login_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      * @return string The rendered password lost form markup.
      */
     public function render_password_lost_form( array|string $vars = [] ): string {
-        $is_logged_in = $this->security_service ? $this->security_service->is_user_logged_in() : ( function_exists( 'is_user_logged_in' ) ? is_user_logged_in() : false );
+        $is_logged_in = $this->security_service ? $this->security_service->is_user_logged_in() : ( function_exists( 'is_user_logged_in' ) && is_user_logged_in() );
 
         $query = Login_Request_Parser::password_lost_form(
             $this->normalize_atts( $vars ),
@@ -155,8 +157,8 @@ readonly class Login_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      * @return string The rendered member account form markup.
      */
     public function generate_member_account_form( array|string $vars = [] ): string {
-        $is_logged_in = $this->security_service ? $this->security_service->is_user_logged_in() : ( function_exists( 'is_user_logged_in' ) ? is_user_logged_in() : false );
-        $user_id      = $is_logged_in ? ( $this->security_service ? $this->security_service->get_current_user_id() : ( function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : null ) ) : null;
+        $is_logged_in = $this->security_service ? $this->security_service->is_user_logged_in() : ( function_exists( 'is_user_logged_in' ) && is_user_logged_in() );
+        $user_id      = $is_logged_in ? ( $this->security_service ? $this->security_service->get_current_user_id() : ( function_exists( 'get_current_user_id' ) ? get_current_user_id() : null ) ) : null;
 
         $query = Login_Request_Parser::member_account_form(
             $this->normalize_atts( $vars ),
@@ -172,8 +174,13 @@ readonly class Login_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->view_presenter->render( Shortcode_View_Model::for_template( $result->template ?? 'form-member-account', $result->vars, $result->template_type ?? 'form' ) );
     }
 
+    /**
+     * Loads translations for the component.
+     *
+     * @return void
+     */
     public function load_translations(): void {
-        // Translation loading hook
+        // Translation loading hook.
     }
 
     /**
@@ -191,7 +198,7 @@ readonly class Login_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      * @return array The GET parameters from the current request, or an empty array if none are available.
      */
     private function extract_get_params(): array {
-        return $_GET ?? [];
+        return $this->request->query();
     }
 
     /**
@@ -200,7 +207,7 @@ readonly class Login_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      * @return array The request parameters from the global request data, or an empty array if unavailable.
      */
     private function extract_request_params(): array {
-        return $_REQUEST ?? [];
+        return $this->request->request();
     }
 
     /**
@@ -209,11 +216,11 @@ readonly class Login_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      * @return array Server parameters from the global server environment.
      */
     private function extract_server_params(): array {
-        return $_SERVER ?? [];
+        return $this->request->server();
     }
 
     /**
-     * Normalizes the provided attributes into an array.
+     * Normalises the provided attributes into an array.
      *
      * @param array|string $atts Attributes to normalize.
      *

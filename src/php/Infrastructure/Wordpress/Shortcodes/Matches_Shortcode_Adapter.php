@@ -15,8 +15,10 @@ use Racketmanager\Application\Matches\Queries\Get_Match_Score_Handler;
 use Racketmanager\Application\Matches\Queries\Get_Match_Score_Query;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Domain\Shared\Seo_Slug;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Presentation\Presenters\Match_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\Matches_List_Presenter;
+use Throwable;
 use function get_permalink;
 use function get_the_ID;
 use function gmdate;
@@ -33,20 +35,44 @@ use function wp_unslash;
  * - [dailymatches] / [latest_results]: Get_Daily_Matches_Handler / Get_Latest_Results_Handler -> Matches_List_Presenter
  * - [score] / [match-header] / [match-detail]: Get_Match_*_Handler -> Match_Shortcode_Presenter
  */
-class Matches_Shortcode_Adapter implements Shortcode_Adapter_Interface {
+readonly class Matches_Shortcode_Adapter implements Shortcode_Adapter_Interface {
+    /**
+     * Injects the handlers, presenters, request service, and optional query variable provider used by the shortcode controller.
+     *
+     * @param Get_Daily_Matches_Handler  $daily_matches_handler Handles daily match lookup queries.
+     * @param Get_Latest_Results_Handler $latest_results_handler Handles latest result lookup queries.
+     * @param Matches_List_Presenter     $presenter Formats match list output.
+     * @param Get_Match_Score_Handler    $score_handler Handles match score lookup queries.
+     * @param Get_Match_Header_Handler   $header_handler Handles match header lookup queries.
+     * @param Get_Match_Detail_Handler   $detail_handler Handles match detail lookup queries.
+     * @param Match_Shortcode_Presenter  $match_presenter Formats individual match shortcode output.
+     * @param Http_Request_Interface     $request Provides access to the current HTTP request.
+     * @param Query_Vars_Interface|null  $query_vars Provides query variable access, when available.
+     *
+     * @return void
+     */
     public function __construct(
-        private readonly Get_Daily_Matches_Handler $daily_matches_handler,
-        private readonly Get_Latest_Results_Handler $latest_results_handler,
-        private readonly Matches_List_Presenter $presenter,
-        private readonly Get_Match_Score_Handler $score_handler,
-        private readonly Get_Match_Header_Handler $header_handler,
-        private readonly Get_Match_Detail_Handler $detail_handler,
-        private readonly Match_Shortcode_Presenter $match_presenter,
-        private readonly ?Query_Vars_Interface $query_vars = null
+        private Get_Daily_Matches_Handler $daily_matches_handler,
+        private Get_Latest_Results_Handler $latest_results_handler,
+        private Matches_List_Presenter $presenter,
+        private Get_Match_Score_Handler $score_handler,
+        private Get_Match_Header_Handler $header_handler,
+        private Get_Match_Detail_Handler $detail_handler,
+        private Match_Shortcode_Presenter $match_presenter,
+        private Http_Request_Interface $request,
+        private ?Query_Vars_Interface $query_vars = null
     ) {}
 
     /**
-     * [dailymatches competition_type="league" template="daily" match_date="Y-m-d"]
+     * Renders the daily matches shortcode output.
+     *
+     * Resolves the match date from shortcode attributes, query variables, or the request query string, and uses the current WordPress post to build the form action URL.
+     *
+     * @param array|string $atts Shortcode attributes, including competition_type, template, and match_date.
+     *
+     * @return string Rendered daily matches HTML.
+     *
+     * @throws Throwable If daily match query handling or presentation fails.
      */
     public function show_daily_matches( array|string $atts = [] ): string {
         $args = shortcode_atts(
@@ -61,8 +87,11 @@ class Matches_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         $match_date = $args['match_date'];
         if ( ! $match_date ) {
             $match_date = (string) $this->query_vars?->get( 'match_date' );
-            if ( '' === $match_date && isset( $_GET['match_date'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only date filter.
-                $match_date = sanitize_text_field( wp_unslash( (string) $_GET['match_date'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            if ( '' === $match_date ) {
+                $raw_date = $this->request->query_value( 'match_date' );
+                if ( null !== $raw_date ) {
+                    $match_date = sanitize_text_field( wp_unslash( (string) $raw_date ) );
+                }
             }
         }
 
@@ -87,7 +116,16 @@ class Matches_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     }
 
     /**
-     * [latest_results competition_type="league" template="results" days="7" club="1" competition_id="1" header_level="1" age_group=""]
+     * Renders the latest results shortcode output.
+     *
+     * Query variables override matching shortcode attributes for SEO-friendly routes, including club name, days,
+     * competition type, competition name, and age group.
+     *
+     * @param array|string $atts Shortcode attributes used to filter and format the latest results.
+     *
+     * @return string Rendered latest results markup.
+     *
+     * @throws Throwable If retrieving, presenting, or rendering the latest results fails.
      */
     public function show_latest_results( array|string $atts = [] ): string {
         $args = shortcode_atts(
@@ -142,7 +180,13 @@ class Matches_Shortcode_Adapter implements Shortcode_Adapter_Interface {
 
 
     /**
-     * [score id= team= opponent= home_away= template=]
+     * Renders the match score shortcode output.
+     *
+     * @param array<string, mixed>|string $atts Shortcode attributes for the match ID, team, opponent, home/away flag, and template.
+     *
+     * @return string Rendered match score output.
+     *
+     * @throws Throwable If score retrieval or rendering fails.
      */
     public function show_score( array|string $atts = [] ): string {
         $args = shortcode_atts(
@@ -168,7 +212,13 @@ class Matches_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     }
 
     /**
-     * [match-header id= edit= template=]
+     * Renders the match header shortcode output.
+     *
+     * @param array<string, mixed>|string $atts Shortcode attributes, including `id`, `edit`, and `template`.
+     *
+     * @return string Rendered match header markup.
+     *
+     * @throws Throwable If the match header query cannot be handled or rendered.
      */
     public function show_match_header( array|string $atts = [] ): string {
         $args = shortcode_atts(
@@ -190,7 +240,14 @@ class Matches_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     }
 
     /**
-     * [match-detail id= player= template=]
+     * Renders the match detail markup for the supplied shortcode attributes.
+     *
+     * Normalises shortcode attributes into a match detail query, treating non-numeric or non-positive player values as absent before delegating lookup and rendering.
+     *
+     * @param array<string, mixed>|string $atts Shortcode attributes containing optional id, player, and template values, or a string value that is ignored.
+     *
+     * @return string Rendered match detail HTML.
+     * @throws Throwable If resolving or rendering the match detail fails.
      */
     public function show_match_detail( array|string $atts = [] ): string {
         $args = shortcode_atts(
@@ -211,6 +268,13 @@ class Matches_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         return $this->match_presenter->render_detail( $this->detail_handler->handle( $query ) );
     }
 
+    /**
+     * Determines whether the named query variable is registered.
+     *
+     * @param string $name Query variable name to check.
+     *
+     * @return bool True when the query variable exists, false otherwise.
+     */
     private function has_query_var( string $name ): bool {
         return $this->query_vars?->has( $name ) ?? false;
     }

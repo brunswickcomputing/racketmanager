@@ -25,6 +25,7 @@ use Racketmanager\Application\League\Queries\Get_League_Standings_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Teams_Handler;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Domain\Team\Team;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\League\League_Request_Parser;
 use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter;
 use Racketmanager\Presentation\Presenters\Fixture_Presenter;
@@ -38,7 +39,6 @@ use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 use Racketmanager\Presentation\View_Models\League_Standings_View_Model;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\Presentation\View_Models\Team_Matches_Group_View_Model;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Fixture\Fixture_Link_Service;
 use Racketmanager\Services\Fixture\Fixture_Permission_Service;
@@ -49,7 +49,6 @@ use function is_array;
 use function is_iterable;
 use function is_numeric;
 use function is_object;
-use function method_exists;
 use function sprintf;
 use function str_replace;
 
@@ -67,6 +66,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      * @param Team_Details_Presenter                  $team_details_presenter Presenter for team details output.
      * @param Player_Presenter                        $player_presenter Presenter for player output.
      * @param Fixture_Presenter                       $fixture_presenter Presenter for fixture output.
+     * @param Http_Request_Interface                  $request HTTP request source.
      * @param Get_League_Standings_Handler|null       $get_league_standings_handler Optional handler for league standings requests.
      * @param League_Standings_Presenter|null         $league_standings_presenter Optional presenter for league standings output.
      * @param Shortcode_View_Presenter|null           $view_presenter Optional presenter for shortcode views.
@@ -78,7 +78,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      * @param Get_League_Players_Handler|null         $players_handler Optional handler for league players requests.
      * @param Get_League_Season_Dropdown_Handler|null $season_dropdown_handler Optional handler for league season dropdown requests.
      * @param Get_League_Match_Dropdown_Handler|null  $match_dropdown_handler Optional handler for league match dropdown requests.
-     * @param Get_League_Last_Five_Handler|null          $last_5_handler Optional handler for last-five-results requests.
+     * @param Get_League_Last_Five_Handler|null       $last_5_handler Optional handler for last-five-results requests.
      * @param Shortcode_Template_Renderer|null        $template_renderer Optional renderer used to create a shortcode view presenter when none is provided.
      * @param Competition_Service|null                $competition_service Optional competition service.
      * @param Team_Service|null                       $team_service Optional team service.
@@ -94,24 +94,25 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         private Team_Details_Presenter $team_details_presenter,
         private Player_Presenter $player_presenter,
         private Fixture_Presenter $fixture_presenter,
+        private Http_Request_Interface $request,
         private ?Get_League_Standings_Handler $get_league_standings_handler = null,
-        private ?League_Standings_Presenter         $league_standings_presenter = null,
-        ?Shortcode_View_Presenter                   $view_presenter = null,
-        private ?Get_League_Championship_Handler    $championship_handler = null,
-        private ?Get_League_Archive_Handler         $archive_handler = null,
-        private ?Get_League_Crosstable_Handler      $crosstable_handler = null,
-        private ?Get_League_Matches_Handler         $matches_handler = null,
-        private ?Get_League_Teams_Handler           $teams_handler = null,
-        private ?Get_League_Players_Handler         $players_handler = null,
+        private ?League_Standings_Presenter $league_standings_presenter = null,
+        ?Shortcode_View_Presenter $view_presenter = null,
+        private ?Get_League_Championship_Handler $championship_handler = null,
+        private ?Get_League_Archive_Handler $archive_handler = null,
+        private ?Get_League_Crosstable_Handler $crosstable_handler = null,
+        private ?Get_League_Matches_Handler $matches_handler = null,
+        private ?Get_League_Teams_Handler $teams_handler = null,
+        private ?Get_League_Players_Handler $players_handler = null,
         private ?Get_League_Season_Dropdown_Handler $season_dropdown_handler = null,
-        private ?Get_League_Match_Dropdown_Handler  $match_dropdown_handler = null,
-        private ?Get_League_Last_Five_Handler       $last_5_handler = null,
-        private ?Shortcode_Template_Renderer        $template_renderer = null,
-        private ?Competition_Service                $competition_service = null,
-        private ?Team_Service                       $team_service = null,
-        private ?Fixture_Link_Service               $fixture_link_service = null,
-        private ?Fixture_Permission_Service         $fixture_permission_service = null,
-        private ?Query_Vars_Interface               $query_vars = null
+        private ?Get_League_Match_Dropdown_Handler $match_dropdown_handler = null,
+        private ?Get_League_Last_Five_Handler $last_5_handler = null,
+        private ?Shortcode_Template_Renderer $template_renderer = null,
+        private ?Competition_Service $competition_service = null,
+        private ?Team_Service $team_service = null,
+        private ?Fixture_Link_Service $fixture_link_service = null,
+        private ?Fixture_Permission_Service $fixture_permission_service = null,
+        private ?Query_Vars_Interface $query_vars = null
     ) {
         $this->view_presenter = $view_presenter ?? ( $template_renderer ? new Shortcode_View_Presenter( $template_renderer ) : null );
     }
@@ -231,7 +232,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     public function show_archive( array|string $atts = [] ): string {
         $query_vars  = $this->extract_query_vars();
         $league_name = $this->resolve_league_name( $atts, $query_vars );
-        $query       = League_Request_Parser::league_archive( $atts, $query_vars, $league_name, is_array( $_GET ) ? $_GET : [] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $query       = League_Request_Parser::league_archive( $atts, $query_vars, $league_name, $this->request->query() );
         if ( '-1' === $query->match_day ) {
             $this->query_vars?->set( 'match_day', '-1' );
         }
@@ -938,9 +939,6 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      * @param false|string $template_type Optional template type or false to use the default lookup.
      *
      * @return bool True if the template exists, false otherwise.
-     */
-    /**
-     * @return bool
      */
     private function template_exists( string $template, false|string $template_type = false ): bool {
         return null !== $this->template_renderer && $this->template_renderer->template_exists( $template, $template_type );

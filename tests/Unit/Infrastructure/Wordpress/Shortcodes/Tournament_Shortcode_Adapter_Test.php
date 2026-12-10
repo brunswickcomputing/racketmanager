@@ -43,6 +43,7 @@ use Racketmanager\Domain\DTO\Tournament\Tournament_Event_Entry_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Event_DTO;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Presentation\Presenters\Order_Of_Play_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
@@ -57,6 +58,7 @@ class Tournament_Shortcode_Adapter_Test extends TestCase {
         return new Tournament_Shortcode_Adapter(
             $overrides['tournament_presenter'] ?? new Tournament_Presenter(),
             $overrides['player_presenter'] ?? new Player_Presenter(),
+            $overrides['request'] ?? new Wp_Http_Request(),
             $overrides['view_presenter'] ?? $this->createStub( Shortcode_View_Presenter::class ),
             $overrides['tournament_handler'] ?? $this->createStub( Get_Tournament_Handler::class ),
             $overrides['overview_handler'] ?? $this->createStub( Get_Tournament_Overview_Handler::class ),

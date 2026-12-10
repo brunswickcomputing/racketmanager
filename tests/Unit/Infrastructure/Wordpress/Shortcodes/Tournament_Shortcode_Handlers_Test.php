@@ -49,6 +49,7 @@ use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Parser;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Order_Of_Play_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
@@ -76,7 +77,8 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $this->tournament_service = $this->createStub( Tournament_Service::class );
         $this->adapter            = new Tournament_Shortcode_Adapter(
             new Tournament_Presenter(),
-            new Player_Presenter()
+            new Player_Presenter(),
+            new Wp_Http_Request()
         );
     }
 
@@ -335,6 +337,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $adapter = new Tournament_Shortcode_Adapter(
             new Tournament_Presenter(),
             new Player_Presenter(),
+            new Wp_Http_Request(),
             competition_service: $competition_service
         );
         $handler = new Get_Tournament_Events_Handler( $this->tournament_service );
@@ -504,7 +507,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
             ->method( 'present_match_cards' )
             ->with( [ $raw_match ], $tournament, $player )
             ->willReturn( $cards );
-        $adapter = new Tournament_Shortcode_Adapter( $tournament_presenter, new Player_Presenter() );
+        $adapter = new Tournament_Shortcode_Adapter( $tournament_presenter, new Player_Presenter(), new Wp_Http_Request() );
 
         $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
         $this->tournament_service->method( 'get_player_details_for_tournament' )->willReturn( $player );
@@ -526,7 +529,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
 
         $tournament_presenter = $this->createMock( Tournament_Presenter::class );
         $tournament_presenter->expects( $this->never() )->method( 'present_match_cards' );
-        $adapter = new Tournament_Shortcode_Adapter( $tournament_presenter, new Player_Presenter() );
+        $adapter = new Tournament_Shortcode_Adapter( $tournament_presenter, new Player_Presenter(), new Wp_Http_Request() );
 
         $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
         $this->tournament_service->method( 'get_player_details_for_tournament' )->willReturn( $player );

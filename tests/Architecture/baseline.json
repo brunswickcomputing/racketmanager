@@ -404,7 +404,7 @@
         "src/php/Application/Admin/Commands/Club_Team_Handler.php|__()": 6,
         "src/php/Application/Admin/Commands/Competition_Handler.php|__()": 8,
         "src/php/Application/Admin/Commands/Competition_Handler.php|is_wp_error()": 1,
-        "src/php/Application/Admin/Commands/Competition_Season_Handler.php|__()": 17,
+        "src/php/Application/Admin/Commands/Competition_Season_Handler.php|__()": 11,
         "src/php/Application/Admin/Commands/Competition_Season_Handler.php|is_wp_error()": 2,
         "src/php/Application/Admin/Commands/Competition_Season_Handler.php|wp_schedule_single_event()": 4,
         "src/php/Application/Admin/Commands/League_Constitution_Handler.php|__()": 16,

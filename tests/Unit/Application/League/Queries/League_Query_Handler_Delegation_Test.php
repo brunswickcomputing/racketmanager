@@ -868,12 +868,12 @@ class League_Query_Handler_Delegation_Test extends TestCase {
 		$result = $handler->handle( new Get_League_Matches_Query( league_id: 7, show_match_day_selection: 'false' ) );
 
 		$this->assertFalse( $result->is_error() );
-		$this->assertSame( 'daily', $result->template );
+		$this->assertSame( '', $result->template );
 		$this->assertSame( $teams, $result->teams );
 		$this->assertSame( '2026', $result->season );
 		$this->assertInstanceOf( League_View_State::class, $result->view_state );
 		$this->assertSame( 'matches', $result->view_state->tab );
-		$this->assertSame( 'daily', $result->view_state->get_template( 'matches' ) );
+		$this->assertSame( '', $result->view_state->get_template( 'matches' ) );
 		$this->assertSame( 15, $result->view_state->num_matches_per_page );
 		$this->assertSame( 2, $result->view_state->current_page_matches );
 		$this->assertSame( 3, $result->view_state->num_pages_matches );

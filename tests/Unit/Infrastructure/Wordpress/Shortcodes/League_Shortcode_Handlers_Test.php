@@ -656,12 +656,19 @@ class League_Shortcode_Handlers_Test extends TestCase {
         };
         $league_service->method( 'get_league' )->willReturn( $league_obj );
 
-        // Default template (daily matches)
-        $query_default = new Get_League_Matches_Query( league_id: 1, template: 'daily' );
+        // Default template (no template specified -> default matches template)
+        $query_default = new Get_League_Matches_Query( league_id: 1 );
         $vm_default    = $adapter->present_matches( $handler->handle( $query_default ) );
         $this->assertFalse( $vm_default->is_error() );
-        $this->assertSame( 'matches-daily', $vm_default->template );
+        $this->assertSame( 'matches', $vm_default->template );
         $this->assertFalse( $vm_default->template_type );
+
+        // Explicit daily matches template
+        $query_daily = new Get_League_Matches_Query( league_id: 1, template: 'daily' );
+        $vm_daily    = $adapter->present_matches( $handler->handle( $query_daily ) );
+        $this->assertFalse( $vm_daily->is_error() );
+        $this->assertSame( 'matches-daily', $vm_daily->template );
+        $this->assertFalse( $vm_daily->template_type );
         $this->assertSame( 2, $league_obj->last_match_day );
 
         // By matchday template (sets match day to -1)

@@ -174,7 +174,7 @@ final class League_Request_Parser {
         $atts_array = is_array( $atts ) ? $atts : [];
         $league_id  = isset( $atts_array['league_id'] ) ? (int) $atts_array['league_id'] : ( isset( $atts_array['id'] ) ? (int) $atts_array['id'] : $default_league_id );
         $team       = isset( $atts_array['team'] ) ? (int) $atts_array['team'] : 0;
-        $template   = isset( $atts_array['template'] ) ? (string) $atts_array['template'] : 'daily';
+        $template   = isset( $atts_array['template'] ) ? (string) $atts_array['template'] : '';
         $template_t = isset( $atts_array['template_type'] ) ? (string) $atts_array['template_type'] : 'tabs';
         $season     = isset( $atts_array['season'] ) && '' !== $atts_array['season'] && false !== $atts_array['season'] ? (string) $atts_array['season'] : null;
         $limit      = isset( $atts_array['limit'] ) ? (string) $atts_array['limit'] : 'true';

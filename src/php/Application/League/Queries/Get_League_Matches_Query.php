@@ -24,7 +24,7 @@ final readonly class Get_League_Matches_Query {
     public function __construct(
         ?int $league_id = null,
         int $team = 0,
-        string $template = 'daily',
+        string $template = '',
         string $template_type = 'tabs',
         ?string $season = null,
         string $limit = 'true',

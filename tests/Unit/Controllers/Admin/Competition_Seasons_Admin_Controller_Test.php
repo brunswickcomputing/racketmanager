@@ -15,6 +15,7 @@ use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\League\Season_Delete_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 
@@ -39,7 +40,8 @@ final class Competition_Seasons_Admin_Controller_Test extends TestCase {
         $this->controller = new Competition_Seasons_Admin_Controller(
             $this->competition_service,
             $this->dispatcher,
-            $this->guard
+            $this->guard,
+            new Wp_Http_Request()
         );
     }
 

@@ -1,13 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * Admin Screens Service Provider
- *
- * Registers admin screen controllers, view models, and bridges in the container.
- *
- * @package RacketManager
- * @subpackage Admin
- */
 
 namespace Racketmanager\Admin;
 
@@ -75,6 +67,7 @@ use Racketmanager\Admin\Flash\Admin_Flash_Message_Store;
 use Racketmanager\Application\Ports\Manage_Url_Resolver_Interface;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller;
@@ -416,7 +409,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Player_Service::class ),
                 $c->get( Club_Service::class ),
                 $c->get( Player_Action_Dispatcher::class ),
-                $c->get( Action_Guard_Interface::class )
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
 
@@ -425,7 +419,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
             fn( Simple_Container $c ) => new Player_Errors_Admin_Controller(
                 $c->get( Player_Service::class ),
                 $c->get( Player_Error_Action_Dispatcher::class ),
-                $c->get( Action_Guard_Interface::class )
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
 
@@ -435,7 +430,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Registration_Service::class ),
                 $c->get( Club_Service::class ),
                 $c->get( Player_Request_Action_Dispatcher::class ),
-                $c->get( Action_Guard_Interface::class )
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
 
@@ -444,7 +440,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
             fn( Simple_Container $c ) => new Players_Admin_Controller(
                 $c->get( Player_Service::class ),
                 $c->get( Player_Action_Dispatcher::class ),
-                $c->get( Action_Guard_Interface::class )
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
     }
@@ -505,7 +502,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Fixture_Detail_Service::class ),
                 $c->get( Championship_Finals_Presenter_Interface::class ),
                 $c->get( Draw_Action_Dispatcher::class ),
-                $c->get( Action_Guard_Interface::class )
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
 
@@ -516,7 +514,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( League_Repository_Interface::class ),
                 $c->get( League_Query_Service::class ),
                 $c->get( Draw_Action_Dispatcher::class ),
-                $c->get( Action_Guard_Interface::class )
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
 
@@ -528,7 +527,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Fixture_Repository_Interface::class ),
                 $c->get( Team_Repository_Interface::class ),
                 $c->get( Draw_Action_Dispatcher::class ),
-                $c->get( Action_Guard_Interface::class )
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
 
@@ -539,7 +539,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Club_Repository_Interface::class ),
                 $c->get( Admin_Plan_Presenter::class ),
                 $c->get( Cup_Plan_Action_Dispatcher::class ),
-                $c->get( Action_Guard_Interface::class )
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
     }
@@ -628,7 +629,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Event_Repository_Interface::class ),
                 $c->get( Admin_League_Schedule_Presenter::class ),
                 $c->get( League_Schedule_Action_Dispatcher::class ),
-                $c->get( Action_Guard_Interface::class )
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
     }
@@ -672,7 +674,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Fixture_Detail_Service::class ),
                 $c->get( Standings_Service::class ),
                 $c->get( League_Team_Repository_Interface::class ),
-                $c->get( Action_Guard_Interface::class )
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
 
@@ -691,7 +694,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Tournament_Service::class ),
                 $c->get( League_Service::class ),
                 $c->get( League_Team_Admin_Service::class ),
-                $c->get( Action_Guard_Interface::class )
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
 
@@ -703,7 +707,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Competition_Service::class ),
                 $c->get( Tournament_Contact_Action_Dispatcher::class ),
                 $c->get( League_Contact_Action_Dispatcher::class ),
-                $c->get( Action_Guard_Interface::class )
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
 
@@ -712,7 +717,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
             fn( Simple_Container $c ) => new Competition_Seasons_Admin_Controller(
                 $c->get( Competition_Service::class ),
                 $c->get( Season_Delete_Action_Dispatcher::class ),
-                $c->get( Action_Guard_Interface::class )
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
     }
@@ -741,7 +747,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Competition_Service::class ),
                 $c->get( Season_Service::class ),
                 $c->get( Tournament_Action_Dispatcher::class ),
-                $c->get( Action_Guard_Interface::class )
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
 
@@ -777,7 +784,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
             Tournament_Setup_Admin_Controller::class,
             fn( Simple_Container $c ) => new Tournament_Setup_Admin_Controller(
                 $c->get( Tournament_Service::class ),
-                $c->get( Action_Guard_Interface::class )
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
 
@@ -787,7 +795,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Tournament_Service::class ),
                 $c->get( Competition_Service::class ),
                 $c->get( Club_Service::class ),
-                $c->get( Action_Guard_Interface::class )
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
 
@@ -807,7 +816,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Competition_Service::class ),
                 $c->get( Action_Guard_Interface::class ),
                 $c->get( Event_Repository_Interface::class ),
-                $c->get( Event_Action_Dispatcher::class )
+                $c->get( Event_Action_Dispatcher::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
 
@@ -830,7 +840,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( League_Service::class ),
                 $c->get( Draw_Action_Dispatcher::class ),
                 $c->get( Action_Guard_Interface::class ),
-                $c->get( League_Query_Service::class )
+                $c->get( League_Query_Service::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
     }
@@ -846,7 +857,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
             fn( Simple_Container $c ) => new Tournament_Information_Admin_Controller(
                 $c->get( Tournament_Service::class ),
                 $c->get( Tournament_Information_Action_Dispatcher::class ),
-                $c->get( Action_Guard_Interface::class )
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
 
@@ -855,7 +867,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
             fn( Simple_Container $c ) => new Tournament_Fixtures_Admin_Controller(
                 $c->get( Tournament_Fixtures_Admin_Service::class ),
                 $c->get( Draw_Action_Dispatcher::class ),
-                $c->get( Action_Guard_Interface::class )
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
 
@@ -866,7 +879,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( League_Service::class ),
                 $c->get( Draw_Action_Dispatcher::class ),
                 $c->get( Action_Guard_Interface::class ),
-                $c->get( Championship_Finals_Presenter_Interface::class )
+                $c->get( Championship_Finals_Presenter_Interface::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
         $container->alias( Tournament_Draw_Admin_Controller_Interface::class, Tournament_Draw_Admin_Controller::class );
@@ -1157,7 +1171,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
         return new Admin_Page_Router(
             $container,
             $this->app,
-            $container->get( Admin_Screen_Presenter::class )
+            $container->get( Admin_Screen_Presenter::class ),
+            $container->get( Http_Request_Interface::class )
         );
     }
 
@@ -1181,8 +1196,10 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
         }
 
         $optional = static fn( string $id ): ?object => $container->has( $id ) ? $container->get( $id ) : null;
+        $request  = $container->get( Http_Request_Interface::class );
 
         return new Admin(
+            $request,
             $this->app,
             $container->get( Admin_Page_Router::class ),
             $optional( Asset_Manager::class ),

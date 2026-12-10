@@ -13,6 +13,7 @@ use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
@@ -36,6 +37,7 @@ final readonly class Cup_Matches_Admin_Controller {
      * @param League_Query_Service        $league_query_service Service for querying league data.
      * @param Draw_Action_Dispatcher      $draw_action_dispatcher Dispatcher for draw-related actions.
      * @param Action_Guard_Interface      $action_guard Guard for validating whether actions are allowed.
+     * @param Http_Request_Interface      $request Request source used to detect HTTP method.
      *
      * @return void
      */
@@ -45,6 +47,7 @@ final readonly class Cup_Matches_Admin_Controller {
         private League_Query_Service $league_query_service,
         private Draw_Action_Dispatcher $draw_action_dispatcher,
         private Action_Guard_Interface $action_guard,
+        private Http_Request_Interface $request,
     ) {
     }
 
@@ -61,8 +64,7 @@ final readonly class Cup_Matches_Admin_Controller {
     public function matches_page( array $query, array $post ): array {
         $this->action_guard->assert_capability( 'edit_matches' );
 
-        $request_method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
-        $is_post        = 'POST' === strtoupper( $request_method );
+        $is_post = $this->request->is_post();
 
         if ( $is_post ) {
             $league_id = isset( $query['league_id'] ) ? intval( $query['league_id'] ) : ( isset( $query['league'] ) ? intval( $query['league'] ) : ( isset( $post['league_id'] ) ? intval( $post['league_id'] ) : null ) );

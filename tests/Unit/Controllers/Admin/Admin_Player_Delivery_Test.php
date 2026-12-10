@@ -73,7 +73,7 @@ final class Admin_Player_Delivery_Test extends TestCase {
         $this->player_request_action_dispatcher = new Player_Request_Action_Dispatcher( $this->registration_service, $this->guard );
 
         $message_service = new Admin_Message_Service( $this->flash_store );
-        $actions         = new Admin_Action_Adapter( $message_service, $this->redirector );
+        $actions         = new Admin_Action_Adapter( $message_service, $this->redirector, new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request() );
         $screens         = new Admin_Screen_Presenter( $this->renderer, $message_service );
 
         $this->container = $this->create_admin_delivery_container(

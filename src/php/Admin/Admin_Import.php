@@ -1,12 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * RacketManager-Admin API: RacketManager-import class
- *
- * @author Paul Moffat
- * @package RacketManager
- * @subpackage Import
- */
 
 namespace Racketmanager\Admin;
 
@@ -65,9 +58,7 @@ final readonly class Admin_Import {
             /** @var Import_Admin_Controller $controller */
             $controller = $this->container->get( Import_Admin_Controller::class );
 
-            // phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
-            $result = $controller->import_page( $_GET, $_POST, $_FILES, $flash_data );
-            // phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+            $result = $controller->import_page( $this->actions->query(), $this->actions->post(), $this->actions->files(), $flash_data );
 
             $this->complete_request(
                 $result,

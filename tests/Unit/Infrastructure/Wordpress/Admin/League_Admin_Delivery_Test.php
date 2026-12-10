@@ -9,6 +9,7 @@ use Racketmanager\Admin\Flash\Admin_Flash_Message_Store;
 use Racketmanager\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Services\Admin\Admin_Message_Service;
@@ -98,7 +99,7 @@ final class League_Admin_Delivery_Test extends TestCase {
         $store           = new In_Memory_Admin_Flash_Message_Store();
         $redirector      = new In_Memory_Admin_Redirector();
         $message_service = new Admin_Message_Service( $store );
-        $adapter         = new Admin_Action_Adapter( $message_service, $redirector );
+        $adapter         = new Admin_Action_Adapter( $message_service, $redirector, new Wp_Http_Request() );
         $presenter       = new Admin_Screen_Presenter(
             $this->createStub( View_Renderer_Interface::class ),
             $message_service

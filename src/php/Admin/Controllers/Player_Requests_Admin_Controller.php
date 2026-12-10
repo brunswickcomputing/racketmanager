@@ -16,6 +16,7 @@ use Racketmanager\Admin\View_Models\Error_Bag;
 use Racketmanager\Admin\View_Models\Player_Requests_Page_View_Model;
 use Racketmanager\Services\Admin\Player\Player_Request_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Registration_Service;
 
@@ -26,6 +27,7 @@ final readonly class Player_Requests_Admin_Controller {
         private Club_Service $club_service,
         private Player_Request_Action_Dispatcher $player_request_action_dispatcher,
         private Action_Guard_Interface $action_guard,
+        private Http_Request_Interface $request,
     ) {
     }
 
@@ -39,8 +41,7 @@ final readonly class Player_Requests_Admin_Controller {
     public function player_requests_page( array $query, array $post, array $flash_data = array() ): array {
         $this->action_guard->assert_capability( 'view_leagues' );
 
-        $request_method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
-        $is_post        = 'POST' === strtoupper( $request_method )
+        $is_post = $this->request->is_post()
             || isset( $post['doPlayerRequest'] );
 
         if ( $is_post ) {

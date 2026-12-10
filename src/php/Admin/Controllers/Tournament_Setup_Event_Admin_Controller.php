@@ -20,6 +20,7 @@ use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Tournament_Service;
@@ -32,12 +33,13 @@ readonly final class Tournament_Setup_Event_Admin_Controller {
         private Draw_Action_Dispatcher $draw_action_dispatcher,
         private Action_Guard_Interface $action_guard,
         private League_Query_Service $league_query_service,
+        private Http_Request_Interface $request,
     ) {
     }
 
     /**
-     * @param array $query Typically $_GET
-     * @param array $post  Typically $_POST
+     * @param array $query Query parameters
+     * @param array $post  Posted form data
      * @return array{view_model?:Tournament_Setup_Page_View_Model, redirect?:string, message?:string, message_type?:bool|string}
      *
      * @throws Invalid_Status_Exception
@@ -57,7 +59,7 @@ readonly final class Tournament_Setup_Event_Admin_Controller {
     }
 
     private function is_post_request(): bool {
-        return 'POST' === strtoupper( strval( $_SERVER['REQUEST_METHOD'] ?? '' ) );
+        return $this->request->is_post();
     }
 
     /**

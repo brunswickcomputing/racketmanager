@@ -15,6 +15,7 @@ use Racketmanager\Admin\DTO\Championship\Draw_Action_Request_DTO;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Admin\Tournament\Tournament_Fixtures_Admin_Service;
 
 readonly class Tournament_Fixtures_Admin_Controller {
@@ -23,14 +24,15 @@ readonly class Tournament_Fixtures_Admin_Controller {
         private Tournament_Fixtures_Admin_Service $fixtures_admin_service,
         private Draw_Action_Dispatcher $draw_action_dispatcher,
         private Action_Guard_Interface $action_guard,
+        private Http_Request_Interface $request,
     ) {
     }
 
     /**
      * Controller for admin.php?page=racketmanager-tournaments&view=fixtures or &view=fixture
      *
-     * @param array $query Typically $_GET
-     * @param array $post  Typically $_POST
+     * @param array $query Query parameters
+     * @param array $post  Posted form data
      *
      * @return array{view_model?:Tournament_Fixtures_Page_View_Model, redirect?:string, message?:string, message_type?:bool|string}
      *
@@ -39,7 +41,7 @@ readonly class Tournament_Fixtures_Admin_Controller {
     public function fixtures_page( array $query, array $post ): array {
         $this->action_guard->assert_capability( 'edit_matches' );
 
-        $is_post = ( 'POST' === strtoupper( strval( $_SERVER['REQUEST_METHOD'] ?? '' ) ) );
+        $is_post = $this->request->is_post();
 
         //phpcs:disable WordPress.Security.NonceVerification.Recommended
         $tournament_id = $this->extract_tournament_id( $query );

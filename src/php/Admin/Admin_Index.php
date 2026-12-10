@@ -1,12 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * RacketManager-Admin API: Admin_Index class
- *
- * @author Paul Moffat
- * @package RacketManager
- * @subpackage Admin/Index
- */
 
 namespace Racketmanager\Admin;
 
@@ -67,9 +60,7 @@ final readonly class Admin_Index {
             /** @var Index_Admin_Controller $controller */
             $controller = $this->container->get( Index_Admin_Controller::class );
 
-            // phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
-            $result = $controller->index_page( $_GET, $_POST, $flash_data );
-            // phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+            $result = $controller->index_page( $this->actions->query(), $this->actions->post(), $flash_data );
 
             $this->complete_request(
                 $result,

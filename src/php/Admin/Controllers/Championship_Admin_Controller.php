@@ -39,8 +39,8 @@ final readonly class Championship_Admin_Controller {
      * Handle championship actions.
      *
      * @param object|null          $league Target league entity or descriptor.
-     * @param array<string, mixed> $query  Typically $_GET.
-     * @param array<string, mixed> $post   Typically $_POST.
+     * @param array<string, mixed> $query  Query parameters.
+     * @param array<string, mixed> $post   Posted form data.
      *
      * @return array{tab: string, redirect?: string, message?: string|null, message_type?: bool|string|null}
      */
@@ -81,8 +81,8 @@ final readonly class Championship_Admin_Controller {
     /**
      * Construct error result when league is not found.
      *
-     * @param array<string, mixed> $query Typically $_GET.
-     * @param array<string, mixed> $post  Typically $_POST.
+     * @param array<string, mixed> $query Query parameters.
+     * @param array<string, mixed> $post  Posted form data.
      * @param string               $tab   Active tab.
      *
      * @return array{tab: string, redirect?: string, message: string, message_type: true}
@@ -143,7 +143,7 @@ final readonly class Championship_Admin_Controller {
      * Handle startFinals action.
      *
      * @param League               $league Target league entity.
-     * @param array<string, mixed> $query  Typically $_GET.
+     * @param array<string, mixed> $query  Query parameters.
      *
      * @return array{tab: string, redirect: string, message: string, message_type: true}
      */
@@ -177,8 +177,8 @@ final readonly class Championship_Admin_Controller {
      * Handle updateFinalResults action.
      *
      * @param League               $league Target league entity.
-     * @param array<string, mixed> $query  Typically $_GET.
-     * @param array<string, mixed> $post   Typically $_POST.
+     * @param array<string, mixed> $query  Query parameters.
+     * @param array<string, mixed> $post   Posted form data.
      * @param string               $tab    Current tab.
      *
      * @return array{tab: string, redirect: string, message: string, message_type: bool}

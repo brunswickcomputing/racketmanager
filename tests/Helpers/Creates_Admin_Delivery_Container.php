@@ -198,10 +198,10 @@ trait Creates_Admin_Delivery_Container {
         $score_validation     = $services['score_validation_service'] ?? $this->createStub( Score_Validation_Service::class );
         $fixture_result_mgr   = $services['fixture_result_manager'] ?? $this->createStub( Fixture_Result_Manager::class );
 
-        $message_service      = $services['admin_message_service'] ?? new Admin_Message_Service( $flash_store_instance );
-        $action_adapter       = $services['admin_action_adapter'] ?? new Admin_Action_Adapter( $message_service, $redirector_instance );
-        $screen_presenter     = $services['admin_screen_presenter'] ?? new Admin_Screen_Presenter( $renderer_instance, $message_service );
         $http_request         = $services['http_request'] ?? new Wp_Http_Request();
+        $message_service      = $services['admin_message_service'] ?? new Admin_Message_Service( $flash_store_instance );
+        $action_adapter       = $services['admin_action_adapter'] ?? new Admin_Action_Adapter( $message_service, $redirector_instance, $http_request );
+        $screen_presenter     = $services['admin_screen_presenter'] ?? new Admin_Screen_Presenter( $renderer_instance, $message_service );
 
         $container->set( View_Renderer_Interface::class, fn() => $renderer_instance );
         $container->set( Http_Request_Interface::class, fn() => $http_request );

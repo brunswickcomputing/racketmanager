@@ -23,6 +23,7 @@ use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Handler_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Services\League_Service;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
@@ -91,7 +92,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             }
         };
 
-        $controller = new Tournament_Draw_Admin_Controller( $tournament_service, $league_service, $dispatcher, $guard, $presenter );
+        $controller = new Tournament_Draw_Admin_Controller( $tournament_service, $league_service, $dispatcher, $guard, $presenter, new Wp_Http_Request() );
         $result     = $controller->draw_page( array( 'tournament' => 1, 'league' => 10 ), array() );
 
         self::assertSame( array( 'presented-final' ), $result['view_model']->finals );
@@ -161,7 +162,8 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             $league_service,
             $dispatcher,
             $guard,
-            $this->passthrough_presenter()
+            $this->passthrough_presenter(),
+            new Wp_Http_Request()
         );
 
         $query = array(
@@ -269,7 +271,8 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             $league_service,
             $dispatcher,
             $guard,
-            $this->passthrough_presenter()
+            $this->passthrough_presenter(),
+            new Wp_Http_Request()
         );
 
         $query = array(
@@ -352,7 +355,8 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             $league_service,
             $dispatcher,
             $guard,
-            $this->passthrough_presenter()
+            $this->passthrough_presenter(),
+            new Wp_Http_Request()
         );
 
         $query = array(
@@ -384,7 +388,8 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             $league_service,
             $dispatcher,
             $guard,
-            $this->passthrough_presenter()
+            $this->passthrough_presenter(),
+            new Wp_Http_Request()
         );
 
         $this->expectException( Tournament_Not_Found_Exception::class );
@@ -411,7 +416,8 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             $league_service,
             $dispatcher,
             $guard,
-            $this->passthrough_presenter()
+            $this->passthrough_presenter(),
+            new Wp_Http_Request()
         );
 
         $this->expectException( League_Not_Found_Exception::class );
@@ -465,7 +471,8 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             $league_service,
             $dispatcher,
             $guard,
-            $this->passthrough_presenter()
+            $this->passthrough_presenter(),
+            new Wp_Http_Request()
         );
 
         // 1. $query['league'] takes precedence even if $query['league_id'] and $post['league_id'] are present.
@@ -518,7 +525,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             $guard
         );
 
-        $controller = new Tournament_Draw_Admin_Controller( $tournament_service, $league_service, $dispatcher, $guard, $this->passthrough_presenter() );
+        $controller = new Tournament_Draw_Admin_Controller( $tournament_service, $league_service, $dispatcher, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
 
         $result = $controller->draw_page( array( 'tournament' => 1, 'league' => 10 ), array() );
 
@@ -554,7 +561,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             season: '2024'
         ) );
 
-        $controller = new Tournament_Draw_Admin_Controller( $tournament_service, $league_service, $dispatcher, $guard, $this->passthrough_presenter() );
+        $controller = new Tournament_Draw_Admin_Controller( $tournament_service, $league_service, $dispatcher, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
 
         $result = $controller->draw_page( array( 'tournament' => 1, 'league' => 10, 'tab' => 'queryTab' ), array() );
         self::assertSame( 'overrideTab', $result['view_model']->tab );
@@ -572,7 +579,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             season: '2024'
         ) );
 
-        $controller2 = new Tournament_Draw_Admin_Controller( $tournament_service2, $league_service, $dispatcher2, $guard, $this->passthrough_presenter() );
+        $controller2 = new Tournament_Draw_Admin_Controller( $tournament_service2, $league_service, $dispatcher2, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
 
         $result2 = $controller2->draw_page( array( 'tournament' => 1, 'league' => 10, 'tab' => 'queryTab' ), array() );
         self::assertSame( 'queryTab', $result2['view_model']->tab );
@@ -586,7 +593,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             tab: 'finalResults',
             season: '2024'
         ) );
-        $controller3 = new Tournament_Draw_Admin_Controller( $tournament_service3, $league_service, $dispatcher2, $guard, $this->passthrough_presenter() );
+        $controller3 = new Tournament_Draw_Admin_Controller( $tournament_service3, $league_service, $dispatcher2, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
 
         $result3 = $controller3->draw_page( array( 'tournament' => 1, 'league' => 10 ), array() );
         self::assertSame( 'finalResults', $result3['view_model']->tab );
@@ -613,7 +620,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             $guard
         );
 
-        $controller = new Tournament_Draw_Admin_Controller( $tournament_service, $league_service, $dispatcher, $guard, $this->passthrough_presenter() );
+        $controller = new Tournament_Draw_Admin_Controller( $tournament_service, $league_service, $dispatcher, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
 
         // 1. POST season
         $tournament_service->method( 'get_draw_data' )->willReturn( new Tournament_Draw_Data_DTO(
@@ -634,7 +641,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             tab: 'draw',
             season: '2025'
         ) );
-        $controller_q = new Tournament_Draw_Admin_Controller( $tournament_service_q, $league_service, $dispatcher, $guard, $this->passthrough_presenter() );
+        $controller_q = new Tournament_Draw_Admin_Controller( $tournament_service_q, $league_service, $dispatcher, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
         $result2      = $controller_q->draw_page( array( 'tournament' => 1, 'league' => 10, 'season' => '2025' ), array() );
         self::assertSame( '2025', (string) $result2['view_model']->season );
 
@@ -647,7 +654,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             tab: 'draw',
             season: '2024'
         ) );
-        $controller_f = new Tournament_Draw_Admin_Controller( $tournament_service_f, $league_service, $dispatcher, $guard, $this->passthrough_presenter() );
+        $controller_f = new Tournament_Draw_Admin_Controller( $tournament_service_f, $league_service, $dispatcher, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
         $result3      = $controller_f->draw_page( array( 'tournament' => 1, 'league' => 10 ), array() );
         self::assertSame( '2024', (string) $result3['view_model']->season );
     }
@@ -676,7 +683,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             $guard
         );
 
-        $controller = new Tournament_Draw_Admin_Controller( $tournament_service, $league_service, $dispatcher, $guard, $this->passthrough_presenter() );
+        $controller = new Tournament_Draw_Admin_Controller( $tournament_service, $league_service, $dispatcher, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
 
         $result = $controller->draw_page(
             array(

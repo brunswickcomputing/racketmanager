@@ -8,6 +8,8 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Flash\Admin_Flash_Message_Store;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
@@ -33,7 +35,7 @@ final class Admin_Action_Adapter_Test extends TestCase {
         $store->expects( self::never() )->method( 'set' );
         $redirector->expects( self::never() )->method( 'redirect' );
 
-        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector );
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, new Wp_Http_Request() );
 
         self::assertFalse( $adapter->deliver_redirect( array( 'message' => 'Hello' ) ) );
     }
@@ -44,7 +46,7 @@ final class Admin_Action_Adapter_Test extends TestCase {
         $store->expects( self::once() )->method( 'set' )->with( 'Saved', 'warning' );
         $redirector->expects( self::once() )->method( 'redirect' )->with( 'https://example.test/admin.php?page=x' );
 
-        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector );
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, new Wp_Http_Request() );
 
         self::assertTrue(
             $adapter->deliver_redirect(
@@ -63,7 +65,7 @@ final class Admin_Action_Adapter_Test extends TestCase {
         $store->expects( self::never() )->method( 'set' );
         $redirector->expects( self::once() )->method( 'redirect' );
 
-        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector );
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, new Wp_Http_Request() );
 
         self::assertTrue( $adapter->deliver_redirect( array( 'redirect' => 'https://example.test/' ) ) );
     }
@@ -75,7 +77,7 @@ final class Admin_Action_Adapter_Test extends TestCase {
         $store->expects( self::never() )->method( 'set' );
         $redirector->expects( self::never() )->method( 'redirect' );
 
-        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector );
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, new Wp_Http_Request() );
 
         self::assertFalse( $adapter->deliver_redirect( array( 'redirect' => 'https://example.test/', 'message' => 'x' ), true ) );
     }
@@ -86,9 +88,117 @@ final class Admin_Action_Adapter_Test extends TestCase {
         $redirector                = $this->createMock( Admin_Redirector_Interface::class );
         $redirector->expects( self::once() )->method( 'redirect' )->with( 'https://example.test/' );
 
-        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector );
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, new Wp_Http_Request() );
 
         self::assertTrue( $adapter->is_post_request() );
         self::assertTrue( $adapter->deliver_redirect( array( 'redirect' => 'https://example.test/' ), true ) );
+    }
+
+    public function test_query_delegates_to_request_source(): void {
+        $store      = $this->createMock( Admin_Flash_Message_Store::class );
+        $redirector = $this->createMock( Admin_Redirector_Interface::class );
+        $request    = $this->create_request_stub( query: array( 'page' => 'racketmanager' ) );
+
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, $request );
+
+        self::assertSame( array( 'page' => 'racketmanager' ), $adapter->query() );
+    }
+
+    public function test_post_delegates_to_request_source(): void {
+        $store      = $this->createMock( Admin_Flash_Message_Store::class );
+        $redirector = $this->createMock( Admin_Redirector_Interface::class );
+        $request    = $this->create_request_stub( post: array( 'submit' => '1' ) );
+
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, $request );
+
+        self::assertSame( array( 'submit' => '1' ), $adapter->post() );
+    }
+
+    public function test_files_delegates_to_request_source(): void {
+        $store      = $this->createMock( Admin_Flash_Message_Store::class );
+        $redirector = $this->createMock( Admin_Redirector_Interface::class );
+        $request    = $this->create_request_stub( files: array( 'import' => array( 'name' => 'test.csv' ) ) );
+
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, $request );
+
+        self::assertSame( array( 'import' => array( 'name' => 'test.csv' ) ), $adapter->files() );
+    }
+
+    public function test_is_post_request_delegates_to_request_source(): void {
+        $store      = $this->createMock( Admin_Flash_Message_Store::class );
+        $redirector = $this->createMock( Admin_Redirector_Interface::class );
+        $request    = $this->create_request_stub( is_post: true );
+
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, $request );
+
+        self::assertTrue( $adapter->is_post_request() );
+    }
+
+    /**
+     * @param array<string, mixed> $query
+     * @param array<string, mixed> $post
+     * @param array<string, mixed> $files
+     */
+    private function create_request_stub(
+        array $query = array(),
+        array $post = array(),
+        array $files = array(),
+        bool $is_post = false,
+    ): Http_Request_Interface {
+        return new class( $query, $post, $files, $is_post ) implements Http_Request_Interface {
+            /**
+             * @param array<string, mixed> $query
+             * @param array<string, mixed> $post
+             * @param array<string, mixed> $files
+             * @param bool                 $is_post
+             */
+            public function __construct(
+                private array $query,
+                private array $post,
+                private array $files,
+                private bool $is_post,
+            ) {
+            }
+
+            public function query(): array {
+                return $this->query;
+            }
+
+            public function post(): array {
+                return $this->post;
+            }
+
+            public function input(): array {
+                return array_merge( $this->query, $this->post );
+            }
+
+            public function request(): array {
+                return array();
+            }
+
+            public function files(): array {
+                return $this->files;
+            }
+
+            public function server(): array {
+                return array();
+            }
+
+            public function query_value( string $key ): mixed {
+                return $this->query[ $key ] ?? null;
+            }
+
+            public function server_value( string $key ): ?string {
+                return null;
+            }
+
+            public function method(): string {
+                return $this->is_post ? 'POST' : 'GET';
+            }
+
+            public function is_post(): bool {
+                return $this->is_post;
+            }
+        };
     }
 }

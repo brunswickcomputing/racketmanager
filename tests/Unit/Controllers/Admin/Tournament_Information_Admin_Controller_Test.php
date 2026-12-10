@@ -11,6 +11,7 @@ use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Services\Admin\Tournament\Tournament_Information_Action_Dispatcher;
 use Racketmanager\Services\Tournament_Service;
 use ReflectionClass;
@@ -52,7 +53,8 @@ class Tournament_Information_Admin_Controller_Test extends TestCase {
         $controller = new Tournament_Information_Admin_Controller(
             $tournament_service,
             $dispatcher,
-            $guard
+            $guard,
+            new Wp_Http_Request()
         );
 
         $result = $controller->information_page(
@@ -102,7 +104,8 @@ class Tournament_Information_Admin_Controller_Test extends TestCase {
         $controller = new Tournament_Information_Admin_Controller(
             $tournament_service,
             $dispatcher,
-            $guard
+            $guard,
+            new Wp_Http_Request()
         );
 
         $result = $controller->information_page( $query_data, $post_data );
@@ -126,7 +129,7 @@ class Tournament_Information_Admin_Controller_Test extends TestCase {
         $guard = $this->createMock( Action_Guard_Interface::class );
         $dispatcher = new Tournament_Information_Action_Dispatcher( $tournament_service, $guard );
 
-        $controller = new Tournament_Information_Admin_Controller( $tournament_service, $dispatcher, $guard );
+        $controller = new Tournament_Information_Admin_Controller( $tournament_service, $dispatcher, $guard, new Wp_Http_Request() );
 
         // Test 'tournament' key in query
         $result = $controller->information_page( [ 'tournament' => (string) $tournament_id ], [] );
@@ -146,7 +149,7 @@ class Tournament_Information_Admin_Controller_Test extends TestCase {
         $guard = $this->createMock( Action_Guard_Interface::class );
         $dispatcher = new Tournament_Information_Action_Dispatcher( $tournament_service, $guard );
 
-        $controller = new Tournament_Information_Admin_Controller( $tournament_service, $dispatcher, $guard );
+        $controller = new Tournament_Information_Admin_Controller( $tournament_service, $dispatcher, $guard, new Wp_Http_Request() );
 
         $result = $controller->information_page( [], [ 'tournament_id' => (string) $tournament_id, 'notifyFinalists' => '1' ] );
         

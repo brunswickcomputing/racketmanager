@@ -10,6 +10,7 @@ use Racketmanager\Admin\View_Models\Tournament_Modify_Page_View_Model;
 use Racketmanager\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Admin\DTO\Tournament_Action_Result_DTO;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Services\Admin\Tournament\Tournament_Action_Dispatcher;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Service;
@@ -65,7 +66,8 @@ class Tournament_Admin_Controller_Test extends TestCase {
             $competition_service,
             $season_service,
             $dispatcher,
-            $guard
+            $guard,
+            new Wp_Http_Request()
         );
 
         $result = $controller->modify_page( [], [] );
@@ -105,7 +107,8 @@ class Tournament_Admin_Controller_Test extends TestCase {
             $competition_service,
             $season_service,
             $dispatcher,
-            $guard
+            $guard,
+            new Wp_Http_Request()
         );
 
         $result = $controller->modify_page( [ 'tournament' => (string) $tournament_id ], [] );
@@ -145,7 +148,8 @@ class Tournament_Admin_Controller_Test extends TestCase {
             $competition_service,
             $season_service,
             $dispatcher,
-            $guard
+            $guard,
+            new Wp_Http_Request()
         );
 
         $result = $controller->modify_page( [ 'page' => 'racketmanager-tournaments' ], $post_data );
@@ -191,7 +195,8 @@ class Tournament_Admin_Controller_Test extends TestCase {
             $competition_service,
             $season_service,
             $dispatcher,
-            $guard
+            $guard,
+            new Wp_Http_Request()
         );
 
         $result = $controller->modify_page( [], $post_data );
@@ -239,7 +244,8 @@ class Tournament_Admin_Controller_Test extends TestCase {
             $competition_service,
             $season_service,
             $dispatcher,
-            $guard
+            $guard,
+            new Wp_Http_Request()
         );
 
         $result = $controller->modify_page( [], $post_data );
@@ -297,7 +303,8 @@ class Tournament_Admin_Controller_Test extends TestCase {
             $competition_service,
             $season_service,
             $dispatcher,
-            $guard
+            $guard,
+            new Wp_Http_Request()
         );
 
         $result = $controller->modify_page( array(), $post_data );
@@ -361,7 +368,8 @@ class Tournament_Admin_Controller_Test extends TestCase {
             $competition_service,
             $season_service,
             $dispatcher,
-            $guard
+            $guard,
+            new Wp_Http_Request()
         );
 
         $result      = $controller->modify_page( array(), $post_data );
@@ -418,7 +426,8 @@ class Tournament_Admin_Controller_Test extends TestCase {
             $competition_service,
             $season_service,
             $dispatcher,
-            $guard
+            $guard,
+            new Wp_Http_Request()
         );
 
         $result = $controller->modify_page( array( 'tournament' => (string) $tournament_id ), array() );
@@ -463,7 +472,8 @@ class Tournament_Admin_Controller_Test extends TestCase {
             $competition_service,
             $season_service,
             $dispatcher,
-            $guard
+            $guard,
+            new Wp_Http_Request()
         );
 
         $result = $controller->modify_page( array( 'tournament' => '456' ), array() );
@@ -509,7 +519,8 @@ class Tournament_Admin_Controller_Test extends TestCase {
             $competition_service,
             $season_service,
             $dispatcher,
-            $guard
+            $guard,
+            new Wp_Http_Request()
         );
 
         $result      = $controller->modify_page( array(), $post_data );

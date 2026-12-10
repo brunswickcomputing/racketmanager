@@ -30,8 +30,8 @@ readonly final class Tournament_Tournaments_Admin_Controller {
     /**
      * Controller for admin.php?page=racketmanager-tournaments (default list view)
      *
-     * @param array $query Typically $_GET
-     * @param array $post  Typically $_POST
+     * @param array $query Query parameters
+     * @param array $post  Posted form data
      * @return array{view_model:Tournament_Tournaments_Page_View_Model, message?:string, message_type?:bool|string}
      *
      * @throws Invalid_Status_Exception

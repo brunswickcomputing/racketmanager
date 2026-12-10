@@ -11,6 +11,7 @@ use Racketmanager\Domain\Player\Player;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\Player\Player_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Services\Player_Service;
 
 #[AllowMockObjectsWithoutExpectations]
@@ -34,7 +35,8 @@ final class Players_Admin_Controller_Test extends TestCase {
         $this->controller     = new Players_Admin_Controller(
             $this->player_service,
             $this->dispatcher,
-            $this->action_guard
+            $this->action_guard,
+            new Wp_Http_Request()
         );
     }
 

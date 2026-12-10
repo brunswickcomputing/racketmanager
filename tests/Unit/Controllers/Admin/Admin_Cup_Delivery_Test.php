@@ -1033,7 +1033,11 @@ final class Admin_Cup_Delivery_Test extends TestCase {
 
     public function test_resolve_throws_logic_exception_when_dependency_is_missing(): void {
         $message_service = new \Racketmanager\Services\Admin\Admin_Message_Service( new \Racketmanager\Admin\Flash\Admin_Flash_Message_Store() );
-        $actions         = new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter( $message_service, new \Racketmanager\Infrastructure\Wordpress\Admin\Wp_Admin_Redirector() );
+        $actions         = new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter(
+            $message_service,
+            new \Racketmanager\Infrastructure\Wordpress\Admin\Wp_Admin_Redirector(),
+            new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request()
+        );
         $screens         = new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter(
             new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ),
             $message_service
@@ -1053,7 +1057,11 @@ final class Admin_Cup_Delivery_Test extends TestCase {
 
     public function test_resolve_throws_logic_exception_when_closure_returns_wrong_type(): void {
         $message_service = new \Racketmanager\Services\Admin\Admin_Message_Service( new \Racketmanager\Admin\Flash\Admin_Flash_Message_Store() );
-        $actions         = new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter( $message_service, new \Racketmanager\Infrastructure\Wordpress\Admin\Wp_Admin_Redirector() );
+        $actions         = new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter(
+            $message_service,
+            new \Racketmanager\Infrastructure\Wordpress\Admin\Wp_Admin_Redirector(),
+            new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request()
+        );
         $screens         = new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter(
             new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ),
             $message_service

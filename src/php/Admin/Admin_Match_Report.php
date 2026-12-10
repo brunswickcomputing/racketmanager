@@ -13,6 +13,7 @@ namespace Racketmanager\Admin;
 
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 
 /**
@@ -40,10 +41,12 @@ class Admin_Match_Report {
     /**
      * Constructor.
      *
+     * @param Http_Request_Interface            $request            HTTP request source.
      * @param League_Repository_Interface|null  $league_repository  League repository instance.
      * @param Fixture_Repository_Interface|null $fixture_repository Fixture repository instance.
      */
     public function __construct(
+        private readonly Http_Request_Interface $request,
         ?League_Repository_Interface $league_repository = null,
         ?Fixture_Repository_Interface $fixture_repository = null
     ) {
@@ -96,13 +99,13 @@ class Admin_Match_Report {
                     <div class="form-floating" id="seasons">
                         <?php
                         if ( $match && $curr_league ) {
-                            echo Template_Tag_Dispatcher::render(
+                            echo Template_Tag_Dispatcher::render( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                                 'season-dropdown',
                                 [
-                                    'id'     => $curr_league->id,
-                                    'season' => $curr_league->get_season(),
+                                    'id'     => $curr_league->id, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                    'season' => $curr_league->get_season(), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                                 ]
-                            ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                            );
                         }
                         ?>
                     </div>
@@ -113,12 +116,12 @@ class Admin_Match_Report {
                     <div class="form-floating" id="matches">
                         <?php
                         if ( $match && $curr_league ) {
-                            echo Template_Tag_Dispatcher::render(
+                            echo Template_Tag_Dispatcher::render( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                                 'match-dropdown',
                                 [
-                                    'id'       => $curr_league->id,
-                                    'season'   => $curr_league->get_season(),
-                                    'match_id' => $match->id,
+                                    'id'       => $curr_league->id, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                    'season'   => $curr_league->get_season(), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                    'match_id' => $match->id, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                                 ]
                             );
                         }
@@ -219,14 +222,13 @@ class Admin_Match_Report {
      * @return bool True if the nonce is valid, false otherwise.
      */
     private function verify_match_report_nonce( int $post_id ): bool {
-        // phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce is verified in this method.
-        if ( ! isset( $_POST['racketmanager_match_report_nonce'] ) || ! is_string( $_POST['racketmanager_match_report_nonce'] ) ) {
+        $post = $this->request->post();
+        if ( ! isset( $post['racketmanager_match_report_nonce'] ) || ! is_string( $post['racketmanager_match_report_nonce'] ) ) {
             return false;
         }
 
-        $nonce = sanitize_text_field( wp_unslash( $_POST['racketmanager_match_report_nonce'] ) );
+        $nonce = sanitize_text_field( wp_unslash( $post['racketmanager_match_report_nonce'] ) );
         return false !== wp_verify_nonce( $nonce, 'racketmanager_edit_match_report_' . $post_id );
-        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     /**
@@ -299,17 +301,16 @@ class Admin_Match_Report {
      * @return int|null Parsed integer ID, 0 if absent, or null if invalid or array.
      */
     private function parse_post_digit_id( string $key ): ?int {
-        // phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified in caller or validated as part of post authorisation.
-        if ( ! isset( $_POST[ $key ] ) ) {
+        $post = $this->request->post();
+        if ( ! isset( $post[ $key ] ) ) {
             return 0;
         }
 
-        if ( is_array( $_POST[ $key ] ) ) {
+        if ( is_array( $post[ $key ] ) ) {
             return null;
         }
 
-        $raw_value = sanitize_text_field( wp_unslash( (string) $_POST[ $key ] ) );
+        $raw_value = sanitize_text_field( wp_unslash( (string) $post[ $key ] ) );
         return ctype_digit( $raw_value ) ? (int) $raw_value : null;
-        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 }

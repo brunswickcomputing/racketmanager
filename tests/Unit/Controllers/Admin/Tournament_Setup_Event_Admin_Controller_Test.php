@@ -17,6 +17,7 @@ use Racketmanager\Admin\DTO\Championship\Draw_Action_Request_DTO;
 use Racketmanager\Admin\DTO\Championship\Draw_Action_Response_DTO;
 use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Tournament_Service;
@@ -72,7 +73,8 @@ final class Tournament_Setup_Event_Admin_Controller_Test extends TestCase {
             $league_service,
             $dispatcher,
             $guard,
-            $league_query_service
+            $league_query_service,
+            new Wp_Http_Request()
         );
 
         $result = $controller->setup_event_page(
@@ -123,7 +125,8 @@ final class Tournament_Setup_Event_Admin_Controller_Test extends TestCase {
             $league_service,
             $dispatcher,
             $guard,
-            $this->createStub( League_Query_Service::class )
+            $this->createStub( League_Query_Service::class ),
+            new Wp_Http_Request()
         );
 
         $result = $controller->setup_event_page(

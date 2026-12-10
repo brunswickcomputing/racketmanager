@@ -14,6 +14,7 @@ use Racketmanager\Admin\View_Models\Error_Bag;
 use Racketmanager\Admin\View_Models\Tournament_Information_Page_View_Model;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Admin\Tournament\Tournament_Information_Action_Dispatcher;
 use Racketmanager\Services\Tournament_Service;
 
@@ -23,14 +24,15 @@ readonly final class Tournament_Information_Admin_Controller {
         private Tournament_Service $tournament_service,
         private Tournament_Information_Action_Dispatcher $dispatcher,
         private Action_Guard_Interface $action_guard,
+        private Http_Request_Interface $request,
     ) {
     }
 
     /**
      * Controller for admin.php?page=racketmanager-tournaments&view=information
      *
-     * @param array $query Typically $_GET
-     * @param array $post  Typically $_POST
+     * @param array $query Query parameters
+     * @param array $post  Posted form data
      * @return array{view_model?:Tournament_Information_Page_View_Model, redirect?:string, message?:string, message_type?:bool|string}
      *
      * @throws Tournament_Not_Found_Exception
@@ -48,7 +50,7 @@ readonly final class Tournament_Information_Admin_Controller {
     }
 
     private function is_post_request(): bool {
-        return 'POST' === strtoupper( strval( $_SERVER['REQUEST_METHOD'] ?? '' ) );
+        return $this->request->is_post();
     }
 
     private function extract_tournament_id( array $query, array $post ): ?int {

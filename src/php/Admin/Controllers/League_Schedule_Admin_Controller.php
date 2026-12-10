@@ -9,6 +9,7 @@ use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Services\Admin\League\League_Schedule_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Competition_Service;
 use Throwable;
 
@@ -27,6 +28,7 @@ final readonly class League_Schedule_Admin_Controller {
      * @param Admin_League_Schedule_Presenter   $admin_league_schedule_presenter Formats league schedule data for the admin interface.
      * @param League_Schedule_Action_Dispatcher $league_schedule_dispatcher Dispatches league schedule actions.
      * @param Action_Guard_Interface            $action_guard Authorizes protected actions.
+     * @param Http_Request_Interface            $request Request source used to detect HTTP method.
      *
      * @return void
      */
@@ -36,6 +38,7 @@ final readonly class League_Schedule_Admin_Controller {
         private Admin_League_Schedule_Presenter $admin_league_schedule_presenter,
         private League_Schedule_Action_Dispatcher $league_schedule_dispatcher,
         private Action_Guard_Interface $action_guard,
+        private Http_Request_Interface $request,
     ) {
     }
 
@@ -201,8 +204,6 @@ final readonly class League_Schedule_Admin_Controller {
      * @return bool
      */
     private function is_post_request(): bool {
-        $request_method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
-
-        return 'POST' === strtoupper( $request_method );
+        return $this->request->is_post();
     }
 }

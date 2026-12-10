@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Racketmanager\Admin\Controllers\Tournament_Competition_Config_Admin_Controller;
 use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Model;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Tournament_Service;
@@ -39,7 +40,8 @@ class Tournament_Competition_Config_Admin_Controller_Test extends TestCase {
             $this->tournament_service,
             $this->competition_service,
             $this->club_service,
-            $this->guard
+            $this->guard,
+            new Wp_Http_Request()
         );
     }
 

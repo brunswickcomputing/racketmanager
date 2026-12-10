@@ -9,6 +9,7 @@ use Racketmanager\Admin\Controllers\Tournament_Setup_Admin_Controller;
 use Racketmanager\Admin\View_Models\Tournament_Setup_Page_View_Model;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Details_DTO;
 use Racketmanager\Domain\Tournament\Tournament;
@@ -34,7 +35,8 @@ class Tournament_Setup_Admin_Controller_Test extends TestCase {
         $this->action_guard = $this->createMock( Action_Guard_Interface::class );
         $this->controller = new Tournament_Setup_Admin_Controller(
             $this->tournament_service,
-            $this->action_guard
+            $this->action_guard,
+            new Wp_Http_Request()
         );
         $_SERVER['REQUEST_METHOD'] = 'GET';
     }

@@ -30,8 +30,8 @@ final readonly class League_Matches_Admin_Controller {
     }
 
     /**
-     * @param array<string, mixed> $query Typically $_GET
-     * @param array<string, mixed> $post  Typically $_POST
+     * @param array<string, mixed> $query Query parameters
+     * @param array<string, mixed> $post  Posted form data
      *
      * @return array{view_model:League_Matches_Page_View_Model}
      *

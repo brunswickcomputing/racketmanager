@@ -852,22 +852,6 @@ final class Dead_Code_Decisions {
                     'present_players_list',
                 ],
             ],
-            'Racketmanager\\Infrastructure\\Wordpress\\Request\\Http_Request_Interface' => [
-                'category' => 'PORT_INTERFACE_CONTRACT',
-                'evidence' => 'VERIFIED_PORT_CONTRACT',
-                'reason'   => 'Unified HTTP request source contract for audit item P1-2 and INF-2. Staged across delivery steps 1-5; callers in AJAX, shortcodes and Admin are wired in steps 2-4.',
-                'members'  => [
-                    'files',
-                ],
-            ],
-            'Racketmanager\\Infrastructure\\Wordpress\\Request\\Wp_Http_Request' => [
-                'category' => 'PORT_INTERFACE_CONTRACT',
-                'evidence' => 'VERIFIED_PORT_CONTRACT',
-                'reason'   => 'Unified HTTP request implementation for audit item P1-2 and INF-2. Staged across delivery steps 1-5; callers in AJAX, shortcodes and Admin are wired in steps 2-4.',
-                'members'  => [
-                    'files',
-                ],
-            ],
             'Racketmanager\\Infrastructure\\Wordpress\\Request\\Auth\\Custom_Login_Request' => [
                 'category' => 'VIEW_MODEL_OR_DTO',
                 'evidence' => 'VERIFIED_VIEW_MODEL',

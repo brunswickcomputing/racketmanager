@@ -1,12 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * RacketManager-Admin API: RacketManager-admin-event class
- *
- * @author Paul Moffat
- * @package RacketManager
- * @subpackage Admin/Event
- */
 
 namespace Racketmanager\Admin;
 
@@ -62,9 +55,7 @@ final readonly class Admin_Event {
         /** @var Tournament_Event_Config_Admin_Controller $controller */
         $controller = $this->container->get( Tournament_Event_Config_Admin_Controller::class );
 
-        // phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
-        $result = $controller->handle( $_GET, $_POST, $flash_data );
-        // phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+        $result = $controller->handle( $this->actions->query(), $this->actions->post(), $flash_data );
 
         $this->complete_request(
             $result,

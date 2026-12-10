@@ -45,7 +45,7 @@ final readonly class Results_Checker_Tab_Handler {
     /**
      * Delegate results checker POST mutations to the action dispatcher.
      *
-     * @param array<string, mixed> $post Typically $_POST.
+     * @param array<string, mixed> $post Posted form data.
      *
      * @return Action_Result_DTO Mutation result.
      */
@@ -56,7 +56,7 @@ final readonly class Results_Checker_Tab_Handler {
     /**
      * Query and assemble data for the Results Checker tab.
      *
-     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $query Query parameters.
      *
      * @return array{
      *     results_checkers: array,

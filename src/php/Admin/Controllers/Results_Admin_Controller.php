@@ -37,8 +37,8 @@ final readonly class Results_Admin_Controller {
     /**
      * Handle results screen request (GET view model or POST mutation PRG redirect).
      *
-     * @param array<string, mixed> $query      Typically $_GET.
-     * @param array<string, mixed> $post       Typically $_POST.
+     * @param array<string, mixed> $query      Query parameters.
+     * @param array<string, mixed> $post       Posted form data.
      * @param array<string, mixed> $flash_data Rehydrated flash data.
      *
      * @return array{view_model?: Results_Page_View_Model, redirect?: string, message?: string|null, message_type?: bool|string|null, flash_data?: array<string, mixed>}

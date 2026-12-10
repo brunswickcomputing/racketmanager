@@ -21,6 +21,7 @@ use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Contact_Request_DTO;
 use Racketmanager\Services\Admin\League\League_Contact_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Admin\Tournament\Tournament_Contact_Action_Dispatcher;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\League_Service;
@@ -35,12 +36,13 @@ final readonly class Contact_Admin_Controller {
         private Tournament_Contact_Action_Dispatcher $tournament_dispatcher,
         private League_Contact_Action_Dispatcher $league_dispatcher,
         private Action_Guard_Interface $action_guard,
+        private Http_Request_Interface $request,
     ) {
     }
 
     /**
-     * @param array<string, mixed> $query   Typically $_GET
-     * @param array<string, mixed> $post    Typically $_POST
+     * @param array<string, mixed> $query   Query parameters
+     * @param array<string, mixed> $post    Posted form data
      * @param Admin_Page_Context   $context Context factory (tournament, league, cup).
      *
      * @return array{view_model?:Contact_Page_View_Model, redirect?:string, message?:string, message_type?:bool|string}
@@ -51,8 +53,7 @@ final readonly class Contact_Admin_Controller {
     public function contact_page( array $query, array $post, Admin_Page_Context $context ): array {
         $this->action_guard->assert_capability( 'edit_teams' );
 
-        $request_method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
-        $is_post        = 'POST' === strtoupper( $request_method );
+        $is_post = $this->request->is_post();
 
         if ( 'tournament' === $context->target_type || 'racketmanager-tournaments' === $context->page ) {
             $tournament_id = $this->extract_tournament_id( $query, $post );

@@ -12,6 +12,7 @@ use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use Racketmanager\Tests\Support\Test_Lifecycle_Resetter;
@@ -47,7 +48,7 @@ final class Admin_Match_Report_Test extends TestCase {
     }
 
     public function test_admin_constructs_default_match_report_collaborator(): void {
-        $admin    = new Admin();
+        $admin    = new Admin( new Wp_Http_Request() );
         $post     = new stdClass();
         $post->ID = 0;
 
@@ -83,6 +84,7 @@ final class Admin_Match_Report_Test extends TestCase {
             ->willReturn( null );
 
         $admin = new Admin(
+            new Wp_Http_Request(),
             null,
             null,
             null,
@@ -148,6 +150,7 @@ final class Admin_Match_Report_Test extends TestCase {
         );
 
         $admin = new Admin(
+            new Wp_Http_Request(),
             null,
             null,
             null,
@@ -165,7 +168,7 @@ final class Admin_Match_Report_Test extends TestCase {
             ->method( 'find_names' )
             ->willReturn( [] );
 
-        $report = new Admin_Match_Report( $league_repo );
+        $report = new Admin_Match_Report( new Wp_Http_Request(), $league_repo );
         $post   = new stdClass();
         $post->ID = 1;
 
@@ -186,7 +189,7 @@ final class Admin_Match_Report_Test extends TestCase {
             ->method( 'find_names' )
             ->willReturn( [ $league_a ] );
 
-        $report = new Admin_Match_Report( $league_repo );
+        $report = new Admin_Match_Report( new Wp_Http_Request(), $league_repo );
         $post   = new stdClass();
         $post->ID = 77;
 
@@ -225,7 +228,7 @@ final class Admin_Match_Report_Test extends TestCase {
             ->with( 42 )
             ->willReturn( $fixture );
 
-        $report = new Admin_Match_Report( $league_repo, $fixture_repo );
+        $report = new Admin_Match_Report( new Wp_Http_Request(), $league_repo, $fixture_repo );
         $post   = new stdClass();
         $post->ID = 42;
 
@@ -250,7 +253,7 @@ final class Admin_Match_Report_Test extends TestCase {
             ]
         );
 
-        $report = new Admin_Match_Report( null, $fixture_repo );
+        $report = new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo );
         $report->edit_match_report( 50 );
     }
 
@@ -269,7 +272,7 @@ final class Admin_Match_Report_Test extends TestCase {
             ]
         );
 
-        $report = new Admin_Match_Report( null, $fixture_repo );
+        $report = new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo );
         $report->edit_match_report( 50 );
     }
 
@@ -302,7 +305,7 @@ final class Admin_Match_Report_Test extends TestCase {
             ]
         );
 
-        $report = new Admin_Match_Report( null, $fixture_repo );
+        $report = new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo );
         $report->edit_match_report( 55 );
     }
 
@@ -350,14 +353,53 @@ final class Admin_Match_Report_Test extends TestCase {
             ]
         );
 
-        $report = new Admin_Match_Report( null, $fixture_repo );
+        $report = new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo );
         $report->edit_match_report( 60 );
+    }
+
+    public function test_edit_match_report_ignores_when_nonce_is_array(): void {
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo->expects( self::never() )->method( 'update_post_id' );
+
+        $GLOBALS['wp_stubs_wp_verify_nonce_return'] = 1;
+
+        $this->set_post_data(
+            [
+                'post_ID'                          => '50',
+                'match_id'                         => '10',
+                'curr_match_id'                    => '0',
+                'racketmanager_match_report_nonce' => [ 'valid_nonce' ],
+            ]
+        );
+
+        $report = new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo );
+        $report->edit_match_report( 50 );
+    }
+
+    public function test_edit_match_report_ignores_when_match_id_is_array(): void {
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $fixture_repo->expects( self::never() )->method( 'find_by_post' );
+        $fixture_repo->expects( self::never() )->method( 'update_post_id' );
+
+        $GLOBALS['wp_stubs_wp_verify_nonce_return'] = 1;
+
+        $this->set_post_data(
+            [
+                'post_ID'                          => '50',
+                'match_id'                         => [ '10' ],
+                'curr_match_id'                    => '0',
+                'racketmanager_match_report_nonce' => 'valid_nonce',
+            ]
+        );
+
+        $report = new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo );
+        $report->edit_match_report( 50 );
     }
 
     /**
      * Populate $_POST superglobal for test execution.
      *
-     * @param array<string, string> $payload Superglobal POST payload.
+     * @param array<string, mixed> $payload Superglobal POST payload.
      *
      * @return void
      */

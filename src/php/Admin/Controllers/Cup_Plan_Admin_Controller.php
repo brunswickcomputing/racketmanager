@@ -15,6 +15,7 @@ use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Services\Admin\Cup\Cup_Plan_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Competition_Service;
 use Throwable;
 
@@ -35,6 +36,7 @@ final readonly class Cup_Plan_Admin_Controller {
      * @param Admin_Plan_Presenter       $admin_plan_presenter Builds presentation data for the admin plan view.
      * @param Cup_Plan_Action_Dispatcher $cup_plan_action_dispatcher Dispatches cup plan actions.
      * @param Action_Guard_Interface     $action_guard Validates whether protected actions may be performed.
+     * @param Http_Request_Interface     $request Request source used to detect HTTP method.
      *
      * @return void
      */
@@ -44,6 +46,7 @@ final readonly class Cup_Plan_Admin_Controller {
         private Admin_Plan_Presenter $admin_plan_presenter,
         private Cup_Plan_Action_Dispatcher $cup_plan_action_dispatcher,
         private Action_Guard_Interface $action_guard,
+        private Http_Request_Interface $request,
     ) {
     }
 
@@ -84,8 +87,7 @@ final readonly class Cup_Plan_Admin_Controller {
      * @return bool True when the request method is POST, otherwise false.
      */
     private function is_post_request(): bool {
-        $request_method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
-        return 'POST' === strtoupper( $request_method );
+        return $this->request->is_post();
     }
 
     /**

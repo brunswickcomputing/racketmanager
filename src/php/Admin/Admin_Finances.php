@@ -1,12 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * RacketManager-Admin API: RacketManager-admin-finances class
- *
- * @author Paul Moffat
- * @package RacketManager
- * @subpackage RacketManager-Admin-Finances
- */
 
 namespace Racketmanager\Admin;
 
@@ -26,6 +19,7 @@ use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Services\Container\Simple_Container;
+use Throwable;
 
 /**
  * RacketManager finances administration functions
@@ -34,6 +28,16 @@ use Racketmanager\Services\Container\Simple_Container;
 final readonly class Admin_Finances {
     use Completes_Admin_Requests;
 
+    /**
+     * Initialise the admin controller dependencies.
+     *
+     * @param Simple_Container       $container Dependency container.
+     * @param Admin_Message_Service  $message_service Admin message service.
+     * @param Admin_Action_Adapter   $actions Admin action adapter.
+     * @param Admin_Screen_Presenter $screens Admin screen presenter.
+     *
+     * @return void
+     */
     public function __construct(
         private Simple_Container $container,
         private Admin_Message_Service $message_service,
@@ -45,11 +49,15 @@ final readonly class Admin_Finances {
     }
 
     /**
-     * Function to handle administration finances displays
+     * Displays the requested finances view.
      *
-     * @param string|null $view
+     * Maps known view keys to their display handlers, falls back to the main finances page, and shows a user-facing error message for handled domain exceptions.
+     *
+     * @param string|null $view The requested view key, or null to display the default finances page.
      *
      * @return void
+     *
+     * @throws Throwable If an unexpected error occurs while displaying the selected view or showing an error message.
      */
     public function handle_display( ?string $view ): void {
         $view_map = array(
@@ -78,7 +86,7 @@ final readonly class Admin_Finances {
         /** @var Finances_Home_Admin_Controller $controller */
         $controller = $this->container->get( Finances_Home_Admin_Controller::class );
         $this->complete_request(
-            $controller->home_page( $_GET, $_POST ),
+            $controller->home_page( $this->actions->query(), $this->actions->post() ),
             Finances_Charges_Page_View_Model::class,
             'admin/finances/show-charges'
         );
@@ -93,21 +101,33 @@ final readonly class Admin_Finances {
         /** @var Finances_Charges_Admin_Controller $controller */
         $controller = $this->container->get( Finances_Charges_Admin_Controller::class );
         $this->complete_request(
-            $controller->charges_page( $_GET, $_POST ),
+            $controller->charges_page( $this->actions->query(), $this->actions->post() ),
             Finances_Charges_Page_View_Model::class,
             'admin/finances/show-charges'
         );
     }
 
     /**
-     * Display club invoices page
+     * Displays the club invoices page.
+     *
+     * Delegates rendering to the club invoices page template/key.
+     *
+     * @return void
+     *
+     * @throws Throwable If rendering the invoices page fails.
      */
     public function display_club_invoices_page(): void {
         $this->render_invoices_page( 'club-invoices' );
     }
 
     /**
-     * Display player invoices page
+     * Displays the player invoices page.
+     *
+     * Delegates rendering to the player invoices page template/key.
+     *
+     * @return void
+     *
+     * @throws Throwable If rendering the invoices page fails.
      */
     public function display_player_invoices_page(): void {
         $this->render_invoices_page( 'player-invoices' );
@@ -116,7 +136,9 @@ final readonly class Admin_Finances {
     /**
      * Shared render logic for club and player invoices pages
      *
-     * @param string $tab 'club-invoices'|'player-invoices'
+     * @param string $tab 'club-invoices'|'player-invoices'.
+     *
+     * @throws Throwable If an error occurs during rendering.
      */
     private function render_invoices_page( string $tab ): void {
         $this->screens->apply_flash();
@@ -124,7 +146,7 @@ final readonly class Admin_Finances {
         /** @var Finances_Invoices_Admin_Controller $controller */
         $controller = $this->container->get( Finances_Invoices_Admin_Controller::class );
         $this->complete_request(
-            $controller->invoices_page( $_GET, $_POST, $tab ),
+            $controller->invoices_page( $this->actions->query(), $this->actions->post(), $tab ),
             Finances_Invoices_Page_View_Model::class,
             'admin/finances/show-invoices'
         );
@@ -140,14 +162,20 @@ final readonly class Admin_Finances {
         /** @var Finances_Charge_Admin_Controller $controller */
         $controller = $this->container->get( Finances_Charge_Admin_Controller::class );
         $this->complete_request(
-            $controller->charge_page( $_GET, $_POST, $flash_data ),
+            $controller->charge_page( $this->actions->query(), $this->actions->post(), $flash_data ),
             Finances_Charge_Page_View_Model::class,
             'admin/finances/charge'
         );
     }
 
     /**
-     * Display invoice page
+     * Displays the single invoice administration page.
+     *
+     * Applies any pending flash data, resolves the invoice controller, and completes the request using the invoice page view model and template.
+     *
+     * @return void
+     *
+     * @throws Throwable If flash handling, controller resolution, invoice page generation, or rendering fails.
      */
     public function display_invoice_page(): void {
         $flash      = $this->screens->apply_flash();
@@ -156,7 +184,7 @@ final readonly class Admin_Finances {
         /** @var Finances_Invoice_Admin_Controller $controller */
         $controller = $this->container->get( Finances_Invoice_Admin_Controller::class );
         $this->complete_request(
-            $controller->invoice_page( $_GET, $_POST, $flash_data ),
+            $controller->invoice_page( $this->actions->query(), $this->actions->post(), $flash_data ),
             Finances_Invoice_Page_View_Model::class,
             'admin/finances/invoice'
         );

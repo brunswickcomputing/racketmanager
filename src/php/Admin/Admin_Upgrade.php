@@ -1,12 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * RacketManager-Admin API: RacketManager-upgrade class
- *
- * @author Paul Moffat
- * @package RacketManager
- * @subpackage Admin/Upgrade
- */
 
 namespace Racketmanager\Admin;
 
@@ -19,12 +12,9 @@ use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Services\Container\Simple_Container;
 
 /**
- * RacketManager Upgrade functions
- * Class to implement RacketManager Admin Upgrade
+ * Coordinates the admin upgrade page workflow.
  *
- * @author Paul Moffat
- * @package RacketManager
- * @subpackage Admin/Upgrade
+ * Resolves the upgrade controller lazily, applies flash messages, delegates request handling, and completes the request by rendering the upgrade screen or performing a Post-Redirect-Get response.
  */
 final readonly class Admin_Upgrade {
     use Completes_Admin_Requests;
@@ -69,9 +59,7 @@ final readonly class Admin_Upgrade {
             $controller = $this->container->get( Upgrade_Admin_Controller::class );
 
             // The controller verifies the nonce and capability for mutations.
-            // phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
-            $result = $controller->upgrade_page( $_GET, $_POST );
-            // phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+            $result = $controller->upgrade_page( $this->actions->query(), $this->actions->post() );
 
             $this->complete_request(
                 $result,

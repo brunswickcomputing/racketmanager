@@ -11,6 +11,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Infrastructure\Wordpress\Admin;
 
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 
 /**
@@ -23,17 +24,46 @@ use Racketmanager\Services\Admin\Admin_Message_Service;
 final readonly class Admin_Action_Adapter {
 
     /**
-     * Creates an instance with the admin message service and redirector.
+     * Creates an instance with the admin message service, redirector, and HTTP request source.
      *
      * @param Admin_Message_Service      $message_service Service used to manage admin messages.
      * @param Admin_Redirector_Interface $redirector Service used to perform admin redirects.
+     * @param Http_Request_Interface     $request Request source used to read HTTP parameters.
      *
      * @return void
      */
     public function __construct(
         private Admin_Message_Service $message_service,
         private Admin_Redirector_Interface $redirector,
+        private Http_Request_Interface $request,
     ) {
+    }
+
+    /**
+     * Retrieves query-string parameters via the request source.
+     *
+     * @return array<string, mixed>
+     */
+    public function query(): array {
+        return $this->request->query();
+    }
+
+    /**
+     * Retrieves POST parameters via the request source.
+     *
+     * @return array<string, mixed>
+     */
+    public function post(): array {
+        return $this->request->post();
+    }
+
+    /**
+     * Retrieves uploaded files via the request source.
+     *
+     * @return array<string, mixed>
+     */
+    public function files(): array {
+        return $this->request->files();
     }
 
     /**
@@ -42,7 +72,7 @@ final readonly class Admin_Action_Adapter {
      * @return bool True when the request method is POST, otherwise false.
      */
     public function is_post_request(): bool {
-        return 'POST' === strtoupper( strval( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) );
+        return $this->request->is_post();
     }
 
     /**

@@ -17,6 +17,7 @@ use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Admin\View_Models\Error_Bag;
 
@@ -25,6 +26,7 @@ readonly final class Tournament_Setup_Admin_Controller {
     public function __construct(
         private Tournament_Service $tournament_service,
         private Action_Guard_Interface $action_guard,
+        private Http_Request_Interface $request,
     ) {
     }
 
@@ -32,7 +34,7 @@ readonly final class Tournament_Setup_Admin_Controller {
      * @return bool True when the current request is a POST.
      */
     private function is_post_request(): bool {
-        return 'POST' === strtoupper( strval( $_SERVER['REQUEST_METHOD'] ?? '' ) );
+        return $this->request->is_post();
     }
 
     /**
@@ -55,8 +57,8 @@ readonly final class Tournament_Setup_Admin_Controller {
     /**
      * Controller for admin.php?page=racketmanager-tournaments&view=setup
      *
-     * @param array<string, mixed> $query Typically $_GET
-     * @param array<string, mixed> $post  Typically $_POST
+     * @param array<string, mixed> $query Query parameters
+     * @param array<string, mixed> $post  Posted form data
      *
      * @return array{view_model?:Tournament_Setup_Page_View_Model, message?:string, message_type?:bool|string, redirect?:string}
      *

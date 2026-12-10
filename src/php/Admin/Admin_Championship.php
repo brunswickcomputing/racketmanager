@@ -1,12 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * RacketManager-Admin API: Admin_Championship class
- *
- * @author Paul Moffat
- * @package RacketManager
- * @subpackage Admin/Championship
- */
 
 namespace Racketmanager\Admin;
 
@@ -65,9 +58,7 @@ final readonly class Admin_Championship {
             /** @var Championship_Admin_Controller $controller */
             $controller = $this->container->get( Championship_Admin_Controller::class );
 
-            // phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
-            $result = $controller->handle_championship_page( $league, $_GET, $_POST );
-            // phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+            $result = $controller->handle_championship_page( $league, $this->actions->query(), $this->actions->post() );
 
             if ( ! empty( $result['redirect'] ) ) {
                 $this->actions->deliver_redirect( $result );

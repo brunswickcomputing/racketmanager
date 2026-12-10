@@ -17,6 +17,7 @@ use Racketmanager\Services\Admin\League\League_Contact_Action_Dispatcher;
 use Racketmanager\Services\Admin\League\League_Match_Action_Dispatcher;
 use Racketmanager\Services\Admin\League\League_Team_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Fixture\Fixture_Detail_Service;
 use Racketmanager\Services\League_Service;
@@ -43,6 +44,7 @@ final readonly class League_Standings_Admin_Controller {
      * @param Standings_Service                   $standings_service Service for standings operations.
      * @param League_Team_Repository_Interface    $league_team_repository Repository for league team data.
      * @param Action_Guard_Interface              $action_guard Guard for validating allowed actions.
+     * @param Http_Request_Interface              $request Request source used to detect HTTP method.
      *
      * @return void
      * @throws Throwable This constructor does not throw exceptions directly.
@@ -59,6 +61,7 @@ final readonly class League_Standings_Admin_Controller {
         private Standings_Service $standings_service,
         private League_Team_Repository_Interface $league_team_repository,
         private Action_Guard_Interface $action_guard,
+        private Http_Request_Interface $request,
     ) {
     }
 
@@ -74,8 +77,7 @@ final readonly class League_Standings_Admin_Controller {
     public function league_page( array $query, array $post ): array {
         $this->action_guard->assert_capability( 'view_leagues' );
 
-        $request_method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
-        $is_post        = 'POST' === strtoupper( $request_method );
+        $is_post = $this->request->is_post();
 
         $league = $this->resolve_league( $query, $post );
 

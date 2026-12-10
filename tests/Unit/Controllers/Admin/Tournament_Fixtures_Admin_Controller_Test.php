@@ -13,6 +13,7 @@ use Racketmanager\Admin\DTO\Tournament\Tournament_Fixtures_Data_DTO;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Services\Admin\Tournament\Tournament_Fixtures_Admin_Service;
 use Racketmanager\Services\Tournament_Service;
 use ReflectionClass;
@@ -97,7 +98,8 @@ class Tournament_Fixtures_Admin_Controller_Test extends TestCase {
         $controller = new Tournament_Fixtures_Admin_Controller(
             $fixtures_admin_service,
             $dispatcher,
-            $guard
+            $guard,
+            new Wp_Http_Request()
         );
 
         $result = $controller->fixtures_page(
@@ -171,7 +173,8 @@ class Tournament_Fixtures_Admin_Controller_Test extends TestCase {
         $controller = new Tournament_Fixtures_Admin_Controller(
             $fixtures_admin_service,
             $dispatcher,
-            $guard
+            $guard,
+            new Wp_Http_Request()
         );
 
         $result = $controller->fixtures_page(
@@ -215,7 +218,8 @@ class Tournament_Fixtures_Admin_Controller_Test extends TestCase {
         $controller = new Tournament_Fixtures_Admin_Controller(
             $fixtures_admin_service,
             $dispatcher,
-            $guard
+            $guard,
+            new Wp_Http_Request()
         );
 
         $result = $controller->fixtures_page(

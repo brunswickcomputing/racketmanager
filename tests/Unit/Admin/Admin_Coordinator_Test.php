@@ -60,7 +60,8 @@ final class Admin_Coordinator_Test extends TestCase {
             new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter(
                 $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
                 new \Racketmanager\Services\Admin\Admin_Message_Service( $this->createStub( \Racketmanager\Admin\Flash\Admin_Flash_Message_Store::class ) )
-            )
+            ),
+            new Wp_Http_Request()
         );
     }
 
@@ -79,6 +80,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $ajax_admin    = $this->createStub( Admin_Ajax_Controller::class );
 
         $admin = new Admin(
+            new Wp_Http_Request(),
             $racketmanager,
             $admin_router,
             $asset_manager,
@@ -100,7 +102,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $asset_manager = new Asset_Manager( new Wp_Http_Request() );
         $admin_router  = $this->create_router( $container, $racketmanager );
 
-        $admin = new Admin( $racketmanager, $admin_router, $asset_manager );
+        $admin = new Admin( new Wp_Http_Request(), $racketmanager, $admin_router, $asset_manager );
 
         $actions = $GLOBALS['wp_stubs_added_actions'] ?? [];
 
@@ -138,7 +140,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $container = new Simple_Container();
         $router    = $this->create_router( $container, $app );
         $container->set( Admin_Page_Router::class, fn() => $router );
-        $container->set( Admin::class, fn( Simple_Container $c ) => new Admin( $app, $router, new Asset_Manager( new Wp_Http_Request() ) ) );
+        $container->set( Admin::class, fn( Simple_Container $c ) => new Admin( new Wp_Http_Request(), $app, $router, new Asset_Manager( new Wp_Http_Request() ) ) );
 
         $admin1 = Admin::get_instance( $container, $app );
         $admin2 = Admin::get_instance();
@@ -152,7 +154,7 @@ final class Admin_Coordinator_Test extends TestCase {
         // With a fresh container, get_instance creates and caches a fresh admin instance
         $container2 = new Simple_Container();
         $container2->set( Admin_Page_Router::class, fn() => $router );
-        $container2->set( Admin::class, fn( Simple_Container $c ) => new Admin( $app, $router, new Asset_Manager( new Wp_Http_Request() ) ) );
+        $container2->set( Admin::class, fn( Simple_Container $c ) => new Admin( new Wp_Http_Request(), $app, $router, new Asset_Manager( new Wp_Http_Request() ) ) );
         $admin3 = Admin::get_instance( $container2, $app );
 
         self::assertInstanceOf( Admin::class, $admin3 );
@@ -182,6 +184,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $asset_manager = new Asset_Manager( new Wp_Http_Request(), 'https://test.local/plugin/', '/tmp/test', '2.0.0' );
 
         $admin = new Admin(
+            new Wp_Http_Request(),
             $racketmanager,
             null,
             $asset_manager
@@ -203,6 +206,7 @@ final class Admin_Coordinator_Test extends TestCase {
             ->willReturn( true );
 
         $admin = new Admin(
+            new Wp_Http_Request(),
             ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor(),
             null,
             new Asset_Manager( new Wp_Http_Request() ),
@@ -215,6 +219,7 @@ final class Admin_Coordinator_Test extends TestCase {
 
     public function test_schedule_player_ratings_returns_error_when_player_service_is_not_injected(): void {
         $admin = new Admin(
+            new Wp_Http_Request(),
             ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor(),
             null,
             new Asset_Manager( new Wp_Http_Request() ),
@@ -228,6 +233,7 @@ final class Admin_Coordinator_Test extends TestCase {
 
     public function test_plugin_actions_filters_links_array(): void {
         $admin = new Admin(
+            new Wp_Http_Request(),
             ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor(),
             null,
             new Asset_Manager( new Wp_Http_Request() )
@@ -344,6 +350,7 @@ final class Admin_Coordinator_Test extends TestCase {
             ->with( $registry );
 
         $admin = new Admin(
+            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
@@ -376,6 +383,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $GLOBALS['post'] = (object) array( 'ID' => 5 );
 
         $admin = new Admin(
+            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
@@ -402,6 +410,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $GLOBALS['post'] = (object) array( 'ID' => 5 );
 
         $admin = new Admin(
+            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
@@ -424,6 +433,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $GLOBALS['post'] = (object) array( 'ID' => 5 );
 
         $admin = new Admin(
+            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() )
@@ -442,6 +452,7 @@ final class Admin_Coordinator_Test extends TestCase {
     public function test_register_admin_hooks_is_idempotent(): void {
         $GLOBALS['wp_stubs_added_actions'] = [];
         $admin = new Admin(
+            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() )
@@ -474,6 +485,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $explicit_repo  = $this->createStub( League_Repository_Interface::class );
 
         $admin = new Admin(
+            new Wp_Http_Request(),
             league_repository: $explicit_repo
         );
 
@@ -482,14 +494,14 @@ final class Admin_Coordinator_Test extends TestCase {
     }
 
     public function test_constructor_defaults_league_repository_to_null_when_not_provided(): void {
-        $admin = new Admin();
+        $admin = new Admin( new Wp_Http_Request() );
 
         $prop = new ReflectionProperty( Admin::class, 'league_repository' );
         self::assertNull( $prop->getValue( $admin ) );
     }
 
     public function test_constructor_defaults_fixture_repository_to_null_when_not_provided(): void {
-        $admin = new Admin();
+        $admin = new Admin( new Wp_Http_Request() );
 
         $prop = new ReflectionProperty( Admin::class, 'fixture_repository' );
         self::assertNull( $prop->getValue( $admin ) );
@@ -500,6 +512,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $ajax_controller->expects( self::never() )->method( 'register_hooks' );
 
         $admin = new Admin(
+            new Wp_Http_Request(),
             ajax_admin: $ajax_controller,
             ajax_registry: null
         );
@@ -508,7 +521,7 @@ final class Admin_Coordinator_Test extends TestCase {
     }
 
     public function test_load_scripts_and_styles_are_noops_without_injected_asset_manager(): void {
-        $admin = new Admin( asset_manager: null );
+        $admin = new Admin( new Wp_Http_Request(), asset_manager: null );
 
         $admin->load_scripts();
         $admin->load_styles();

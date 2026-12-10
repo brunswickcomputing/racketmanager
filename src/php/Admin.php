@@ -21,7 +21,9 @@ use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Container\Simple_Container;
+use Throwable;
 use WP_Error;
 
 /**
@@ -115,16 +117,20 @@ class Admin {
     /**
      * Constructor
      *
-     * @param RacketManager|null                $racketmanager      Plugin runtime instance.
-     * @param Admin_Page_Router|null            $admin_router       Admin router coordinator.
-     * @param Asset_Manager|null                $asset_manager      Asset manager instance.
-     * @param Admin_Ajax_Controller|null        $ajax_admin         Admin ajax controller instance.
-     * @param League_Repository_Interface|null  $league_repository  League repository instance.
+     * @param Http_Request_Interface            $request HTTP request source.
+     * @param RacketManager|null                $racketmanager Plugin runtime instance.
+     * @param Admin_Page_Router|null            $admin_router Admin router coordinator.
+     * @param Asset_Manager|null                $asset_manager Asset manager instance.
+     * @param Admin_Ajax_Controller|null        $ajax_admin Admin ajax controller instance.
+     * @param League_Repository_Interface|null  $league_repository League repository instance.
      * @param Fixture_Repository_Interface|null $fixture_repository Fixture repository instance.
-     * @param Ajax_Registry|null                $ajax_registry      Ajax registry instance.
-     * @param Player_Service_Interface|null     $player_service     Player service instance.
+     * @param Ajax_Registry|null                $ajax_registry Ajax registry instance.
+     * @param Player_Service_Interface|null     $player_service Player service instance.
+     *
+     * @throws Throwable If controller resolution, request processing, or view rendering fails.
      */
     public function __construct(
+        Http_Request_Interface $request,
         ?RacketManager $racketmanager = null,
         ?Admin_Page_Router $admin_router = null,
         ?Asset_Manager $asset_manager = null,
@@ -143,7 +149,7 @@ class Admin {
         $this->league_repository  = $league_repository;
         $this->fixture_repository = $fixture_repository;
         $this->player_service     = $player_service;
-        $this->match_report       = new Admin_Match_Report( $this->league_repository, $this->fixture_repository );
+        $this->match_report       = new Admin_Match_Report( $request, $this->league_repository, $this->fixture_repository );
 
         if ( $this->ajax_admin && $ajax_registry ) {
             $this->ajax_admin->register_hooks( $ajax_registry );
@@ -152,7 +158,6 @@ class Admin {
         // Load WordPress admin meta box/template helpers (add_meta_box, do_meta_boxes, submit_meta_box(), etc.)
         // These functions live in wp-admin/includes/template.php and are needed by Admin::metaboxes() and related UI.
         if ( defined( 'ABSPATH' ) && file_exists( ABSPATH . 'wp-admin/includes/template.php' ) ) {
-            /** @noinspection PhpIncludeInspection */
             require_once ABSPATH . 'wp-admin/includes/template.php';
         }
 

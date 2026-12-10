@@ -18,6 +18,7 @@ use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Services\Admin\Event\Event_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Domain\Competition\Event;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Tournament_Service;
 use stdClass;
@@ -35,6 +36,7 @@ final readonly class Tournament_Event_Config_Admin_Controller {
      * @param Action_Guard_Interface     $action_guard            Security guard.
      * @param Event_Repository_Interface $event_repository        Event repository.
      * @param Event_Action_Dispatcher    $event_action_dispatcher Event action dispatcher.
+     * @param Http_Request_Interface     $request                 HTTP request source.
      */
     public function __construct(
         private Tournament_Service $tournament_service,
@@ -42,23 +44,22 @@ final readonly class Tournament_Event_Config_Admin_Controller {
         private Action_Guard_Interface $action_guard,
         private Event_Repository_Interface $event_repository,
         private Event_Action_Dispatcher $event_action_dispatcher,
+        private Http_Request_Interface $request,
     ) {
     }
 
     /**
      * Handle tournament event configuration screen requests.
      *
-     * @param array<string, mixed> $query      Typically $_GET.
-     * @param array<string, mixed> $post       Typically $_POST.
+     * @param array<string, mixed> $query      Query parameters; falls back to the live request query when empty.
+     * @param array<string, mixed> $post       Posted form data; falls back to the live request post when empty.
      * @param array<string, mixed> $flash_data Restored validation errors and form values.
      *
      * @return array{view_model?: Tournament_Event_Config_Page_View_Model, message?: string|null, message_type?: bool|string|null, redirect?: string, flash_data?: array<string, mixed>}
      */
     public function handle( array $query = array(), array $post = array(), array $flash_data = array() ): array {
-        // phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
-        $query = ! empty( $query ) ? $query : $_GET;
-        $post  = ! empty( $post ) ? $post : $_POST;
-        // phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+        $query = ! empty( $query ) ? $query : $this->request->query();
+        $post  = ! empty( $post ) ? $post : $this->request->post();
 
         if ( isset( $post['addEventConfig'] ) || isset( $post['updateEventConfig'] ) ) {
             return $this->handle_action( $query, $post );

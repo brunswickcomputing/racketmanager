@@ -9,6 +9,7 @@ use Racketmanager\Admin\Admin_Upgrade;
 use Racketmanager\Admin\Controllers\Upgrade_Admin_Controller;
 use Racketmanager\Admin\Flash\Admin_Flash_Message_Store;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\RacketManager;
@@ -275,7 +276,7 @@ final class Upgrade_Test extends TestCase {
             );
 
         $message_service = new Admin_Message_Service( $flash_store );
-        $actions         = new Admin_Action_Adapter( $message_service, $redirector );
+        $actions         = new Admin_Action_Adapter( $message_service, $redirector, new Wp_Http_Request() );
         $guard           = new Wp_Action_Guard();
 
         $controller = new Upgrade_Admin_Controller( $plugin, $guard );

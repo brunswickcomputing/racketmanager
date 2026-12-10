@@ -184,7 +184,8 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
             Admin_Action_Adapter::class,
             fn( Simple_Container $c ) => new Admin_Action_Adapter(
                 $c->get( Admin_Message_Service::class ),
-                $c->get( Admin_Redirector_Interface::class )
+                $c->get( Admin_Redirector_Interface::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
 

@@ -13,6 +13,7 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Services\Admin\League\League_Contact_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Admin\Tournament\Tournament_Contact_Action_Dispatcher;
@@ -63,7 +64,8 @@ final class Contact_Admin_Controller_Test extends TestCase {
             $this->competition_service,
             $this->tournament_dispatcher,
             $this->league_dispatcher,
-            $this->guard
+            $this->guard,
+            new Wp_Http_Request()
         );
     }
 

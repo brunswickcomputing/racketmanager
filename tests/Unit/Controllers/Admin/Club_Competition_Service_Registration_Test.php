@@ -27,6 +27,8 @@ use Racketmanager\Admin\Controllers\Competition_Season_Modify_Admin_Controller;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\RacketManager;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Competition\Competition_Season_Service;
@@ -50,6 +52,7 @@ final class Club_Competition_Service_Registration_Test extends TestCase {
         $app       = $this->createStub( RacketManager::class );
         $app->container = $container;
 
+        $container->set( Http_Request_Interface::class, fn() => new Wp_Http_Request() );
         $container->set( View_Renderer_Interface::class, fn() => $this->createStub( View_Renderer_Interface::class ) );
         $container->set( Club_Service_Interface::class, fn() => $this->createStub( Club_Service::class ) );
         $container->set( Competition_Service_Interface::class, fn() => $this->createStub( Competition_Service::class ) );

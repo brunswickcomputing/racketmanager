@@ -14,6 +14,7 @@ use Racketmanager\Tests\Helpers\League_Test_Factory;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\League_Team_Admin_Service;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Tournament_Service;
 
@@ -37,7 +38,8 @@ final class Teams_Admin_Controller_Test extends TestCase {
             $this->tournament_service,
             $this->league_service,
             $this->team_admin_service,
-            $this->guard
+            $this->guard,
+            new Wp_Http_Request()
         );
     }
 

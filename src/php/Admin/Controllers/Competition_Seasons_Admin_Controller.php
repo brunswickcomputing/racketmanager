@@ -17,6 +17,7 @@ use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\League\Season_Delete_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Competition_Service;
 
 /**
@@ -32,11 +33,13 @@ final readonly class Competition_Seasons_Admin_Controller {
      * @param Competition_Service             $competition_service Service used to access competition data.
      * @param Season_Delete_Action_Dispatcher $dispatcher Dispatcher used to run season delete actions.
      * @param Action_Guard_Interface          $action_guard Guard used to authorize or validate the action.
+     * @param Http_Request_Interface          $request Request source used to detect HTTP method.
      */
     public function __construct(
         private Competition_Service $competition_service,
         private Season_Delete_Action_Dispatcher $dispatcher,
         private Action_Guard_Interface $action_guard,
+        private Http_Request_Interface $request,
     ) {
     }
 
@@ -85,8 +88,7 @@ final readonly class Competition_Seasons_Admin_Controller {
      * @return bool True when the request method is POST, otherwise false.
      */
     private function is_post_request(): bool {
-        $request_method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
-        return 'POST' === strtoupper( $request_method );
+        return $this->request->is_post();
     }
 
     /**

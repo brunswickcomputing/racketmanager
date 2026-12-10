@@ -73,9 +73,7 @@ final readonly class Admin_Season {
             $controller = $this->container->get( Seasons_Admin_Controller::class );
 
             // The season dispatcher verifies the nonce and capability for mutations.
-            // phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
-            $result = $controller->seasons_page( $_GET, $_POST, $flash['flash_data'] ?? array() );
-            // phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+            $result = $controller->seasons_page( $this->actions->query(), $this->actions->post(), $flash['flash_data'] ?? array() );
 
             $this->complete_request(
                 $result,

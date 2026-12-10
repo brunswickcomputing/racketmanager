@@ -1,12 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * RacketManager-Admin API: RacketManager-admin-tournament class
- *
- * @author Paul Moffat
- * @package RacketManager
- * @subpackage RacketManager-Admin-Tournament
- */
 
 namespace Racketmanager\Admin;
 
@@ -47,6 +40,7 @@ use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
+use Throwable;
 
 /**
  * RacketManager administration functions
@@ -60,26 +54,26 @@ final readonly class Admin_Tournament {
     use Completes_Admin_Requests;
 
     /**
-     * Initialise the admin controller with required services and collaborators.
+     * Initialise the admin coordinator with required services and optional controller dependencies.
      *
-     * @param Admin_Message_Service                                          $message_service Service for handling admin messages.
-     * @param Admin_Action_Adapter                                           $actions Adapter for executing admin actions.
-     * @param Admin_Screen_Presenter                                         $screens Presenter for preparing admin screen data.
-     * @param Teams_Admin_Controller|Closure|null                            $teams_controller
-     * @param Tournament_Competition_Config_Admin_Controller|Closure|null    $competition_config_controller
-     * @param Admin_Event|Closure|null                                       $event_screen
-     * @param Tournament_Team_Admin_Controller|Closure|null                  $team_controller
-     * @param Tournament_Tournaments_Admin_Controller|Closure|null           $tournaments_controller
-     * @param Tournament_Competitions_Admin_Controller|Closure|null          $competitions_controller
-     * @param Tournament_Overview_Admin_Controller|Closure|null              $overview_controller
-     * @param Tournament_Draw_Admin_Controller_Interface|Closure|null        $draw_controller
-     * @param Tournament_Setup_Admin_Controller|Closure|null                 $setup_controller
-     * @param Tournament_Setup_Event_Admin_Controller|Closure|null           $setup_event_controller
-     * @param Tournament_Admin_Controller|Closure|null                       $tournament_controller
-     * @param Tournament_Plan_Admin_Controller|Closure|null                  $plan_controller
-     * @param Tournament_Fixtures_Admin_Controller|Closure|null              $fixtures_controller
-     * @param Contact_Admin_Controller|Closure|null                          $contact_controller
-     * @param Tournament_Information_Admin_Controller|Closure|null           $information_controller
+     * @param Admin_Message_Service                                       $message_service Service used to manage admin messages.
+     * @param Admin_Action_Adapter                                        $actions Adapter used to access request actions and form data.
+     * @param Admin_Screen_Presenter                                      $screens Presenter used to render admin screens.
+     * @param Teams_Admin_Controller|Closure|null                         $teams_controller Teams controller instance, lazy factory, or null to resolve later.
+     * @param Tournament_Competition_Config_Admin_Controller|Closure|null $competition_config_controller Competition configuration controller instance, lazy factory, or null to resolve later.
+     * @param Admin_Event|Closure|null                                    $event_screen Event screen handler instance, lazy factory, or null to resolve later.
+     * @param Tournament_Team_Admin_Controller|Closure|null               $team_controller Tournament team controller instance, lazy factory, or null to resolve later.
+     * @param Tournament_Tournaments_Admin_Controller|Closure|null        $tournaments_controller Tournaments controller instance, lazy factory, or null to resolve later.
+     * @param Tournament_Competitions_Admin_Controller|Closure|null       $competitions_controller Competitions controller instance, lazy factory, or null to resolve later.
+     * @param Tournament_Overview_Admin_Controller|Closure|null           $overview_controller Overview controller instance, lazy factory, or null to resolve later.
+     * @param Tournament_Draw_Admin_Controller_Interface|Closure|null     $draw_controller Draw controller instance, lazy factory, or null to resolve later.
+     * @param Tournament_Setup_Admin_Controller|Closure|null              $setup_controller Setup controller instance, lazy factory, or null to resolve later.
+     * @param Tournament_Setup_Event_Admin_Controller|Closure|null        $setup_event_controller Setup event controller instance, lazy factory, or null to resolve later.
+     * @param Tournament_Admin_Controller|Closure|null                    $tournament_controller Tournament controller instance, lazy factory, or null to resolve later.
+     * @param Tournament_Plan_Admin_Controller|Closure|null               $plan_controller Plan controller instance, lazy factory, or null to resolve later.
+     * @param Tournament_Fixtures_Admin_Controller|Closure|null           $fixtures_controller Fixtures controller instance, lazy factory, or null to resolve later.
+     * @param Contact_Admin_Controller|Closure|null                       $contact_controller Contact controller instance, lazy factory, or null to resolve later.
+     * @param Tournament_Information_Admin_Controller|Closure|null        $information_controller Information controller instance, lazy factory, or null to resolve later.
      *
      * @return void
      */
@@ -108,24 +102,30 @@ final readonly class Admin_Tournament {
     }
 
     /**
-     * Resolves an injected controller or screen dependency, invoking its factory closure if needed.
+     * Resolve a dependency instance for the requested class.
+     *
+     * When the provided dependency is a closure, this method invokes it lazily and validates that it returns the expected instance.
      *
      * @template T of object
-     * @param T|Closure():T|null $dependency
-     * @param class-string<T> $class
-     * @return T
+     *
+     * @param object|null $dependency Existing dependency instance or lazy factory.
+     * @param string      $class_name Expected dependency class name.
+     *
+     * @return T Resolved dependency instance.
+     *
+     * @throws LogicException If the dependency is unavailable or resolves to an unexpected type.
      */
-    private function resolve( ?object $dependency, string $class ): object {
-        if ( $dependency instanceof $class ) {
+    private function resolve( object|null $dependency, string $class_name ): object {
+        if ( $dependency instanceof $class_name ) {
             return $dependency;
         }
         if ( $dependency instanceof Closure ) {
             $resolved = $dependency();
-            if ( $resolved instanceof $class ) {
+            if ( $resolved instanceof $class_name ) {
                 return $resolved;
             }
         }
-        throw new LogicException( esc_attr( "Service '$class' is not available." ) );
+        throw new LogicException( esc_attr( "Service '$class_name' is not available." ) );
     }
 
     /**
@@ -175,7 +175,7 @@ final readonly class Admin_Tournament {
         $controller = $this->resolve( $this->teams_controller, Teams_Admin_Controller::class );
 
         $this->complete_request(
-            $controller->teams_page( $_GET, $_POST, Admin_Page_Context::tournament() ), // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+            $controller->teams_page( $this->actions->query(), $this->actions->post(), Admin_Page_Context::tournament() ),
             Teams_List_Page_View_Model::class,
             'admin/includes/teams-list'
         );
@@ -219,7 +219,7 @@ final readonly class Admin_Tournament {
         $controller = $this->resolve( $this->team_controller, Tournament_Team_Admin_Controller::class );
 
         $this->complete_request(
-            $controller->handle( $_GET ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            $controller->handle( $this->actions->query() ),
             Tournament_Team_Page_View_Model::class,
             static fn( object $vm ): string => 'admin/includes/teams/' . preg_replace( '/\.php$/', '', $vm->file ),
             strict: false
@@ -233,7 +233,7 @@ final readonly class Admin_Tournament {
         $controller = $this->resolve( $this->tournaments_controller, Tournament_Tournaments_Admin_Controller::class );
 
         $this->complete_request(
-            $controller->tournaments_page( $_GET, $_POST ), // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+            $controller->tournaments_page( $this->actions->query(), $this->actions->post() ),
             Tournament_Tournaments_Page_View_Model::class,
             'admin/show-tournaments',
             redirect: false
@@ -251,7 +251,7 @@ final readonly class Admin_Tournament {
         $controller = $this->resolve( $this->competitions_controller, Tournament_Competitions_Admin_Controller::class );
 
         $this->complete_request(
-            $controller->competitions_page( $_GET, $_POST, $flash_data ), // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+            $controller->competitions_page( $this->actions->query(), $this->actions->post(), $flash_data ),
             Competitions_Page_View_Model::class,
             'admin/show-competitions'
         );
@@ -266,7 +266,7 @@ final readonly class Admin_Tournament {
         $controller = $this->resolve( $this->overview_controller, Tournament_Overview_Admin_Controller::class );
 
         $this->complete_request(
-            $controller->overview_page( $_GET, $_POST ), // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+            $controller->overview_page( $this->actions->query(), $this->actions->post() ),
             Tournament_Overview_Page_View_Model::class,
             'admin/tournament/show-tournament',
             redirect: false
@@ -282,7 +282,7 @@ final readonly class Admin_Tournament {
         $controller = $this->resolve( $this->draw_controller, Tournament_Draw_Admin_Controller_Interface::class );
 
         $this->complete_request(
-            $controller->draw_page( $_GET, $_POST ), // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+            $controller->draw_page( $this->actions->query(), $this->actions->post() ),
             Tournament_Draw_Page_View_Model::class,
             'admin/tournament/draw',
             post_only: true
@@ -298,7 +298,7 @@ final readonly class Admin_Tournament {
         $controller = $this->resolve( $this->setup_controller, Tournament_Setup_Admin_Controller::class );
 
         $this->complete_request(
-            $controller->setup_page( $_GET, $_POST ), // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+            $controller->setup_page( $this->actions->query(), $this->actions->post() ),
             Tournament_Setup_Page_View_Model::class,
             'admin/tournament/setup',
             post_only: true
@@ -314,7 +314,7 @@ final readonly class Admin_Tournament {
         $controller = $this->resolve( $this->setup_event_controller, Tournament_Setup_Event_Admin_Controller::class );
 
         $this->complete_request(
-            $controller->setup_event_page( $_GET, $_POST ), // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+            $controller->setup_event_page( $this->actions->query(), $this->actions->post() ),
             Tournament_Setup_Page_View_Model::class,
             'admin/tournament/setup-event',
             post_only: true
@@ -322,7 +322,14 @@ final readonly class Admin_Tournament {
     }
 
     /**
-     * Display tournament page
+     * Display the tournament modification page.
+     *
+     * Applies pending flash state before resolving the controller, handling the current query and post data,
+     * and completing the request with the tournament edit view.
+     *
+     * @return void
+     *
+     * @throws Throwable If flash application, controller resolution, page modification, or request completion fails.
      */
     public function display_tournament_page(): void {
         $this->screens->apply_flash();
@@ -330,7 +337,7 @@ final readonly class Admin_Tournament {
         $controller = $this->resolve( $this->tournament_controller, Tournament_Admin_Controller::class );
 
         $this->complete_request(
-            $controller->modify_page( $_GET, $_POST ), // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+            $controller->modify_page( $this->actions->query(), $this->actions->post() ),
             Tournament_Modify_Page_View_Model::class,
             'admin/tournament-edit'
         );
@@ -345,7 +352,7 @@ final readonly class Admin_Tournament {
         $controller = $this->resolve( $this->plan_controller, Tournament_Plan_Admin_Controller::class );
 
         $this->complete_request(
-            $controller->plan_page( $_GET, $_POST ), // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+            $controller->plan_page( $this->actions->query(), $this->actions->post() ),
             Tournament_Plan_Page_View_Model::class,
             'admin/tournament/plan'
         );
@@ -360,7 +367,7 @@ final readonly class Admin_Tournament {
         $controller = $this->resolve( $this->fixtures_controller, Tournament_Fixtures_Admin_Controller::class );
 
         $this->complete_request(
-            $controller->fixtures_page( $_GET, $_POST ), // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+            $controller->fixtures_page( $this->actions->query(), $this->actions->post() ),
             Tournament_Fixtures_Page_View_Model::class,
             'admin/includes/match'
         );
@@ -375,7 +382,7 @@ final readonly class Admin_Tournament {
         $controller = $this->resolve( $this->contact_controller, Contact_Admin_Controller::class );
 
         $this->complete_request(
-            $controller->contact_page( $_GET, $_POST, Admin_Page_Context::tournament() ), // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+            $controller->contact_page( $this->actions->query(), $this->actions->post(), Admin_Page_Context::tournament() ),
             Contact_Page_View_Model::class,
             'admin/includes/contact'
         );
@@ -390,7 +397,7 @@ final readonly class Admin_Tournament {
         $controller = $this->resolve( $this->information_controller, Tournament_Information_Admin_Controller::class );
 
         $this->complete_request(
-            $controller->information_page( $_GET, $_POST ), // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+            $controller->information_page( $this->actions->query(), $this->actions->post() ),
             Tournament_Information_Page_View_Model::class,
             'admin/tournament/information'
         );

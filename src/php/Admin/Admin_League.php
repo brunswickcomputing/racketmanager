@@ -1,12 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * RacketManager-Admin API: RacketManager-admin-league class
- *
- * @author Paul Moffat
- * @package RacketManager
- * @subpackage RacketManager-Admin-League
- */
 
 namespace Racketmanager\Admin;
 
@@ -181,7 +174,7 @@ final readonly class Admin_League {
 
         /** @var League_Competitions_Admin_Controller $controller */
         $controller = $this->resolve( $this->competitions_controller, League_Competitions_Admin_Controller::class );
-        $this->complete_request( $controller->competitions_page( $_GET, $_POST, $flash_data ), Competitions_Page_View_Model::class, 'admin/show-competitions' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+        $this->complete_request( $controller->competitions_page( $this->actions->query(), $this->actions->post(), $flash_data ), Competitions_Page_View_Model::class, 'admin/show-competitions' );
     }
 
     /**
@@ -194,7 +187,7 @@ final readonly class Admin_League {
 
         /** @var League_Overview_Admin_Controller $controller */
         $controller = $this->resolve( $this->overview_controller, League_Overview_Admin_Controller::class );
-        $this->complete_request( $controller->overview_page( $_GET, $_POST ), League_Overview_Page_View_Model::class, 'admin/league/show-season' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+        $this->complete_request( $controller->overview_page( $this->actions->query(), $this->actions->post() ), League_Overview_Page_View_Model::class, 'admin/league/show-season' );
     }
 
     /**
@@ -207,7 +200,7 @@ final readonly class Admin_League {
 
         /** @var League_Setup_Admin_Controller $controller */
         $controller = $this->resolve( $this->setup_controller, League_Setup_Admin_Controller::class );
-        $this->complete_request( $controller->setup_page( $_GET, $_POST ), Setup_Page_View_Model::class, 'admin/includes/setup' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+        $this->complete_request( $controller->setup_page( $this->actions->query(), $this->actions->post() ), Setup_Page_View_Model::class, 'admin/includes/setup' );
     }
 
     /**
@@ -220,7 +213,7 @@ final readonly class Admin_League {
 
         /** @var League_Setup_Event_Admin_Controller $controller */
         $controller = $this->resolve( $this->setup_event_controller, League_Setup_Event_Admin_Controller::class );
-        $this->complete_request( $controller->setup_event_page( $_GET, $_POST ), Setup_Page_View_Model::class, 'admin/includes/setup' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+        $this->complete_request( $controller->setup_event_page( $this->actions->query(), $this->actions->post() ), Setup_Page_View_Model::class, 'admin/includes/setup' );
     }
 
     /**
@@ -233,7 +226,7 @@ final readonly class Admin_League {
 
         /** @var League_Event_Admin_Controller $controller */
         $controller = $this->resolve( $this->event_controller, League_Event_Admin_Controller::class );
-        $this->complete_request( $controller->event_page( $_GET, $_POST ), League_Event_Page_View_Model::class, 'admin/event/show-leagues' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+        $this->complete_request( $controller->event_page( $this->actions->query(), $this->actions->post() ), League_Event_Page_View_Model::class, 'admin/event/show-leagues' );
     }
 
     /**
@@ -247,7 +240,7 @@ final readonly class Admin_League {
 
         /** @var League_Constitution_Admin_Controller $controller */
         $controller = $this->resolve( $this->constitution_controller, League_Constitution_Admin_Controller::class );
-        $this->complete_request( $controller->constitution_page( $_GET, $_POST ), League_Constitution_Page_View_Model::class, 'admin/league/show-constitution' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+        $this->complete_request( $controller->constitution_page( $this->actions->query(), $this->actions->post() ), League_Constitution_Page_View_Model::class, 'admin/league/show-constitution' );
     }
 
     /**
@@ -261,7 +254,7 @@ final readonly class Admin_League {
 
         /** @var League_Standings_Admin_Controller $controller */
         $controller = $this->resolve( $this->standings_controller, League_Standings_Admin_Controller::class );
-        $this->complete_request( $controller->league_page( $_GET, $_POST ), League_Standings_Page_View_Model::class, 'admin/show-league' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+        $this->complete_request( $controller->league_page( $this->actions->query(), $this->actions->post() ), League_Standings_Page_View_Model::class, 'admin/show-league' );
     }
 
     /**
@@ -274,7 +267,7 @@ final readonly class Admin_League {
 
         /** @var League_Matches_Admin_Controller $controller */
         $controller = $this->resolve( $this->matches_controller, League_Matches_Admin_Controller::class );
-        $this->complete_request( $controller->matches_page( $_GET, $_POST ), League_Matches_Page_View_Model::class, 'admin/event/show-matches' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+        $this->complete_request( $controller->matches_page( $this->actions->query(), $this->actions->post() ), League_Matches_Page_View_Model::class, 'admin/event/show-matches' );
     }
 
     /**
@@ -287,7 +280,7 @@ final readonly class Admin_League {
 
         /** @var League_Match_Admin_Controller $controller */
         $controller = $this->resolve( $this->match_controller, League_Match_Admin_Controller::class );
-        $this->complete_request( $controller->match_page( $_GET, $_POST ), Tournament_Fixtures_Page_View_Model::class, 'admin/includes/match' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+        $this->complete_request( $controller->match_page( $this->actions->query(), $this->actions->post() ), Tournament_Fixtures_Page_View_Model::class, 'admin/includes/match' );
     }
 
     /**
@@ -302,7 +295,7 @@ final readonly class Admin_League {
         /** @var League_Schedule_Admin_Controller $controller */
         $controller = $this->resolve( $this->schedule_controller, League_Schedule_Admin_Controller::class );
         $flash_data = is_array( $flash['flash_data'] ?? null ) ? $flash['flash_data'] : array();
-        $this->complete_request( $controller->schedule_page( $_GET, $_POST, $flash_data ), Admin_League_Schedule_Page_View_Model::class, 'admin/league/show-schedule' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+        $this->complete_request( $controller->schedule_page( $this->actions->query(), $this->actions->post(), $flash_data ), Admin_League_Schedule_Page_View_Model::class, 'admin/league/show-schedule' );
     }
 
     /**
@@ -315,7 +308,7 @@ final readonly class Admin_League {
 
         /** @var Teams_Admin_Controller $controller */
         $controller = $this->resolve( $this->teams_controller, Teams_Admin_Controller::class );
-        $this->complete_request( $controller->teams_page( $_GET, $_POST, Admin_Page_Context::league() ), Teams_List_Page_View_Model::class, 'admin/includes/teams-list' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+        $this->complete_request( $controller->teams_page( $this->actions->query(), $this->actions->post(), Admin_Page_Context::league() ), Teams_List_Page_View_Model::class, 'admin/includes/teams-list' );
     }
 
     /**
@@ -328,7 +321,7 @@ final readonly class Admin_League {
 
         /** @var Contact_Admin_Controller $controller */
         $controller = $this->resolve( $this->contact_controller, Contact_Admin_Controller::class );
-        $this->complete_request( $controller->contact_page( $_GET, $_POST, Admin_Page_Context::league() ), Contact_Page_View_Model::class, 'admin/includes/contact' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+        $this->complete_request( $controller->contact_page( $this->actions->query(), $this->actions->post(), Admin_Page_Context::league() ), Contact_Page_View_Model::class, 'admin/includes/contact' );
     }
 
     /**
@@ -344,7 +337,7 @@ final readonly class Admin_League {
 
         /** @var Competition_Seasons_Admin_Controller $controller */
         $controller = $this->resolve( $this->seasons_controller, Competition_Seasons_Admin_Controller::class );
-        $this->complete_request( $controller->seasons_page( $_GET, $_POST ), Competition_Seasons_Page_View_Model::class, 'admin/includes/show-seasons' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+        $this->complete_request( $controller->seasons_page( $this->actions->query(), $this->actions->post() ), Competition_Seasons_Page_View_Model::class, 'admin/includes/show-seasons' );
     }
 
     /**

@@ -1,17 +1,12 @@
 <?php
 declare( strict_types=1 );
-/**
- * Admin page router
- *
- * @package RacketManager
- * @subpackage Admin
- */
 
 namespace Racketmanager\Admin;
 
 use Racketmanager\Admin\View_Models\Documentation_Page_View_Model;
 use Racketmanager\Admin\View_Models\Overview_Page_View_Model;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\RacketManager;
 use Racketmanager\Services\Container\Simple_Container;
 
@@ -27,11 +22,13 @@ final readonly class Admin_Page_Router {
      * @param Simple_Container       $container        Dependency injection container.
      * @param RacketManager          $racketmanager    Main plugin application instance.
      * @param Admin_Screen_Presenter $screen_presenter Screen presenter for GET rendering.
+     * @param Http_Request_Interface $request          HTTP request source.
      */
     public function __construct(
         private Simple_Container $container,
         private RacketManager $racketmanager,
         private Admin_Screen_Presenter $screen_presenter,
+        private Http_Request_Interface $request,
     ) {
     }
 
@@ -55,8 +52,10 @@ final readonly class Admin_Page_Router {
             return;
         }
 
-        $page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : ''; //phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $view = isset( $_GET['view'] ) ? sanitize_text_field( wp_unslash( $_GET['view'] ) ) : ''; //phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $page_val = $this->request->query_value( 'page' );
+        $view_val = $this->request->query_value( 'view' );
+        $page     = is_string( $page_val ) ? sanitize_text_field( wp_unslash( $page_val ) ) : '';
+        $view     = is_string( $view_val ) ? sanitize_text_field( wp_unslash( $view_val ) ) : '';
 
         switch ( $page ) {
             case 'racketmanager-overview':

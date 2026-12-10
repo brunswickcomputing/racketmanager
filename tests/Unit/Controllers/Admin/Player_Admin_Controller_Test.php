@@ -11,6 +11,7 @@ use Racketmanager\Application\Player\Commands\Update_Player_Handler;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Services\Admin\Player\Player_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Club_Service;
@@ -43,7 +44,8 @@ final class Player_Admin_Controller_Test extends TestCase {
             $this->player_service,
             $this->club_service,
             $this->dispatcher,
-            $this->action_guard
+            $this->action_guard,
+            new Wp_Http_Request()
         );
     }
 
@@ -221,7 +223,8 @@ final class Player_Admin_Controller_Test extends TestCase {
             $this->player_service,
             $this->club_service,
             $dispatcher,
-            $this->action_guard
+            $this->action_guard,
+            new Wp_Http_Request()
         );
 
         $post = array(

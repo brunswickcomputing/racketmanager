@@ -107,8 +107,8 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Preserve optional context parameters from request data.
      *
-     * @param array<string, mixed> $query Typically $_GET.
-     * @param array<string, mixed> $post  Typically $_POST.
+     * @param array<string, mixed> $query Query parameters.
+     * @param array<string, mixed> $post  Posted form data.
      *
      * @return array<string, string>
      */
@@ -133,8 +133,8 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Build redirect URL for tournament draw-like views.
      *
-     * @param array<string, mixed> $query Typically $_GET.
-     * @param array<string, mixed> $post  Typically $_POST.
+     * @param array<string, mixed> $query Query parameters.
+     * @param array<string, mixed> $post  Posted form data.
      * @param string               $view  'draw'|'setup-event'.
      * @param int|null             $tournament_id Tournament ID.
      * @param int|null             $league_id     League ID.
@@ -167,8 +167,8 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Build redirect URL for the tournament setup view (admin.php?page=racketmanager-tournaments&view=setup).
      *
-     * @param array<string, mixed> $query Typically $_GET.
-     * @param array<string, mixed> $post  Typically $_POST.
+     * @param array<string, mixed> $query Query parameters.
+     * @param array<string, mixed> $post  Posted form data.
      * @param int|null             $tournament_id Tournament ID.
      *
      * @return string
@@ -244,8 +244,8 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Build redirect URL for the tournament information view (admin.php?page=racketmanager-tournaments&view=information).
      *
-     * @param array<string, mixed> $query Typically $_GET.
-     * @param array<string, mixed> $post  Typically $_POST.
+     * @param array<string, mixed> $query Query parameters.
+     * @param array<string, mixed> $post  Posted form data.
      * @param int|null             $tournament_id tournament id.
      *
      * @return string
@@ -269,8 +269,8 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Build redirect URL for the tournament plan view (admin.php?page=racketmanager-tournaments&view=plan).
      *
-     * @param array<string, mixed> $query Typically $_GET.
-     * @param array<string, mixed> $post  Typically $_POST.
+     * @param array<string, mixed> $query Query parameters.
+     * @param array<string, mixed> $post  Posted form data.
      * @param int|null             $tournament_id tournament id.
      * @param array<string, mixed> $flags flags.
      *
@@ -323,7 +323,7 @@ final class Admin_Redirect_Url_Builder {
      *
      * Only the identifying query args of the screen are carried over (page, view, league_id, competition_id, season).
      *
-     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $query Query parameters.
      * @param array<string, mixed> $extra_args Additional parameters to append or override (e.g. tab).
      *
      * @return string
@@ -348,7 +348,7 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Build redirect URL that returns to the current club screen after a mutation.
      *
-     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $query Query parameters.
      * @param array<string, mixed> $extra_args Additional parameters to append or override.
      *
      * @return string
@@ -372,7 +372,7 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Build redirect URL that returns to the current season screen after a mutation.
      *
-     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $query Query parameters.
      * @param array<string, mixed> $extra_args Additional parameters to append or override.
      *
      * @return string
@@ -396,7 +396,7 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Build redirect URL that returns to the current competition screen after a mutation.
      *
-     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $query Query parameters.
      * @param array<string, mixed> $extra_args Additional parameters to append or override.
      *
      * @return string
@@ -425,7 +425,7 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Build redirect URL that returns to the current event screen after a mutation.
      *
-     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $query Query parameters.
      * @param array<string, mixed> $extra_args Additional parameters to append or override.
      *
      * @return string
@@ -454,7 +454,7 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Build redirect URL that returns to the current finances screen after a mutation.
      *
-     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $query Query parameters.
      * @param array<string, mixed> $extra_args Additional parameters to append or override.
      *
      * @return string
@@ -478,7 +478,7 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Build redirect URL that returns to the current players screen after a mutation.
      *
-     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $query Query parameters.
      * @param array<string, mixed> $extra_args Additional parameters to append or override.
      *
      * @return string
@@ -502,7 +502,7 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Build redirect URL that returns to the current cup screen after a mutation.
      *
-     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $query Query parameters.
      * @param array<string, mixed> $extra_args Additional parameters to append or override.
      *
      * @return string
@@ -526,7 +526,7 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Build redirect URL that returns to the tournament competitions screen after a mutation.
      *
-     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $query Query parameters.
      * @param array<string, mixed> $extra_args Additional parameters to append or override.
      *
      * @return string
@@ -551,7 +551,7 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Build redirect URL that returns to the current results screen after a mutation.
      *
-     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $query Query parameters.
      * @param array<string, mixed> $extra_args Additional parameters to append or override.
      *
      * @return string
@@ -575,7 +575,7 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Build redirect URL that returns to the current index (competitions) screen after a mutation.
      *
-     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $query Query parameters.
      * @param array<string, mixed> $extra_args Additional parameters to append or override.
      *
      * @return string
@@ -599,7 +599,7 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Build redirect URL that returns to the current options screen after a mutation.
      *
-     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $query Query parameters.
      * @param array<string, mixed> $extra_args Additional parameters to append or override.
      *
      * @return string
@@ -623,7 +623,7 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Build redirect URL that returns to the current import screen after a mutation.
      *
-     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $query Query parameters.
      * @param array<string, mixed> $extra_args Additional parameters to append or override.
      *
      * @return string
@@ -641,7 +641,7 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Build redirect URL that returns to the upgrade screen after a mutation.
      *
-     * @param array<string, mixed> $query      Typically $_GET.
+     * @param array<string, mixed> $query      Query parameters.
      * @param array<string, mixed> $extra_args Additional parameters to append or override.
      *
      * @return string
@@ -659,7 +659,7 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Build redirect URL that returns to the championship screen after a mutation.
      *
-     * @param array<string, mixed> $query      Typically $_GET.
+     * @param array<string, mixed> $query      Query parameters.
      * @param array<string, mixed> $extra_args Additional parameters to append or override.
      *
      * @return string
@@ -688,8 +688,8 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Build redirect URL for teams list view mutations across contexts.
      *
-     * @param array<string, mixed> $query Typically $_GET.
-     * @param array<string, mixed> $post Typically $_POST.
+     * @param array<string, mixed> $query Query parameters.
+     * @param array<string, mixed> $post Posted form data.
      * @param Admin_Page_Context   $context page context.
      * @param int|null             $league_id league ID.
      * @param array<string, mixed> $options Optional routing parameters {.
@@ -769,8 +769,8 @@ final class Admin_Redirect_Url_Builder {
     /**
      * Build redirect URL for contact page mutations across contexts.
      *
-     * @param array<string, mixed> $query Typically $_GET.
-     * @param array<string, mixed> $post Typically $_POST.
+     * @param array<string, mixed> $query Query parameters.
+     * @param array<string, mixed> $post Posted form data.
      * @param Admin_Page_Context   $context page context.
      * @param int|null             $object_id object ID.
      * @param string|null          $object_name object name.

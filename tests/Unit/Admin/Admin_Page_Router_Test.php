@@ -22,6 +22,7 @@ use Racketmanager\Admin\Admin_Upgrade;
 use Racketmanager\Admin\Flash\Admin_Flash_Message_Store;
 use Racketmanager\Admin\View_Models\Documentation_Page_View_Model;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\RacketManager;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Services\Container\Simple_Container;
@@ -84,7 +85,7 @@ final class Admin_Page_Router_Test extends TestCase {
         };
         $this->container->set( Admin_Index::class, fn() => $mock_index );
 
-        $router = new Admin_Page_Router( $this->container, $plugin, $this->screen_presenter );
+        $router = new Admin_Page_Router( $this->container, $plugin, $this->screen_presenter, $this->container->get( Http_Request_Interface::class ) );
         $router->display();
 
         self::assertTrue( $GLOBALS['wp_stubs_flushed_rewrite_rules'] );
@@ -109,7 +110,7 @@ final class Admin_Page_Router_Test extends TestCase {
         };
         $this->container->set( Admin_Upgrade::class, fn() => $mock_upgrade );
 
-        $router = new Admin_Page_Router( $this->container, $plugin, $this->screen_presenter );
+        $router = new Admin_Page_Router( $this->container, $plugin, $this->screen_presenter, $this->container->get( Http_Request_Interface::class ) );
         $router->display();
 
         self::assertTrue( $called );
@@ -141,7 +142,7 @@ final class Admin_Page_Router_Test extends TestCase {
 
         $_GET['page'] = $page;
 
-        $router = new Admin_Page_Router( $this->container, $plugin, $presenter );
+        $router = new Admin_Page_Router( $this->container, $plugin, $presenter, $this->container->get( Http_Request_Interface::class ) );
         $router->display();
     }
 
@@ -191,7 +192,7 @@ final class Admin_Page_Router_Test extends TestCase {
         $_GET['page'] = $page;
         $_GET['view'] = $view;
 
-        $router = new Admin_Page_Router( $this->container, $plugin, $this->screen_presenter );
+        $router = new Admin_Page_Router( $this->container, $plugin, $this->screen_presenter, $this->container->get( Http_Request_Interface::class ) );
         $router->display();
 
         self::assertSame( $method, $called_method );
@@ -218,7 +219,7 @@ final class Admin_Page_Router_Test extends TestCase {
 
         $_GET['page'] = 'racketmanager-unknown';
 
-        $router = new Admin_Page_Router( $this->container, $plugin, $this->screen_presenter );
+        $router = new Admin_Page_Router( $this->container, $plugin, $this->screen_presenter, $this->container->get( Http_Request_Interface::class ) );
         $router->display();
 
         self::assertSame( 'display_index_page', $called_method );

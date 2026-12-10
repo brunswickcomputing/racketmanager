@@ -75,7 +75,7 @@ final class Admin_Result_Delivery_Test extends TestCase {
         $this->redirector          = $this->createMock( Admin_Redirector_Interface::class );
         $this->flash_store         = $this->createMock( Admin_Flash_Message_Store::class );
         $message_service           = new Admin_Message_Service( $this->flash_store );
-        $action_adapter            = new Admin_Action_Adapter( $message_service, $this->redirector );
+        $action_adapter            = new Admin_Action_Adapter( $message_service, $this->redirector, new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request() );
         $this->dispatcher          = $this->createMock( Results_Checker_Action_Dispatcher_Interface::class );
         $this->competition_service = $this->createStub( Competition_Service::class );
         $this->season_service      = $this->createStub( Season_Service::class );

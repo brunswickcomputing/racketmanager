@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use PHPUnit\Framework\TestCase;
@@ -87,7 +88,8 @@ final class Tournament_Event_Config_Admin_Controller_Test extends TestCase {
             $this->competition_service,
             $this->guard,
             $this->event_repository,
-            $dispatcher
+            $dispatcher,
+            new Wp_Http_Request()
         );
     }
 

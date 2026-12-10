@@ -12,6 +12,7 @@ use Racketmanager\Admin\DTO\Championship\Draw_Action_Response_DTO;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Services\League_Service;
 use Throwable;
@@ -29,6 +30,7 @@ final readonly class Tournament_Draw_Admin_Controller implements Tournament_Draw
      * @param Draw_Action_Dispatcher                  $draw_action_dispatcher Dispatches draw-related actions.
      * @param Action_Guard_Interface                  $action_guard Validates whether actions are allowed.
      * @param Championship_Finals_Presenter_Interface $finals_presenter Presents championship finals data.
+     * @param Http_Request_Interface                  $request Request source used to detect HTTP method.
      *
      * @return void
      */
@@ -38,6 +40,7 @@ final readonly class Tournament_Draw_Admin_Controller implements Tournament_Draw
         private Draw_Action_Dispatcher $draw_action_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Championship_Finals_Presenter_Interface $finals_presenter,
+        private Http_Request_Interface $request,
     ) {
     }
 
@@ -47,7 +50,7 @@ final readonly class Tournament_Draw_Admin_Controller implements Tournament_Draw
      * @return bool True when the request method is POST; otherwise false.
      */
     private function is_post_request(): bool {
-        return 'POST' === strtoupper( strval( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) );
+        return $this->request->is_post();
     }
 
     /**

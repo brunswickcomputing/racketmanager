@@ -1,15 +1,10 @@
 <?php
 declare( strict_types=1 );
-/**
- * RacketManager-Admin API: RacketManager-admin-club class
- *
- * @author Paul Moffat
- * @package RacketManager
- * @subpackage RacketManager-Admin-Club
- */
 
 namespace Racketmanager\Admin;
 
+use Psr\Container\ContainerExceptionInterface;
+use Psr\Container\NotFoundExceptionInterface;
 use Racketmanager\Admin\Controllers\Club_Admin_Controller;
 use Racketmanager\Admin\Controllers\Club_Players_Admin_Controller;
 use Racketmanager\Admin\Controllers\Club_Roles_Admin_Controller;
@@ -30,10 +25,28 @@ use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Services\Container\Simple_Container;
+use Throwable;
 
+/**
+ * Coordinates club-related administration screens and request handling.
+ *
+ * The service routes requested admin views to specific controllers, applies pending flash messages,
+ * resolves dependencies from the container, completes template responses, and converts selected
+ * domain exceptions into user-facing admin messages.
+ */
 final readonly class Admin_Club {
     use Completes_Admin_Requests;
 
+    /**
+     * Initialises the service with its container, messaging, action, and screen dependencies.
+     *
+     * @param Simple_Container       $container Dependency container used by the service.
+     * @param Admin_Message_Service  $message_service Administrative message service.
+     * @param Admin_Action_Adapter   $actions Administrative action adapter.
+     * @param Admin_Screen_Presenter $screens Administrative screen presenter.
+     *
+     * @return void
+     */
     public function __construct(
         private Simple_Container $container,
         private Admin_Message_Service $message_service,
@@ -44,6 +57,16 @@ final readonly class Admin_Club {
         $this->screens = $screens;
     }
 
+    /**
+     * Displays the admin page matching the requested view.
+     *
+     * Defaults to the clubs page when the view is unknown or null, and converts known domain exceptions into user-facing messages instead of rethrowing them.
+     *
+     * @param string|null $view The requested admin view identifier.
+     *
+     * @return void
+     * @throws Throwable If the selected display callback fails with an uncaught exception.
+     */
     public function handle_display( ?string $view ): void {
         $view_map = array(
             'clubs'   => array( $this, 'display_clubs_page' ),
@@ -64,6 +87,14 @@ final readonly class Admin_Club {
         }
     }
 
+    /**
+     * Displays the admin clubs page.
+     *
+     * Applies pending flash messages, resolves the clubs admin controller from the container, and completes the request using the clubs page view model and template.
+     *
+     * @return void
+     * @throws Throwable If applying flash messages, resolving dependencies, building the page model, or completing the request fails.
+     */
     public function display_clubs_page(): void {
         $this->screens->apply_flash();
 
@@ -71,36 +102,73 @@ final readonly class Admin_Club {
         $controller = $this->container->get( Clubs_Admin_Controller::class );
 
         $this->complete_request(
-            $controller->clubs_page( $_GET, $_POST ),
+            $controller->clubs_page( $this->actions->query(), $this->actions->post() ),
             Clubs_Page_View_Model::class,
             'admin/show-clubs'
         );
     }
 
+    /**
+     * Displays the club administration page.
+     *
+     * Applies pending flash messages, resolves the club controller, and completes the request with the generated view model.
+     *
+     * @return void
+     *
+     * @throws Throwable If dependency resolution, request handling, or response completion fails.
+     */
     public function display_club_page(): void {
         $this->screens->apply_flash();
 
         /** @var Club_Admin_Controller $controller */
         $controller = $this->container->get( Club_Admin_Controller::class );
-        $this->complete_request( $controller->club_page( $_GET, $_POST ), Club_Page_View_Model::class, 'admin/includes/club' );
+        $this->complete_request( $controller->club_page( $this->actions->query(), $this->actions->post() ), Club_Page_View_Model::class, 'admin/includes/club' );
     }
 
+    /**
+     * Displays the club players administration page.
+     *
+     * Applies pending flash messages, resolves the club players controller, and completes the request with the generated view model.
+     *
+     * @return void
+     *
+     * @throws Throwable If dependency resolution, request handling, or response completion fails.
+     */
     public function display_club_players_page(): void {
         $this->screens->apply_flash();
 
         /** @var Club_Players_Admin_Controller $controller */
         $controller = $this->container->get( Club_Players_Admin_Controller::class );
-        $this->complete_request( $controller->club_players_page( $_GET, $_POST ), Club_Players_Page_View_Model::class, 'admin/club/show-club-players' );
+        $this->complete_request( $controller->club_players_page( $this->actions->query(), $this->actions->post() ), Club_Players_Page_View_Model::class, 'admin/club/show-club-players' );
     }
 
+    /**
+     * Displays the club teams administration page.
+     *
+     * Applies pending flash messages, resolves the teams controller, and completes the request with the generated view model.
+     *
+     * @return void
+     *
+     * @throws Throwable If dependency resolution, request handling, or response completion fails.
+     */
     public function display_teams_page(): void {
         $this->screens->apply_flash();
 
         /** @var Club_Teams_Admin_Controller $controller */
         $controller = $this->container->get( Club_Teams_Admin_Controller::class );
-        $this->complete_request( $controller->club_teams_page( $_GET, $_POST ), Club_Teams_Page_View_Model::class, 'admin/club/show-teams' );
+        $this->complete_request( $controller->club_teams_page( $this->actions->query(), $this->actions->post() ), Club_Teams_Page_View_Model::class, 'admin/club/show-teams' );
     }
 
+    /**
+     * Displays the tournament team administration page.
+     *
+     * Applies pending flash messages, resolves the team controller, processes the current query and post data,
+     * and completes the request using the team view model with a dynamically selected team template.
+     *
+     * @return void
+     *
+     * @throws Throwable If controller resolution, request handling, or response completion fails.
+     */
     public function display_team_page(): void {
         $this->screens->apply_flash();
 
@@ -108,21 +176,40 @@ final readonly class Admin_Club {
         $controller = $this->container->get( Club_Team_Admin_Controller::class );
 
         $this->complete_request(
-            $controller->team_page( $_GET, $_POST ),
+            $controller->team_page( $this->actions->query(), $this->actions->post() ),
             Tournament_Team_Page_View_Model::class,
             static fn( object $vm ): string => 'admin/includes/teams/' . preg_replace( '/\.php$/', '', $vm->file ),
             strict: false
         );
     }
 
+    /**
+     * Displays the club roles administration page.
+     *
+     * Applies pending flash messages, resolves the club roles controller, and completes the request using the current query and post data.
+     *
+     * @return void
+     *
+     * @throws Throwable If applying flash messages, resolving the controller, building the view model, or completing the request fails.
+     */
     public function display_roles_page(): void {
         $this->screens->apply_flash();
 
         /** @var Club_Roles_Admin_Controller $controller */
         $controller = $this->container->get( Club_Roles_Admin_Controller::class );
-        $this->complete_request( $controller->club_roles_page( $_GET, $_POST ), Club_Roles_Page_View_Model::class, 'admin/club/show-roles' );
+        $this->complete_request( $controller->club_roles_page( $this->actions->query(), $this->actions->post() ), Club_Roles_Page_View_Model::class, 'admin/club/show-roles' );
     }
 
+    /**
+     * Displays the player admin page.
+     *
+     * Resolves the admin player service from the container and delegates request handling for the player page.
+     *
+     * @return void
+     *
+     * @throws NotFoundExceptionInterface If the admin player service is not registered.
+     * @throws ContainerExceptionInterface If the admin player service cannot be resolved.
+     */
     public function display_player_page(): void {
         /** @var Admin_Player $admin_player */
         $admin_player = $this->container->get( Admin_Player::class );

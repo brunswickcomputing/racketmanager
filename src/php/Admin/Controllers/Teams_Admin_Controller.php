@@ -16,6 +16,7 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\League_Team_Admin_Service;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Tournament_Service;
 
@@ -44,6 +45,7 @@ final readonly class Teams_Admin_Controller {
      * @param League_Service            $league_service League service dependency.
      * @param League_Team_Admin_Service $league_team_admin_service League team administration service dependency.
      * @param Action_Guard_Interface    $action_guard Action guard dependency.
+     * @param Http_Request_Interface    $request Request source used to detect HTTP method.
      *
      * @return void
      */
@@ -52,6 +54,7 @@ final readonly class Teams_Admin_Controller {
         private League_Service $league_service,
         private League_Team_Admin_Service $league_team_admin_service,
         private Action_Guard_Interface $action_guard,
+        private Http_Request_Interface $request,
     ) {
     }
 
@@ -68,8 +71,7 @@ final readonly class Teams_Admin_Controller {
     public function teams_page( array $query, array $post, Admin_Page_Context $context ): array {
         $this->action_guard->assert_capability( 'edit_teams' );
 
-        $request_method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
-        $is_post        = 'POST' === strtoupper( $request_method );
+        $is_post = $this->request->is_post();
 
         $league_id     = intval( $query['league_id'] ?? $query['league'] ?? $post['league_id'] ?? 0 );
         $season        = sanitize_text_field( wp_unslash( strval( $query['season'] ?? $post['season'] ?? '' ) ) );

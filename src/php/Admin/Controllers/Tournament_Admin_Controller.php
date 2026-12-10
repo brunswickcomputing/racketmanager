@@ -9,6 +9,7 @@ use Racketmanager\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Admin\DTO\Tournament_Action_Result_DTO;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Admin\Tournament\Tournament_Action_Dispatcher;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Service;
@@ -42,6 +43,7 @@ final readonly class Tournament_Admin_Controller {
      * @param Season_Service               $season_service Season service dependency.
      * @param Tournament_Action_Dispatcher $dispatcher Tournament action dispatcher dependency.
      * @param Action_Guard_Interface       $action_guard Action guard dependency used to authorize actions.
+     * @param Http_Request_Interface       $request Request source used to detect HTTP method.
      *
      * @return void
      */
@@ -52,6 +54,7 @@ final readonly class Tournament_Admin_Controller {
         private Season_Service $season_service,
         private Tournament_Action_Dispatcher $dispatcher,
         private Action_Guard_Interface $action_guard,
+        private Http_Request_Interface $request,
     ) {
     }
 
@@ -69,7 +72,7 @@ final readonly class Tournament_Admin_Controller {
         $this->action_guard->assert_capability( 'edit_teams' );
 
         $tournament_id = isset( $query['tournament'] ) ? intval( $query['tournament'] ) : null;
-        $is_post       = ( 'POST' === strtoupper( strval( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) ) );
+        $is_post       = $this->request->is_post();
 
         if ( $is_post ) {
             return $this->handle_post( $query, $post, $tournament_id );

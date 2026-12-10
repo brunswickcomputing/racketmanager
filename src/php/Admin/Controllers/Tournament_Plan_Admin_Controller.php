@@ -32,8 +32,8 @@ readonly final class Tournament_Plan_Admin_Controller {
     /**
      * Controller for admin.php?page=racketmanager-tournaments&view=plan
      *
-     * @param array<string, mixed> $query Typically $_GET
-     * @param array<string, mixed> $post  Typically $_POST
+     * @param array<string, mixed> $query Query parameters
+     * @param array<string, mixed> $post  Posted form data
      *
      * @return array{redirect?:string, view_model?:Tournament_Plan_Page_View_Model, message?:string, message_type?:bool|string}
      *
@@ -62,7 +62,7 @@ readonly final class Tournament_Plan_Admin_Controller {
     /**
      * Handle GET rendering and post-redirect messages.
      *
-     * @param array<string, mixed> $query Typically $_GET
+     * @param array<string, mixed> $query Query parameters
      * @param int|null             $tournament_id
      * @param string               $tab
      *

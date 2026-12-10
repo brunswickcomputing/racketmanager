@@ -1,12 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * RacketManager-Admin API: RacketManager-admin-competition class
- *
- * @author Paul Moffat
- * @package RacketManager
- * @subpackage RacketManager-Admin-Competition
- */
 
 namespace Racketmanager\Admin;
 
@@ -88,8 +81,8 @@ final readonly class Admin_Competition {
         $controller = $this->container->get( Competition_Config_Admin_Controller::class );
         $this->complete_request(
             $controller->config_page(
-                $_GET,  // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-                $_POST, // phpcs:ignore WordPress.Security.NonceVerification.Missing
+                $this->actions->query(),
+                $this->actions->post(),
                 $flash_data
             ),
             Tournament_Competition_Config_Page_View_Model::class,
@@ -118,8 +111,8 @@ final readonly class Admin_Competition {
         $controller = $this->container->get( Competition_Season_Modify_Admin_Controller::class );
         $this->complete_request(
             $controller->season_modify_page(
-                $_GET,  // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-                $_POST, // phpcs:ignore WordPress.Security.NonceVerification.Missing
+                $this->actions->query(),
+                $this->actions->post(),
                 $flash_data
             ),
             Season_Modify_Page_View_Model::class,

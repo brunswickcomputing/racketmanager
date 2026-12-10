@@ -1,12 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * RacketManager-Admin-Players API: RacketManager-admin-player class
- *
- * @author Paul Moffat
- * @package RacketManager
- * @subpackage RacketManager-Admin-Player
- */
 
 namespace Racketmanager\Admin;
 
@@ -32,6 +25,16 @@ use Racketmanager\Services\Container\Simple_Container;
 final readonly class Admin_Player {
     use Completes_Admin_Requests;
 
+    /**
+     * Initialise the admin controller dependencies.
+     *
+     * @param Simple_Container       $container Dependency container used to resolve services.
+     * @param Admin_Message_Service  $message_service Service used to manage admin messages.
+     * @param Admin_Action_Adapter   $actions Adapter for accessing admin request actions.
+     * @param Admin_Screen_Presenter $screens Presenter for managing admin screen output.
+     *
+     * @return void
+     */
     public function __construct(
         private Simple_Container $container,
         private Admin_Message_Service $message_service,
@@ -43,9 +46,11 @@ final readonly class Admin_Player {
     }
 
     /**
-     * Function to handle administration players displays
+     * Handle display for the selected admin view.
      *
-     * @param string|null $view
+     * Falls back to the players section when the view is unknown and displays a user-facing error message for known display exceptions.
+     *
+     * @param string|null $view The requested view key.
      *
      * @return void
      */
@@ -76,7 +81,7 @@ final readonly class Admin_Player {
         /** @var Player_Admin_Controller $controller */
         $controller = $this->container->get( Player_Admin_Controller::class );
         $this->complete_request(
-            $controller->player_page( $_GET, $_POST, $flash_data ),
+            $controller->player_page( $this->actions->query(), $this->actions->post(), $flash_data ),
             Player_Page_View_Model::class,
             'admin/players/show-player'
         );
@@ -92,7 +97,7 @@ final readonly class Admin_Player {
         /** @var Player_Errors_Admin_Controller $controller */
         $controller = $this->container->get( Player_Errors_Admin_Controller::class );
         $this->complete_request(
-            $controller->player_errors_page( $_GET, $_POST, $flash_data ),
+            $controller->player_errors_page( $this->actions->query(), $this->actions->post(), $flash_data ),
             Player_Errors_Page_View_Model::class,
             'admin/players/show-errors'
         );
@@ -108,7 +113,7 @@ final readonly class Admin_Player {
         /** @var Player_Requests_Admin_Controller $controller */
         $controller = $this->container->get( Player_Requests_Admin_Controller::class );
         $this->complete_request(
-            $controller->player_requests_page( $_GET, $_POST, $flash_data ),
+            $controller->player_requests_page( $this->actions->query(), $this->actions->post(), $flash_data ),
             Player_Requests_Page_View_Model::class,
             'admin/players/show-requests'
         );
@@ -124,7 +129,7 @@ final readonly class Admin_Player {
         /** @var Players_Admin_Controller $controller */
         $controller = $this->container->get( Players_Admin_Controller::class );
         $this->complete_request(
-            $controller->players_page( $_GET, $_POST, $flash_data ),
+            $controller->players_page( $this->actions->query(), $this->actions->post(), $flash_data ),
             Players_Page_View_Model::class,
             'admin/players/show-players'
         );

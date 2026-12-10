@@ -27,6 +27,7 @@ use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Wp_Admin_Redirector;
 use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
@@ -75,7 +76,7 @@ final class Admin_Tournament_Test extends TestCase {
         $flash_store           = $this->createStub( Admin_Flash_Message_Store::class );
         $this->message_service = new Admin_Message_Service( $flash_store );
 
-        $this->actions = new Admin_Action_Adapter( $this->message_service, new Wp_Admin_Redirector() );
+        $this->actions = new Admin_Action_Adapter( $this->message_service, new Wp_Admin_Redirector(), new Wp_Http_Request() );
         $this->screens = new Admin_Screen_Presenter( $this->renderer, $this->message_service );
 
         $guard = $this->createStub( Action_Guard_Interface::class );
@@ -87,7 +88,8 @@ final class Admin_Tournament_Test extends TestCase {
             $this->createStub( Tournament_Service::class ),
             $this->league_service,
             $this->team_admin_service,
-            $guard
+            $guard,
+            new Wp_Http_Request()
         );
 
         // Contact controller and collaborators.
@@ -113,7 +115,8 @@ final class Admin_Tournament_Test extends TestCase {
             $contact_competition_service,
             $tournament_dispatcher,
             $league_dispatcher,
-            $guard
+            $guard,
+            new Wp_Http_Request()
         );
 
         // Competition config controller and collaborators.
@@ -123,7 +126,8 @@ final class Admin_Tournament_Test extends TestCase {
             $this->createStub( Tournament_Service::class ),
             $this->config_competition_service,
             $this->config_club_service,
-            $guard
+            $guard,
+            new Wp_Http_Request()
         );
 
         // Team controller and collaborators.
@@ -153,7 +157,8 @@ final class Admin_Tournament_Test extends TestCase {
             $this->createStub( Competition_Service::class ),
             $guard,
             $this->createStub( Event_Repository_Interface::class ),
-            $event_action_dispatcher
+            $event_action_dispatcher,
+            new Wp_Http_Request()
         );
         $event_container->set( Tournament_Event_Config_Admin_Controller::class, $event_config_controller );
         $real_event_screen = new Admin_Event( $event_container, $this->actions, $this->screens );

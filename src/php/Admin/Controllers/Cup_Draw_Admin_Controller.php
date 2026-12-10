@@ -20,6 +20,7 @@ use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition\League_Query_Service;
@@ -36,12 +37,13 @@ final readonly class Cup_Draw_Admin_Controller {
         private Admin_Championship_Finals_Presenter $finals_presenter,
         private Draw_Action_Dispatcher $draw_action_dispatcher,
         private Action_Guard_Interface $action_guard,
+        private Http_Request_Interface $request,
     ) {
     }
 
     /**
-     * @param array<string, mixed> $query Typically $_GET
-     * @param array<string, mixed> $post  Typically $_POST
+     * @param array<string, mixed> $query Query parameters
+     * @param array<string, mixed> $post  Posted form data
      *
      * @return array{view_model?:Cup_Draw_Page_View_Model, redirect?:string, message?:string, message_type?:bool|string}
      *
@@ -52,8 +54,7 @@ final readonly class Cup_Draw_Admin_Controller {
     public function draw_page( array $query, array $post ): array {
         $this->action_guard->assert_capability( 'edit_matches' );
 
-        $request_method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
-        $is_post        = 'POST' === strtoupper( $request_method );
+        $is_post = $this->request->is_post();
 
         if ( $is_post ) {
             $league_id = isset( $query['league'] ) ? intval( $query['league'] ) : ( isset( $post['league_id'] ) ? intval( $post['league_id'] ) : ( isset( $query['league_id'] ) ? intval( $query['league_id'] ) : null ) );

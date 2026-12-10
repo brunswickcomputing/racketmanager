@@ -17,6 +17,7 @@ use Racketmanager\Admin\View_Models\Player_Page_View_Model;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Services\Admin\Player\Player_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Player_Service;
 use stdClass;
@@ -28,6 +29,7 @@ final readonly class Player_Admin_Controller {
         private Club_Service $club_service,
         private Player_Action_Dispatcher $player_action_dispatcher,
         private Action_Guard_Interface $action_guard,
+        private Http_Request_Interface $request,
     ) {
     }
 
@@ -46,8 +48,7 @@ final readonly class Player_Admin_Controller {
         $player_id = isset( $query['player_id'] ) ? intval( $query['player_id'] ) : ( isset( $post['playerId'] ) ? intval( $post['playerId'] ) : null );
         $club_id   = isset( $query['club_id'] ) ? intval( $query['club_id'] ) : ( isset( $post['club_Id'] ) ? intval( $post['club_Id'] ) : null );
 
-        $request_method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
-        $is_post        = 'POST' === strtoupper( $request_method )
+        $is_post = $this->request->is_post()
             || isset( $post['updatePlayer'] )
             || isset( $post['setWTN'] );
 

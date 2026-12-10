@@ -15,12 +15,21 @@ use function wp_die;
 /**
  * Runtime guard that validates nonces and user capabilities before AJAX controllers execute.
  */
-class Ajax_Request_Guard {
+readonly class Ajax_Request_Guard {
 
+    /**
+     * Creates an instance with the required security, response, and nonce-reading services.
+     *
+     * @param Security_Service_Interface      $security_service Service used to perform security-related operations.
+     * @param Json_Response_Factory_Interface $response_factory Factory used to create JSON responses.
+     * @param Ajax_Nonce_Reader               $nonce_reader Reader used to retrieve AJAX nonce values.
+     *
+     * @return void
+     */
     public function __construct(
-        private readonly Security_Service_Interface $security_service,
-        private readonly Json_Response_Factory_Interface $response_factory,
-        private readonly Ajax_Nonce_Reader $nonce_reader = new Ajax_Nonce_Reader(),
+        private Security_Service_Interface $security_service,
+        private Json_Response_Factory_Interface $response_factory,
+        private Ajax_Nonce_Reader $nonce_reader = new Ajax_Nonce_Reader(),
     ) {}
 
     /**
@@ -43,12 +52,10 @@ class Ajax_Request_Guard {
             return false;
         }
 
-        if ( ! $policy->is_public() ) {
-            if ( ! $this->has_capability( $policy->capabilities ) ) {
-                $message = __( 'You do not have permission to perform this action.', 'racketmanager' );
-                $this->deny( $policy->failure, $message );
-                return false;
-            }
+        if ( ! $policy->is_public() && ! $this->has_capability( $policy->capabilities ) ) {
+            $message = __( 'You do not have permission to perform this action.', 'racketmanager' );
+            $this->deny( $policy->failure, $message );
+            return false;
         }
 
         return true;
@@ -57,7 +64,7 @@ class Ajax_Request_Guard {
     /**
      * Check whether the current user has any required capability or the administrative override.
      *
-     * @param list<string> $capabilities Allowed capabilities list.
+     * @param array $capabilities Allowed capabilities list.
      *
      * @return bool True if authorized.
      */
@@ -66,13 +73,7 @@ class Ajax_Request_Guard {
             return true;
         }
 
-        foreach ( $capabilities as $capability ) {
-            if ( $this->security_service->current_user_can( $capability ) ) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any( $capabilities, fn( $capability ) => $this->security_service->current_user_can( $capability ) );
     }
 
     /**
@@ -88,7 +89,7 @@ class Ajax_Request_Guard {
             if ( function_exists( 'status_header' ) ) {
                 status_header( 403 );
             }
-            echo Public_Api::show_alert( $message, 'danger', 'modal' );
+            echo Public_Api::show_alert( $message, 'danger', 'modal' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         }
 
         if ( function_exists( 'wp_die' ) ) {

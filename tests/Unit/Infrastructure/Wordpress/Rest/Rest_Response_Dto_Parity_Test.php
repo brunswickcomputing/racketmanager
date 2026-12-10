@@ -9,6 +9,7 @@ use Racketmanager\Presentation\Rest\DTO\Rest_Match_Response;
 use Racketmanager\Presentation\Rest\DTO\Rest_Standing_Response;
 use Racketmanager\Application\Common\Match_Status_Lookup;
 use Racketmanager\Domain\Fixture\Fixture;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
 use stdClass;
 
@@ -23,7 +24,7 @@ final class Rest_Response_Dto_Parity_Test extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
-        $this->adapter = new Rest_Controller_Adapter();
+        $this->adapter = new Rest_Controller_Adapter( new Wp_Http_Request() );
     }
 
     /**

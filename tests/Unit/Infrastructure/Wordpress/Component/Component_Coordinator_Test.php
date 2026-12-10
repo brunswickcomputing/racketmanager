@@ -11,6 +11,7 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Request_Guard;
 use Racketmanager\Infrastructure\Wordpress\Component\Component_Coordinator;
 use Racketmanager\Infrastructure\Wordpress\Export\Export_Delivery_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Club_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Competition_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Email_Shortcode_Adapter;
@@ -44,7 +45,7 @@ final class Component_Coordinator_Test extends TestCase {
 
         $this->container     = new Simple_Container();
         $this->ajax_registry = new Ajax_Registry( $this->createStub( Ajax_Request_Guard::class ) );
-        $this->coordinator   = new Component_Coordinator( $this->container, $this->ajax_registry );
+        $this->coordinator   = new Component_Coordinator( $this->container, $this->ajax_registry, new Wp_Http_Request() );
 
         $this->app            = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
         $this->app->container = $this->container;
@@ -161,6 +162,15 @@ final class Component_Coordinator_Test extends TestCase {
         $this->container->set( Export_Delivery_Adapter::class, fn() => $export_adapter );
 
         $this->coordinator->handle_exports( $this->app );
+    }
+
+    public function test_handle_exports_falls_back_to_inline_delivery_adapter_when_not_in_container(): void {
+        $_GET['racketmanager_export'] = 'unknown';
+        unset( $GLOBALS['wp_stubs_last_wp_die'] );
+
+        $this->coordinator->handle_exports( $this->app );
+
+        self::assertSame( 'Export function not found', $GLOBALS['wp_stubs_last_wp_die']['message'] ?? null );
     }
 
     public function test_handle_exports_does_nothing_when_no_export_param(): void {

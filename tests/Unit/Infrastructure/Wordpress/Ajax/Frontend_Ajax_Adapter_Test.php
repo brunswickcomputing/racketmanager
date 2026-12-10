@@ -9,6 +9,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Competition\Commands\Submit_Cup_Entry_Handler;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Application\Competition\Commands\Submit_Club_Entry_Authorizer;
 use Racketmanager\Application\Competition\Commands\Submit_League_Entry_Handler;
 use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
@@ -251,7 +252,7 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
     }
 
     public function test_register_hooks_routes_all_frontend_actions(): void {
-        $controller = new Frontend_Ajax_Controller( $this->createStub( RacketManager::class ) );
+        $controller = new Frontend_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request() );
         $guard      = $this->createStub( Ajax_Request_Guard::class );
         $registry   = new Ajax_Registry( $guard );
         $GLOBALS['wp_action_hooks'] = [];

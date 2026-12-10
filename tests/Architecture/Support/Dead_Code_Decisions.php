@@ -858,10 +858,7 @@ final class Dead_Code_Decisions {
                 'reason'   => 'Unified HTTP request source contract for audit item P1-2 and INF-2. Staged across delivery steps 1-5; callers in AJAX, shortcodes and Admin are wired in steps 2-4.',
                 'members'  => [
                     'files',
-                    'input',
-                    'query_value',
                     'server',
-                    'server_value',
                 ],
             ],
             'Racketmanager\\Infrastructure\\Wordpress\\Request\\Wp_Http_Request' => [
@@ -870,10 +867,7 @@ final class Dead_Code_Decisions {
                 'reason'   => 'Unified HTTP request implementation for audit item P1-2 and INF-2. Staged across delivery steps 1-5; callers in AJAX, shortcodes and Admin are wired in steps 2-4.',
                 'members'  => [
                     'files',
-                    'input',
-                    'query_value',
                     'server',
-                    'server_value',
                 ],
             ],
             'Racketmanager\\Infrastructure\\Wordpress\\Request\\Auth\\Custom_Login_Request' => [

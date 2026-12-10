@@ -7,6 +7,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Export\Export_Delivery_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\RacketManager;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use WP_Error;
@@ -30,7 +31,7 @@ final class Export_Delivery_Adapter_Test extends TestCase {
 
     public function test_constructor_does_not_fall_back_to_global_racketmanager(): void {
         $GLOBALS['racketmanager'] = $this->racketmanager;
-        $adapter                  = new Export_Delivery_Adapter();
+        $adapter                  = new Export_Delivery_Adapter( new Wp_Http_Request() );
 
         $ref = new \ReflectionProperty( Export_Delivery_Adapter::class, 'racketmanager' );
         $this->assertNull( $ref->getValue( $adapter ) );
@@ -44,14 +45,14 @@ final class Export_Delivery_Adapter_Test extends TestCase {
 
     private function make_send_response_spy(): Export_Delivery_Adapter&MockObject {
         return $this->getMockBuilder( Export_Delivery_Adapter::class )
-            ->setConstructorArgs( [ $this->racketmanager ] )
+            ->setConstructorArgs( [ new Wp_Http_Request(), $this->racketmanager ] )
             ->onlyMethods( [ 'send_response' ] )
             ->getMock();
     }
 
     private function make_terminate_spy(): Export_Delivery_Adapter&MockObject {
         return $this->getMockBuilder( Export_Delivery_Adapter::class )
-            ->setConstructorArgs( [ $this->racketmanager ] )
+            ->setConstructorArgs( [ new Wp_Http_Request(), $this->racketmanager ] )
             ->onlyMethods( [ 'terminate' ] )
             ->getMock();
     }
@@ -127,7 +128,7 @@ final class Export_Delivery_Adapter_Test extends TestCase {
     }
 
     public function test_handle_export_exits_early_if_no_export_param(): void {
-        $adapter = new Export_Delivery_Adapter( $this->racketmanager );
+        $adapter = new Export_Delivery_Adapter( new Wp_Http_Request(), $this->racketmanager );
         $adapter->handle_export();
         $this->assertNull( $GLOBALS['wp_stubs_last_rest_request'] ?? null );
     }

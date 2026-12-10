@@ -1,28 +1,37 @@
 <?php
 declare( strict_types=1 );
-/**
- * AJAX Front end fixture controller
- *
- * @package    RacketManager
- * @subpackage Infrastructure/Wordpress/Ajax
- */
 
 namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
 use JetBrains\PhpStorm\NoReturn;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 
 /**
  * Implement AJAX front end fixture responses.
  *
  * @author Paul Moffat
  */
-class Fixture_Ajax_Controller {
+readonly class Fixture_Ajax_Controller {
+    /**
+     * Create a fixture AJAX controller with the given adapter and HTTP request.
+     *
+     * @param Fixture_Ajax_Adapter   $adapter Handles fixture AJAX operations.
+     * @param Http_Request_Interface $request Provides the current HTTP request data.
+     *
+     * @return void
+     */
     public function __construct(
-        private Fixture_Ajax_Adapter $adapter
+        private Fixture_Ajax_Adapter $adapter,
+        private Http_Request_Interface $request
     ) {}
 
+    /**
+     * Retrieve the current request input.
+     *
+     * @return array<string, mixed> The current request input data.
+     */
     public function get_request(): array {
-        return array_merge( $_GET, $_POST );
+        return $this->request->input();
     }
 
     /**
@@ -168,5 +177,4 @@ class Fixture_Ajax_Controller {
         $response->send();
         wp_die();
     }
-
 }

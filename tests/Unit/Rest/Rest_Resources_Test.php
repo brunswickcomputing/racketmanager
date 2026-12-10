@@ -23,6 +23,7 @@ use Racketmanager\Domain\Team\Team;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
 use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
@@ -125,6 +126,7 @@ class Rest_Resources_Test extends TestCase {
     private function create_rest_resources(): Rest_Resources {
         $container     = $this->plugin->container;
         $this->adapter = new Rest_Controller_Adapter(
+            new Wp_Http_Request(),
             team_repository: $container->has_definition( Team_Repository_Interface::class ) ? $container->get( Team_Repository_Interface::class ) : null,
             competition_service: $this->competition_service
         );
@@ -172,7 +174,7 @@ class Rest_Resources_Test extends TestCase {
 
     public function test_adapter_is_explicitly_injected_instead_of_resolved_from_container(): void {
         $league_repository = $this->createStub( League_Repository_Interface::class );
-        $adapter           = new Rest_Controller_Adapter( $league_repository );
+        $adapter           = new Rest_Controller_Adapter( new Wp_Http_Request(), $league_repository );
 
         $container = new Simple_Container();
         $container->set( Competition_Service::class, fn() => $this->competition_service );

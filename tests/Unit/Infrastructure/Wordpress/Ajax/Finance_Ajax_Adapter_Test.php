@@ -7,6 +7,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Finance\Commands\Set_Purchase_Order_Command;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Application\Finance\Commands\Set_Purchase_Order_Handler;
 use Racketmanager\Application\General\DTOs\Purchase_Order_Result;
 use Racketmanager\Application\General\Queries\Get_Purchase_Order_Handler;
@@ -88,7 +89,7 @@ class Finance_Ajax_Adapter_Test extends TestCase {
     }
 
     public function test_register_hooks_uses_single_priv_and_nopriv_ownership(): void {
-        $controller = new Finance_Ajax_Controller( $this->createStub( RacketManager::class ) );
+        $controller = new Finance_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request() );
         $guard      = $this->createStub( Ajax_Request_Guard::class );
         $registry   = new Ajax_Registry( $guard );
         $GLOBALS['wp_action_hooks'] = array();

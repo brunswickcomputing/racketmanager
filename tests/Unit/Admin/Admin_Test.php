@@ -15,6 +15,7 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
 use Racketmanager\RacketManager;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
@@ -163,7 +164,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             $league_repo,
             $fixture_repo
@@ -213,7 +214,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             $league_repo,
             $fixture_repo
@@ -255,7 +256,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             $league_repo,
             $fixture_repo
@@ -277,7 +278,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             null
@@ -301,7 +302,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             $league_repo,
             null
@@ -349,7 +350,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             $league_repo,
             $fixture_repo
@@ -379,7 +380,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -399,7 +400,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -452,7 +453,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -493,7 +494,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -535,7 +536,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -555,7 +556,7 @@ final class Admin_Test extends TestCase {
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
-        $admin = new Admin( null, null, new Asset_Manager(), null, null, $fixture_repo );
+        $admin = new Admin( null, null, new Asset_Manager( new Wp_Http_Request() ), null, null, $fixture_repo );
 
         $_POST = [
             'post_ID'                          => '-77',
@@ -571,7 +572,7 @@ final class Admin_Test extends TestCase {
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
-        $admin = new Admin( null, null, new Asset_Manager(), null, null, $fixture_repo );
+        $admin = new Admin( null, null, new Asset_Manager( new Wp_Http_Request() ), null, null, $fixture_repo );
 
         $_POST = [
             'post_ID'                          => '77',
@@ -615,7 +616,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -642,7 +643,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -662,7 +663,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             null
@@ -689,7 +690,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -711,7 +712,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -732,7 +733,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -755,7 +756,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -780,7 +781,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -812,7 +813,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -834,7 +835,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -856,7 +857,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -890,7 +891,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -916,7 +917,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -953,7 +954,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -1006,7 +1007,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -1043,7 +1044,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -1066,7 +1067,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -1088,7 +1089,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
             $fixture_repo
@@ -1384,7 +1385,7 @@ final class Admin_Test extends TestCase {
         $admin        = new Admin(
             null,
             $admin_router,
-            new Asset_Manager()
+            new Asset_Manager( new Wp_Http_Request() )
         );
 
         $admin->menu();
@@ -1423,7 +1424,7 @@ final class Admin_Test extends TestCase {
         $admin        = new Admin(
             null,
             $admin_router,
-            new Asset_Manager()
+            new Asset_Manager( new Wp_Http_Request() )
         );
 
         $admin->menu();
@@ -1541,7 +1542,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager()
+            new Asset_Manager( new Wp_Http_Request() )
         );
 
         $admin->menu();
@@ -1556,7 +1557,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager()
+            new Asset_Manager( new Wp_Http_Request() )
         );
 
         $admin->menu();
@@ -1578,7 +1579,7 @@ final class Admin_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager()
+            new Asset_Manager( new Wp_Http_Request() )
         );
 
         $admin->menu();

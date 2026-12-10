@@ -4,6 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Ajax;
 
 use Racketmanager\Tests\Helpers\League_Test_Factory;
+
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -172,7 +174,7 @@ class Admin_Ajax_Adapter_Test extends TestCase {
     }
 
     public function test_register_hooks_routes_all_admin_actions(): void {
-        $controller = new Admin_Ajax_Controller( $this->createStub( Admin_Ajax_Adapter::class ) );
+        $controller = new Admin_Ajax_Controller( $this->createStub( Admin_Ajax_Adapter::class ), new Wp_Http_Request() );
         $guard      = $this->createStub( Ajax_Request_Guard::class );
         $registry   = new Ajax_Registry( $guard );
         $GLOBALS['wp_action_hooks'] = [];

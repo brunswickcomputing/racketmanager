@@ -46,6 +46,7 @@ use Racketmanager\Infrastructure\Persistence\Legacy_Fixture_Listing_Finder;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Fixture_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Fixture_Shortcode_Controller;
 use Racketmanager\RacketManager;
@@ -510,7 +511,8 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         $container->set(
             Fixture_Ajax_Controller::class,
             fn( Simple_Container $c ): Fixture_Ajax_Controller => new Fixture_Ajax_Controller(
-                $c->get( Fixture_Ajax_Adapter::class )
+                $c->get( Fixture_Ajax_Adapter::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
     }

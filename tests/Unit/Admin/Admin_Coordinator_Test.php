@@ -12,6 +12,7 @@ use Racketmanager\Admin\Admin_Page_Router;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Public_Api;
@@ -73,7 +74,7 @@ final class Admin_Coordinator_Test extends TestCase {
     public function test_constructor_accepts_injected_dependencies(): void {
         $container     = new Simple_Container();
         $racketmanager = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
-        $asset_manager = new Asset_Manager( 'https://example.test/', '/tmp/test', '1.2.3' );
+        $asset_manager = new Asset_Manager( new Wp_Http_Request(), 'https://example.test/', '/tmp/test', '1.2.3' );
         $admin_router  = $this->create_router( $container, $racketmanager );
         $ajax_admin    = $this->createStub( Admin_Ajax_Controller::class );
 
@@ -96,7 +97,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $GLOBALS['wp_stubs_added_actions'] = [];
         $container     = new Simple_Container();
         $racketmanager = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
-        $asset_manager = new Asset_Manager();
+        $asset_manager = new Asset_Manager( new Wp_Http_Request() );
         $admin_router  = $this->create_router( $container, $racketmanager );
 
         $admin = new Admin( $racketmanager, $admin_router, $asset_manager );
@@ -137,7 +138,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $container = new Simple_Container();
         $router    = $this->create_router( $container, $app );
         $container->set( Admin_Page_Router::class, fn() => $router );
-        $container->set( Admin::class, fn( Simple_Container $c ) => new Admin( $app, $router, new Asset_Manager() ) );
+        $container->set( Admin::class, fn( Simple_Container $c ) => new Admin( $app, $router, new Asset_Manager( new Wp_Http_Request() ) ) );
 
         $admin1 = Admin::get_instance( $container, $app );
         $admin2 = Admin::get_instance();
@@ -151,7 +152,7 @@ final class Admin_Coordinator_Test extends TestCase {
         // With a fresh container, get_instance creates and caches a fresh admin instance
         $container2 = new Simple_Container();
         $container2->set( Admin_Page_Router::class, fn() => $router );
-        $container2->set( Admin::class, fn( Simple_Container $c ) => new Admin( $app, $router, new Asset_Manager() ) );
+        $container2->set( Admin::class, fn( Simple_Container $c ) => new Admin( $app, $router, new Asset_Manager( new Wp_Http_Request() ) ) );
         $admin3 = Admin::get_instance( $container2, $app );
 
         self::assertInstanceOf( Admin::class, $admin3 );
@@ -178,7 +179,7 @@ final class Admin_Coordinator_Test extends TestCase {
         );
         $racketmanager->option_service = new Option_Service( $gateway );
 
-        $asset_manager = new Asset_Manager( 'https://test.local/plugin/', '/tmp/test', '2.0.0' );
+        $asset_manager = new Asset_Manager( new Wp_Http_Request(), 'https://test.local/plugin/', '/tmp/test', '2.0.0' );
 
         $admin = new Admin(
             $racketmanager,
@@ -204,7 +205,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $admin = new Admin(
             ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor(),
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             player_service: $player_service
         );
 
@@ -216,7 +217,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $admin = new Admin(
             ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor(),
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             player_service: null
         );
 
@@ -229,7 +230,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $admin = new Admin(
             ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor(),
             null,
-            new Asset_Manager()
+            new Asset_Manager( new Wp_Http_Request() )
         );
 
         $links = [ 'deactivate' => '<a href="#">Deactivate</a>' ];
@@ -345,7 +346,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             $ajax_controller,
             ajax_registry: $registry
         );
@@ -377,7 +378,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             league_repository: $league_repository,
             fixture_repository: $fixture_repository
@@ -403,7 +404,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager(),
+            new Asset_Manager( new Wp_Http_Request() ),
             null,
             league_repository: $league_repository
         );
@@ -425,7 +426,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager()
+            new Asset_Manager( new Wp_Http_Request() )
         );
 
         ob_start();
@@ -443,7 +444,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $admin = new Admin(
             null,
             null,
-            new Asset_Manager()
+            new Asset_Manager( new Wp_Http_Request() )
         );
 
         $initial_count = count( $GLOBALS['wp_stubs_added_actions']['admin_menu'] ?? [] );

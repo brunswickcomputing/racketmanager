@@ -14,16 +14,17 @@ use Racketmanager\Admin\View_Models\Documentation_Page_View_Model;
 use Racketmanager\Admin\View_Models\Overview_Page_View_Model;
 use Racketmanager\Application\Ports\Manage_Url_Resolver_Interface;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper;
 use Racketmanager\Services\Container\Simple_Container;
 
 /**
  * Class Portal_Page_Router
  *
- * Intercepts frontend /manage requests, enforces authentication and capability authorization,
+ * Intercepts frontend /manage requests, enforces authentication and capability authorisation,
  * seamlessly redirects unported sections to wp-admin, and renders ported sections in the portal shell.
  */
-class Portal_Page_Router {
+readonly class Portal_Page_Router {
 
     /**
      * @param Simple_Container              $container        DI container.
@@ -33,17 +34,19 @@ class Portal_Page_Router {
      * @param Portal_Auth_Guard             $auth_guard       Authentication and capability guard.
      * @param Portal_Screen_Presenter       $screen_presenter Layout and view presenter.
      * @param Query_Vars_Interface          $query_vars       Query variables accessor.
+     * @param Http_Request_Interface        $request          HTTP request abstraction.
      * @param bool                          $auto_terminate   Whether to terminate execution on completion.
      */
     public function __construct(
-        private readonly Simple_Container $container,
-        private readonly Portal_Section_Registry $section_registry,
-        private readonly Manage_Route_Mapper $route_mapper,
-        private readonly Manage_Url_Resolver_Interface $url_resolver,
-        private readonly Portal_Auth_Guard $auth_guard,
-        private readonly Portal_Screen_Presenter $screen_presenter,
-        private readonly Query_Vars_Interface $query_vars,
-        private readonly bool $auto_terminate = true,
+        private Simple_Container $container,
+        private Portal_Section_Registry $section_registry,
+        private Manage_Route_Mapper $route_mapper,
+        private Manage_Url_Resolver_Interface $url_resolver,
+        private Portal_Auth_Guard $auth_guard,
+        private Portal_Screen_Presenter $screen_presenter,
+        private Query_Vars_Interface $query_vars,
+        private Http_Request_Interface $request,
+        private bool $auto_terminate = true,
     ) {
     }
 
@@ -120,7 +123,7 @@ class Portal_Page_Router {
             return;
         }
 
-        // 3. Authorize user capability.
+        // 3. Authorise user capability.
         if ( ! $this->auth_guard->user_can( $config->capability ) ) {
             if ( function_exists( 'status_header' ) ) {
                 status_header( 403 );
@@ -219,8 +222,7 @@ class Portal_Page_Router {
      * @return array<string, mixed>
      */
     public function extract_passthrough_query_args(): array {
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $query_params = isset( $_GET ) && is_array( $_GET ) ? $_GET : [];
+        $query_params = $this->request->query();
         $excluded     = [ 'rm_manage', 'rm_section', 'rm_view', 'pagename' ];
 
         return array_filter(

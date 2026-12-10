@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Rest;
 
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
 
 require_once __DIR__ . '/../../../../wp-stubs.php';
@@ -20,7 +21,7 @@ final class Rest_League_Name_Resolution_Test extends TestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->adapter = new Rest_Controller_Adapter_Exposed();
+		$this->adapter = new Rest_Controller_Adapter_Exposed( new Wp_Http_Request() );
 	}
 
 	public function test_resolve_league_name_prefers_name_over_legacy_title(): void {

@@ -72,6 +72,7 @@ use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Page_Router;
 use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Section_Registry;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper;
 use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Url_Resolver;
 use Racketmanager\RacketManager;
@@ -231,7 +232,8 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
                 $c->get( Manage_Url_Resolver_Interface::class ),
                 $c->get( Portal_Auth_Guard::class ),
                 $c->get( Portal_Screen_Presenter::class ),
-                $c->has( Query_Vars_Interface::class ) ? $c->get( Query_Vars_Interface::class ) : null
+                $c->has( Query_Vars_Interface::class ) ? $c->get( Query_Vars_Interface::class ) : null,
+                $c->get( Http_Request_Interface::class )
             )
         );
 
@@ -803,7 +805,7 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
                 $c->get( Team_Repository_Interface::class )
             )
         );
-        $container->set( Admin_Ajax_Controller::class, fn( Simple_Container $c ) => new Admin_Ajax_Controller( $c->get( Admin_Ajax_Adapter::class ) ) );
+        $container->set( Admin_Ajax_Controller::class, fn( Simple_Container $c ) => new Admin_Ajax_Controller( $c->get( Admin_Ajax_Adapter::class ), $c->get( Http_Request_Interface::class ) ) );
 
         $container->set(
             Frontend_Ajax_Adapter::class,
@@ -828,6 +830,6 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
                 view_presenter: $c->get( Shortcode_View_Presenter_Interface::class )
             )
         );
-        $container->set( Frontend_Ajax_Controller::class, fn( Simple_Container $c ) => new Frontend_Ajax_Controller( $app, $c->get( Frontend_Ajax_Adapter::class ) ) );
+        $container->set( Frontend_Ajax_Controller::class, fn( Simple_Container $c ) => new Frontend_Ajax_Controller( $app, $c->get( Http_Request_Interface::class ), $c->get( Frontend_Ajax_Adapter::class ) ) );
     }
 }

@@ -10,6 +10,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Assets;
 
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
+
 /**
  * Manages registration, enqueuing, localisation, and URL resolution for scripts and styles.
  */
@@ -20,15 +22,22 @@ class Asset_Manager {
     private ?string $version;
     private bool $portal_styles_loaded  = false;
     private bool $portal_scripts_loaded = false;
+    private const string MODAL_CSS      = 'dist/css/modal.css';
 
     /**
      * Constructor
      *
-     * @param ?string $base_url  Plugin base URL. If null, falls back to RACKETMANAGER_URL constant.
-     * @param ?string $base_path Plugin base filesystem path. If null, falls back to RACKETMANAGER_PATH constant.
-     * @param ?string $version   Plugin version. If null, falls back to RACKETMANAGER_VERSION constant.
+     * @param Http_Request_Interface $request   HTTP request abstraction.
+     * @param ?string                $base_url  Plugin base URL. If null, falls back to RACKETMANAGER_URL constant.
+     * @param ?string                $base_path Plugin base filesystem path. If null, falls back to RACKETMANAGER_PATH constant.
+     * @param ?string                $version   Plugin version. If null, falls back to RACKETMANAGER_VERSION constant.
      */
-    public function __construct( ?string $base_url = null, ?string $base_path = null, ?string $version = null ) {
+    public function __construct(
+        private readonly Http_Request_Interface $request,
+        ?string $base_url = null,
+        ?string $base_path = null,
+        ?string $version = null
+    ) {
         $this->base_url  = $base_url;
         $this->base_path = $base_path;
         $this->version   = $version;
@@ -223,7 +232,7 @@ class Asset_Manager {
         $version = $this->get_version();
 
         wp_enqueue_style( 'racketmanager-print', $this->get_asset_url( 'dist/css/print.css' ), false, $version, 'print' );
-        wp_enqueue_style( 'racketmanager-modal', $this->get_asset_url( 'dist/css/modal.css' ), false, $version, 'screen' );
+        wp_enqueue_style( 'racketmanager-modal', $this->get_asset_url( self::MODAL_CSS ), false, $version, 'screen' );
         wp_enqueue_style( 'racketmanager', $this->get_asset_url( 'dist/css/style.css' ), false, $version, 'screen' );
     }
 
@@ -239,7 +248,7 @@ class Asset_Manager {
         $version                    = $this->get_version();
         wp_enqueue_style( 'racketmanager-bootstrap', 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css', false, $version, 'screen' );
         wp_enqueue_style( 'racketmanager-admin', $this->get_asset_url( 'dist/css/admin.css' ), false, $version, 'screen' );
-        wp_enqueue_style( 'racketmanager-modal', $this->get_asset_url( 'dist/css/modal.css' ), false, $version, 'screen' );
+        wp_enqueue_style( 'racketmanager-modal', $this->get_asset_url( self::MODAL_CSS ), false, $version, 'screen' );
         wp_enqueue_style( 'racketmanager', $this->get_asset_url( 'dist/css/style.css' ), false, $version, 'screen' );
         wp_enqueue_style( 'racketmanager-print', $this->get_asset_url( 'dist/css/print.css' ), false, $version, 'print' );
     }
@@ -252,11 +261,12 @@ class Asset_Manager {
     public function load_admin_scripts( ?string $hook = null ): void {
         unset( $hook );
         $screen       = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-        $page         = ( isset( $_GET['page'] ) && is_string( $_GET['page'] ) ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $page_param   = $this->request->query_value( 'page' );
+        $page         = is_string( $page_param ) ? sanitize_text_field( wp_unslash( $page_param ) ) : '';
         $is_rm_page   = ( '' !== $page && str_starts_with( $page, 'racketmanager' ) );
         $is_post_edit = $screen && in_array( $screen->base ?? '', array( 'post', 'post-new', 'post.php', 'post-new.php' ), true );
 
-        // If not a RacketManager admin page or post editor (for metabox), do nothing.
+        // If not a RacketManager admin page or post editor (for meta box), do nothing.
         if ( ! $is_rm_page && ! $is_post_edit ) {
             return;
         }
@@ -275,7 +285,7 @@ class Asset_Manager {
             wp_enqueue_script( 'racketmanager-bootstrap' );
         }
 
-        // Admin AJAX helpers – required by metabox and many pages.
+        // Admin AJAX helpers – required by meta box and many pages.
         wp_register_script(
             'racketmanager-admin-ajax',
             $this->get_asset_url( 'dist/js/admin/ajax.js' ),
@@ -354,7 +364,7 @@ class Asset_Manager {
 
         wp_enqueue_style( 'racketmanager-bootstrap', 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css', false, $version, 'screen' );
         wp_enqueue_style( 'racketmanager', $this->get_asset_url( 'dist/css/admin.css' ), false, $version, 'screen' );
-        wp_enqueue_style( 'racketmanager-modal', $this->get_asset_url( 'dist/css/modal.css' ), false, $version, 'screen' );
+        wp_enqueue_style( 'racketmanager-modal', $this->get_asset_url( self::MODAL_CSS ), false, $version, 'screen' );
     }
 
     /**

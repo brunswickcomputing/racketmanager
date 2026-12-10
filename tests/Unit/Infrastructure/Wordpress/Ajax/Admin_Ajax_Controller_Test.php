@@ -5,6 +5,7 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Ajax;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
@@ -36,7 +37,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
             'competitionId' => '10',
         ];
 
-        $controller = new Admin_Ajax_Controller( $this->createStub( Admin_Ajax_Adapter::class ) );
+        $controller = new Admin_Ajax_Controller( $this->createStub( Admin_Ajax_Adapter::class ), new Wp_Http_Request() );
         $request    = $controller->get_request();
 
         $this->assertSame( [
@@ -57,7 +58,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '{"msg":"saved"}' );
 
-        $controller = new Admin_Ajax_Controller( $adapter );
+        $controller = new Admin_Ajax_Controller( $adapter, new Wp_Http_Request() );
         $controller->save_add_points();
     }
 
@@ -72,7 +73,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '<select></select>' );
 
-        $controller = new Admin_Ajax_Controller( $adapter );
+        $controller = new Admin_Ajax_Controller( $adapter, new Wp_Http_Request() );
         $controller->get_event_dropdown();
     }
 
@@ -87,7 +88,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '<select></select>' );
 
-        $controller = new Admin_Ajax_Controller( $adapter );
+        $controller = new Admin_Ajax_Controller( $adapter, new Wp_Http_Request() );
         $controller->get_league_dropdown();
     }
 
@@ -102,7 +103,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '<select></select>' );
 
-        $controller = new Admin_Ajax_Controller( $adapter );
+        $controller = new Admin_Ajax_Controller( $adapter, new Wp_Http_Request() );
         $controller->set_season_dropdown();
     }
 
@@ -117,7 +118,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '<select></select>' );
 
-        $controller = new Admin_Ajax_Controller( $adapter );
+        $controller = new Admin_Ajax_Controller( $adapter, new Wp_Http_Request() );
         $controller->set_match_dropdown();
     }
 
@@ -132,7 +133,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '{"exists":false}' );
 
-        $controller = new Admin_Ajax_Controller( $adapter );
+        $controller = new Admin_Ajax_Controller( $adapter, new Wp_Http_Request() );
         $controller->check_team_exists();
     }
 
@@ -147,7 +148,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '{"msg":"sent"}' );
 
-        $controller = new Admin_Ajax_Controller( $adapter );
+        $controller = new Admin_Ajax_Controller( $adapter, new Wp_Http_Request() );
         $controller->notify_competition_entries_open();
     }
 
@@ -162,7 +163,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '{"msg":"sent"}' );
 
-        $controller = new Admin_Ajax_Controller( $adapter );
+        $controller = new Admin_Ajax_Controller( $adapter, new Wp_Http_Request() );
         $controller->send_fixtures();
     }
 

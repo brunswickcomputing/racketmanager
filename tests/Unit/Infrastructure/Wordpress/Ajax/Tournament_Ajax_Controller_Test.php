@@ -4,6 +4,7 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Ajax;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\RacketManager;
@@ -28,7 +29,7 @@ class Tournament_Ajax_Controller_Test extends TestCase {
         $_GET  = array( 'shared' => 'from_get', 'only_get' => 'get_val' );
         $_POST = array( 'shared' => 'from_post', 'only_post' => 'post_val' );
 
-        $controller = new Tournament_Ajax_Controller( $this->createStub( RacketManager::class ) );
+        $controller = new Tournament_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request() );
         $request    = $controller->get_request();
 
         $this->assertSame( 'from_post', $request['shared'] );
@@ -45,7 +46,7 @@ class Tournament_Ajax_Controller_Test extends TestCase {
             ->with( $this->callback( fn( array $req ) => ( $req['tournament_id'] ?? 0 ) === 8 ) )
             ->willReturn( new Response( array( 'msg' => 'ok' ), 200 ) );
 
-        $controller = new Tournament_Ajax_Controller( $this->createStub( RacketManager::class ), $adapter );
+        $controller = new Tournament_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request(), $adapter );
         $this->expectOutputString( '{"msg":"ok"}' );
         $controller->tournament_payment_create();
     }
@@ -60,7 +61,7 @@ class Tournament_Ajax_Controller_Test extends TestCase {
             ->with( $request )
             ->willReturn( new Response( array( 'msg' => 'entry' ), 200 ) );
 
-        $controller = new Tournament_Ajax_Controller( $this->createStub( RacketManager::class ), $adapter );
+        $controller = new Tournament_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request(), $adapter );
         $this->expectOutputString( '{"msg":"entry"}' );
         $controller->tournament_entry_request();
     }
@@ -75,7 +76,7 @@ class Tournament_Ajax_Controller_Test extends TestCase {
             ->with( $request )
             ->willReturn( new Response( array( 'msg' => 'withdrawal' ), 200 ) );
 
-        $controller = new Tournament_Ajax_Controller( $this->createStub( RacketManager::class ), $adapter );
+        $controller = new Tournament_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request(), $adapter );
         $this->expectOutputString( '{"msg":"withdrawal"}' );
         $controller->confirm_tournament_withdrawal();
     }

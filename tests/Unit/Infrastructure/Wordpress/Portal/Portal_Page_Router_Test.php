@@ -10,6 +10,7 @@ use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Page_Router;
 use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Section_Config;
 use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Section_Registry;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper;
 use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Url_Resolver;
 use Racketmanager\Services\Container\Simple_Container;
@@ -42,6 +43,7 @@ final class Portal_Page_Router_Test extends TestCase {
             $auth_guard,
             $screen_presenter,
             $query_vars,
+            new Wp_Http_Request(),
             auto_terminate: false
         );
     }

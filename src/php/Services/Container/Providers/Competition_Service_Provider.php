@@ -100,6 +100,7 @@ use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Competition_Repository;
 use Racketmanager\Repositories\Event_Repository;
@@ -1141,6 +1142,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             Tournament_Ajax_Controller::class,
             fn( Simple_Container $c ): Tournament_Ajax_Controller => new Tournament_Ajax_Controller(
                 $app,
+                $c->get( Http_Request_Interface::class ),
                 $c->get( Tournament_Ajax_Adapter::class )
             )
         );

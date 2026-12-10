@@ -16,6 +16,7 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Auth\Login_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Export\Export_Delivery_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Page_Router;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Rewrites\Rewrite_Rules;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Club_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Competition_Shortcode_Adapter;
@@ -39,6 +40,7 @@ use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Registration_Service;
+use Throwable;
 
 /**
  * Coordinates frontend component resolution, REST route setup, and AJAX action registrations.
@@ -48,14 +50,16 @@ final readonly class Component_Coordinator implements Component_Coordinator_Inte
     /**
      * Create the service with its dependency container and AJAX registry.
      *
-     * @param Simple_Container $container simple container.
-     * @param Ajax_Registry    $ajax_registry ajax registry.
+     * @param Simple_Container       $container     simple container.
+     * @param Ajax_Registry          $ajax_registry ajax registry.
+     * @param Http_Request_Interface $request       HTTP request abstraction.
      *
      * @return void
      */
     public function __construct(
         private Simple_Container $container,
-        private Ajax_Registry $ajax_registry
+        private Ajax_Registry $ajax_registry,
+        private Http_Request_Interface $request
     ) {}
 
     /**
@@ -65,6 +69,7 @@ final readonly class Component_Coordinator implements Component_Coordinator_Inte
      * @param RacketManager $app Application instance to receive initialized components.
      *
      * @return void
+     * @throws Throwable When component initialisation fails.
      */
     public function init_components( RacketManager $app ): void {
         $app->shortcodes_general     = $this->container->get( General_Shortcode_Adapter::class );
@@ -215,12 +220,14 @@ final readonly class Component_Coordinator implements Component_Coordinator_Inte
      * Handle export requests if present in query parameters.
      *
      * @param RacketManager $app plugin.
+     *
+     * @throws Throwable When export handling fails.
      */
     public function handle_exports( RacketManager $app ): void {
-        if ( isset( $_GET['racketmanager_export'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            $controller = $this->container->has( Export_Delivery_Adapter::class )
+        if ( $this->request->query_value( 'racketmanager_export' ) !== null ) {
+            $controller = $this->container->has_definition( Export_Delivery_Adapter::class )
                 ? $this->container->get( Export_Delivery_Adapter::class )
-                : new Export_Delivery_Adapter( $app );
+                : new Export_Delivery_Adapter( $this->request, $app );
             $controller->handle_export();
         }
     }

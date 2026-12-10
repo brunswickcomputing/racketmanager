@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Infrastructure\Wordpress\Export;
 
 use JetBrains\PhpStorm\NoReturn;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\RacketManager;
 use Throwable;
 use WP_REST_Request;
@@ -21,27 +22,31 @@ class Export_Delivery_Adapter {
     protected ?RacketManager $racketmanager;
 
     /**
-     * Initialise the instance with an optional racket manager.
+     * Initialise the instance with an HTTP request abstraction and optional racket manager.
      *
-     * @param ?RacketManager $racketmanager The racket manager instance to assign, or null if none is provided.
+     * @param Http_Request_Interface $request       HTTP request abstraction.
+     * @param ?RacketManager         $racketmanager The racket manager instance to assign, or null if none is provided.
      *
      * @return void
      * @throws Throwable This constructor does not throw exceptions.
      */
-    public function __construct( ?RacketManager $racketmanager = null ) {
+    public function __construct(
+        private Http_Request_Interface $request,
+        ?RacketManager $racketmanager = null
+    ) {
         $this->racketmanager = $racketmanager;
     }
 
     /**
      * Handle an export request and delegate recognised export types to the REST export handler.
      *
-     * @param ?array $query_params Optional query parameters to inspect; defaults to $_GET when null.
+     * @param ?array $query_params Optional query parameters to inspect; defaults to $this->request->query() when null.
      *
      * @return void
      * @throws Throwable If the configured WordPress die handler throws while handling an unknown export type.
      */
     public function handle_export( ?array $query_params = null ): void {
-        $params = $query_params ?? $_GET;
+        $params = $query_params ?? $this->request->query();
         if ( ! isset( $params['racketmanager_export'] ) ) {
             return;
         }
@@ -112,7 +117,7 @@ class Export_Delivery_Adapter {
     #[NoReturn]
     protected function delegate_to_rest( string $path, ?array $query_params = null ): void {
         $request = new WP_REST_Request( 'GET', '/racketmanager/v1/export/' . $path );
-        $request->set_query_params( $query_params ?? $_GET );
+        $request->set_query_params( $query_params ?? $this->request->query() );
         $response = rest_do_request( $request );
 
         if ( is_wp_error( $response ) ) {

@@ -11,6 +11,7 @@ use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
 use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
@@ -19,6 +20,7 @@ use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Export\Formatters\Export_Formatter_Interface;
 use Racketmanager\Services\Team_Service;
+use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
@@ -26,12 +28,19 @@ use WP_REST_Server;
 require_once __DIR__ . '/../../../../wp-stubs.php';
 
 final class Rest_Controller_Adapter_Test extends TestCase {
+    use Manages_Wordpress_Globals;
 
     private Rest_Controller_Adapter $adapter;
 
     protected function setUp(): void {
         parent::setUp();
-        $this->adapter = new Rest_Controller_Adapter();
+        $this->backup_globals();
+        $this->adapter = new Rest_Controller_Adapter( new Wp_Http_Request() );
+    }
+
+    protected function tearDown(): void {
+        $this->restore_globals();
+        parent::tearDown();
     }
 
     public function test_prepare_criteria_from_request_populates_all_fields(): void {
@@ -209,6 +218,32 @@ final class Rest_Controller_Adapter_Test extends TestCase {
         self::assertSame( 't=123,v1=sig_abc', $command->signature_header );
     }
 
+    public function test_prepare_stripe_webhook_command_falls_back_to_server_signature(): void {
+        $_SERVER['HTTP_STRIPE_SIGNATURE'] = 't=999,v1=fallback_sig';
+        try {
+            $request = new WP_REST_Request( 'POST', '/racketmanager/v1/stripe' );
+            $request->set_body( '{"id":"evt_fallback"}' );
+
+            $command = $this->adapter->prepare_stripe_webhook_command_from_request( $request );
+
+            self::assertSame( '{"id":"evt_fallback"}', $command->payload );
+            self::assertSame( 't=999,v1=fallback_sig', $command->signature_header );
+        } finally {
+            unset( $_SERVER['HTTP_STRIPE_SIGNATURE'] );
+        }
+    }
+
+    public function test_prepare_stripe_webhook_command_without_header_or_server_signature_yields_null(): void {
+        unset( $_SERVER['HTTP_STRIPE_SIGNATURE'] );
+        $request = new WP_REST_Request( 'POST', '/racketmanager/v1/stripe' );
+        $request->set_body( '{"id":"evt_nosig"}' );
+
+        $command = $this->adapter->prepare_stripe_webhook_command_from_request( $request );
+
+        self::assertSame( '{"id":"evt_nosig"}', $command->payload );
+        self::assertNull( $command->signature_header );
+    }
+
     public function test_check_resource_permissions(): void {
         $request = new WP_REST_Request( 'GET', '/racketmanager/v1/standings' );
 
@@ -292,6 +327,7 @@ final class Rest_Controller_Adapter_Test extends TestCase {
         $comp_service->method( 'get_league_repository' )->willReturn( $league_repo );
 
         $adapter = new Rest_Controller_Adapter(
+            new Wp_Http_Request(),
             team_repository: $team_repo,
             competition_service: $comp_service
         );
@@ -347,7 +383,7 @@ final class Rest_Controller_Adapter_Test extends TestCase {
             throw new Team_Not_Found_Exception( 'Team 888 not found' );
         } );
 
-        $adapter = new Rest_Controller_Adapter( team_repository: $team_repo );
+        $adapter = new Rest_Controller_Adapter( new Wp_Http_Request(), team_repository: $team_repo );
 
         $f1 = new Fixture();
         $f1->set_home_team( '10' );
@@ -389,7 +425,7 @@ final class Rest_Controller_Adapter_Test extends TestCase {
         $comp_service = $this->createStub( Competition_Service::class );
         $comp_service->method( 'get_league_repository' )->willReturn( $league_repo );
 
-        $adapter = new Rest_Controller_Adapter( competition_service: $comp_service );
+        $adapter = new Rest_Controller_Adapter( new Wp_Http_Request(), competition_service: $comp_service );
 
         $f1 = new Fixture();
         $f1->set_league_id( 7 );
@@ -405,7 +441,7 @@ final class Rest_Controller_Adapter_Test extends TestCase {
         $league_repo = $this->createMock( League_Repository_Interface::class );
         $league_repo->expects( $this->once() )->method( 'find_by_id' )->with( 7 )->willReturn( $league );
 
-        $adapter = new Rest_Controller_Adapter( $league_repo );
+        $adapter = new Rest_Controller_Adapter( new Wp_Http_Request(), $league_repo );
 
         $f1 = new Fixture();
         $f1->set_league_id( 7 );
@@ -421,7 +457,7 @@ final class Rest_Controller_Adapter_Test extends TestCase {
         $league_repo = $this->createMock( League_Repository_Interface::class );
         $league_repo->expects( $this->once() )->method( 'find_by_id' )->with( 7 )->willReturn( null );
 
-        $adapter = new Rest_Controller_Adapter( $league_repo );
+        $adapter = new Rest_Controller_Adapter( new Wp_Http_Request(), $league_repo );
 
         $f1 = new Fixture();
         $f1->set_league_id( 7 );
@@ -437,7 +473,7 @@ final class Rest_Controller_Adapter_Test extends TestCase {
         $league_repo = $this->createMock( League_Repository_Interface::class );
         $league_repo->expects( $this->never() )->method( 'find_by_id' );
 
-        $adapter = new Rest_Controller_Adapter( $league_repo );
+        $adapter = new Rest_Controller_Adapter( new Wp_Http_Request(), $league_repo );
 
         $zero = new Fixture();
         $zero->set_league_id( 0 );
@@ -451,7 +487,7 @@ final class Rest_Controller_Adapter_Test extends TestCase {
     }
 
     public function test_build_match_response_without_repository_leaves_league_title_empty(): void {
-        $adapter = new Rest_Controller_Adapter();
+        $adapter = new Rest_Controller_Adapter( new Wp_Http_Request() );
         $f1      = new Fixture();
         $f1->set_league_id( 7 );
 

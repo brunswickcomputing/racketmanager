@@ -4,6 +4,7 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Ajax;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
@@ -31,7 +32,7 @@ class Finance_Ajax_Controller_Test extends TestCase {
         $_GET  = array( 'shared' => 'from_get', 'only_get' => 'get_val' );
         $_POST = array( 'shared' => 'from_post', 'only_post' => 'post_val' );
 
-        $controller = new Finance_Ajax_Controller( $this->createStub( RacketManager::class ) );
+        $controller = new Finance_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request() );
         $request    = $controller->get_request();
 
         $this->assertSame( 'from_post', $request['shared'] );
@@ -50,7 +51,7 @@ class Finance_Ajax_Controller_Test extends TestCase {
             } ) )
             ->willReturn( new Response( '<div>po</div>', 200 ) );
 
-        $controller = new Finance_Ajax_Controller( $this->createStub( RacketManager::class ), $adapter );
+        $controller = new Finance_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request(), $adapter );
         $this->expectOutputString( '<div>po</div>' );
         $controller->show_purchase_order_modal();
     }
@@ -63,7 +64,7 @@ class Finance_Ajax_Controller_Test extends TestCase {
         $racketmanager            = $this->createStub( RacketManager::class );
         $racketmanager->container = $container;
 
-        $this->assertSame( $adapter, $this->get_adapter( new Finance_Ajax_Controller( $racketmanager ) ) );
+        $this->assertSame( $adapter, $this->get_adapter( new Finance_Ajax_Controller( $racketmanager, new Wp_Http_Request() ) ) );
     }
 
     public function test_get_adapter_builds_fallback_from_typed_collaborators_without_autowiring_racketmanager(): void {
@@ -74,7 +75,7 @@ class Finance_Ajax_Controller_Test extends TestCase {
         $racketmanager            = $this->createStub( RacketManager::class );
         $racketmanager->container = $container;
 
-        $adapter = $this->get_adapter( new Finance_Ajax_Controller( $racketmanager ) );
+        $adapter = $this->get_adapter( new Finance_Ajax_Controller( $racketmanager, new Wp_Http_Request() ) );
 
         $this->assertInstanceOf( Finance_Ajax_Adapter::class, $adapter );
     }
@@ -94,7 +95,7 @@ class Finance_Ajax_Controller_Test extends TestCase {
             } ) )
             ->willReturn( new Response( array( 'msg' => 'ok' ), 200 ) );
 
-        $controller = new Finance_Ajax_Controller( $this->createStub( RacketManager::class ), $adapter );
+        $controller = new Finance_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request(), $adapter );
         $this->expectOutputString( '{"msg":"ok"}' );
         $controller->set_purchase_order();
     }

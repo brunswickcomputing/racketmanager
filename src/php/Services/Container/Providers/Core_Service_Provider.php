@@ -197,7 +197,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set( Option_Service::class, fn( Simple_Container $c ): Option_Service => $app?->option_service ?? new Option_Service( $c->get( Option_Gateway_Interface::class ) ) );
         $container->alias( Player_Roster_Policy_Interface::class, Option_Service::class );
 
-        $container->set( Asset_Manager::class, fn(): Asset_Manager => $app?->asset_manager ?? new Asset_Manager() );
+        $container->set( Asset_Manager::class, fn( Simple_Container $c ): Asset_Manager => $app?->asset_manager ?? new Asset_Manager( $c->get( Http_Request_Interface::class ) ) );
 
         $container->set( Template_Loader::class, fn(): Template_Loader => $app?->template_loader ?? new Template_Loader() );
 
@@ -293,7 +293,8 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             Component_Coordinator_Interface::class,
             fn( Simple_Container $c ): Component_Coordinator_Interface => new Component_Coordinator(
                 $c,
-                $c->get( Ajax_Registry::class )
+                $c->get( Ajax_Registry::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
         $container->alias( Component_Coordinator::class, Component_Coordinator_Interface::class );
@@ -438,6 +439,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set(
             Rest_Controller_Adapter::class,
             fn( Simple_Container $c ): Rest_Controller_Adapter => new Rest_Controller_Adapter(
+                $c->get( Http_Request_Interface::class ),
                 $c->get( League_Repository_Interface::class ),
                 $c->get( Team_Repository_Interface::class ),
                 $c->get( Competition_Service::class )
@@ -447,6 +449,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set(
             Export_Delivery_Adapter::class,
             fn( Simple_Container $c ): Export_Delivery_Adapter => new Export_Delivery_Adapter(
+                $c->get( Http_Request_Interface::class ),
                 $c->get( RacketManager::class )
             )
         );
@@ -478,7 +481,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             )
         );
 
-        $container->set( Account_Ajax_Controller::class, fn( Simple_Container $c ): Account_Ajax_Controller => new Account_Ajax_Controller( $app, $c->get( Account_Ajax_Adapter::class ) ) );
+        $container->set( Account_Ajax_Controller::class, fn( Simple_Container $c ): Account_Ajax_Controller => new Account_Ajax_Controller( $app, $c->get( Http_Request_Interface::class ), $c->get( Account_Ajax_Adapter::class ) ) );
 
         $container->set(
             Set_Purchase_Order_Handler::class,
@@ -498,7 +501,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             )
         );
 
-        $container->set( Finance_Ajax_Controller::class, fn( Simple_Container $c ): Finance_Ajax_Controller => new Finance_Ajax_Controller( $app, $c->get( Finance_Ajax_Adapter::class ) ) );
+        $container->set( Finance_Ajax_Controller::class, fn( Simple_Container $c ): Finance_Ajax_Controller => new Finance_Ajax_Controller( $app, $c->get( Http_Request_Interface::class ), $c->get( Finance_Ajax_Adapter::class ) ) );
     }
 
     /**

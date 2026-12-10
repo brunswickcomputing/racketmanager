@@ -27,8 +27,8 @@ use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
-use Racketmanager\Infrastructure\Wordpress\Shortcodes\Club_Shortcode_Adapter;
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Club_Repository;
 use Racketmanager\Repositories\Club_Role_Repository;
@@ -232,6 +232,7 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
             Club_Ajax_Controller::class,
             fn( Simple_Container $c ): Club_Ajax_Controller => new Club_Ajax_Controller(
                 $app,
+                $c->get( Http_Request_Interface::class ),
                 $c->get( Club_Ajax_Adapter::class )
             )
         );

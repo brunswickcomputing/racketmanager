@@ -4,6 +4,7 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Ajax;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Player\User;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Domain\Player\User_Factory;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Account_Ajax_Adapter;
@@ -46,7 +47,7 @@ class Account_Ajax_Controller_Test extends TestCase {
             ->with( $this->callback( $callback ) )
             ->willReturn( $response );
 
-        $controller = new Account_Ajax_Controller( $this->createStub( RacketManager::class ), $adapter );
+        $controller = new Account_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request(), $adapter );
         $this->expectOutputString( $expected_output );
         $controller->$controller_method();
     }
@@ -55,7 +56,7 @@ class Account_Ajax_Controller_Test extends TestCase {
         $_GET  = array( 'shared' => 'from_get', 'only_get' => 'get_val' );
         $_POST = array( 'shared' => 'from_post', 'only_post' => 'post_val' );
 
-        $controller = new Account_Ajax_Controller( $this->createStub( RacketManager::class ) );
+        $controller = new Account_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request() );
         $request    = $controller->get_request();
 
         $this->assertSame( 'from_post', $request['shared'] );
@@ -128,7 +129,7 @@ class Account_Ajax_Controller_Test extends TestCase {
         $app            = $this->createStub( RacketManager::class );
         $app->container = $container;
 
-        $controller = new Account_Ajax_Controller( $app );
+        $controller = new Account_Ajax_Controller( $app, new Wp_Http_Request() );
 
         $ref = new \ReflectionMethod( $controller, 'get_adapter' );
         $ref->setAccessible( true );
@@ -174,7 +175,7 @@ class Account_Ajax_Controller_Test extends TestCase {
             'btm'                 => '',
         );
 
-        $controller = new Account_Ajax_Controller( $app );
+        $controller = new Account_Ajax_Controller( $app, new Wp_Http_Request() );
 
         $ref = new \ReflectionMethod( $controller, 'get_adapter' );
         $ref->setAccessible( true );

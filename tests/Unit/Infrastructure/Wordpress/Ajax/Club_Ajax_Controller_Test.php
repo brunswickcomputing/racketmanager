@@ -4,6 +4,7 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Ajax;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\RacketManager;
@@ -37,7 +38,7 @@ class Club_Ajax_Controller_Test extends TestCase {
             ->with( $this->callback( $callback ) )
             ->willReturn( $response );
 
-        $controller = new Club_Ajax_Controller( $this->createStub( RacketManager::class ), $adapter );
+        $controller = new Club_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request(), $adapter );
         $this->expectOutputString( $expected_output );
         $controller->$controller_method();
     }
@@ -46,7 +47,7 @@ class Club_Ajax_Controller_Test extends TestCase {
         $_GET  = array( 'shared' => 'from_get', 'only_get' => 'get_val' );
         $_POST = array( 'shared' => 'from_post', 'only_post' => 'post_val' );
 
-        $controller = new Club_Ajax_Controller( $this->createStub( RacketManager::class ) );
+        $controller = new Club_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request() );
         $request    = $controller->get_request();
 
         $this->assertSame( 'from_post', $request['shared'] );

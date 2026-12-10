@@ -5,12 +5,15 @@ namespace Racketmanager\Rest;
 
 use Racketmanager\Domain\DTO\Export\Export_Criteria;
 use Racketmanager\Application\Export\Ports\Data_Exporter_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
 use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Export\Formatters\Export_Formatter_Interface;
+use LogicException;
+use Throwable;
 use WP_Error;
 use WP_REST_Controller;
 use WP_REST_Request;
@@ -31,11 +34,16 @@ class Export_Controller extends WP_REST_Controller {
     protected $rest_base;
 
     /**
-     * Export_Controller constructor.
+     * Initialise the export REST controller with its dependencies.
      *
-     * @param RacketManager                $plugin_instance
-     * @param Data_Exporter_Interface|null $exporter
-     * @param Rest_Controller_Adapter|null $adapter
+     * Resolves missing dependencies from the plugin service container and falls back to constructing the REST controller adapter when no registered adapter is available.
+     *
+     * @param RacketManager                $plugin_instance Full data about the plugin instance.
+     * @param Data_Exporter_Interface|null $exporter Data exporter instance.
+     * @param Rest_Controller_Adapter|null $adapter REST controller adapter instance.
+     *
+     * @return void
+     * @throws LogicException When a service container is required but unavailable.
      */
     public function __construct(
         RacketManager $plugin_instance,
@@ -50,14 +58,18 @@ class Export_Controller extends WP_REST_Controller {
         } elseif ( $container && $container->has_definition( Rest_Controller_Adapter::class ) ) {
             $this->adapter = $container->get( Rest_Controller_Adapter::class );
         } else {
+            if ( ! $container ) {
+                throw new LogicException( 'A service container is required to build the REST controller adapter.' );
+            }
             $this->adapter = new Rest_Controller_Adapter(
-                ( $container && $container->has_definition( League_Repository_Interface::class ) ) ? $container->get( League_Repository_Interface::class ) : null,
-                ( $container && $container->has_definition( Team_Repository_Interface::class ) ) ? $container->get( Team_Repository_Interface::class ) : null,
-                ( $container && $container->has_definition( Competition_Service::class ) ) ? $container->get( Competition_Service::class ) : null
+                $container->get( Http_Request_Interface::class ),
+                $container->has_definition( League_Repository_Interface::class ) ? $container->get( League_Repository_Interface::class ) : null,
+                $container->has_definition( Team_Repository_Interface::class ) ? $container->get( Team_Repository_Interface::class ) : null,
+                $container->has_definition( Competition_Service::class ) ? $container->get( Competition_Service::class ) : null
             );
         }
-        $this->namespace     = 'racketmanager/v1';
-        $this->rest_base     = 'export';
+        $this->namespace = 'racketmanager/v1';
+        $this->rest_base = 'export';
     }
 
     /**
@@ -143,8 +155,10 @@ class Export_Controller extends WP_REST_Controller {
     /**
      * Get calendar export.
      *
-     * @param WP_REST_Request $request
+     * @param WP_REST_Request $request Full data about the request.
+     *
      * @return WP_REST_Response
+     * @throws Throwable If the adapter cannot prepare the export response.
      */
     public function get_calendar( WP_REST_Request $request ): WP_REST_Response {
         $criteria = $this->prepare_criteria_from_request( $request );
@@ -156,8 +170,10 @@ class Export_Controller extends WP_REST_Controller {
     /**
      * Get result export.
      *
-     * @param WP_REST_Request $request
+     * @param WP_REST_Request $request Full data about the request.
+     *
      * @return WP_REST_Response
+     * @throws Throwable If the adapter cannot prepare the export response.
      */
     public function get_results( WP_REST_Request $request ): WP_REST_Response {
         $criteria = $this->prepare_criteria_from_request( $request );
@@ -172,8 +188,10 @@ class Export_Controller extends WP_REST_Controller {
     /**
      * Get the fixture export.
      *
-     * @param WP_REST_Request $request
+     * @param WP_REST_Request $request Full data about the request.
+     *
      * @return WP_REST_Response
+     * @throws Throwable If the adapter cannot prepare the export response.
      */
     public function get_fixtures( WP_REST_Request $request ): WP_REST_Response {
         $criteria = $this->prepare_criteria_from_request( $request );
@@ -188,8 +206,10 @@ class Export_Controller extends WP_REST_Controller {
     /**
      * Get report results export.
      *
-     * @param WP_REST_Request $request
+     * @param WP_REST_Request $request Full data about the request.
+     *
      * @return WP_REST_Response
+     * @throws Throwable If the adapter cannot prepare the export response.
      */
     public function get_report_results( WP_REST_Request $request ): WP_REST_Response {
         $criteria = $this->prepare_criteria_from_request( $request );
@@ -201,7 +221,8 @@ class Export_Controller extends WP_REST_Controller {
     /**
      * Prepare Export_Criteria from request.
      *
-     * @param WP_REST_Request $request
+     * @param WP_REST_Request $request Full data about the request.
+     *
      * @return Export_Criteria
      */
     public function prepare_criteria_from_request( WP_REST_Request $request ): Export_Criteria {
@@ -209,12 +230,14 @@ class Export_Controller extends WP_REST_Controller {
     }
 
     /**
-     * Prepare REST response for file export.
+     * Prepare a REST response for exported content.
      *
-     * @param string $content
-     * @param string $filename
-     * @param string $mime_type
+     * @param string $content Content to export.
+     * @param string $filename Filename to use for the export.
+     * @param string $mime_type MIME type of the export.
+     *
      * @return WP_REST_Response
+     * @throws Throwable If the adapter cannot prepare the export response.
      */
     public function prepare_export_response( string $content, string $filename, string $mime_type ): WP_REST_Response {
         return $this->adapter->prepare_export_response( $content, $filename, $mime_type );
@@ -245,17 +268,17 @@ class Export_Controller extends WP_REST_Controller {
      */
     private function get_export_args(): array {
         return array(
-            'league_id' => array(
+            'league_id'      => array(
                 'description'       => __( 'League ID', 'racketmanager' ),
                 'type'              => 'integer',
                 'sanitize_callback' => 'absint',
             ),
-            'season' => array(
+            'season'         => array(
                 'description'       => __( 'Season year', 'racketmanager' ),
                 'type'              => 'integer',
                 'sanitize_callback' => 'absint',
             ),
-            'club_id' => array(
+            'club_id'        => array(
                 'description'       => __( 'Club ID', 'racketmanager' ),
                 'type'              => 'integer',
                 'sanitize_callback' => 'absint',
@@ -265,24 +288,24 @@ class Export_Controller extends WP_REST_Controller {
                 'type'              => 'integer',
                 'sanitize_callback' => 'absint',
             ),
-            'team_id' => array(
+            'team_id'        => array(
                 'description'       => __( 'Team ID', 'racketmanager' ),
                 'type'              => 'integer',
                 'sanitize_callback' => 'absint',
             ),
-            'date_from' => array(
+            'date_from'      => array(
                 'description'       => __( 'Start date', 'racketmanager' ),
                 'type'              => 'string',
                 'format'            => 'date',
                 'sanitize_callback' => 'sanitize_text_field',
             ),
-            'date_to' => array(
+            'date_to'        => array(
                 'description'       => __( 'End date', 'racketmanager' ),
                 'type'              => 'string',
                 'format'            => 'date',
                 'sanitize_callback' => 'sanitize_text_field',
             ),
-            'format' => array(
+            'format'         => array(
                 'description'       => __( 'Export format', 'racketmanager' ),
                 'type'              => 'string',
                 'enum'              => array( 'json', 'csv' ),

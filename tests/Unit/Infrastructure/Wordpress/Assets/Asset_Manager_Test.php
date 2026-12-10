@@ -7,6 +7,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin;
 use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\RacketManager;
 use Racketmanager\Services\Container\Container_Bootstrap;
 use Racketmanager\Services\Container\Simple_Container;
@@ -32,6 +33,7 @@ final class Asset_Manager_Test extends TestCase {
 
     public function test_get_asset_url_resolves_standard_url_and_fallback(): void {
         $manager = new Asset_Manager(
+            new Wp_Http_Request(),
             'https://example.org/wp-content/plugins/racketmanager/',
             sys_get_temp_dir() . '/nonexistent_dir',
             '10.0.0'
@@ -49,6 +51,7 @@ final class Asset_Manager_Test extends TestCase {
 
         try {
             $manager = new Asset_Manager(
+                new Wp_Http_Request(),
                 'https://example.org/plugin/',
                 $temp_dir,
                 '10.0.0'
@@ -80,6 +83,7 @@ final class Asset_Manager_Test extends TestCase {
 
     public function test_load_frontend_scripts_registers_and_enqueues_dependencies(): void {
         $manager = new Asset_Manager(
+            new Wp_Http_Request(),
             'https://example.org/plugin/',
             sys_get_temp_dir(),
             '10.0.0'
@@ -150,6 +154,7 @@ final class Asset_Manager_Test extends TestCase {
 
     public function test_load_frontend_styles_enqueues_and_registers_styles(): void {
         $manager = new Asset_Manager(
+            new Wp_Http_Request(),
             'https://example.org/plugin/',
             sys_get_temp_dir(),
             '10.0.0'
@@ -186,7 +191,7 @@ final class Asset_Manager_Test extends TestCase {
     }
 
     public function test_portal_request_requires_registered_query_var_not_get_param(): void {
-        $manager = new Asset_Manager( 'https://example.org/plugin/', sys_get_temp_dir(), '10.0.0' );
+        $manager = new Asset_Manager( new Wp_Http_Request(), 'https://example.org/plugin/', sys_get_temp_dir(), '10.0.0' );
         $_GET['rm_manage'] = '1';
         $GLOBALS['query_vars']['rm_manage'] = '';
 
@@ -200,7 +205,7 @@ final class Asset_Manager_Test extends TestCase {
     }
 
     public function test_portal_styles_are_enqueued_only_once_with_admin_bootstrap_and_modal_css(): void {
-        $manager = new Asset_Manager( 'https://example.org/plugin/', sys_get_temp_dir(), '10.0.0' );
+        $manager = new Asset_Manager( new Wp_Http_Request(), 'https://example.org/plugin/', sys_get_temp_dir(), '10.0.0' );
         $GLOBALS['query_vars']['rm_manage'] = '1';
 
         $manager->load_frontend_styles();
@@ -216,7 +221,7 @@ final class Asset_Manager_Test extends TestCase {
     }
 
     public function test_portal_scripts_localize_config_before_module_without_output_or_admin_bundles(): void {
-        $manager = new Asset_Manager( 'https://example.org/plugin/', sys_get_temp_dir(), '10.0.0' );
+        $manager = new Asset_Manager( new Wp_Http_Request(), 'https://example.org/plugin/', sys_get_temp_dir(), '10.0.0' );
         $GLOBALS['query_vars']['rm_manage'] = '1';
         $level = ob_get_level();
         ob_start();
@@ -258,6 +263,7 @@ final class Asset_Manager_Test extends TestCase {
 
     public function test_load_admin_scripts_ignores_non_racketmanager_screens(): void {
         $manager = new Asset_Manager(
+            new Wp_Http_Request(),
             'https://example.org/plugin/',
             sys_get_temp_dir(),
             '10.0.0'
@@ -276,6 +282,7 @@ final class Asset_Manager_Test extends TestCase {
 
     public function test_load_admin_scripts_loads_on_racketmanager_pages(): void {
         $manager = new Asset_Manager(
+            new Wp_Http_Request(),
             'https://example.org/plugin/',
             sys_get_temp_dir(),
             '10.0.0'
@@ -341,7 +348,7 @@ final class Asset_Manager_Test extends TestCase {
     }
 
     public function test_load_admin_scripts_handles_page_gating_and_arguments(): void {
-        $manager = new Asset_Manager( 'https://example.org/plugin/', sys_get_temp_dir(), '10.0.0' );
+        $manager = new Asset_Manager( new Wp_Http_Request(), 'https://example.org/plugin/', sys_get_temp_dir(), '10.0.0' );
 
         // Case 1: Post editor (metabox)
         unset( $_GET['page'] );
@@ -406,6 +413,7 @@ final class Asset_Manager_Test extends TestCase {
 
     public function test_load_admin_styles_enqueues_expected_stylesheets(): void {
         $manager = new Asset_Manager(
+            new Wp_Http_Request(),
             'https://example.org/plugin/',
             sys_get_temp_dir(),
             '10.0.0'
@@ -435,7 +443,7 @@ final class Asset_Manager_Test extends TestCase {
     }
 
     public function test_container_reuses_app_asset_manager_when_provided(): void {
-        $custom_manager = new Asset_Manager( 'https://custom.test/assets/', '/tmp/custom', '2.5.0' );
+        $custom_manager = new Asset_Manager( new Wp_Http_Request(), 'https://custom.test/assets/', '/tmp/custom', '2.5.0' );
 
         $reflection = new ReflectionClass( RacketManager::class );
         /** @var RacketManager $app */
@@ -448,7 +456,7 @@ final class Asset_Manager_Test extends TestCase {
     }
 
     public function test_racketmanager_delegation_to_asset_manager(): void {
-        $custom_manager = new Asset_Manager( 'https://custom.test/plugin/', '/tmp/custom', '3.0.0' );
+        $custom_manager = new Asset_Manager( new Wp_Http_Request(), 'https://custom.test/plugin/', '/tmp/custom', '3.0.0' );
 
         $reflection = new ReflectionClass( RacketManager::class );
         /** @var RacketManager $app */
@@ -476,7 +484,7 @@ final class Asset_Manager_Test extends TestCase {
     }
 
     public function test_admin_delegates_load_scripts_and_styles_to_asset_manager(): void {
-        $custom_manager = new Asset_Manager( 'https://custom.test/plugin/', '/tmp/custom', '4.0.0' );
+        $custom_manager = new Asset_Manager( new Wp_Http_Request(), 'https://custom.test/plugin/', '/tmp/custom', '4.0.0' );
 
         $reflection = new ReflectionClass( Admin::class );
         /** @var Admin $admin */

@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Rest;
 
+use ArrayAccess;
 use Racketmanager\Presentation\Rest\DTO\Rest_Match_Response;
 use Racketmanager\Presentation\Rest\DTO\Rest_Matches_Query;
 use Racketmanager\Presentation\Rest\DTO\Rest_Standing_Response;
@@ -14,6 +15,7 @@ use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Application\Common\Match_Status_Lookup;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Export\Formatters\Export_Formatter_Interface;
@@ -43,11 +45,13 @@ class Rest_Controller_Adapter {
     private array $team_title_cache = array();
 
     /**
-     * @param League_Repository_Interface|null $league_repository Used to resolve league titles from a league id when the match carries none.
-     * @param Team_Repository_Interface|null   $team_repository   Used to resolve team titles from a team id when the match carries none.
+     * @param Http_Request_Interface           $request             HTTP request abstraction.
+     * @param League_Repository_Interface|null $league_repository   Used to resolve league titles from a league id when the match carries none.
+     * @param Team_Repository_Interface|null   $team_repository     Used to resolve team titles from a team id when the match carries none.
      * @param Competition_Service|null         $competition_service Used to resolve league repository/titles when league repo is not injected.
      */
     public function __construct(
+        private readonly Http_Request_Interface $request,
         private readonly ?League_Repository_Interface $league_repository = null,
         private readonly ?Team_Repository_Interface $team_repository = null,
         private readonly ?Competition_Service $competition_service = null
@@ -65,13 +69,14 @@ class Rest_Controller_Adapter {
     }
 
     /**
-     * Parse and sanitize request parameters into typed Export_Criteria.
+     * Build export criteria from a REST request.
      *
-     * @param WP_REST_Request $request
+     * @param WP_REST_Request $request REST Request.
+     *
      * @return Export_Criteria
      */
     public function prepare_criteria_from_request( WP_REST_Request $request ): Export_Criteria {
-        $criteria = new Export_Criteria();
+        $criteria                 = new Export_Criteria();
         $criteria->league_id      = $request->get_param( 'league_id' ) ? (int) $request->get_param( 'league_id' ) : null;
         $criteria->season         = $request->get_param( 'season' ) ? sanitize_text_field( (string) $request->get_param( 'season' ) ) : null;
         $criteria->club_id        = $request->get_param( 'club_id' ) ? (int) $request->get_param( 'club_id' ) : null;
@@ -85,9 +90,9 @@ class Rest_Controller_Adapter {
     }
 
     /**
-     * Parse and sanitize request parameters into typed Rest_Standings_Query.
+     * Parse and sanitise request parameters into typed Rest_Standings_Query.
      *
-     * @param WP_REST_Request $request
+     * @param WP_REST_Request $request REST Request.
      * @return Rest_Standings_Query
      */
     public function prepare_standings_query_from_request( WP_REST_Request $request ): Rest_Standings_Query {
@@ -107,9 +112,9 @@ class Rest_Controller_Adapter {
     }
 
     /**
-     * Parse and sanitize request parameters into typed Rest_Matches_Query.
+     * Parse and sanitise request parameters into typed Rest_Matches_Query.
      *
-     * @param WP_REST_Request $request
+     * @param WP_REST_Request $request REST Request.
      * @return Rest_Matches_Query
      */
     public function prepare_matches_query_from_request( WP_REST_Request $request ): Rest_Matches_Query {
@@ -137,7 +142,7 @@ class Rest_Controller_Adapter {
     /**
      * Parse incoming payload and signature into typed Rest_Stripe_Webhook_Command.
      *
-     * @param WP_REST_Request $request
+     * @param WP_REST_Request $request REST Request.
      * @return Rest_Stripe_Webhook_Command
      */
     public function prepare_stripe_webhook_command_from_request( WP_REST_Request $request ): Rest_Stripe_Webhook_Command {
@@ -148,7 +153,7 @@ class Rest_Controller_Adapter {
         }
         $sig_header = $request->get_header( 'http_stripe_signature' )
             ?? ( $request->get_header( 'stripe_signature' )
-            ?? ( $_SERVER['HTTP_STRIPE_SIGNATURE'] ?? null ) );
+            ?? $this->request->server_value( 'HTTP_STRIPE_SIGNATURE' ) );
 
         return new Rest_Stripe_Webhook_Command(
             payload: $payload,
@@ -159,8 +164,8 @@ class Rest_Controller_Adapter {
     /**
      * Verify export permission for an incoming request.
      *
-     * @param WP_REST_Request $request
-     * @param string          $export_type
+     * @param WP_REST_Request $request REST Request.
+     * @param string          $export_type Export type.
      * @return bool|WP_Error
      */
     public function check_export_permissions( WP_REST_Request $request, string $export_type = 'public' ): bool|WP_Error {
@@ -197,8 +202,8 @@ class Rest_Controller_Adapter {
     /**
      * Verify resource permission for general REST endpoints.
      *
-     * @param WP_REST_Request $request
-     * @param string          $resource
+     * @param WP_REST_Request $request REST Request.
+     * @param string          $resource Resource.
      * @return bool|WP_Error
      */
     public function check_resource_permissions( WP_REST_Request $request, string $resource = 'public' ): bool|WP_Error {
@@ -222,7 +227,7 @@ class Rest_Controller_Adapter {
     /**
      * Prepare a match object representation for REST response.
      *
-     * @param object $match
+     * @param object $match Match object.
      * @return object
      */
     public function prepare_match_for_response( object $match ): object {
@@ -232,7 +237,7 @@ class Rest_Controller_Adapter {
     /**
      * Build a typed response DTO for a single match / fixture.
      *
-     * @param object $match
+     * @param object $match Match object.
      * @return Rest_Match_Response
      */
     public function build_match_response( object $match ): Rest_Match_Response {
@@ -252,10 +257,10 @@ class Rest_Controller_Adapter {
         $home_title = $this->resolve_team_title( $home_val, is_object( $home_obj ) ? $home_obj : null );
         $away_title = $this->resolve_team_title( $away_val, is_object( $away_obj ) ? $away_obj : null );
 
-        $winner_id   = method_exists( $match, 'get_winner_id' ) ? $match->get_winner_id() : ( $match->winner_id ?? null );
-        $has_result  = ! empty( $winner_id );
-        $score       = null;
-        $status      = null;
+        $winner_id  = method_exists( $match, 'get_winner_id' ) ? $match->get_winner_id() : ( $match->winner_id ?? null );
+        $has_result = ! empty( $winner_id );
+        $score      = null;
+        $status     = null;
 
         if ( $has_result ) {
             if ( isset( $match->score ) && '' !== $match->score && null !== $match->score ) {
@@ -280,9 +285,9 @@ class Rest_Controller_Adapter {
         $raw_time = $match->start_time ?? ( $match->time ?? ( method_exists( $match, 'get_start_time' ) ? $match->get_start_time() : '' ) );
 
         return new Rest_Match_Response(
-            league: str_replace( '"', '', (string) $league_name ),
-            home_team: str_replace( '"', '', (string) $home_title ),
-            away_team: str_replace( '"', '', (string) $away_title ),
+            league: str_replace( '"', '', $league_name ),
+            home_team: str_replace( '"', '', $home_title ),
+            away_team: str_replace( '"', '', $away_title ),
             match_date: substr( (string) ( $raw_date ?? '' ), 0, 10 ),
             match_time: substr( (string) ( $raw_time ?? '' ), 0, 5 ),
             has_result: $has_result,
@@ -294,7 +299,7 @@ class Rest_Controller_Adapter {
     /**
      * Resolve and memoize the league name for a match.
      *
-     * @param object $match
+     * @param object $match Match object.
      * @return string
      */
     protected function resolve_league_name( object $match ): string {
@@ -322,9 +327,9 @@ class Rest_Controller_Adapter {
                     if ( $league_repo ) {
                         $league = $league_repo->find_by_id( (int) $league_id );
                         if ( $league ) {
-                            $name  = method_exists( $league, 'get_name' ) ? $league->get_name() : '';
-                            $title = '' !== $name ? $name : $this->legacy_league_name( $league );
-                            $title = str_replace( '"', '', (string) $title );
+                            $name                                  = method_exists( $league, 'get_name' ) ? $league->get_name() : '';
+                            $title                                 = '' !== $name ? $name : $this->legacy_league_name( $league );
+                            $title                                 = str_replace( '"', '', $title );
                             $this->league_name_cache[ $cache_key ] = $title;
                             return $title;
                         }
@@ -338,9 +343,9 @@ class Rest_Controller_Adapter {
                 try {
                     $league = $match->get_league();
                     if ( is_object( $league ) ) {
-                        $name  = method_exists( $league, 'get_name' ) ? $league->get_name() : '';
-                        $title = '' !== $name ? $name : $this->legacy_league_name( $league );
-                        $title = str_replace( '"', '', (string) $title );
+                        $name                                  = method_exists( $league, 'get_name' ) ? $league->get_name() : '';
+                        $title                                 = '' !== $name ? $name : $this->legacy_league_name( $league );
+                        $title                                 = str_replace( '"', '', (string) $title );
                         $this->league_name_cache[ $cache_key ] = $title;
                         return $title;
                     }
@@ -352,9 +357,9 @@ class Rest_Controller_Adapter {
             if ( null !== $this->league_repository && is_numeric( $league_id ) && (int) $league_id > 0 ) {
                 $league = $this->league_repository->find_by_id( (int) $league_id );
                 if ( is_object( $league ) ) {
-                    $name  = method_exists( $league, 'get_name' ) ? $league->get_name() : '';
-                    $title = '' !== $name ? $name : $this->legacy_league_name( $league );
-                    $title = str_replace( '"', '', (string) $title );
+                    $name                                  = method_exists( $league, 'get_name' ) ? $league->get_name() : '';
+                    $title                                 = '' !== $name ? $name : $this->legacy_league_name( $league );
+                    $title                                 = str_replace( '"', '', $title );
                     $this->league_name_cache[ $cache_key ] = $title;
                     return $title;
                 }
@@ -383,7 +388,7 @@ class Rest_Controller_Adapter {
     /**
      * Resolve a legacy league name from name/title/get_title, skipping empty values.
      *
-     * @param object $league
+     * @param object $league League object.
      * @return string
      */
     private function legacy_league_name( object $league ): string {
@@ -460,7 +465,7 @@ class Rest_Controller_Adapter {
      */
     public function build_standing_response( object $team, ?object $club = null ): Rest_Standing_Response {
         $points = $team->points ?? null;
-        $points = is_array( $points ) || $points instanceof \ArrayAccess ? ( $points['plus'] ?? 0 ) : 0;
+        $points = is_array( $points ) || $points instanceof ArrayAccess ? ( $points['plus'] ?? 0 ) : 0;
 
         return new Rest_Standing_Response(
             league: $this->scalar_or_null( $team->league ?? null ),

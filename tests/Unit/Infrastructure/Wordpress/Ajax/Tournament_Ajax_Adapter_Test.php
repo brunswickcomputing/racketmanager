@@ -6,6 +6,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Tournament\Commands\Create_Tournament_Payment_Handler;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Application\Tournament\Commands\Submit_Tournament_Entry_Handler;
 use Racketmanager\Application\Tournament\Commands\Submit_Tournament_Partner_Handler;
 use Racketmanager\Application\Tournament\Commands\Withdraw_Tournament_Entry_Handler;
@@ -89,7 +90,7 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
     }
 
     public function test_register_hooks_uses_single_priv_and_nopriv_ownership(): void {
-        $controller = new Tournament_Ajax_Controller( $this->createStub( RacketManager::class ) );
+        $controller = new Tournament_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request() );
         $guard      = $this->createStub( Ajax_Request_Guard::class );
         $registry   = new Ajax_Registry( $guard );
         $GLOBALS['wp_action_hooks'] = array();

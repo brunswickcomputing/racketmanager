@@ -16,6 +16,7 @@ use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Auth_Guard;
 use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Page_Router;
 use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Section_Registry;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper;
 use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Url_Resolver;
 use Racketmanager\Services\Admin\Admin_Message_Service;
@@ -65,6 +66,7 @@ final class Competitive_Play_Portal_Integration_Test extends TestCase {
             $auth_guard,
             $presenter,
             $query_vars,
+            new Wp_Http_Request(),
             auto_terminate: false
         );
     }

@@ -7,12 +7,15 @@ namespace {
 
 namespace Racketmanager\Tests\Unit\Rest {
 
+    use LogicException;
     use PHPUnit\Framework\MockObject\MockObject;
     use PHPUnit\Framework\TestCase;
     use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
     use Racketmanager\Application\Export\Ports\Data_Exporter_Interface;
     use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
     use Racketmanager\Domain\DTO\Export\Export_Criteria;
+    use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
+    use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
     use Racketmanager\RacketManager;
     use Racketmanager\Rest\Export_Controller;
     use Racketmanager\Services\Export\Export_Service;
@@ -42,7 +45,12 @@ namespace Racketmanager\Tests\Unit\Rest {
     
             // Mock container get(Data_Exporter_Interface::class)
             $container->method( 'get' )->willReturnCallback( function( $id ) {
-                if ( Data_Exporter_Interface::class === $id ) return $this->exporter;
+                if ( Data_Exporter_Interface::class === $id ) {
+                    return $this->exporter;
+                }
+                if ( Http_Request_Interface::class === $id ) {
+                    return new Wp_Http_Request();
+                }
                 return $this->createMock( stdClass::class );
             } );
 
@@ -54,11 +62,22 @@ namespace Racketmanager\Tests\Unit\Rest {
             parent::tearDown();
         }
 
+        public function test_constructor_throws_logic_exception_when_no_container_for_adapter(): void {
+            $plugin = $this->createStub( RacketManager::class );
+            unset( $plugin->container );
+
+            $this->expectException( LogicException::class );
+            $this->expectExceptionMessage( 'A service container is required to build the REST controller adapter.' );
+
+            new Export_Controller( $plugin, $this->exporter );
+        }
+
         public function test_fallback_adapter_receives_the_container_league_repository(): void {
             $league_repository = $this->createStub( League_Repository_Interface::class );
 
             $container = new Simple_Container();
             $container->set( Data_Exporter_Interface::class, fn() => $this->exporter );
+            $container->set( Http_Request_Interface::class, fn() => new Wp_Http_Request() );
             $container->set( League_Repository_Interface::class, fn() => $league_repository );
 
             $plugin            = $this->createStub( RacketManager::class );

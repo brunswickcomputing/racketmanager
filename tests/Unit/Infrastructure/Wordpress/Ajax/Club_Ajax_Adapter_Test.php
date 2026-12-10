@@ -6,6 +6,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Club\Club;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Domain\Club\Club_Role;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Player\User;
@@ -99,7 +100,7 @@ class Club_Ajax_Adapter_Test extends TestCase {
     }
 
     public function test_register_hooks_uses_single_priv_and_nopriv_ownership(): void {
-        $controller = new Club_Ajax_Controller( $this->createStub( RacketManager::class ) );
+        $controller = new Club_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request() );
         $guard      = $this->createStub( Ajax_Request_Guard::class );
         $registry   = new Ajax_Registry( $guard );
         $GLOBALS['wp_action_hooks'] = array();

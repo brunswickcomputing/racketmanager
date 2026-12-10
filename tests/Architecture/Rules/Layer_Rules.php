@@ -759,7 +759,7 @@ final class Layer_Rules {
                 [ self::INFRASTRUCTURE ],
                 Rule_Kind::FORBIDDEN_VARIABLE,
                 self::SUPERGLOBALS,
-                Rule_Mode::RATCHET,
+                Rule_Mode::STRICT,
                 [ self::INFRASTRUCTURE . 'Wordpress/Request/' ]
             ),
             new Layer_Rule(
@@ -1011,7 +1011,7 @@ final class Layer_Rules {
                 [ self::ADMIN ],
                 Rule_Kind::FORBIDDEN_VARIABLE,
                 self::SUPERGLOBALS,
-                Rule_Mode::RATCHET
+                Rule_Mode::STRICT
             ),
             new Layer_Rule(
                 'admin.no_concrete_services',

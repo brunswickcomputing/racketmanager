@@ -1,11 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * Tournament Fixtures Admin Controller
- *
- * @package RacketManager
- * @subpackage Admin/Controllers
- */
 
 namespace Racketmanager\Admin\Controllers;
 
@@ -17,9 +11,26 @@ use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Admin\Tournament\Tournament_Fixtures_Admin_Service;
+use Throwable;
 
+/**
+ * Handles tournament fixture administration requests and builds the corresponding page response.
+ *
+ * The controller authorises access before processing requests, dispatches mutating fixture actions on POST using
+ * a post/redirect/get flow, and prepares a view model for GET requests.
+ */
 readonly class Tournament_Fixtures_Admin_Controller {
 
+    /**
+     * Initialises the controller with its required services and request dependencies.
+     *
+     * @param Tournament_Fixtures_Admin_Service $fixtures_admin_service Service for managing tournament fixtures in the admin area.
+     * @param Draw_Action_Dispatcher            $draw_action_dispatcher Dispatcher for draw-related actions.
+     * @param Action_Guard_Interface            $action_guard Guard used to authorize or validate actions.
+     * @param Http_Request_Interface            $request Current HTTP request abstraction.
+     *
+     * @return void
+     */
     public function __construct(
         private Tournament_Fixtures_Admin_Service $fixtures_admin_service,
         private Draw_Action_Dispatcher $draw_action_dispatcher,
@@ -31,25 +42,23 @@ readonly class Tournament_Fixtures_Admin_Controller {
     /**
      * Controller for admin.php?page=racketmanager-tournaments&view=fixtures or &view=fixture
      *
-     * @param array $query Query parameters
-     * @param array $post  Posted form data
+     * @param array $query Query parameters.
+     * @param array $post  Posted form data.
      *
      * @return array{view_model?:Tournament_Fixtures_Page_View_Model, redirect?:string, message?:string, message_type?:bool|string}
      *
-     * @throws Tournament_Not_Found_Exception
+     * @throws Tournament_Not_Found_Exception | Throwable When a tournament is not found.
      */
     public function fixtures_page( array $query, array $post ): array {
         $this->action_guard->assert_capability( 'edit_matches' );
 
         $is_post = $this->request->is_post();
 
-        //phpcs:disable WordPress.Security.NonceVerification.Recommended
         $tournament_id = $this->extract_tournament_id( $query );
         $league_id     = $this->extract_league_id( $query, $post );
         $final_key     = $this->extract_final_key( $query, $post );
         $fixture_id    = $this->extract_fixture_id( $query, $post );
         $view          = $this->extract_view( $query );
-        //phpcs:enable WordPress.Security.NonceVerification.Recommended
 
         // POST: manage fixtures (updateLeague=fixture) -> PRG redirect back to GET.
         if ( $is_post ) {
@@ -76,14 +85,14 @@ readonly class Tournament_Fixtures_Admin_Controller {
             );
 
             if ( null !== $response->message ) {
-                $result['message'] = $response->message;
+                $result['message']      = $response->message;
                 $result['message_type'] = Admin_Message_Mapper::to_legacy( $response->message_type );
             }
 
             return $result;
         }
 
-        // GET: render page
+        // GET: render page.
         $data = $this->fixtures_admin_service->prepare_fixtures_data( $tournament_id, $league_id, $final_key, $fixture_id, $view );
 
         $vm = new Tournament_Fixtures_Page_View_Model(
@@ -112,10 +121,25 @@ readonly class Tournament_Fixtures_Admin_Controller {
         );
     }
 
+    /**
+     * Extracts the tournament ID from query parameters.
+     *
+     * @param array<string, mixed> $query Query parameters that may contain a tournament value.
+     *
+     * @return int|null Tournament ID as an integer, or null when no tournament value is present.
+     */
     private function extract_tournament_id( array $query ): ?int {
         return isset( $query['tournament'] ) ? intval( $query['tournament'] ) : null;
     }
 
+    /**
+     * Extracts the league identifier from query or post data.
+     *
+     * @param array<string, mixed> $query Query parameters, checked first for league_id and then league.
+     * @param array<string, mixed> $post Post data, checked when no league identifier exists in query parameters.
+     *
+     * @return int|null League identifier, or null when no supported league key is present.
+     */
     private function extract_league_id( array $query, array $post ): ?int {
         $league_id = null;
 
@@ -130,6 +154,14 @@ readonly class Tournament_Fixtures_Admin_Controller {
         return $league_id;
     }
 
+    /**
+     * Extracts and sanitises the final key from query or post data.
+     *
+     * @param array<string, mixed> $query Query parameters, checked first for the final key.
+     * @param array<string, mixed> $post Post data, checked when the final key is absent from query parameters.
+     *
+     * @return string|null Sanitized final key value, or null when no final key is present.
+     */
     private function extract_final_key( array $query, array $post ): ?string {
         if ( isset( $query['final'] ) ) {
             return sanitize_text_field( wp_unslash( $query['final'] ) );
@@ -142,6 +174,14 @@ readonly class Tournament_Fixtures_Admin_Controller {
         return null;
     }
 
+    /**
+     * Extracts the fixture ID from query or post data.
+     *
+     * @param array<string, mixed> $query Query parameters that may contain an `edit` fixture ID.
+     * @param array<string, mixed> $post Posted form data that may contain a `fixture` array.
+     *
+     * @return int|null The fixture ID when present, or null when no fixture ID is available.
+     */
     private function extract_fixture_id( array $query, array $post ): ?int {
         if ( isset( $query['edit'] ) ) {
             return intval( $query['edit'] );
@@ -154,6 +194,13 @@ readonly class Tournament_Fixtures_Admin_Controller {
         return null;
     }
 
+    /**
+     * Extracts the requested fixtures view from query parameters.
+     *
+     * @param array<string, mixed> $query Query parameters.
+     *
+     * @return string Sanitized view name, or "fixtures" when no view is provided.
+     */
     private function extract_view( array $query ): string {
         return isset( $query['view'] ) ? sanitize_text_field( wp_unslash( $query['view'] ) ) : 'fixtures';
     }

@@ -114,7 +114,7 @@ Clean: no `wp_mail` or `wp_remote_*` in either layer, and only 3 `new` of collab
 | ID | Severity | Finding | Evidence |
 |---|---|---|---|
 | INF-1 | High | AJAX security is per method, not central. | `Infrastructure/Wordpress/Ajax/Ajax_Registry.php` now enforces security centrally via `Ajax_Request_Guard` with mandatory `Ajax_Action_Policy` instances (nonce action, nonce field, capabilities, failure format). All 60 actions across the 7 controller/coordinator areas (Account 8, Admin 13, Club 5, Finance 2, Frontend 12, Tournament 6, Fixture 14) are catalogued in `docs/ajax-security-trace-2026-12.md`, migrated to explicit policies, and verified by `tests/Unit/Infrastructure/Wordpress/Ajax/Ajax_Registration_Policy_Test.php`. Closed in P1-1. |
-| INF-2 | High | Superglobals outside the request parsers. | 8 `*_Ajax_Controller::get_request()` methods use `array_merge( $_GET, $_POST )`; 10 hits in `Shortcodes/*Adapter`; the Admin bridges (`Admin_Cup`, `Admin_League`, `Admin_Tournament`, …) pass whole `$_GET` / `$_POST` arrays to controllers (about 139 hits in `Admin/`) **[M]** |
+| INF-2 | High | Superglobals outside the request parsers. | Resolved: `Http_Request_Interface` and `Wp_Http_Request` provide a single live-reading request source in `Infrastructure/Wordpress/Request/`. AJAX controllers, shortcode adapters, delivery adapters, Admin bridges (via `Admin_Action_Adapter`), and Admin controllers now read HTTP input through this source; direct superglobal reads outside `Infrastructure/Wordpress/Request/` are eliminated. `infrastructure.superglobals_only_in_request` and `admin.no_superglobals` are flipped to strict with empty baselines. Closed in P1-2. |
 | INF-3 | Medium | Repository SQL relies on blanket suppressions, and `$wpdb` is fetched globally. | 14,410 lines, 129 `phpcs:ignore` **[M]**; about 27 classes run `global $wpdb` in the constructor (e.g. `Charge_Repository.php:34-38` **[V]**) instead of having it injected |
 | INF-4 | Medium | Repository return types are loose. | `Club_Repository::find_all(): array\|int` (`:233`), `Team_Repository::find_all(): array\|int` (`:758`), `Charge_Repository::save( object $entity ): int\|bool` (`:47`) |
 | INF-5 | Medium | Upgrades are a monolith with fragile failure detection. | `Services/Upgrade.php` is 802 lines with about 28 version steps; `Admin/Controllers/Upgrade_Admin_Controller.php:94-144` detects failure by reading `$GLOBALS['EZSQL_ERROR']` and the output buffer |
@@ -195,7 +195,7 @@ Add each rule in Appendix B as a ratchet and commit its baseline. Then:
 | Item | Action | Closes |
 |---|---|---|
 | P1-1 | `Ajax_Registry` requires a nonce action and a capability at registration; trace the remaining controllers first. | INF-1 (Done) |
-| P1-2 | One request source for AJAX, shortcodes and Admin bridges, in `Infrastructure/Wordpress/Request/`. | INF-2 |
+| P1-2 | One request source for AJAX, shortcodes and Admin bridges, in `Infrastructure/Wordpress/Request/`. | INF-2 (Done) |
 | P1-3 | Move the 22 inline `<script>` blocks (in 22 templates) to ES modules driven by `data-action`. The 24 script-bearing templates include 2 external Stripe `src` tags, which are not counted. | DEL-4 |
 | P1-4 | Remove the `?? $vars[...]` fallbacks. | DEL-5 |
 | P1-5 | Stop writing `$GLOBALS`; inject `$wpdb` into repositories. | DEL-2, INF-3 |
@@ -274,29 +274,43 @@ Alongside the rule catalogue the suite also runs `Ports_Location_Test`, `Baselin
 
 Ids are suggestions. All start as ratchets except the first.
 
-*Ratchet baseline counts recorded 2026-12-09 (`tests/Architecture/baseline.json`):*
+*Historical ratchet baseline counts recorded 2026-12-09 (`tests/Architecture/baseline.json`):*
 - `admin.no_concrete_services`: 235 occurrences across 235 distinct keys
-- `admin.no_superglobals`: 188 occurrences across 56 distinct keys
+- `admin.no_superglobals`: 188 occurrences across 56 distinct keys (closed in P1-2)
 - `all.no_globals_write`: 8 occurrences across 3 distinct keys
 - `application.no_outer_layer_imports`: 60 occurrences across 60 distinct keys
 - `application.no_wordpress_classes`: 50 occurrences across 32 distinct keys (companion to `application.no_wordpress_functions` for `WP_Error`, `WP_User`, `WP_Post`, `WP_Query`)
 - `application.no_wordpress_functions`: 725 occurrences across 171 distinct keys
-- `infrastructure.superglobals_only_in_request`: 43 occurrences across 29 distinct keys
+- `infrastructure.superglobals_only_in_request`: 43 occurrences across 29 distinct keys (closed in P1-2)
 - `presentation.no_concrete_services`: 39 occurrences across 39 distinct keys
 - `presentation.no_repository_ports`: 16 occurrences across 16 distinct keys
 - `repositories.no_global_wpdb`: 25 occurrences across 25 distinct keys
 - `templates.no_vars_fallback`: 842 occurrences across 806 distinct keys
-Total PHP ratchet debt: 2,231 occurrences across 1,472 keys.
+Total historical PHP ratchet debt: 2,231 occurrences across 1,472 keys.
+
+*Current PHP baseline after P1-2 (`tests/Architecture/baseline.json`):*
+- `admin.no_concrete_services`: 234 occurrences across 234 keys
+- `admin.no_superglobals`: 0 occurrences (strict)
+- `all.no_globals_write`: 8 occurrences across 3 keys
+- `application.no_outer_layer_imports`: 60 occurrences across 60 keys
+- `application.no_wordpress_classes`: 50 occurrences across 32 keys
+- `application.no_wordpress_functions`: 719 occurrences across 171 keys
+- `infrastructure.superglobals_only_in_request`: 0 occurrences (strict)
+- `presentation.no_concrete_services`: 39 occurrences across 39 keys
+- `presentation.no_repository_ports`: 16 occurrences across 16 keys
+- `repositories.no_global_wpdb`: 25 occurrences across 25 keys
+- `templates.no_vars_fallback`: 842 occurrences across 806 keys
+Total current PHP baseline: 1,993 occurrences across 1,386 keys (208 occurrences and 67 keys fewer than the 2,201 occurrences across 1,453 keys at the start of Step 5).
 Jest ratchet debt (`tests/js/architecture/baseline.json`): `templates.no_inline_script`: 22 occurrences across 22 distinct keys.
 
-| Proposed id | What it forbids | Roadmap | Closes | Baseline (2026-12-09) |
+| Proposed id | What it forbids | Roadmap | Closes | Baseline (historical snapshot, 2026-12-09) |
 |---|---|---|---|---|
 | `templates.no_unresolved_function_calls` (strict) | A bare function call in a template that is not a PHP, WordPress or declared plugin function | P0-7 | DEF-1, DEF-2 | strict (0) |
 | `application.no_outer_layer_imports` | `Infrastructure\*`, `Admin\*`, `Rest\*`, `Public\*` and the root `RacketManager` class in `Application/` | P1 | APP-3 | 60 |
 | `application.no_wordpress_functions` | WordPress runtime calls in `Application/` (translation, options, hooks, scheduling, URLs) | P1 | APP-4 | 725 |
 | `application.no_wordpress_classes` | `WP_Error`, `WP_User`, `WP_Post`, `WP_Query` core classes in `Application/` | P1 | APP-8 | 50 |
-| `infrastructure.superglobals_only_in_request` | Superglobals in `Infrastructure/` outside `Wordpress/Request/` | P1 | INF-2 | 43 |
-| `admin.no_superglobals` | Superglobals in `Admin/` | P1 | INF-2 | 188 |
+| `infrastructure.superglobals_only_in_request` (strict) | Superglobals in `Infrastructure/` outside `Wordpress/Request/` | P1 | INF-2 | 43 |
+| `admin.no_superglobals` (strict) | Superglobals in `Admin/` | P1 | INF-2 | 188 |
 | `admin.no_concrete_services` | Imports of `Services\*` classes in `Admin/` other than through Application ports | P1 | APP-5 | 235 |
 | `presentation.no_concrete_services` | Imports of `Services\*` classes in `Presentation/` other than through Application ports | P1 | APP-5 | 39 |
 | `presentation.no_repository_ports` | Repository ports injected into presenters (`Presentation/Presenters/`) | P1 | DEL-3 | 16 |

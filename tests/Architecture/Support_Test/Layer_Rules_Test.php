@@ -344,6 +344,7 @@ final class Layer_Rules_Test extends TestCase {
                 'services.no_superglobals',
                 'services.no_wordpress_hooks',
                 'repositories.no_php_serialize',
+                'infrastructure.superglobals_only_in_request',
                 'all.no_legacy_helper_calls',
                 'all.no_deprecated_helper_calls',
                 'all.no_deprecated_template_includes',
@@ -363,6 +364,7 @@ final class Layer_Rules_Test extends TestCase {
                 'templates.no_unresolved_function_calls',
                 'admin.no_template_require',
                 'admin.no_admin_display_inheritance',
+                'admin.no_superglobals',
                 'scanner.parse_error',
             ],
             $strict

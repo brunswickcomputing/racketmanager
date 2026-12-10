@@ -55,6 +55,8 @@ use Racketmanager\Infrastructure\Wordpress\Component\Component_Coordinator;
 use Racketmanager\Infrastructure\Wordpress\Component\Component_Coordinator_Interface;
 use Racketmanager\Infrastructure\Wordpress\Export\Export_Delivery_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Response\Json_Response_Factory;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Email_Shortcode_Adapter;
@@ -177,6 +179,10 @@ class Core_Service_ProviderTest extends TestCase {
 
         $this->assertTrue( $this->container->has( Option_Gateway_Interface::class ) );
         $this->assertTrue( $this->container->has( Wp_Option_Gateway::class ) );
+
+        $this->assertTrue( $this->container->has( Http_Request_Interface::class ) );
+        $this->assertTrue( $this->container->has( Wp_Http_Request::class ) );
+        $this->assertInstanceOf( Wp_Http_Request::class, $this->container->get( Http_Request_Interface::class ) );
 
         $this->assertTrue( $this->container->has( Option_Service::class ) );
 

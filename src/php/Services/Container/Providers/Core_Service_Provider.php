@@ -88,7 +88,9 @@ use Racketmanager\Infrastructure\Wordpress\Auth\Login_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Auth\Password_Reset_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Export\Export_Delivery_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Request_Context;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Query_Vars;
 use Racketmanager\Infrastructure\Wordpress\Response\Json_Response_Factory;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
@@ -188,6 +190,9 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
 
         $container->set( Query_Vars_Interface::class, fn(): Query_Vars_Interface => new Wp_Query_Vars() );
         $container->alias( Wp_Query_Vars::class, Query_Vars_Interface::class );
+
+        $container->set( Http_Request_Interface::class, fn(): Http_Request_Interface => new Wp_Http_Request() );
+        $container->alias( Wp_Http_Request::class, Http_Request_Interface::class );
 
         $container->set( Option_Service::class, fn( Simple_Container $c ): Option_Service => $app?->option_service ?? new Option_Service( $c->get( Option_Gateway_Interface::class ) ) );
         $container->alias( Player_Roster_Policy_Interface::class, Option_Service::class );

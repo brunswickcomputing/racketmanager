@@ -38,6 +38,7 @@ final class Ports_Location_Test extends TestCase {
         'src/php/Services/Container/Providers/Service_Provider_Interface.php' => 'Racketmanager\Services\Container\Providers\Service_Provider_Interface',
         'src/php/Services/Export/Formatters/Export_Formatter_Interface.php' => 'Racketmanager\Services\Export\Formatters\Export_Formatter_Interface',
         'src/php/Infrastructure/Wordpress/Component/Component_Coordinator_Interface.php' => 'Racketmanager\Infrastructure\Wordpress\Component\Component_Coordinator_Interface',
+        'src/php/Infrastructure/Wordpress/Request/Http_Request_Interface.php' => 'Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface',
         'src/php/Infrastructure/Wordpress/Shortcodes/Shortcode_Adapter_Interface.php' => 'Racketmanager\Infrastructure\Wordpress\Shortcodes\Shortcode_Adapter_Interface',
         'src/php/Infrastructure/Wordpress/Presentation/Ports/Email_Shortcode_Presenter_Interface.php' => 'Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Email_Shortcode_Presenter_Interface',
         'src/php/Infrastructure/Wordpress/Presentation/Ports/Invoice_Presenter_Interface.php' => 'Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Invoice_Presenter_Interface',

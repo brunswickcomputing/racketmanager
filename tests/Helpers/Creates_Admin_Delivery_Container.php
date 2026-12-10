@@ -58,6 +58,8 @@ use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
+use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
 use Racketmanager\Presentation\Presenters\Results_Checker_Presenter;
 use Racketmanager\RacketManager;
@@ -199,8 +201,11 @@ trait Creates_Admin_Delivery_Container {
         $message_service      = $services['admin_message_service'] ?? new Admin_Message_Service( $flash_store_instance );
         $action_adapter       = $services['admin_action_adapter'] ?? new Admin_Action_Adapter( $message_service, $redirector_instance );
         $screen_presenter     = $services['admin_screen_presenter'] ?? new Admin_Screen_Presenter( $renderer_instance, $message_service );
+        $http_request         = $services['http_request'] ?? new Wp_Http_Request();
 
         $container->set( View_Renderer_Interface::class, fn() => $renderer_instance );
+        $container->set( Http_Request_Interface::class, fn() => $http_request );
+        $container->alias( Wp_Http_Request::class, Http_Request_Interface::class );
         $container->set( Club_Service_Interface::class, fn() => $club_service );
         $container->set( Player_Service_Interface::class, fn() => $player_service );
         $container->set( Registration_Service_Interface::class, fn() => $registration_service );

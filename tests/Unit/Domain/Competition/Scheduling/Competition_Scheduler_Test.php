@@ -6,11 +6,14 @@ namespace Racketmanager\Tests\Unit\Domain\Competition\Scheduling;
 use Closure;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\Scheduling\Competition_Scheduler;
+use Racketmanager\Domain\Competition\Scheduling\Division_Seed_Assigner;
+use Racketmanager\Domain\Competition\Scheduling\Fixture_Conflict_Simulator;
 use Racketmanager\Domain\Competition\Scheduling\Schedule_Division_DTO;
 use Racketmanager\Domain\Competition\Scheduling\Schedule_Request_DTO;
 use Racketmanager\Domain\Competition\Scheduling\Schedule_Result_DTO;
 use Racketmanager\Domain\Competition\Scheduling\Schedule_Team_DTO;
 use Racketmanager\Domain\Competition\Scheduling\Scheduled_Match_DTO;
+use Racketmanager\Domain\Competition\Scheduling\Scheduler_Collaborators;
 
 final class Competition_Scheduler_Test extends TestCase {
 	private const array DATES = [
@@ -1065,5 +1068,47 @@ final class Competition_Scheduler_Test extends TestCase {
 		$this->assertSame( [], $result->conflicts );
 		$this->assertArrayHasKey( 0, $result->schedule );
 		$this->assertArrayHasKey( 1, $result->schedule );
+	}
+
+	public function test_custom_collaborator_injection_overrides_scheduling_behavior(): void {
+		$assigner         = new Division_Seed_Assigner( self::identity_shuffle(), static fn(): bool => true );
+		$custom_simulator = new Fixture_Conflict_Simulator( $assigner, static fn(): float => 0.0, 1, 60.0 );
+		$collaborators    = new Scheduler_Collaborators( simulator: $custom_simulator );
+
+		// Facade is configured with max_retries = 50, but injected simulator has max_retries = 1.
+		$scheduler = new Competition_Scheduler(
+			50,
+			60.0,
+			self::identity_shuffle(),
+			static fn(): bool => true,
+			static fn(): float => 0.0,
+			$collaborators,
+		);
+
+		$result = $scheduler->schedule( $this->conflicting_request() );
+
+		$this->assertFalse( $result->is_valid );
+		// Injected simulator's retry count (1 attempt exhausted -> reports 2) must be used rather than 51.
+		$this->assertSame( 2, $result->retry, 'Injected simulator configuration must override facade default' );
+	}
+
+	public function test_default_collaborators_retain_injected_shuffle_and_rand_bool_semantics(): void {
+		$shuffle_calls = 0;
+		$rand_calls    = 0;
+		$shuffle       = static function ( array &$items ) use ( &$shuffle_calls ): void {
+			++$shuffle_calls;
+			$items = array_reverse( $items );
+		};
+		$rand_bool     = static function () use ( &$rand_calls ): bool {
+			++$rand_calls;
+			return false;
+		};
+		$scheduler     = new Competition_Scheduler( 1, 60.0, $shuffle, $rand_bool, static fn(): float => 0.0 );
+		$result        = $scheduler->schedule( $this->conflicting_request() );
+
+		$this->assertGreaterThan( 0, $shuffle_calls, 'Default seed assigner should use the injected shuffle callback' );
+		$this->assertGreaterThan( 0, $rand_calls, 'Default seed assigner should use the injected random-direction callback' );
+		$this->assertFalse( $result->is_valid, 'Injected deterministic seeding should reproduce the shared-court conflict' );
+		$this->assertCount( 1, $result->conflicts );
 	}
 }

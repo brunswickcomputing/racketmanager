@@ -242,4 +242,43 @@ describe('Admin functions: activaTab and namespace exposure', () => {
       });
     }
   });
+
+  it('runs initializeActivateTab on DOMContentLoaded and activates data-action="activate-tab" markers', async () => {
+    container.innerHTML = `
+      <div class="nav-tabs">
+        <button id="admin-target-tab" data-bs-target="#admin-pane">Admin Tab</button>
+      </div>
+      <div class="tab-content">
+        <div id="admin-pane" class="tab-pane fade">Admin Pane</div>
+      </div>
+      <div data-action="activate-tab" data-tabid="admin-pane"></div>
+    `;
+
+    const addEventListenerSpy = jest.spyOn(document, 'addEventListener');
+    const originalReadyState = document.readyState;
+    try {
+      Object.defineProperty(document, 'readyState', {
+        value: 'loading',
+        configurable: true,
+      });
+
+      jest.resetModules();
+      await import('../../../src/js/admin/functions.js');
+
+      const dclHandler = addEventListenerSpy.mock.calls.find((call) => call[0] === 'DOMContentLoaded')?.[1];
+      expect(typeof dclHandler).toBe('function');
+
+      dclHandler();
+
+      expect(tabShowSpy).toHaveBeenCalled();
+      const targetElements = tabShowSpy.mock.calls.map((call) => call[0]);
+      expect(targetElements).toContain(document.getElementById('admin-target-tab'));
+    } finally {
+      addEventListenerSpy.mockRestore();
+      Object.defineProperty(document, 'readyState', {
+        value: originalReadyState,
+        configurable: true,
+      });
+    }
+  });
 });

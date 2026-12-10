@@ -8,7 +8,7 @@
 import { initAdminUI } from '../features/ui/admin-ui.js';
 import { initTeamValidation } from '../features/teams/team-validation.js';
 import { initTeamAutocomplete } from '../features/teams/team-autocomplete.js';
-import { activaTab } from '../features/navigation/activate-tab.js';
+import { activaTab, initializeActivateTab } from '../features/navigation/activate-tab.js';
 import { initSeasonCalculations } from '../features/admin/admin-ajax.js';
 
 if (typeof window !== 'undefined') {
@@ -21,6 +21,7 @@ function onReady() {
     if (typeof document !== 'undefined') {
         initTeamValidation(document);
         initSeasonCalculations(document);
+        initializeActivateTab(document);
     }
     initTeamAutocomplete();
 }

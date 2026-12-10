@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 
-import { initializeActivateTab } from '../../../../src/js/features/navigation/activate-tab.js';
+import { initializeActivateTab, activaTab } from '../../../../src/js/features/navigation/activate-tab.js';
 import { switchTab, initializeSwitchTab } from '../../../../src/js/features/navigation/switch-tab.js';
 
 describe('features/navigation/tab-navigation', () => {
@@ -88,6 +88,116 @@ describe('features/navigation/tab-navigation', () => {
             } finally {
                 delete globalThis.bootstrap;
             }
+        });
+
+        test('activates navbar tabs and pill tabs', () => {
+            document.body.innerHTML = `
+                <div class="navbar-nav">
+                    <button class="nav-link" data-bs-target="#nav-pane">Nav</button>
+                </div>
+                <div class="nav-pills">
+                    <button class="nav-link" data-bs-target="#pill-pane">Pill</button>
+                </div>
+                <div class="tab-content">
+                    <div id="nav-pane" class="tab-pane fade">Nav content</div>
+                    <div id="pill-pane" class="tab-pane fade">Pill content</div>
+                </div>
+                <div data-action="activate-tab" data-tabid="nav-pane"></div>
+            `;
+
+            initializeActivateTab();
+
+            const navBtn = document.querySelector('button[data-bs-target="#nav-pane"]');
+            const navPane = document.getElementById('nav-pane');
+            expect(navBtn.classList.contains('active')).toBe(true);
+            expect(navPane.classList.contains('active')).toBe(true);
+
+            // Now activate pill-pane with second marker
+            const markerPill = document.createElement('div');
+            markerPill.setAttribute('data-action', 'activate-tab');
+            markerPill.setAttribute('data-tabid', 'pill-pane');
+            document.body.appendChild(markerPill);
+
+            initializeActivateTab();
+
+            const pillBtn = document.querySelector('button[data-bs-target="#pill-pane"]');
+            const pillPane = document.getElementById('pill-pane');
+            expect(pillBtn.classList.contains('active')).toBe(true);
+            expect(pillPane.classList.contains('active')).toBe(true);
+        });
+
+        test('is scoped to root element and marks handled elements with data-tab-activated', () => {
+            const root1 = document.createElement('div');
+            root1.innerHTML = `
+                <div class="nav-tabs">
+                    <button class="nav-link" data-bs-target="#tab-root1">Root 1</button>
+                </div>
+                <div id="tab-root1" class="tab-pane fade"></div>
+                <div id="marker1" data-action="activate-tab" data-tabid="tab-root1"></div>
+            `;
+            const root2 = document.createElement('div');
+            root2.innerHTML = `
+                <div class="nav-tabs">
+                    <button class="nav-link" data-bs-target="#tab-root2">Root 2</button>
+                </div>
+                <div id="tab-root2" class="tab-pane fade"></div>
+                <div id="marker2" data-action="activate-tab" data-tabid="tab-root2"></div>
+            `;
+            document.body.appendChild(root1);
+            document.body.appendChild(root2);
+
+            // Run scoped to root1 only
+            initializeActivateTab(root1);
+
+            const btn1 = root1.querySelector('button[data-bs-target="#tab-root1"]');
+            const btn2 = root2.querySelector('button[data-bs-target="#tab-root2"]');
+            const marker1 = root1.querySelector('#marker1');
+            const marker2 = root2.querySelector('#marker2');
+
+            expect(btn1.classList.contains('active')).toBe(true);
+            expect(marker1.getAttribute('data-tab-activated')).toBe('true');
+
+            // root2 marker should NOT have been activated yet
+            expect(btn2.classList.contains('active')).toBe(false);
+            expect(marker2.hasAttribute('data-tab-activated')).toBe(false);
+        });
+
+        test('does not re-activate already handled markers on subsequent calls', () => {
+            document.body.innerHTML = `
+                <div class="nav-tabs">
+                    <button id="btn-a" class="nav-link" data-bs-target="#pane-a">A</button>
+                    <button id="btn-b" class="nav-link" data-bs-target="#pane-b">B</button>
+                </div>
+                <div class="tab-content">
+                    <div id="pane-a" class="tab-pane fade">A</div>
+                    <div id="pane-b" class="tab-pane fade">B</div>
+                </div>
+                <div id="marker-a" data-action="activate-tab" data-tabid="pane-a"></div>
+            `;
+
+            initializeActivateTab();
+            expect(document.getElementById('btn-a').classList.contains('active')).toBe(true);
+
+            // Manually switch to B
+            activaTab('pane-b');
+            expect(document.getElementById('btn-b').classList.contains('active')).toBe(true);
+            expect(document.getElementById('btn-a').classList.contains('active')).toBe(false);
+
+            // Re-run initializeActivateTab - pane-a marker was already activated, so B should remain active
+            initializeActivateTab();
+            expect(document.getElementById('btn-b').classList.contains('active')).toBe(true);
+            expect(document.getElementById('btn-a').classList.contains('active')).toBe(false);
+        });
+
+        test('does nothing when no marker is present', () => {
+            document.body.innerHTML = `
+                <div class="nav-tabs">
+                    <button class="nav-link" data-bs-target="#tab-none">None</button>
+                </div>
+            `;
+            expect(() => initializeActivateTab()).not.toThrow();
+            const btn = document.querySelector('button[data-bs-target="#tab-none"]');
+            expect(btn.classList.contains('active')).toBe(false);
         });
     });
 

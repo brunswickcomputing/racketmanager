@@ -805,7 +805,8 @@ final class Admin_Cup_Delivery_Test extends TestCase {
         }
 
         $this->assertSame( array(), $warnings );
-        $this->assertStringContainsString( "activaTab('finalResults')", $output );
+        $this->assertStringContainsString( 'data-tabid="finalResults"', $output );
+        $this->assertStringNotContainsString( '<script', $output );
         $this->assertStringContainsString( 'Cup League', $output );
         $this->assertStringContainsString( 'Test Cup', $output );
     }

@@ -54,7 +54,7 @@ class Admin_Plan_Templates_Test extends TestCase {
     private const string CLASS_FINALS_MATCH = 'finals-match';
     private const string CLASS_BTN_SUCCESS_FINALS_MATCH = 'btn btn-success finals-match';
     private const string CLASS_BTN_WARNING_FINALS_MATCH = 'btn btn-warning finals-match';
-    private const string TAB_CONFIG_SCRIPT = "activaTab('config')";
+    private const string TAB_CONFIG_SCRIPT = 'data-tabid="config"';
     private const string CLASS_IS_INVALID = 'is-invalid';
     private const string SELECTOR_SCHEDULE_FILTER = 'id="schedule-filter"';
     private const string FORM_CUP_DETAILS = 'id="cupDetails"';
@@ -629,6 +629,8 @@ class Admin_Plan_Templates_Test extends TestCase {
         $this->assertStringContainsString( 'Men Division 2', $output );
         $this->assertStringContainsString( 'data-event-id="1"', $output );
         $this->assertStringNotContainsString( 'data-event-id="2"', $output );
+        $this->assertStringContainsString( 'data-action="send-fixtures"', $output );
+        $this->assertStringNotContainsString( '<script', $output );
         $this->assertStringContainsString( 'name="event[1]"', $output );
         $this->assertStringContainsString( 'name="event[2]"', $output );
         $this->assertStringContainsString( '<input type="hidden" name="season" value="2026" />', $output );

@@ -189,7 +189,8 @@ final class Admin_League_Regression_Test extends TestCase {
 		}
 
 		$this->assertSame( array(), $this->warnings );
-		$this->assertStringContainsString( "activaTab('crosstable')", $output );
+		$this->assertStringContainsString( 'data-tabid="crosstable"', $output );
+		$this->assertStringNotContainsString( '<script', $output );
 		$this->assertStringContainsString( 'aria-describedby="Crosstable Division 1"', $output );
 		$this->assertMatchesRegularExpression( '/<th scope="row">1<\/th>\s*<td>Westcliff 1<\/td>\s*<td class="fixture">&nbsp;<\/td>\s*<td class="fixture">11v22<\/td>/', $output );
 		$this->assertMatchesRegularExpression( '/<th scope="row">2<\/th>\s*<td>Leigh 2<\/td>\s*<td class="fixture">22v11<\/td>\s*<td class="fixture">&nbsp;<\/td>/', $output );

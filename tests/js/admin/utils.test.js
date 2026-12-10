@@ -147,6 +147,10 @@ describe('Admin utils: registerAdminActions', () => {
     window.Racketmanager.setMatchDayPopUp = jest.fn();
     window.Racketmanager.insertHomeStadium = jest.fn();
     window.Racketmanager.saveAddPoints = jest.fn();
+    window.Racketmanager.emailConstitution = jest.fn();
+    window.Racketmanager.notify_open = jest.fn();
+    window.Racketmanager.notifyTournamentEntryOpen = jest.fn();
+    window.Racketmanager.sendFixtures = jest.fn();
   });
 
   afterEach(() => {
@@ -280,6 +284,169 @@ describe('Admin utils: registerAdminActions', () => {
       btn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
       expect(window.Racketmanager.notifyTeams).toHaveBeenCalledWith('42');
+    });
+  });
+
+  describe('email-constitution action', () => {
+    it('invokes emailConstitution with event and data-event-id', () => {
+      const btn = document.createElement('button');
+      btn.setAttribute('data-action', 'email-constitution');
+      btn.setAttribute('data-event-id', '12');
+      container.appendChild(btn);
+
+      const clickEv = new MouseEvent('click', { bubbles: true, cancelable: true });
+      btn.dispatchEvent(clickEv);
+
+      expect(window.Racketmanager.emailConstitution).toHaveBeenCalledWith(clickEv, '12');
+    });
+
+    it('invokes emailConstitution when nested child element is clicked', () => {
+      const btn = document.createElement('button');
+      btn.setAttribute('data-action', 'email-constitution');
+      btn.setAttribute('data-event-id', '99');
+      const span = document.createElement('span');
+      span.textContent = 'Email';
+      btn.appendChild(span);
+      container.appendChild(btn);
+
+      const clickEv = new MouseEvent('click', { bubbles: true, cancelable: true });
+      span.dispatchEvent(clickEv);
+
+      expect(window.Racketmanager.emailConstitution).toHaveBeenCalledWith(clickEv, '99');
+    });
+
+    it('uses dataset fallback when data-event-id is read via dataset', () => {
+      const btn = document.createElement('button');
+      btn.setAttribute('data-action', 'email-constitution');
+      btn.dataset.eventId = '101';
+      container.appendChild(btn);
+
+      btn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+      expect(window.Racketmanager.emailConstitution).toHaveBeenCalledWith(expect.any(MouseEvent), '101');
+    });
+  });
+
+  describe('notify-open action', () => {
+    it('invokes notify_open with event, data-competition-id, and data-season', () => {
+      const btn = document.createElement('button');
+      btn.setAttribute('data-action', 'notify-open');
+      btn.setAttribute('data-competition-id', '5');
+      btn.setAttribute('data-season', '2026');
+      container.appendChild(btn);
+
+      const clickEv = new MouseEvent('click', { bubbles: true, cancelable: true });
+      btn.dispatchEvent(clickEv);
+
+      expect(window.Racketmanager.notify_open).toHaveBeenCalledWith(clickEv, '5', '2026');
+    });
+
+    it('invokes notify_open when nested child element is clicked', () => {
+      const btn = document.createElement('button');
+      btn.setAttribute('data-action', 'notify-open');
+      btn.setAttribute('data-competition-id', '7');
+      btn.setAttribute('data-season', '2025');
+      const span = document.createElement('span');
+      span.textContent = 'Notify';
+      btn.appendChild(span);
+      container.appendChild(btn);
+
+      const clickEv = new MouseEvent('click', { bubbles: true, cancelable: true });
+      span.dispatchEvent(clickEv);
+
+      expect(window.Racketmanager.notify_open).toHaveBeenCalledWith(clickEv, '7', '2025');
+    });
+
+    it('uses dataset fallback for competitionId and season', () => {
+      const btn = document.createElement('button');
+      btn.setAttribute('data-action', 'notify-open');
+      btn.dataset.competitionId = '8';
+      btn.dataset.season = '2027';
+      container.appendChild(btn);
+
+      btn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+      expect(window.Racketmanager.notify_open).toHaveBeenCalledWith(expect.any(MouseEvent), '8', '2027');
+    });
+  });
+
+  describe('notify-tournament-entry-open action', () => {
+    it('invokes notifyTournamentEntryOpen with event and data-tournament-id', () => {
+      const btn = document.createElement('button');
+      btn.setAttribute('data-action', 'notify-tournament-entry-open');
+      btn.setAttribute('data-tournament-id', '15');
+      container.appendChild(btn);
+
+      const clickEv = new MouseEvent('click', { bubbles: true, cancelable: true });
+      btn.dispatchEvent(clickEv);
+
+      expect(window.Racketmanager.notifyTournamentEntryOpen).toHaveBeenCalledWith(clickEv, '15');
+    });
+
+    it('invokes notifyTournamentEntryOpen when nested child element is clicked', () => {
+      const btn = document.createElement('button');
+      btn.setAttribute('data-action', 'notify-tournament-entry-open');
+      btn.setAttribute('data-tournament-id', '22');
+      const span = document.createElement('span');
+      span.textContent = 'Open';
+      btn.appendChild(span);
+      container.appendChild(btn);
+
+      const clickEv = new MouseEvent('click', { bubbles: true, cancelable: true });
+      span.dispatchEvent(clickEv);
+
+      expect(window.Racketmanager.notifyTournamentEntryOpen).toHaveBeenCalledWith(clickEv, '22');
+    });
+
+    it('uses dataset fallback for tournamentId', () => {
+      const btn = document.createElement('button');
+      btn.setAttribute('data-action', 'notify-tournament-entry-open');
+      btn.dataset.tournamentId = '30';
+      container.appendChild(btn);
+
+      btn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+      expect(window.Racketmanager.notifyTournamentEntryOpen).toHaveBeenCalledWith(expect.any(MouseEvent), '30');
+    });
+  });
+
+  describe('send-fixtures action', () => {
+    it('invokes sendFixtures with event and data-event-id', () => {
+      const btn = document.createElement('button');
+      btn.setAttribute('data-action', 'send-fixtures');
+      btn.setAttribute('data-event-id', '88');
+      container.appendChild(btn);
+
+      const clickEv = new MouseEvent('click', { bubbles: true, cancelable: true });
+      btn.dispatchEvent(clickEv);
+
+      expect(window.Racketmanager.sendFixtures).toHaveBeenCalledWith(clickEv, '88');
+    });
+
+    it('invokes sendFixtures when nested child element is clicked', () => {
+      const btn = document.createElement('button');
+      btn.setAttribute('data-action', 'send-fixtures');
+      btn.setAttribute('data-event-id', '91');
+      const span = document.createElement('span');
+      span.textContent = 'Send';
+      btn.appendChild(span);
+      container.appendChild(btn);
+
+      const clickEv = new MouseEvent('click', { bubbles: true, cancelable: true });
+      span.dispatchEvent(clickEv);
+
+      expect(window.Racketmanager.sendFixtures).toHaveBeenCalledWith(clickEv, '91');
+    });
+
+    it('uses dataset fallback for eventId', () => {
+      const btn = document.createElement('button');
+      btn.setAttribute('data-action', 'send-fixtures');
+      btn.dataset.eventId = '95';
+      container.appendChild(btn);
+
+      btn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+      expect(window.Racketmanager.sendFixtures).toHaveBeenCalledWith(expect.any(MouseEvent), '95');
     });
   });
 
@@ -606,6 +773,10 @@ describe('Admin utils: registerAdminActions', () => {
       window.Racketmanager.setMatchDayPopUp = null;
       window.Racketmanager.insertHomeStadium = null;
       window.Racketmanager.saveAddPoints = null;
+      window.Racketmanager.emailConstitution = null;
+      window.Racketmanager.notify_open = null;
+      window.Racketmanager.notifyTournamentEntryOpen = null;
+      window.Racketmanager.sendFixtures = null;
 
       const actions = [
         'notify-teams',
@@ -618,6 +789,10 @@ describe('Admin utils: registerAdminActions', () => {
         'set-match-day-pop-up',
         'insert-home-stadium',
         'save-add-points',
+        'email-constitution',
+        'notify-open',
+        'notify-tournament-entry-open',
+        'send-fixtures',
       ];
       for (const act of actions) {
         el.setAttribute('data-action', act);

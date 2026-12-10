@@ -234,7 +234,7 @@ $action_url          = Public_Api::manage_url(
                                     <?php
                                     if ( $can_send_fixtures ) {
                                         ?>
-                                        <button class="btn btn-secondary sendFixtures" data-event-id="<?php echo esc_html( $event_id ); ?>"><?php esc_html_e( 'Send fixtures', 'racketmanager' ); ?></button>
+                                        <button class="btn btn-secondary sendFixtures" data-action="send-fixtures" data-event-id="<?php echo esc_attr( $event_id ); ?>"><?php esc_html_e( 'Send fixtures', 'racketmanager' ); ?></button>
                                         <?php
                                     }
                                     ?>
@@ -249,10 +249,3 @@ $action_url          = Public_Api::manage_url(
         </form>
     </div>
 </div>
-<script type="text/javascript">
-    const sendFixtures = document.querySelectorAll('.sendFixtures');
-    sendFixtures.forEach(el => el.addEventListener('click', function (e) {
-        let eventId = this.dataset.eventId;
-        Racketmanager.sendFixtures(e, eventId)
-    }));
-</script>

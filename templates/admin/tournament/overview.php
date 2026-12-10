@@ -74,7 +74,7 @@ if ( $vm ) {
             <?php
             if ( 'open' === $overview->phase ) {
                 ?>
-                <button class="btn btn-secondary" id="notifyOpen" data-tournament-id="<?php echo esc_html( $overview->id ); ?>"><?php esc_html_e( 'Notify open', 'racketmanager' ); ?></button>
+                <button class="btn btn-secondary" id="notifyOpen" data-action="notify-tournament-entry-open" data-tournament-id="<?php echo esc_attr( $overview->id ); ?>"><?php esc_html_e( 'Notify open', 'racketmanager' ); ?></button>
                 <?php
             }
             if ( ! empty( $overview->competition_code ) && 'end' === $overview->phase ) {
@@ -95,12 +95,3 @@ if ( $vm ) {
             </div>
         </div>
     </div>
-<script type="text/javascript">
-    const notifyOpen = document.getElementById('notifyOpen');
-    if ( notifyOpen ) {
-        notifyOpen.addEventListener('click', function (e) {
-            let tournamentId = this.dataset.tournamentId;
-            Racketmanager.notifyTournamentEntryOpen(e, tournamentId);
-        });
-    }
-</script>

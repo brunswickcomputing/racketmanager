@@ -47,8 +47,9 @@ final class Admin_Match_Report_Test extends TestCase {
         parent::tearDown();
     }
 
-    public function test_admin_constructs_default_match_report_collaborator(): void {
-        $admin    = new Admin( new Wp_Http_Request() );
+    public function test_admin_delegates_to_injected_report_with_null_league_repository(): void {
+        $report   = new Admin_Match_Report( new Wp_Http_Request(), null, null );
+        $admin    = new Admin( null, null, null, null, null, null, $report );
         $post     = new stdClass();
         $post->ID = 0;
 
@@ -84,13 +85,13 @@ final class Admin_Match_Report_Test extends TestCase {
             ->willReturn( null );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             null,
             null,
-            $league_repo,
-            $fixture_repo
+            null,
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), $league_repo, $fixture_repo )
         );
 
         $post     = new stdClass();
@@ -150,13 +151,13 @@ final class Admin_Match_Report_Test extends TestCase {
         );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             null,
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $admin->edit_match_report( 60 );

@@ -107,7 +107,7 @@ if ( isset( $vm ) && $vm instanceof Competition_Seasons_Page_View_Model ) {
                                 }
                             } elseif ( ! empty( $season['date_closing'] ) && $today <= $season['date_closing'] && ! empty( $season['date_open'] ) && $today >= $season['date_open'] ) {
                                 ?>
-                                <button class="btn btn-info btn-sm text-uppercase notifyOpen" data-bs-toggle="tooltip" data-bs-placement="top" title="<?php esc_html_e( 'Notify open', 'racketmanager' ); ?>" data-competition-id="<?php echo esc_attr( $competition->id ); ?>" data-season="<?php echo esc_attr( $key ); ?>">
+                                <button class="btn btn-info btn-sm text-uppercase notifyOpen" data-action="notify-open" data-bs-toggle="tooltip" data-bs-placement="top" title="<?php esc_html_e( 'Notify open', 'racketmanager' ); ?>" data-competition-id="<?php echo esc_attr( $competition->id ); ?>" data-season="<?php echo esc_attr( $key ); ?>">
                                     <?php esc_html_e( 'Notify open', 'racketmanager' ); ?>
                                 </button>
                                 <?php
@@ -126,11 +126,3 @@ if ( isset( $vm ) && $vm instanceof Competition_Seasons_Page_View_Model ) {
         <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $comp_type, 'modify', [ 'competition_id' => (string) $competition->id ] ) ); ?>" class="btn btn-primary submit"><?php esc_html_e( 'Add Season', 'racketmanager' ); ?></a>
     </div>
 </div>
-<script type="text/javascript">
-    const notifyOpen = document.querySelectorAll('.notifyOpen');
-    notifyOpen.forEach(el => el.addEventListener('click', function (e) {
-        let competitionId = this.dataset.competitionId;
-        let season = this.dataset.season;
-        Racketmanager.notify_open(e, competitionId, season)
-    }));
-</script>

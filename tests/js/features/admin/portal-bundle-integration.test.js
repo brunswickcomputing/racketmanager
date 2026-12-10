@@ -145,6 +145,10 @@ describe('Portal Bundle Integration (unmocked main bundle in jsdom)', () => {
         expect(typeof w.Racketmanager.getEventDropdown).toBe('function');
         expect(typeof w.Racketmanager.setMatchDate).toBe('function');
         expect(typeof w.Racketmanager.activaTab).toBe('function');
+        expect(typeof w.Racketmanager.emailConstitution).toBe('function');
+        expect(typeof w.Racketmanager.notify_open).toBe('function');
+        expect(typeof w.Racketmanager.notifyTournamentEntryOpen).toBe('function');
+        expect(typeof w.Racketmanager.sendFixtures).toBe('function');
     });
 
     test('initial page elements execute handlers exactly once', async () => {
@@ -239,5 +243,147 @@ describe('Portal Bundle Integration (unmocked main bundle in jsdom)', () => {
         expect(fragClick.defaultPrevented).toBe(false);
         const fixtureDateCalls = fetchCalls.filter((c) => c.data.action === 'racketmanager_set_fixture_date');
         expect(fixtureDateCalls.length).toBe(0);
+    });
+
+    test('injected fragments with activate-tab marker activate tab and mark element as handled on rm:content-loaded', () => {
+        const container = w.document.getElementById('dynamic-portal-container');
+        container.innerHTML = `
+          <ul class="nav nav-tabs" id="myTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active" id="tab-overview-btn" data-bs-toggle="tab" data-bs-target="#tab-overview" type="button" role="tab">Overview</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="tab-config-btn" data-bs-toggle="tab" data-bs-target="#tab-config" type="button" role="tab">Config</button>
+            </li>
+          </ul>
+          <div class="tab-content">
+            <div id="tab-overview" class="tab-pane active show" role="tabpanel">Overview Content</div>
+            <div id="tab-config" class="tab-pane fade" role="tabpanel">Config Content</div>
+          </div>
+          <div hidden data-action="activate-tab" data-tabid="tab-config"></div>
+        `;
+
+        const marker = container.querySelector('[data-action="activate-tab"]');
+        expect(marker.hasAttribute('data-tab-activated')).toBe(false);
+
+        container.dispatchEvent(new w.CustomEvent('rm:content-loaded', {
+            bubbles: true,
+            detail: { container },
+        }));
+
+        expect(marker.getAttribute('data-tab-activated')).toBe('true');
+        const configBtn = container.querySelector('#tab-config-btn');
+        const overviewBtn = container.querySelector('#tab-overview-btn');
+        const configPane = container.querySelector('#tab-config');
+        const overviewPane = container.querySelector('#tab-overview');
+
+        expect(configBtn.classList.contains('active')).toBe(true);
+        expect(overviewBtn.classList.contains('active')).toBe(false);
+        expect(configPane.classList.contains('active')).toBe(true);
+        expect(overviewPane.classList.contains('active')).toBe(false);
+    });
+
+    test('injected fragments with activate-tab marker activate tab via bootstrap.Tab when available', () => {
+        const showMock = jest.fn();
+        w.bootstrap = {
+            Tab: {
+                getOrCreateInstance: jest.fn(() => ({ show: showMock })),
+            },
+        };
+
+        const container = w.document.getElementById('dynamic-portal-container');
+        container.innerHTML = `
+          <ul class="nav nav-tabs" id="myTabs2" role="tablist">
+            <li class="nav-item">
+              <button class="nav-link active" id="tab-a-btn" data-bs-target="#tab-a">Tab A</button>
+            </li>
+            <li class="nav-item">
+              <button class="nav-link" id="tab-b-btn" data-bs-target="#tab-b">Tab B</button>
+            </li>
+          </ul>
+          <div hidden data-action="activate-tab" data-tabid="tab-b"></div>
+        `;
+
+        const marker = container.querySelector('[data-action="activate-tab"]');
+        container.dispatchEvent(new w.CustomEvent('rm:content-loaded', {
+            bubbles: true,
+            detail: { container },
+        }));
+
+        expect(marker.getAttribute('data-tab-activated')).toBe('true');
+        expect(w.bootstrap.Tab.getOrCreateInstance).toHaveBeenCalledWith(container.querySelector('#tab-b-btn'));
+        expect(showMock).toHaveBeenCalled();
+
+        delete w.bootstrap;
+    });
+
+    test('injected fragments with notification buttons dispatch through the bridge via data-action clicks', async () => {
+        fetchCalls.length = 0;
+
+        const container = w.document.getElementById('dynamic-portal-container');
+        container.innerHTML = `
+          <button id="frag-email-constitution" data-action="email-constitution" data-event-id="101">
+            <span class="btn-label-email">Email Constitution</span>
+          </button>
+          <button id="frag-notify-open" data-action="notify-open" data-competition-id="202" data-season="2026">
+            <span class="btn-label-notify">Notify Open</span>
+          </button>
+          <button id="frag-notify-tournament" data-action="notify-tournament-entry-open" data-tournament-id="303">
+            <span class="btn-label-tourn">Notify Tournament</span>
+          </button>
+          <button id="frag-send-fixtures" data-action="send-fixtures" data-event-id="404">
+            <span class="btn-label-fixtures">Send Fixtures</span>
+          </button>
+        `;
+
+        container.dispatchEvent(new w.CustomEvent('rm:content-loaded', {
+            bubbles: true,
+            detail: { container },
+        }));
+
+        // 1. Email Constitution (click child element)
+        const emailLabel = container.querySelector('.btn-label-email');
+        const emailClick = new w.MouseEvent('click', { bubbles: true, cancelable: true });
+        emailLabel.dispatchEvent(emailClick);
+        await new Promise((r) => setTimeout(r, 0));
+
+        expect(emailClick.defaultPrevented).toBe(true);
+        const emailCalls = fetchCalls.filter((c) => c.data.action === 'racketmanager_email_constitution');
+        expect(emailCalls.length).toBe(1);
+        expect(emailCalls[0].data.eventId).toBe('101');
+
+        // 2. Notify Open (click child element)
+        const notifyLabel = container.querySelector('.btn-label-notify');
+        const notifyClick = new w.MouseEvent('click', { bubbles: true, cancelable: true });
+        notifyLabel.dispatchEvent(notifyClick);
+        await new Promise((r) => setTimeout(r, 0));
+
+        expect(notifyClick.defaultPrevented).toBe(true);
+        const notifyOpenCalls = fetchCalls.filter((c) => c.data.action === 'racketmanager_notify_competition_entries_open');
+        expect(notifyOpenCalls.length).toBe(1);
+        expect(notifyOpenCalls[0].data.competitionId).toBe('202');
+        expect(notifyOpenCalls[0].data.season).toBe('2026');
+
+        // 3. Notify Tournament Entry Open (click child element)
+        const tournLabel = container.querySelector('.btn-label-tourn');
+        const tournClick = new w.MouseEvent('click', { bubbles: true, cancelable: true });
+        tournLabel.dispatchEvent(tournClick);
+        await new Promise((r) => setTimeout(r, 0));
+
+        expect(tournClick.defaultPrevented).toBe(true);
+        const tournCalls = fetchCalls.filter((c) => c.data.action === 'racketmanager_notify_tournament_entries_open');
+        expect(tournCalls.length).toBe(1);
+        expect(tournCalls[0].data.tournamentId).toBe('303');
+
+        // 4. Send Fixtures (click child element)
+        const fixturesLabel = container.querySelector('.btn-label-fixtures');
+        const fixturesClick = new w.MouseEvent('click', { bubbles: true, cancelable: true });
+        fixturesLabel.dispatchEvent(fixturesClick);
+        await new Promise((r) => setTimeout(r, 0));
+
+        expect(fixturesClick.defaultPrevented).toBe(true);
+        const fixturesCalls = fetchCalls.filter((c) => c.data.action === 'racketmanager_send_fixtures');
+        expect(fixturesCalls.length).toBe(1);
+        expect(fixturesCalls[0].data.eventId).toBe('404');
     });
 });

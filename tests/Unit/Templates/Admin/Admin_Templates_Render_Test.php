@@ -29,6 +29,7 @@ use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Settings;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\Event;
+use Racketmanager\Domain\DTO\Tournament\Tournament_Overview_DTO;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Tests\Helpers\Creates_View_Renderer;
@@ -1540,6 +1541,90 @@ final class Admin_Templates_Render_Test extends TestCase {
         self::assertStringContainsString( 'Final Round', $html_event );
         self::assertStringContainsString( 'value="2026-06-20"', $html_event );
         self::assertStringNotContainsString( 'value="2026-06-01"', $html_event );
+    }
+
+    public function test_render_tournament_overview_renders_data_action_and_no_inline_script(): void {
+        $overview = new Tournament_Overview_DTO(
+            array(
+                'id'               => 42,
+                'tournament_name'  => 'Open Championship',
+                'season'           => '2026',
+                'phase'            => 'open',
+                'num_events'       => 3,
+                'num_entries'      => 24,
+                'competition_code' => 'OC2026',
+                'venue_name'       => 'Centre Court',
+                'date_open'        => '2026-05-01',
+                'date_closing'     => '2026-05-20',
+                'date_start'       => '2026-06-01',
+                'date_end'         => '2026-06-07',
+            )
+        );
+
+        $tournament = (object) array(
+            'id'   => 42,
+            'name' => 'Open Championship',
+        );
+
+        $vm = new Tournament_Overview_Page_View_Model(
+            tournament: $tournament,
+            overview: $overview,
+            events: array(),
+            tab: 'overview',
+            confirmed_entries: array(),
+            unpaid_entries: array(),
+            pending_entries: array(),
+            withdrawn_entries: array(),
+        );
+
+        $warnings = array();
+        $html     = $this->render_and_capture_warnings(
+            fn() => $this->renderer->render_to_string( 'admin/tournament/overview', $vm ),
+            $warnings
+        );
+
+        self::assertEmpty( $warnings );
+        self::assertStringContainsString( 'data-action="notify-tournament-entry-open"', $html );
+        self::assertStringContainsString( 'data-tournament-id="42"', $html );
+        self::assertStringContainsString( 'id="notifyOpen"', $html );
+        self::assertStringNotContainsString( '<script', $html );
+    }
+
+    public function test_render_admin_competition_overview_renders_data_action_and_no_inline_script(): void {
+        $competition = new class {
+            public int $id = 7;
+            public bool $is_complete = false;
+            public function get_type(): string {
+                return 'league';
+            }
+        };
+
+        $current_season = (object) array(
+            'date_open'    => '2026-05-01',
+            'date_closing' => '2026-05-20',
+            'date_start'   => '2026-06-01',
+            'date_end'     => '2026-06-07',
+        );
+
+        $warnings = array();
+        $html     = $this->render_and_capture_warnings(
+            fn() => $this->renderer->render_to_string(
+                'admin/includes/overview',
+                array(
+                    'competition'    => $competition,
+                    'season'         => '2026',
+                    'current_season' => $current_season,
+                )
+            ),
+            $warnings
+        );
+
+        self::assertEmpty( $warnings );
+        self::assertStringContainsString( 'data-action="notify-open"', $html );
+        self::assertStringContainsString( 'data-competition-id="7"', $html );
+        self::assertStringContainsString( 'data-season="2026"', $html );
+        self::assertStringContainsString( 'id="notifyOpen"', $html );
+        self::assertStringNotContainsString( '<script', $html );
     }
 
     public function test_no_inline_event_handlers_in_admin_templates(): void {

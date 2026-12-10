@@ -91,7 +91,7 @@ $competition_overview = $competition_overview ?? $vars['competition_overview'] ?
             <?php
 //            if ( $current_season->is_open ) {
                 ?>
-                <button class="btn btn-secondary" id="notifyOpen" data-competition-id="<?php echo esc_attr( $competition->id ); ?>" data-season="<?php echo esc_attr( $season ); ?>"><?php esc_html_e( 'Notify open', 'racketmanager' ); ?></button>
+                <button class="btn btn-secondary" id="notifyOpen" data-action="notify-open" data-competition-id="<?php echo esc_attr( $competition->id ); ?>" data-season="<?php echo esc_attr( $season ); ?>"><?php esc_html_e( 'Notify open', 'racketmanager' ); ?></button>
                 <?php
       //      }
             if ( ! empty( $competition_overview->competition_code ) && $competition ->is_complete ) {
@@ -112,10 +112,3 @@ $competition_overview = $competition_overview ?? $vars['competition_overview'] ?
             </div>
         </div>
     </div>
-<script type="text/javascript">
-    document.getElementById('notifyOpen').addEventListener('click', function (e) {
-        let competitionId = this.dataset.competitionId;
-        let season = this.dataset.season;
-        Racketmanager.notify_open(e, competitionId, season)
-    });
-</script>

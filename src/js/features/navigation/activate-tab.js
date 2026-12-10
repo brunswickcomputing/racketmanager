@@ -28,6 +28,28 @@ export function activaTab(tab) {
       btn.click();
     }
   });
+
+  if (!bs?.Tab) {
+    try {
+      const pane = document.querySelector('#' + tab);
+      if (buttons.length > 0) {
+        document.querySelectorAll('.nav-tabs .nav-link.active, .nav-pills .nav-link.active, .navbar-nav .nav-link.active')
+          .forEach((el) => el.classList.remove('active'));
+        buttons.forEach((btn) => btn.classList.add('active'));
+      }
+      if (pane) {
+        document.querySelectorAll('.tab-content .tab-pane')
+          .forEach((el) => {
+            el.classList.remove('active', 'show');
+            el.classList.add('fade');
+          });
+        pane.classList.remove('fade');
+        pane.classList.add('active', 'show');
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }
 }
 
 /**
@@ -35,48 +57,34 @@ export function activaTab(tab) {
  * @param {string} tabId
  */
 export function activateTab(tabId) {
-  if (!tabId) return;
-  const btn = document.querySelector(`.nav-tabs button[data-bs-target="#${tabId}"], .nav-pills button[data-bs-target="#${tabId}"]`);
-  if (btn && globalThis.bootstrap?.Tab) {
-    try {
-      const tab = globalThis.bootstrap.Tab.getOrCreateInstance ? globalThis.bootstrap.Tab.getOrCreateInstance(btn) : new globalThis.bootstrap.Tab(btn);
-      tab.show();
-      return;
-    } catch (e) {
-      console.error(e);
-    }
-  }
-
-  // Fallback: toggle classes manually if Bootstrap tab plugin not present
-  try {
-    const pane = document.querySelector('#' + tabId);
-    if (btn) {
-      // Deactivate active buttons
-      document.querySelectorAll('.nav-tabs .nav-link.active, .nav-pills .nav-link.active')
-        .forEach(el => el.classList.remove('active'));
-      btn.classList.add('active');
-    }
-    if (pane) {
-      // Hide all panes
-      document.querySelectorAll('.tab-content .tab-pane')
-        .forEach(el => { el.classList.remove('active', 'show'); el.classList.add('fade'); });
-      // Show target pane
-      pane.classList.remove('fade');
-      pane.classList.add('active', 'show');
-    }
-  } catch (e) { console.error(e); }
+  activaTab(tabId);
 }
 
 /**
- * Initialise: scan for elements with data-action="activate-tab" and activate the given tab
+ * Initialise: scan for elements with data-action="activate-tab" and activate the given tab.
+ * Avoids re-activating already handled markers and scopes search to root.
+ *
+ * @param {Document|HTMLElement|Element} [root=document]
  */
-export function initializeActivateTab() {
+export function initializeActivateTab(root = document) {
+  const context = (root && typeof root.querySelectorAll === 'function') ? root : document;
+  if (!context || typeof context.querySelectorAll !== 'function') {
+    return;
+  }
   try {
-    document.querySelectorAll('[data-action="activate-tab"]').forEach((elem) => {
-      const tabId = elem.dataset?.tabid || elem.dataset.tabid;
+    const markers = [];
+    if (typeof context.matches === 'function' && context.matches('[data-action="activate-tab"]:not([data-tab-activated])')) {
+      markers.push(context);
+    }
+    markers.push(...context.querySelectorAll('[data-action="activate-tab"]:not([data-tab-activated])'));
+    markers.forEach((elem) => {
+      elem.setAttribute('data-tab-activated', 'true');
+      const tabId = elem.dataset?.tabid || elem.getAttribute('data-tabid');
       if (tabId) {
-        activateTab(tabId);
+        activaTab(tabId);
       }
     });
-  } catch (e) { console.error(e); }
+  } catch (e) {
+    console.error(e);
+  }
 }

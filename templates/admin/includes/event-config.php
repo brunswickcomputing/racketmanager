@@ -164,19 +164,8 @@ if ( empty( $tournament ) ) {
             $tab = $error_tab; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
         }
         ?>
-        <script type='text/javascript'>
-        (function () {
-            function init() {
-                if (window.Racketmanager && typeof window.Racketmanager.activaTab === 'function') {
-                    window.Racketmanager.activaTab('<?php echo esc_html( $tab ); ?>');
-                }
-            }
-            if (document.readyState !== 'loading') {
-                init();
-            } else {
-                document.addEventListener('DOMContentLoaded', init);
-            }
-        })();
-        </script>
+        <?php if ( ! empty( $tab ) ) : ?>
+        <div hidden data-action="activate-tab" data-tabid="<?php echo esc_attr( $tab ); ?>"></div>
+        <?php endif; ?>
     </div>
 </div>

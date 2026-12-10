@@ -45,7 +45,8 @@ final class Admin_Array_Scope_Render_Test extends TestCase {
             'postponed_matches' => [], 'tournament_results_matches' => [],
         ] );
 
-        self::assertStringContainsString( "activaTab('resultschecker')", $html );
+        self::assertStringContainsString( 'data-tabid="resultschecker"', $html );
+        self::assertStringNotContainsString( '<script', $html );
         self::assertStringContainsString( 'Summer League', $html );
         self::assertStringContainsString( 'Mixed Doubles', $html );
         self::assertStringContainsString( 'Alice Player', $html );
@@ -64,7 +65,8 @@ final class Admin_Array_Scope_Render_Test extends TestCase {
         $typed_html = $this->render_strict( 'admin/show-settings', new Options_Page_View_Model( options: $options, tab: 'billing' ) );
 
         self::assertSame( $typed_html, $html );
-        self::assertStringContainsString( "activaTab('billing')", $html );
+        self::assertStringContainsString( 'data-tabid="billing"', $html );
+        self::assertStringNotContainsString( '<script', $html );
         self::assertStringContainsString( 'maps-key', $html );
         self::assertStringContainsString( 'Tennis Bank', $html );
         self::assertStringContainsString( "value='48'", $html );

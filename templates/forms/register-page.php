@@ -29,12 +29,6 @@ $recaptcha_site_key_val = $recaptcha_site_key ?? $vm->recaptcha_site_key ?? ( is
 <div>
     <form id="signupForm" method="post" action="<?php echo esc_url( wp_registration_url() ); ?>">
         <?php wp_nonce_field( 'racketmanager_register', 'racketmanager_register_nonce' ); ?>
-        <script>
-            function submitForm() {
-                let signupForm = document.getElementById("signupForm");
-                signupForm.submit();
-            }
-        </script>
         <div class="mt-3">
             <div class="form-floating mb-3">
                 <input class="form-control <?php echo empty( $email_error ) ? null : 'is-invalid'; ?>" type="email" placeholder="<?php esc_html_e( 'Email', 'racketmanager' ); ?>" name="email" id="email" aria-describedby="emailFeedback" />
@@ -81,7 +75,7 @@ $recaptcha_site_key_val = $recaptcha_site_key ?? $vm->recaptcha_site_key ?? ( is
             if ( ! empty( $recaptcha_site_key_val ) ) {
                 ?>
                 <div class="recaptcha-container col-6">
-                    <div class="g-recaptcha  <?php echo empty( $recaptcha_error ) ? null : 'is-invalid'; ?>" data-sitekey="<?php echo esc_attr( $recaptcha_site_key_val ); ?>" data-size="invisible" aria-describedby="recaptchaFeedback" data-badge="inline" data-bind="recaptchaSubmit"    data-callback="submitForm">
+                    <div class="rm-recaptcha <?php echo empty( $recaptcha_error ) ? null : 'is-invalid'; ?>" data-sitekey="<?php echo esc_attr( $recaptcha_site_key_val ); ?>" data-size="invisible" aria-describedby="recaptchaFeedback" data-badge="inline" data-bind="recaptchaSubmit">
                     </div>
                     <div id="recaptchaFeedback" class="invalid-feedback">
                         <?php

@@ -28,6 +28,7 @@ import { initializeAjaxError } from './features/ajax/handle-ajax-error.js';
 import { initializePlayerUpdate } from './features/player/player-update.js';
 import { initializeSetMatchStatus } from './features/match/set-match-status.js';
 import { initializeLogin } from './features/auth/login.js';
+import { initializeRegisterRecaptcha } from './features/auth/register-recaptcha.js';
 import { initializeResetPassword } from './features/auth/reset-password.js';
 import { initializeMessages } from './features/messages/messages.js';
 import { initializeTelemetry } from './features/telemetry';
@@ -202,6 +203,7 @@ export function init() {
 
     // Auth
     initializeLogin();
+    initializeRegisterRecaptcha();
     initializeResetPassword();
 
     // Messages feature (delegated handlers)
@@ -283,7 +285,7 @@ export function onContentLoaded(container = document) {
     initializeModals();
     // Navigation-related initialisers that may depend on injected markup
     initializeSwitchTab();
-    initializeActivateTab();
+    initializeActivateTab(context);
     // Teams (ensure delegated handlers are bound after dynamic injections)
     initializeTeamsAdmin();
     initializeTeamUpdate();

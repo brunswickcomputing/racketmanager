@@ -121,10 +121,35 @@ export function handleSetNumMatchDaysClickAction(el) {
   }
 }
 
+export function handleEmailConstitutionAction(el, e) {
+  const eventId = getDataAttr(el, 'eventId');
+  invokeRacketmanagerMethod('emailConstitution', e, eventId);
+}
+
+export function handleNotifyOpenAction(el, e) {
+  const competitionId = getDataAttr(el, 'competitionId');
+  const season = getDataAttr(el, 'season');
+  invokeRacketmanagerMethod('notify_open', e, competitionId, season);
+}
+
+export function handleNotifyTournamentEntryOpenAction(el, e) {
+  const tournamentId = getDataAttr(el, 'tournamentId');
+  invokeRacketmanagerMethod('notifyTournamentEntryOpen', e, tournamentId);
+}
+
+export function handleSendFixturesAction(el, e) {
+  const eventId = getDataAttr(el, 'eventId');
+  invokeRacketmanagerMethod('sendFixtures', e, eventId);
+}
+
 const CLICK_ACTION_MAP = Object.freeze(Object.assign(Object.create(null), {
   'check-all': handleCheckAllAction,
   'notify-teams': handleNotifyTeamsAction,
   'set-num-match-days': handleSetNumMatchDaysClickAction,
+  'email-constitution': handleEmailConstitutionAction,
+  'notify-open': handleNotifyOpenAction,
+  'notify-tournament-entry-open': handleNotifyTournamentEntryOpenAction,
+  'send-fixtures': handleSendFixturesAction,
 }));
 
 /**
@@ -146,7 +171,7 @@ function handleClick(e) {
 
     const handler = CLICK_ACTION_MAP[action];
     if (handler) {
-    handler(el);
+    handler(el, e);
   }
 }
 

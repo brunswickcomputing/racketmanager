@@ -77,6 +77,9 @@ jest.mock('../../src/js/features/match/set-match-status.js', () => ({
 jest.mock('../../src/js/features/auth/login.js', () => ({
     initializeLogin: jest.fn()
 }));
+jest.mock('../../src/js/features/auth/register-recaptcha.js', () => ({
+    initializeRegisterRecaptcha: jest.fn()
+}));
 jest.mock('../../src/js/features/auth/reset-password.js', () => ({
     initializeResetPassword: jest.fn()
 }));
@@ -187,6 +190,7 @@ import { initializeAjaxError } from '../../src/js/features/ajax/handle-ajax-erro
 import { initializePlayerUpdate } from '../../src/js/features/player/player-update.js';
 import { initializeSetMatchStatus } from '../../src/js/features/match/set-match-status.js';
 import { initializeLogin } from '../../src/js/features/auth/login.js';
+import { initializeRegisterRecaptcha } from '../../src/js/features/auth/register-recaptcha.js';
 import { initializeResetPassword } from '../../src/js/features/auth/reset-password.js';
 import { initializeMessages } from '../../src/js/features/messages/messages.js';
 import { initializeTelemetry } from '../../src/js/features/telemetry/index.js';
@@ -299,6 +303,7 @@ describe('RacketManager Main Entry Point (index.js)', () => {
         // Check Match Status, Auth, Messages, Player Search
         expect(initializeSetMatchStatus).toHaveBeenCalledTimes(1);
         expect(initializeLogin).toHaveBeenCalledTimes(1);
+        expect(initializeRegisterRecaptcha).toHaveBeenCalledTimes(1);
         expect(initializeResetPassword).toHaveBeenCalledTimes(1);
         expect(initializeMessages).toHaveBeenCalledTimes(1);
         expect(initializePlayerSearch).toHaveBeenCalledTimes(1);
@@ -366,6 +371,7 @@ describe('RacketManager Main Entry Point (index.js)', () => {
         expect(initializeModals).toHaveBeenCalledTimes(1);
         expect(initializeSwitchTab).toHaveBeenCalledTimes(1);
         expect(initializeActivateTab).toHaveBeenCalledTimes(1);
+        expect(initializeActivateTab).toHaveBeenCalledWith(container);
         expect(initializeTeamsAdmin).toHaveBeenCalledTimes(1);
         expect(initializeTeamUpdate).toHaveBeenCalledTimes(1);
         expect(initializeClubAdmin).toHaveBeenCalledTimes(1);
@@ -386,6 +392,7 @@ describe('RacketManager Main Entry Point (index.js)', () => {
         expect(initializePrinting).not.toHaveBeenCalled();
         expect(initializeSetMatchStatus).not.toHaveBeenCalled();
         expect(initializeLogin).not.toHaveBeenCalled();
+        expect(initializeRegisterRecaptcha).not.toHaveBeenCalled();
         expect(initializeResetPassword).not.toHaveBeenCalled();
         expect(initializeMessages).not.toHaveBeenCalled();
         expect(initializePlayerSearch).not.toHaveBeenCalled();

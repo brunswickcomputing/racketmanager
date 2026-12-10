@@ -389,12 +389,6 @@ if ( isset( $tournament ) && ! empty( $tournament->id ) ) {
         </tbody>
     </table>
     <?php
-    if ( isset( $league->event->competition->settings['team_ranking'] ) && 'manual' === $league->event->competition->settings['team_ranking'] && $league->event->competition->is_championship ) {
-        ?>
-        <script type='text/javascript'>
-        </script>
-        <?php
-    }
     if ( isset( $league->point_rule ) && 'manual' === $league->point_rule ) {
         ?>
         <input type="hidden" name="updateLeague" value="teams_manual" />

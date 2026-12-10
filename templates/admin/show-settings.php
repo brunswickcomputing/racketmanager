@@ -21,20 +21,9 @@ if ( isset( $vm ) && $vm instanceof Options_Page_View_Model ) {
 }
 $menu_page_url = \Racketmanager\Public_Api::manage_url( 'settings' );
 ?>
-<script type='text/javascript'>
-(function () {
-    function init() {
-        if (window.Racketmanager && typeof window.Racketmanager.activaTab === 'function') {
-            window.Racketmanager.activaTab('<?php echo esc_html( $tab ); ?>');
-        }
-    }
-    if (document.readyState !== 'loading') {
-        init();
-    } else {
-        document.addEventListener('DOMContentLoaded', init);
-    }
-})();
-</script>
+<?php if ( ! empty( $tab ) ) : ?>
+<div hidden data-action="activate-tab" data-tabid="<?php echo esc_attr( $tab ); ?>"></div>
+<?php endif; ?>
 <div class='container'>
     <h1><?php esc_html_e( 'Racketmanager Global Settings', 'racketmanager' ); ?></h1>
 

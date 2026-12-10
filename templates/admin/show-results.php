@@ -18,20 +18,9 @@ $approved_results_matches      = $approved_results_matches ?? $vars['approved_re
 $postponed_matches             = $postponed_matches ?? $vars['postponed_matches'] ?? $vm->postponed_matches ?? array();
 $tournament_results_matches    = $tournament_results_matches ?? $vars['tournament_results_matches'] ?? $vm->tournament_results_matches ?? array();
 ?>
-<script type='text/javascript'>
-(function () {
-    function init() {
-        if (window.Racketmanager && typeof window.Racketmanager.activaTab === 'function') {
-            window.Racketmanager.activaTab('<?php echo esc_attr( $tab ); ?>');
-        }
-    }
-    if (document.readyState !== 'loading') {
-        init();
-    } else {
-        document.addEventListener('DOMContentLoaded', init);
-    }
-})();
-</script>
+<?php if ( ! empty( $tab ) ) : ?>
+<div hidden data-action="activate-tab" data-tabid="<?php echo esc_attr( $tab ); ?>"></div>
+<?php endif; ?>
 <div class="container">
     <h1><?php esc_html_e( 'Results', 'racketmanager' ); ?></h1>
     <div class="container">

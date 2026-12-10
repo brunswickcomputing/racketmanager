@@ -134,7 +134,7 @@ Retirement candidates once every site has migrated: `Json_Column::is_serialized`
 | DEL-1 | High | The `RacketManager` singleton and service locator survive. | `src/php/RacketManager.php`: `get_instance()` (`:211`), `resolve_service()` (`:172`), about 12 public mutable properties (`:48-135`), 34 methods. `Plugin_Bootstrap.php:147` sets `$GLOBALS['racketmanager']`; `Presentation_Service_Provider.php:134-135` reads `$app?->site_url` and `$app?->site_name` |
 | DEL-2 | High | Global state is swapped during rendering. | `Presentation/Presenters/League_Standings_Presenter.php:81` and `Presentation/View/Shortcode_Template_Renderer.php:83-89` write `$GLOBALS['league']` and `$GLOBALS['event']`; two AJAX adapters call `$GLOBALS['racketmanager_*_callback']` |
 | DEL-3 | High | Presenters query repositories while rendering. | `Notification_Presenter` takes five repositories (`Presentation_Service_Provider.php:124-139`); `Order_Of_Play_Presenter` takes `fixture_repository` (`:179-185`) |
-| DEL-4 | High | Inline JavaScript in templates. The Jest ratchet scans `src/js` and inline `on*=` only. | 24 templates contain `<script`, but only 22 have inline blocks (19 under `templates/admin/`, e.g. `admin/championship.php:20`, `admin/cup/draw.php:24`, `admin/league/standings.php:392`, `forms/register-page.php:30`). The other 2 (`entry/tournament-payment.php`, `entry/tournament-payment-complete.php`) only load an external Stripe `<script src>` and are deliberately not counted by `templates.no_inline_script` |
+| DEL-4 | High | Inline JavaScript in templates. The Jest ratchet scans `src/js` and inline `on*=` only. | Resolved: all 22 inline `<script>` blocks moved to ES modules driven by `data-action` attributes (tab activation markers, delegated click action map, and explicit-render reCAPTCHA). The Jest ratchet rule `templates.no_inline_script` is now strict with 0 baseline debt (`tests/js/architecture/baseline.json` is `{}`). The 2 external Stripe `<script src>` tags remain and are ignored. |
 | DEL-5 | Medium | Templates satisfy `templates.require_vm` while still using loose variables. | 121 `?? $vars[...]` fallbacks **[M]** (e.g. `templates/entry/tournament-payment.php:18-27` **[V]**); 231 `require` / `include` by path; 166 static calls into plugin classes, mostly `Public_Api::manage_url` |
 | DEL-6 | Medium | `functions.php` is nearly dead but still loaded. | `debug_to_console`, `log_trace` and `wp_get_current_url` have no production callers; the file also registers 28 rewrite tags on `init` (`:62-92`) and is required by `Plugin_Bootstrap.php:324` **[V]** |
 | DEL-7 | Medium | DI wiring is concentrated in very large providers. | `Admin_Screens_Service_Provider` 1,196 lines; `Competition_Service_Provider` 1,148; `Admin_Service_Provider` 833; `Admin_Redirect_Url_Builder` 812 |
@@ -196,7 +196,7 @@ Add each rule in Appendix B as a ratchet and commit its baseline. Then:
 |---|---|---|
 | P1-1 | `Ajax_Registry` requires a nonce action and a capability at registration; trace the remaining controllers first. | INF-1 (Done) |
 | P1-2 | One request source for AJAX, shortcodes and Admin bridges, in `Infrastructure/Wordpress/Request/`. | INF-2 (Done) |
-| P1-3 | Move the 22 inline `<script>` blocks (in 22 templates) to ES modules driven by `data-action`. The 24 script-bearing templates include 2 external Stripe `src` tags, which are not counted. | DEL-4 |
+| P1-3 | Move the 22 inline `<script>` blocks (in 22 templates) to ES modules driven by `data-action`. The 24 script-bearing templates include 2 external Stripe `src` tags, which are not counted. | DEL-4 (Done) |
 | P1-4 | Remove the `?? $vars[...]` fallbacks. | DEL-5 |
 | P1-5 | Stop writing `$GLOBALS`; inject `$wpdb` into repositories. | DEL-2, INF-3 |
 | P1-6 | Admin controllers and presenters type-hint Application ports, not `Services\*` classes. | APP-5 |
@@ -301,7 +301,7 @@ Total historical PHP ratchet debt: 2,231 occurrences across 1,472 keys.
 - `repositories.no_global_wpdb`: 25 occurrences across 25 keys
 - `templates.no_vars_fallback`: 842 occurrences across 806 keys
 Total current PHP baseline: 1,993 occurrences across 1,386 keys (208 occurrences and 67 keys fewer than the 2,201 occurrences across 1,453 keys at the start of Step 5).
-Jest ratchet debt (`tests/js/architecture/baseline.json`): `templates.no_inline_script`: 22 occurrences across 22 distinct keys.
+Jest ratchet debt (`tests/js/architecture/baseline.json`): `templates.no_inline_script`: 0 occurrences (strict, baseline is `{}`).
 
 | Proposed id | What it forbids | Roadmap | Closes | Baseline (historical snapshot, 2026-12-09) |
 |---|---|---|---|---|
@@ -316,7 +316,7 @@ Jest ratchet debt (`tests/js/architecture/baseline.json`): `templates.no_inline_
 | `presentation.no_repository_ports` | Repository ports injected into presenters (`Presentation/Presenters/`) | P1 | DEL-3 | 16 |
 | `all.no_globals_write` | Assignments to `$GLOBALS[...]` outside the composition root | P1 | DEL-2 | 8 |
 | `repositories.no_global_wpdb` | `global $wpdb` in `Repositories/` | P1 | INF-3 | 25 |
-| `templates.no_inline_script` (Jest) | `<script>` blocks in templates | P1 | DEL-4 | 22 |
+| `templates.no_inline_script` (Jest, strict) | `<script>` blocks in templates | P1 | DEL-4 | 0 (strict) |
 | `templates.no_vars_fallback` | `?? $vars[...]` and bare-variable fallbacks in templates | P1 | DEL-5 | 842 |
 | AJAX registration test | An action registered without a nonce action and capability | P1 | INF-1 | Done (`tests/Unit/Infrastructure/Wordpress/Ajax/Ajax_Registration_Policy_Test.php`) |
 | `domain.no_generic_setters` | New `set_*` methods on entities | P3 | DOM-1 | P3 |

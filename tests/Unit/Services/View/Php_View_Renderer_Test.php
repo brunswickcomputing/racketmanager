@@ -244,6 +244,12 @@ class Php_View_Renderer_Test extends TestCase {
         $this->assertStringContainsString( 'name="last_name"', $output );
         $this->assertStringContainsString( 'name="email"', $output );
         $this->assertStringContainsString( 'data-sitekey="test_recaptcha_key_123"', $output );
+        $this->assertStringContainsString( 'class="rm-recaptcha', $output );
+        $this->assertStringContainsString( 'data-size="invisible"', $output );
+        $this->assertStringContainsString( 'data-badge="inline"', $output );
+        $this->assertStringContainsString( 'data-bind="recaptchaSubmit"', $output );
+        $this->assertStringNotContainsString( 'data-callback', $output );
+        $this->assertStringNotContainsString( '<script', $output );
         $this->assertStringNotContainsString( '?>', $output );
     }
 
@@ -342,6 +348,7 @@ class Php_View_Renderer_Test extends TestCase {
         $this->assertStringContainsString( 'First name must be entered', $output );
         $this->assertStringContainsString( 'Last name must be entered', $output );
         $this->assertStringContainsString( 'Google reCAPTCHA verification failed', $output );
+        $this->assertMatchesRegularExpression( '/class="rm-recaptcha\s+is-invalid"/', $output );
     }
 
     public function test_form_password_lost_renders_cleanly_initial_state_empty_view_model(): void {

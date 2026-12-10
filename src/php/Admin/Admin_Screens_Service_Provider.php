@@ -153,6 +153,7 @@ use Racketmanager\Admin\Controllers\Players_Admin_Controller;
 use Racketmanager\RacketManager;
 use Racketmanager\Services\Container\Providers\Service_Provider_Interface;
 use Racketmanager\Services\Container\Simple_Container;
+use Throwable;
 
 /**
  * Admin Screens Service Provider.
@@ -1181,9 +1182,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
      *
      * @param Simple_Container $container Container.
      *
-     * @throws LogicException If application instance is missing.
-     *
      * @return Admin
+     * @throws LogicException | Throwable If application instance is missing.
      */
     private function create_admin( Simple_Container $container ): Admin {
         $current_instance = Admin::get_current_instance();
@@ -1199,15 +1199,17 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
         $request  = $container->get( Http_Request_Interface::class );
 
         return new Admin(
-            $request,
             $this->app,
             $container->get( Admin_Page_Router::class ),
             $optional( Asset_Manager::class ),
             $optional( Admin_Ajax_Controller::class ),
-            $optional( League_Repository_Interface::class ),
-            $optional( Fixture_Repository_Interface::class ),
             $optional( Ajax_Registry::class ),
             $optional( Player_Service_Interface::class ),
+            new Admin_Match_Report(
+                $request,
+                $optional( League_Repository_Interface::class ),
+                $optional( Fixture_Repository_Interface::class )
+            ),
         );
     }
 }

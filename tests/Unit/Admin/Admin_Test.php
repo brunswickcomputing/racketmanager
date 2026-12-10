@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Admin;
 
+use Racketmanager\Admin\Admin_Match_Report;
 use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use LogicException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -81,13 +82,13 @@ final class Admin_Test extends TestCase {
     // =========================================================================
 
     public function test_get_instance_returns_cached_instance_if_set(): void {
-        $admin = new Admin( new Wp_Http_Request() );
+        $admin = new Admin();
         self::assertSame( $admin, Admin::get_instance() );
     }
 
     public function test_get_instance_resolves_from_explicit_container(): void {
         $container = new Simple_Container();
-        $admin     = new Admin( new Wp_Http_Request() );
+        $admin     = new Admin();
         $container->set( Admin::class, fn() => $admin );
         Test_Lifecycle_Resetter::reset_admin();
 
@@ -97,7 +98,7 @@ final class Admin_Test extends TestCase {
 
     public function test_get_instance_resolves_from_plugin_bootstrap_container_when_no_argument(): void {
         $container = new Simple_Container();
-        $admin     = new Admin( new Wp_Http_Request() );
+        $admin     = new Admin();
         $container->set( Admin::class, fn() => $admin );
         Plugin_Bootstrap::set_container( $container );
         Test_Lifecycle_Resetter::reset_admin();
@@ -108,7 +109,7 @@ final class Admin_Test extends TestCase {
 
     public function test_get_instance_resolves_from_racketmanager_argument_container(): void {
         $container = new Simple_Container();
-        $admin     = new Admin( new Wp_Http_Request() );
+        $admin     = new Admin();
         $container->set( Admin::class, fn() => $admin );
 
         $app            = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
@@ -128,7 +129,7 @@ final class Admin_Test extends TestCase {
 
     public function test_get_instance_does_not_access_global_racketmanager_directly(): void {
         $container = new Simple_Container();
-        $admin     = new Admin( new Wp_Http_Request() );
+        $admin     = new Admin();
         $container->set( Admin::class, fn() => $admin );
 
         $app            = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
@@ -162,13 +163,13 @@ final class Admin_Test extends TestCase {
         $fixture_repo->expects( self::never() )->method( 'find_by_post' );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
-            $league_repo,
-            $fixture_repo
+            null,
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), $league_repo, $fixture_repo )
         );
 
         $post = (object) [ 'ID' => 0 ];
@@ -213,13 +214,13 @@ final class Admin_Test extends TestCase {
             ->willReturn( $fixture );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
-            $league_repo,
-            $fixture_repo
+            null,
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), $league_repo, $fixture_repo )
         );
 
         $post = (object) [ 'ID' => 42 ];
@@ -256,13 +257,13 @@ final class Admin_Test extends TestCase {
             ->willReturn( null );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
-            $league_repo,
-            $fixture_repo
+            null,
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), $league_repo, $fixture_repo )
         );
 
         $post = (object) [ 'ID' => 100 ];
@@ -279,13 +280,13 @@ final class Admin_Test extends TestCase {
 
     public function test_add_meta_box_with_null_repositories_renders_empty_safely(): void {
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            null
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, null )
         );
 
         $post = (object) [ 'ID' => 12 ];
@@ -304,13 +305,13 @@ final class Admin_Test extends TestCase {
             ->willReturn( [] );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
-            $league_repo,
-            null
+            null,
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), $league_repo, null )
         );
 
         $post = (object) [ 'ID' => 12 ];
@@ -353,13 +354,13 @@ final class Admin_Test extends TestCase {
             ->willReturn( $fixture );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
-            $league_repo,
-            $fixture_repo
+            null,
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), $league_repo, $fixture_repo )
         );
 
         $post = (object) [ 'ID' => 42 ];
@@ -384,13 +385,13 @@ final class Admin_Test extends TestCase {
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [];
@@ -405,13 +406,13 @@ final class Admin_Test extends TestCase {
             ->willReturn( true );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -459,13 +460,13 @@ final class Admin_Test extends TestCase {
             );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -501,13 +502,13 @@ final class Admin_Test extends TestCase {
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -544,13 +545,13 @@ final class Admin_Test extends TestCase {
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -567,7 +568,7 @@ final class Admin_Test extends TestCase {
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
-        $admin = new Admin( new Wp_Http_Request(), null, null, new Asset_Manager( new Wp_Http_Request() ), null, null, $fixture_repo );
+        $admin = new Admin( null, null, new Asset_Manager( new Wp_Http_Request() ), null, null, null, new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo ) );
 
         $_POST = [
             'post_ID'                          => '-77',
@@ -583,7 +584,7 @@ final class Admin_Test extends TestCase {
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
-        $admin = new Admin( new Wp_Http_Request(), null, null, new Asset_Manager( new Wp_Http_Request() ), null, null, $fixture_repo );
+        $admin = new Admin( null, null, new Asset_Manager( new Wp_Http_Request() ), null, null, null, new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo ) );
 
         $_POST = [
             'post_ID'                          => '77',
@@ -596,7 +597,7 @@ final class Admin_Test extends TestCase {
     }
 
     public function test_edit_match_report_verifies_nonce_action_tied_to_post_id(): void {
-        $admin = new Admin( new Wp_Http_Request() );
+        $admin = new Admin( null, null, null, null, null, null, new Admin_Match_Report( new Wp_Http_Request() ) );
 
         $GLOBALS['wp_stubs_valid_nonce_actions'] = [ 'racketmanager_edit_match_report_999' ];
 
@@ -625,13 +626,13 @@ final class Admin_Test extends TestCase {
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -653,13 +654,13 @@ final class Admin_Test extends TestCase {
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -674,13 +675,13 @@ final class Admin_Test extends TestCase {
 
     public function test_edit_match_report_does_not_throw_if_fixture_repository_is_null(): void {
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            null
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, null )
         );
 
         $_POST = [
@@ -702,13 +703,13 @@ final class Admin_Test extends TestCase {
             ->willReturn( true );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -725,13 +726,13 @@ final class Admin_Test extends TestCase {
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -747,13 +748,13 @@ final class Admin_Test extends TestCase {
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -771,13 +772,13 @@ final class Admin_Test extends TestCase {
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -797,13 +798,13 @@ final class Admin_Test extends TestCase {
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -830,13 +831,13 @@ final class Admin_Test extends TestCase {
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -853,13 +854,13 @@ final class Admin_Test extends TestCase {
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -876,13 +877,13 @@ final class Admin_Test extends TestCase {
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -911,13 +912,13 @@ final class Admin_Test extends TestCase {
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -938,13 +939,13 @@ final class Admin_Test extends TestCase {
             ->willReturn( true );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -976,13 +977,13 @@ final class Admin_Test extends TestCase {
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -1030,13 +1031,13 @@ final class Admin_Test extends TestCase {
             );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -1068,13 +1069,13 @@ final class Admin_Test extends TestCase {
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -1092,13 +1093,13 @@ final class Admin_Test extends TestCase {
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -1115,13 +1116,13 @@ final class Admin_Test extends TestCase {
         $fixture_repo->expects( self::never() )->method( 'update_post_id' );
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
             null,
-            $fixture_repo
+            null,
+            new Admin_Match_Report( new Wp_Http_Request(), null, $fixture_repo )
         );
 
         $_POST = [
@@ -1139,7 +1140,7 @@ final class Admin_Test extends TestCase {
     // =========================================================================
 
     public function test_custom_user_profile_fields_renders_dedicated_nonce_and_fields(): void {
-        $admin = new Admin( new Wp_Http_Request() );
+        $admin = new Admin();
 
         $GLOBALS['wp_stubs_user_meta'][12] = [
             'gender'        => 'M',
@@ -1165,8 +1166,40 @@ final class Admin_Test extends TestCase {
         self::assertStringContainsString( 'name="locked_date" id="locked_date" value="2026-02-01"', $output );
     }
 
+    public function test_custom_user_profile_fields_renders_each_text_row_with_type_label_and_for(): void {
+        $admin = new Admin();
+
+        $GLOBALS['wp_stubs_user_meta'][12] = [];
+
+        ob_start();
+        $admin->custom_user_profile_fields( (object) [ 'ID' => 12 ] );
+        $output = (string) ob_get_clean();
+
+        $expected_rows = [
+            [ 'contactno', 'tel', 'Contact Number' ],
+            [ 'btm', 'number', 'LTA Tennis Number' ],
+            [ 'year_of_birth', 'number', 'Year of birth' ],
+            [ 'remove_date', 'date', 'Date Removed' ],
+            [ 'locked_date', 'date', 'Date Locked' ],
+        ];
+
+        $previous_position = -1;
+        foreach ( $expected_rows as [ $field, $type, $label ] ) {
+            self::assertStringContainsString( '<label for="' . $field . '">' . $label . '</label>', $output, "Label for $field" );
+            $label_position = strpos( $output, '<label for="' . $field . '">' );
+            self::assertIsInt( $label_position );
+            self::assertGreaterThan( $previous_position, $label_position, "Row order for $field" );
+            $previous_position = $label_position;
+
+            $input_pattern = '/<input type="' . preg_quote( $type, '/' ) . '" [^>]*(name="' . $field . '"|id="' . $field . '")[^>]*>/';
+            self::assertMatchesRegularExpression( $input_pattern, $output, "Input type for $field" );
+        }
+
+        self::assertMatchesRegularExpression( '/<input type="number" id="btm" name="btm"/', $output );
+    }
+
     public function test_custom_user_profile_fields_renders_female_gender_checked(): void {
-        $admin = new Admin( new Wp_Http_Request() );
+        $admin = new Admin();
 
         $GLOBALS['wp_stubs_user_meta'][13] = [
             'gender' => 'F',
@@ -1184,7 +1217,7 @@ final class Admin_Test extends TestCase {
     // =========================================================================
 
     public function test_update_extra_profile_fields_updates_all_meta_with_dedicated_nonce(): void {
-        $admin = new Admin( new Wp_Http_Request() );
+        $admin = new Admin();
 
         $_POST = [
             'racketmanager_profile_nonce' => 'test_nonce',
@@ -1207,7 +1240,7 @@ final class Admin_Test extends TestCase {
     }
 
     public function test_update_extra_profile_fields_updates_meta_with_core_wpnonce(): void {
-        $admin = new Admin( new Wp_Http_Request() );
+        $admin = new Admin();
 
         $_POST = [
             '_wpnonce' => 'test_nonce',
@@ -1221,7 +1254,7 @@ final class Admin_Test extends TestCase {
 
     public function test_update_extra_profile_fields_does_nothing_if_user_cannot_edit(): void {
         $GLOBALS['wp_stubs_current_user_can'] = false;
-        $admin                                = new Admin( new Wp_Http_Request() );
+        $admin                                = new Admin();
 
         $_POST = [
             'racketmanager_profile_nonce' => 'test_nonce',
@@ -1234,7 +1267,7 @@ final class Admin_Test extends TestCase {
     }
 
     public function test_update_extra_profile_fields_does_nothing_if_user_id_invalid(): void {
-        $admin = new Admin( new Wp_Http_Request() );
+        $admin = new Admin();
 
         $_POST = [
             'racketmanager_profile_nonce' => 'test_nonce',
@@ -1248,7 +1281,7 @@ final class Admin_Test extends TestCase {
     }
 
     public function test_update_extra_profile_fields_does_nothing_if_nonce_missing(): void {
-        $admin = new Admin( new Wp_Http_Request() );
+        $admin = new Admin();
 
         $_POST = [
             'gender' => 'F',
@@ -1261,7 +1294,7 @@ final class Admin_Test extends TestCase {
 
     public function test_update_extra_profile_fields_does_nothing_if_nonce_invalid(): void {
         $GLOBALS['wp_stubs_wp_verify_nonce_return'] = false;
-        $admin                                      = new Admin( new Wp_Http_Request() );
+        $admin                                      = new Admin();
 
         $_POST = [
             'racketmanager_profile_nonce' => 'invalid_nonce',
@@ -1274,7 +1307,7 @@ final class Admin_Test extends TestCase {
     }
 
     public function test_update_extra_profile_fields_ignores_malformed_array_inputs(): void {
-        $admin = new Admin( new Wp_Http_Request() );
+        $admin = new Admin();
 
         $_POST = [
             'racketmanager_profile_nonce' => 'test_nonce',
@@ -1291,7 +1324,7 @@ final class Admin_Test extends TestCase {
     }
 
     public function test_update_extra_profile_fields_verifies_nonce_actions_and_capability_with_user_id(): void {
-        $admin = new Admin( new Wp_Http_Request() );
+        $admin = new Admin();
 
         $GLOBALS['wp_stubs_valid_nonce_actions'] = [ 'update-user_25' ];
 
@@ -1316,7 +1349,7 @@ final class Admin_Test extends TestCase {
     }
 
     public function test_update_extra_profile_fields_ignores_invalid_gender(): void {
-        $admin = new Admin( new Wp_Http_Request() );
+        $admin = new Admin();
 
         $_POST = [
             'racketmanager_profile_nonce' => 'test_nonce',
@@ -1329,7 +1362,7 @@ final class Admin_Test extends TestCase {
     }
 
     public function test_update_extra_profile_fields_falls_back_to_core_nonce_when_plugin_nonce_invalid_or_malformed(): void {
-        $admin = new Admin( new Wp_Http_Request() );
+        $admin = new Admin();
 
         $GLOBALS['wp_stubs_valid_nonce_actions'] = [ 'update-user_40' ];
 
@@ -1345,7 +1378,7 @@ final class Admin_Test extends TestCase {
     }
 
     public function test_update_extra_profile_fields_ignores_array_inputs_and_updates_scalar_date_and_int_fields(): void {
-        $admin = new Admin( new Wp_Http_Request() );
+        $admin = new Admin();
 
         $_POST = [
             'racketmanager_profile_nonce' => 'test_nonce',
@@ -1368,7 +1401,7 @@ final class Admin_Test extends TestCase {
     // =========================================================================
 
     public function test_schedule_player_ratings_returns_error_when_container_is_null(): void {
-        $admin  = new Admin( new Wp_Http_Request() );
+        $admin  = new Admin();
         $result = $admin->schedule_player_ratings();
 
         self::assertInstanceOf( WP_Error::class, $result );
@@ -1378,7 +1411,7 @@ final class Admin_Test extends TestCase {
     public function test_schedule_player_ratings_returns_error_when_player_service_is_missing(): void {
         $container = new Simple_Container();
 
-        $admin  = new Admin( new Wp_Http_Request(), player_service: null );
+        $admin  = new Admin();
         $result = $admin->schedule_player_ratings();
 
         self::assertInstanceOf( WP_Error::class, $result );
@@ -1391,7 +1424,7 @@ final class Admin_Test extends TestCase {
             ->method( 'schedule_global_player_ratings' )
             ->willReturn( true );
 
-        $admin = new Admin( new Wp_Http_Request(), player_service: $player_service );
+        $admin = new Admin( null, null, null, null, null, $player_service );
 
         self::assertTrue( $admin->schedule_player_ratings() );
     }
@@ -1413,7 +1446,6 @@ final class Admin_Test extends TestCase {
             new Wp_Http_Request()
         );
         $admin        = new Admin(
-            new Wp_Http_Request(),
             null,
             $admin_router,
             new Asset_Manager( new Wp_Http_Request() )
@@ -1454,7 +1486,6 @@ final class Admin_Test extends TestCase {
             new Wp_Http_Request()
         );
         $admin        = new Admin(
-            new Wp_Http_Request(),
             null,
             $admin_router,
             new Asset_Manager( new Wp_Http_Request() )
@@ -1573,7 +1604,6 @@ final class Admin_Test extends TestCase {
 
     public function test_menu_registers_plugin_action_links_filter(): void {
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() )
@@ -1589,7 +1619,6 @@ final class Admin_Test extends TestCase {
 
     public function test_menu_with_null_admin_router_registers_without_throwing(): void {
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() )
@@ -1612,7 +1641,6 @@ final class Admin_Test extends TestCase {
         ];
 
         $admin = new Admin(
-            new Wp_Http_Request(),
             null,
             null,
             new Asset_Manager( new Wp_Http_Request() )
@@ -1631,7 +1659,7 @@ final class Admin_Test extends TestCase {
     // =========================================================================
 
     public function test_scroll_top_renders_top_anchor_with_translated_text(): void {
-        $admin = new Admin( new Wp_Http_Request() );
+        $admin = new Admin();
 
         ob_start();
         $admin->scroll_top();

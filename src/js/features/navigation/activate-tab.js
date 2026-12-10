@@ -78,8 +78,8 @@ export function initializeActivateTab(root = document) {
     }
     markers.push(...context.querySelectorAll('[data-action="activate-tab"]:not([data-tab-activated])'));
     markers.forEach((elem) => {
-      elem.setAttribute('data-tab-activated', 'true');
-      const tabId = elem.dataset?.tabid || elem.getAttribute('data-tabid');
+        elem.dataset.tabActivated = 'true';
+      const tabId = elem.dataset?.tabid || elem.dataset.tabid;
       if (tabId) {
         activaTab(tabId);
       }

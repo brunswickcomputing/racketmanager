@@ -7,7 +7,6 @@ use InvalidArgumentException;
 use Racketmanager\Domain\Fixture\Fixture_Date;
 use Racketmanager\Domain\Fixture\Fixture_Time_Parser;
 use Racketmanager\Domain\Scoring\Set_Normalizer;
-use Racketmanager\Domain\Scoring\Set_Score;
 use Racketmanager\Domain\Value_Objects\Match_Day;
 use Racketmanager\Domain\Value_Objects\Points;
 use Racketmanager\Domain\Value_Objects\Season_Identifier;
@@ -30,6 +29,7 @@ readonly class Fixture_Hydration_DTO {
     public ?Fixture_Date $original_fixture_date;
     public ?Season_Identifier $season_vo;
     public ?Match_Day $match_day_vo;
+    private const string LEGACY_COMMENTS_KEY = 'legacy';
 
     /**
      * Constructs a fixture data object and initialises derived team, points, date, and start time values.
@@ -103,7 +103,7 @@ readonly class Fixture_Hydration_DTO {
         public ?float $home_points_tie = null,
         public ?float $away_points_tie = null,
         public ?int $post_id = null,
-        public ?string $final = null,
+        public ?string $final = null, // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.finalFound
         public ?array $custom = null,
         public ?int $updated_user = null,
         public ?string $updated = null,
@@ -128,17 +128,7 @@ readonly class Fixture_Hydration_DTO {
         $this->original_fixture_date = null !== $date_original ? Fixture_Date::from_string( $date_original ) : null;
         $this->season_vo             = null !== $season && '' !== trim( $season ) ? Season_Identifier::from_string( $season ) : null;
         $this->match_day_vo          = null !== $match_day ? Match_Day::from_stored_int( $match_day ) : null;
-        if ( ! $this->has_explicit_start_time && null === $start_time && null !== $this->date ) {
-            $this->start_time = Fixture_Time_Parser::extract_time_from_datetime( $this->date );
-        } elseif ( null !== $start_time ) {
-            try {
-                $this->start_time = Fixture_Time_Parser::normalize_start_time( $start_time );
-            } catch ( InvalidArgumentException ) {
-                $this->start_time = Fixture_Time_Parser::extract_time_from_datetime( $this->date );
-            }
-        } else {
-            $this->start_time = null;
-        }
+        $this->start_time            = $this->resolve_input_start_time( $start_time );
     }
 
     /**
@@ -150,7 +140,124 @@ readonly class Fixture_Hydration_DTO {
      * @throws InvalidArgumentException|Throwable If a required serialized value cannot be unserialized or normalized.
      */
     public static function from_object( object $data ): self {
-        $custom = self::decode_value( $data->custom ?? null, 'custom' );
+        $has_explicit_start_time = false;
+        $start_time              = self::resolve_start_time( $data, $has_explicit_start_time );
+
+        return new self(
+            id: self::int_or_null( $data, 'id' ),
+            fixture_title: self::string_or_null( $data, 'fixture_title', 'title' ),
+            link: self::string_or_null( $data, 'link' ),
+            group: self::string_or_null( $data, 'group' ),
+            date: self::string_or_null( $data, 'date' ),
+            date_original: self::string_or_null( $data, 'date_original' ),
+            home_team: self::string_or_null( $data, 'home_team' ),
+            away_team: self::string_or_null( $data, 'away_team' ),
+            match_day: self::int_or_null( $data, 'match_day' ),
+            location: self::string_or_null( $data, 'location' ),
+            host: self::string_or_null( $data, 'host' ),
+            league_id: self::int_or_null( $data, 'league_id' ),
+            season: self::string_or_null( $data, 'season' ),
+            home_points: self::string_or_null( $data, 'home_points' ),
+            away_points: self::string_or_null( $data, 'away_points' ),
+            winner_id: self::int_or_null( $data, 'winner_id' ),
+            loser_id: self::int_or_null( $data, 'loser_id' ),
+            status: self::int_or_null( $data, 'status' ),
+            linked_fixture: self::int_or_null( $data, 'linked_match', 'linked_fixture' ),
+            leg: self::int_or_null( $data, 'leg' ),
+            winner_id_tie: self::int_or_null( $data, 'winner_id_tie' ),
+            loser_id_tie: self::int_or_null( $data, 'loser_id_tie' ),
+            home_points_tie: self::float_or_null( $data, 'home_points_tie' ),
+            away_points_tie: self::float_or_null( $data, 'away_points_tie' ),
+            post_id: self::int_or_null( $data, 'post_id' ),
+            final: self::string_or_null( $data, 'final', 'final_round' ),
+            custom: self::resolve_custom( $data ),
+            updated_user: self::int_or_null( $data, 'updated_user' ),
+            updated: self::string_or_null( $data, 'updated' ),
+            date_result_entered: self::string_or_null( $data, 'date_result_entered' ),
+            date_result_confirmed: self::string_or_null( $data, 'date_result_confirmed' ),
+            confirmed: self::string_or_null( $data, 'confirmed' ),
+            home_captain: self::int_or_null( $data, 'home_captain' ),
+            away_captain: self::int_or_null( $data, 'away_captain' ),
+            comments: self::resolve_comments( $data ),
+            updated_by: self::string_or_null( $data, 'updated_by' ),
+            start_time: $start_time,
+            rubbers: self::resolve_rubbers( $data ),
+            has_explicit_start_time: $has_explicit_start_time
+        );
+    }
+
+    /**
+     * Returns the first set property value from the given object.
+     *
+     * Uses isset(), so properties with null values are treated as unset.
+     *
+     * @param object $data Object to inspect.
+     * @param string ...$properties Property names to check in order.
+     *
+     * @return mixed First set property value, or null when none of the properties are set.
+     */
+    private static function first_set( object $data, string ...$properties ): mixed {
+        foreach ( $properties as $property ) {
+            if ( isset( $data->$property ) ) {
+                return $data->$property;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Returns the first set property value as an integer, or null when none is set.
+     *
+     * @param object $data Source object to inspect.
+     * @param string ...$properties Property names to check in order.
+     *
+     * @return ?int First set property value cast to an integer, or null when no property is set.
+     * @throws Throwable If resolving the first set property fails.
+     */
+    private static function int_or_null( object $data, string ...$properties ): ?int {
+        $value = self::first_set( $data, ...$properties );
+        return null === $value ? null : (int) $value;
+    }
+
+    /**
+     * Returns the first set property value as a string, or null when no value exists.
+     *
+     * @param object $data Object to inspect for the requested properties.
+     * @param string ...$properties Property names to check in order.
+     *
+     * @return string|null The first set property value cast to a string, or null if none is found.
+     *
+     * @throws Throwable If resolving the first set property fails.
+     */
+    private static function string_or_null( object $data, string ...$properties ): ?string {
+        $value = self::first_set( $data, ...$properties );
+        return null === $value ? null : (string) $value;
+    }
+
+    /**
+     * Returns the first set property value as a float, or null when none is set.
+     *
+     * @param object $data Object to inspect for the requested properties.
+     * @param string ...$properties Property names to check in order.
+     *
+     * @return float|null The first set property value cast to float, or null if no value is found.
+     */
+    private static function float_or_null( object $data, string ...$properties ): ?float {
+        $value = self::first_set( $data, ...$properties );
+        return null === $value ? null : (float) $value;
+    }
+
+    /**
+     * Resolves the object's custom value into a normalised array or null.
+     *
+     * @param object $data Object containing the optional custom value to decode and normalize.
+     *
+     * @return array|null The normalized custom value, an empty array for blank strings, or null when no custom value exists.
+     *
+     * @throws Throwable If decoding or normalizing the custom value fails.
+     */
+    private static function resolve_custom( object $data ): ?array {
+        $custom = self::decode_value( $data->custom ?? null );
         if ( is_string( $custom ) && '' === trim( $custom ) ) {
             $custom = array();
         }
@@ -158,56 +265,37 @@ readonly class Fixture_Hydration_DTO {
         if ( null !== $custom && ! is_array( $custom ) ) {
             $custom = (array) $custom;
         }
+        return $custom;
+    }
 
-        $comments = self::decode_value( $data->comments ?? null, 'comments' );
-        if ( ! is_array( $comments ) && ! is_null( $comments ) ) {
-            $comments = array( 'legacy' => $comments );
+    /**
+     * Resolves decoded comments from the data object.
+     *
+     * Non-array legacy comment values are wrapped under the legacy comments key.
+     *
+     * @param object $data Object containing the raw comments value.
+     *
+     * @return array|null Decoded comments, or null when no comments value exists.
+     *
+     * @throws Throwable If the comments value is not an array.
+     */
+    private static function resolve_comments( object $data ): ?array {
+        $comments = self::decode_value( $data->comments ?? null );
+        if ( null !== $comments && ! is_array( $comments ) ) {
+            $comments = array( self::LEGACY_COMMENTS_KEY => $comments );
         }
+        return $comments;
+    }
 
-        $has_explicit_start_time = false;
-        $start_time              = self::resolve_start_time( $data, $has_explicit_start_time );
-
-        return new self(
-            id: isset( $data->id ) ? (int) $data->id : null,
-            fixture_title: isset( $data->fixture_title ) ? (string) $data->fixture_title : ( isset( $data->title ) ? (string) $data->title : null ),
-            link: isset( $data->link ) ? (string) $data->link : null,
-            group: isset( $data->group ) ? (string) $data->group : null,
-            date: isset( $data->date ) ? (string) $data->date : null,
-            date_original: isset( $data->date_original ) ? (string) $data->date_original : null,
-            home_team: isset( $data->home_team ) ? (string) $data->home_team : null,
-            away_team: isset( $data->away_team ) ? (string) $data->away_team : null,
-            match_day: isset( $data->match_day ) ? (int) $data->match_day : null,
-            location: isset( $data->location ) ? (string) $data->location : null,
-            host: isset( $data->host ) ? (string) $data->host : null,
-            league_id: isset( $data->league_id ) ? (int) $data->league_id : null,
-            season: isset( $data->season ) ? (string) $data->season : null,
-            home_points: isset( $data->home_points ) ? (string) $data->home_points : null,
-            away_points: isset( $data->away_points ) ? (string) $data->away_points : null,
-            winner_id: isset( $data->winner_id ) ? (int) $data->winner_id : null,
-            loser_id: isset( $data->loser_id ) ? (int) $data->loser_id : null,
-            status: isset( $data->status ) ? (int) $data->status : null,
-            linked_fixture: isset( $data->linked_match ) ? (int) $data->linked_match : ( isset( $data->linked_fixture ) ? (int) $data->linked_fixture : null ),
-            leg: isset( $data->leg ) ? (int) $data->leg : null,
-            winner_id_tie: isset( $data->winner_id_tie ) ? (int) $data->winner_id_tie : null,
-            loser_id_tie: isset( $data->loser_id_tie ) ? (int) $data->loser_id_tie : null,
-            home_points_tie: isset( $data->home_points_tie ) ? (float) $data->home_points_tie : null,
-            away_points_tie: isset( $data->away_points_tie ) ? (float) $data->away_points_tie : null,
-            post_id: isset( $data->post_id ) ? (int) $data->post_id : null,
-            final: isset( $data->final ) ? (string) $data->final : ( isset( $data->final_round ) ? (string) $data->final_round : null ),
-            custom: $custom,
-            updated_user: isset( $data->updated_user ) ? (int) $data->updated_user : null,
-            updated: isset( $data->updated ) ? (string) $data->updated : null,
-            date_result_entered: isset( $data->date_result_entered ) ? (string) $data->date_result_entered : null,
-            date_result_confirmed: isset( $data->date_result_confirmed ) ? (string) $data->date_result_confirmed : null,
-            confirmed: isset( $data->confirmed ) ? (string) $data->confirmed : null,
-            home_captain: isset( $data->home_captain ) ? (int) $data->home_captain : null,
-            away_captain: isset( $data->away_captain ) ? (int) $data->away_captain : null,
-            comments: $comments,
-            updated_by: isset( $data->updated_by ) ? (string) $data->updated_by : null,
-            start_time: $start_time,
-            rubbers: isset( $data->rubbers ) && is_array( $data->rubbers ) ? $data->rubbers : null,
-            has_explicit_start_time: $has_explicit_start_time
-        );
+    /**
+     * Resolves the rubbers array from the given data object when available.
+     *
+     * @param object $data Object containing optional rubbers data.
+     *
+     * @return array|null The rubbers array if the property exists and is an array, or null otherwise.
+     */
+    private static function resolve_rubbers( object $data ): ?array {
+        return isset( $data->rubbers ) && is_array( $data->rubbers ) ? $data->rubbers : null;
     }
 
     /**
@@ -226,13 +314,14 @@ readonly class Fixture_Hydration_DTO {
                 return null;
             }
             try {
-                return Fixture_Time_Parser::normalize_start_time( (string) $data->start_time );
+                $response = Fixture_Time_Parser::normalize_start_time( (string) $data->start_time );
             } catch ( InvalidArgumentException ) {
                 // Lenient on hydration: if explicit start_time is malformed (e.g. '7pm'), fall back to date's time.
                 $has_explicit_start_time = false;
                 $raw_date                = isset( $data->date ) ? (string) $data->date : null;
-                return Fixture_Time_Parser::extract_time_from_datetime( $raw_date );
+                $response                = Fixture_Time_Parser::extract_time_from_datetime( $raw_date );
             }
+            return $response;
         }
 
         $has_explicit_start_time = false;
@@ -243,31 +332,21 @@ readonly class Fixture_Hydration_DTO {
     /**
      * Decodes a JSON-encoded string value for a fixture hydration field, rejecting PHP-serialized strings.
      *
-     * @param mixed  $value The value to inspect and decode.
-     * @param string $field The fixture hydration field name.
+     * @param mixed $value The value to inspect and decode.
      *
      * @return mixed The decoded value, original non-string value, or null if serialized/empty/invalid.
      */
-    private static function decode_value( mixed $value, string $field ): mixed {
+    private static function decode_value( mixed $value ): mixed {
         if ( ! is_string( $value ) ) {
             return $value;
         }
 
-        $trimmed = trim( $value );
-        if ( '' === $trimmed ) {
+        $normalized = trim( $value );
+        if ( '' === $normalized || Json_Column::is_serialized( $normalized ) ) {
             return null;
         }
 
-        if ( Json_Column::is_serialized( $trimmed ) ) {
-            return null;
-        }
-
-        $decoded = Json_Column::decode( $value );
-        if ( null !== $decoded ) {
-            return $decoded;
-        }
-
-        return $value;
+        return Json_Column::decode( $value ) ?? $value;
     }
 
     /**
@@ -280,5 +359,32 @@ readonly class Fixture_Hydration_DTO {
      */
     public static function from_array( array $data ): self {
         return self::from_object( (object) $data );
+    }
+
+    /**
+     * Resolves the fixture start time from an explicit input value or the fixture date.
+     *
+     * When no explicit start time is available, this falls back to extracting a time from the fixture date; invalid
+     * explicit input is also treated as a fallback to the fixture date.
+     *
+     * @param ?string $start_time Start time input to normalize, or null to derive it from the fixture date when possible.
+     *
+     * @return ?string Normalized start time, extracted fixture date time, or null when no time can be resolved.
+     *
+     * @throws InvalidArgumentException If extracting the time from the fixture date fails.
+     */
+    private function resolve_input_start_time( ?string $start_time ): ?string {
+        if ( ! $this->has_explicit_start_time && null === $start_time && null !== $this->date ) {
+            $response = Fixture_Time_Parser::extract_time_from_datetime( $this->date );
+        } elseif ( null !== $start_time ) {
+            try {
+                $response = Fixture_Time_Parser::normalize_start_time( $start_time );
+            } catch ( InvalidArgumentException ) {
+                $response = Fixture_Time_Parser::extract_time_from_datetime( $this->date );
+            }
+        } else {
+            $response = null;
+        }
+        return $response;
     }
 }

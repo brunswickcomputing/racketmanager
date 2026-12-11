@@ -81,9 +81,6 @@ class League_Standings_Presenter {
             ]
         );
 
-        $old_global_league = $GLOBALS['league'] ?? null;
-        $GLOBALS['league'] = $vm->league;
-
         $level = ob_get_level();
         try {
             return $this->renderer->render_to_string( $filename, $vm, $vars );
@@ -102,8 +99,6 @@ class League_Standings_Presenter {
         } catch ( Throwable $e ) {
             $this->restore_buffer_level( $level );
             throw $e;
-        } finally {
-            $GLOBALS['league'] = $old_global_league;
         }
     }
 

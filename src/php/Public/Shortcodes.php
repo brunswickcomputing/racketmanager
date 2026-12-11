@@ -336,8 +336,6 @@ class Shortcodes {
      * @return object
      */
     public function get_league( int $league_id ): ?object {
-        global $league;
-
         if ( 0 === $league_id ) {
             // Legacy no-arg get_league() fell back to the global $league; read it explicitly and resolve it.
             $league = $this->resolve_league( $GLOBALS['league'] ?? null );

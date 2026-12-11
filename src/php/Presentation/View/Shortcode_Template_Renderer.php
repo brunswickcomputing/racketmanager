@@ -84,45 +84,19 @@ class Shortcode_Template_Renderer implements Template_Renderer_Interface {
             $vars
         );
 
-        $had_league = array_key_exists( 'league', $GLOBALS );
-        $old_league = $GLOBALS['league'] ?? null;
-        if ( isset( $vars['league'] ) && is_object( $vars['league'] ) ) {
-            $GLOBALS['league'] = $vars['league'];
-        }
-
-        $had_event = array_key_exists( 'event', $GLOBALS );
-        $old_event = $GLOBALS['event'] ?? null;
-        if ( isset( $vars['event'] ) && is_object( $vars['event'] ) ) {
-            $GLOBALS['event'] = $vars['event'];
+        $override = $this->find_flat_theme_override( $template );
+        if ( null !== $override ) {
+            return $this->include_file( $override, $vars );
         }
 
         try {
-            $override = $this->find_flat_theme_override( $template );
-            if ( null !== $override ) {
-                return $this->include_file( $override, $vars );
-            }
+            $vm = ( isset( $vars['vm'] ) && is_object( $vars['vm'] ) ) ? $vars['vm'] : [];
+            return $this->renderer->render_to_string( $directory . $template, $vm, $vars );
+        } catch ( Template_Not_Found_Exception ) {
+            /* translators: %1$s: template %2$s: directory */
+            $msg = sprintf( __( 'Could not load template %1$s.php from %2$s directory', 'racketmanager' ), $template, 'templates/' . rtrim( $directory, '/' ) );
 
-            try {
-                $vm = ( isset( $vars['vm'] ) && is_object( $vars['vm'] ) ) ? $vars['vm'] : [];
-                return $this->renderer->render_to_string( $directory . $template, $vm, $vars );
-            } catch ( Template_Not_Found_Exception ) {
-                /* translators: %1$s: template %2$s: directory */
-                $msg = sprintf( __( 'Could not load template %1$s.php from %2$s directory', 'racketmanager' ), $template, 'templates/' . rtrim( $directory, '/' ) );
-
-                return $this->render_alert( $msg );
-            }
-        } finally {
-            if ( $had_league ) {
-                $GLOBALS['league'] = $old_league;
-            } else {
-                unset( $GLOBALS['league'] );
-            }
-
-            if ( $had_event ) {
-                $GLOBALS['event'] = $old_event;
-            } else {
-                unset( $GLOBALS['event'] );
-            }
+            return $this->render_alert( $msg );
         }
     }
 

@@ -21,7 +21,7 @@ $header = $model;
         if ( ! empty( $header->status_message ) ) {
             ?>
             <div class="text-center">
-                <span class="match__message match-warning" data-bs-toggle="tooltip" data-bs-title="<?php echo esc_attr( isset( $header->status_description ) ? $header->status_description : $header->status_message ); ?>"><?php echo esc_html( $header->status_message ); ?></span>
+                <span class="match__message match-warning" data-bs-toggle="tooltip" data-bs-title="<?php echo esc_attr( $header->status_description ?? $header->status_message ); ?>"><?php echo esc_html( $header->status_message ); ?></span>
             </div>
             <?php
         }

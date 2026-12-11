@@ -1,12 +1,12 @@
 <?php
 declare( strict_types=1 );
 
-namespace Racketmanager\Tests\Unit\Presentation\Presenters;
+namespace Racketmanager\Tests\Unit\Presentation\Presenters\Team;
 
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Domain\DTO\Team\Team_Hydration_DTO;
 use Racketmanager\Domain\Team\Team;
-use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Presentation\Presenters\Team_Details_Presenter;
 use Racketmanager\Services\Settings_Service;
 

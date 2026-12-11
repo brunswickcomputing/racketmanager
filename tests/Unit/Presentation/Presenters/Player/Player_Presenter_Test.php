@@ -1,14 +1,12 @@
 <?php
 declare( strict_types=1 );
 
-namespace Racketmanager\Tests\Unit\Presentation\Presenters;
+namespace Racketmanager\Tests\Unit\Presentation\Presenters\Player;
 
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Club\Club_Player;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\DTO\Club\Club_Player_DTO;
-use Racketmanager\Domain\Player\Player;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\View_Models\Club_Membership_View_Model;

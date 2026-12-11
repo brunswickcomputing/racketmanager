@@ -1,13 +1,12 @@
 <?php
 declare( strict_types=1 );
 
-namespace Racketmanager\Tests\Unit\Presentation\Presenters;
+namespace Racketmanager\Tests\Unit\Presentation\Presenters\Competition;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Competition\DTOs\Competition_Page_Result;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
-use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Exceptions\Template_Not_Found_Exception;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
@@ -1418,7 +1417,7 @@ final class Competition_Shortcode_Presenter_Test extends TestCase {
         $player_links = $detail_links['player_links'];
 
         ob_start();
-        include dirname( __DIR__, 4 ) . '/templates/competition/clubs.php';
+        include dirname( __DIR__, 5 ) . '/templates/competition/clubs.php';
         $output = (string) ob_get_clean();
 
         $this->assertStringContainsString( 'href="/league/premier-division/2026/team/men-1st/"', $output );
@@ -1467,7 +1466,7 @@ final class Competition_Shortcode_Presenter_Test extends TestCase {
         $player_links = $detail_links['player_links'];
 
         ob_start();
-        include dirname( __DIR__, 4 ) . '/templates/event/clubs.php';
+        include dirname( __DIR__, 5 ) . '/templates/event/clubs.php';
         $output = (string) ob_get_clean();
 
         $this->assertStringContainsString( 'href="/league/division-1/2026/team/ladies-1st/"', $output );
@@ -1531,7 +1530,7 @@ final class Competition_Shortcode_Presenter_Test extends TestCase {
         $team_links = $presenter->present_event_teams_links( $event, $event->teams );
 
         ob_start();
-        include dirname( __DIR__, 4 ) . '/templates/event/teams.php';
+        include dirname( __DIR__, 5 ) . '/templates/event/teams.php';
         $output = (string) ob_get_clean();
 
         // Distinct team hrefs
@@ -1580,7 +1579,7 @@ final class Competition_Shortcode_Presenter_Test extends TestCase {
         $team_links = $presenter->present_competition_teams_links( $competition, $teams );
 
         ob_start();
-        include dirname( __DIR__, 4 ) . '/templates/competition/teams.php';
+        include dirname( __DIR__, 5 ) . '/templates/competition/teams.php';
         $output = (string) ob_get_clean();
 
         // Distinct team hrefs

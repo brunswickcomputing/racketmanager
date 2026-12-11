@@ -8,7 +8,7 @@
 
 declare( strict_types=1 );
 
-namespace Racketmanager\Tests\Unit\Presentation\Presenters;
+namespace Racketmanager\Tests\Unit\Presentation\Presenters\League;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\League\DTOs\League_View_State;

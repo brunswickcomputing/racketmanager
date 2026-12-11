@@ -1,15 +1,15 @@
 <?php
 declare( strict_types=1 );
 
-namespace Racketmanager\Tests\Unit\Presentation\Presenters;
+namespace Racketmanager\Tests\Unit\Presentation\Presenters\League;
 
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\League\DTOs\League_View_State;
+use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
-use Racketmanager\Application\League\DTOs\League_View_State;
-use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Presentation\Presenters\League_Archive_Presenter;
 use Racketmanager\Presentation\View_Models\League_Archive_View_Model;
 

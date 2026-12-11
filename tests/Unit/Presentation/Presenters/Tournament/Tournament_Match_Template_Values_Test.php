@@ -1,7 +1,7 @@
 <?php
 declare( strict_types=1 );
 
-namespace Racketmanager\Tests\Unit\Presentation\Presenters;
+namespace Racketmanager\Tests\Unit\Presentation\Presenters\Tournament;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;

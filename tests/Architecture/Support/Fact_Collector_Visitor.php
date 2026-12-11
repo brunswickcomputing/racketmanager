@@ -391,6 +391,9 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
         if ( $node->var instanceof Expr\Variable && 'GLOBALS' === $node->var->name && $node->dim instanceof Scalar\String_ ) {
             $this->globals[] = [ 'name' => $node->dim->value, 'via' => 'GLOBALS', 'line' => $node->getStartLine() ];
             $this->variables[] = [ 'name' => $node->dim->value, 'line' => $node->getStartLine() ];
+        } elseif ( $node->var instanceof Expr\Variable && 'GLOBALS' === $node->var->name && null !== $node->dim ) {
+            // Non-literal key: record the leading literal prefix (concat / interpolation) or `{expr}`.
+            $this->globals[] = [ 'name' => self::dynamic_key_name( $node->dim ), 'via' => 'GLOBALS', 'line' => $node->getStartLine() ];
         }
     }
 
@@ -440,6 +443,23 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
         }
 
         return [ $target ];
+    }
+
+    /**
+     * Name for a non-literal $GLOBALS key: the leading literal prefix plus `{expr}`, or just `{expr}`.
+     */
+    private static function dynamic_key_name( Expr $dim ): string {
+        while ( $dim instanceof Expr\BinaryOp\Concat ) {
+            $dim = $dim->left;
+        }
+        if ( $dim instanceof Scalar\String_ && '' !== $dim->value ) {
+            return $dim->value . '{expr}';
+        }
+        if ( $dim instanceof Scalar\InterpolatedString && ! empty( $dim->parts ) && $dim->parts[0] instanceof Node\InterpolatedStringPart && '' !== $dim->parts[0]->value ) {
+            return $dim->parts[0]->value . '{expr}';
+        }
+
+        return '{expr}';
     }
 
     /**

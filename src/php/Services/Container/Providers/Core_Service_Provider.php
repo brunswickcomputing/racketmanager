@@ -41,6 +41,7 @@ use Racketmanager\Domain\Events\Domain_Event_Serializer_Interface;
 use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\Ports\Rating_Gateway_Interface;
 use Racketmanager\Application\Account\Ports\User_Favourites_Gateway_Interface;
+use Racketmanager\Exceptions\Plugin_Exception;
 use Racketmanager\Infrastructure\Events\Json_Domain_Event_Serializer;
 use Racketmanager\Infrastructure\Events\Simple_Domain_Event_Dispatcher;
 use Racketmanager\Infrastructure\Events\Wordpress_Async_Domain_Event_Queue;
@@ -131,7 +132,6 @@ use Racketmanager\Services\Settings_Service;
 use Racketmanager\Services\Validator\Competition_Config_Validator_Factory;
 use Racketmanager\Services\View\Php_View_Renderer;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
-use RuntimeException;
 use wpdb;
 
 /**
@@ -309,6 +309,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
      */
     private function register_repositories( Simple_Container $container ): void {
 
+        $container->set( wpdb::class, static fn(): wpdb => self::current_wpdb() );
         $container->set( Season_Repository_Interface::class, fn( Simple_Container $c ): Season_Repository_Interface => new Season_Repository( self::resolve_wpdb( $c ) ) );
         $container->alias( Season_Repository::class, Season_Repository_Interface::class );
 
@@ -349,12 +350,22 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
      * @param Simple_Container $c Container instance.
      *
      * @return wpdb Database connection.
-     * @throws RuntimeException When no database connection is available.
+     * @throws Plugin_Exception When no database connection is available.
      */
     public static function resolve_wpdb( Simple_Container $c ): wpdb {
-        $connection = $c->has_definition( wpdb::class ) ? $c->get( wpdb::class ) : Wpdb_Connection::current();
+        return $c->has_definition( wpdb::class ) ? $c->get( wpdb::class ) : self::current_wpdb();
+    }
+
+    /**
+     * Returns the active database connection.
+     *
+     * @return wpdb
+     * @throws Plugin_Exception When no connection is available.
+     */
+    private static function current_wpdb(): wpdb {
+        $connection = Wpdb_Connection::current();
         if ( ! $connection instanceof wpdb ) {
-            throw new RuntimeException( 'No wpdb database connection is available.' );
+            throw new Plugin_Exception( 'No wpdb database connection is available.' );
         }
         return $connection;
     }
@@ -480,7 +491,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set(
             Serialized_Data_Migration_Service::class,
             fn( Simple_Container $c ): Serialized_Data_Migration_Service => new Serialized_Data_Migration_Service(
-                $c->has_definition( wpdb::class ) ? $c->get( wpdb::class ) : null
+                self::resolve_wpdb( $c )
             )
         );
     }

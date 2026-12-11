@@ -3,7 +3,6 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
-use LogicException;
 use RuntimeException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
@@ -241,20 +240,5 @@ final class Upgrade_Admin_Controller_Test extends TestCase {
         self::assertStringContainsString( '<p>Upgrade failed</p>', $result['message'] );
         self::assertStringContainsString( '<p>Custom query failed unbracketed</p>', $result['message'] );
         self::assertStringEndsWith( '<p>WordPress database error</p>', $result['message'] );
-    }
-
-    public function test_post_upgrade_throws_logic_exception_when_wpdb_unavailable(): void {
-        $this->guard->expects( self::once() )
-            ->method( 'assert_allowed' );
-
-        unset( $GLOBALS['wpdb'] );
-        $controller = new Upgrade_Admin_Controller(
-            $this->racketmanager,
-            $this->guard,
-            null
-        );
-
-        $this->expectException( LogicException::class );
-        $controller->upgrade_page( array(), array( 'doUpgrade' => '1' ) );
     }
 }

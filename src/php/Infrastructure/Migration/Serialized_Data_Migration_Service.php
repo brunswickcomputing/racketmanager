@@ -4,7 +4,6 @@ declare( strict_types=1 );
 namespace Racketmanager\Infrastructure\Migration;
 
 use InvalidArgumentException;
-use LogicException;
 use Racketmanager\Exceptions\Plugin_Exception;
 use Random\RandomException;
 use RuntimeException;
@@ -69,17 +68,17 @@ class Serialized_Data_Migration_Service {
     /**
      * Database connection.
      *
-     * @var wpdb|null
+     * @var wpdb
      */
-    private ?wpdb $wpdb;
+    private wpdb $wpdb;
 
     /**
      * Serialized_Data_Migration_Service constructor.
      *
-     * @param wpdb|null $wpdb Optional WordPress database object.
+     * @param wpdb $wpdb WordPress database object.
      */
-    public function __construct( ?wpdb $wpdb = null ) {
-        $this->wpdb = $wpdb ?? ( $GLOBALS['wpdb'] ?? null );
+    public function __construct( wpdb $wpdb ) {
+        $this->wpdb = $wpdb;
     }
 
     /**
@@ -803,12 +802,8 @@ class Serialized_Data_Migration_Service {
      * Requires and returns the database connection.
      *
      * @return wpdb
-     * @throws LogicException When wpdb is not configured.
      */
     private function require_wpdb(): wpdb {
-        if ( null === $this->wpdb ) {
-            throw new LogicException( 'Serialized_Data_Migration_Service requires an active database connection.' );
-        }
         return $this->wpdb;
     }
 }

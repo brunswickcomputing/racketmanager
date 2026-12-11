@@ -265,11 +265,7 @@ class Tournament_Ajax_Adapter {
         $args['season'] = $valid_season;
         $args['id']     = $event_id;
 
-        if ( isset( $GLOBALS['racketmanager_event_partner_modal_callback'] ) && is_callable( $GLOBALS['racketmanager_event_partner_modal_callback'] ) ) {
-            $output = ( $GLOBALS['racketmanager_event_partner_modal_callback'] )( $event_id, $args );
-        } else {
-            $output = Template_Tag_Dispatcher::render( 'event-partner', $args );
-        }
+        $output = Template_Tag_Dispatcher::render( 'event-partner', $args );
 
         return $this->response_factory->create_raw_response( $output );
     }

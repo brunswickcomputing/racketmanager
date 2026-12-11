@@ -746,9 +746,9 @@ final class Layer_Rules {
             ),
             new Layer_Rule(
                 'repositories.require_wpdb_injection',
-                'Repository and query constructors must declare wpdb as a required parameter (not nullable, no default)',
+                'Repository, query and migration-service constructors must declare wpdb as a required parameter (not nullable, no default)',
                 'Declare `wpdb $wpdb` (no `?`, no `|null`, no `= null`) and let the container pass Core_Service_Provider::resolve_wpdb() (audit 2026-12 P1-5, INF-3).',
-                [ self::REPOSITORIES ],
+                [ self::REPOSITORIES, self::INFRASTRUCTURE . 'Migration/' ],
                 Rule_Kind::FORBIDDEN_OPTIONAL_CONSTRUCTOR_PARAM_TYPE,
                 [ 'wpdb' ],
                 Rule_Mode::STRICT
@@ -923,6 +923,15 @@ final class Layer_Rules {
                         'Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher::set_container',
                     ],
                 ],
+                Rule_Mode::STRICT
+            ),
+            new Layer_Rule(
+                'all.no_globals_rendering_state',
+                'Production code and templates must not read or write $GLOBALS[\'event\'|\'league\'|\'racketmanager_*\'] (or declare global $event / $league), or use non-literal $GLOBALS keys',
+                'Resolve the id from shortcode attributes or query vars, pass context as an argument, and inject collaborators instead of test-callback globals (audit 2026-12 P1-5, DEL-2).',
+                [ self::SRC, self::TEMPLATES ],
+                Rule_Kind::FORBIDDEN_GLOBAL,
+                [ 'event', 'league', 'racketmanager_*', '{expr}' ],
                 Rule_Mode::STRICT
             ),
             new Layer_Rule(

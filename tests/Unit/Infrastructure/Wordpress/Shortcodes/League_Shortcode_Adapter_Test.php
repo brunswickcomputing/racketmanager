@@ -172,11 +172,8 @@ class League_Shortcode_Adapter_Test extends TestCase {
 
         $adapter = $this->create_standings_adapter( $league_obj );
 
-        global $league;
-        $league = $league_obj;
-
-        // Calling with empty array (no season, no group)
-        $output = $adapter->show_standings( [] );
+        // No season, no group
+        $output = $adapter->show_standings( [ 'league_id' => 1 ] );
         $this->assertStringContainsString( 'Division 1', $output );
         $this->assertStringContainsString( 'Westcliff 1', $output );
     }

@@ -97,6 +97,7 @@ use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Season_Service;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Services\Team_Service;
+use wpdb;
 use Racketmanager\Services\Registration_Service;
 use Racketmanager\Services\Finance_Service;
 use Racketmanager\Services\Player_Service;
@@ -1053,6 +1054,7 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
             fn( Simple_Container $c ) => new Upgrade_Admin_Controller(
                 $app ?? throw new LogicException( 'RacketManager instance required for upgrade_admin_controller' ),
                 $c->get( Action_Guard_Interface::class ),
+                $c->get( wpdb::class ),
             )
         );
 

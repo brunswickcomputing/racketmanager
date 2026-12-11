@@ -36,10 +36,6 @@ final class Migrate_Serialized_Data_Command_Test extends TestCase {
     public function test_construct_resolves_service_from_bootstrapped_container(): void {
         $container = $this->createMock( Simple_Container::class );
         $container->expects( self::once() )
-            ->method( 'has' )
-            ->with( Serialized_Data_Migration_Service::class )
-            ->willReturn( true );
-        $container->expects( self::once() )
             ->method( 'get' )
             ->with( Serialized_Data_Migration_Service::class )
             ->willReturn( $this->migration_service );
@@ -52,10 +48,6 @@ final class Migrate_Serialized_Data_Command_Test extends TestCase {
 
     public function test_construct_resolves_service_from_explicit_container(): void {
         $container = $this->createMock( Simple_Container::class );
-        $container->expects( self::once() )
-            ->method( 'has' )
-            ->with( Serialized_Data_Migration_Service::class )
-            ->willReturn( true );
         $container->expects( self::once() )
             ->method( 'get' )
             ->with( Serialized_Data_Migration_Service::class )
@@ -186,5 +178,12 @@ final class Migrate_Serialized_Data_Command_Test extends TestCase {
         self::assertContains( 'Failed to unserialize row 1', WP_CLI::$warnings );
         self::assertContains( 'Migration completed: 1 total rows scanned, 0 rows (0 columns) migrated across 2 tables with 1 error(s).', WP_CLI::$errors );
         self::assertEmpty( WP_CLI::$successes );
+    }
+
+    public function test_constructor_throws_without_container(): void {
+        \Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap::reset();
+        $this->expectException( \LogicException::class );
+        $this->expectExceptionMessage( 'Container is required to resolve the migration service.' );
+        new Migrate_Serialized_Data_Command();
     }
 }

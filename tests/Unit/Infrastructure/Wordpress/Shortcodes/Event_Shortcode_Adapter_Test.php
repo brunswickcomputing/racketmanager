@@ -140,7 +140,7 @@ class Event_Shortcode_Adapter_Test extends TestCase {
         $this->assertSame( 'event', $vm->template_type );
     }
 
-    public function test_normalize_atts_resolves_event_id_and_name_from_query_vars_and_globals(): void {
+    public function test_normalize_atts_resolves_event_id_and_name_from_query_vars(): void {
         global $wp;
 
         $handler = $this->createMock( Get_Event_Handler::class );
@@ -163,7 +163,7 @@ class Event_Shortcode_Adapter_Test extends TestCase {
         $output = $adapter->show_event( [] );
         $this->assertSame( 'rendered_event', $output );
 
-        // Test fallback to global $event and name resolution with hyphen replacement
+        // Test name resolution from the event query var with hyphen replacement
         $wp = (object) [ 'query_vars' => [ 'event' => 'mens-singles' ] ];
         $name_handler = $this->createMock( Get_Event_Handler::class );
         $name_handler->expects( $this->once() )

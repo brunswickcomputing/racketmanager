@@ -112,8 +112,8 @@ class Shortcodes {
     /**
      * Resolve a league from an id, name, League instance or raw row object.
      *
-     * Mirrors the legacy `Racketmanager\get_league()` helper (minus the implicit global fallback,
-     * which callers must perform explicitly).
+     * Mirrors the legacy `Racketmanager\get_league()` helper. The league is always supplied by the
+     * caller; no global league context is consulted.
      *
      * @param object|int|string|null $league league id, name, League or row object.
      *
@@ -331,17 +331,17 @@ class Shortcodes {
     /**
      * Get league
      *
+     * Returns null for a zero id. No global league context is consulted.
+     *
      * @param int $league_id league id.
      *
-     * @return object
+     * @return object|null
      */
     public function get_league( int $league_id ): ?object {
         if ( 0 === $league_id ) {
-            // Legacy no-arg get_league() fell back to the global $league; read it explicitly and resolve it.
-            $league = $this->resolve_league( $GLOBALS['league'] ?? null );
-        } else {
-            $league = $this->resolve_league( $league_id );
+            return null;
         }
+        $league = $this->resolve_league( $league_id );
 
         return $league ?: null;
     }

@@ -4,7 +4,6 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Integration\Migration;
 
 use InvalidArgumentException;
-use LogicException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service;
@@ -18,7 +17,7 @@ final class Serialized_Data_Migration_Integration_Test extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
-        $this->service = new Serialized_Data_Migration_Service();
+        $this->service = new Serialized_Data_Migration_Service( $this->createStub( wpdb::class ) );
     }
 
     public function test_migrate_value_converts_serialized_array_to_json(): void {
@@ -433,17 +432,6 @@ final class Serialized_Data_Migration_Integration_Test extends TestCase {
         $this->expectExceptionMessage( 'Unknown target table: non_existent' );
 
         $service->migrate_all( table_filter: 'non_existent' );
-    }
-
-    public function test_require_wpdb_throws_logic_exception_when_no_database(): void {
-        $service = new Serialized_Data_Migration_Service();
-        $ref     = new \ReflectionProperty( $service, 'wpdb' );
-        $ref->setValue( $service, null );
-
-        $this->expectException( LogicException::class );
-        $this->expectExceptionMessage( 'Serialized_Data_Migration_Service requires an active database connection.' );
-
-        $service->migrate_table( 'wp_test', [ 'col' ] );
     }
 
     public function test_migrate_value_losslessly_extracts_private_and_protected_properties_from_serialized_objects(): void {

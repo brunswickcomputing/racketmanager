@@ -27,9 +27,12 @@ use Racketmanager\RacketManager;
 use Racketmanager\Services\Competition_Entry_Service;
 use Racketmanager\Services\Finance_Service;
 use Racketmanager\Services\Tournament_Service;
+use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use WP_Error;
 
 class Tournament_Ajax_Adapter_Test extends TestCase {
+    use Manages_Wordpress_Globals;
+
     private Stub|Security_Service_Interface $security_service;
     private Competition_Entry_Service|MockObject|Stub $competition_entry_service;
     private Finance_Service|MockObject|Stub $finance_service;
@@ -37,21 +40,21 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
+        $this->backup_globals();
         $this->security_service          = $this->createStub( Security_Service_Interface::class );
         $this->competition_entry_service = $this->createStub( Competition_Entry_Service::class );
         $this->finance_service           = $this->createStub( Finance_Service::class );
         $this->adapter                   = $this->make_adapter();
-        $post                           = array();
-        $post                        = array();
         $GLOBALS['wp_stubs_get_current_user_id'] = 1;
     }
 
     protected function tearDown(): void {
         unset(
             $GLOBALS['wp_stubs_get_current_user_id'],
-            $GLOBALS['wp_stubs_current_user_id'],
-            $GLOBALS['racketmanager_event_partner_modal_callback']
+            $GLOBALS['wp_stubs_current_user_id']
         );
+        remove_shortcode( 'event-partner' );
+        $this->restore_globals();
         parent::tearDown();
     }
 
@@ -424,10 +427,11 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
     public function test_team_partner_sanitizes_malicious_season(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
         $received_args = null;
-        $GLOBALS['racketmanager_event_partner_modal_callback'] = function ( $event_id, $args ) use ( &$received_args ) {
+        $stub = static function ( $args ) use ( &$received_args ) {
             $received_args = $args;
             return 'modal-content';
         };
+        add_shortcode( 'event-partner', $stub );
 
         $post = [
             'security' => 'ok',
@@ -438,7 +442,7 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         $response = $this->adapter->team_partner( $post );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertNotNull( $received_args );
-        $this->assertNull( $received_args['season'] );
+        $this->assertSame( '', $received_args['season'] );
     }
 
     public function test_tournament_entry_request_rejects_disallowed_event_and_does_not_call_service(): void {
@@ -597,10 +601,11 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         $adapter = $this->make_adapter( $tournament_service );
 
         $received_args = null;
-        $GLOBALS['racketmanager_event_partner_modal_callback'] = function ( $event_id, $args ) use ( &$received_args ) {
+        $stub = static function ( $args ) use ( &$received_args ) {
             $received_args = $args;
             return 'modal-content';
         };
+        add_shortcode( 'event-partner', $stub );
 
         $post = [
             'security'      => 'ok',
@@ -612,7 +617,7 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         $response = $adapter->team_partner( $post );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertNotNull( $received_args );
-        $this->assertNull( $received_args['season'] );
+        $this->assertSame( '', $received_args['season'] );
     }
 
     public function test_team_partner_preserves_matching_tournament_season(): void {
@@ -627,10 +632,11 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         $adapter = $this->make_adapter( $tournament_service );
 
         $received_args = null;
-        $GLOBALS['racketmanager_event_partner_modal_callback'] = function ( $event_id, $args ) use ( &$received_args ) {
+        $stub = static function ( $args ) use ( &$received_args ) {
             $received_args = $args;
             return 'modal-content';
         };
+        add_shortcode( 'event-partner', $stub );
 
         $post = [
             'security'      => 'ok',
@@ -824,10 +830,11 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         $adapter = $this->make_adapter( $tournament_service );
 
         $received_args = null;
-        $GLOBALS['racketmanager_event_partner_modal_callback'] = function ( $event_id, $args ) use ( &$received_args ) {
+        $stub = static function ( $args ) use ( &$received_args ) {
             $received_args = $args;
             return 'modal-content';
         };
+        add_shortcode( 'event-partner', $stub );
 
         $post = [
             'security'     => 'ok',
@@ -839,7 +846,7 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         $response = $adapter->team_partner( $post );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertNotNull( $received_args );
-        $this->assertSame( 8, $received_args['tournament_id'] );
+        $this->assertSame( '8', $received_args['tournament_id'] );
         $this->assertSame( '2026', $received_args['season'] );
     }
 }

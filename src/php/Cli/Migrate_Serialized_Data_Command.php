@@ -4,11 +4,11 @@ declare( strict_types=1 );
 namespace Racketmanager\Cli;
 
 use InvalidArgumentException;
+use LogicException;
 use Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service;
 use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
 use Racketmanager\Services\Container\Simple_Container;
 use WP_CLI;
-use wpdb;
 
 /**
  * CLI command to migrate legacy PHP serialized data in custom database tables to JSON.
@@ -29,22 +29,20 @@ class Migrate_Serialized_Data_Command {
      *
      * @param Simple_Container|null                  $container         Optional DI container.
      * @param Serialized_Data_Migration_Service|null $migration_service Optional explicit migration service.
-     * @param wpdb|null                              $wpdb              Optional explicit database instance.
+     *
+     * @throws LogicException When no container is available.
      */
     public function __construct(
         ?Simple_Container $container = null,
-        ?Serialized_Data_Migration_Service $migration_service = null,
-        ?wpdb $wpdb = null
+        ?Serialized_Data_Migration_Service $migration_service = null
     ) {
         if ( null === $migration_service ) {
             $container ??= Plugin_Bootstrap::container();
-            if ( null !== $container && $container->has( Serialized_Data_Migration_Service::class ) ) {
-                /** @var Serialized_Data_Migration_Service $migration_service */
-                $migration_service = $container->get( Serialized_Data_Migration_Service::class );
-            } else {
-                $db = $wpdb ?? ( ( null !== $container && $container->has_definition( wpdb::class ) ) ? $container->get( wpdb::class ) : ( $GLOBALS['wpdb'] ?? null ) );
-                $migration_service = new Serialized_Data_Migration_Service( $db );
+            if ( null === $container ) {
+                throw new LogicException( 'Container is required to resolve the migration service.' );
             }
+            /** @var Serialized_Data_Migration_Service $migration_service */
+            $migration_service = $container->get( Serialized_Data_Migration_Service::class );
         }
         $this->migration_service = $migration_service;
     }

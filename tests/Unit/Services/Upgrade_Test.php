@@ -279,7 +279,7 @@ final class Upgrade_Test extends TestCase {
         $actions         = new Admin_Action_Adapter( $message_service, $redirector, new Wp_Http_Request() );
         $guard           = new Wp_Action_Guard();
 
-        $controller = new Upgrade_Admin_Controller( $plugin, $guard );
+        $controller = new Upgrade_Admin_Controller( $plugin, $guard, $db );
         $plugin->container->set( Upgrade_Admin_Controller::class, fn() => $controller );
 
         $screens = new Admin_Screen_Presenter(

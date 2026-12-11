@@ -60,12 +60,11 @@ class Ajax_Adapter_Test extends TestCase {
             $GLOBALS['test_tournament_obj'],
             $GLOBALS['test_event_obj'],
             $GLOBALS['test_league_obj'],
-            $GLOBALS['test_current_user_id'],
-            $GLOBALS['racketmanager_competition_clubs_callback'],
-            $GLOBALS['racketmanager_tournament_overview_callback'],
-            $GLOBALS['racketmanager_event_draw_callback'],
-            $GLOBALS['racketmanager_league_overview_callback']
+            $GLOBALS['test_current_user_id']
         );
+        foreach ( [ 'competition-clubs', 'tournament-overview', 'event-draw', 'league-overview' ] as $tag ) {
+            remove_shortcode( $tag );
+        }
         $this->restore_globals();
         parent::tearDown();
     }
@@ -80,10 +79,11 @@ class Ajax_Adapter_Test extends TestCase {
         $GLOBALS['test_competition_obj'] = $comp;
 
         $called = false;
-        $GLOBALS['racketmanager_competition_clubs_callback'] = function () use ( &$called ) {
+        $stub = function () use ( &$called ) {
             $called = true;
             return 'should not be called';
         };
+        add_shortcode( 'competition-clubs', $stub );
 
         $response = $adapter->tab_data(
             [
@@ -108,14 +108,12 @@ class Ajax_Adapter_Test extends TestCase {
             seasons: [ '2026' => [ 'name' => '2026' ] ],
         );
         $GLOBALS['test_competition_obj'] = $comp;
-
-        $passed_id   = null;
         $passed_args = null;
-        $GLOBALS['racketmanager_competition_clubs_callback'] = function ( $id, $args ) use ( &$passed_id, &$passed_args ) {
-            $passed_id   = $id;
+        $stub = function ( $args ) use ( &$passed_args ) {
             $passed_args = $args;
             return 'clubs content';
         };
+        add_shortcode( 'competition-clubs', $stub );
 
         $response = $adapter->tab_data(
             [
@@ -130,7 +128,7 @@ class Ajax_Adapter_Test extends TestCase {
 
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertSame( 'clubs content', $response->get_content() );
-        $this->assertSame( 10, $passed_id );
+        $this->assertSame( '10', $passed_args['id'] ?? null );
         $this->assertSame( '2026', $passed_args['season'] ?? null );
         $this->assertSame( 'valid-club_123', $passed_args['clubs'] ?? null );
     }
@@ -145,10 +143,11 @@ class Ajax_Adapter_Test extends TestCase {
         $GLOBALS['test_competition_obj'] = $comp;
 
         $passed_args = null;
-        $GLOBALS['racketmanager_competition_clubs_callback'] = function ( $id, $args ) use ( &$passed_args ) {
+        $stub = function ( $args ) use ( &$passed_args ) {
             $passed_args = $args;
             return 'clubs content';
         };
+        add_shortcode( 'competition-clubs', $stub );
 
         $response = $adapter->tab_data(
             [
@@ -176,10 +175,11 @@ class Ajax_Adapter_Test extends TestCase {
         $GLOBALS['test_event_obj'] = $event;
 
         $passed_args = null;
-        $GLOBALS['racketmanager_event_draw_callback'] = function ( $id, $args ) use ( &$passed_args ) {
+        $stub = function ( $args ) use ( &$passed_args ) {
             $passed_args = $args;
             return 'event draw content';
         };
+        add_shortcode( 'event-draw', $stub );
 
         // Valid season matches
         $adapter->tab_data(
@@ -225,10 +225,11 @@ class Ajax_Adapter_Test extends TestCase {
         $GLOBALS['wp_stubs_leagues'][50] = $league;
 
         $passed_args = null;
-        $GLOBALS['racketmanager_league_overview_callback'] = function ( $id, $args ) use ( &$passed_args ) {
+        $stub = function ( $args ) use ( &$passed_args ) {
             $passed_args = $args;
             return 'league overview content';
         };
+        add_shortcode( 'league-overview', $stub );
 
         $adapter->tab_data(
             [
@@ -269,10 +270,11 @@ class Ajax_Adapter_Test extends TestCase {
         $GLOBALS['wp_stubs_leagues'][50] = $league;
 
         $passed_args = null;
-        $GLOBALS['racketmanager_league_overview_callback'] = function ( $id, $args ) use ( &$passed_args ) {
+        $stub = function ( $args ) use ( &$passed_args ) {
             $passed_args = $args;
             return 'league overview content';
         };
+        add_shortcode( 'league-overview', $stub );
 
         // Valid season
         $adapter->tab_data(
@@ -313,10 +315,11 @@ class Ajax_Adapter_Test extends TestCase {
         $GLOBALS['test_tournament_obj'] = $tournament;
 
         $passed_args = null;
-        $GLOBALS['racketmanager_tournament_overview_callback'] = function ( $id, $args ) use ( &$passed_args ) {
+        $stub = function ( $args ) use ( &$passed_args ) {
             $passed_args = $args;
             return 'tournament overview';
         };
+        add_shortcode( 'tournament-overview', $stub );
 
         // Matching season passes
         $response = $adapter->tab_data(
@@ -691,44 +694,5 @@ class Ajax_Adapter_Test extends TestCase {
             league_repository: $league_repo,
             event_repository: $event_repository ?? $this->createStub( \Racketmanager\Domain\Competition\Ports\Event_Repository_Interface::class )
         );
-    }
-}
-
-// Global functions mock for Racketmanager tab handlers in tests
-namespace Racketmanager;
-
-if ( ! function_exists( 'Racketmanager\competition_clubs' ) ) {
-    function competition_clubs( $id, $args = [] ) {
-        if ( isset( $GLOBALS['racketmanager_competition_clubs_callback'] ) ) {
-            return ( $GLOBALS['racketmanager_competition_clubs_callback'] )( $id, $args );
-        }
-        return '';
-    }
-}
-
-if ( ! function_exists( 'Racketmanager\tournament_overview' ) ) {
-    function tournament_overview( $id, $args = [] ) {
-        if ( isset( $GLOBALS['racketmanager_tournament_overview_callback'] ) ) {
-            return ( $GLOBALS['racketmanager_tournament_overview_callback'] )( $id, $args );
-        }
-        return '';
-    }
-}
-
-if ( ! function_exists( 'Racketmanager\event_draw' ) ) {
-    function event_draw( $id, $args = [] ) {
-        if ( isset( $GLOBALS['racketmanager_event_draw_callback'] ) ) {
-            return ( $GLOBALS['racketmanager_event_draw_callback'] )( $id, $args );
-        }
-        return '';
-    }
-}
-
-if ( ! function_exists( 'Racketmanager\league_overview' ) ) {
-    function league_overview( $id, $args = [] ) {
-        if ( isset( $GLOBALS['racketmanager_league_overview_callback'] ) ) {
-            return ( $GLOBALS['racketmanager_league_overview_callback'] )( $id, $args );
-        }
-        return '';
     }
 }

@@ -486,9 +486,9 @@ class Frontend_Ajax_Adapter {
      * Retrieves rendered tab content for the requested target.
      *
      * Validates the request nonce, resolves the requested target type and identifier,
-     * validates the requested tab and optional link and season values, then invokes
-     * the matching tab-rendering function. Returns raw response content containing
-     * the rendered tab output or an error message when the target, tab, link ID, or
+     * validates the requested tab and optional link and season values, then renders the
+     * matching tab via Template_Tag_Dispatcher::render(). Returns raw response content
+     * containing the rendered tab output or an error message when the target, tab, link ID, or
      * target reference is invalid or missing.
      *
      * @param array $request Request data containing the target reference, target ID, tab name, and optional link or season values.
@@ -601,14 +601,7 @@ class Frontend_Ajax_Adapter {
                             }
 
                             if ( null !== $tag_name ) {
-                                $callback_key = 'racketmanager_' . $target_ref . '_' . $tab_name . '_callback';
-                                if ( isset( $GLOBALS[ $callback_key ] ) && is_callable( $GLOBALS[ $callback_key ] ) ) {
-                                    $output = ( $GLOBALS[ $callback_key ] )( $target_id_for_function, $tag_args );
-                                } elseif ( isset( $GLOBALS[ 'racketmanager_' . str_replace( '-', '_', $tag_name ) . '_callback' ] ) && is_callable( $GLOBALS[ 'racketmanager_' . str_replace( '-', '_', $tag_name ) . '_callback' ] ) ) {
-                                    $output = ( $GLOBALS[ 'racketmanager_' . str_replace( '-', '_', $tag_name ) . '_callback' ] )( $tag_args['id'] ?? ( $tag_args['tournament_id'] ?? ( $tag_args['league_id'] ?? null ) ), $tag_args );
-                                } else {
-                                    $output = Template_Tag_Dispatcher::render( $tag_name, $tag_args );
-                                }
+                                $output = Template_Tag_Dispatcher::render( $tag_name, $tag_args );
                             } else {
                                 $output = __( 'Tab not valid', 'racketmanager' );
                             }

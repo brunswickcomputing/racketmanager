@@ -98,6 +98,11 @@ use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Invoice_Presenter_
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Message_Presenter_Interface;
 use Racketmanager\Application\Notification\Ports\Notification_Presenter_Interface;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
+use Racketmanager\Services\Container\Providers\Admin_Service_Provider;
+use Racketmanager\Services\Container\Providers\Core_Service_Provider;
+use Racketmanager\Services\Container\Simple_Container;
+use Racketmanager\Admin\Controllers\Upgrade_Admin_Controller;
+use Racketmanager\RacketManager;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Presentation\Presenters\League_Archive_Presenter;
 use Racketmanager\Presentation\Presenters\League_Standings_Presenter;
@@ -133,21 +138,17 @@ use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Account_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Export\Export_Delivery_Adapter;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\RacketManager;
 use Racketmanager\Admin\Admin_Screens_Service_Provider;
 use Racketmanager\Presentation\Presentation_Service_Provider;
 use Racketmanager\Application\League\Queries\Get_League_Last_Five_Handler;
 use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Infrastructure\Time\Wordpress_Clock;
 use Racketmanager\Services\Container\Container_Bootstrap;
-use Racketmanager\Services\Container\Providers\Admin_Service_Provider;
 use Racketmanager\Services\Container\Providers\Club_Service_Provider;
 use Racketmanager\Services\Container\Providers\Competition_Service_Provider;
-use Racketmanager\Services\Container\Providers\Core_Service_Provider;
 use Racketmanager\Services\Container\Providers\Fixture_Service_Provider;
 use Racketmanager\Services\Container\Providers\Player_Service_Provider;
 use Racketmanager\Services\Container\Providers\Service_Provider_Interface;
-use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use wpdb;
 
@@ -881,5 +882,21 @@ class Modular_Service_Providers_Test extends TestCase {
         $ref_with = new \ReflectionClass( $presenter_with );
         $resolver_prop_with = $ref_with->getProperty( 'url_resolver' );
         $this->assertSame( $mock_resolver, $resolver_prop_with->getValue( $presenter_with ) );
+    }
+
+    public function test_upgrade_admin_controller_resolves_wpdb_identity(): void {
+        $wpdb_stub = $GLOBALS['wpdb'];
+        $container = new Simple_Container();
+        $core_provider = new Core_Service_Provider();
+        $core_provider->register( $container );
+        $admin_provider = new Admin_Service_Provider();
+        $admin_provider->register( $container );
+        $screens_provider = new Admin_Screens_Service_Provider( $this->app );
+        $screens_provider->register( $container );
+
+        $controller = $container->get( Upgrade_Admin_Controller::class );
+
+        $property = ( new \ReflectionClass( $controller ) )->getProperty( 'wpdb' );
+        $this->assertSame( $wpdb_stub, $property->getValue( $controller ) );
     }
 }

@@ -11,7 +11,6 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Admin\Controllers;
 
-use LogicException;
 use Racketmanager\Admin\View_Models\Upgrade_Page_View_Model;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\RacketManager;
@@ -30,12 +29,12 @@ final readonly class Upgrade_Admin_Controller {
     /**
      * @param RacketManager          $racketmanager Main plugin instance.
      * @param Action_Guard_Interface $action_guard  Action guard service.
-     * @param wpdb|null              $wpdb          Database connection, defaults to $GLOBALS['wpdb'].
+     * @param wpdb                   $wpdb          Database connection.
      */
     public function __construct(
         private RacketManager $racketmanager,
         private Action_Guard_Interface $action_guard,
-        private ?wpdb $wpdb = null,
+        private wpdb $wpdb,
     ) {
     }
 
@@ -46,7 +45,6 @@ final readonly class Upgrade_Admin_Controller {
      * @param array<string, mixed> $post  Current POST payload.
      *
      * @return array{view_model?: Upgrade_Page_View_Model, redirect?: string, message?: string, message_type?: bool|string}
-     * @throws LogicException When wpdb instance is unavailable for upgrade execution.
      */
     public function upgrade_page( array $query, array $post ): array {
         if ( isset( $post['doUpgrade'] ) ) {
@@ -82,13 +80,9 @@ final readonly class Upgrade_Admin_Controller {
      * @param array<string, mixed> $query Current query arguments.
      *
      * @return array{redirect: string, message: string, message_type: bool, flash_data: array<string, mixed>}
-     * @throws LogicException When wpdb instance is unavailable.
      */
     private function run_upgrade( array $query ): array {
-        $db = $this->wpdb ?? ( isset( $GLOBALS['wpdb'] ) && $GLOBALS['wpdb'] instanceof wpdb ? $GLOBALS['wpdb'] : null );
-        if ( null === $db ) {
-            throw new LogicException( 'wpdb instance is required to run upgrade.' );
-        }
+        $db = $this->wpdb;
 
         $failure             = null;
         $initial_ezsql_count = isset( $GLOBALS['EZSQL_ERROR'] ) && is_array( $GLOBALS['EZSQL_ERROR'] ) ? count( $GLOBALS['EZSQL_ERROR'] ) : 0;

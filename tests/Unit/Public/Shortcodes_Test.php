@@ -56,7 +56,7 @@ class Shortcodes_Test extends TestCase {
         $this->assertSame( $league, $shortcodes->get_league( 42 ) );
     }
 
-    public function test_get_league_without_id_falls_back_to_global_league(): void {
+    public function test_get_league_without_id_ignores_global_league(): void {
         $global_league     = League_Test_Factory::from_object( (object) [ 'id' => 5, 'title' => 'Global League' ] );
         $league_repository = $this->createMock( League_Repository_Interface::class );
         $league_repository->expects( self::never() )->method( 'find_by_id' );
@@ -68,9 +68,6 @@ class Shortcodes_Test extends TestCase {
         $shortcodes        = $this->create_shortcodes_instance( [], $container );
         $GLOBALS['league'] = $global_league;
 
-        $this->assertSame( $global_league, $shortcodes->get_league( 0 ) );
-
-        unset( $GLOBALS['league'] );
         $this->assertNull( $shortcodes->get_league( 0 ) );
     }
 

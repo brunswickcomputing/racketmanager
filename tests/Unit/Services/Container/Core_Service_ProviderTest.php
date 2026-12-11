@@ -591,4 +591,23 @@ class Core_Service_ProviderTest extends TestCase {
 
         $this->assertSame( $connection, Core_Service_Provider::resolve_wpdb( $container ) );
     }
+
+    public function test_wpdb_binding_returns_current_connection(): void {
+        $this->assertSame( $GLOBALS['wpdb'], $this->container->get( wpdb::class ) );
+    }
+
+    public function test_wpdb_binding_throws_when_no_connection(): void {
+        unset( $GLOBALS['wpdb'] );
+        $this->expectException( \Racketmanager\Exceptions\Plugin_Exception::class );
+        $this->container->get( wpdb::class );
+    }
+
+    public function test_migration_service_resolves_wpdb_identity(): void {
+        $wpdb_stub = $GLOBALS['wpdb'];
+        $service = $this->container->get( \Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service::class );
+
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service::class, $service );
+        $property = ( new \ReflectionClass( $service ) )->getProperty( 'wpdb' );
+        $this->assertSame( $wpdb_stub, $property->getValue( $service ) );
+    }
 }

@@ -774,7 +774,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     }
 
     /**
-     * Resolves a positive event ID from shortcode attributes, query variables, or the global event object.
+     * Resolves a positive event ID from shortcode attributes, or query variables.
      *
      * @param array $atts Shortcode attributes that may contain an event ID.
      * @param array $query_vars Query variables that may contain an event ID.
@@ -791,15 +791,12 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         if ( isset( $query_vars['event_id'] ) && is_numeric( $query_vars['event_id'] ) && (int) $query_vars['event_id'] > 0 ) {
             return (int) $query_vars['event_id'];
         }
-        if ( isset( $GLOBALS['event'] ) && is_object( $GLOBALS['event'] ) && ! empty( $GLOBALS['event']->id ) && is_numeric( $GLOBALS['event']->id ) ) {
-            return (int) $GLOBALS['event']->id;
-        }
 
         return null;
     }
 
     /**
-     * Resolves the event name from shortcode attributes, query variables, or the global event object.
+     * Resolves the event name from shortcode attributes, or query variables.
      *
      * @param array $atts Shortcode attributes that may contain an event name.
      * @param array $query_vars Query variables that may contain an event slug.
@@ -815,9 +812,6 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         }
         if ( ! empty( $query_vars['event'] ) ) {
             return str_replace( '-', ' ', (string) $query_vars['event'] );
-        }
-        if ( isset( $GLOBALS['event'] ) && is_object( $GLOBALS['event'] ) && ! empty( $GLOBALS['event']->name ) ) {
-            return (string) $GLOBALS['event']->name;
         }
 
         return null;

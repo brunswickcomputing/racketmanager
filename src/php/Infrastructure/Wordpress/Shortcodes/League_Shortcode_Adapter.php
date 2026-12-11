@@ -862,9 +862,9 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     }
 
     /**
-     * Resolves a league ID from shortcode attributes, query variables, or global league context.
+     * Resolves a league ID from shortcode attributes or query variables.
      *
-     * Checks supported attribute keys first, then query variables, then the global league object.
+     * Checks supported attribute keys first, then query variables.
      * Only positive numeric values are returned.
      *
      * @param array|string $atts Shortcode attributes that may contain a league ID.
@@ -883,17 +883,14 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         if ( isset( $query_vars['league_id'] ) && is_numeric( $query_vars['league_id'] ) && (int) $query_vars['league_id'] > 0 ) {
             return (int) $query_vars['league_id'];
         }
-        if ( isset( $GLOBALS['league'] ) && is_object( $GLOBALS['league'] ) && ! empty( $GLOBALS['league']->id ) && is_numeric( $GLOBALS['league']->id ) ) {
-            return (int) $GLOBALS['league']->id;
-        }
 
         return null;
     }
 
     /**
-     * Resolves a league identifier or name from shortcode attributes, query variables, or global league context.
+     * Resolves a league identifier or name from shortcode attributes or query variables.
      *
-     * Checks shortcode attributes first, followed by query variables, then falls back to the global league object.
+     * Checks shortcode attributes first, followed by query variables.
      * Query variable slugs are converted from hyphen-separated values to space-separated names.
      *
      * @param array|string $atts Shortcode attributes containing possible league name or ID values, or a non-array value to ignore.
@@ -923,9 +920,6 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         }
         if ( ! empty( $query_vars['league_id'] ) ) {
             return (string) $query_vars['league_id'];
-        }
-        if ( isset( $GLOBALS['league'] ) && is_object( $GLOBALS['league'] ) ) {
-            return ! empty( $GLOBALS['league']->title ) ? (string) $GLOBALS['league']->title : ( ! empty( $GLOBALS['league']->id ) ? (string) $GLOBALS['league']->id : null );
         }
 
         return null;

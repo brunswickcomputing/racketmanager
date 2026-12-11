@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories;
 
+use wpdb;
 use Closure;
 use Racketmanager\Domain\DTO\Team\Team_Competition_DTO;
 use Racketmanager\Domain\DTO\Team\Team_Fixture_Settings_DTO;
@@ -32,7 +33,7 @@ use Throwable;
 class Team_Repository implements Team_Repository_Interface {
     use Wpdb_Transactions;
 
-    private ?object $wpdb;
+    private wpdb $wpdb;
     private ?string $table_name         = null;
     private ?string $team_players_table = null;
     private ?Player_Repository_Interface $player_repository;
@@ -47,20 +48,17 @@ class Team_Repository implements Team_Repository_Interface {
     /**
      * Initialises the team repository with optional database and related repository dependencies.
      *
-     * @param object|null                               $wpdb WordPress database object. Falls back to the global database object when null.
+     * @param wpdb                               $wpdb WordPress database connection.
      * @param Player_Repository_Interface|null          $player_repository Optional player repository dependency.
      * @param Fixture_Lookup_Interface|Closure|null $fixture_repository Optional fixture lookup (with relations) or factory callback.
      *
      * @return void
      */
     public function __construct(
-        ?object $wpdb = null,
+        wpdb $wpdb,
         ?Player_Repository_Interface $player_repository = null,
         Fixture_Lookup_Interface|Closure|null $fixture_repository = null
     ) {
-        if ( null === $wpdb ) {
-            global $wpdb;
-        }
         $this->wpdb = $wpdb;
         if ( $this->wpdb ) {
             $prefix                   = isset( $this->wpdb->prefix ) ? (string) $this->wpdb->prefix : 'wp_';

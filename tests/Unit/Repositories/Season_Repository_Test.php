@@ -27,7 +27,7 @@ final class Season_Repository_Test extends TestCase {
 		$GLOBALS['wp_stubs_cache_enabled'] = true;
 		$GLOBALS['wp_stubs_cache']         = [];
 
-		$this->repository = new Season_Repository();
+		$this->repository = new Season_Repository( $this->db );
 	}
 
 	protected function tearDown(): void {

@@ -166,6 +166,8 @@ final class Source_Scanner_Test extends TestCase {
                     'param' => 'data',
                     'type'  => '?object',
                     'types' => [ 'object' ],
+                    'nullable'  => true,
+                    'defaulted' => true,
                     'line'  => 18,
                 ],
                 [
@@ -173,6 +175,8 @@ final class Source_Scanner_Test extends TestCase {
                     'param' => 'flag',
                     'type'  => 'int|string|null',
                     'types' => [ 'int', 'string', 'null' ],
+                    'nullable'  => true,
+                    'defaulted' => true,
                     'line'  => 18,
                 ],
             ],

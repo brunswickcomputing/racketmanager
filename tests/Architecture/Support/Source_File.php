@@ -14,7 +14,7 @@ namespace Racketmanager\Tests\Architecture\Support;
  * @phpstan-type New_Target       array{class: string, line: int}
  * @phpstan-type Static_Call      array{class: string, method: ?string, line: int}
  * @phpstan-type Class_Reference  array{class: string, context: string, line: int}
- * @phpstan-type Constructor_Param array{class: ?string, param: string, type: ?string, types: array<int,string>, line: int}
+ * @phpstan-type Constructor_Param array{class: ?string, param: string, type: ?string, types: array<int,string>, nullable: bool, defaulted: bool, line: int}
  * @phpstan-type Include_Target   array{kind: string, target: string, line: int}
  * @phpstan-type Fallback_New     array{class: string, op: string, line: int}
  * @phpstan-type Public_Property  array{class: ?string, name: string, readonly: bool, static: bool, restricted_set: bool, promoted: bool, line: int}

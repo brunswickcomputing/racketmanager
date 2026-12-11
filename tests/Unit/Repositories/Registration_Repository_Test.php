@@ -28,7 +28,7 @@ class Registration_Repository_Test extends TestCase {
         // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Unit test setup of global wpdb mock.
         $GLOBALS['wpdb']    = $this->wpdb;
 
-        $this->repository = new Registration_Repository();
+        $this->repository = new Registration_Repository( $this->wpdb );
     }
 
     protected function tearDown(): void {

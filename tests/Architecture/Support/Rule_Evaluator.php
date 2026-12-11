@@ -68,6 +68,7 @@ final class Rule_Evaluator {
             Rule_Kind::FORBIDDEN_DEPENDENCY             => $this->forbidden_dependencies( $rule, $file ),
             Rule_Kind::REQUIRE_STRICT_TYPES             => $this->require_strict_types( $rule, $file ),
             Rule_Kind::FORBIDDEN_CONSTRUCTOR_PARAM_TYPE => $this->forbidden_constructor_param_types( $rule, $file ),
+            Rule_Kind::FORBIDDEN_OPTIONAL_CONSTRUCTOR_PARAM_TYPE => $this->forbidden_optional_constructor_param_types( $rule, $file ),
             Rule_Kind::FORBIDDEN_INCLUDE                => $this->forbidden_includes( $rule, $file ),
             Rule_Kind::NO_PARSE_ERRORS                  => [],
             Rule_Kind::FORBIDDEN_FALLBACK_NEW           => $this->forbidden_fallback_new( $rule, $file ),
@@ -236,6 +237,27 @@ final class Rule_Evaluator {
             if ( Name_Pattern::any_subject_matches( $patterns, $param['types'] ) ) {
                 $class        = null === $param['class'] ? '' : $param['class'];
                 $detail       = sprintf( '%s::__construct($%s: %s)', $class, $param['param'], $param['type'] ?? 'mixed' );
+                $violations[] = $this->violation( $rule, $file, $param['line'], $detail );
+            }
+        }
+
+        return $violations;
+    }
+
+    /**
+     * @return array<int, Violation>
+     */
+    private function forbidden_optional_constructor_param_types( Layer_Rule $rule, Source_File $file ): array {
+        $patterns   = $this->patterns( $rule );
+        $violations = [];
+        foreach ( $file->constructor_params as $param ) {
+            if ( ! $param['nullable'] && ! $param['defaulted'] ) {
+                continue;
+            }
+            $types = array_values( array_filter( $param['types'], static fn( string $type ): bool => 'null' !== strtolower( $type ) ) );
+            if ( Name_Pattern::any_subject_matches( $patterns, $types ) ) {
+                $class        = null === $param['class'] ? '' : $param['class'];
+                $detail       = sprintf( '%s::__construct($%s: %s)%s', $class, $param['param'], $param['type'] ?? 'mixed', $param['defaulted'] ? ' with default' : '' );
                 $violations[] = $this->violation( $rule, $file, $param['line'], $detail );
             }
         }

@@ -1197,7 +1197,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         $this->assertSame( $leagues, $vm_ok->vars['leagues'] );
     }
 
-    public function test_renderer_sets_and_restores_global_event(): void {
+    public function test_renderer_does_not_write_global_event(): void {
         $inner_renderer = new class() implements View_Renderer_Interface {
             public ?int $observed_event_id = null;
             public function render( string $template_path, object|array $view_model, array $additional_vars = [] ): void {}
@@ -1219,14 +1219,14 @@ class Event_Shortcode_Handlers_Test extends TestCase {
 
         $output = $renderer->render( 'event', [ 'event' => $event_obj ] );
         $this->assertSame( 'rendered-output', $output );
-        $this->assertSame( 888, $inner_renderer->observed_event_id );
+        $this->assertNull( $inner_renderer->observed_event_id );
         $this->assertSame( 'previous_event_value', $GLOBALS['event'] );
 
         // 2. When $event was not previously set
         unset( $GLOBALS['event'] );
         $output_unset = $renderer->render( 'event', [ 'event' => $event_obj ] );
         $this->assertSame( 'rendered-output', $output_unset );
-        $this->assertSame( 888, $inner_renderer->observed_event_id );
+        $this->assertNull( $inner_renderer->observed_event_id );
         $this->assertArrayNotHasKey( 'event', $GLOBALS );
     }
 

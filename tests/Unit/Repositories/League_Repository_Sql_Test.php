@@ -145,12 +145,9 @@ class League_Repository_Sql_Test extends TestCase {
 		$this->assertSame( array(), $results );
 	}
 
-	public function test_find_names_returns_empty_array_without_db(): void {
-		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Unit test null-db fallback check.
-		unset( $GLOBALS['wpdb'] );
-		$repository = new League_Repository( null );
-
-		$this->assertSame( array(), $repository->find_names() );
+	public function test_constructor_requires_wpdb_connection(): void {
+		$this->expectException( \TypeError::class );
+		new League_Repository( null );
 	}
 
 	public function test_query_matches_season_filter_branches(): void {

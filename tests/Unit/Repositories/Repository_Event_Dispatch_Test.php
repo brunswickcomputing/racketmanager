@@ -47,7 +47,7 @@ class Repository_Event_Dispatch_Test extends TestCase {
 
     public function test_tournament_entry_repository_dispatches_events_on_successful_insert(): void {
         $dispatcher = $this->createMock( Domain_Event_Dispatcher_Interface::class );
-        $repository = new Tournament_Entry_Repository( $dispatcher );
+        $repository = new Tournament_Entry_Repository( $this->wpdb, $dispatcher );
 
         $entry = new Tournament_Entry();
         $entry->set_tournament_id( 10 );
@@ -74,7 +74,7 @@ class Repository_Event_Dispatch_Test extends TestCase {
 
     public function test_tournament_entry_repository_dispatches_events_on_successful_update(): void {
         $dispatcher = $this->createMock( Domain_Event_Dispatcher_Interface::class );
-        $repository = new Tournament_Entry_Repository( $dispatcher );
+        $repository = new Tournament_Entry_Repository( $this->wpdb, $dispatcher );
 
         $entry = Tournament_Entry::from_object(
             (object) array(
@@ -104,7 +104,7 @@ class Repository_Event_Dispatch_Test extends TestCase {
 
     public function test_tournament_entry_repository_does_not_dispatch_when_save_fails(): void {
         $dispatcher = $this->createMock( Domain_Event_Dispatcher_Interface::class );
-        $repository = new Tournament_Entry_Repository( $dispatcher );
+        $repository = new Tournament_Entry_Repository( $this->wpdb, $dispatcher );
 
         $entry = new Tournament_Entry();
         $entry->set_tournament_id( 10 );
@@ -129,7 +129,7 @@ class Repository_Event_Dispatch_Test extends TestCase {
 
     public function test_tournament_entry_repository_without_events_does_not_call_dispatcher(): void {
         $dispatcher = $this->createMock( Domain_Event_Dispatcher_Interface::class );
-        $repository = new Tournament_Entry_Repository( $dispatcher );
+        $repository = new Tournament_Entry_Repository( $this->wpdb, $dispatcher );
 
         $entry = new Tournament_Entry();
         $entry->set_tournament_id( 10 );
@@ -151,7 +151,7 @@ class Repository_Event_Dispatch_Test extends TestCase {
 
     public function test_invoice_repository_dispatches_events_on_successful_insert(): void {
         $dispatcher = $this->createMock( Domain_Event_Dispatcher_Interface::class );
-        $repository = new Invoice_Repository( $dispatcher );
+        $repository = new Invoice_Repository( $this->wpdb, $dispatcher );
 
         $invoice = new Invoice();
         $invoice->set_charge_id( 1 );
@@ -179,7 +179,7 @@ class Repository_Event_Dispatch_Test extends TestCase {
 
     public function test_invoice_repository_dispatches_events_on_successful_update(): void {
         $dispatcher = $this->createMock( Domain_Event_Dispatcher_Interface::class );
-        $repository = new Invoice_Repository( $dispatcher );
+        $repository = new Invoice_Repository( $this->wpdb, $dispatcher );
 
         $invoice = new Invoice();
         $invoice->set_id( 201 );
@@ -205,7 +205,7 @@ class Repository_Event_Dispatch_Test extends TestCase {
 
     public function test_invoice_repository_does_not_dispatch_when_save_fails(): void {
         $dispatcher = $this->createMock( Domain_Event_Dispatcher_Interface::class );
-        $repository = new Invoice_Repository( $dispatcher );
+        $repository = new Invoice_Repository( $this->wpdb, $dispatcher );
 
         $invoice = new Invoice();
         $invoice->set_charge_id( 1 );
@@ -386,7 +386,7 @@ class Repository_Event_Dispatch_Test extends TestCase {
 
     public function test_tournament_entry_repository_does_not_dispatch_when_update_returns_false(): void {
         $dispatcher = $this->createMock( Domain_Event_Dispatcher_Interface::class );
-        $repository = new Tournament_Entry_Repository( $dispatcher );
+        $repository = new Tournament_Entry_Repository( $this->wpdb, $dispatcher );
 
         $entry = Tournament_Entry::from_object(
             (object) array(
@@ -415,7 +415,7 @@ class Repository_Event_Dispatch_Test extends TestCase {
 
     public function test_tournament_entry_repository_dispatches_when_update_returns_zero(): void {
         $dispatcher = $this->createMock( Domain_Event_Dispatcher_Interface::class );
-        $repository = new Tournament_Entry_Repository( $dispatcher );
+        $repository = new Tournament_Entry_Repository( $this->wpdb, $dispatcher );
 
         $entry = Tournament_Entry::from_object(
             (object) array(
@@ -713,8 +713,8 @@ class Repository_Event_Dispatch_Test extends TestCase {
     }
 
     public function test_repositories_with_null_dispatcher_save_successfully_and_retain_events(): void {
-        $tournament_repo = new Tournament_Entry_Repository( null );
-        $invoice_repo    = new Invoice_Repository( null );
+        $tournament_repo = new Tournament_Entry_Repository( $this->wpdb, null );
+        $invoice_repo    = new Invoice_Repository( $this->wpdb, null );
         $fixture_repo    = new Fixture_Repository( db: $this->wpdb, dispatcher: null );
 
         $entry = new Tournament_Entry();
@@ -778,7 +778,7 @@ class Repository_Event_Dispatch_Test extends TestCase {
         $dispatcher->subscribe( Tournament_Entry_Accepted_Event::class, $listener );
         $dispatcher->subscribe( Tournament_Entry_Withdrawn_Event::class, $listener );
 
-        $repository = new Tournament_Entry_Repository( $dispatcher );
+        $repository = new Tournament_Entry_Repository( $this->wpdb, $dispatcher );
 
         $this->wpdb->insert_id = 777;
         $this->wpdb->expects( $this->once() )

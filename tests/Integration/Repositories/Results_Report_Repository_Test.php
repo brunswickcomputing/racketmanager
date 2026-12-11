@@ -22,7 +22,7 @@ class Results_Report_Repository_Test extends TestCase {
         parent::setUp();
         global $wpdb;
         $this->wpdb = $wpdb;
-        $this->repository = new Results_Report_Repository();
+        $this->repository = new Results_Report_Repository( $this->wpdb );
         
         // Ensure table is empty for the test match_id
         $this->wpdb->delete( $this->wpdb->prefix . 'racketmanager_results_report', [ 'match_id' => 12345 ] );

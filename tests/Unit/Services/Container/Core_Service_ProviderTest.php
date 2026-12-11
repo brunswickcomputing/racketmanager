@@ -572,4 +572,23 @@ class Core_Service_ProviderTest extends TestCase {
         $ref = new ReflectionProperty( Page_Title_Service::class, 'site_name' );
         $this->assertNull( $ref->getValue( $page_title_service ) );
     }
+
+    public function test_resolve_wpdb_throws_when_no_connection_is_available(): void {
+        $saved = $GLOBALS['wpdb'] ?? null;
+        unset( $GLOBALS['wpdb'] );
+        try {
+            $this->expectException( \RuntimeException::class );
+            Core_Service_Provider::resolve_wpdb( new Simple_Container() );
+        } finally {
+            $GLOBALS['wpdb'] = $saved;
+        }
+    }
+
+    public function test_resolve_wpdb_prefers_explicit_container_definition(): void {
+        $connection = \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create();
+        $container  = new Simple_Container();
+        $container->set( \wpdb::class, $connection );
+
+        $this->assertSame( $connection, Core_Service_Provider::resolve_wpdb( $container ) );
+    }
 }

@@ -25,8 +25,7 @@ class Registration_Repository implements Registration_Repository_Interface {
     /**
      * Create a new Registration_Repository instance.
      */
-    public function __construct() {
-        global $wpdb;
+    public function __construct( wpdb $wpdb ) {
         $this->wpdb       = $wpdb;
         $this->table_name = $this->wpdb->prefix . 'racketmanager_club_players';
     }

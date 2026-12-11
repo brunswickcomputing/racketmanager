@@ -59,6 +59,13 @@ enum Rule_Kind: string {
     /** Arguments: type names (e.g. `object`, `stdClass`) forbidden on `__construct` parameters. */
     case FORBIDDEN_CONSTRUCTOR_PARAM_TYPE = 'forbidden_constructor_param_type';
 
+    /**
+     * Arguments: type names that `__construct` parameters may only declare as required: a parameter
+     * whose leaf types match is a violation when it is nullable (`?T`, `T|null`, `null|T`) or has a
+     * default value. Read from the AST, so multi-line signatures and promoted parameters are covered.
+     */
+    case FORBIDDEN_OPTIONAL_CONSTRUCTOR_PARAM_TYPE = 'forbidden_optional_constructor_param_type';
+
     /** Arguments: patterns matched against the literal parts of `include`/`require` targets. */
     case FORBIDDEN_INCLUDE = 'forbidden_include';
 

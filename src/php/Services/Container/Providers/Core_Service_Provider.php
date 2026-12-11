@@ -45,6 +45,7 @@ use Racketmanager\Infrastructure\Events\Json_Domain_Event_Serializer;
 use Racketmanager\Infrastructure\Events\Simple_Domain_Event_Dispatcher;
 use Racketmanager\Infrastructure\Events\Wordpress_Async_Domain_Event_Queue;
 use Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service;
+use Racketmanager\Infrastructure\Wordpress\Database\Wpdb_Connection;
 use Racketmanager\Infrastructure\Gateways\Account\Wp_User_Favourites_Gateway;
 use Racketmanager\Infrastructure\Gateways\Mail\Wp_Mailer;
 use Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway;
@@ -130,6 +131,7 @@ use Racketmanager\Services\Settings_Service;
 use Racketmanager\Services\Validator\Competition_Config_Validator_Factory;
 use Racketmanager\Services\View\Php_View_Renderer;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
+use RuntimeException;
 use wpdb;
 
 /**
@@ -306,15 +308,17 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
      * @return void
      */
     private function register_repositories( Simple_Container $container ): void {
-        $container->set( Season_Repository_Interface::class, fn(): Season_Repository_Interface => new Season_Repository() );
+
+        $container->set( Season_Repository_Interface::class, fn( Simple_Container $c ): Season_Repository_Interface => new Season_Repository( self::resolve_wpdb( $c ) ) );
         $container->alias( Season_Repository::class, Season_Repository_Interface::class );
 
-        $container->set( Charge_Repository_Interface::class, fn(): Charge_Repository_Interface => new Charge_Repository() );
+        $container->set( Charge_Repository_Interface::class, fn( Simple_Container $c ): Charge_Repository_Interface => new Charge_Repository( self::resolve_wpdb( $c ) ) );
         $container->alias( Charge_Repository::class, Charge_Repository_Interface::class );
 
         $container->set(
             Invoice_Repository_Interface::class,
             fn( Simple_Container $c ): Invoice_Repository_Interface => new Invoice_Repository(
+                self::resolve_wpdb( $c ),
                 $c->has( Domain_Event_Dispatcher_Interface::class ) ? $c->get( Domain_Event_Dispatcher_Interface::class ) : null
             )
         );
@@ -323,6 +327,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set(
             User_Repository_Interface::class,
             fn( Simple_Container $c ): User_Repository_Interface => new User_Repository(
+                self::resolve_wpdb( $c ),
                 fn() => $c->get( League_Repository::class ),
                 fn() => $c->get( Club_Repository_Interface::class ),
                 fn() => $c->get( Event_Repository_Interface::class ),
@@ -332,8 +337,26 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         );
         $container->alias( User_Repository::class, User_Repository_Interface::class );
 
-        $container->set( Message_Repository_Interface::class, fn(): Message_Repository_Interface => new Message_Repository() );
+        $container->set( Message_Repository_Interface::class, fn( Simple_Container $c ): Message_Repository_Interface => new Message_Repository( self::resolve_wpdb( $c ) ) );
         $container->alias( Message_Repository::class, Message_Repository_Interface::class );
+    }
+
+    /**
+     * Resolves the WordPress database connection injected into repositories.
+     *
+     * Uses an explicit `wpdb` container definition when present, otherwise the Infrastructure connection boundary.
+     *
+     * @param Simple_Container $c Container instance.
+     *
+     * @return wpdb Database connection.
+     * @throws RuntimeException When no database connection is available.
+     */
+    public static function resolve_wpdb( Simple_Container $c ): wpdb {
+        $connection = $c->has_definition( wpdb::class ) ? $c->get( wpdb::class ) : Wpdb_Connection::current();
+        if ( ! $connection instanceof wpdb ) {
+            throw new RuntimeException( 'No wpdb database connection is available.' );
+        }
+        return $connection;
     }
 
     /**

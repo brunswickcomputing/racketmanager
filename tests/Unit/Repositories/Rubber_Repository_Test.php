@@ -40,7 +40,7 @@ class Rubber_Repository_Test extends TestCase {
         $this->registration_repository = $this->createMock( Registration_Repository_Interface::class );
         $this->player_repository       = $this->createMock( Player_Repository_Interface::class );
         $this->club_repository         = $this->createMock( Club_Repository_Interface::class );
-        $this->repository              = new Rubber_Repository(
+        $this->repository              = new Rubber_Repository( $this->wpdb,
             $this->registration_repository,
             $this->player_repository,
             $this->club_repository
@@ -439,7 +439,7 @@ class Rubber_Repository_Test extends TestCase {
     }
 
     public function test_find_players_by_rubber_id_throws_logic_exception_when_collaborators_missing(): void {
-        $repo_without_service = new Rubber_Repository( null );
+        $repo_without_service = new Rubber_Repository( $this->wpdb, null );
 
         $player_row = (object) [
             'id'             => 1,
@@ -465,7 +465,7 @@ class Rubber_Repository_Test extends TestCase {
     }
 
     public function test_save_players_throws_logic_exception_when_numeric_and_registration_service_missing(): void {
-        $repo_without_service = new Rubber_Repository( null );
+        $repo_without_service = new Rubber_Repository( $this->wpdb, null );
 
         $players = [
             'home' => [

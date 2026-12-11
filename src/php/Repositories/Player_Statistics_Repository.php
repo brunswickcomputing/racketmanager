@@ -23,13 +23,12 @@ class Player_Statistics_Repository implements Player_Statistics_Repository_Inter
     /**
      * Create a new Player_Statistics_Repository instance.
      *
-     * @param wpdb|null $db
-     */
+     * @param wpdb $db
+WordPress database connection.     */
     public function __construct(
-        ?wpdb $db = null
+        wpdb $db
     ) {
-        global $wpdb;
-        $this->wpdb = $db ?? $wpdb;
+        $this->wpdb = $db;
     }
 
     /**

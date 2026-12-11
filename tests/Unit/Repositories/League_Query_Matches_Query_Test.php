@@ -56,13 +56,11 @@ class League_Query_Matches_Query_Test extends TestCase {
 	}
 
 	/**
-	 * Test query without database object returns empty results or zero.
+	 * Test the query requires an injected wpdb connection.
 	 */
-	public function test_execute_without_database_returns_empty_or_zero(): void {
-		$null_query = new League_Query_Matches_Query( null );
-
-		$this->assertSame( array(), $null_query->execute( 1, array() ) );
-		$this->assertSame( 0, $null_query->execute( 1, array(), true ) );
+	public function test_constructor_requires_wpdb_connection(): void {
+		$this->expectException( \TypeError::class );
+		new League_Query_Matches_Query( null );
 	}
 
 	/**

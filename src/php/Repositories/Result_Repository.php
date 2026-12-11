@@ -26,9 +26,9 @@ class Result_Repository implements Result_Repository_Interface {
 
     public function __construct(
         private readonly Results_Report_Repository_Interface $results_report_repository,
-        ?wpdb $wpdb = null
+        wpdb $wpdb
     ) {
-        $this->wpdb       = $wpdb ?? $GLOBALS['wpdb'];
+        $this->wpdb       = $wpdb;
         $this->table_name = $this->wpdb->prefix . 'racketmanager_matches';
     }
 

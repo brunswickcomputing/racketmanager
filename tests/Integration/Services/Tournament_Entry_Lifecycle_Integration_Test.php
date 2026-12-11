@@ -92,7 +92,7 @@ final class Tournament_Entry_Lifecycle_Integration_Test extends TestCase {
 
         // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
         $GLOBALS['wpdb'] = $this->wpdb_mock;
-        $this->entry_repository = new Tournament_Entry_Repository();
+        $this->entry_repository = new Tournament_Entry_Repository( $this->wpdb_mock );
     }
 
     protected function tearDown(): void {

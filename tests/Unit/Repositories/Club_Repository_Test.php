@@ -43,7 +43,7 @@ final class Club_Repository_Test extends TestCase {
         // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Unit test setup of global wpdb mock.
         $GLOBALS['wpdb'] = $wpdb;
 
-        $repository = new Club_Repository();
+        $repository = new Club_Repository( $wpdb );
         $club       = $repository->find_by_id( 10 );
 
         $this->assertInstanceOf( Club::class, $club );
@@ -99,7 +99,7 @@ final class Club_Repository_Test extends TestCase {
         // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Unit test setup of global wpdb mock.
         $GLOBALS['wpdb'] = $wpdb;
 
-        $repository = new Club_Repository();
+        $repository = new Club_Repository( $wpdb );
         $clubs      = $repository->find_all();
 
         $this->assertIsArray( $clubs );
@@ -128,7 +128,7 @@ final class Club_Repository_Test extends TestCase {
         // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Unit test setup of global wpdb mock.
         $GLOBALS['wpdb'] = $wpdb;
 
-        $repository = new Club_Repository();
+        $repository = new Club_Repository( $wpdb );
         $args       = array(
             'player' => 5,
             'team'   => 10,
@@ -162,7 +162,7 @@ final class Club_Repository_Test extends TestCase {
         // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Unit test setup of global wpdb mock.
         $GLOBALS['wpdb'] = $wpdb;
 
-        $repository = new Club_Repository();
+        $repository = new Club_Repository( $wpdb );
         $args       = array(
             'player' => 99,
         );
@@ -194,7 +194,7 @@ final class Club_Repository_Test extends TestCase {
         // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Unit test setup of global wpdb mock.
         $GLOBALS['wpdb'] = $wpdb;
 
-        $repository = new Club_Repository();
+        $repository = new Club_Repository( $wpdb );
         $args       = array(
             'player' => 5,
         );
@@ -223,7 +223,7 @@ final class Club_Repository_Test extends TestCase {
         // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Unit test setup of global wpdb mock.
         $GLOBALS['wpdb'] = $wpdb;
 
-        $repository = new Club_Repository();
+        $repository = new Club_Repository( $wpdb );
         $result     = $repository->delete( 10 );
 
         $this->assertTrue( $result );

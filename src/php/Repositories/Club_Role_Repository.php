@@ -22,26 +22,23 @@ use wpdb;
  * Class to implement the Club_Role repository
  */
 class Club_Role_Repository implements Club_Role_Repository_Interface {
-    private ?wpdb $wpdb;
+    private wpdb $wpdb;
     private string $table_name;
 
     /**
      * Initialises the club role repository with required dependencies and database table name.
      *
      * @param User_Repository_Interface $user_repository User repository dependency.
-     * @param wpdb|null                 $wpdb Optional WordPress database instance.
+     * @param wpdb                 $wpdb WordPress database connection.
      *
      * @return void
      */
     public function __construct(
         private readonly User_Repository_Interface $user_repository,
-        ?wpdb $wpdb = null
+        wpdb $wpdb
     ) {
-        if ( null === $wpdb ) {
-            global $wpdb;
-        }
         $this->wpdb       = $wpdb;
-        $prefix           = ( $this->wpdb && isset( $this->wpdb->prefix ) ) ? $this->wpdb->prefix : 'wp_';
+        $prefix           = ( isset( $this->wpdb->prefix ) ) ? $this->wpdb->prefix : 'wp_';
         $this->table_name = $prefix . 'racketmanager_club_roles';
     }
 

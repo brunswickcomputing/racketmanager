@@ -40,7 +40,10 @@ final class Player_Repository_Test extends TestCase {
 
         $constructor = $repository->getConstructor();
         $this->assertNotNull( $constructor );
-        foreach ( $constructor->getParameters() as $parameter ) {
+        $parameters = $constructor->getParameters();
+        $this->assertSame( 'wpdb', (string) $parameters[0]->getType(), 'First constructor parameter must be the required wpdb connection.' );
+        $this->assertFalse( $parameters[0]->isOptional(), 'The wpdb connection must be required.' );
+        foreach ( array_slice( $parameters, 1 ) as $parameter ) {
             $this->assertTrue( $parameter->isOptional(), sprintf( 'Constructor parameter $%s must be optional.', $parameter->getName() ) );
         }
     }

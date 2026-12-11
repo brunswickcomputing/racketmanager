@@ -52,7 +52,7 @@ class League_Team_Repository implements League_Team_Repository_Interface {
     /**
      * Initialises the league team repository with database access and optional related repositories.
      *
-     * @param wpdb|null                             $wpdb WordPress database instance. Defaults to the global database instance when null.
+     * @param wpdb                             $wpdb WordPress database connection.
      * @param Club_Repository_Interface|null        $club_repository Optional club repository dependency.
      * @param Team_Repository_Interface|null        $team_repository Optional team repository dependency.
      * @param Fixture_Lookup_Interface|Closure|null $fixture_repository Optional fixture lookup (with relations) or factory callback.
@@ -60,12 +60,12 @@ class League_Team_Repository implements League_Team_Repository_Interface {
      * @return void
      */
     public function __construct(
-        ?wpdb $wpdb = null,
+        wpdb $wpdb,
         ?Club_Repository_Interface $club_repository = null,
         ?Team_Repository_Interface $team_repository = null,
         Fixture_Lookup_Interface|Closure|null $fixture_repository = null
     ) {
-        $this->wpdb               = $wpdb ?? $GLOBALS['wpdb'];
+        $this->wpdb               = $wpdb;
         $this->season_compare     = ' AND `season` = %d';
         $this->table_name         = $this->wpdb->prefix . 'racketmanager_league_teams';
         $this->club_repository    = $club_repository;

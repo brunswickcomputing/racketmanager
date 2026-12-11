@@ -22,8 +22,7 @@ class Results_Checker_Repository implements Results_Checker_Repository_Interface
     private wpdb $wpdb;
     private string $table_name;
 
-    public function __construct() {
-        global $wpdb;
+    public function __construct( wpdb $wpdb ) {
         $this->wpdb = $wpdb;
         $this->table_name = $this->wpdb->prefix . 'racketmanager_results_checker';
     }

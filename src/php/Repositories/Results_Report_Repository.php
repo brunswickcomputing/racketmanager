@@ -25,12 +25,12 @@ class Results_Report_Repository implements Results_Report_Repository_Interface {
     /**
      * Initialises the results report repository with a WordPress database connection.
      *
-     * @param wpdb|null $wpdb Optional WordPress database connection. Defaults to the global database instance.
+     * @param wpdb $wpdb WordPress database connection.
      *
      * @return void
      */
-    public function __construct( ?wpdb $wpdb = null ) {
-        $this->wpdb       = $wpdb ?? $GLOBALS['wpdb'];
+    public function __construct( wpdb $wpdb ) {
+        $this->wpdb       = $wpdb;
         $this->table_name = $this->wpdb->prefix . 'racketmanager_results_report';
     }
 

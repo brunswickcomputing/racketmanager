@@ -189,6 +189,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         $container->set(
             Competition_Repository_Interface::class,
             fn( Simple_Container $c ): Competition_Repository_Interface => new Competition_Repository(
+                Core_Service_Provider::resolve_wpdb( $c ),
                 static fn(): Fixture_Repository_Interface => $c->get( Fixture_Repository_Interface::class ),
                 static fn() => $c->get( League_Repository::class ),
                 static fn() => $c->get( Club_Repository_Interface::class ),
@@ -202,7 +203,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         $container->set(
             Event_Repository_Interface::class,
             fn( Simple_Container $c ): Event_Repository_Interface => new Event_Repository(
-                null,
+                Core_Service_Provider::resolve_wpdb( $c ),
                 $c->get( Competition_Repository_Interface::class )
             )
         );
@@ -211,7 +212,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         $container->set(
             League_Team_Repository_Interface::class,
             fn( Simple_Container $c ): League_Team_Repository_Interface => new League_Team_Repository(
-                null,
+                Core_Service_Provider::resolve_wpdb( $c ),
                 $c->get( Club_Repository_Interface::class ),
                 $c->get( Team_Repository_Interface::class ),
                 fn() => $c->get( Fixture_Relation_Lookup::class )
@@ -222,6 +223,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         $container->set(
             Tournament_Repository_Interface::class,
             fn( Simple_Container $c ): Tournament_Repository_Interface => new Tournament_Repository(
+                db: Core_Service_Provider::resolve_wpdb( $c ),
                 competition_repository: $c->get( Competition_Repository_Interface::class )
             )
         );
@@ -230,6 +232,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         $container->set(
             Tournament_Entry_Repository_Interface::class,
             fn( Simple_Container $c ): Tournament_Entry_Repository_Interface => new Tournament_Entry_Repository(
+                Core_Service_Provider::resolve_wpdb( $c ),
                 $c->has( Domain_Event_Dispatcher_Interface::class ) ? $c->get( Domain_Event_Dispatcher_Interface::class ) : null
             )
         );
@@ -238,7 +241,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         $container->set(
             League_Repository::class,
             fn( Simple_Container $c ): League_Repository => new League_Repository(
-                $c->has_definition( wpdb::class ) ? $c->get( wpdb::class ) : null,
+                Core_Service_Provider::resolve_wpdb( $c ),
                 fn() => $c->get( Event_Repository_Interface::class )
             )
         );

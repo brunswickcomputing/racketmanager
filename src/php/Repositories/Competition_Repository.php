@@ -57,6 +57,7 @@ class Competition_Repository implements Competition_Repository_Interface {
     /**
      * Create a new Competition_Repository instance
      *
+     * @param wpdb                                     $wpdb WordPress database connection.
      * @param Fixture_Repository_Interface|Closure     $fixture_repository Fixture repository or resolver (avoids a construction cycle).
      * @param League_Repository_Interface|Closure|null $league_repository_resolver Lazily resolves the league repository used to hydrate league relations.
      * @param Closure|null                             $club_repository_resolver Lazily resolves the club repository used to hydrate team rows.
@@ -65,6 +66,7 @@ class Competition_Repository implements Competition_Repository_Interface {
      * @param Rubber_Repository_Interface|Closure|null $rubber_repository_resolver Lazily resolves the rubber repository used to hydrate rubbers.
      */
     public function __construct(
+        wpdb $wpdb,
         Fixture_Repository_Interface|Closure $fixture_repository,
         League_Repository_Interface|Closure|null $league_repository_resolver = null,
         ?Closure $club_repository_resolver = null,
@@ -72,7 +74,6 @@ class Competition_Repository implements Competition_Repository_Interface {
         ?Closure $event_repository_resolver = null,
         Rubber_Repository_Interface|Closure|null $rubber_repository_resolver = null
     ) {
-        global $wpdb;
         $this->fixture_repository_resolver = $fixture_repository instanceof Closure ? $fixture_repository : null;
         $this->fixture_repository          = $fixture_repository instanceof Fixture_Repository_Interface ? $fixture_repository : null;
         $this->league_repository_resolver  = $league_repository_resolver instanceof Closure ? $league_repository_resolver : null;
@@ -859,7 +860,7 @@ class Competition_Repository implements Competition_Repository_Interface {
     private function get_club_repository(): Club_Repository_Interface {
         if ( null === $this->club_repository ) {
             $resolved              = $this->club_repository_resolver ? ( $this->club_repository_resolver )() : null;
-            $this->club_repository = $resolved instanceof Club_Repository_Interface ? $resolved : new Club_Repository();
+            $this->club_repository = $resolved instanceof Club_Repository_Interface ? $resolved : new Club_Repository( $this->wpdb );
         }
         return $this->club_repository;
     }
@@ -870,7 +871,7 @@ class Competition_Repository implements Competition_Repository_Interface {
     private function get_player_repository(): Player_Repository_Interface {
         if ( null === $this->player_repository ) {
             $resolved                = $this->player_repository_resolver ? ( $this->player_repository_resolver )() : null;
-            $this->player_repository = $resolved instanceof Player_Repository_Interface ? $resolved : new Player_Repository();
+            $this->player_repository = $resolved instanceof Player_Repository_Interface ? $resolved : new Player_Repository( $this->wpdb );
         }
         return $this->player_repository;
     }
@@ -881,7 +882,7 @@ class Competition_Repository implements Competition_Repository_Interface {
     private function get_event_repository(): Event_Repository_Interface {
         if ( null === $this->event_repository ) {
             $resolved               = $this->event_repository_resolver ? ( $this->event_repository_resolver )() : null;
-            $this->event_repository = $resolved instanceof Event_Repository_Interface ? $resolved : new Event_Repository( null, $this );
+            $this->event_repository = $resolved instanceof Event_Repository_Interface ? $resolved : new Event_Repository( $this->wpdb, $this );
         }
         return $this->event_repository;
     }

@@ -30,8 +30,7 @@ class Club_Repository implements Club_Repository_Interface {
      *
      * @return void
      */
-    public function __construct() {
-        global $wpdb;
+    public function __construct( wpdb $wpdb ) {
         $this->wpdb       = $wpdb;
         $this->table_name = $this->wpdb->prefix . 'racketmanager_clubs';
     }

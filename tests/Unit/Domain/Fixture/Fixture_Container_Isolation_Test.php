@@ -60,7 +60,7 @@ final class Fixture_Container_Isolation_Test extends TestCase {
 		$GLOBALS['wpdb'] = $wpdb;
 
 		$lookup  = new Fixture_Relation_Lookup(
-			new Fixture_Repository(),
+			new Fixture_Repository( $wpdb ),
 			new Fixture_Relation_Loader( $league_repository, $team_service )
 		);
 		$fixture = $lookup->find_by_id_with_relations( 998123 );
@@ -90,7 +90,7 @@ final class Fixture_Container_Isolation_Test extends TestCase {
 		);
 		$GLOBALS['wpdb'] = $wpdb;
 
-		$repository = new Fixture_Repository();
+		$repository = new Fixture_Repository( $wpdb );
 		$fixture    = $repository->find_by_id( 998123 );
 
 		$this->assertInstanceOf( Fixture::class, $fixture );

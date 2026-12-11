@@ -81,7 +81,7 @@ final class Repository_League_Name_Standardization_Test extends TestCase {
 
 	public function test_competition_repository_find_teams_projections_and_default_orderby(): void {
 		$this->db->get_results_return = array();
-		$repo                         = new Competition_Repository( $this->createStub( Fixture_Repository_Interface::class ) );
+		$repo                         = new Competition_Repository( $this->db, $this->createStub( Fixture_Repository_Interface::class ) );
 
 		$repo->find_teams( 1 );
 
@@ -93,7 +93,7 @@ final class Repository_League_Name_Standardization_Test extends TestCase {
 
 	public function test_competition_repository_find_teams_normalizes_legacy_league_title_orderby(): void {
 		$this->db->get_results_return = array();
-		$repo                         = new Competition_Repository( $this->createStub( Fixture_Repository_Interface::class ) );
+		$repo                         = new Competition_Repository( $this->db, $this->createStub( Fixture_Repository_Interface::class ) );
 
 		$repo->find_teams( 1, array( 'orderby' => array( 'league_title' => 'DESC' ) ) );
 
@@ -103,7 +103,7 @@ final class Repository_League_Name_Standardization_Test extends TestCase {
 
 	public function test_competition_repository_query_teams_alias(): void {
 		$this->db->get_results_return = array();
-		$repo                         = new Competition_Repository( $this->createStub( Fixture_Repository_Interface::class ) );
+		$repo                         = new Competition_Repository( $this->db, $this->createStub( Fixture_Repository_Interface::class ) );
 
 		$repo->query_teams( 1 );
 
@@ -114,7 +114,7 @@ final class Repository_League_Name_Standardization_Test extends TestCase {
 
 	public function test_competition_repository_winners_queries_dual_projection(): void {
 		$this->db->get_results_return = array();
-		$repo                         = new Competition_Repository( $this->createStub( Fixture_Repository_Interface::class ) );
+		$repo                         = new Competition_Repository( $this->db, $this->createStub( Fixture_Repository_Interface::class ) );
 
 		$repo->get_league_winners( 1, 2026 );
 		$league_sql = $this->db->last_sql();
@@ -151,7 +151,7 @@ final class Repository_League_Name_Standardization_Test extends TestCase {
         $fixture->set_teams( array( 'home' => (object) array(), 'away' => (object) array() ) );
 		$fixture_repo->method( 'find_by_id' )->willReturn( $fixture );
 
-		$repo    = new Competition_Repository( $fixture_repo );
+		$repo    = new Competition_Repository( $this->db, $fixture_repo );
 		$winners = $repo->get_winners( '2026', 1 );
 
 		$this->assertIsArray( $winners );
@@ -253,7 +253,7 @@ final class Repository_League_Name_Standardization_Test extends TestCase {
 
 	public function test_tournament_repository_find_leagues_by_event_dual_projection(): void {
 		$this->db->get_results_return = array();
-		$repo                         = new Tournament_Repository();
+		$repo                         = new Tournament_Repository( $this->db );
 
 		$repo->find_leagues_by_event_for_tournament( 12 );
 

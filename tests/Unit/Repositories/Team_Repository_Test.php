@@ -368,14 +368,9 @@ final class Team_Repository_Test extends TestCase {
 		$this->assertSame( array( 'START TRANSACTION', 'COMMIT', 'ROLLBACK' ), $this->transaction_statements() );
 	}
 
-	public function test_delete_with_fixtures_without_connection_still_reports_failure(): void {
-		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Simulating missing global wpdb connection.
-		$GLOBALS['wpdb'] = null;
-		$repository      = new Team_Repository( null );
-		$fixtures        = $this->createMock( Fixture_Repository_Interface::class );
-		$fixtures->expects( $this->once() )->method( 'delete_by_team' )->with( 5 )->willReturn( false );
-
-		$this->assertFalse( $repository->delete_with_fixtures( 5, $fixtures ) );
+	public function test_constructor_requires_wpdb_connection(): void {
+		$this->expectException( \TypeError::class );
+		new Team_Repository( null );
 	}
 
 	public function test_delete_with_fixtures_commits_when_fixtures_and_team_are_deleted(): void {

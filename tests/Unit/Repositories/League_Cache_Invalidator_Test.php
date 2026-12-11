@@ -217,15 +217,11 @@ class League_Cache_Invalidator_Test extends TestCase {
 	}
 
 	/**
-	 * Test capture_snapshot returns empty array when wpdb is null.
+	 * Test the invalidator requires an injected wpdb connection.
 	 */
-	public function test_capture_snapshot_returns_empty_when_wpdb_is_null(): void {
-		$invalidator = new League_Cache_Invalidator( null, '' );
-		$snapshot    = $invalidator->capture_snapshot( 100 );
-
-		$this->assertNull( $snapshot['title'] );
-		$this->assertNull( $snapshot['event_id'] );
-		$this->assertSame( array(), $snapshot['seasons'] );
+	public function test_constructor_requires_wpdb_connection(): void {
+		$this->expectException( \TypeError::class );
+		new League_Cache_Invalidator( null, '' );
 	}
 
 	/**

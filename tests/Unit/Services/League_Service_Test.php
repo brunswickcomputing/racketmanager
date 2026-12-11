@@ -1074,7 +1074,7 @@ class League_Service_Test extends TestCase {
 
     public function test_add_league_to_event_with_real_league_repository(): void {
         global $wpdb;
-        $real_repo = new \Racketmanager\Repositories\League_Repository();
+        $real_repo = new \Racketmanager\Repositories\League_Repository( $wpdb );
         $event     = \Racketmanager\Domain\Competition\Event::from_object( (object) array(
             'id'             => 10,
             'name'           => 'Ladies Doubles',

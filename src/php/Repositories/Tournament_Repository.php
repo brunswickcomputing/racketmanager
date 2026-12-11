@@ -44,17 +44,16 @@ class Tournament_Repository implements Tournament_Repository_Interface {
     /**
      * Initialises the Tournament repository
      *
-     * @param wpdb|null                             $db                     database access.
+     * @param wpdb                             $db                     WordPress database connection.
      * @param Competition_Repository_Interface|null $competition_repository Competition persistence port.
      *
      * @return void
      */
     public function __construct(
-        ?wpdb $db = null,
+        wpdb $db,
         ?Competition_Repository_Interface $competition_repository = null
     ) {
-        global $wpdb;
-        $this->wpdb                   = $db ?? $wpdb;
+        $this->wpdb                   = $db;
         $this->table_name             = $this->wpdb->prefix . 'racketmanager_tournaments';
         $this->competition_table      = $this->wpdb->prefix . 'racketmanager_competitions';
         $this->competition_repository = $competition_repository;

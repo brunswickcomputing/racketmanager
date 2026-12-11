@@ -115,7 +115,7 @@ Clean: no `wp_mail` or `wp_remote_*` in either layer, and only 3 `new` of collab
 |---|---|---|---|
 | INF-1 | High | AJAX security is per method, not central. | `Infrastructure/Wordpress/Ajax/Ajax_Registry.php` now enforces security centrally via `Ajax_Request_Guard` with mandatory `Ajax_Action_Policy` instances (nonce action, nonce field, capabilities, failure format). All 60 actions across the 7 controller/coordinator areas (Account 8, Admin 13, Club 5, Finance 2, Frontend 12, Tournament 6, Fixture 14) are catalogued in `docs/ajax-security-trace-2026-12.md`, migrated to explicit policies, and verified by `tests/Unit/Infrastructure/Wordpress/Ajax/Ajax_Registration_Policy_Test.php`. Closed in P1-1. |
 | INF-2 | High | Superglobals outside the request parsers. | Resolved: `Http_Request_Interface` and `Wp_Http_Request` provide a single live-reading request source in `Infrastructure/Wordpress/Request/`. AJAX controllers, shortcode adapters, delivery adapters, Admin bridges (via `Admin_Action_Adapter`), and Admin controllers now read HTTP input through this source; direct superglobal reads outside `Infrastructure/Wordpress/Request/` are eliminated. `infrastructure.superglobals_only_in_request` and `admin.no_superglobals` are flipped to strict with empty baselines. Closed in P1-2. |
-| INF-3 | Medium | Repository SQL relies on blanket suppressions, and `$wpdb` is fetched globally. | 14,410 lines, 129 `phpcs:ignore` **[M]**; about 27 classes run `global $wpdb` in the constructor (e.g. `Charge_Repository.php:34-38` **[V]**) instead of having it injected |
+| INF-3 | Medium | Repository SQL relies on blanket suppressions, and `$wpdb` is fetched globally. | 14,410 lines, 129 `phpcs:ignore` **[M]**. The `$wpdb` part is resolved in P1-5: every repository and query object accepts a `wpdb`, the container injects it via `Core_Service_Provider::resolve_wpdb()`, the `wpdb` constructor argument is now **required** (no nullable/defaulted parameter, no `Wpdb_Connection` fallback in `Repositories/`), the only global read is `Wpdb_Connection::current()` reached through `Core_Service_Provider::resolve_wpdb()` (throws `RuntimeException` when no connection exists), the `repositories.no_global_wpdb` baseline is empty, and the strict rules `repositories.require_wpdb_injection` (no nullable/union-null/defaulted `wpdb` constructor parameter) and `repositories.no_wpdb_connection_fallback` (no `Wpdb_Connection` dependency) guard it with no baseline. Still open: the blanket SQL `phpcs:ignore` suppressions |
 | INF-4 | Medium | Repository return types are loose. | `Club_Repository::find_all(): array\|int` (`:233`), `Team_Repository::find_all(): array\|int` (`:758`), `Charge_Repository::save( object $entity ): int\|bool` (`:47`) |
 | INF-5 | Medium | Upgrades are a monolith with fragile failure detection. | `Services/Upgrade.php` is 802 lines with about 28 version steps; `Admin/Controllers/Upgrade_Admin_Controller.php:94-144` detects failure by reading `$GLOBALS['EZSQL_ERROR']` and the output buffer |
 | INF-6 | Medium | Shortcode adapters are uneven. | `League_Shortcode_Adapter` goes request parser → handler → presenter throughout; `Tournament_Shortcode_Adapter.php:408,429,431` calls `competition_service` directly and duck-types with `method_exists` |
@@ -132,7 +132,7 @@ Retirement candidates once every site has migrated: `Json_Column::is_serialized`
 | ID | Severity | Finding | Evidence |
 |---|---|---|---|
 | DEL-1 | High | The `RacketManager` singleton and service locator survive. | `src/php/RacketManager.php`: `get_instance()` (`:211`), `resolve_service()` (`:172`), about 12 public mutable properties (`:48-135`), 34 methods. `Plugin_Bootstrap.php:147` sets `$GLOBALS['racketmanager']`; `Presentation_Service_Provider.php:134-135` reads `$app?->site_url` and `$app?->site_name` |
-| DEL-2 | High | Global state is swapped during rendering. | `Presentation/Presenters/League_Standings_Presenter.php:81` and `Presentation/View/Shortcode_Template_Renderer.php:83-89` write `$GLOBALS['league']` and `$GLOBALS['event']`; two AJAX adapters call `$GLOBALS['racketmanager_*_callback']` |
+| DEL-2 | High | Global state is swapped during rendering. | Resolved in P1-5: `League_Standings_Presenter`, `Shortcode_Template_Renderer` and `Public/Shortcodes::get_league` no longer write `$GLOBALS['league']` / `$GLOBALS['event']`. Still open: two AJAX adapters read `$GLOBALS['racketmanager_*_callback']` (test seams); `Plugin_Bootstrap` sets `$GLOBALS['racketmanager']` (DEL-1, P2-4) |
 | DEL-3 | High | Presenters query repositories while rendering. | `Notification_Presenter` takes five repositories (`Presentation_Service_Provider.php:124-139`); `Order_Of_Play_Presenter` takes `fixture_repository` (`:179-185`) |
 | DEL-4 | High | Inline JavaScript in templates. The Jest ratchet scans `src/js` and inline `on*=` only. | Resolved: all 22 inline `<script>` blocks moved to ES modules driven by `data-action` attributes (tab activation markers, delegated click action map, and explicit-render reCAPTCHA). The Jest ratchet rule `templates.no_inline_script` is now strict with 0 baseline debt (`tests/js/architecture/baseline.json` is `{}`). The 2 external Stripe `<script src>` tags remain and are ignored. |
 | DEL-5 | Medium | Templates satisfy `templates.require_vm` while still using loose variables. | Fallbacks resolved in P1-4: templates read data only from `$vm`, and `templates.no_vars_fallback` is strict with an empty baseline. Still open: 231 `require` / `include` by path; 166 static calls into plugin classes, mostly `Public_Api::manage_url` |
@@ -202,7 +202,7 @@ Add each rule in Appendix B as a ratchet and commit its baseline. P1 total: most
 | P1-2 | One request source for AJAX, shortcodes and Admin bridges, in `Infrastructure/Wordpress/Request/`. | — | — | INF-2 (Done) |
 | P1-3 | Move the 22 inline `<script>` blocks (in 22 templates) to ES modules driven by `data-action`. The 24 script-bearing templates include 2 external Stripe `src` tags, which are not counted. | — | — | DEL-4 (Done) |
 | P1-4 | Remove the `?? $vars[...]` fallbacks. | — | — | DEL-5 (Done) |
-| P1-5 | Stop writing `$GLOBALS`; inject `$wpdb` into repositories. | M | Medium | DEL-2, INF-3 |
+| P1-5 | Stop writing `$GLOBALS`; inject `$wpdb` into repositories. | — | — | DEL-2, INF-3 (Done; strict `wpdb` injection with no fallback, guarded by `repositories.require_wpdb_injection` and `repositories.no_wpdb_connection_fallback`) |
 | P1-6 | Admin controllers and presenters type-hint Application ports, not `Services\*` classes. | L | Medium | APP-5 |
 | P1-7 | Move request DTOs and `Action_Result_DTO` to where Application may depend on them, or map them at the boundary. | M | Medium | APP-3 |
 | P1-8 | Run PHPCS, PHPStan (with a baseline) and ESLint in CI, alongside the existing SonarQube Cloud scan. | M | Medium | QA-2 |
@@ -299,16 +299,18 @@ Total historical PHP ratchet debt: 2,231 occurrences across 1,472 keys.
 *Current PHP baseline after P1-2 (`tests/Architecture/baseline.json`):*
 - `admin.no_concrete_services`: 234 occurrences across 234 keys
 - `admin.no_superglobals`: 0 occurrences (strict)
-- `all.no_globals_write`: 8 occurrences across 3 keys
+- `all.no_globals_write`: 0 occurrences (baseline empty, closed in DEL-2)
 - `application.no_outer_layer_imports`: 60 occurrences across 60 keys
 - `application.no_wordpress_classes`: 50 occurrences across 32 keys
 - `application.no_wordpress_functions`: 719 occurrences across 171 keys
 - `infrastructure.superglobals_only_in_request`: 0 occurrences (strict)
 - `presentation.no_concrete_services`: 39 occurrences across 39 keys
 - `presentation.no_repository_ports`: 16 occurrences across 16 keys
-- `repositories.no_global_wpdb`: 25 occurrences across 25 keys
+- `repositories.no_global_wpdb`: 0 occurrences (baseline empty, closed in P1-5)
+- `repositories.require_wpdb_injection`: 0 occurrences (strict, P1-5)
+- `repositories.no_wpdb_connection_fallback`: 0 occurrences (strict, P1-5)
 - `templates.no_vars_fallback`: 0 occurrences (strict, closed in P1-4)
-Total current PHP baseline: 1,151 occurrences across 580 keys (842 occurrences and 806 keys fewer after P1-4).
+Total current PHP baseline: 1,118 occurrences across 552 keys (842 occurrences and 806 keys fewer after P1-4; a further 33 occurrences and 28 keys fewer after DEL-2 and P1-5).
 Jest ratchet debt (`tests/js/architecture/baseline.json`): `templates.no_inline_script`: 0 occurrences (strict, baseline is `{}`).
 
 | Proposed id | What it forbids | Roadmap | Closes | Baseline (historical snapshot, 2026-12-09) |
@@ -324,6 +326,8 @@ Jest ratchet debt (`tests/js/architecture/baseline.json`): `templates.no_inline_
 | `presentation.no_repository_ports` | Repository ports injected into presenters (`Presentation/Presenters/`) | P1 | DEL-3 | 16 |
 | `all.no_globals_write` | Assignments to `$GLOBALS[...]` outside the composition root | P1 | DEL-2 | 8 |
 | `repositories.no_global_wpdb` | `global $wpdb` in `Repositories/` | P1 | INF-3 | 25 |
+| `repositories.require_wpdb_injection` (strict) | Nullable (`?wpdb`, `wpdb\|null`, `null\|wpdb`) or defaulted `wpdb` constructor parameters in `Repositories/`, read from the AST (`Rule_Kind::FORBIDDEN_OPTIONAL_CONSTRUCTOR_PARAM_TYPE`, so multi-line and promoted parameters count) | P1 | INF-3 | 0 (strict) |
+| `repositories.no_wpdb_connection_fallback` (strict) | Any dependency on `Wpdb_Connection` (import, FQN, static call) in `Repositories/` | P1 | INF-3 | 0 (strict) |
 | `templates.no_inline_script` (Jest, strict) | `<script>` blocks in templates | P1 | DEL-4 | 0 (strict) |
 | `templates.no_vars_fallback` (strict) | `?? $vars[...]` and bare-variable fallbacks in templates | P1 | DEL-5 | 842 (now strict, 0) |
 | AJAX registration test | An action registered without a nonce action and capability | P1 | INF-1 | Done (`tests/Unit/Infrastructure/Wordpress/Ajax/Ajax_Registration_Policy_Test.php`) |

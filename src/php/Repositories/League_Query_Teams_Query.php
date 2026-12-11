@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories;
 
+use wpdb;
 use Racketmanager\Repositories\Support\Query_Builder;
 
 /**
@@ -18,16 +19,16 @@ class League_Query_Teams_Query {
     /**
      * WordPress database object.
      *
-     * @var object|null
+     * @var wpdb
      */
-    private ?object $wpdb;
+    private wpdb $wpdb;
 
     /**
      * Constructor.
      *
-     * @param object|null $wpdb Database object.
+     * @param wpdb $wpdb WordPress database connection.
      */
-    public function __construct( ?object $wpdb ) {
+    public function __construct( wpdb $wpdb ) {
         $this->wpdb = $wpdb;
     }
 
@@ -40,10 +41,6 @@ class League_Query_Teams_Query {
      * @return array|int Array of team rows or total count if count is true.
      */
     public function execute( int $league_id, array $args, bool $count = false ): array|int {
-        if ( ! $this->wpdb ) {
-            return $count ? 0 : array();
-        }
-
         $sql          = $this->build_base_sql( $count );
         $query_params = array( $league_id );
 

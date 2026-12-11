@@ -13,7 +13,7 @@ class User_Repository_Test extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
-        $this->repository = new User_Repository();
+        $this->repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create() );
         $GLOBALS['wp_stubs_users'] = [];
         $GLOBALS['wp_stubs_userdata'] = [];
     }

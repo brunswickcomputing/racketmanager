@@ -41,7 +41,7 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
     public array $static_calls = [];
     /** @var array<int,array{class: string, context: string, line: int}> */
     public array $class_references = [];
-    /** @var array<int,array{class: ?string, param: string, type: ?string, types: array<int,string>, line: int}> */
+    /** @var array<int,array{class: ?string, param: string, type: ?string, types: array<int,string>, nullable: bool, defaulted: bool, line: int}> */
     public array $constructor_params = [];
     /** @var array<int,array{kind: string, target: string, line: int}> */
     public array $includes = [];
@@ -241,12 +241,16 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
         foreach ( $node->params as $param ) {
             $param_name = $param->var instanceof Expr\Variable && is_string( $param->var->name ) ? $param->var->name : '?';
 
+            $types = self::leaf_type_names( $param->type );
+
             $this->constructor_params[] = [
-                'class' => $class,
-                'param' => $param_name,
-                'type'  => null === $param->type ? null : self::type_to_string( $param->type ),
-                'types' => self::leaf_type_names( $param->type ),
-                'line'  => $param->getStartLine(),
+                'class'     => $class,
+                'param'     => $param_name,
+                'type'      => null === $param->type ? null : self::type_to_string( $param->type ),
+                'types'     => $types,
+                'nullable'  => $param->type instanceof NullableType || in_array( 'null', array_map( 'strtolower', $types ), true ),
+                'defaulted' => null !== $param->default,
+                'line'      => $param->getStartLine(),
             ];
         }
     }

@@ -384,15 +384,9 @@ class League_Repository_Cache_Test extends TestCase {
         $this->assert_no_invalidation( 63 );
     }
 
-    public function test_mutations_return_false_without_database_and_leave_cache_untouched(): void {
-        unset( $GLOBALS['wpdb'] );
-        $repository = new League_Repository( null );
-        $this->seed_cached_league( 64 );
-
-        $this->assertFalse( $repository->delete( 64 ) );
-        $this->assertFalse( $repository->update_title_and_sequence( 64, 'Renamed' ) );
-        $this->assertFalse( $repository->update_seasons( 64, array( '2026' => array() ) ) );
-        $this->assert_no_invalidation( 64 );
+    public function test_constructor_requires_wpdb_connection(): void {
+        $this->expectException( \TypeError::class );
+        new League_Repository( null );
     }
 
     public function test_delete_with_non_league_cache_entry_uses_db_row_snapshot(): void {

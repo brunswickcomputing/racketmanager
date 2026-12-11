@@ -33,9 +33,9 @@ class Fixture_Find_All_Query {
     /**
      * WordPress database object.
      *
-     * @var wpdb|null
+     * @var wpdb
      */
-    private ?wpdb $wpdb;
+    private wpdb $wpdb;
 
     /**
      * Matches database table name.
@@ -54,13 +54,13 @@ class Fixture_Find_All_Query {
     /**
      * Constructor.
      *
-     * @param wpdb|null                        $wpdb               Database object.
+     * @param wpdb                        $wpdb               WordPress database connection.
      * @param string                           $table_name         Matches table name.
      * @param Fixture_Repository_Interface     $fixture_repository Fixture repository.
      * @param Rubber_Repository_Interface|null $rubber_repository Rubber repository for player hydration.
      */
     public function __construct(
-        ?wpdb $wpdb,
+        wpdb $wpdb,
         string $table_name,
         Fixture_Repository_Interface $fixture_repository,
         private readonly ?Rubber_Repository_Interface $rubber_repository

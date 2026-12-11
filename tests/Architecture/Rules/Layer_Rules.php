@@ -744,6 +744,24 @@ final class Layer_Rules {
                 [ 'wpdb' ],
                 Rule_Mode::RATCHET
             ),
+            new Layer_Rule(
+                'repositories.require_wpdb_injection',
+                'Repository and query constructors must declare wpdb as a required parameter (not nullable, no default)',
+                'Declare `wpdb $wpdb` (no `?`, no `|null`, no `= null`) and let the container pass Core_Service_Provider::resolve_wpdb() (audit 2026-12 P1-5, INF-3).',
+                [ self::REPOSITORIES ],
+                Rule_Kind::FORBIDDEN_OPTIONAL_CONSTRUCTOR_PARAM_TYPE,
+                [ 'wpdb' ],
+                Rule_Mode::STRICT
+            ),
+            new Layer_Rule(
+                'repositories.no_wpdb_connection_fallback',
+                'Repositories must not fall back to Wpdb_Connection; the container is the only composition root',
+                'Use the injected wpdb; the only global read is Wpdb_Connection::current() via Core_Service_Provider::resolve_wpdb() (audit 2026-12 P1-5, INF-3).',
+                [ self::REPOSITORIES ],
+                Rule_Kind::FORBIDDEN_DEPENDENCY,
+                [ '/(^|\\\\)Wpdb_Connection$/i' ],
+                Rule_Mode::STRICT
+            ),
         ];
     }
 

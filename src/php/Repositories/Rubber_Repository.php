@@ -38,13 +38,14 @@ class Rubber_Repository implements Rubber_Repository_Interface {
      * @param Registration_Repository_Interface|null $registration_repository Player registration persistence port.
      * @param Player_Repository_Interface|null       $player_repository       Player persistence port.
      * @param Club_Repository_Interface|null         $club_repository         Club persistence port.
+     * @param wpdb                              $wpdb                    WordPress database connection.
      */
     public function __construct(
+        wpdb $wpdb,
         ?Registration_Repository_Interface $registration_repository = null,
         ?Player_Repository_Interface $player_repository = null,
         ?Club_Repository_Interface $club_repository = null
     ) {
-        global $wpdb;
         $this->wpdb                    = $wpdb;
         $this->table_name              = $this->wpdb->prefix . 'racketmanager_rubbers';
         $this->players_table_name      = $this->wpdb->prefix . 'racketmanager_rubber_players';

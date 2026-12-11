@@ -64,7 +64,7 @@ final class Competition_Repository_Summary_Test extends TestCase {
 
 		$GLOBALS['wpdb'] = $wpdb;
 
-		$repository   = new Competition_Repository( $this->createStub( Fixture_Repository_Interface::class ) );
+		$repository   = new Competition_Repository( $wpdb, $this->createStub( Fixture_Repository_Interface::class ) );
 		$competitions = $repository->find_competitions_with_summary();
 
 		$this->assertCount( 2, $competitions );
@@ -110,7 +110,7 @@ final class Competition_Repository_Summary_Test extends TestCase {
 
 		$GLOBALS['wpdb'] = $wpdb;
 
-		$repository   = new Competition_Repository( $this->createStub( Fixture_Repository_Interface::class ) );
+		$repository   = new Competition_Repository( $wpdb, $this->createStub( Fixture_Repository_Interface::class ) );
 		$competitions = $repository->find_competitions_with_summary( 'juniors', 'tournament' );
 
 		$this->assertSame( array(), $competitions );
@@ -132,7 +132,7 @@ final class Competition_Repository_Summary_Test extends TestCase {
 
 		$GLOBALS['wpdb'] = $wpdb;
 
-		$repository   = new Competition_Repository( $this->createStub( Fixture_Repository_Interface::class ) );
+		$repository   = new Competition_Repository( $wpdb, $this->createStub( Fixture_Repository_Interface::class ) );
 		$competitions = $repository->find_competitions_with_summary();
 
 		$this->assertSame( array(), $competitions );

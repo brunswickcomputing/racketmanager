@@ -35,7 +35,7 @@ class Invoice_Repository_Criteria_Test extends TestCase {
         // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Unit test database adapter.
         $GLOBALS['wpdb'] = $db;
 
-        $repository = new Invoice_Repository();
+        $repository = new Invoice_Repository( $db );
         self::assertSame( [], $repository->find_by( [ 'billable' => 60, 'type' => 'player', 'status' => 'open', 'competition' => 1, 'season' => 2026 ] ) );
 
         self::assertStringContainsString( '`billable_id` = 60', $sql );

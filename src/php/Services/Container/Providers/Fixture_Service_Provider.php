@@ -152,6 +152,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         $container->set(
             Fixture_Repository_Interface::class,
             fn( Simple_Container $c ): Fixture_Repository_Interface => new Fixture_Repository(
+                db: Core_Service_Provider::resolve_wpdb( $c ),
                 rubber_repository: $c->get( Rubber_Repository_Interface::class ),
                 league_repository: $c->get( League_Repository::class ),
                 team_repository: $c->get( Team_Repository_Interface::class ),
@@ -163,6 +164,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         $container->set(
             Rubber_Repository_Interface::class,
             fn( Simple_Container $c ): Rubber_Repository_Interface => new Rubber_Repository(
+                Core_Service_Provider::resolve_wpdb( $c ),
                 $c->get( Registration_Repository_Interface::class ),
                 $c->get( Player_Repository_Interface::class ),
                 $c->get( Club_Repository_Interface::class )
@@ -170,16 +172,17 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         );
         $container->alias( Rubber_Repository::class, Rubber_Repository_Interface::class );
 
-        $container->set( Results_Checker_Repository_Interface::class, fn(): Results_Checker_Repository_Interface => new Results_Checker_Repository() );
+        $container->set( Results_Checker_Repository_Interface::class, fn( Simple_Container $c ): Results_Checker_Repository_Interface => new Results_Checker_Repository( Core_Service_Provider::resolve_wpdb( $c ) ) );
         $container->alias( Results_Checker_Repository::class, Results_Checker_Repository_Interface::class );
 
-        $container->set( Results_Report_Repository_Interface::class, fn(): Results_Report_Repository_Interface => new Results_Report_Repository() );
+        $container->set( Results_Report_Repository_Interface::class, fn( Simple_Container $c ): Results_Report_Repository_Interface => new Results_Report_Repository( Core_Service_Provider::resolve_wpdb( $c ) ) );
         $container->alias( Results_Report_Repository::class, Results_Report_Repository_Interface::class );
 
         $container->set(
             Result_Repository_Interface::class,
             fn( Simple_Container $c ): Result_Repository_Interface => new Result_Repository(
-                $c->get( Results_Report_Repository_Interface::class )
+                $c->get( Results_Report_Repository_Interface::class ),
+                Core_Service_Provider::resolve_wpdb( $c )
             )
         );
         $container->alias( Result_Repository::class, Result_Repository_Interface::class );

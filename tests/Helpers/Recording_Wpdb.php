@@ -6,12 +6,12 @@ namespace Racketmanager\Tests\Helpers;
 /**
  * Lightweight wpdb stand-in that records prepared SQL for repository tests.
  */
-class Recording_Wpdb {
-	public string $prefix = 'wp_';
-	public string $racketmanager = 'wp_racketmanager_leagues';
+class Recording_Wpdb extends \wpdb {
+	public $prefix = 'wp_';
+	public $racketmanager = 'wp_racketmanager_leagues';
 	public string $users = 'wp_users';
-	public string $last_query = '';
-	public int $insert_id = 1;
+	public $last_query = '';
+	public $insert_id = 1;
 	/** @var array<int, array{sql:string,args:array}> */
 	public array $prepared = [];
 	/** @var array<int, array<string, mixed>> */
@@ -23,6 +23,9 @@ class Recording_Wpdb {
 	public mixed $insert_return = true;
 	public mixed $update_return = 1;
 	public mixed $delete_return = 1;
+
+	public function __construct() {
+	}
 
 	public function prepare( $query, ...$args ): string {
 		if ( isset( $args[0] ) && is_array( $args[0] ) && 1 === count( $args ) ) {
@@ -36,17 +39,17 @@ class Recording_Wpdb {
 		return (string) $query;
 	}
 
-	public function get_var( $query ) {
+	public function get_var( $query, $x = 0, $y = 0 ) {
 		$this->record( 'get_var', $query );
 		return $this->get_var_return;
 	}
 
-	public function get_results( $query ) {
+	public function get_results( $query, $output = "OBJECT" ) {
 		$this->record( 'get_results', $query );
 		return $this->get_results_return;
 	}
 
-	public function get_row( $query ) {
+	public function get_row( $query, $output = "OBJECT" ) {
 		$this->record( 'get_row', $query );
 		return $this->get_row_return;
 	}

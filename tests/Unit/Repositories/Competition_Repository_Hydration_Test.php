@@ -84,7 +84,7 @@ final class Competition_Repository_Hydration_Test extends TestCase {
     }
 
     private function create_repository(): Competition_Repository {
-        return new Competition_Repository( $this->createStub( Fixture_Repository_Interface::class ) );
+        return new Competition_Repository( $this->wpdb, $this->createStub( Fixture_Repository_Interface::class ) );
     }
 
     public function test_find_by_id_ignores_request_season_and_does_not_resolve_venue(): void {

@@ -29,7 +29,7 @@ class Results_Checker_Repository_Test extends TestCase {
         parent::setUp();
         global $wpdb;
         $this->wpdb = $wpdb;
-        $this->repository = new Results_Checker_Repository();
+        $this->repository = new Results_Checker_Repository( $this->wpdb );
         
         // Ensure table is empty for the test match_id
         $this->wpdb->delete( $this->wpdb->prefix . 'racketmanager_results_checker', [ 'match_id' => 12345 ] );

@@ -21,7 +21,7 @@ namespace Racketmanager\Tests\Unit\Repositories {
 			$this->wpdb->prefix = 'wp_';
 			$GLOBALS['wpdb']    = $this->wpdb;
 
-			$this->repository = new Fixture_Repository();
+			$this->repository = new Fixture_Repository( $this->wpdb );
 		}
 
 		protected function tearDown(): void {

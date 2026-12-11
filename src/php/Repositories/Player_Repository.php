@@ -69,7 +69,7 @@ class Player_Repository implements Player_Repository_Interface {
      *
      * Uses the provided database object when supplied, otherwise falls back to the global WordPress database instance.
      *
-     * @param wpdb|null                      $db                 Optional WordPress database connection.
+     * @param wpdb                      $db                 WordPress database connection.
      * @param Player_Metadata_Hydrator|null  $hydrator           Optional player metadata hydrator collaborator.
      * @param Player_User_Resolver|null      $user_resolver      Optional player user resolver collaborator.
      * @param Player_Autocomplete_Query|null $autocomplete_query Optional player autocomplete query collaborator.
@@ -79,15 +79,14 @@ class Player_Repository implements Player_Repository_Interface {
      * @return void
      */
     public function __construct(
-        ?wpdb $db = null,
+        wpdb $db,
         ?Player_Metadata_Hydrator $hydrator = null,
         ?Player_User_Resolver $user_resolver = null,
         ?Player_Autocomplete_Query $autocomplete_query = null,
         ?Player_Summary_Query $summary_query = null,
         ?Player_Titles_Query $titles_query = null
     ) {
-        global $wpdb;
-        $this->wpdb               = $db ?? $wpdb;
+        $this->wpdb               = $db;
         $this->hydrator           = $hydrator ?? new Player_Metadata_Hydrator();
         $this->user_resolver      = $user_resolver ?? new Player_User_Resolver();
         $this->autocomplete_query = $autocomplete_query ?? new Player_Autocomplete_Query( $this->wpdb );

@@ -103,12 +103,12 @@ class Shortcodes_Competition_Integration_Test extends TestCase {
         $overview_handler = new Get_Competition_Overview_Handler( $comp_service, $this->competition_season_service() );
         $events_handler   = new Get_Competition_Events_Handler( $comp_service, $this->competition_season_service() );
         $teams_handler    = new Get_Competition_Teams_Handler( $comp_service, $this->competition_season_service() );
-        $clubs_handler    = new Get_Competition_Clubs_Handler( $comp_service, $club_service, new \Racketmanager\Services\Player_Stats_Service( new \Racketmanager\Services\Player_Query_Service( new \Racketmanager\Repositories\Player_Statistics_Repository() ) ), $this->competition_season_service() );
+        $clubs_handler    = new Get_Competition_Clubs_Handler( $comp_service, $club_service, new \Racketmanager\Services\Player_Stats_Service( new \Racketmanager\Services\Player_Query_Service( new \Racketmanager\Repositories\Player_Statistics_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create() ) ) ), $this->competition_season_service() );
         $players_handler  = new Get_Competition_Players_Handler(
             $comp_service,
             $player_service,
-            new \Racketmanager\Services\Player_Query_Service( new \Racketmanager\Repositories\Player_Statistics_Repository() ),
-            new \Racketmanager\Services\Player_Stats_Service( new \Racketmanager\Services\Player_Query_Service( new \Racketmanager\Repositories\Player_Statistics_Repository() ) ),
+            new \Racketmanager\Services\Player_Query_Service( new \Racketmanager\Repositories\Player_Statistics_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create() ) ),
+            new \Racketmanager\Services\Player_Stats_Service( new \Racketmanager\Services\Player_Query_Service( new \Racketmanager\Repositories\Player_Statistics_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create() ) ) ),
             $this->competition_season_service() );
         $winners_handler  = new Get_Competition_Winners_Handler( $comp_service, $this->competition_season_service() );
 
@@ -138,7 +138,7 @@ class Shortcodes_Competition_Integration_Test extends TestCase {
                 $comp_service,
                 $tournament_svc,
                 $player_service,
-                new \Racketmanager\Services\Player_Query_Service( new \Racketmanager\Repositories\Player_Statistics_Repository() )
+                new \Racketmanager\Services\Player_Query_Service( new \Racketmanager\Repositories\Player_Statistics_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create() ) )
             ),
             view_presenter: $view_presenter,
             racketmanager: $this->plugin

@@ -196,7 +196,7 @@ final class Container_Autowiring_Test extends TestCase {
 
     public function test_autowires_class_with_registered_dependencies(): void {
         $container = new Simple_Container();
-        $container->set( Autowire_Test_Repository_Interface::class, fn(): Autowire_Test_Repository => new Autowire_Test_Repository() );
+        $container->set( Autowire_Test_Repository_Interface::class, fn(): Autowire_Test_Repository => new Autowire_Test_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create() ) );
 
         /** @var Autowire_With_Dependency $service */
         $service = $container->get( Autowire_With_Dependency::class );
@@ -207,7 +207,7 @@ final class Container_Autowiring_Test extends TestCase {
 
     public function test_autowires_nested_dependency_tree(): void {
         $container = new Simple_Container();
-        $container->set( Autowire_Test_Repository_Interface::class, fn(): Autowire_Test_Repository => new Autowire_Test_Repository() );
+        $container->set( Autowire_Test_Repository_Interface::class, fn(): Autowire_Test_Repository => new Autowire_Test_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create() ) );
 
         /** @var Autowire_Nested_Root $root */
         $root = $container->get( Autowire_Nested_Root::class );
@@ -245,7 +245,7 @@ final class Container_Autowiring_Test extends TestCase {
 
     public function test_autowires_with_nullable_registered_interface_injected_as_service(): void {
         $container = new Simple_Container();
-        $repo      = new Autowire_Test_Repository();
+        $repo      = new Autowire_Test_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create() );
         $container->set( Autowire_Test_Repository_Interface::class, $repo );
 
         /** @var Autowire_With_Nullable_Interface $instance */

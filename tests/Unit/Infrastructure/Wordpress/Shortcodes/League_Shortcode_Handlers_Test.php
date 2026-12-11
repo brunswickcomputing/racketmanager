@@ -948,7 +948,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
         $this->assertSame( 'Next Match: Unknown - Alpha Team [20/10/2026]', $vm1->vars['match_tooltips'][203] );
     }
 
-    public function test_renderer_sets_and_restores_global_league(): void {
+    public function test_renderer_does_not_write_global_league(): void {
         $inner_renderer = new class() implements View_Renderer_Interface {
             public ?int $observed_league_id = null;
             public function render( string $template_path, object|array $view_model, array $additional_vars = [] ): void {}
@@ -970,14 +970,14 @@ class League_Shortcode_Handlers_Test extends TestCase {
 
         $output = $renderer->render( 'standings', [ 'league' => $league_obj ], false );
         $this->assertSame( 'rendered-output', $output );
-        $this->assertSame( 42, $inner_renderer->observed_league_id );
+        $this->assertNull( $inner_renderer->observed_league_id );
         $this->assertSame( 'previous_value', $GLOBALS['league'] );
 
         // 2. When $league was not previously set
         unset( $GLOBALS['league'] );
         $output_unset = $renderer->render( 'standings', [ 'league' => $league_obj ], false );
         $this->assertSame( 'rendered-output', $output_unset );
-        $this->assertSame( 42, $inner_renderer->observed_league_id );
+        $this->assertNull( $inner_renderer->observed_league_id );
         $this->assertFalse( array_key_exists( 'league', $GLOBALS ) );
     }
 }

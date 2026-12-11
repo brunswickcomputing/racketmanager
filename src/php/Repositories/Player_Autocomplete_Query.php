@@ -30,11 +30,10 @@ class Player_Autocomplete_Query {
      *
      * Uses the provided database object when supplied, otherwise falls back to the global WordPress database instance.
      *
-     * @param wpdb|null $db Optional WordPress database connection.
+     * @param wpdb $db WordPress database connection.
      */
-    public function __construct( ?wpdb $db = null ) {
-        global $wpdb;
-        $this->wpdb = $db ?? $wpdb;
+    public function __construct( wpdb $db ) {
+        $this->wpdb = $db;
     }
 
     /**

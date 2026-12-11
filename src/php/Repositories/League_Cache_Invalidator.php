@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories;
 
+use wpdb;
 use Racketmanager\Domain\Competition\League;
 
 /**
@@ -18,9 +19,9 @@ class League_Cache_Invalidator {
     /**
      * WordPress database object.
      *
-     * @var object|null
+     * @var wpdb
      */
-    private ?object $wpdb;
+    private wpdb $wpdb;
 
     /**
      * Leagues table name.
@@ -32,10 +33,10 @@ class League_Cache_Invalidator {
     /**
      * Constructor.
      *
-     * @param object|null $wpdb       Database object.
+     * @param wpdb $wpdb       WordPress database connection.
      * @param string|null $table_name Table name.
      */
-    public function __construct( ?object $wpdb = null, ?string $table_name = '' ) {
+    public function __construct( wpdb $wpdb, ?string $table_name = '' ) {
         $this->wpdb       = $wpdb;
         $this->table_name = $table_name ?? '';
     }
@@ -54,7 +55,7 @@ class League_Cache_Invalidator {
         }
 
         $db_row = null;
-        if ( $this->wpdb && ! empty( $this->table_name ) ) {
+        if ( ! empty( $this->table_name ) ) {
             $query = $this->wpdb->prepare(
                 // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name and columns interpolation.
                 "SELECT $columns FROM $this->table_name WHERE `id` = %d LIMIT 1",

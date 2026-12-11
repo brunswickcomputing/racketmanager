@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories;
 
+use wpdb;
 use Racketmanager\Domain\Competition\Event_Factory;
 use Racketmanager\Domain\DTO\Competition\Event_Details_DTO;
 use Racketmanager\Domain\Competition\Event;
@@ -23,20 +24,20 @@ use Throwable;
  * Class to implement the Event repository
  */
 class Event_Repository implements Event_Repository_Interface {
-    private ?object $wpdb;
+    private wpdb $wpdb;
     private ?string $table_name = null;
     private ?Competition_Repository_Interface $competition_repository;
 
     /**
      * Initialises the repository with an optional database connection and competition repository.
      *
-     * @param object|null                           $db Optional database connection object.
+     * @param wpdb                           $db WordPress database connection.
      * @param Competition_Repository_Interface|null $competition_repository Optional competition repository instance.
      *
      * @return void
      */
-    public function __construct( ?object $db = null, ?Competition_Repository_Interface $competition_repository = null ) {
-        $this->wpdb                   = $db ?? ( $GLOBALS['wpdb'] ?? null );
+    public function __construct( wpdb $db, ?Competition_Repository_Interface $competition_repository = null ) {
+        $this->wpdb                   = $db;
         $this->competition_repository = $competition_repository;
         if ( $this->wpdb ) {
             $this->table_name = $this->table( 'racketmanager_events' );

@@ -30,7 +30,7 @@ class League_Team_Repository_Test extends TestCase {
         $this->wpdb = $this->createMock( wpdb::class );
         $this->wpdb->prefix = 'wp_';
         $GLOBALS['wpdb'] = $this->wpdb;
-        $this->repository = new League_Team_Repository();
+        $this->repository = new League_Team_Repository( $this->wpdb );
     }
 
     protected function tearDown(): void {

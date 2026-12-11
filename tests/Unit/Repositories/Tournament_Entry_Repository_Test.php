@@ -26,7 +26,7 @@ class Tournament_Entry_Repository_Test extends TestCase {
         $this->wpdb->prefix = 'wp_';
         // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
         $GLOBALS['wpdb'] = $this->wpdb;
-        $this->repository = new Tournament_Entry_Repository();
+        $this->repository = new Tournament_Entry_Repository( $this->wpdb );
     }
 
     protected function tearDown(): void {

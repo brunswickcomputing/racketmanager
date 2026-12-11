@@ -235,11 +235,6 @@
         "src/php/Admin/Presenters/Admin_Plan_Presenter.php|depends on Racketmanager\\Services\\Fixture\\Fixture_Detail_Service": 1,
         "src/php/Admin/Presenters/Admin_Plan_Presenter.php|depends on Racketmanager\\Services\\Fixture\\Fixture_Relation_Loader": 1
     },
-    "all.no_globals_write": {
-        "src/php/Presentation/Presenters/League_Standings_Presenter.php|$GLOBALS['league'] =": 2,
-        "src/php/Presentation/View/Shortcode_Template_Renderer.php|$GLOBALS['event'] =": 3,
-        "src/php/Presentation/View/Shortcode_Template_Renderer.php|$GLOBALS['league'] =": 3
-    },
     "application.no_outer_layer_imports": {
         "src/php/Application/Admin/Commands/Club_Handler.php|depends on Racketmanager\\Admin\\DTO\\Action_Result_DTO": 1,
         "src/php/Application/Admin/Commands/Club_Handler.php|depends on Racketmanager\\Admin\\DTO\\Admin_Message_Type": 1,
@@ -567,32 +562,5 @@
         "src/php/Presentation/Presenters/Results_Checker_Presenter.php|depends on Racketmanager\\Domain\\Team\\Ports\\Team_Repository_Interface": 1,
         "src/php/Presentation/Presenters/Team_Match_Row_Presenter.php|depends on Racketmanager\\Domain\\Club\\Ports\\Club_Repository_Interface": 1,
         "src/php/Presentation/Presenters/Team_Match_Row_Presenter.php|depends on Racketmanager\\Domain\\Competition\\Ports\\League_Repository_Interface": 1
-    },
-    "repositories.no_global_wpdb": {
-        "src/php/Repositories/Charge_Repository.php|global $wpdb": 1,
-        "src/php/Repositories/Club_Repository.php|global $wpdb": 1,
-        "src/php/Repositories/Club_Role_Repository.php|global $wpdb": 1,
-        "src/php/Repositories/Competition_Repository.php|global $wpdb": 1,
-        "src/php/Repositories/Event_Repository.php|$GLOBALS['wpdb']": 1,
-        "src/php/Repositories/Fixture_Repository.php|global $wpdb": 1,
-        "src/php/Repositories/Invoice_Repository.php|global $wpdb": 1,
-        "src/php/Repositories/League_Repository.php|$GLOBALS['wpdb']": 1,
-        "src/php/Repositories/League_Team_Repository.php|$GLOBALS['wpdb']": 1,
-        "src/php/Repositories/Message_Repository.php|$GLOBALS['wpdb']": 1,
-        "src/php/Repositories/Player_Autocomplete_Query.php|global $wpdb": 1,
-        "src/php/Repositories/Player_Error_Repository.php|global $wpdb": 1,
-        "src/php/Repositories/Player_Repository.php|global $wpdb": 1,
-        "src/php/Repositories/Player_Statistics_Repository.php|global $wpdb": 1,
-        "src/php/Repositories/Player_Summary_Query.php|global $wpdb": 1,
-        "src/php/Repositories/Player_Titles_Query.php|global $wpdb": 1,
-        "src/php/Repositories/Registration_Repository.php|global $wpdb": 1,
-        "src/php/Repositories/Result_Repository.php|$GLOBALS['wpdb']": 1,
-        "src/php/Repositories/Results_Checker_Repository.php|global $wpdb": 1,
-        "src/php/Repositories/Results_Report_Repository.php|$GLOBALS['wpdb']": 1,
-        "src/php/Repositories/Rubber_Repository.php|global $wpdb": 1,
-        "src/php/Repositories/Season_Repository.php|global $wpdb": 1,
-        "src/php/Repositories/Team_Repository.php|global $wpdb": 1,
-        "src/php/Repositories/Tournament_Entry_Repository.php|global $wpdb": 1,
-        "src/php/Repositories/Tournament_Repository.php|global $wpdb": 1
     }
 }

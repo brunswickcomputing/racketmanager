@@ -89,7 +89,7 @@ final class Facade_Query_Parity_Test extends TestCase {
 
 	public function test_club_is_player_in_club_uses_legacy_columns(): void {
 		$this->db->var = '1';
-		$repo          = new Club_Repository();
+		$repo          = new Club_Repository( $this->db );
 
 		$this->assertTrue( $repo->is_player_in_club( array( 'team' => 3, 'player' => 9, 'active' => true, 'type' => true ) ) );
 		$sql = $this->db->last_sql;
@@ -102,7 +102,7 @@ final class Facade_Query_Parity_Test extends TestCase {
 
 	public function test_club_is_player_in_club_false_when_no_rows(): void {
 		$this->db->var = '0';
-		$this->assertFalse( ( new Club_Repository() )->is_player_in_club( array( 'player' => 9 ) ) );
+		$this->assertFalse( ( new Club_Repository( $this->db ) )->is_player_in_club( array( 'player' => 9 ) ) );
 	}
 
 	public function test_registration_repository_no_longer_duplicates_is_player_in_club(): void {
@@ -110,7 +110,7 @@ final class Facade_Query_Parity_Test extends TestCase {
 	}
 
 	public function test_results_checker_find_all_returns_count_or_rows(): void {
-		$repo          = new Results_Checker_Repository();
+		$repo          = new Results_Checker_Repository( $this->db );
 		$this->db->var = '331';
 
 		$this->assertSame( 331, $repo->find_all( array( 'count' => true, 'season' => '2026' ) ) );
@@ -134,7 +134,7 @@ final class Facade_Query_Parity_Test extends TestCase {
 
 	public function test_get_winners_returns_false_without_rows_and_uses_final_filter(): void {
 		$this->db->results = array();
-		$repo              = new Competition_Repository( $this->createStub( Fixture_Repository_Interface::class ) );
+		$repo              = new Competition_Repository( $this->db, $this->createStub( Fixture_Repository_Interface::class ) );
 
 		$this->assertFalse( $repo->get_winners( '2026', 4, 'tournament' ) );
 		$this->assertStringContainsString( "m.`final` = 'FINAL'", $this->db->last_sql );
@@ -163,7 +163,7 @@ final class Facade_Query_Parity_Test extends TestCase {
 		$fixtures          = $this->createMock( Fixture_Repository_Interface::class );
 		$fixtures->expects( $this->once() )->method( 'find_by_id' )->with( 11 )->willReturn( $fixture );
 
-		$repo   = new Competition_Repository( static fn() => $fixtures );
+		$repo   = new Competition_Repository( $this->db, static fn() => $fixtures );
 		$result = $repo->get_winners( '2026', 4, 'tournament', true );
 
 		$this->assertArrayHasKey( 'MS', $result );
@@ -178,7 +178,7 @@ final class Facade_Query_Parity_Test extends TestCase {
 		);
 		$fixture_repo      = $this->createStub( Fixture_Repository_Interface::class );
 		$fixture_repo->method( 'find_by_id' )->willReturn( null );
-		$result            = ( new Competition_Repository( $fixture_repo ) )->get_winners( '2026', 4 );
+		$result            = ( new Competition_Repository( $this->db, $fixture_repo ) )->get_winners( '2026', 4 );
 
 		$this->assertCount( 1, $result );
 		$this->assertNull( $result[0]->winner_club );

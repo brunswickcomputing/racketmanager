@@ -78,21 +78,20 @@ class Fixture_Repository implements Fixture_Repository_Interface {
     /**
      * Constructor.
      *
-     * @param wpdb|null                              $db                Database object.
+     * @param wpdb                              $db                WordPress database connection.
      * @param Rubber_Repository_Interface|null       $rubber_repository Rubber repository.
      * @param League_Repository_Interface|null       $league_repository League repository.
      * @param Team_Repository_Interface|null         $team_repository   Team repository.
      * @param Domain_Event_Dispatcher_Interface|null $dispatcher        Domain event dispatcher.
      */
     public function __construct(
-        ?wpdb $db = null,
+        wpdb $db,
         ?Rubber_Repository_Interface $rubber_repository = null,
         ?League_Repository_Interface $league_repository = null,
         ?Team_Repository_Interface $team_repository = null,
         ?Domain_Event_Dispatcher_Interface $dispatcher = null
     ) {
-        global $wpdb;
-        $this->wpdb              = $db ?? $wpdb;
+        $this->wpdb              = $db;
         $this->table_name        = $this->wpdb->prefix . 'racketmanager_matches';
         $this->rubber_repository = $rubber_repository;
         $this->league_repository = $league_repository;

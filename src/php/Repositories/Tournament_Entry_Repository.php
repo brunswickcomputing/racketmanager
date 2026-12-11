@@ -33,8 +33,7 @@ class Tournament_Entry_Repository implements Tournament_Entry_Repository_Interfa
      * @param Domain_Event_Dispatcher_Interface|null $dispatcher Optional domain event dispatcher.
      * @return void
      */
-    public function __construct( ?Domain_Event_Dispatcher_Interface $dispatcher = null ) {
-        global $wpdb;
+    public function __construct( wpdb $wpdb, ?Domain_Event_Dispatcher_Interface $dispatcher = null ) {
         $this->wpdb       = $wpdb;
         $this->table_name = $this->wpdb->prefix . 'racketmanager_tournament_entries';
         $this->dispatcher = $dispatcher;

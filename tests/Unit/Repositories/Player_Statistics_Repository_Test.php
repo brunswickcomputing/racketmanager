@@ -141,20 +141,4 @@ final class Player_Statistics_Repository_Test extends TestCase {
 		$this->assertSame( array(), $repository->find_team_stats( 7 ) );
 		$this->assertSame( array(), $repository->find_player_stats( 7 ) );
 	}
-
-	public function test_falls_back_to_global_wpdb(): void {
-		$original        = $GLOBALS['wpdb'] ?? null;
-		$GLOBALS['wpdb'] = $this->make_wpdb( array( (object) array( 'stat_type' => 'teams' ) ) );
-		try {
-			$repository = new Player_Statistics_Repository();
-			$this->assertCount( 1, $repository->find_team_stats( 9 ) );
-			$this->assertStringContainsString( 'rp.`player_id` = 9 ', $this->queries[0] );
-		} finally {
-			if ( null === $original ) {
-				unset( $GLOBALS['wpdb'] );
-			} else {
-				$GLOBALS['wpdb'] = $original;
-			}
-		}
-	}
 }

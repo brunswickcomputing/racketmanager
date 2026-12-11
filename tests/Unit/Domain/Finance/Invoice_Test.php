@@ -411,7 +411,7 @@ final class Invoice_Test extends TestCase {
         $invoice->set_purchase_order( 'PO-001' );
         $invoice->set_details( '{"items":1}' );
 
-        $repo = new Invoice_Repository();
+        $repo = new Invoice_Repository( $wpdb );
         $result = $repo->save( $invoice );
 
         self::assertTrue( $result );

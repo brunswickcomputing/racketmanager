@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories;
 
+use wpdb;
 use Closure;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Factory;
@@ -24,9 +25,9 @@ class League_Repository implements League_Repository_Interface {
     /**
      * WordPress database object.
      *
-     * @var object|null
+     * @var wpdb
      */
-    private ?object $wpdb;
+    private wpdb $wpdb;
 
     /**
      * Leagues table name.
@@ -52,16 +53,16 @@ class League_Repository implements League_Repository_Interface {
     /**
      * League_Repository constructor.
      *
-     * @param object|null                             $db                            WordPress database object.
+     * @param wpdb                             $db                            WordPress database connection.
      * @param Event_Repository_Interface|Closure|null $event_repository              Event repository instance or resolver.
      * @param League_Cache_Invalidator|null           $cache_invalidator             League cache invalidator collaborator.
      */
     public function __construct(
-        ?object $db = null,
+        wpdb $db,
         Event_Repository_Interface|Closure|null $event_repository = null,
         ?League_Cache_Invalidator $cache_invalidator = null
     ) {
-        $this->wpdb = $db ?? ( $GLOBALS['wpdb'] ?? null );
+        $this->wpdb = $db;
         if ( $this->wpdb ) {
             $prefix           = isset( $this->wpdb->prefix ) ? (string) $this->wpdb->prefix : 'wp_';
             $this->table_name = $prefix . 'racketmanager_leagues';

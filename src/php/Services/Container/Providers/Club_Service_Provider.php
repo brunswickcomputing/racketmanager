@@ -74,19 +74,19 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
         $app = $this->app;
 
         // Repositories.
-        $container->set( Club_Repository_Interface::class, fn(): Club_Repository_Interface => new Club_Repository() );
+        $container->set( Club_Repository_Interface::class, fn( Simple_Container $c ): Club_Repository_Interface => new Club_Repository( Core_Service_Provider::resolve_wpdb( $c ) ) );
         $container->alias( Club_Repository::class, Club_Repository_Interface::class );
 
-        $container->set( Registration_Repository_Interface::class, fn(): Registration_Repository_Interface => new Registration_Repository() );
+        $container->set( Registration_Repository_Interface::class, fn( Simple_Container $c ): Registration_Repository_Interface => new Registration_Repository( Core_Service_Provider::resolve_wpdb( $c ) ) );
         $container->alias( Registration_Repository::class, Registration_Repository_Interface::class );
 
-        $container->set( Club_Role_Repository_Interface::class, fn( Simple_Container $c ): Club_Role_Repository_Interface => new Club_Role_Repository( $c->get( User_Repository_Interface::class ) ) );
+        $container->set( Club_Role_Repository_Interface::class, fn( Simple_Container $c ): Club_Role_Repository_Interface => new Club_Role_Repository( $c->get( User_Repository_Interface::class ), Core_Service_Provider::resolve_wpdb( $c ) ) );
         $container->alias( Club_Role_Repository::class, Club_Role_Repository_Interface::class );
 
         $container->set(
             Team_Repository_Interface::class,
             fn( Simple_Container $c ): Team_Repository_Interface => new Team_Repository(
-                null,
+                Core_Service_Provider::resolve_wpdb( $c ),
                 $c->get( Player_Repository_Interface::class ),
                 fn() => $c->get( Fixture_Relation_Lookup::class )
             )

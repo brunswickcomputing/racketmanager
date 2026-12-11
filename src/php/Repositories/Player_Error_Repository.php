@@ -26,8 +26,7 @@ class Player_Error_Repository implements Player_Error_Repository_Interface {
     /**
      * Create a new Player_Error_Repository instance.
      */
-    public function __construct() {
-        global $wpdb;
+    public function __construct( wpdb $wpdb ) {
         $this->wpdb       = $wpdb;
         $this->table_name = $this->wpdb->prefix . 'racketmanager_player_errors';
     }

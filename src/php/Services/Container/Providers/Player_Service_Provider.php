@@ -72,13 +72,13 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
         $app = $this->app;
 
         // Repositories.
-        $container->set( Player_Repository_Interface::class, fn(): Player_Repository_Interface => new Player_Repository() );
+        $container->set( Player_Repository_Interface::class, fn( Simple_Container $c ): Player_Repository_Interface => new Player_Repository( Core_Service_Provider::resolve_wpdb( $c ) ) );
         $container->alias( Player_Repository::class, Player_Repository_Interface::class );
 
-        $container->set( Player_Error_Repository_Interface::class, fn(): Player_Error_Repository_Interface => new Player_Error_Repository() );
+        $container->set( Player_Error_Repository_Interface::class, fn( Simple_Container $c ): Player_Error_Repository_Interface => new Player_Error_Repository( Core_Service_Provider::resolve_wpdb( $c ) ) );
         $container->alias( Player_Error_Repository::class, Player_Error_Repository_Interface::class );
 
-        $container->set( Player_Statistics_Repository_Interface::class, fn(): Player_Statistics_Repository_Interface => new Player_Statistics_Repository() );
+        $container->set( Player_Statistics_Repository_Interface::class, fn( Simple_Container $c ): Player_Statistics_Repository_Interface => new Player_Statistics_Repository( Core_Service_Provider::resolve_wpdb( $c ) ) );
         $container->alias( Player_Statistics_Repository::class, Player_Statistics_Repository_Interface::class );
 
         // Services.

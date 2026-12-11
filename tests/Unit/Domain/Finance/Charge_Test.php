@@ -361,7 +361,7 @@ final class Charge_Test extends TestCase {
         $charge->set_fee_competition( 50.0 );
         $charge->set_fee_event( 20.0 );
 
-        $repo = new Charge_Repository();
+        $repo = new Charge_Repository( $wpdb );
         $result = $repo->save( $charge );
 
         self::assertTrue( $result );

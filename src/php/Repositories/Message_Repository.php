@@ -34,12 +34,12 @@ class Message_Repository implements Message_Repository_Interface {
     /**
      * Initialises the messages repository with a WordPress database connection.
      *
-     * @param ?wpdb $wpdb Optional WordPress database instance.
+     * @param wpdb $wpdb WordPress database instance.
      *
      * @return void
      */
-    public function __construct( ?wpdb $wpdb = null ) {
-        $this->wpdb       = $wpdb ?? $GLOBALS['wpdb'];
+    public function __construct( wpdb $wpdb ) {
+        $this->wpdb       = $wpdb;
         $this->table_name = $this->wpdb->prefix . 'racketmanager_messages';
     }
 

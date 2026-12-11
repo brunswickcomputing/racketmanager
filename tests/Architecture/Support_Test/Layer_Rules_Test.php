@@ -159,6 +159,11 @@ final class Layer_Rules_Test extends TestCase {
         yield 'application.no_wordpress_functions' => [ 'application.no_wordpress_functions', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f() { return __( "Save", "racketmanager" ); } }', '__()' ];
         yield 'application.no_wordpress_classes' => [ 'application.no_wordpress_classes', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f(): \WP_Error { return new \WP_Error(); } }', 'WP_Error' ];
         yield 'repositories.no_global_wpdb' => [ 'repositories.no_global_wpdb', 'src/php/Repositories/Club_Repository.php', "<?php\nnamespace Racketmanager\\Repositories;\nclass Club_Repository { function f() { global \$wpdb; } }", 'global $wpdb' ];
+        yield 'repositories.no_wpdb_connection_fallback' => [ 'repositories.no_wpdb_connection_fallback', 'src/php/Repositories/Club_Repository.php', "<?php\nnamespace Racketmanager\\Repositories;\nuse Racketmanager\\Infrastructure\\Wordpress\\Database\\Wpdb_Connection;\nclass Club_Repository {}", 'depends on Racketmanager\Infrastructure\Wordpress\Database\Wpdb_Connection' ];
+        yield 'repositories.require_wpdb_injection (?wpdb)' => [ 'repositories.require_wpdb_injection', 'src/php/Repositories/Club_Repository.php', "<?php\nnamespace Racketmanager\\Repositories;\nclass Club_Repository { public function __construct( ?\\wpdb \$wpdb ) {} }", '::__construct($wpdb: ?wpdb)' ];
+        yield 'repositories.require_wpdb_injection (wpdb|null multi-line)' => [ 'repositories.require_wpdb_injection', 'src/php/Repositories/Club_Repository.php', "<?php\nnamespace Racketmanager\\Repositories;\nuse wpdb;\nclass Club_Repository {\n    public function __construct(\n        private Foo \$foo,\n        wpdb|null\n        \$db\n    ) {}\n}", '::__construct($db: ' ];
+        yield 'repositories.require_wpdb_injection (null|wpdb)' => [ 'repositories.require_wpdb_injection', 'src/php/Repositories/Club_Repository.php', "<?php\nnamespace Racketmanager\\Repositories;\nuse wpdb;\nclass Club_Repository { public function __construct( null|wpdb \$db ) {} }", '::__construct($db: ' ];
+        yield 'repositories.require_wpdb_injection (default)' => [ 'repositories.require_wpdb_injection', 'src/php/Repositories/Club_Repository.php', "<?php\nnamespace Racketmanager\\Repositories;\nclass Club_Repository { public function __construct( private readonly \\wpdb \$wpdb = WPDB_DEFAULT ) {} }", 'with default' ];
         yield 'infrastructure.superglobals_only_in_request' => [ 'infrastructure.superglobals_only_in_request', 'src/php/Infrastructure/Wordpress/Ajax/Ajax_Registry.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Wordpress\\Ajax;\nclass Ajax_Registry { function f() { return \$_POST['action']; } }", '$_POST' ];
         yield 'presentation.no_concrete_services' => [ 'presentation.no_concrete_services', 'src/php/Presentation/Presenters/Club_Presenter.php', "<?php\nnamespace Racketmanager\\Presentation\\Presenters;\nuse Racketmanager\\Services\\Club_Service;\nclass Club_Presenter {}", 'depends on Racketmanager\Services\Club_Service' ];
         yield 'presentation.no_repository_ports' => [ 'presentation.no_repository_ports', 'src/php/Presentation/Presenters/Club_Presenter.php', "<?php\nnamespace Racketmanager\\Presentation\\Presenters;\nuse Racketmanager\\Domain\\Club\\Ports\\Club_Repository_Interface;\nclass Club_Presenter { public function __construct( private Club_Repository_Interface \$r ) {} }", 'depends on Racketmanager\Domain\Club\Ports\Club_Repository_Interface' ];
@@ -262,6 +267,8 @@ final class Layer_Rules_Test extends TestCase {
         yield 'admin.no_admin_display_inheritance ignores other parents' => [ 'admin.no_admin_display_inheritance', 'src/php/Admin/Admin_Result.php', "<?php\nnamespace Racketmanager\\Admin;\nfinal readonly class Admin_Result extends Admin_Bridge { use Completes_Admin_Requests; }" ];
         yield 'infrastructure.superglobals_only_in_request allows Request directory' => [ 'infrastructure.superglobals_only_in_request', 'src/php/Infrastructure/Wordpress/Request/Club/Club_Request_Parser.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Wordpress\\Request\\Club;\nclass Club_Request_Parser { function f() { return \$_POST['name']; } }" ];
         yield 'all.no_globals_write allows bootstrap' => [ 'all.no_globals_write', 'src/php/Infrastructure/Wordpress/Bootstrap/Plugin_Bootstrap.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Wordpress\\Bootstrap;\nclass Plugin_Bootstrap { function f() { \$GLOBALS['racketmanager'] = 1; } }" ];
+        yield 'repositories.require_wpdb_injection allows required wpdb and other optional params' => [ 'repositories.require_wpdb_injection', 'src/php/Repositories/Club_Repository.php', "<?php\nnamespace Racketmanager\\Repositories;\nclass Club_Repository { public function __construct( \\wpdb \$wpdb, ?Foo \$foo = null, int \$n = 0 ) {} }" ];
+        yield 'repositories.no_wpdb_connection_fallback ignores plain wpdb' => [ 'repositories.no_wpdb_connection_fallback', 'src/php/Repositories/Club_Repository.php', "<?php\nnamespace Racketmanager\\Repositories;\nclass Club_Repository { public function __construct( private \\wpdb \$wpdb ) {} }" ];
         yield 'templates.no_vars_fallback allows vm and this' => [ 'templates.no_vars_fallback', 'templates/league.php', "<?php\nnamespace Racketmanager;\n\$x = \$vm->name ?? \$vm->default ?? '';" ];
     }
 
@@ -344,6 +351,8 @@ final class Layer_Rules_Test extends TestCase {
                 'services.no_superglobals',
                 'services.no_wordpress_hooks',
                 'repositories.no_php_serialize',
+                'repositories.require_wpdb_injection',
+                'repositories.no_wpdb_connection_fallback',
                 'infrastructure.superglobals_only_in_request',
                 'all.no_legacy_helper_calls',
                 'all.no_deprecated_helper_calls',

@@ -26,12 +26,9 @@ class Season_Repository implements Season_Repository_Interface {
     /**
      * Constructor
      *
-     * @param object|null $wpdb
-     */
-    public function __construct( ?object $wpdb = null ) {
-        if ( null === $wpdb ) {
-            global $wpdb;
-        }
+     * @param wpdb $wpdb
+WordPress database connection.     */
+    public function __construct( wpdb $wpdb ) {
         $this->wpdb       = $wpdb;
         $this->table_name = $this->wpdb->prefix . 'racketmanager_seasons';
     }

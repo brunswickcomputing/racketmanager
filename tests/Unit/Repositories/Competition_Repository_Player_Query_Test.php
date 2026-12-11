@@ -73,7 +73,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 			->with( 7 )
 			->willReturn( $league );
 
-		$competition_repository = new Competition_Repository(
+		$competition_repository = new Competition_Repository( $wpdb,
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
    static fn(): League_Repository_Interface => $league_repository
 		);
@@ -117,7 +117,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 		$fixture_repository = $this->createStub( Fixture_Repository_Interface::class );
 		$league_repository  = $this->createStub( League_Repository_Interface::class );
 
-		$competition_repository = new Competition_Repository(
+		$competition_repository = new Competition_Repository( $wpdb,
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
    static fn(): League_Repository_Interface => $league_repository
 		);
@@ -150,7 +150,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 		$GLOBALS['wpdb'] = $wpdb; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
 		$fixture_repository     = $this->createStub( Fixture_Repository_Interface::class );
-		$competition_repository = new Competition_Repository( $fixture_repository );
+		$competition_repository = new Competition_Repository( $wpdb, $fixture_repository );
 
 		$count = $competition_repository->find_matches( 5, array( 'season' => '2026', 'player_id' => 7, 'count' => true ) );
 
@@ -186,7 +186,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 
 		$fixture_repository     = $this->createStub( Fixture_Repository_Interface::class );
 		$league_repository      = $this->createStub( League_Repository_Interface::class );
-		$competition_repository = new Competition_Repository(
+		$competition_repository = new Competition_Repository( $wpdb,
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
    static fn(): League_Repository_Interface => $league_repository
 		);
@@ -239,7 +239,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 			->with( 42, 7 )
 			->willReturn( array( $rubber ) );
 
-		$competition_repository = new Competition_Repository(
+		$competition_repository = new Competition_Repository( $wpdb,
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
 			static fn(): League_Repository_Interface => $league_repository,
 			null,
@@ -275,7 +275,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 		$fixture_repository = $this->createStub( Fixture_Repository_Interface::class );
 		$league_repository  = $this->createStub( League_Repository_Interface::class );
 
-		$competition_repository = new Competition_Repository(
+		$competition_repository = new Competition_Repository( $wpdb,
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
    static fn(): League_Repository_Interface => $league_repository
 		);
@@ -319,7 +319,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 		$GLOBALS['wpdb'] = $wpdb; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
 		$fixture_repository     = $this->createStub( Fixture_Repository_Interface::class );
-		$competition_repository = new Competition_Repository( $fixture_repository );
+		$competition_repository = new Competition_Repository( $wpdb, $fixture_repository );
 
 		$matches = $competition_repository->find_matches( 5, array( 'player' => 'abc' ) );
 		$this->assertSame( array(), $matches );
@@ -358,7 +358,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 
 		$fixture_repository     = $this->createStub( Fixture_Repository_Interface::class );
 		$league_repository      = $this->createStub( League_Repository_Interface::class );
-		$competition_repository = new Competition_Repository(
+		$competition_repository = new Competition_Repository( $wpdb,
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
    static fn(): League_Repository_Interface => $league_repository
 		);
@@ -432,7 +432,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 			->with( 50, 7 )
 			->willReturn( array( $rubber_singles, $rubber_doubles ) );
 
-		$competition_repository = new Competition_Repository(
+		$competition_repository = new Competition_Repository( $wpdb,
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
 			static fn(): League_Repository_Interface => $league_repository,
 			null,
@@ -543,7 +543,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 				}
 			);
 
-		$competition_repository = new Competition_Repository(
+		$competition_repository = new Competition_Repository( $wpdb,
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
    static fn(): League_Repository_Interface => $league_repository
 		);

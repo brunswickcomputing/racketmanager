@@ -15,6 +15,7 @@ use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use stdClass;
+use wpdb;
 use Throwable;
 use function add_user_meta;
 use function count;
@@ -39,6 +40,7 @@ use function wp_update_user;
  * Initialises the user repository with optional lazy resolvers for related favourite repositories.
  */
 class User_Repository implements User_Repository_Interface {
+    private wpdb $wpdb;
     private ?Closure $league_repository_resolver;
     private ?Closure $club_repository_resolver;
     private ?Closure $event_repository_resolver;
@@ -53,6 +55,7 @@ class User_Repository implements User_Repository_Interface {
     /**
      * Initialises the repository resolver closures for league, club, event, player, and team access.
      *
+     * @param wpdb     $wpdb WordPress database connection passed to internally built repositories.
      * @param ?Closure $league_repository_resolver Optional closure used to resolve the league repository.
      * @param ?Closure $club_repository_resolver Optional closure used to resolve the club repository.
      * @param ?Closure $event_repository_resolver Optional closure used to resolve the event repository.
@@ -62,12 +65,14 @@ class User_Repository implements User_Repository_Interface {
      * @return void
      */
     public function __construct(
+        wpdb $wpdb,
         ?Closure $league_repository_resolver = null,
         ?Closure $club_repository_resolver = null,
         ?Closure $event_repository_resolver = null,
         ?Closure $player_repository_resolver = null,
         ?Closure $team_repository_resolver = null
     ) {
+        $this->wpdb                       = $wpdb;
         $this->league_repository_resolver = $league_repository_resolver;
         $this->club_repository_resolver   = $club_repository_resolver;
         $this->event_repository_resolver  = $event_repository_resolver;
@@ -84,7 +89,7 @@ class User_Repository implements User_Repository_Interface {
     private function league_repository(): League_Repository_Interface {
         return $this->league_repository ??= $this->league_repository_resolver
             ? ( $this->league_repository_resolver )()
-            : new League_Repository( null, fn() => $this->event_repository() );
+            : new League_Repository( $this->wpdb, fn() => $this->event_repository() );
     }
 
     /**
@@ -94,7 +99,7 @@ class User_Repository implements User_Repository_Interface {
      * @throws Throwable If the repository resolver or repository construction fails.
      */
     private function club_repository(): Club_Repository_Interface {
-        return $this->club_repository ??= $this->club_repository_resolver ? ( $this->club_repository_resolver )() : new Club_Repository();
+        return $this->club_repository ??= $this->club_repository_resolver ? ( $this->club_repository_resolver )() : new Club_Repository( $this->wpdb );
     }
 
     /**
@@ -104,7 +109,7 @@ class User_Repository implements User_Repository_Interface {
      * @throws Throwable If the repository resolver or repository construction fails.
      */
     private function event_repository(): Event_Repository_Interface {
-        return $this->event_repository ??= $this->event_repository_resolver ? ( $this->event_repository_resolver )() : new Event_Repository();
+        return $this->event_repository ??= $this->event_repository_resolver ? ( $this->event_repository_resolver )() : new Event_Repository( $this->wpdb );
     }
 
     /**
@@ -114,7 +119,7 @@ class User_Repository implements User_Repository_Interface {
      * @throws Throwable If the repository resolver or repository construction fails.
      */
     private function player_repository(): Player_Repository_Interface {
-        return $this->player_repository ??= $this->player_repository_resolver ? ( $this->player_repository_resolver )() : new Player_Repository();
+        return $this->player_repository ??= $this->player_repository_resolver ? ( $this->player_repository_resolver )() : new Player_Repository( $this->wpdb );
     }
 
     /**
@@ -124,7 +129,7 @@ class User_Repository implements User_Repository_Interface {
      * @throws Throwable If the repository resolver or repository construction fails.
      */
     private function team_repository(): Team_Repository_Interface {
-        return $this->team_repository ??= $this->team_repository_resolver ? ( $this->team_repository_resolver )() : new Team_Repository();
+        return $this->team_repository ??= $this->team_repository_resolver ? ( $this->team_repository_resolver )() : new Team_Repository( $this->wpdb );
     }
 
     /**

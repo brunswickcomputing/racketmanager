@@ -164,7 +164,7 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
             ->willReturn( $competition );
 
         $repo = new Tournament_Repository(
-            db: null,
+            db: \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(),
             competition_repository: $competition_repository
 		);
 

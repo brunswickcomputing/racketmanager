@@ -31,8 +31,7 @@ class Charge_Repository implements Charge_Repository_Interface {
      *
      * @return void
      */
-    public function __construct() {
-        global $wpdb;
+    public function __construct( wpdb $wpdb ) {
         $this->wpdb       = $wpdb;
         $this->table_name = $this->wpdb->prefix . 'racketmanager_charges';
     }

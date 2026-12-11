@@ -11,7 +11,7 @@ use Racketmanager\Application\Fixture\DTOs\Fixture_Header_Read_Model;
 
 /** @var Fixture_Header_Read_Model|null $model */
 /** @var Fixture_Header_Read_Model|null $vm */
-$vm = $vm ?? $model ?? ( $vm instanceof Fixture_Header_Read_Model ? $vm : null );
+$vm   ??= null;
 $model  = $model ?? ( $vm->model ?? ( $vm instanceof Fixture_Header_Read_Model ? $vm : null ) );
 $header = $model;
 ?>

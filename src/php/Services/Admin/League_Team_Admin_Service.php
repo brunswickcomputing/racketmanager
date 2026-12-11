@@ -13,6 +13,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Services\Admin;
 
 use InvalidArgumentException;
+use Racketmanager\Application\League\Ports\League_Team_Admin_Service_Interface;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
@@ -24,7 +25,7 @@ use RuntimeException;
 /**
  * Manages administrative team operations for leagues, including eligible team lookup, additions, deletions, withdrawals, and ranking.
  */
-readonly class League_Team_Admin_Service {
+readonly class League_Team_Admin_Service implements League_Team_Admin_Service_Interface {
 
     /**
      * Initialise the service with league, team, and team repository dependencies.

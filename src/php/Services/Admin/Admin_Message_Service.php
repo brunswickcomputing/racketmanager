@@ -15,7 +15,7 @@ use Racketmanager\Public_Api;
 /**
  * Service to handle admin UI notifications (both flash and current request).
  */
-final class Admin_Message_Service {
+final class Admin_Message_Service implements \Racketmanager\Application\Admin\Ports\Admin_Message_Service_Interface {
 
     /**
      * @var array{message:string, type:string}|null

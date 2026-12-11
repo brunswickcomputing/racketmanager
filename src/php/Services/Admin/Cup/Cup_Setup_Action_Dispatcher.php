@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Cup;
 
+use Racketmanager\Application\Admin\Ports\Cup_Setup_Action_Dispatcher_Interface;
 use Racketmanager\Application\Tournament\Commands\Generate_Tournament_Bracket_Handler;
 use Racketmanager\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Admin\DTO\Admin_Message_Type;
@@ -21,7 +22,7 @@ use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Parser;
 use Racketmanager\Services\Competition_Service;
 
-class Cup_Setup_Action_Dispatcher {
+class Cup_Setup_Action_Dispatcher implements Cup_Setup_Action_Dispatcher_Interface {
 
     public function __construct(
         private readonly Competition_Service $competition_service,

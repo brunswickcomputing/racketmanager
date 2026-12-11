@@ -78,8 +78,7 @@ trait Creates_Test_Container {
         string $title,
         Competition_Type $type = Competition_Type::LEAGUE,
     ): void {
-        $comp_service = $this->createStub( Competition_Service::class );
-        $league_repo  = $this->createStub( League_Repository::class );
+        $comp_service = $this->createStub( Competition_Service_Interface::class );
         $league_mock  = $this->createStub( League::class );
         $event_mock   = new Event();
 
@@ -90,8 +89,7 @@ trait Creates_Test_Container {
         League_Test_Factory::set_property( $league_mock, 'id', $league_id );
         League_Test_Factory::set_property( $league_mock, 'event', $event_mock );
 
-        $league_repo->method( 'find_by_id' )->willReturn( $league_mock );
-        $comp_service->method( 'get_league_repository' )->willReturn( $league_repo );
+        $comp_service->method( 'find_league_by_id' )->willReturn( $league_mock );
 
         $container->set( Competition_Service_Interface::class, fn() => $comp_service );
     }

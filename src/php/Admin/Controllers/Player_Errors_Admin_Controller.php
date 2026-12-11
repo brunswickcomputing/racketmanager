@@ -14,16 +14,16 @@ namespace Racketmanager\Admin\Controllers;
 use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Admin\View_Models\Error_Bag;
 use Racketmanager\Admin\View_Models\Player_Errors_Page_View_Model;
-use Racketmanager\Services\Admin\Player\Player_Error_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\Player_Error_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Services\Player_Service;
+use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 
 final readonly class Player_Errors_Admin_Controller {
 
     public function __construct(
-        private Player_Service $player_service,
-        private Player_Error_Action_Dispatcher $player_error_action_dispatcher,
+        private Player_Service_Interface $player_service,
+        private Player_Error_Action_Dispatcher_Interface $player_error_action_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
     ) {

@@ -21,21 +21,21 @@ use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\Draw_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Competition\League_Query_Service;
-use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Fixture\Fixture_Detail_Service;
+use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 
 final readonly class Cup_Draw_Admin_Controller {
 
     public function __construct(
-        private Competition_Service $competition_service,
+        private Competition_Service_Interface $competition_service,
         private League_Repository_Interface $league_repository,
-        private League_Query_Service $league_query_service,
-        private Fixture_Detail_Service $fixture_detail_service,
+        private League_Query_Service_Interface $league_query_service,
+        private Fixture_Detail_Service_Interface $fixture_detail_service,
         private Admin_Championship_Finals_Presenter $finals_presenter,
-        private Draw_Action_Dispatcher $draw_action_dispatcher,
+        private Draw_Action_Dispatcher_Interface $draw_action_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
     ) {

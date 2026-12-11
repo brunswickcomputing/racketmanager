@@ -122,6 +122,7 @@ use Racketmanager\Repositories\League_Team_Repository;
 use Racketmanager\Repositories\Tournament_Entry_Repository;
 use Racketmanager\Repositories\Tournament_Repository;
 use Racketmanager\Services\Admin\Championship_Admin_Service;
+use Racketmanager\Application\Tournament\Ports\Championship_Manager_Interface;
 use Racketmanager\Services\Championship_Manager;
 use Racketmanager\Services\Competition\Competition_Notification_Service;
 use Racketmanager\Services\Competition\Competition_Schedule_Service;
@@ -901,6 +902,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Event_Query_Service_Interface::class )
             )
         );
+
+        $container->alias( Championship_Manager_Interface::class, Championship_Manager::class );
 
         $container->set(
             Championship_Manager::class,

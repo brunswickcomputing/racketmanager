@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Club;
 
+use Racketmanager\Application\Admin\Ports\Club_Action_Dispatcher_Interface;
 use InvalidArgumentException;
 use Racketmanager\Application\Admin\Commands\Add_Club_Admin_Command;
 use Racketmanager\Application\Admin\Commands\Club_Handler;
@@ -24,7 +25,7 @@ use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 /**
  * Handles club mutations for the club admin screen (add/edit club, delete clubs, schedule player ratings).
  */
-final readonly class Club_Action_Dispatcher {
+final readonly class Club_Action_Dispatcher implements Club_Action_Dispatcher_Interface {
 
     /**
      * Initialises the handler with required club and player services, action guard, and command handler.

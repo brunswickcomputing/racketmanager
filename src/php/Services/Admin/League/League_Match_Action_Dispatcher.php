@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\League;
 
+use Racketmanager\Application\Admin\Ports\League_Match_Action_Dispatcher_Interface;
 use InvalidArgumentException;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Services\Admin\Admin_Command_Input as Input;
@@ -29,7 +30,7 @@ use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 /**
  * Handles match/fixture mutations for the league admin screen (delete matches, manage matches, update results).
  */
-final readonly class League_Match_Action_Dispatcher {
+final readonly class League_Match_Action_Dispatcher implements League_Match_Action_Dispatcher_Interface {
 
     /**
      * Initialises the service with action guard, and command dependencies.

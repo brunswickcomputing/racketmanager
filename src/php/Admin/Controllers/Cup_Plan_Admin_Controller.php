@@ -13,10 +13,10 @@ use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
-use Racketmanager\Services\Admin\Cup\Cup_Plan_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\Cup_Plan_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Services\Competition_Service;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Throwable;
 
 /**
@@ -31,20 +31,20 @@ final readonly class Cup_Plan_Admin_Controller {
     /**
      * Creates an admin plan controller with the required services and collaborators.
      *
-     * @param Competition_Service        $competition_service Handles competition-related operations.
-     * @param Club_Repository_Interface  $club_repository Provides access to club data.
-     * @param Admin_Plan_Presenter       $admin_plan_presenter Builds presentation data for the admin plan view.
-     * @param Cup_Plan_Action_Dispatcher $cup_plan_action_dispatcher Dispatches cup plan actions.
-     * @param Action_Guard_Interface     $action_guard Validates whether protected actions may be performed.
-     * @param Http_Request_Interface     $request Request source used to detect HTTP method.
+     * @param Competition_Service_Interface        $competition_service Handles competition-related operations.
+     * @param Club_Repository_Interface            $club_repository Provides access to club data.
+     * @param Admin_Plan_Presenter                 $admin_plan_presenter Builds presentation data for the admin plan view.
+     * @param Cup_Plan_Action_Dispatcher_Interface $cup_plan_action_dispatcher Dispatches cup plan actions.
+     * @param Action_Guard_Interface               $action_guard Validates whether protected actions may be performed.
+     * @param Http_Request_Interface               $request Request source used to detect HTTP method.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service $competition_service,
+        private Competition_Service_Interface $competition_service,
         private Club_Repository_Interface $club_repository,
         private Admin_Plan_Presenter $admin_plan_presenter,
-        private Cup_Plan_Action_Dispatcher $cup_plan_action_dispatcher,
+        private Cup_Plan_Action_Dispatcher_Interface $cup_plan_action_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
     ) {

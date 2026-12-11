@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Tournament;
 
+use Racketmanager\Application\Admin\Ports\Tournament_Information_Action_Dispatcher_Interface;
 use Racketmanager\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Information_Request_DTO;
@@ -19,7 +20,7 @@ use Throwable;
  * or notifying finalists, and converts known service failures into admin-facing action
  * results.
  */
-final readonly class Tournament_Information_Action_Dispatcher {
+final readonly class Tournament_Information_Action_Dispatcher implements Tournament_Information_Action_Dispatcher_Interface {
 
     /**
      * Initialises the tournament action handler with its required services.

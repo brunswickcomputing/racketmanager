@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\League;
 
+use Racketmanager\Application\Admin\Ports\Event_Setup_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Validation\Match_Date_Round_Validator;
 use Racketmanager\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Admin\DTO\Admin_Message_Type;
@@ -22,7 +23,7 @@ use Racketmanager\Services\Competition_Service;
 /**
  * Handles match-date mutations for the league event setup screen.
  */
-readonly final class Event_Setup_Action_Dispatcher {
+readonly final class Event_Setup_Action_Dispatcher implements Event_Setup_Action_Dispatcher_Interface {
 
     public function __construct(
         private Competition_Service $competition_service,

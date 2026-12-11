@@ -18,24 +18,24 @@ use Racketmanager\Exceptions\Competition_Not_Updated_Exception;
 use Racketmanager\Exceptions\Invalid_Argument_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Services\Club_Service;
-use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Tournament_Service;
+use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 use stdClass;
 
 final readonly class Tournament_Competition_Config_Admin_Controller {
 
     /**
-     * @param Tournament_Service $tournament_service
-     * @param Competition_Service $competition_service
-     * @param Club_Service $club_service
-     * @param Action_Guard_Interface $action_guard
-     * @param Http_Request_Interface $request
+     * @param Tournament_Service_Interface  $tournament_service
+     * @param Competition_Service_Interface $competition_service
+     * @param Club_Service_Interface        $club_service
+     * @param Action_Guard_Interface        $action_guard
+     * @param Http_Request_Interface        $request
      */
     public function __construct(
-        private Tournament_Service $tournament_service,
-        private Competition_Service $competition_service,
-        private Club_Service $club_service,
+        private Tournament_Service_Interface $tournament_service,
+        private Competition_Service_Interface $competition_service,
+        private Club_Service_Interface $club_service,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
     ) {
@@ -260,7 +260,7 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
      * Get text input from POST.
      *
      * @param array<string, mixed> $post Posted form data.
-     * @param string $key
+     * @param string               $key
      * @return string|null
      */
     private function get_text_input( array $post, string $key ): ?string {
@@ -271,7 +271,7 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
      * Get int input from POST.
      *
      * @param array<string, mixed> $post Posted form data.
-     * @param string $key
+     * @param string               $key
      * @return int|null
      */
     private function get_int_input( array $post, string $key ): ?int {
@@ -282,7 +282,7 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
      * Get bool input from POST.
      *
      * @param array<string, mixed> $post Posted form data.
-     * @param string $key
+     * @param string               $key
      * @return bool|null
      */
     private function get_bool_input( array $post, string $key ): ?bool {
@@ -293,7 +293,7 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
      * Get float input from POST.
      *
      * @param array<string, mixed> $post Posted form data.
-     * @param string $key
+     * @param string               $key
      * @return float|null
      */
     private function get_float_input( array $post, string $key ): ?float {
@@ -304,7 +304,7 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
      * Get array input from POST.
      *
      * @param array<string, mixed> $post Posted form data.
-     * @param string $key
+     * @param string               $key
      * @return array|null
      */
     private function get_array_input( array $post, string $key ): ?array {
@@ -314,8 +314,8 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
     /**
      * Build view model.
      *
-     * @param Competition $competition
-     * @param Tournament|null $tournament
+     * @param Competition          $competition
+     * @param Tournament|null      $tournament
      * @param array<string, mixed> $query Query parameters.
      *
      * @return Tournament_Competition_Config_Page_View_Model

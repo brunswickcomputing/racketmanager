@@ -20,7 +20,7 @@ use Racketmanager\Admin\DTO\Results\Admin_Results_Match_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
-use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
+use Racketmanager\Application\Fixture\Ports\Fixture_Relation_Loader_Interface;
 use Throwable;
 
 /**
@@ -31,17 +31,17 @@ use Throwable;
 final readonly class Results_Fixtures_Tab_Handler {
 
     /**
-     * @param Fixture_Repository_Interface   $fixture_repository      Fixture repository.
-     * @param Admin_Results_Match_Presenter  $results_match_presenter Presenter for match rows.
-     * @param Option_Service                 $option_service          Option service.
-     * @param Fixture_Relation_Loader        $relation_loader         Relation loader for fixtures.
-     * @param Fixture_Link_Service_Interface $link_service            Link service for fixtures.
+     * @param Fixture_Repository_Interface      $fixture_repository      Fixture repository.
+     * @param Admin_Results_Match_Presenter     $results_match_presenter Presenter for match rows.
+     * @param Option_Service                    $option_service          Option service.
+     * @param Fixture_Relation_Loader_Interface $relation_loader         Relation loader for fixtures.
+     * @param Fixture_Link_Service_Interface    $link_service            Link service for fixtures.
      */
     public function __construct(
         private Fixture_Repository_Interface $fixture_repository,
         private Admin_Results_Match_Presenter $results_match_presenter,
         private Option_Service $option_service,
-        private Fixture_Relation_Loader $relation_loader,
+        private Fixture_Relation_Loader_Interface $relation_loader,
         private Fixture_Link_Service_Interface $link_service,
     ) {
     }

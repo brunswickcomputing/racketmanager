@@ -32,7 +32,7 @@ What was and was not run:
 
 The layer boundaries the earlier audits set out to enforce are in place:
 
-- All **61 PHP rules** in `tests/Architecture/Rules/Layer_Rules.php` pass (53 strict, 8 ratchet); the 53 strict rules have zero entries and the 8 ratchet rules carry the existing baseline debt in `tests/Architecture/baseline.json` **[A]**.
+- All **61 PHP rules** in `tests/Architecture/Rules/Layer_Rules.php` pass (53 strict, 8 ratchet); the 53 strict rules have zero entries and the 8 ratchet rules carry the existing baseline debt in `tests/Architecture/baseline.json` **[A]**. *Dated snapshot, 9 December audit. Current state after P1-6: 55 strict, 6 ratchet, 279 baseline entries (see §2).*
 - All **3 JS/template rules** pass; `tests/js/architecture/baseline.json` is `{}` **[J]**.
 - `src/php/` contains no `class_alias`, no `@deprecated` tag, no `TODO` / `FIXME` / `@todo`, no `var_dump` / `print_r` **[M]**. `template-tags.php` and `src/php/aliases.php` no longer exist **[V]**.
 
@@ -50,6 +50,7 @@ The remaining debt sits where the rules do not look:
 | Suite | Rules | Strict | Ratchet | Baseline | Result |
 |---|---|---|---|---|---|
 | PHP `Architecture` (`tests/Architecture/`) | 61 | 53 | 8 | 8 ratchet rules only (see baseline.json, ~1,118 occurrences); strict rules 0 | 467 tests green **[A]** |
+| PHP `Architecture`, current after P1-6 (live count, not a snapshot) | 61 | 55 | 6 | 6 ratchet rules; 4 carry baseline debt (279 entries: `application.no_outer_layer_imports` 60, `application.no_wordpress_functions` 171, `application.no_wordpress_classes` 32, `presentation.no_repository_ports` 16); `admin.no_concrete_services` and `presentation.no_concrete_services` strict at zero | 467 tests green |
 | Jest ratchet (`tests/js/architecture/`) | 3 | 3 | 0 | `{}` | 41 tests green **[J]** |
 
 Five rules were added since the post-merge report (41 → 46): `domain.no_presentation_dtos`, `domain.no_stdclass`, `repositories.no_php_serialize`, `all.no_test_seams`, `templates.no_do_shortcode`. The full catalogue is in Appendix A.
@@ -98,7 +99,7 @@ Clean: no `__()` or HTML in `Domain/`, no `#[AllowDynamicProperties]`, no real `
 | APP-2 | High | Application ports mirror those services method for method, so handlers still depend on the legacy surface. | `Competition_Service_Interface` 46 methods, `Competition_Config_Validator_Interface` 44, `Tournament_Service_Interface` 42, `Player_Service_Interface` 25, `Event_Query_Service_Interface` 23 |
 | APP-3 | High | `Application/` imports outer layers. No rule covers this. | 16 files import `Racketmanager\Infrastructure\*` (request DTOs in `Submit_*_Command`, `Tournament_Service_Interface`, `Fixture_Result_Manager_Interface`, `Competition_Entry_Service_Interface`; `Wp_Scheduler` in `Admin/Commands/Competition_Season_Handler.php:17`; `Option_Service` in `Login/Services/Auth_Service.php:14`; `Response` in `Ports/Json_Response_Factory_Interface.php:12`). 20 files import `Racketmanager\Admin\DTO\*` (`Action_Result_DTO`, `Admin_Message_Type`). The four `Tournament/Notifications/Send_Tournament_*_Email_Handler` classes import the `Racketmanager\RacketManager` root class and read `$this->racketmanager->admin_email` **[V]** |
 | APP-4 | High | WordPress runtime calls inside Application and Services. `application.no_request_parsing` covers sanitising only. | Translation calls: 658 in Application, 435 in Services. `WP_Error` / `WP_User` / `is_wp_error`: 95 and 130. `wp_schedule_single_event`: `Competition_Season_Handler.php:569,583,618,653`, `Fixture/Listeners/Schedule_Fixture_Report_Listener.php:31`. Direct `get_option`: 5 calls in the four `Send_Tournament_*_Email_Handler` classes (the other 11 `get_option` matches go through `Option_Gateway_Interface`, which is correct). `get_permalink` and `get_the_ID` in `Get_League_Matches_Handler.php:79,106` **[V]**. Sanitise / escape calls in Services: 309, mostly `Services/Admin/*` dispatchers **[M]** |
-| APP-5 | High | Admin and Presentation bypass the ports and import the concrete services. | `Competition_Service` is imported by Admin controllers 26 times, `Tournament_Service` 15, `League_Service` 10, `Finance_Service` 4 **[M]** |
+| APP-5 | High | Admin and Presentation bypass the ports and import the concrete services. | `Competition_Service` is imported by Admin controllers 26 times, `Tournament_Service` 15, `League_Service` 10, `Finance_Service` 4 **[M]**. Resolved in P1-6: Admin and Presentation depend on Application ports; `admin.no_concrete_services` and `presentation.no_concrete_services` are strict at zero, with provider files exempt by exact path. | |
 | APP-6 | High | No transaction port. | Transactions exist only in `Repositories/Concerns/Wpdb_Transactions.php` (used by the Fixture, Tournament, Team and Invoice repositories), so multi-write handlers such as `Competition_Season_Handler` rely on per-repository atomicity |
 | APP-7 | High | Business rules live outside the Domain. | `Services/Competition_Service.php:805` `calculate_team_ratings`; `Services/Championship_Factory.php:322` `calculate_num_seeds`, `:342` `determine_current_final`; `Services/Fixture/Fixture_Permission_Service.php:321` `determine_player_cap_update_mode`; `Application/Competition/Queries/Get_Competition_Entry_Handler.php:674` `calculate_player_age`; `Standings_Service::calculate_points`; `Fixture_Result_Manager::apply_penalty` |
 | APP-8 | Medium | Mixed error contract. | `return false` / `return null`: 36 in Application, 136 in Services; catch-all `catch ( Throwable\|Exception )`: 13 and 25; `error_log`: 2 and 10 **[M]** |
@@ -203,7 +204,7 @@ Add each rule in Appendix B as a ratchet and commit its baseline. P1 total: most
 | P1-3 | Move the 22 inline `<script>` blocks (in 22 templates) to ES modules driven by `data-action`. The 24 script-bearing templates include 2 external Stripe `src` tags, which are not counted. | — | — | DEL-4 (Done) |
 | P1-4 | Remove the `?? $vars[...]` fallbacks. | — | — | DEL-5 (Done) |
 | P1-5 | Stop writing `$GLOBALS`; inject `$wpdb` into repositories. | — | — | DEL-2, INF-3 (Done; strict `wpdb` injection with no fallback, guarded by `repositories.require_wpdb_injection` (Repositories and Infrastructure/Migration), `repositories.no_wpdb_connection_fallback` and `all.no_globals_rendering_state`; AJAX callback seams and event/league global reads removed) |
-| P1-6 | Admin controllers and presenters type-hint Application ports, not `Services\*` classes. | L | Medium | APP-5 |
+| P1-6 | Admin controllers and presenters type-hint Application ports, not `Services\*` classes. | L | Medium | APP-5 (done: Admin and Presentation depend on ports; `admin.no_concrete_services` and `presentation.no_concrete_services` are strict at zero) |
 | P1-7 | Move request DTOs and `Action_Result_DTO` to where Application may depend on them, or map them at the boundary. | M | Medium | APP-3 |
 | P1-8 | Run PHPCS, PHPStan (with a baseline) and ESLint in CI, alongside the existing SonarQube Cloud scan. | M | Medium | QA-2 |
 | P1-9 | Refresh `docs/architecture.md` and the stale comments in the architecture tests. | XS | Low | QA-3 |
@@ -322,8 +323,8 @@ Jest ratchet debt (`tests/js/architecture/baseline.json`): `templates.no_inline_
 | `application.no_wordpress_classes` | `WP_Error`, `WP_User`, `WP_Post`, `WP_Query` core classes in `Application/` | P1 | APP-8 | 50 |
 | `infrastructure.superglobals_only_in_request` (strict) | Superglobals in `Infrastructure/` outside `Wordpress/Request/` | P1 | INF-2 | 43 |
 | `admin.no_superglobals` (strict) | Superglobals in `Admin/` | P1 | INF-2 | 188 |
-| `admin.no_concrete_services` | Imports of `Services\*` classes in `Admin/` other than through Application ports | P1 | APP-5 | 235 |
-| `presentation.no_concrete_services` | Imports of `Services\*` classes in `Presentation/` other than through Application ports | P1 | APP-5 | 39 |
+| `admin.no_concrete_services` | Imports of `Services\*` classes in `Admin/` other than through Application ports | P1 | APP-5 | 235 (historical; now 0, strict after P1-6) |
+| `presentation.no_concrete_services` | Imports of `Services\*` classes in `Presentation/` other than through Application ports | P1 | APP-5 | 39 (historical; now 0, strict after P1-6) |
 | `presentation.no_repository_ports` | Repository ports injected into presenters (`Presentation/Presenters/`) | P1 | DEL-3 | 16 |
 | `all.no_globals_write` | Assignments to `$GLOBALS[...]` outside the composition root | P1 | DEL-2 | 8 |
 | `repositories.no_global_wpdb` | `global $wpdb` in `Repositories/` | P1 | INF-3 | 25 |

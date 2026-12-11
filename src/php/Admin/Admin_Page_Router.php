@@ -8,7 +8,7 @@ use Racketmanager\Admin\View_Models\Overview_Page_View_Model;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\RacketManager;
-use Racketmanager\Services\Container\Simple_Container;
+use Racketmanager\Application\Admin\Ports\Controller_Locator_Interface;
 
 /**
  * Class Admin_Page_Router
@@ -19,13 +19,13 @@ use Racketmanager\Services\Container\Simple_Container;
 final readonly class Admin_Page_Router {
 
     /**
-     * @param Simple_Container       $container        Dependency injection container.
-     * @param RacketManager          $racketmanager    Main plugin application instance.
-     * @param Admin_Screen_Presenter $screen_presenter Screen presenter for GET rendering.
-     * @param Http_Request_Interface $request          HTTP request source.
+     * @param Controller_Locator_Interface $controllers    Lazy controller locator.
+     * @param RacketManager                $racketmanager    Main plugin application instance.
+     * @param Admin_Screen_Presenter       $screen_presenter Screen presenter for GET rendering.
+     * @param Http_Request_Interface       $request          HTTP request source.
      */
     public function __construct(
-        private Simple_Container $container,
+        private Controller_Locator_Interface $controllers,
         private RacketManager $racketmanager,
         private Admin_Screen_Presenter $screen_presenter,
         private Http_Request_Interface $request,
@@ -47,7 +47,7 @@ final readonly class Admin_Page_Router {
 
         // Update database.
         if ( ! isset( $options['dbversion'] ) || RACKETMANAGER_DBVERSION !== $options['dbversion'] ) {
-            $admin_upgrade = $this->container->get( Admin_Upgrade::class );
+            $admin_upgrade = $this->controllers->get( Admin_Upgrade::class );
             $admin_upgrade->handle_display();
             return;
         }
@@ -74,48 +74,48 @@ final readonly class Admin_Page_Router {
                 );
                 break;
             case 'racketmanager-leagues':
-                $admin_league = $this->container->get( Admin_League::class );
+                $admin_league = $this->controllers->get( Admin_League::class );
                 $admin_league->handle_display( $view );
                 break;
             case 'racketmanager-cups':
-                $admin_cup = $this->container->get( Admin_Cup::class );
+                $admin_cup = $this->controllers->get( Admin_Cup::class );
                 $admin_cup->handle_display( $view );
                 break;
             case 'racketmanager-tournaments':
-                $admin_tournament = $this->container->get( Admin_Tournament::class );
+                $admin_tournament = $this->controllers->get( Admin_Tournament::class );
                 $admin_tournament->handle_display( $view );
                 break;
             case 'racketmanager-clubs':
-                $admin_club = $this->container->get( Admin_Club::class );
+                $admin_club = $this->controllers->get( Admin_Club::class );
                 $admin_club->handle_display( $view );
                 break;
             case 'racketmanager-results':
-                $admin_results = $this->container->get( Admin_Result::class );
+                $admin_results = $this->controllers->get( Admin_Result::class );
                 $admin_results->handle_display( $view );
                 break;
             case 'racketmanager-seasons':
-                $admin_seasons = $this->container->get( Admin_Season::class );
+                $admin_seasons = $this->controllers->get( Admin_Season::class );
                 $admin_seasons->handle_display( $view );
                 break;
             case 'racketmanager-players':
-                $admin_players = $this->container->get( Admin_Player::class );
+                $admin_players = $this->controllers->get( Admin_Player::class );
                 $admin_players->handle_display( $view );
                 break;
             case 'racketmanager-finances':
-                $admin_finances = $this->container->get( Admin_Finances::class );
+                $admin_finances = $this->controllers->get( Admin_Finances::class );
                 $admin_finances->handle_display( $view );
                 break;
             case 'racketmanager-settings':
-                $admin_options = $this->container->get( Admin_Options::class );
+                $admin_options = $this->controllers->get( Admin_Options::class );
                 $admin_options->handle_display( $view );
                 break;
             case 'racketmanager-import':
-                $admin_import = $this->container->get( Admin_Import::class );
+                $admin_import = $this->controllers->get( Admin_Import::class );
                 $admin_import->handle_display( $view );
                 break;
             case 'racketmanager':
             default:
-                $admin_index = $this->container->get( Admin_Index::class );
+                $admin_index = $this->controllers->get( Admin_Index::class );
                 $admin_index->display_index_page();
                 break;
         }

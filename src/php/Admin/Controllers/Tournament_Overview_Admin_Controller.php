@@ -8,9 +8,8 @@ use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Admin\View_Models\Tournament_Overview_Page_View_Model;
 use Racketmanager\Admin\DTO\Overview\Tournament_Overview_Action_Request_DTO;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
-use Racketmanager\Services\Admin\Overview\Tournament_Overview_Action_Dispatcher;
-use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Tournament_Service;
+use Racketmanager\Application\Admin\Ports\Tournament_Overview_Action_Dispatcher_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 
 /**
  * Builds the tournament overview admin page response.
@@ -23,16 +22,15 @@ final readonly class Tournament_Overview_Admin_Controller {
     /**
      * Initialises the instance with the services required to handle tournament overview actions.
      *
-     * @param Tournament_Service                    $tournament_service Provides tournament-related operations.
-     * @param Tournament_Overview_Action_Dispatcher $dispatcher Dispatches overview actions.
-     * @param Action_Guard_Interface                $action_guard Validates whether actions may be performed.
-     * @param Admin_Entry_Link_Presenter            $entry_link_presenter Builds admin entry links.
+     * @param Tournament_Service_Interface                    $tournament_service Provides tournament-related operations.
+     * @param Tournament_Overview_Action_Dispatcher_Interface $dispatcher Dispatches overview actions.
+     * @param Admin_Entry_Link_Presenter                      $entry_link_presenter Builds admin entry links.
      *
      * @return void
      */
     public function __construct(
-        private Tournament_Service $tournament_service,
-        private Tournament_Overview_Action_Dispatcher $dispatcher,
+        private Tournament_Service_Interface $tournament_service,
+        private Tournament_Overview_Action_Dispatcher_Interface $dispatcher,
         private Admin_Entry_Link_Presenter $entry_link_presenter,
     ) {
     }

@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\League;
 
+use Racketmanager\Application\Admin\Ports\Season_Delete_Action_Dispatcher_Interface;
 use Racketmanager\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
@@ -21,7 +22,7 @@ use Racketmanager\Services\Competition_Service;
 /**
  * Handles bulk season deletion from the competition seasons admin screen.
  */
-readonly final class Season_Delete_Action_Dispatcher {
+readonly final class Season_Delete_Action_Dispatcher implements Season_Delete_Action_Dispatcher_Interface {
 
     public function __construct(
         private Competition_Service $competition_service,

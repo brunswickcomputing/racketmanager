@@ -25,18 +25,18 @@ use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\Draw_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Competition_Service;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 
 final readonly class Cup_Match_Admin_Controller {
 
     public function __construct(
-        private Competition_Service $competition_service,
+        private Competition_Service_Interface $competition_service,
         private League_Repository_Interface $league_repository,
         private Fixture_Repository_Interface $fixture_repository,
         private Team_Repository_Interface $team_repository,
-        private Draw_Action_Dispatcher $draw_action_dispatcher,
+        private Draw_Action_Dispatcher_Interface $draw_action_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
     ) {

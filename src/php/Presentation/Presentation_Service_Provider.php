@@ -64,12 +64,12 @@ use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
 use Racketmanager\Services\Container\Providers\Service_Provider_Interface;
 use Racketmanager\Services\Container\Simple_Container;
-use Racketmanager\Services\Fixture\Fixture_Detail_Service;
-use Racketmanager\Services\Fixture\Fixture_Link_Service;
-use Racketmanager\Services\Fixture\Fixture_Permission_Service;
-use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
+use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Relation_Loader_Interface;
 use Racketmanager\Application\Notification\Ports\Notification_Presenter_Interface;
-use Racketmanager\Services\Settings_Service;
+use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 
 /**
@@ -154,10 +154,10 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 $c->get( Club_Repository_Interface::class ),
                 $c->get( Tournament_Repository_Interface::class ),
                 $c->get( Fixture_Repository_Interface::class ),
-                $c->get( Fixture_Link_Service::class ),
+                $c->get( Fixture_Link_Service_Interface::class ),
                 $c->get( Team_Service_Interface::class ),
                 $c->get( Competition_Service_Interface::class ),
-                $c->get( Fixture_Permission_Service::class ),
+                $c->get( Fixture_Permission_Service_Interface::class ),
                 $this->site_url(),
                 $this->site_name(),
                 $c->get( League_Query_Service_Interface::class ),
@@ -174,8 +174,8 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 tournament_service: $c->get( Tournament_Service_Interface::class ),
                 competition_service: $c->get( Competition_Service_Interface::class ),
                 team_service: $c->get( Team_Service_Interface::class ),
-                fixture_link_service: $c->get( Fixture_Link_Service::class ),
-                permission_service: $c->get( Fixture_Permission_Service::class ),
+                fixture_link_service: $c->get( Fixture_Link_Service_Interface::class ),
+                permission_service: $c->get( Fixture_Permission_Service_Interface::class ),
                 site_url: $this->site_url(),
                 site_name: $this->site_name(),
                 rubber_repository: $c->get( Rubber_Repository_Interface::class ),
@@ -205,7 +205,7 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
             Tournament_Presenter::class,
             fn( Simple_Container $c ): Tournament_Presenter => new Tournament_Presenter(
                 date_format: (string) $c->get( Option_Gateway_Interface::class )->get_option( 'date_format', 'Y-m-d' ),
-                fixture_detail_service: $c->get( Fixture_Detail_Service::class ),
+                fixture_detail_service: $c->get( Fixture_Detail_Service_Interface::class ),
                 team_match_row_presenter: $c->get( Team_Match_Row_Presenter::class )
             )
         );
@@ -240,7 +240,7 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
             Team_Details_Presenter::class,
             fn( Simple_Container $c ): Team_Details_Presenter => new Team_Details_Presenter(
                 $c->get( Option_Gateway_Interface::class ),
-                $c->get( Settings_Service::class )
+                $c->get( Settings_Service_Interface::class )
             )
         );
 
@@ -266,9 +266,9 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
             Team_Match_Row_Presenter::class,
             fn( Simple_Container $c ): Team_Match_Row_Presenter => new Team_Match_Row_Presenter(
                 $c->get( Option_Gateway_Interface::class ),
-                $c->get( Fixture_Relation_Loader::class ),
-                $c->get( Fixture_Permission_Service::class ),
-                $c->get( Fixture_Link_Service::class ),
+                $c->get( Fixture_Relation_Loader_Interface::class ),
+                $c->get( Fixture_Permission_Service_Interface::class ),
+                $c->get( Fixture_Link_Service_Interface::class ),
                 $c->get( Club_Repository_Interface::class ),
                 $c->get( League_Repository_Interface::class )
             )
@@ -277,7 +277,7 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
         $container->set(
             Fixture_Presenter::class,
             fn( Simple_Container $c ): Fixture_Presenter => new Fixture_Presenter(
-                $c->get( Fixture_Link_Service::class ),
+                $c->get( Fixture_Link_Service_Interface::class ),
                 $c->get( Option_Gateway_Interface::class ),
                 $c->get( View_Renderer_Interface::class ),
                 $c->get( Team_Match_Row_Presenter::class )
@@ -289,7 +289,7 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
             fn( Simple_Container $c ): Fixture_Ajax_Adapter => new Fixture_Ajax_Adapter(
                 security_service: $c->get( Security_Service_Interface::class ),
                 response_factory: new Logging_Json_Response_Factory( $c->get( Json_Response_Factory_Interface::class ) ),
-                fixture_detail_service: $c->get( Fixture_Detail_Service::class ),
+                fixture_detail_service: $c->get( Fixture_Detail_Service_Interface::class ),
                 view_renderer: $c->get( View_Renderer_Interface::class ),
                 presenter: $c->get( Fixture_Presenter::class ),
                 fixture_details_handler: $c->get( Get_Fixture_Details_Handler::class ),
@@ -309,7 +309,7 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 $c->get( Player_Repository_Interface::class ),
                 $c->get( Team_Repository_Interface::class ),
                 $c->get( League_Repository_Interface::class ),
-                $c->get( Fixture_Detail_Service::class )
+                $c->get( Fixture_Detail_Service_Interface::class )
             )
         );
 
@@ -322,8 +322,8 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 $c->get( Tournament_Presenter::class ),
                 $c->get( Club_Presenter::class ),
                 $c->get( Player_Presenter_Interface::class ),
-                $c->get( Fixture_Link_Service::class ),
-                $c->get( Fixture_Permission_Service::class ),
+                $c->get( Fixture_Link_Service_Interface::class ),
+                $c->get( Fixture_Permission_Service_Interface::class ),
                 $c->get( Rubber_Repository_Interface::class )
             )
         );

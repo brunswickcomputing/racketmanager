@@ -9,10 +9,10 @@ use Racketmanager\Exceptions\Template_Not_Found_Exception;
 use Racketmanager\Presentation\View_Models\Matches_List_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Match_Card_View_Model;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
-use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Fixture\Fixture_Link_Service;
-use Racketmanager\Services\Fixture\Fixture_Permission_Service;
-use Racketmanager\Services\Team_Service;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
+use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Public_Api;
 use Throwable;
@@ -25,25 +25,25 @@ readonly class Matches_List_Presenter {
     /**
      * Constructor
      *
-     * @param Competition_Service              $competition_service   competition service.
-     * @param Team_Service                     $team_service          team service.
-     * @param View_Renderer_Interface          $renderer              view renderer interface.
-     * @param Tournament_Presenter             $tournament_presenter  tournament presenter.
-     * @param Club_Presenter                   $club_presenter        club presenter.
-     * @param Player_Presenter                 $player_presenter      player presenter.
-     * @param Fixture_Link_Service|null        $link_service          fixture link service.
-     * @param Fixture_Permission_Service|null  $permission_service    fixture permission service.
-     * @param Rubber_Repository_Interface|null $rubber_repository     rubber repository interface.
+     * @param Competition_Service_Interface             $competition_service   competition service.
+     * @param Team_Service_Interface                    $team_service          team service.
+     * @param View_Renderer_Interface                   $renderer              view renderer interface.
+     * @param Tournament_Presenter                      $tournament_presenter  tournament presenter.
+     * @param Club_Presenter                            $club_presenter        club presenter.
+     * @param Player_Presenter                          $player_presenter      player presenter.
+     * @param Fixture_Link_Service_Interface|null       $link_service          fixture link service.
+     * @param Fixture_Permission_Service_Interface|null $permission_service    fixture permission service.
+     * @param Rubber_Repository_Interface|null          $rubber_repository     rubber repository interface.
      */
     public function __construct(
-        private Competition_Service $competition_service,
-        private Team_Service $team_service,
+        private Competition_Service_Interface $competition_service,
+        private Team_Service_Interface $team_service,
         private View_Renderer_Interface $renderer,
         private Tournament_Presenter $tournament_presenter,
         private Club_Presenter $club_presenter,
         private Player_Presenter $player_presenter,
-        private ?Fixture_Link_Service $link_service = null,
-        private ?Fixture_Permission_Service $permission_service = null,
+        private ?Fixture_Link_Service_Interface $link_service = null,
+        private ?Fixture_Permission_Service_Interface $permission_service = null,
         private ?Rubber_Repository_Interface $rubber_repository = null
     ) {}
 
@@ -166,7 +166,7 @@ readonly class Matches_List_Presenter {
             ? $match->league->get_name()
             : ( $match->league->name ?? $match->league->title ?? '' ) );
         if ( '' === $title && ! empty( $match->league_id ) ) {
-            $league = $this->competition_service->get_league_repository()->find_by_id( (int) $match->league_id );
+            $league = $this->competition_service->find_league_by_id( (int) $match->league_id );
             $title  = $this->league_name( $league );
         }
 

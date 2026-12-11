@@ -14,11 +14,11 @@ namespace Racketmanager\Admin\Controllers;
 use Racketmanager\Admin\View_Models\Teams_List_Page_View_Model;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\Services\Admin\League_Team_Admin_Service;
+use Racketmanager\Application\League\Ports\League_Team_Admin_Service_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Services\League_Service;
-use Racketmanager\Services\Tournament_Service;
+use Racketmanager\Application\League\Ports\League_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 
 /**
  * Controller for the admin teams management screen.
@@ -41,18 +41,18 @@ final readonly class Teams_Admin_Controller {
     /**
      * Initialises the service with required tournament, league, team administration, and action guard dependencies.
      *
-     * @param Tournament_Service        $tournament_service Tournament service dependency.
-     * @param League_Service            $league_service League service dependency.
-     * @param League_Team_Admin_Service $league_team_admin_service League team administration service dependency.
-     * @param Action_Guard_Interface    $action_guard Action guard dependency.
-     * @param Http_Request_Interface    $request Request source used to detect HTTP method.
+     * @param Tournament_Service_Interface        $tournament_service Tournament service dependency.
+     * @param League_Service_Interface            $league_service League service dependency.
+     * @param League_Team_Admin_Service_Interface $league_team_admin_service League team administration service dependency.
+     * @param Action_Guard_Interface              $action_guard Action guard dependency.
+     * @param Http_Request_Interface              $request Request source used to detect HTTP method.
      *
      * @return void
      */
     public function __construct(
-        private Tournament_Service $tournament_service,
-        private League_Service $league_service,
-        private League_Team_Admin_Service $league_team_admin_service,
+        private Tournament_Service_Interface $tournament_service,
+        private League_Service_Interface $league_service,
+        private League_Team_Admin_Service_Interface $league_team_admin_service,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
     ) {

@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
+use Racketmanager\Application\Tournament\Ports\Championship_Manager_Interface;
 use Racketmanager\Domain\Tournament\Championship;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Fixture\Championship_Tie_Policy;
@@ -22,7 +23,7 @@ use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Domain\Result\Result_Factory;
 use Racketmanager\Services\Result_Service;
 
-final class Championship_Manager {
+final class Championship_Manager implements Championship_Manager_Interface {
 
     public function __construct(
         private Result_Service $result_service,

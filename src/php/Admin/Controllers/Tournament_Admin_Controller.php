@@ -10,11 +10,11 @@ use Racketmanager\Admin\DTO\Tournament_Action_Result_DTO;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Services\Admin\Tournament\Tournament_Action_Dispatcher;
-use Racketmanager\Services\Club_Service;
-use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Season_Service;
-use Racketmanager\Services\Tournament_Service;
+use Racketmanager\Application\Admin\Ports\Tournament_Action_Dispatcher_Interface;
+use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 use RuntimeException;
 use stdClass;
 use Throwable;
@@ -37,22 +37,22 @@ final readonly class Tournament_Admin_Controller {
     /**
      * Initialises the controller with required services, dispatcher, and action guard dependencies.
      *
-     * @param Tournament_Service           $tournament_service Tournament service dependency.
-     * @param Club_Service                 $club_service Club service dependency.
-     * @param Competition_Service          $competition_service Competition service dependency.
-     * @param Season_Service               $season_service Season service dependency.
-     * @param Tournament_Action_Dispatcher $dispatcher Tournament action dispatcher dependency.
-     * @param Action_Guard_Interface       $action_guard Action guard dependency used to authorize actions.
-     * @param Http_Request_Interface       $request Request source used to detect HTTP method.
+     * @param Tournament_Service_Interface           $tournament_service Tournament service dependency.
+     * @param Club_Service_Interface                 $club_service Club service dependency.
+     * @param Competition_Service_Interface          $competition_service Competition service dependency.
+     * @param Season_Service_Interface               $season_service Season service dependency.
+     * @param Tournament_Action_Dispatcher_Interface $dispatcher Tournament action dispatcher dependency.
+     * @param Action_Guard_Interface                 $action_guard Action guard dependency used to authorize actions.
+     * @param Http_Request_Interface                 $request Request source used to detect HTTP method.
      *
      * @return void
      */
     public function __construct(
-        private Tournament_Service $tournament_service,
-        private Club_Service $club_service,
-        private Competition_Service $competition_service,
-        private Season_Service $season_service,
-        private Tournament_Action_Dispatcher $dispatcher,
+        private Tournament_Service_Interface $tournament_service,
+        private Club_Service_Interface $club_service,
+        private Competition_Service_Interface $competition_service,
+        private Season_Service_Interface $season_service,
+        private Tournament_Action_Dispatcher_Interface $dispatcher,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
     ) {

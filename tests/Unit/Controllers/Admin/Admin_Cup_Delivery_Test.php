@@ -7,7 +7,6 @@ use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
-use Racketmanager\Services\Admin\League_Team_Admin_Service;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
@@ -897,12 +896,12 @@ final class Admin_Cup_Delivery_Test extends TestCase {
         $league_service->method( 'get_league' )->willReturn( $league );
         $this->container->set( League_Service_Interface::class, $league_service );
 
-        $league_team_admin_service = $this->createMock( \Racketmanager\Services\Admin\League_Team_Admin_Service::class );
+        $league_team_admin_service = $this->createMock( \Racketmanager\Application\League\Ports\League_Team_Admin_Service_Interface::class );
         $league_team_admin_service->expects( self::once() )
             ->method( 'add_teams' )
             ->with( $league, array( '1' ), 2024 )
             ->willReturn( array( 'count' => 1, 'messages' => array(), 'errors' => array() ) );
-        $this->container->set( League_Team_Admin_Service::class, $league_team_admin_service );
+        $this->container->set( \Racketmanager\Application\League\Ports\League_Team_Admin_Service_Interface::class, $league_team_admin_service );
 
         $this->screen = $this->create_screen();
 

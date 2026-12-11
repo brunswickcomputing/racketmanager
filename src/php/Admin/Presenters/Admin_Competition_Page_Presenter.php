@@ -14,10 +14,10 @@ use Racketmanager\Admin\View_Models\Season_Modify_Page_View_Model;
 use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Model;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Tournament\Tournament;
-use Racketmanager\Services\Club_Service;
-use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Finance_Service;
-use Racketmanager\Services\Season_Service;
+use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
 
 /**
  * Assembles view models for administrative competition pages.
@@ -30,18 +30,18 @@ final readonly class Admin_Competition_Page_Presenter {
     /**
      * Initialises the service with required dependencies.
      *
-     * @param Competition_Service $competition_service Competition service dependency.
-     * @param Club_Service        $club_service Club service dependency.
-     * @param Season_Service      $season_service Season service dependency.
-     * @param Finance_Service     $finance_service Finance service dependency.
+     * @param Competition_Service_Interface $competition_service Competition service dependency.
+     * @param Club_Service_Interface        $club_service Club service dependency.
+     * @param Season_Service_Interface      $season_service Season service dependency.
+     * @param Finance_Service_Interface     $finance_service Finance service dependency.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service $competition_service,
-        private Club_Service $club_service,
-        private Season_Service $season_service,
-        private Finance_Service $finance_service,
+        private Competition_Service_Interface $competition_service,
+        private Club_Service_Interface $club_service,
+        private Season_Service_Interface $season_service,
+        private Finance_Service_Interface $finance_service,
     ) {
     }
 

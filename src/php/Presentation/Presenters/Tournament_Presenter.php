@@ -36,7 +36,7 @@ use Racketmanager\Presentation\View_Models\Tournament_Match_Card_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Match_Date_Tab_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Match_Group_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Matches_View_Model;
-use Racketmanager\Services\Fixture\Fixture_Detail_Service;
+use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 use function __;
 use function get_current_user_id;
 use function is_array;
@@ -53,15 +53,15 @@ readonly class Tournament_Presenter {
     /**
      * Create a presenter with the date format and optional fixture detail dependencies.
      *
-     * @param string                        $date_format Date format used when rendering fixture dates.
-     * @param Fixture_Detail_Service|null   $fixture_detail_service Optional service for retrieving fixture detail data.
-     * @param Team_Match_Row_Presenter|null $team_match_row_presenter Optional presenter for team match rows.
+     * @param string                                $date_format Date format used when rendering fixture dates.
+     * @param Fixture_Detail_Service_Interface|null $fixture_detail_service Optional service for retrieving fixture detail data.
+     * @param Team_Match_Row_Presenter|null         $team_match_row_presenter Optional presenter for team match rows.
      *
      * @return void
      */
     public function __construct(
         private string $date_format = 'Y-m-d',
-        private ?Fixture_Detail_Service $fixture_detail_service = null,
+        private ?Fixture_Detail_Service_Interface $fixture_detail_service = null,
         private ?Team_Match_Row_Presenter $team_match_row_presenter = null
     ) {}
 

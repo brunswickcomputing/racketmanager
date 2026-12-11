@@ -56,7 +56,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $c  = $container ?? new Simple_Container();
         $rm = $racketmanager ?? ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
         return new Admin_Page_Router(
-            $c,
+            new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $c ),
             $rm,
             new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter(
                 $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),

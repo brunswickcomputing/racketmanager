@@ -385,6 +385,8 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             )
         );
 
+        $container->alias( \Racketmanager\Application\Competition\Ports\Season_Service_Interface::class, Season_Service::class );
+
         $container->set(
             Finance_Service_Interface::class,
             fn( Simple_Container $c ): Finance_Service_Interface => new Finance_Service(

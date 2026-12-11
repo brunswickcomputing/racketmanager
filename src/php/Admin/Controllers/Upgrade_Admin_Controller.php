@@ -15,7 +15,7 @@ use Racketmanager\Admin\View_Models\Upgrade_Page_View_Model;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\RacketManager;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Upgrade;
+use Racketmanager\Application\Admin\Ports\Database_Upgrade_Runner_Interface;
 use Throwable;
 use wpdb;
 
@@ -27,14 +27,16 @@ use wpdb;
 final readonly class Upgrade_Admin_Controller {
 
     /**
-     * @param RacketManager          $racketmanager Main plugin instance.
-     * @param Action_Guard_Interface $action_guard  Action guard service.
-     * @param wpdb                   $wpdb          Database connection.
+     * @param RacketManager                     $racketmanager Main plugin instance.
+     * @param Action_Guard_Interface            $action_guard  Action guard service.
+     * @param wpdb                              $wpdb          Database connection.
+     * @param Database_Upgrade_Runner_Interface $upgrade_runner Upgrade runner.
      */
     public function __construct(
         private RacketManager $racketmanager,
         private Action_Guard_Interface $action_guard,
         private wpdb $wpdb,
+        private Database_Upgrade_Runner_Interface $upgrade_runner,
     ) {
     }
 
@@ -89,7 +91,7 @@ final readonly class Upgrade_Admin_Controller {
 
         ob_start();
         try {
-            new Upgrade( $this->racketmanager, $db )->run();
+            $this->upgrade_runner->run();
         } catch ( Throwable $e ) {
             $failure = $e->getMessage();
         }

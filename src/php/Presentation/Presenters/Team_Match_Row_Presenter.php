@@ -13,9 +13,9 @@ use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Application\Common\Match_Status_Lookup;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
-use Racketmanager\Services\Fixture\Fixture_Link_Service;
-use Racketmanager\Services\Fixture\Fixture_Permission_Service;
-use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
+use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Relation_Loader_Interface;
 use InvalidArgumentException;
 use Throwable;
 use function __;
@@ -44,20 +44,20 @@ final readonly class Team_Match_Row_Presenter {
     /**
      * Initialises the fixture service with required gateways, loaders, services, and repositories.
      *
-     * @param Option_Gateway_Interface    $option_gateway Gateway used to access stored options.
-     * @param Fixture_Relation_Loader     $relation_loader Loader used to retrieve fixture-related entities.
-     * @param Fixture_Permission_Service  $permission_service Service used to evaluate fixture permissions.
-     * @param Fixture_Link_Service        $link_service Service used to generate or resolve fixture links.
-     * @param Club_Repository_Interface   $club_repository Repository used to access club data.
-     * @param League_Repository_Interface $league_repository Repository used to access league data.
+     * @param Option_Gateway_Interface             $option_gateway Gateway used to access stored options.
+     * @param Fixture_Relation_Loader_Interface    $relation_loader Loader used to retrieve fixture-related entities.
+     * @param Fixture_Permission_Service_Interface $permission_service Service used to evaluate fixture permissions.
+     * @param Fixture_Link_Service_Interface       $link_service Service used to generate or resolve fixture links.
+     * @param Club_Repository_Interface            $club_repository Repository used to access club data.
+     * @param League_Repository_Interface          $league_repository Repository used to access league data.
      *
      * @return void
      */
     public function __construct(
         private Option_Gateway_Interface $option_gateway,
-        private Fixture_Relation_Loader $relation_loader,
-        private Fixture_Permission_Service $permission_service,
-        private Fixture_Link_Service $link_service,
+        private Fixture_Relation_Loader_Interface $relation_loader,
+        private Fixture_Permission_Service_Interface $permission_service,
+        private Fixture_Link_Service_Interface $link_service,
         private Club_Repository_Interface $club_repository,
         private League_Repository_Interface $league_repository
     ) {}

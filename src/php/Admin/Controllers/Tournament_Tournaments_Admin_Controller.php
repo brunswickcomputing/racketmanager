@@ -12,17 +12,17 @@ namespace Racketmanager\Admin\Controllers;
 use Racketmanager\Admin\View_Models\Tournament_Tournaments_Page_View_Model;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Competition_Service;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\Common\Age_Group_Lookup;
-use Racketmanager\Services\Season_Service;
-use Racketmanager\Services\Tournament_Service;
+use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 
 readonly final class Tournament_Tournaments_Admin_Controller {
 
     public function __construct(
-        private Tournament_Service $tournament_service,
-        private Competition_Service $competition_service,
-        private Season_Service $season_service,
+        private Tournament_Service_Interface $tournament_service,
+        private Competition_Service_Interface $competition_service,
+        private Season_Service_Interface $season_service,
         private Action_Guard_Interface $action_guard,
     ) {
     }

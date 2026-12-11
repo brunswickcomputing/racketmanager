@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Presentation\Presenters\Team;
 
+use Racketmanager\Application\Fixture\Ports\Fixture_Relation_Loader_Interface;
+
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
@@ -10,7 +12,6 @@ use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Presentation\View_Models\Team_Match_Row_View_Model;
 use Racketmanager\Presentation\View_Models\Team_Matches_Group_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Match_Card_View_Model;
-use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
 use Racketmanager\Tests\Helpers\Creates_Team_Match_Row_Presenter;
 use Racketmanager\Tests\Helpers\Fixture_Test_Factory;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
@@ -55,7 +56,7 @@ class Team_Match_Row_Presenter_Test extends TestCase {
     }
 
     public function test_unloaded_fixture_is_enriched_through_relation_loader(): void {
-        $loader = $this->createMock( Fixture_Relation_Loader::class );
+        $loader = $this->createMock( Fixture_Relation_Loader_Interface::class );
         $loader->expects( $this->once() )->method( 'load' )->willReturnCallback(
             static function ( Fixture $fixture ): Fixture {
                 $fixture->set_teams(

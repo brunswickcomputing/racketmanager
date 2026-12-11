@@ -14,17 +14,17 @@ namespace Racketmanager\Admin\Controllers;
 use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Admin\View_Models\Club_Players_Page_View_Model;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
-use Racketmanager\Services\Admin\Club\Club_Player_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\Club_Player_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Club_Service;
-use Racketmanager\Services\Registration_Service;
+use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 
 final readonly class Club_Players_Admin_Controller {
 
     public function __construct(
-        private Club_Service $club_service,
-        private Registration_Service $registration_service,
-        private Club_Player_Action_Dispatcher $club_player_action_dispatcher,
+        private Club_Service_Interface $club_service,
+        private Registration_Service_Interface $registration_service,
+        private Club_Player_Action_Dispatcher_Interface $club_player_action_dispatcher,
         private Action_Guard_Interface $action_guard,
     ) {
     }

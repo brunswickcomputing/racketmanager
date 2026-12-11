@@ -16,8 +16,8 @@ use Racketmanager\Admin\View_Models\Error_Bag;
 use Racketmanager\Admin\View_Models\Import_Page_View_Model;
 use Racketmanager\Application\Admin\Ports\Import_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Club_Service;
-use Racketmanager\Services\Competition_Service;
+use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 
 /**
  * Class Import_Admin_Controller
@@ -27,14 +27,14 @@ use Racketmanager\Services\Competition_Service;
 final readonly class Import_Admin_Controller {
 
     /**
-     * @param Club_Service                       $club_service              Clubs query service.
-     * @param Competition_Service                $competition_service       Competitions query service.
+     * @param Club_Service_Interface             $club_service              Clubs query service.
+     * @param Competition_Service_Interface      $competition_service       Competitions query service.
      * @param Import_Action_Dispatcher_Interface $import_action_dispatcher Dispatcher for import mutations.
      * @param Action_Guard_Interface             $action_guard              Security guard service.
      */
     public function __construct(
-        private Club_Service $club_service,
-        private Competition_Service $competition_service,
+        private Club_Service_Interface $club_service,
+        private Competition_Service_Interface $competition_service,
         private Import_Action_Dispatcher_Interface $import_action_dispatcher,
         private Action_Guard_Interface $action_guard,
     ) {

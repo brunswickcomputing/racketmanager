@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Competition;
 
+use Racketmanager\Application\Admin\Ports\Competition_Season_Action_Dispatcher_Interface;
 use InvalidArgumentException;
 use Racketmanager\Application\Admin\Commands\Add_Competition_Season_Command;
 use Racketmanager\Application\Admin\Commands\Competition_Season_Handler;
@@ -29,7 +30,7 @@ use Throwable;
 /**
  * Handles competition season mutations (add season to competition, modify competition season).
  */
-final readonly class Competition_Season_Action_Dispatcher {
+final readonly class Competition_Season_Action_Dispatcher implements Competition_Season_Action_Dispatcher_Interface {
 
     /**
      * Creates a handler instance with the required domain services and collaborators.

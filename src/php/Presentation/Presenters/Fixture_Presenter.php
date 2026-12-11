@@ -29,7 +29,7 @@ use Racketmanager\Domain\Scoring\Set_Score;
 use Racketmanager\Domain\Match\Set_Type_Rules;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Presentation\View_Models\Team_Match_Row_View_Model;
-use Racketmanager\Services\Fixture\Fixture_Link_Service;
+use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
 use Racketmanager\Application\Common\Match_Status_Lookup;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use stdClass;
@@ -77,15 +77,15 @@ readonly class Fixture_Presenter {
     /**
      * Initialise the fixture block with required services.
      *
-     * @param Fixture_Link_Service          $link_service Fixture link service.
-     * @param Option_Gateway_Interface      $option_gateway Option gateway.
-     * @param View_Renderer_Interface       $view_renderer View renderer.
-     * @param Team_Match_Row_Presenter|null $team_match_row_presenter Team match row presenter.
+     * @param Fixture_Link_Service_Interface $link_service Fixture link service.
+     * @param Option_Gateway_Interface       $option_gateway Option gateway.
+     * @param View_Renderer_Interface        $view_renderer View renderer.
+     * @param Team_Match_Row_Presenter|null  $team_match_row_presenter Team match row presenter.
      *
      * @return void
      */
     public function __construct(
-        private Fixture_Link_Service $link_service,
+        private Fixture_Link_Service_Interface $link_service,
         private Option_Gateway_Interface $option_gateway,
         private View_Renderer_Interface $view_renderer,
         private ?Team_Match_Row_Presenter $team_match_row_presenter = null

@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Player;
 
+use Racketmanager\Application\Admin\Ports\Player_Request_Action_Dispatcher_Interface;
 use Exception;
 use Racketmanager\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Admin\DTO\Admin_Message_Type;
@@ -20,7 +21,7 @@ use Racketmanager\Services\Registration_Service;
 /**
  * Handles club player registration request bulk mutations.
  */
-final readonly class Player_Request_Action_Dispatcher {
+final readonly class Player_Request_Action_Dispatcher implements Player_Request_Action_Dispatcher_Interface {
 
     /**
      * Initialises the registration service dependencies.

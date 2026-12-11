@@ -13,12 +13,12 @@ use Exception;
 use Racketmanager\Admin\View_Models\Tournament_Team_Page_View_Model;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Club_Service;
-use Racketmanager\Services\Competition\League_Query_Service;
-use Racketmanager\Services\League_Service;
+use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Application\Common\Match_Day_Lookup;
-use Racketmanager\Services\Team_Service;
-use Racketmanager\Services\Tournament_Service;
+use Racketmanager\Application\Club\Ports\Team_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 
 /**
  * Coordinates the tournament team administration workflow.
@@ -32,22 +32,22 @@ final readonly class Tournament_Team_Admin_Controller {
     /**
      * Initialises the instance with the services required to manage tournaments, leagues, teams, clubs, action authorisation, and league queries.
      *
-     * @param Tournament_Service     $tournament_service Service for tournament-related operations.
-     * @param League_Service         $league_service Service for league-related operations.
-     * @param Team_Service           $team_service Service for team-related operations.
-     * @param Club_Service           $club_service Service for club-related operations.
-     * @param Action_Guard_Interface $action_guard Guard used to validate whether actions are allowed.
-     * @param League_Query_Service   $league_query_service Service used to query league data.
+     * @param Tournament_Service_Interface   $tournament_service Service for tournament-related operations.
+     * @param League_Service_Interface       $league_service Service for league-related operations.
+     * @param Team_Service_Interface         $team_service Service for team-related operations.
+     * @param Club_Service_Interface         $club_service Service for club-related operations.
+     * @param Action_Guard_Interface         $action_guard Guard used to validate whether actions are allowed.
+     * @param League_Query_Service_Interface $league_query_service Service used to query league data.
      *
      * @return void
      */
     public function __construct(
-        private Tournament_Service $tournament_service,
-        private League_Service $league_service,
-        private Team_Service $team_service,
-        private Club_Service $club_service,
+        private Tournament_Service_Interface $tournament_service,
+        private League_Service_Interface $league_service,
+        private Team_Service_Interface $team_service,
+        private Club_Service_Interface $club_service,
         private Action_Guard_Interface $action_guard,
-        private League_Query_Service $league_query_service,
+        private League_Query_Service_Interface $league_query_service,
     ) {
     }
 

@@ -71,7 +71,8 @@ final class Admin_Upgrade_Delivery_Test extends TestCase {
         $controller = new Upgrade_Admin_Controller(
             $this->racketmanager,
             $this->guard,
-            $this->db
+            $this->db,
+            new \Racketmanager\Infrastructure\Wordpress\Admin\Database_Upgrade_Runner( $this->racketmanager, $this->db )
         );
 
         $this->container->set( Upgrade_Admin_Controller::class, fn() => $controller );
@@ -79,7 +80,7 @@ final class Admin_Upgrade_Delivery_Test extends TestCase {
         $this->racketmanager->container = $this->container;
 
         $this->screen = new Admin_Upgrade(
-            $this->container,
+            new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $this->container ),
             $message_service,
             $actions,
             $screens

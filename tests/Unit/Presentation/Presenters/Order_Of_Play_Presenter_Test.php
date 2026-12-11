@@ -3,6 +3,9 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Presentation\Presenters;
 
+use Racketmanager\Application\Club\Ports\Team_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
@@ -13,8 +16,6 @@ use Racketmanager\Presentation\Presenters\Order_Of_Play_Presenter;
 use Racketmanager\Presentation\View_Models\Order_Of_Play_View_Model;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
-use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Team_Service;
 
 class Order_Of_Play_Presenter_Test extends TestCase {
 
@@ -28,10 +29,10 @@ class Order_Of_Play_Presenter_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->fixture_repository  = $this->createStub( Fixture_Repository_Interface::class );
-        $this->competition_service = $this->createStub( Competition_Service::class );
+        $this->competition_service = $this->createStub( Competition_Service_Interface::class );
         $this->league_repository   = $this->createStub( League_Repository_Interface::class );
-        $this->competition_service->method( 'get_league_repository' )->willReturn( $this->league_repository );
-        $this->team_service        = $this->createStub( Team_Service::class );
+        $this->competition_service->method( 'find_league_by_id' )->willReturnCallback( fn( int $id ) => $this->league_repository->find_by_id( $id ) );
+        $this->team_service        = $this->createStub( Team_Service_Interface::class );
         $this->option_gateway      = $this->createStub( Option_Gateway_Interface::class );
         $this->option_gateway->method( 'get_option' )->willReturnCallback(
             fn( string $key, mixed $default = false ) => 'time_format' === $key ? 'H:i' : $default

@@ -40,7 +40,7 @@ final class Results_Fixtures_Tab_Handler_Test extends TestCase {
         $this->fixture_repository = $this->createMock( Fixture_Repository_Interface::class );
         $this->league_repository  = $this->createMock( League_Repository_Interface::class );
         $this->match_presenter    = new Admin_Results_Match_Presenter(
-            new Admin_Date_Presenter(),
+            new Admin_Date_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ),
             $this->league_repository
         );
         $this->option_service     = $this->createMock( Option_Service::class );

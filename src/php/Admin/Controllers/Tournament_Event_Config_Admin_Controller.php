@@ -15,12 +15,12 @@ use Racketmanager\Admin\View_Models\Error_Bag;
 use Racketmanager\Admin\View_Models\Tournament_Event_Config_Page_View_Model;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
-use Racketmanager\Services\Admin\Event\Event_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\Event_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Tournament_Service;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 use stdClass;
 
 /**
@@ -31,19 +31,19 @@ final readonly class Tournament_Event_Config_Admin_Controller {
     /**
      * Constructor.
      *
-     * @param Tournament_Service         $tournament_service      Tournament service.
-     * @param Competition_Service        $competition_service     Competition service.
-     * @param Action_Guard_Interface     $action_guard            Security guard.
-     * @param Event_Repository_Interface $event_repository        Event repository.
-     * @param Event_Action_Dispatcher    $event_action_dispatcher Event action dispatcher.
-     * @param Http_Request_Interface     $request                 HTTP request source.
+     * @param Tournament_Service_Interface      $tournament_service      Tournament service.
+     * @param Competition_Service_Interface     $competition_service     Competition service.
+     * @param Action_Guard_Interface            $action_guard            Security guard.
+     * @param Event_Repository_Interface        $event_repository        Event repository.
+     * @param Event_Action_Dispatcher_Interface $event_action_dispatcher Event action dispatcher.
+     * @param Http_Request_Interface            $request                 HTTP request source.
      */
     public function __construct(
-        private Tournament_Service $tournament_service,
-        private Competition_Service $competition_service,
+        private Tournament_Service_Interface $tournament_service,
+        private Competition_Service_Interface $competition_service,
         private Action_Guard_Interface $action_guard,
         private Event_Repository_Interface $event_repository,
-        private Event_Action_Dispatcher $event_action_dispatcher,
+        private Event_Action_Dispatcher_Interface $event_action_dispatcher,
         private Http_Request_Interface $request,
     ) {
     }

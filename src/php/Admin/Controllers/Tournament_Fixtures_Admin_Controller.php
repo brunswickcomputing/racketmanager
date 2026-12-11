@@ -7,10 +7,10 @@ use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Admin\View_Models\Tournament_Fixtures_Page_View_Model;
 use Racketmanager\Admin\DTO\Championship\Draw_Action_Request_DTO;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
-use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\Draw_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Services\Admin\Tournament\Tournament_Fixtures_Admin_Service;
+use Racketmanager\Application\Tournament\Ports\Tournament_Fixtures_Admin_Service_Interface;
 use Throwable;
 
 /**
@@ -24,16 +24,16 @@ readonly class Tournament_Fixtures_Admin_Controller {
     /**
      * Initialises the controller with its required services and request dependencies.
      *
-     * @param Tournament_Fixtures_Admin_Service $fixtures_admin_service Service for managing tournament fixtures in the admin area.
-     * @param Draw_Action_Dispatcher            $draw_action_dispatcher Dispatcher for draw-related actions.
-     * @param Action_Guard_Interface            $action_guard Guard used to authorize or validate actions.
-     * @param Http_Request_Interface            $request Current HTTP request abstraction.
+     * @param Tournament_Fixtures_Admin_Service_Interface $fixtures_admin_service Service for managing tournament fixtures in the admin area.
+     * @param Draw_Action_Dispatcher_Interface            $draw_action_dispatcher Dispatcher for draw-related actions.
+     * @param Action_Guard_Interface                      $action_guard Guard used to authorize or validate actions.
+     * @param Http_Request_Interface                      $request Current HTTP request abstraction.
      *
      * @return void
      */
     public function __construct(
-        private Tournament_Fixtures_Admin_Service $fixtures_admin_service,
-        private Draw_Action_Dispatcher $draw_action_dispatcher,
+        private Tournament_Fixtures_Admin_Service_Interface $fixtures_admin_service,
+        private Draw_Action_Dispatcher_Interface $draw_action_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
     ) {

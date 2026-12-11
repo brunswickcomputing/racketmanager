@@ -18,13 +18,13 @@ use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Competition\Event_Query_Service;
+use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
 
 final readonly class League_Matches_Admin_Controller {
 
     public function __construct(
         private Event_Repository_Interface $event_repository,
-        private Event_Query_Service $event_query_service,
+        private Event_Query_Service_Interface $event_query_service,
         private Action_Guard_Interface $action_guard,
     ) {
     }

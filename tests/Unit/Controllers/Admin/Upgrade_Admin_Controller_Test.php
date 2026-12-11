@@ -49,7 +49,8 @@ final class Upgrade_Admin_Controller_Test extends TestCase {
         $this->controller = new Upgrade_Admin_Controller(
             $this->racketmanager,
             $this->guard,
-            $this->db
+            $this->db,
+            new \Racketmanager\Infrastructure\Wordpress\Admin\Database_Upgrade_Runner( $this->racketmanager, $this->db )
         );
     }
 

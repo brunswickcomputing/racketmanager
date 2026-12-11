@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Tournament;
 
+use Racketmanager\Application\Admin\Ports\Tournament_Action_Dispatcher_Interface;
 use Racketmanager\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Admin\DTO\Tournament_Action_Result_DTO;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_DTO;
@@ -17,7 +18,7 @@ use Racketmanager\Exceptions\Tournament_Not_Updated_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Tournament_Service;
 
-class Tournament_Action_Dispatcher {
+class Tournament_Action_Dispatcher implements Tournament_Action_Dispatcher_Interface {
 
     public function __construct(
         private readonly Tournament_Service $tournament_service,

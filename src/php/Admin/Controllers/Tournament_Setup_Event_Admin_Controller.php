@@ -18,21 +18,21 @@ use Racketmanager\Admin\View_Models\Tournament_Setup_Page_View_Model;
 use Racketmanager\Admin\DTO\Championship\Draw_Action_Request_DTO;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
-use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\Draw_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Services\Competition\League_Query_Service;
-use Racketmanager\Services\League_Service;
-use Racketmanager\Services\Tournament_Service;
+use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 
 readonly final class Tournament_Setup_Event_Admin_Controller {
 
     public function __construct(
-        private Tournament_Service $tournament_service,
-        private League_Service $league_service,
-        private Draw_Action_Dispatcher $draw_action_dispatcher,
+        private Tournament_Service_Interface $tournament_service,
+        private League_Service_Interface $league_service,
+        private Draw_Action_Dispatcher_Interface $draw_action_dispatcher,
         private Action_Guard_Interface $action_guard,
-        private League_Query_Service $league_query_service,
+        private League_Query_Service_Interface $league_query_service,
         private Http_Request_Interface $request,
     ) {
     }
@@ -65,8 +65,8 @@ readonly final class Tournament_Setup_Event_Admin_Controller {
     /**
      * @param int|null $tournament_id
      * @param int|null $league_id
-     * @param array $query
-     * @param array $post
+     * @param array    $query
+     * @param array    $post
      * @return array{redirect:string, message?:string, message_type?:bool|string}
      */
     private function handle_post_request( ?int $tournament_id, ?int $league_id, array $query, array $post ): array {
@@ -107,7 +107,7 @@ readonly final class Tournament_Setup_Event_Admin_Controller {
     /**
      * @param int|null $tournament_id
      * @param int|null $league_id
-     * @param array $query
+     * @param array    $query
      * @return array{view_model:Tournament_Setup_Page_View_Model}
      *
      * @throws Invalid_Status_Exception

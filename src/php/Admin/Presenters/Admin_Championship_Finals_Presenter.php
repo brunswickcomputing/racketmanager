@@ -13,8 +13,8 @@ namespace Racketmanager\Admin\Presenters;
 use Racketmanager\Admin\View_Models\Admin_Championship_Final_Fixture_View_Model;
 use Racketmanager\Application\Admin\Ports\Championship_Finals_Presenter_Interface;
 use Racketmanager\Exceptions\Fixture_Not_Found_Exception;
-use Racketmanager\Services\Competition\League_Query_Service;
-use Racketmanager\Services\Fixture\Fixture_Detail_Service;
+use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 
 /**
  * Maps championship finals to preformatted fixture view models.
@@ -27,10 +27,10 @@ final class Admin_Championship_Finals_Presenter implements Championship_Finals_P
     }
 
     /**
-     * @param array        $finals
-     * @param object|null  $tournament
-     * @param object       $league
-     * @param string       $season
+     * @param array       $finals
+     * @param object|null $tournament
+     * @param object      $league
+     * @param string      $season
      *
      * @return array
      */
@@ -61,14 +61,14 @@ final class Admin_Championship_Finals_Presenter implements Championship_Finals_P
      * Loads the matches of every round that has fixtures, hydrates them with fixture details and maps
      * them to fixture view models. Rounds without fixtures are omitted.
      *
-     * @param object                $league         League entity with a championship.
-     * @param string                $season         Season name.
-     * @param League_Query_Service  $league_queries Query service used to load round matches.
-     * @param Fixture_Detail_Service $details       Service hydrating a match with its details.
+     * @param object                           $league         League entity with a championship.
+     * @param string                           $season         Season name.
+     * @param League_Query_Service_Interface   $league_queries Query service used to load round matches.
+     * @param Fixture_Detail_Service_Interface $details       Service hydrating a match with its details.
      *
      * @return array Presented finals, indexed as a list (latest round first).
      */
-    public function present_league_finals( object $league, string $season, League_Query_Service $league_queries, Fixture_Detail_Service $details ): array {
+    public function present_league_finals( object $league, string $season, League_Query_Service_Interface $league_queries, Fixture_Detail_Service_Interface $details ): array {
         if ( empty( $league->championship ) || ! method_exists( $league->championship, 'get_finals' ) ) {
             return array();
         }

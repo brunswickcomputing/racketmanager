@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Competition\Ports;
 
 use Racketmanager\Domain\Competition\Competition;
+use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\DTO\Competition\Competition_Overview_DTO;
 use stdClass;
@@ -431,4 +432,12 @@ interface Competition_Service_Interface {
      * @return string
      */
     public function get_contact_preview( Competition $competition, string $season, string $email_title, string $email_intro, array $email_body, string $email_close ): string;
+
+    /**
+     * Find a league by its id.
+     *
+     * @param int $league_id League id.
+     * @return League|null
+     */
+    public function find_league_by_id( int $league_id ): ?League;
 }

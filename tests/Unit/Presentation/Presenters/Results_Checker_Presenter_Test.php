@@ -11,6 +11,8 @@ namespace Racketmanager\Presentation\Presenters {
 
 namespace Racketmanager\Tests\Unit\Presentation\Presenters {
 
+use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
+
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\DTO\Result\Results_Checker_Data;
 use Racketmanager\Domain\Result\Results_Checker;
@@ -24,7 +26,6 @@ use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Player\Player_Factory;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
-use Racketmanager\Services\Fixture\Fixture_Detail_Service;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use stdClass;
 
@@ -42,7 +43,7 @@ class Results_Checker_Presenter_Test extends TestCase {
         $this->player_repository  = $this->createStub( Player_Repository_Interface::class );
         $this->team_repository    = $this->createStub( Team_Repository_Interface::class );
         $this->league_repository  = $this->createStub( League_Repository_Interface::class );
-        $this->fixture_detail_service = $this->createStub( Fixture_Detail_Service::class );
+        $this->fixture_detail_service = $this->createStub( Fixture_Detail_Service_Interface::class );
         
         $this->presenter = new Results_Checker_Presenter(
             $this->fixture_repository,
@@ -81,7 +82,7 @@ class Results_Checker_Presenter_Test extends TestCase {
         global $racketmanager;
         $racketmanager = new stdClass();
         $racketmanager->container = $this->createStub(\Racketmanager\Services\Container\Simple_Container::class);
-        $racketmanager->container->method('get')->willReturn($this->createStub(\Racketmanager\Services\Player_Service::class));
+        $racketmanager->container->method('get')->willReturn($this->createStub(\Racketmanager\Application\Player\Ports\Player_Service_Interface::class));
         
         $team = Team::from_object( $team_obj );
 

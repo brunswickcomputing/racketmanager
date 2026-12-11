@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Player;
 
+use Racketmanager\Application\Admin\Ports\Player_Action_Dispatcher_Interface;
 use Exception;
 use Racketmanager\Application\Player\Commands\Create_Player_Handler;
 use Racketmanager\Application\Player\Commands\Update_Player_Handler;
@@ -33,7 +34,7 @@ use Racketmanager\Services\Player_Service;
  * errors into Action_Result_DTO instances suitable for presenting admin messages and
  * preserving sanitised form data where needed.
  */
-final readonly class Player_Action_Dispatcher {
+final readonly class Player_Action_Dispatcher implements Player_Action_Dispatcher_Interface {
 
     /**
      * Initialises the object with the required player services, action guard, and player handlers.

@@ -56,7 +56,7 @@ final class Admin_Page_Router_Resolution_Test extends TestCase {
             'dbversion' => RACKETMANAGER_DBVERSION,
         );
         $presenter         = $this->container->get( Admin_Screen_Presenter::class );
-        return new Admin_Page_Router( $this->container, $plugin, $presenter, $this->container->get( Http_Request_Interface::class ) );
+        return new Admin_Page_Router( new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $this->container ), $plugin, $presenter, $this->container->get( Http_Request_Interface::class ) );
     }
 
     /**

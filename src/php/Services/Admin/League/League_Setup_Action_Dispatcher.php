@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\League;
 
+use Racketmanager\Application\Admin\Ports\League_Setup_Action_Dispatcher_Interface;
 use Racketmanager\Services\Admin\Admin_Command_Input as Input;
 use Racketmanager\Application\Admin\Commands\League_Setup_Handler;
 use Racketmanager\Application\Admin\Commands\Set_League_Match_Dates_Command;
@@ -26,7 +27,7 @@ use Racketmanager\Services\Competition_Service;
 /**
  * Handles match-date and rating mutations for the league competition setup screen.
  */
-readonly final class League_Setup_Action_Dispatcher {
+readonly final class League_Setup_Action_Dispatcher implements League_Setup_Action_Dispatcher_Interface {
 
     public function __construct(
         Competition_Service $competition_service,

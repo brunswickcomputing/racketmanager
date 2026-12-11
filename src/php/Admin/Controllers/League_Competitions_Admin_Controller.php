@@ -17,7 +17,7 @@ use Racketmanager\Admin\View_Models\Error_Bag;
 use Racketmanager\Application\Admin\Ports\Index_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Common\Age_Group_Lookup;
-use Racketmanager\Services\Competition_Service;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 
 /**
  * Controller for the league competitions administration screen.
@@ -34,14 +34,14 @@ final readonly class League_Competitions_Admin_Controller {
     /**
      * Initialises the service with competition handling, action guarding, and index action dispatching dependencies.
      *
-     * @param Competition_Service               $competition_service Service used to manage competition-related operations.
+     * @param Competition_Service_Interface     $competition_service Service used to manage competition-related operations.
      * @param Action_Guard_Interface            $action_guard Guard used to validate or restrict actions.
      * @param Index_Action_Dispatcher_Interface $index_action_dispatcher Dispatcher used to handle index actions.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service $competition_service,
+        private Competition_Service_Interface $competition_service,
         private Action_Guard_Interface $action_guard,
         private Index_Action_Dispatcher_Interface $index_action_dispatcher,
     ) {

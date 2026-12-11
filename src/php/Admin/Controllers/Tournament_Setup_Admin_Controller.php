@@ -18,13 +18,13 @@ use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Services\Tournament_Service;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 use Racketmanager\Admin\View_Models\Error_Bag;
 
 readonly final class Tournament_Setup_Admin_Controller {
 
     public function __construct(
-        private Tournament_Service $tournament_service,
+        private Tournament_Service_Interface $tournament_service,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
     ) {

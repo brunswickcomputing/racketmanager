@@ -10,14 +10,20 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Admin\Presenters;
 
-use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
-use Racketmanager\RacketManager;
-use Racketmanager\Services\Container\Simple_Container;
+use Racketmanager\Application\Ports\Option_Gateway_Interface;
 
 /**
  * Formats MySQL datetimes for admin screens using WordPress date/time formats.
  */
 final class Admin_Date_Presenter {
+
+    /**
+     * Create the presenter.
+     *
+     * @param Option_Gateway_Interface $options Option gateway.
+     */
+    public function __construct( private readonly Option_Gateway_Interface $options ) {
+    }
 
     /**
      * Format a MySQL datetime as a localized admin date.
@@ -62,23 +68,9 @@ final class Admin_Date_Presenter {
     }
 
     private function option_format( string $option, string $default ): string {
-        if ( function_exists( 'get_option' ) ) {
-            $format = get_option( $option, $default );
-            if ( is_string( $format ) && '' !== $format ) {
-                return $format;
-            }
-        }
+        $format = $this->options->get_option( $option, $default );
 
-        $container = Plugin_Bootstrap::container();
-        if ( $container instanceof Simple_Container && $container->has( RacketManager::class ) ) {
-            $app      = $container->get( RacketManager::class );
-            $property = 'date_format' === $option ? 'date_format' : 'time_format';
-            if ( is_object( $app ) && isset( $app->{$property} ) && is_string( $app->{$property} ) && '' !== $app->{$property} ) {
-                return $app->{$property};
-            }
-        }
-
-        return $default;
+        return is_string( $format ) && '' !== $format ? $format : $default;
     }
 
     private function mysql2date( string $format, string $date ): string {

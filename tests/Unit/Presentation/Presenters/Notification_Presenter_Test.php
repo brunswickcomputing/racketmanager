@@ -11,6 +11,12 @@ namespace Racketmanager\Presentation\Presenters {
 
 namespace Racketmanager\Tests\Unit\Presentation\Presenters {
 
+    use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
+    use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
+    use Racketmanager\Application\Club\Ports\Team_Service_Interface;
+    use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+    use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+
     use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
     use PHPUnit\Framework\MockObject\MockObject;
     use PHPUnit\Framework\TestCase;
@@ -19,11 +25,6 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters {
     use Racketmanager\Domain\Fixture\Fixture;
     use Racketmanager\Domain\Tournament\Tournament;
     use Racketmanager\Presentation\Presenters\Notification_Presenter;
-    use Racketmanager\Services\Fixture\Fixture_Link_Service;
-    use Racketmanager\Services\Fixture\Fixture_Permission_Service;
-    use Racketmanager\Services\Competition\League_Query_Service;
-    use Racketmanager\Services\Competition_Service;
-    use Racketmanager\Services\Team_Service;
     use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
     use Racketmanager\Domain\Competition\League;
     use Racketmanager\Domain\Competition\Event;
@@ -40,10 +41,10 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters {
         use Manages_Wordpress_Globals;
 
         private Tournament_Repository_Interface|MockObject $tournament_repository;
-        private Fixture_Link_Service|MockObject $fixture_link_service;
-        private Team_Service|MockObject $team_service;
-        private Competition_Service|MockObject $competition_service;
-        private Fixture_Permission_Service|MockObject $permission_service;
+        private Fixture_Link_Service_Interface|MockObject $fixture_link_service;
+        private Team_Service_Interface|MockObject $team_service;
+        private Competition_Service_Interface|MockObject $competition_service;
+        private Fixture_Permission_Service_Interface|MockObject $permission_service;
         private League_Repository_Interface|MockObject $league_repository;
         private Fixture_Repository_Interface|MockObject $fixture_repository;
         private Notification_Presenter $presenter;
@@ -158,7 +159,7 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters {
             $this->setup_notification_services( competition_name: 'League Name', event_id: null, competition_id: null, event_name: null, event_type: null );
             $league = $this->league_repository->find_by_id( 10 );
 
-            $league_query_service = $this->createMock( League_Query_Service::class );
+            $league_query_service = $this->createMock( League_Query_Service_Interface::class );
             $league_query_service->expects( $this->exactly( 2 ) )
                 ->method( 'get_status' )
                 ->with( $league, $this->logicalOr( 101, 102 ), '2024' )
@@ -426,14 +427,14 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters {
             parent::setUp();
             $this->backup_globals();
             $this->tournament_repository = $this->createMock( Tournament_Repository_Interface::class );
-            $this->fixture_link_service = $this->createStub( Fixture_Link_Service::class );
-            $this->team_service = $this->createStub( Team_Service::class );
-            $this->competition_service = $this->createStub( Competition_Service::class );
-            $this->permission_service = $this->createStub( Fixture_Permission_Service::class );
+            $this->fixture_link_service = $this->createStub( Fixture_Link_Service_Interface::class );
+            $this->team_service = $this->createStub( Team_Service_Interface::class );
+            $this->competition_service = $this->createStub( Competition_Service_Interface::class );
+            $this->permission_service = $this->createStub( Fixture_Permission_Service_Interface::class );
             $this->league_repository = $this->createStub( League_Repository_Interface::class );
             $this->fixture_repository = $this->createStub( Fixture_Repository_Interface::class );
 
-            $this->competition_service->method( 'get_league_repository' )->willReturn( $this->league_repository );
+            $this->competition_service->method( 'find_league_by_id' )->willReturnCallback( fn( int $id ) => $this->league_repository->find_by_id( $id ) );
 
             $team_repository = $this->createStub( Team_Repository_Interface::class );
             $club_repository = $this->createStub( Club_Repository_Interface::class );
@@ -449,7 +450,7 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters {
                 $this->permission_service,
                 'https://example.com',
                 'Test Site',
-                $this->createStub( League_Query_Service::class )
+                $this->createStub( League_Query_Service_Interface::class )
             );
         }
 

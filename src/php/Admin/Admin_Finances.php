@@ -17,8 +17,8 @@ use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
-use Racketmanager\Services\Admin\Admin_Message_Service;
-use Racketmanager\Services\Container\Simple_Container;
+use Racketmanager\Application\Admin\Ports\Admin_Message_Service_Interface;
+use Racketmanager\Application\Admin\Ports\Controller_Locator_Interface;
 use Throwable;
 
 /**
@@ -31,16 +31,16 @@ final readonly class Admin_Finances {
     /**
      * Initialise the admin controller dependencies.
      *
-     * @param Simple_Container       $container Dependency container.
-     * @param Admin_Message_Service  $message_service Admin message service.
-     * @param Admin_Action_Adapter   $actions Admin action adapter.
-     * @param Admin_Screen_Presenter $screens Admin screen presenter.
+     * @param Controller_Locator_Interface    $controllers Lazy controller locator.
+     * @param Admin_Message_Service_Interface $message_service Admin message service.
+     * @param Admin_Action_Adapter            $actions Admin action adapter.
+     * @param Admin_Screen_Presenter          $screens Admin screen presenter.
      *
      * @return void
      */
     public function __construct(
-        private Simple_Container $container,
-        private Admin_Message_Service $message_service,
+        private Controller_Locator_Interface $controllers,
+        private Admin_Message_Service_Interface $message_service,
         Admin_Action_Adapter $actions,
         Admin_Screen_Presenter $screens,
     ) {
@@ -84,7 +84,7 @@ final readonly class Admin_Finances {
         $this->screens->apply_flash();
 
         /** @var Finances_Home_Admin_Controller $controller */
-        $controller = $this->container->get( Finances_Home_Admin_Controller::class );
+        $controller = $this->controllers->get( Finances_Home_Admin_Controller::class );
         $this->complete_request(
             $controller->home_page( $this->actions->query(), $this->actions->post() ),
             Finances_Charges_Page_View_Model::class,
@@ -99,7 +99,7 @@ final readonly class Admin_Finances {
         $this->screens->apply_flash();
 
         /** @var Finances_Charges_Admin_Controller $controller */
-        $controller = $this->container->get( Finances_Charges_Admin_Controller::class );
+        $controller = $this->controllers->get( Finances_Charges_Admin_Controller::class );
         $this->complete_request(
             $controller->charges_page( $this->actions->query(), $this->actions->post() ),
             Finances_Charges_Page_View_Model::class,
@@ -144,7 +144,7 @@ final readonly class Admin_Finances {
         $this->screens->apply_flash();
 
         /** @var Finances_Invoices_Admin_Controller $controller */
-        $controller = $this->container->get( Finances_Invoices_Admin_Controller::class );
+        $controller = $this->controllers->get( Finances_Invoices_Admin_Controller::class );
         $this->complete_request(
             $controller->invoices_page( $this->actions->query(), $this->actions->post(), $tab ),
             Finances_Invoices_Page_View_Model::class,
@@ -160,7 +160,7 @@ final readonly class Admin_Finances {
         $flash_data = $flash['flash_data'] ?? array();
 
         /** @var Finances_Charge_Admin_Controller $controller */
-        $controller = $this->container->get( Finances_Charge_Admin_Controller::class );
+        $controller = $this->controllers->get( Finances_Charge_Admin_Controller::class );
         $this->complete_request(
             $controller->charge_page( $this->actions->query(), $this->actions->post(), $flash_data ),
             Finances_Charge_Page_View_Model::class,
@@ -182,7 +182,7 @@ final readonly class Admin_Finances {
         $flash_data = $flash['flash_data'] ?? array();
 
         /** @var Finances_Invoice_Admin_Controller $controller */
-        $controller = $this->container->get( Finances_Invoice_Admin_Controller::class );
+        $controller = $this->controllers->get( Finances_Invoice_Admin_Controller::class );
         $this->complete_request(
             $controller->invoice_page( $this->actions->query(), $this->actions->post(), $flash_data ),
             Finances_Invoice_Page_View_Model::class,

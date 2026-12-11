@@ -16,20 +16,20 @@ use Racketmanager\Admin\View_Models\Error_Bag;
 use Racketmanager\Admin\View_Models\Finances_Charge_Page_View_Model;
 use Racketmanager\Exceptions\Charge_Not_Found_Exception;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
-use Racketmanager\Services\Admin\Finance\Finance_Charge_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\Finance_Charge_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Finance_Service;
-use Racketmanager\Services\Season_Service;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
 use stdClass;
 
 final readonly class Finances_Charge_Admin_Controller {
 
     public function __construct(
-        private Finance_Service $finance_service,
-        private Competition_Service $competition_service,
-        private Season_Service $season_service,
-        private Finance_Charge_Action_Dispatcher $finance_charge_dispatcher,
+        private Finance_Service_Interface $finance_service,
+        private Competition_Service_Interface $competition_service,
+        private Season_Service_Interface $season_service,
+        private Finance_Charge_Action_Dispatcher_Interface $finance_charge_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Invoice_Presenter $invoice_presenter,
     ) {

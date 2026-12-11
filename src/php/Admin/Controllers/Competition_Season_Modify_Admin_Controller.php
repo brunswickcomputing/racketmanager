@@ -8,9 +8,9 @@ use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
-use Racketmanager\Services\Admin\Admin_Message_Service;
-use Racketmanager\Services\Admin\Competition\Competition_Season_Action_Dispatcher;
-use Racketmanager\Services\Competition_Service;
+use Racketmanager\Application\Admin\Ports\Admin_Message_Service_Interface;
+use Racketmanager\Application\Admin\Ports\Competition_Season_Action_Dispatcher_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Throwable;
 
 /**
@@ -23,20 +23,20 @@ final readonly class Competition_Season_Modify_Admin_Controller {
     /**
      * Initialises the competition administration controller with its required services.
      *
-     * @param Competition_Service                  $competition_service Competition domain service.
-     * @param Competition_Season_Action_Dispatcher $competition_season_action_dispatcher Dispatcher for competition season actions.
-     * @param Action_Guard_Interface               $action_guard Guard for authorizing or validating actions.
-     * @param Admin_Competition_Page_Presenter     $pages Presenter for competition administration pages.
-     * @param Admin_Message_Service|null           $message_service Optional message service for inspecting flash messages.
+     * @param Competition_Service_Interface                  $competition_service Competition domain service.
+     * @param Competition_Season_Action_Dispatcher_Interface $competition_season_action_dispatcher Dispatcher for competition season actions.
+     * @param Action_Guard_Interface                         $action_guard Guard for authorizing or validating actions.
+     * @param Admin_Competition_Page_Presenter               $pages Presenter for competition administration pages.
+     * @param Admin_Message_Service_Interface|null           $message_service Optional message service for inspecting flash messages.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service $competition_service,
-        private Competition_Season_Action_Dispatcher $competition_season_action_dispatcher,
+        private Competition_Service_Interface $competition_service,
+        private Competition_Season_Action_Dispatcher_Interface $competition_season_action_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Admin_Competition_Page_Presenter $pages,
-        private ?Admin_Message_Service $message_service = null,
+        private ?Admin_Message_Service_Interface $message_service = null,
     ) {
     }
 

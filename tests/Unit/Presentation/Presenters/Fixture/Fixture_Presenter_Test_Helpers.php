@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Presentation\Presenters\Fixture;
 
+use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
+
 use Racketmanager\Application\Fixture\DTOs\Fixture_Details_DTO as App_Fixture_Details_DTO;
 use Racketmanager\Application\Fixture\DTOs\Fixture_Header_Read_Model;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
@@ -17,7 +19,6 @@ use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Presentation\Presenters\Fixture_Presenter;
 use Racketmanager\Presentation\Presenters\Team_Match_Row_Presenter;
-use Racketmanager\Services\Fixture\Fixture_Link_Service;
 
 /**
  * Shared builders for Fixture_Presenter tests.
@@ -33,7 +34,7 @@ trait Fixture_Presenter_Test_Helpers {
         ?View_Renderer_Interface $renderer = null,
         ?Team_Match_Row_Presenter $team_match_row_presenter = null,
         array $options = [],
-        ?Fixture_Link_Service $link_service = null
+        ?Fixture_Link_Service_Interface $link_service = null
     ): Fixture_Presenter {
         $option_gateway = $this->createStub( Option_Gateway_Interface::class );
         $option_gateway->method( 'get_option' )->willReturnCallback(
@@ -41,7 +42,7 @@ trait Fixture_Presenter_Test_Helpers {
         );
 
         return new Fixture_Presenter(
-            $link_service ?? $this->createStub( Fixture_Link_Service::class ),
+            $link_service ?? $this->createStub( Fixture_Link_Service_Interface::class ),
             $option_gateway,
             $renderer ?? $this->createStub( View_Renderer_Interface::class ),
             $team_match_row_presenter

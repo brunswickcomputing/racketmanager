@@ -23,8 +23,8 @@ use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
-use Racketmanager\Services\Admin\Admin_Message_Service;
-use Racketmanager\Services\Container\Simple_Container;
+use Racketmanager\Application\Admin\Ports\Admin_Message_Service_Interface;
+use Racketmanager\Application\Admin\Ports\Controller_Locator_Interface;
 use Throwable;
 
 /**
@@ -40,16 +40,16 @@ final readonly class Admin_Club {
     /**
      * Initialises the service with its container, messaging, action, and screen dependencies.
      *
-     * @param Simple_Container       $container Dependency container used by the service.
-     * @param Admin_Message_Service  $message_service Administrative message service.
-     * @param Admin_Action_Adapter   $actions Administrative action adapter.
-     * @param Admin_Screen_Presenter $screens Administrative screen presenter.
+     * @param Controller_Locator_Interface    $controllers Lazy controller locator.
+     * @param Admin_Message_Service_Interface $message_service Administrative message service.
+     * @param Admin_Action_Adapter            $actions Administrative action adapter.
+     * @param Admin_Screen_Presenter          $screens Administrative screen presenter.
      *
      * @return void
      */
     public function __construct(
-        private Simple_Container $container,
-        private Admin_Message_Service $message_service,
+        private Controller_Locator_Interface $controllers,
+        private Admin_Message_Service_Interface $message_service,
         Admin_Action_Adapter $actions,
         Admin_Screen_Presenter $screens,
     ) {
@@ -99,7 +99,7 @@ final readonly class Admin_Club {
         $this->screens->apply_flash();
 
         /** @var Clubs_Admin_Controller $controller */
-        $controller = $this->container->get( Clubs_Admin_Controller::class );
+        $controller = $this->controllers->get( Clubs_Admin_Controller::class );
 
         $this->complete_request(
             $controller->clubs_page( $this->actions->query(), $this->actions->post() ),
@@ -121,7 +121,7 @@ final readonly class Admin_Club {
         $this->screens->apply_flash();
 
         /** @var Club_Admin_Controller $controller */
-        $controller = $this->container->get( Club_Admin_Controller::class );
+        $controller = $this->controllers->get( Club_Admin_Controller::class );
         $this->complete_request( $controller->club_page( $this->actions->query(), $this->actions->post() ), Club_Page_View_Model::class, 'admin/includes/club' );
     }
 
@@ -138,7 +138,7 @@ final readonly class Admin_Club {
         $this->screens->apply_flash();
 
         /** @var Club_Players_Admin_Controller $controller */
-        $controller = $this->container->get( Club_Players_Admin_Controller::class );
+        $controller = $this->controllers->get( Club_Players_Admin_Controller::class );
         $this->complete_request( $controller->club_players_page( $this->actions->query(), $this->actions->post() ), Club_Players_Page_View_Model::class, 'admin/club/show-club-players' );
     }
 
@@ -155,7 +155,7 @@ final readonly class Admin_Club {
         $this->screens->apply_flash();
 
         /** @var Club_Teams_Admin_Controller $controller */
-        $controller = $this->container->get( Club_Teams_Admin_Controller::class );
+        $controller = $this->controllers->get( Club_Teams_Admin_Controller::class );
         $this->complete_request( $controller->club_teams_page( $this->actions->query(), $this->actions->post() ), Club_Teams_Page_View_Model::class, 'admin/club/show-teams' );
     }
 
@@ -173,7 +173,7 @@ final readonly class Admin_Club {
         $this->screens->apply_flash();
 
         /** @var Club_Team_Admin_Controller $controller */
-        $controller = $this->container->get( Club_Team_Admin_Controller::class );
+        $controller = $this->controllers->get( Club_Team_Admin_Controller::class );
 
         $this->complete_request(
             $controller->team_page( $this->actions->query(), $this->actions->post() ),
@@ -196,7 +196,7 @@ final readonly class Admin_Club {
         $this->screens->apply_flash();
 
         /** @var Club_Roles_Admin_Controller $controller */
-        $controller = $this->container->get( Club_Roles_Admin_Controller::class );
+        $controller = $this->controllers->get( Club_Roles_Admin_Controller::class );
         $this->complete_request( $controller->club_roles_page( $this->actions->query(), $this->actions->post() ), Club_Roles_Page_View_Model::class, 'admin/club/show-roles' );
     }
 
@@ -212,7 +212,7 @@ final readonly class Admin_Club {
      */
     public function display_player_page(): void {
         /** @var Admin_Player $admin_player */
-        $admin_player = $this->container->get( Admin_Player::class );
+        $admin_player = $this->controllers->get( Admin_Player::class );
 
         $admin_player->handle_display( 'player' );
     }

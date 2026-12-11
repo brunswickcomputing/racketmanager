@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\League;
 
+use Racketmanager\Application\Admin\Ports\League_Schedule_Action_Dispatcher_Interface;
 use Racketmanager\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
@@ -18,7 +19,7 @@ use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 /**
  * Handles schedule mutations for the league admin screen (schedule league matches, delete event matches).
  */
-readonly final class League_Schedule_Action_Dispatcher {
+readonly final class League_Schedule_Action_Dispatcher implements League_Schedule_Action_Dispatcher_Interface {
 
     public function __construct(
         private League_Schedule_Service $league_schedule_service,

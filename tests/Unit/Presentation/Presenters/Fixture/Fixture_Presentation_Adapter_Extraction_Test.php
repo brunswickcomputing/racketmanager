@@ -3,6 +3,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Presentation\Presenters\Fixture;
 
+use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
+use Racketmanager\Application\Club\Ports\Team_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
@@ -18,9 +22,6 @@ use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter;
 use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter_Factory;
 use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter_Graph_Builder;
 use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter_Options_Parser;
-use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Fixture\Fixture_Link_Service;
-use Racketmanager\Services\Team_Service;
 use ReflectionClass;
 use RuntimeException;
 use stdClass;
@@ -178,12 +179,12 @@ final class Fixture_Presentation_Adapter_Extraction_Test extends TestCase {
         self::assertSame( '0', Fixture_Presentation_Adapter_Factory::resolve_fixture_link( $fixture3, $league, $home_dtls, $away_dtls, null ) );
 
         // 4. League absent -> service not called, falls back to fixture link
-        $service = $this->createMock( Fixture_Link_Service::class );
+        $service = $this->createMock( Fixture_Link_Service_Interface::class );
         $service->expects( self::never() )->method( 'get_fixture_link' );
         self::assertSame( 'https://fixture.test/1', Fixture_Presentation_Adapter_Factory::resolve_fixture_link( $fixture1, null, $home_dtls, $away_dtls, $service ) );
 
         // 5. Service present with league -> returns service link when non-empty
-        $service2 = $this->createMock( Fixture_Link_Service::class );
+        $service2 = $this->createMock( Fixture_Link_Service_Interface::class );
         $service2->expects( self::once() )
             ->method( 'get_fixture_link' )
             ->with( $fixture1, $league, $home_dtls, $away_dtls )
@@ -191,21 +192,21 @@ final class Fixture_Presentation_Adapter_Extraction_Test extends TestCase {
         self::assertSame( 'https://service.test/match/1', Fixture_Presentation_Adapter_Factory::resolve_fixture_link( $fixture1, $league, $home_dtls, $away_dtls, $service2 ) );
 
         // 6. Service returns empty string -> falls back to fixture link
-        $service3 = $this->createMock( Fixture_Link_Service::class );
+        $service3 = $this->createMock( Fixture_Link_Service_Interface::class );
         $service3->expects( self::once() )
             ->method( 'get_fixture_link' )
             ->willReturn( '' );
         self::assertSame( 'https://fixture.test/1', Fixture_Presentation_Adapter_Factory::resolve_fixture_link( $fixture1, $league, $home_dtls, $away_dtls, $service3 ) );
 
         // 7. Service returns '0' -> empty('0') is true, falls back to fixture link if non-empty
-        $service4 = $this->createMock( Fixture_Link_Service::class );
+        $service4 = $this->createMock( Fixture_Link_Service_Interface::class );
         $service4->expects( self::once() )
             ->method( 'get_fixture_link' )
             ->willReturn( '0' );
         self::assertSame( 'https://fixture.test/1', Fixture_Presentation_Adapter_Factory::resolve_fixture_link( $fixture1, $league, $home_dtls, $away_dtls, $service4 ) );
 
         // 8. Service returns empty string and fixture link is null -> returns ''
-        $service5 = $this->createMock( Fixture_Link_Service::class );
+        $service5 = $this->createMock( Fixture_Link_Service_Interface::class );
         $service5->expects( self::once() )
             ->method( 'get_fixture_link' )
             ->willReturn( '' );
@@ -213,7 +214,7 @@ final class Fixture_Presentation_Adapter_Extraction_Test extends TestCase {
     }
 
     public function test_factory_resolve_event_and_competition(): void {
-        $comp_service = $this->createMock( Competition_Service::class );
+        $comp_service = $this->createMock( Competition_Service_Interface::class );
 
         // --- resolve_event ---
         // Null league
@@ -281,7 +282,7 @@ final class Fixture_Presentation_Adapter_Extraction_Test extends TestCase {
     }
 
     public function test_factory_resolve_team_details(): void {
-        $team_service = $this->createMock( Team_Service::class );
+        $team_service = $this->createMock( Team_Service_Interface::class );
         $team         = $this->createMock( Team::class );
         $dto          = new Team_Details_DTO( $team, null, null );
 
@@ -293,7 +294,7 @@ final class Fixture_Presentation_Adapter_Extraction_Test extends TestCase {
         self::assertSame( $dto, Fixture_Presentation_Adapter_Factory::resolve_team_details( 42, $team_service ) );
 
         // 2. Numeric string -> get_team_details(int)
-        $team_service2 = $this->createMock( Team_Service::class );
+        $team_service2 = $this->createMock( Team_Service_Interface::class );
         $team_service2->expects( self::once() )
             ->method( 'get_team_details' )
             ->with( 77 )
@@ -301,7 +302,7 @@ final class Fixture_Presentation_Adapter_Extraction_Test extends TestCase {
         self::assertSame( $dto, Fixture_Presentation_Adapter_Factory::resolve_team_details( '77', $team_service2 ) );
 
         // 3. Non-numeric string -> derive_team_details(string)
-        $team_service3 = $this->createMock( Team_Service::class );
+        $team_service3 = $this->createMock( Team_Service_Interface::class );
         $team_service3->expects( self::once() )
             ->method( 'derive_team_details' )
             ->with( 'Club Alpha 1st' )
@@ -309,7 +310,7 @@ final class Fixture_Presentation_Adapter_Extraction_Test extends TestCase {
         self::assertSame( $dto, Fixture_Presentation_Adapter_Factory::resolve_team_details( 'Club Alpha 1st', $team_service3 ) );
 
         // 4. Empty string -> returns null, neither method called
-        $team_service4 = $this->createMock( Team_Service::class );
+        $team_service4 = $this->createMock( Team_Service_Interface::class );
         $team_service4->expects( self::never() )->method( 'get_team_details' );
         $team_service4->expects( self::never() )->method( 'derive_team_details' );
         self::assertNull( Fixture_Presentation_Adapter_Factory::resolve_team_details( '', $team_service4 ) );

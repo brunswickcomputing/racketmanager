@@ -17,6 +17,17 @@ use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 
 final class Draw_Action_Dispatcher_Test extends TestCase {
 
+    public function test_rejects_non_draw_request_dto(): void {
+        $handler = $this->createStub( Draw_Action_Handler_Interface::class );
+        $guard = $this->createMock( Action_Guard_Interface::class );
+        $guard->expects( self::never() )->method( 'assert_allowed' );
+        $dispatcher = new Draw_Action_Dispatcher( $handler, $guard, new Generate_Tournament_Bracket_Handler( $handler ) );
+
+        $this->expectException( \InvalidArgumentException::class );
+        $this->expectExceptionMessage( 'Expected Draw_Action_Request_DTO.' );
+        $dispatcher->handle( new \stdClass() );
+    }
+
     public function test_bracket_action_uses_injected_handler_only_after_guard(): void {
         $legacy_service = $this->createMock( Draw_Action_Handler_Interface::class );
         $legacy_service->expects( self::never() )->method( 'set_championship_fixtures' );

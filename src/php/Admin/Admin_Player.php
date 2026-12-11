@@ -15,8 +15,8 @@ use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
-use Racketmanager\Services\Admin\Admin_Message_Service;
-use Racketmanager\Services\Container\Simple_Container;
+use Racketmanager\Application\Admin\Ports\Admin_Message_Service_Interface;
+use Racketmanager\Application\Admin\Ports\Controller_Locator_Interface;
 
 /**
  * RacketManager player administration functions
@@ -28,16 +28,16 @@ final readonly class Admin_Player {
     /**
      * Initialise the admin controller dependencies.
      *
-     * @param Simple_Container       $container Dependency container used to resolve services.
-     * @param Admin_Message_Service  $message_service Service used to manage admin messages.
-     * @param Admin_Action_Adapter   $actions Adapter for accessing admin request actions.
-     * @param Admin_Screen_Presenter $screens Presenter for managing admin screen output.
+     * @param Controller_Locator_Interface    $controllers Lazy controller locator.
+     * @param Admin_Message_Service_Interface $message_service Service used to manage admin messages.
+     * @param Admin_Action_Adapter            $actions Adapter for accessing admin request actions.
+     * @param Admin_Screen_Presenter          $screens Presenter for managing admin screen output.
      *
      * @return void
      */
     public function __construct(
-        private Simple_Container $container,
-        private Admin_Message_Service $message_service,
+        private Controller_Locator_Interface $controllers,
+        private Admin_Message_Service_Interface $message_service,
         Admin_Action_Adapter $actions,
         Admin_Screen_Presenter $screens,
     ) {
@@ -79,7 +79,7 @@ final readonly class Admin_Player {
         $flash_data = $flash['flash_data'] ?? array();
 
         /** @var Player_Admin_Controller $controller */
-        $controller = $this->container->get( Player_Admin_Controller::class );
+        $controller = $this->controllers->get( Player_Admin_Controller::class );
         $this->complete_request(
             $controller->player_page( $this->actions->query(), $this->actions->post(), $flash_data ),
             Player_Page_View_Model::class,
@@ -95,7 +95,7 @@ final readonly class Admin_Player {
         $flash_data = $flash['flash_data'] ?? array();
 
         /** @var Player_Errors_Admin_Controller $controller */
-        $controller = $this->container->get( Player_Errors_Admin_Controller::class );
+        $controller = $this->controllers->get( Player_Errors_Admin_Controller::class );
         $this->complete_request(
             $controller->player_errors_page( $this->actions->query(), $this->actions->post(), $flash_data ),
             Player_Errors_Page_View_Model::class,
@@ -111,7 +111,7 @@ final readonly class Admin_Player {
         $flash_data = $flash['flash_data'] ?? array();
 
         /** @var Player_Requests_Admin_Controller $controller */
-        $controller = $this->container->get( Player_Requests_Admin_Controller::class );
+        $controller = $this->controllers->get( Player_Requests_Admin_Controller::class );
         $this->complete_request(
             $controller->player_requests_page( $this->actions->query(), $this->actions->post(), $flash_data ),
             Player_Requests_Page_View_Model::class,
@@ -127,7 +127,7 @@ final readonly class Admin_Player {
         $flash_data = $flash['flash_data'] ?? array();
 
         /** @var Players_Admin_Controller $controller */
-        $controller = $this->container->get( Players_Admin_Controller::class );
+        $controller = $this->controllers->get( Players_Admin_Controller::class );
         $this->complete_request(
             $controller->players_page( $this->actions->query(), $this->actions->post(), $flash_data ),
             Players_Page_View_Model::class,

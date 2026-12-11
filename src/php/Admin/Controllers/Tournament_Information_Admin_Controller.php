@@ -15,14 +15,14 @@ use Racketmanager\Admin\View_Models\Tournament_Information_Page_View_Model;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Services\Admin\Tournament\Tournament_Information_Action_Dispatcher;
-use Racketmanager\Services\Tournament_Service;
+use Racketmanager\Application\Admin\Ports\Tournament_Information_Action_Dispatcher_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 
 readonly final class Tournament_Information_Admin_Controller {
 
     public function __construct(
-        private Tournament_Service $tournament_service,
-        private Tournament_Information_Action_Dispatcher $dispatcher,
+        private Tournament_Service_Interface $tournament_service,
+        private Tournament_Information_Action_Dispatcher_Interface $dispatcher,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
     ) {

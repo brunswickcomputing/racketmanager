@@ -4,10 +4,10 @@ declare( strict_types=1 );
  * Template scope resolver
  *
  * @package RacketManager
- * @subpackage Services/View
+ * @subpackage Application/View
  */
 
-namespace Racketmanager\Services\View;
+namespace Racketmanager\Application\View;
 
 /**
  * Class Template_Scope

@@ -26,7 +26,7 @@ final class Admin_Results_Match_Presenter_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->league_repository = $this->createStub( League_Repository_Interface::class );
-        $this->presenter = new Admin_Results_Match_Presenter( new Admin_Date_Presenter(), $this->league_repository );
+        $this->presenter = new Admin_Results_Match_Presenter( new Admin_Date_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ), $this->league_repository );
     }
 
     public function test_present_builds_referrer_links_without_literal_php_terminator(): void {
@@ -127,7 +127,7 @@ final class Admin_Results_Match_Presenter_Test extends TestCase {
         $league->method( 'get_name' )->willReturn( 'Division 1' );
         $repository = $this->createMock( League_Repository_Interface::class );
         $repository->expects( $this->once() )->method( 'find_by_id' )->with( 12 )->willReturn( $league );
-        $presenter = new Admin_Results_Match_Presenter( new Admin_Date_Presenter(), $repository );
+        $presenter = new Admin_Results_Match_Presenter( new Admin_Date_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ), $repository );
 
         $row = $presenter->present( $dto, 'results' );
 
@@ -147,7 +147,7 @@ final class Admin_Results_Match_Presenter_Test extends TestCase {
         $league->method( 'get_name' )->willReturn( 'Division 7' );
         $repository = $this->createMock( League_Repository_Interface::class );
         $repository->expects( $this->once() )->method( 'find_by_id' )->with( 7 )->willReturn( $league );
-        $presenter = new Admin_Results_Match_Presenter( new Admin_Date_Presenter(), $repository );
+        $presenter = new Admin_Results_Match_Presenter( new Admin_Date_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ), $repository );
 
         $rows = $presenter->present_collection( array( $dto, $dto ), 'results' );
 

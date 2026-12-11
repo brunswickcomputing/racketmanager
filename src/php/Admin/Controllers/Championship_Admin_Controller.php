@@ -15,8 +15,8 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Championship_Manager;
-use Racketmanager\Services\League_Service;
+use Racketmanager\Application\Tournament\Ports\Championship_Manager_Interface;
+use Racketmanager\Application\League\Ports\League_Service_Interface;
 
 /**
  * Coordinates championship administrative actions and result updates.
@@ -24,13 +24,13 @@ use Racketmanager\Services\League_Service;
 final readonly class Championship_Admin_Controller {
 
     /**
-     * @param Championship_Manager|null $championship_manager Championship domain manager.
-     * @param League_Service            $league_service       League query service.
-     * @param Action_Guard_Interface    $action_guard         Security guard service.
+     * @param Championship_Manager_Interface|null $championship_manager Championship domain manager.
+     * @param League_Service_Interface            $league_service       League query service.
+     * @param Action_Guard_Interface              $action_guard         Security guard service.
      */
     public function __construct(
-        private ?Championship_Manager $championship_manager,
-        private League_Service $league_service,
+        private ?Championship_Manager_Interface $championship_manager,
+        private League_Service_Interface $league_service,
         private Action_Guard_Interface $action_guard,
     ) {
     }
@@ -239,13 +239,13 @@ final readonly class Championship_Admin_Controller {
     /**
      * Execute final results update via championship manager.
      *
-     * @param Championship_Manager $manager Championship domain manager.
-     * @param League               $league  Target league.
-     * @param array<string, mixed> $post    Submitted post data.
+     * @param Championship_Manager_Interface $manager Championship domain manager.
+     * @param League                         $league  Target league.
+     * @param array<string, mixed>           $post    Submitted post data.
      *
      * @return int Number of updated fixtures.
      */
-    private function execute_update_final_results( Championship_Manager $manager, League $league, array $post ): int {
+    private function execute_update_final_results( Championship_Manager_Interface $manager, League $league, array $post ): int {
         $custom      = $this->extract_array_param( $post, 'custom' );
         $matches     = $this->extract_array_param( $post, 'matches' );
         $home_points = $this->extract_array_param( $post, 'home_points' );

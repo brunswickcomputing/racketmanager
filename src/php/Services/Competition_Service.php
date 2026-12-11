@@ -15,6 +15,7 @@ use Racketmanager\Application\Competition\Competition_Message_Lookup;
 use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Factory;
+use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Tournament\Championship_Rating;
 use Racketmanager\Exceptions\Plugin_Exception;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
@@ -119,6 +120,16 @@ class Competition_Service implements Competition_Service_Interface {
         $event->set_seasons( $seasons );
         wp_cache_set( $event->id, $event, 'events' );
         wp_cache_delete( md5( (string) $event->competition_id ), 'events' );
+    }
+
+    /**
+     * Find a league by its id.
+     *
+     * @param int $league_id League id.
+     * @return League|null
+     */
+    public function find_league_by_id( int $league_id ): ?League {
+        return $this->league_repository->find_by_id( $league_id );
     }
 
     public function get_league_repository(): League_Repository_Interface {

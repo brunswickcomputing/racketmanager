@@ -17,7 +17,7 @@ use Racketmanager\Admin\View_Models\Index_Page_View_Model;
 use Racketmanager\Application\Admin\Ports\Index_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Common\Age_Group_Lookup;
-use Racketmanager\Services\Competition_Service;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 
 /**
  * Class Index_Admin_Controller
@@ -27,12 +27,12 @@ use Racketmanager\Services\Competition_Service;
 final readonly class Index_Admin_Controller {
 
     /**
-     * @param Competition_Service               $competition_service     Competition query service.
+     * @param Competition_Service_Interface     $competition_service     Competition query service.
      * @param Index_Action_Dispatcher_Interface $index_action_dispatcher Dispatcher for competition mutations.
      * @param Action_Guard_Interface            $action_guard            Security guard service.
      */
     public function __construct(
-        private Competition_Service $competition_service,
+        private Competition_Service_Interface $competition_service,
         private Index_Action_Dispatcher_Interface $index_action_dispatcher,
         private Action_Guard_Interface $action_guard,
     ) {

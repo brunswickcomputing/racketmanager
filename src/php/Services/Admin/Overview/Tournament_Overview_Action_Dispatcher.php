@@ -9,20 +9,43 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Overview;
 
+use Racketmanager\Application\Admin\Ports\Tournament_Overview_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Admin\Ports\Tournament_Overview_Action_Handler_Interface;
 use Racketmanager\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Admin\DTO\Overview\Tournament_Overview_Action_Request_DTO;
 
-class Tournament_Overview_Action_Dispatcher {
+/**
+ * Dispatches tournament overview actions to the corresponding handler.
+ */
+class Tournament_Overview_Action_Dispatcher implements Tournament_Overview_Action_Dispatcher_Interface {
 
+    /**
+     * Create the dispatcher.
+     *
+     * @param Tournament_Overview_Action_Handler_Interface $handler      Tournament overview action handler.
+     * @param Action_Guard_Interface                       $action_guard Action authorization guard.
+     */
     public function __construct(
         private Tournament_Overview_Action_Handler_Interface $handler,
         private Action_Guard_Interface $action_guard,
     ) {
     }
 
-    public function handle( Tournament_Overview_Action_Request_DTO $dto ): Action_Result_DTO {
+    /**
+     * Dispatch the tournament overview request.
+     *
+     * @param object $dto Tournament overview action request DTO.
+     *
+     * @return Action_Result_DTO Action response.
+     *
+     * @phpstan-param Tournament_Overview_Action_Request_DTO $dto
+     * @throws \InvalidArgumentException If the request is not a tournament overview action DTO.
+     */
+    public function handle( object $dto ): object {
+        if ( ! $dto instanceof Tournament_Overview_Action_Request_DTO ) {
+            throw new \InvalidArgumentException( 'Expected Tournament_Overview_Action_Request_DTO.' );
+        }
         $post = $dto->post;
 
         if ( isset( $post['contactTeam'] ) || isset( $post['contactTeamActive'] ) ) {

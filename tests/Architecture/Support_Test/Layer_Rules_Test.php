@@ -364,6 +364,7 @@ final class Layer_Rules_Test extends TestCase {
                 'repositories.require_wpdb_injection',
                 'repositories.no_wpdb_connection_fallback',
                 'infrastructure.superglobals_only_in_request',
+                'presentation.no_concrete_services',
                 'all.no_legacy_helper_calls',
                 'all.no_deprecated_helper_calls',
                 'all.no_deprecated_template_includes',
@@ -386,6 +387,7 @@ final class Layer_Rules_Test extends TestCase {
                 'admin.no_template_require',
                 'admin.no_admin_display_inheritance',
                 'admin.no_superglobals',
+                'admin.no_concrete_services',
                 'scanner.parse_error',
             ],
             $strict

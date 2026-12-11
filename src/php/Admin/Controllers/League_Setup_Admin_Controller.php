@@ -7,9 +7,9 @@ use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Admin\View_Models\Setup_Page_View_Model;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
-use Racketmanager\Services\Admin\League\League_Setup_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\League_Setup_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Competition_Service;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 
 /**
  * Handles requests for the league setup administration screen.
@@ -21,16 +21,16 @@ final readonly class League_Setup_Admin_Controller {
     /**
      * Initialises the service with dependencies required to guard actions and dispatch league setup actions.
      *
-     * @param Competition_Service            $competition_service Service used to access and manage competition data.
-     * @param Action_Guard_Interface         $action_guard Guard used to validate whether actions are allowed.
-     * @param League_Setup_Action_Dispatcher $league_setup_dispatcher Dispatcher used to handle league setup actions.
+     * @param Competition_Service_Interface            $competition_service Service used to access and manage competition data.
+     * @param Action_Guard_Interface                   $action_guard Guard used to validate whether actions are allowed.
+     * @param League_Setup_Action_Dispatcher_Interface $league_setup_dispatcher Dispatcher used to handle league setup actions.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service $competition_service,
+        private Competition_Service_Interface $competition_service,
         private Action_Guard_Interface $action_guard,
-        private League_Setup_Action_Dispatcher $league_setup_dispatcher,
+        private League_Setup_Action_Dispatcher_Interface $league_setup_dispatcher,
     ) {
     }
 

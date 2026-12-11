@@ -15,10 +15,10 @@ use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Admin\View_Models\Competition_Seasons_Page_View_Model;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\Services\Admin\League\Season_Delete_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\Season_Delete_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Services\Competition_Service;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 
 /**
  * Handles the admin competition seasons screen workflow.
@@ -30,14 +30,14 @@ final readonly class Competition_Seasons_Admin_Controller {
     /**
      * Creates a season administration controller with its required services.
      *
-     * @param Competition_Service             $competition_service Service used to access competition data.
-     * @param Season_Delete_Action_Dispatcher $dispatcher Dispatcher used to run season delete actions.
-     * @param Action_Guard_Interface          $action_guard Guard used to authorize or validate the action.
-     * @param Http_Request_Interface          $request Request source used to detect HTTP method.
+     * @param Competition_Service_Interface             $competition_service Service used to access competition data.
+     * @param Season_Delete_Action_Dispatcher_Interface $dispatcher Dispatcher used to run season delete actions.
+     * @param Action_Guard_Interface                    $action_guard Guard used to authorize or validate the action.
+     * @param Http_Request_Interface                    $request Request source used to detect HTTP method.
      */
     public function __construct(
-        private Competition_Service $competition_service,
-        private Season_Delete_Action_Dispatcher $dispatcher,
+        private Competition_Service_Interface $competition_service,
+        private Season_Delete_Action_Dispatcher_Interface $dispatcher,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
     ) {
@@ -98,7 +98,7 @@ final readonly class Competition_Seasons_Admin_Controller {
      *
      * @param array<string, mixed> $query Current request query parameters used to build the redirect URL.
      * @param array<string, mixed> $post Submitted POST data containing the action and optional competition ID.
-     * @param int $competition_id ID of the competition to manage.
+     * @param int                  $competition_id ID of the competition to manage.
      *
      * @return array{redirect: string, message: string, message_type: string|false} Redirect URL and admin message data.
      */

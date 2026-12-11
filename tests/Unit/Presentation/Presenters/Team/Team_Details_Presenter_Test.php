@@ -3,12 +3,13 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Presentation\Presenters\Team;
 
+use Racketmanager\Application\Ports\Settings_Service_Interface;
+
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Domain\DTO\Team\Team_Hydration_DTO;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Presentation\Presenters\Team_Details_Presenter;
-use Racketmanager\Services\Settings_Service;
 
 class Team_Details_Presenter_Test extends TestCase {
     private Team_Details_Presenter $presenter;
@@ -17,7 +18,7 @@ class Team_Details_Presenter_Test extends TestCase {
 
     protected function setUp(): void {
         $this->option_gateway = $this->createStub( Option_Gateway_Interface::class );
-        $this->settings_service = $this->createStub( Settings_Service::class );
+        $this->settings_service = $this->createStub( Settings_Service_Interface::class );
         $this->presenter = new Team_Details_Presenter( $this->option_gateway, $this->settings_service );
     }
 

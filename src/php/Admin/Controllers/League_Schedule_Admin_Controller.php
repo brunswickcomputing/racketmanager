@@ -7,10 +7,10 @@ use Racketmanager\Admin\Presenters\Admin_League_Schedule_Presenter;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
-use Racketmanager\Services\Admin\League\League_Schedule_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\League_Schedule_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Services\Competition_Service;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Throwable;
 
 /**
@@ -23,20 +23,20 @@ final readonly class League_Schedule_Admin_Controller {
     /**
      * Initialises the league schedule handler with its required services.
      *
-     * @param Competition_Service               $competition_service Provides competition-related operations.
-     * @param Event_Repository_Interface        $event_repository Retrieves and persists event data.
-     * @param Admin_League_Schedule_Presenter   $admin_league_schedule_presenter Formats league schedule data for the admin interface.
-     * @param League_Schedule_Action_Dispatcher $league_schedule_dispatcher Dispatches league schedule actions.
-     * @param Action_Guard_Interface            $action_guard Authorizes protected actions.
-     * @param Http_Request_Interface            $request Request source used to detect HTTP method.
+     * @param Competition_Service_Interface               $competition_service Provides competition-related operations.
+     * @param Event_Repository_Interface                  $event_repository Retrieves and persists event data.
+     * @param Admin_League_Schedule_Presenter             $admin_league_schedule_presenter Formats league schedule data for the admin interface.
+     * @param League_Schedule_Action_Dispatcher_Interface $league_schedule_dispatcher Dispatches league schedule actions.
+     * @param Action_Guard_Interface                      $action_guard Authorizes protected actions.
+     * @param Http_Request_Interface                      $request Request source used to detect HTTP method.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service $competition_service,
+        private Competition_Service_Interface $competition_service,
         private Event_Repository_Interface $event_repository,
         private Admin_League_Schedule_Presenter $admin_league_schedule_presenter,
-        private League_Schedule_Action_Dispatcher $league_schedule_dispatcher,
+        private League_Schedule_Action_Dispatcher_Interface $league_schedule_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
     ) {

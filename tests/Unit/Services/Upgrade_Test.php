@@ -279,7 +279,7 @@ final class Upgrade_Test extends TestCase {
         $actions         = new Admin_Action_Adapter( $message_service, $redirector, new Wp_Http_Request() );
         $guard           = new Wp_Action_Guard();
 
-        $controller = new Upgrade_Admin_Controller( $plugin, $guard, $db );
+        $controller = new Upgrade_Admin_Controller( $plugin, $guard, $db, new \Racketmanager\Infrastructure\Wordpress\Admin\Database_Upgrade_Runner( $plugin, $db ) );
         $plugin->container->set( Upgrade_Admin_Controller::class, fn() => $controller );
 
         $screens = new Admin_Screen_Presenter(
@@ -288,7 +288,7 @@ final class Upgrade_Test extends TestCase {
         );
 
         $admin = new Admin_Upgrade(
-            $plugin->container,
+            new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $plugin->container ),
             $message_service,
             $actions,
             $screens

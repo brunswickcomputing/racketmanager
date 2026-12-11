@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Club;
 
+use Racketmanager\Application\Admin\Ports\Club_Team_Action_Dispatcher_Interface;
 use InvalidArgumentException;
 use Racketmanager\Application\Admin\Commands\Add_Club_Team_Command;
 use Racketmanager\Application\Admin\Commands\Club_Team_Handler;
@@ -26,7 +27,7 @@ use Racketmanager\Services\Team_Service;
 /**
  * Handles club team mutations (add/edit team for club, delete teams).
  */
-readonly final class Club_Team_Action_Dispatcher {
+readonly final class Club_Team_Action_Dispatcher implements Club_Team_Action_Dispatcher_Interface {
 
     public function __construct(
         Club_Service $club_service,

@@ -1440,7 +1440,7 @@ final class Admin_Test extends TestCase {
             new \Racketmanager\Services\Admin\Admin_Message_Service( new \Racketmanager\Admin\Flash\Admin_Flash_Message_Store() )
         );
         $admin_router = new Admin_Page_Router(
-            $container,
+            new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $container ),
             $this->createStub( RacketManager::class ),
             $presenter,
             new Wp_Http_Request()
@@ -1480,7 +1480,7 @@ final class Admin_Test extends TestCase {
             new \Racketmanager\Services\Admin\Admin_Message_Service( new \Racketmanager\Admin\Flash\Admin_Flash_Message_Store() )
         );
         $admin_router = new Admin_Page_Router(
-            $container,
+            new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $container ),
             $this->createStub( RacketManager::class ),
             $presenter,
             new Wp_Http_Request()

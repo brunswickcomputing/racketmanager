@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\League;
 
+use Racketmanager\Application\Admin\Ports\League_Contact_Action_Dispatcher_Interface;
 use Racketmanager\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
@@ -20,7 +21,7 @@ use Racketmanager\Services\League_Service;
 /**
  * Handles the "send email to teams" mutation of the league and competition admin screens.
  */
-readonly final class League_Contact_Action_Dispatcher {
+readonly final class League_Contact_Action_Dispatcher implements League_Contact_Action_Dispatcher_Interface {
 
     public function __construct(
         private League_Service $league_service,

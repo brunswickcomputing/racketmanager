@@ -27,7 +27,7 @@ use Racketmanager\Public_Api;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Registration_Service;
-use Racketmanager\Services\View\Template_Scope;
+use Racketmanager\Application\View\Template_Scope;
 
 /**
  * Class to implement shortcode functions

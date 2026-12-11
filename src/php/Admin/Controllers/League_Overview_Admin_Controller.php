@@ -9,9 +9,9 @@ use Racketmanager\Admin\View_Models\League_Overview_Page_View_Model;
 use Racketmanager\Application\Competition\Competition_Message_Lookup;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
-use Racketmanager\Services\Admin\League\League_Contact_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\League_Contact_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Competition_Service;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 
 /**
  * Coordinates the league overview administration workflow.
@@ -26,18 +26,18 @@ final readonly class League_Overview_Admin_Controller {
     /**
      * Initialises the service with required competition, guard, presentation, and dispatch dependencies.
      *
-     * @param Competition_Service              $competition_service Competition service dependency.
-     * @param Action_Guard_Interface           $action_guard Action guard dependency.
-     * @param Admin_Entry_Link_Presenter       $entry_link_presenter Admin entry link presenter dependency.
-     * @param League_Contact_Action_Dispatcher $league_contact_dispatcher League contact action dispatcher dependency.
+     * @param Competition_Service_Interface              $competition_service Competition service dependency.
+     * @param Action_Guard_Interface                     $action_guard Action guard dependency.
+     * @param Admin_Entry_Link_Presenter                 $entry_link_presenter Admin entry link presenter dependency.
+     * @param League_Contact_Action_Dispatcher_Interface $league_contact_dispatcher League contact action dispatcher dependency.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service $competition_service,
+        private Competition_Service_Interface $competition_service,
         private Action_Guard_Interface $action_guard,
         private Admin_Entry_Link_Presenter $entry_link_presenter,
-        private League_Contact_Action_Dispatcher $league_contact_dispatcher,
+        private League_Contact_Action_Dispatcher_Interface $league_contact_dispatcher,
     ) {
     }
 

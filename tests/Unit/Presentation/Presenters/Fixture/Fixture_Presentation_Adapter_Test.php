@@ -3,6 +3,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Presentation\Presenters\Fixture;
 
+use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
+use Racketmanager\Application\Club\Ports\Team_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+
 use AllowDynamicProperties;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -20,9 +24,6 @@ use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Domain\Fixture\Rubber_Factory;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter;
-use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Fixture\Fixture_Link_Service;
-use Racketmanager\Services\Team_Service;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use ReflectionClass;
@@ -67,8 +68,8 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
         $league_repo = $this->createMock( League_Repository_Interface::class );
         $league_repo->expects( $this->once() )->method( 'find_by_id' )->with( 10 )->willReturn( $league );
 
-        $comp_service = $this->createMock( Competition_Service::class );
-        $comp_service->method( 'get_league_repository' )->willReturn( $league_repo );
+        $comp_service = $this->createMock( Competition_Service_Interface::class );
+        $comp_service->method( 'find_league_by_id' )->willReturnCallback( fn( int $id ) => $league_repo->find_by_id( $id ) );
         $comp_service->expects( $this->once() )->method( 'get_event_by_id' )->with( 20 )->willReturn( $event );
         $comp_service->expects( $this->once() )->method( 'get_by_id' )->with( 30 )->willReturn( $competition );
 
@@ -80,7 +81,7 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
         $team2->method( 'get_name' )->willReturn( 'Club B 1' );
         $team2_dto = new Team_Details_DTO( $team2, null, null );
 
-        $team_service = $this->createMock( Team_Service::class );
+        $team_service = $this->createMock( Team_Service_Interface::class );
         $team_service->method( 'get_team_details' )->willReturnMap(
             [
                 [ 1, $team1_dto ],
@@ -859,8 +860,8 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
     }
 
     public function test_from_fixture_handles_absent_league_and_event_fallbacks(): void {
-        $comp_service = $this->createMock( Competition_Service::class );
-        $team_service = $this->createMock( Team_Service::class );
+        $comp_service = $this->createMock( Competition_Service_Interface::class );
+        $team_service = $this->createMock( Team_Service_Interface::class );
 
         // Case A: league_id is 0, but $fixture->league exists directly.
         $data_direct            = new stdClass();
@@ -915,8 +916,8 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
     }
 
     public function test_from_fixture_resolves_numeric_and_string_team_values_and_empty_teams(): void {
-        $comp_service = $this->createMock( Competition_Service::class );
-        $team_service = $this->createMock( Team_Service::class );
+        $comp_service = $this->createMock( Competition_Service_Interface::class );
+        $team_service = $this->createMock( Team_Service_Interface::class );
 
         $team_numeric = $this->createMock( Team::class );
         $team_numeric->method( 'get_name' )->willReturn( 'Club Numeric' );
@@ -958,7 +959,7 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
         $data_empty->away_team = '';
         $fixture_empty         = Fixture_Factory::from_object( $data_empty );
 
-        $team_service_empty = $this->createMock( Team_Service::class );
+        $team_service_empty = $this->createMock( Team_Service_Interface::class );
         $team_service_empty->expects( $this->never() )->method( 'get_team_details' );
         $team_service_empty->expects( $this->never() )->method( 'derive_team_details' );
 
@@ -973,8 +974,8 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
     }
 
     public function test_from_fixture_resolves_link_hierarchy_and_fallbacks(): void {
-        $comp_service = $this->createMock( Competition_Service::class );
-        $team_service = $this->createMock( Team_Service::class );
+        $comp_service = $this->createMock( Competition_Service_Interface::class );
+        $team_service = $this->createMock( Team_Service_Interface::class );
         $league       = new stdClass();
         $league->id   = 10;
 
@@ -984,7 +985,7 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
         $data_1->link = 'https://example.com/fixture-link';
         $fixture_1    = Fixture_Factory::from_object( $data_1 );
 
-        $link_service_1 = $this->createMock( Fixture_Link_Service::class );
+        $link_service_1 = $this->createMock( Fixture_Link_Service_Interface::class );
         $link_service_1->expects( $this->once() )
             ->method( 'get_fixture_link' )
             ->willReturn( 'https://example.com/service-link' );
@@ -999,7 +1000,7 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
         $this->assertSame( 'https://example.com/service-link', $adapter_1->link );
 
         // Scenario 2: link service returns empty string, falls back to fixture link.
-        $link_service_2 = $this->createMock( Fixture_Link_Service::class );
+        $link_service_2 = $this->createMock( Fixture_Link_Service_Interface::class );
         $link_service_2->expects( $this->once() )
             ->method( 'get_fixture_link' )
             ->willReturn( '' );
@@ -1027,7 +1028,7 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
         $data_no_league->link = 'https://example.com/no-league';
         $fixture_no_league    = Fixture_Factory::from_object( $data_no_league );
 
-        $link_service_4 = $this->createMock( Fixture_Link_Service::class );
+        $link_service_4 = $this->createMock( Fixture_Link_Service_Interface::class );
         $link_service_4->expects( $this->never() )->method( 'get_fixture_link' );
 
         $adapter_4 = Fixture_Presentation_Adapter::from_fixture(
@@ -1051,7 +1052,7 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
         $this->assertSame( '', $adapter_5->link );
 
         // Scenario 6: link service returns literal '0', treated as empty and falls back to fixture link.
-        $link_service_6 = $this->createMock( Fixture_Link_Service::class );
+        $link_service_6 = $this->createMock( Fixture_Link_Service_Interface::class );
         $link_service_6->expects( $this->once() )
             ->method( 'get_fixture_link' )
             ->willReturn( '0' );
@@ -1070,7 +1071,7 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
         $fixture_7         = Fixture_Factory::from_object( $data_7 );
         $fixture_7->set_league( $league );
 
-        $link_service_7 = $this->createMock( Fixture_Link_Service::class );
+        $link_service_7 = $this->createMock( Fixture_Link_Service_Interface::class );
         $link_service_7->expects( $this->once() )
             ->method( 'get_fixture_link' )
             ->willReturn( '0' );
@@ -1099,8 +1100,8 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
     }
 
     public function test_from_fixture_enforces_rubber_lazy_load_conditions(): void {
-        $comp_service = $this->createMock( Competition_Service::class );
-        $team_service = $this->createMock( Team_Service::class );
+        $comp_service = $this->createMock( Competition_Service_Interface::class );
+        $team_service = $this->createMock( Team_Service_Interface::class );
 
         $rubber = Rubber_Factory::from_object( (object) [ 'id' => 88 ] );
 

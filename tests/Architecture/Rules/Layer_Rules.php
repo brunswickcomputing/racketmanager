@@ -787,7 +787,8 @@ final class Layer_Rules {
                 [ self::PRESENTATION ],
                 Rule_Kind::FORBIDDEN_DEPENDENCY,
                 [ self::CONCRETE_SERVICES ],
-                Rule_Mode::RATCHET
+                Rule_Mode::STRICT,
+                [ 'src/php/Presentation/Presentation_Service_Provider.php' ]
             ),
             new Layer_Rule(
                 'presentation.no_repository_ports',
@@ -1047,7 +1048,8 @@ final class Layer_Rules {
                 [ self::ADMIN ],
                 Rule_Kind::FORBIDDEN_DEPENDENCY,
                 [ self::CONCRETE_SERVICES ],
-                Rule_Mode::RATCHET
+                Rule_Mode::STRICT,
+                [ 'src/php/Admin/Admin_Screens_Service_Provider.php' ]
             ),
             new Layer_Rule(
                 'scanner.parse_error',

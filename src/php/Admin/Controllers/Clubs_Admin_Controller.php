@@ -13,15 +13,15 @@ namespace Racketmanager\Admin\Controllers;
 
 use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Admin\View_Models\Clubs_Page_View_Model;
-use Racketmanager\Services\Admin\Club\Club_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\Club_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Club_Service;
+use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 
 final readonly class Clubs_Admin_Controller {
 
     public function __construct(
-        private Club_Service $club_service,
-        private Club_Action_Dispatcher $club_action_dispatcher,
+        private Club_Service_Interface $club_service,
+        private Club_Action_Dispatcher_Interface $club_action_dispatcher,
         private Action_Guard_Interface $action_guard,
     ) {
     }

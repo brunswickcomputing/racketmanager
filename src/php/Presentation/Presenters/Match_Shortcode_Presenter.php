@@ -10,7 +10,7 @@ use Racketmanager\Application\Matches\DTOs\Match_Score_Result;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
-use Racketmanager\Services\Player_Service;
+use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use Throwable;
 use function __;
 use function is_array;
@@ -28,14 +28,14 @@ readonly class Match_Shortcode_Presenter {
      *
      * @param Shortcode_View_Presenter $view_presenter Presenter used to render shortcode views.
      * @param Fixture_Presenter        $fixture_presenter Presenter used to prepare fixture data.
-     * @param Player_Service           $player_service Service used to retrieve and manage player data.
+     * @param Player_Service_Interface $player_service Service used to retrieve and manage player data.
      *
      * @return void
      */
     public function __construct(
         private Shortcode_View_Presenter $view_presenter,
         private Fixture_Presenter $fixture_presenter,
-        private Player_Service $player_service
+        private Player_Service_Interface $player_service
     ) {}
 
     /**

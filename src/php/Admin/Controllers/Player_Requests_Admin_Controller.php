@@ -14,18 +14,18 @@ namespace Racketmanager\Admin\Controllers;
 use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Admin\View_Models\Error_Bag;
 use Racketmanager\Admin\View_Models\Player_Requests_Page_View_Model;
-use Racketmanager\Services\Admin\Player\Player_Request_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\Player_Request_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Services\Club_Service;
-use Racketmanager\Services\Registration_Service;
+use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 
 final readonly class Player_Requests_Admin_Controller {
 
     public function __construct(
-        private Registration_Service $registration_service,
-        private Club_Service $club_service,
-        private Player_Request_Action_Dispatcher $player_request_action_dispatcher,
+        private Registration_Service_Interface $registration_service,
+        private Club_Service_Interface $club_service,
+        private Player_Request_Action_Dispatcher_Interface $player_request_action_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
     ) {

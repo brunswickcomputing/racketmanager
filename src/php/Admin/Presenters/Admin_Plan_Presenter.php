@@ -18,8 +18,8 @@ use Racketmanager\Domain\DTO\Fixture\Fixture_Details_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
-use Racketmanager\Services\Fixture\Fixture_Detail_Service;
-use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
+use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Relation_Loader_Interface;
 use Throwable;
 use function ceil;
 use function count;
@@ -37,9 +37,9 @@ use function strtotime;
 final readonly class Admin_Plan_Presenter {
 
     public function __construct(
-        private Fixture_Detail_Service $fixture_detail_service,
+        private Fixture_Detail_Service_Interface $fixture_detail_service,
         private Player_Repository_Interface $player_repository,
-        private Fixture_Relation_Loader $relation_loader,
+        private Fixture_Relation_Loader_Interface $relation_loader,
     ) {
     }
 

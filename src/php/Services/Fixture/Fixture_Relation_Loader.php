@@ -11,6 +11,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Fixture;
 
+use Racketmanager\Application\Fixture\Ports\Fixture_Relation_Loader_Interface;
 use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Team_Resolver_Interface;
@@ -24,7 +25,7 @@ use Throwable;
  * The Fixture entity is a plain aggregate. Relation loading lives here so that the
  * entity carries no repository or service collaborators.
  */
-readonly class Fixture_Relation_Loader {
+readonly class Fixture_Relation_Loader implements Fixture_Relation_Loader_Interface {
     /**
      * Create the loader with optional league repository and team resolver dependencies.
      *

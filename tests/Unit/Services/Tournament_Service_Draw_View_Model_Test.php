@@ -163,7 +163,7 @@ final class Tournament_Service_Draw_View_Model_Test extends TestCase {
 
         $data = $service->get_draw_data( $tournament, $league_entity, array( 'tab' => 'fixtures' ), array() );
 
-        $presenter = new Admin_Championship_Finals_Presenter( new Admin_Date_Presenter() );
+        $presenter = new Admin_Championship_Finals_Presenter( new Admin_Date_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ) );
         $vm        = new Tournament_Draw_Page_View_Model(
             tournament: $data->tournament,
             league: $data->league,

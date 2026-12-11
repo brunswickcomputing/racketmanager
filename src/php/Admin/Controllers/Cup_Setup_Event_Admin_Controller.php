@@ -20,20 +20,20 @@ use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
-use Racketmanager\Services\Admin\Cup\Cup_Setup_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\Cup_Setup_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Domain\Shared\Date_Util;
-use Racketmanager\Services\Competition\League_Query_Service;
-use Racketmanager\Services\Competition_Service;
+use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 
 final readonly class Cup_Setup_Event_Admin_Controller {
 
     public function __construct(
-        private Competition_Service $competition_service,
+        private Competition_Service_Interface $competition_service,
         private League_Repository_Interface $league_repository,
-        private League_Query_Service $league_query_service,
+        private League_Query_Service_Interface $league_query_service,
         private Action_Guard_Interface $action_guard,
-        private Cup_Setup_Action_Dispatcher $cup_setup_dispatcher,
+        private Cup_Setup_Action_Dispatcher_Interface $cup_setup_dispatcher,
     ) {
     }
 

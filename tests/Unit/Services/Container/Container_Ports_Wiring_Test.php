@@ -5,6 +5,10 @@ namespace Racketmanager\Tests\Unit\Services\Container;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Admin\Commands\Competition_Season_Handler;
+use Racketmanager\Application\Admin\Ports\Admin_Message_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
+use Racketmanager\Services\Admin\Admin_Message_Service;
+use Racketmanager\Services\Season_Service;
 use Racketmanager\Application\Competition\Ports\Competition_Config_Validator_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
@@ -39,6 +43,7 @@ final class Container_Ports_Wiring_Test extends TestCase {
 
         $wpdb_mock = $this->createStub( wpdb::class );
         $wpdb_mock->prefix = 'wp_';
+        // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
         $GLOBALS['wpdb'] = $wpdb_mock;
 
         $this->app = $this->createStub( RacketManager::class );
@@ -50,6 +55,41 @@ final class Container_Ports_Wiring_Test extends TestCase {
     protected function tearDown(): void {
         $this->restore_globals();
         parent::tearDown();
+    }
+
+    public function test_container_resolves_season_and_admin_message_ports(): void {
+        $container = Container_Bootstrap::boot( $this->app );
+
+        self::assertInstanceOf( Season_Service::class, $container->get( Season_Service_Interface::class ) );
+        self::assertInstanceOf( Admin_Message_Service::class, $container->get( Admin_Message_Service_Interface::class ) );
+    }
+
+    public function test_container_resolves_admin_support_service_ports(): void {
+        $container = Container_Bootstrap::boot( $this->app );
+
+        foreach ( array(
+            \Racketmanager\Application\Fixture\Ports\Fixture_Relation_Loader_Interface::class => \Racketmanager\Services\Fixture\Fixture_Relation_Loader::class,
+            \Racketmanager\Application\Tournament\Ports\Championship_Manager_Interface::class => \Racketmanager\Services\Championship_Manager::class,
+            \Racketmanager\Application\League\Ports\League_Team_Admin_Service_Interface::class => \Racketmanager\Services\Admin\League_Team_Admin_Service::class,
+            \Racketmanager\Application\Tournament\Ports\Tournament_Fixtures_Admin_Service_Interface::class => \Racketmanager\Services\Admin\Tournament\Tournament_Fixtures_Admin_Service::class,
+        ) as $port => $concrete ) {
+            self::assertInstanceOf( $concrete, $container->get( $port ) );
+            self::assertSame( $container->get( $concrete ), $container->get( $port ) );
+        }
+    }
+
+    public function test_container_resolves_admin_action_dispatcher_ports(): void {
+        $container = Container_Bootstrap::boot( $this->app );
+
+        foreach ( glob( dirname( __DIR__, 4 ) . '/src/php/Application/Admin/Ports/*_Action_Dispatcher_Interface.php' ) as $file ) {
+            $port = 'Racketmanager\\Application\\Admin\\Ports\\' . basename( $file, '.php' );
+            $implementation = $container->get( $port );
+            self::assertInstanceOf( $port, $implementation );
+            $dispatcher_files = glob( dirname( __DIR__, 4 ) . '/src/php/Services/Admin/*/' . substr( basename( $file, '.php' ), 0, -strlen( '_Interface' ) ) . '.php' );
+            self::assertCount( 1, $dispatcher_files );
+            $concrete = 'Racketmanager\\Services\\Admin\\' . basename( dirname( $dispatcher_files[0] ) ) . '\\' . basename( $dispatcher_files[0], '.php' );
+            self::assertSame( $implementation, $container->get( $concrete ) );
+        }
     }
 
     public function test_container_resolves_finance_and_settings_service_interfaces(): void {
@@ -131,5 +171,22 @@ final class Container_Ports_Wiring_Test extends TestCase {
         self::assertInstanceOf( Competition_Entry_Service::class, $entry_service );
         self::assertSame( $entry_service, $container->get( Competition_Entry_Service::class ) );
         self::assertSame( $entry_service, $container->get( Competition_Entry_Service_Interface::class ) );
+    }
+
+    public function test_container_resolves_controller_locator_and_screens(): void {
+        $container = Container_Bootstrap::boot( $this->app );
+
+        self::assertTrue( $container->has( \Racketmanager\Application\Admin\Ports\Controller_Locator_Interface::class ) );
+        $locator = $container->get( \Racketmanager\Application\Admin\Ports\Controller_Locator_Interface::class );
+        self::assertInstanceOf( \Racketmanager\Application\Admin\Ports\Controller_Locator_Interface::class, $locator );
+        self::assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator::class, $locator );
+
+        self::assertInstanceOf( \Racketmanager\Admin\Admin_Page_Router::class, $container->get( \Racketmanager\Admin\Admin_Page_Router::class ) );
+        self::assertInstanceOf( \Racketmanager\Admin\Admin_Championship::class, $container->get( \Racketmanager\Admin\Admin_Championship::class ) );
+        self::assertInstanceOf( \Racketmanager\Admin\Admin_Club::class, $container->get( \Racketmanager\Admin\Admin_Club::class ) );
+        self::assertInstanceOf( \Racketmanager\Admin\Admin_Competition::class, $container->get( \Racketmanager\Admin\Admin_Competition::class ) );
+        self::assertInstanceOf( \Racketmanager\Admin\Admin_Event::class, $container->get( \Racketmanager\Admin\Admin_Event::class ) );
+        self::assertInstanceOf( \Racketmanager\Admin\Admin_Finances::class, $container->get( \Racketmanager\Admin\Admin_Finances::class ) );
+        self::assertInstanceOf( \Racketmanager\Admin\Admin_Player::class, $container->get( \Racketmanager\Admin\Admin_Player::class ) );
     }
 }

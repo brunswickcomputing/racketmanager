@@ -7,7 +7,7 @@ use Racketmanager\Admin\Controllers\Tournament_Event_Config_Admin_Controller;
 use Racketmanager\Admin\View_Models\Tournament_Event_Config_Page_View_Model;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
-use Racketmanager\Services\Container\Simple_Container;
+use Racketmanager\Application\Admin\Ports\Controller_Locator_Interface;
 
 /**
  * Screen bridge for tournament event configuration administrative displays.
@@ -18,12 +18,12 @@ final readonly class Admin_Event {
     /**
      * Constructor.
      *
-     * @param Simple_Container       $container Dependency injection container.
-     * @param Admin_Action_Adapter   $actions   Action adapter for PRG redirects.
-     * @param Admin_Screen_Presenter $screens   Screen presenter for view rendering.
+     * @param Controller_Locator_Interface $controllers    Lazy controller locator.
+     * @param Admin_Action_Adapter         $actions   Action adapter for PRG redirects.
+     * @param Admin_Screen_Presenter       $screens   Screen presenter for view rendering.
      */
     public function __construct(
-        private Simple_Container $container,
+        private Controller_Locator_Interface $controllers,
         Admin_Action_Adapter $actions,
         Admin_Screen_Presenter $screens,
     ) {
@@ -53,7 +53,7 @@ final readonly class Admin_Event {
         $flash_data = is_array( $flash['flash_data'] ?? null ) ? $flash['flash_data'] : array();
 
         /** @var Tournament_Event_Config_Admin_Controller $controller */
-        $controller = $this->container->get( Tournament_Event_Config_Admin_Controller::class );
+        $controller = $this->controllers->get( Tournament_Event_Config_Admin_Controller::class );
 
         $result = $controller->handle( $this->actions->query(), $this->actions->post(), $flash_data );
 

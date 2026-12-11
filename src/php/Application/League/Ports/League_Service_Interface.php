@@ -130,4 +130,17 @@ interface League_Service_Interface {
      * @return void
      */
     public function delete_league( object|int $league ): void;
+
+    /**
+     * Build the contact email preview for a league.
+     *
+     * @param League $league League.
+     * @param string $season Season.
+     * @param string $email_title Title.
+     * @param string $email_intro Intro.
+     * @param array  $email_body Body paragraphs.
+     * @param string $email_close Closing.
+     * @return string
+     */
+    public function get_contact_preview( League $league, string $season, string $email_title, string $email_intro, array $email_body, string $email_close ): string;
 }

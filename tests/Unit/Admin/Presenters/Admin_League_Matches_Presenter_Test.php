@@ -21,7 +21,7 @@ final class Admin_League_Matches_Presenter_Test extends TestCase {
             'date_format' => 'j M Y',
             'time_format' => 'H:i',
         );
-        $this->presenter             = new Admin_League_Matches_Presenter( new Admin_Date_Presenter() );
+        $this->presenter             = new Admin_League_Matches_Presenter( new Admin_Date_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ) );
     }
 
     protected function tearDown(): void {

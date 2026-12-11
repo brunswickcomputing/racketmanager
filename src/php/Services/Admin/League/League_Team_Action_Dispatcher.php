@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\League;
 
+use Racketmanager\Application\Admin\Ports\League_Team_Action_Dispatcher_Interface;
 use InvalidArgumentException;
 use LogicException;
 use Racketmanager\Domain\Competition\League;
@@ -33,7 +34,7 @@ use Racketmanager\Services\Standings\Standings_Service;
 /**
  * Handles team mutations for the league admin screen (delete/withdraw, add teams, ranking).
  */
-final readonly class League_Team_Action_Dispatcher {
+final readonly class League_Team_Action_Dispatcher implements League_Team_Action_Dispatcher_Interface {
 
     private League_Team_Handler $commands;
 

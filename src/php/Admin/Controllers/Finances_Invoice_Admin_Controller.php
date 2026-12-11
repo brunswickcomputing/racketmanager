@@ -9,10 +9,10 @@ use Racketmanager\Application\Finance\Finance_Message_Lookup;
 use Racketmanager\Domain\DTO\Finance\Invoice_Full_Details_DTO;
 use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
-use Racketmanager\Services\Admin\Finance\Finance_Invoice_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\Finance_Invoice_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
-use Racketmanager\Services\Finance_Service;
+use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Throwable;
 
 /**
@@ -29,16 +29,16 @@ final readonly class Finances_Invoice_Admin_Controller {
     /**
      * Initialises the service with required finance, dispatching, guard, and presentation dependencies.
      *
-     * @param Finance_Service                   $finance_service Finance service used for invoice-related operations.
-     * @param Finance_Invoice_Action_Dispatcher $finance_invoice_dispatcher Dispatcher for finance invoice actions.
-     * @param Action_Guard_Interface            $action_guard Guard used to validate or authorize actions.
-     * @param Invoice_Presenter                 $invoice_presenter Presenter used to format invoice data.
+     * @param Finance_Service_Interface                   $finance_service Finance service used for invoice-related operations.
+     * @param Finance_Invoice_Action_Dispatcher_Interface $finance_invoice_dispatcher Dispatcher for finance invoice actions.
+     * @param Action_Guard_Interface                      $action_guard Guard used to validate or authorize actions.
+     * @param Invoice_Presenter                           $invoice_presenter Presenter used to format invoice data.
      *
      * @return void
      */
     public function __construct(
-        private Finance_Service $finance_service,
-        private Finance_Invoice_Action_Dispatcher $finance_invoice_dispatcher,
+        private Finance_Service_Interface $finance_service,
+        private Finance_Invoice_Action_Dispatcher_Interface $finance_invoice_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Invoice_Presenter $invoice_presenter,
     ) {

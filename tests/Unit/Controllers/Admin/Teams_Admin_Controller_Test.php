@@ -12,27 +12,27 @@ use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\Services\Admin\League_Team_Admin_Service;
+use Racketmanager\Application\League\Ports\League_Team_Admin_Service_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
-use Racketmanager\Services\League_Service;
-use Racketmanager\Services\Tournament_Service;
+use Racketmanager\Application\League\Ports\League_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 
 require_once __DIR__ . '/../../../wp-stubs.php';
 
 #[AllowMockObjectsWithoutExpectations]
 final class Teams_Admin_Controller_Test extends TestCase {
 
-    private Tournament_Service $tournament_service;
-    private League_Service $league_service;
-    private League_Team_Admin_Service $team_admin_service;
+    private Tournament_Service_Interface $tournament_service;
+    private League_Service_Interface $league_service;
+    private League_Team_Admin_Service_Interface $team_admin_service;
     private Action_Guard_Interface $guard;
     private Teams_Admin_Controller $controller;
 
     protected function setUp(): void {
-        $this->tournament_service = $this->createMock( Tournament_Service::class );
-        $this->league_service     = $this->createMock( League_Service::class );
-        $this->team_admin_service = $this->createMock( League_Team_Admin_Service::class );
+        $this->tournament_service = $this->createMock( Tournament_Service_Interface::class );
+        $this->league_service     = $this->createMock( League_Service_Interface::class );
+        $this->team_admin_service = $this->createMock( League_Team_Admin_Service_Interface::class );
         $this->guard              = $this->createMock( Action_Guard_Interface::class );
         $this->controller         = new Teams_Admin_Controller(
             $this->tournament_service,

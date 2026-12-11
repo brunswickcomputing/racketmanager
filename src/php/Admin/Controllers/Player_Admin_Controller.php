@@ -15,19 +15,19 @@ use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Admin\View_Models\Error_Bag;
 use Racketmanager\Admin\View_Models\Player_Page_View_Model;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
-use Racketmanager\Services\Admin\Player\Player_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\Player_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Services\Club_Service;
-use Racketmanager\Services\Player_Service;
+use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use stdClass;
 
 final readonly class Player_Admin_Controller {
 
     public function __construct(
-        private Player_Service $player_service,
-        private Club_Service $club_service,
-        private Player_Action_Dispatcher $player_action_dispatcher,
+        private Player_Service_Interface $player_service,
+        private Club_Service_Interface $club_service,
+        private Player_Action_Dispatcher_Interface $player_action_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
     ) {

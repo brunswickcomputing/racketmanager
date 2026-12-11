@@ -14,6 +14,35 @@ use Racketmanager\Application\Admin\Commands\League_Match_Handler;
 use Racketmanager\Application\Admin\Commands\League_Setup_Handler;
 use Racketmanager\Application\Admin\Commands\League_Team_Handler;
 use Racketmanager\Application\Admin\Commands\Results_Checker_Handler;
+use Racketmanager\Application\Admin\Ports\Club_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Club_Player_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Club_Role_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Club_Team_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Competition_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Competition_Season_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Cup_Plan_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Cup_Setup_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Draw_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Event_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Event_Setup_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Finance_Charge_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Finance_Invoice_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\League_Constitution_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\League_Contact_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\League_Event_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\League_Match_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\League_Schedule_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\League_Setup_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\League_Team_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Player_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Player_Error_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Player_Request_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Season_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Season_Delete_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Tournament_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Tournament_Contact_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Tournament_Information_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\Tournament_Overview_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Handler_Interface;
@@ -120,6 +149,9 @@ use Racketmanager\Services\Admin\Season\Season_Action_Dispatcher;
 use Racketmanager\Services\Admin\Security\Wp_Action_Guard;
 use Racketmanager\Services\Admin\Tournament\Tournament_Action_Dispatcher;
 use Racketmanager\Services\Admin\Tournament\Tournament_Contact_Action_Dispatcher;
+use Racketmanager\Application\Tournament\Ports\Tournament_Fixtures_Admin_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Team_Admin_Service_Interface;
+use Racketmanager\Services\Admin\League_Team_Admin_Service;
 use Racketmanager\Services\Admin\Tournament\Tournament_Fixtures_Admin_Service;
 use Racketmanager\Services\Admin\Tournament\Tournament_Information_Action_Dispatcher;
 use Racketmanager\Services\Championship_Manager;
@@ -176,6 +208,7 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
                 $c->get( Flash_Message_Store_Interface::class )
             )
         );
+        $container->alias( \Racketmanager\Application\Admin\Ports\Admin_Message_Service_Interface::class, Admin_Message_Service::class );
 
         $container->set( Admin_Redirector_Interface::class, fn() => new Wp_Admin_Redirector() );
         $container->alias( Wp_Admin_Redirector::class, Admin_Redirector_Interface::class );
@@ -297,6 +330,19 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
                 $c->get( Generate_Tournament_Bracket_Handler::class )
             )
         );
+
+        $container->alias( League_Team_Admin_Service_Interface::class, League_Team_Admin_Service::class );
+
+        $container->set(
+            League_Team_Admin_Service::class,
+            fn( Simple_Container $c ) => new League_Team_Admin_Service(
+                $c->get( League_Service_Interface::class ),
+                $c->get( Team_Service_Interface::class ),
+                $c->get( Team_Repository_Interface::class )
+            )
+        );
+
+        $container->alias( Tournament_Fixtures_Admin_Service_Interface::class, Tournament_Fixtures_Admin_Service::class );
 
         $container->set(
             Tournament_Fixtures_Admin_Service::class,
@@ -832,5 +878,34 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
             )
         );
         $container->set( Frontend_Ajax_Controller::class, fn( Simple_Container $c ) => new Frontend_Ajax_Controller( $app, $c->get( Http_Request_Interface::class ), $c->get( Frontend_Ajax_Adapter::class ) ) );
+        $container->alias( Club_Action_Dispatcher_Interface::class, Club_Action_Dispatcher::class );
+        $container->alias( Club_Player_Action_Dispatcher_Interface::class, Club_Player_Action_Dispatcher::class );
+        $container->alias( Club_Role_Action_Dispatcher_Interface::class, Club_Role_Action_Dispatcher::class );
+        $container->alias( Club_Team_Action_Dispatcher_Interface::class, Club_Team_Action_Dispatcher::class );
+        $container->alias( Competition_Action_Dispatcher_Interface::class, Competition_Action_Dispatcher::class );
+        $container->alias( Competition_Season_Action_Dispatcher_Interface::class, Competition_Season_Action_Dispatcher::class );
+        $container->alias( Cup_Plan_Action_Dispatcher_Interface::class, Cup_Plan_Action_Dispatcher::class );
+        $container->alias( Cup_Setup_Action_Dispatcher_Interface::class, Cup_Setup_Action_Dispatcher::class );
+        $container->alias( Draw_Action_Dispatcher_Interface::class, Draw_Action_Dispatcher::class );
+        $container->alias( Event_Action_Dispatcher_Interface::class, Event_Action_Dispatcher::class );
+        $container->alias( Event_Setup_Action_Dispatcher_Interface::class, Event_Setup_Action_Dispatcher::class );
+        $container->alias( Finance_Charge_Action_Dispatcher_Interface::class, Finance_Charge_Action_Dispatcher::class );
+        $container->alias( Finance_Invoice_Action_Dispatcher_Interface::class, Finance_Invoice_Action_Dispatcher::class );
+        $container->alias( League_Constitution_Action_Dispatcher_Interface::class, League_Constitution_Action_Dispatcher::class );
+        $container->alias( League_Contact_Action_Dispatcher_Interface::class, League_Contact_Action_Dispatcher::class );
+        $container->alias( League_Event_Action_Dispatcher_Interface::class, League_Event_Action_Dispatcher::class );
+        $container->alias( League_Match_Action_Dispatcher_Interface::class, League_Match_Action_Dispatcher::class );
+        $container->alias( League_Schedule_Action_Dispatcher_Interface::class, League_Schedule_Action_Dispatcher::class );
+        $container->alias( League_Setup_Action_Dispatcher_Interface::class, League_Setup_Action_Dispatcher::class );
+        $container->alias( League_Team_Action_Dispatcher_Interface::class, League_Team_Action_Dispatcher::class );
+        $container->alias( Player_Action_Dispatcher_Interface::class, Player_Action_Dispatcher::class );
+        $container->alias( Player_Error_Action_Dispatcher_Interface::class, Player_Error_Action_Dispatcher::class );
+        $container->alias( Player_Request_Action_Dispatcher_Interface::class, Player_Request_Action_Dispatcher::class );
+        $container->alias( Season_Action_Dispatcher_Interface::class, Season_Action_Dispatcher::class );
+        $container->alias( Season_Delete_Action_Dispatcher_Interface::class, Season_Delete_Action_Dispatcher::class );
+        $container->alias( Tournament_Action_Dispatcher_Interface::class, Tournament_Action_Dispatcher::class );
+        $container->alias( Tournament_Contact_Action_Dispatcher_Interface::class, Tournament_Contact_Action_Dispatcher::class );
+        $container->alias( Tournament_Information_Action_Dispatcher_Interface::class, Tournament_Information_Action_Dispatcher::class );
+        $container->alias( Tournament_Overview_Action_Dispatcher_Interface::class, Tournament_Overview_Action_Dispatcher::class );
     }
 }

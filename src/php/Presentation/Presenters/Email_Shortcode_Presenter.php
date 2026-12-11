@@ -11,11 +11,11 @@ use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Email_Shortcode_Presenter_Interface;
 use Racketmanager\Presentation\Formatters\Email_Date_Formatter;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
-use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Fixture\Fixture_Link_Service;
-use Racketmanager\Services\Fixture\Fixture_Permission_Service;
-use Racketmanager\Services\Team_Service;
-use Racketmanager\Services\Tournament_Service;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
+use Racketmanager\Application\Club\Ports\Team_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 use stdClass;
 use function __;
 use function admin_url;
@@ -31,24 +31,24 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
     /**
      * Initialises the service with required dependencies and site configuration.
      *
-     * @param Tournament_Service               $tournament_service Tournament service dependency.
-     * @param Competition_Service              $competition_service Competition service dependency.
-     * @param Team_Service                     $team_service Team service dependency.
-     * @param Fixture_Link_Service             $fixture_link_service Fixture link service dependency.
-     * @param Fixture_Permission_Service       $permission_service Fixture permission service dependency.
-     * @param string                           $site_url Site URL.
-     * @param string                           $site_name Site name.
-     * @param Rubber_Repository_Interface|null $rubber_repository Optional rubber repository dependency.
-     * @param Option_Gateway_Interface|null    $option_gateway Optional option gateway dependency.
+     * @param Tournament_Service_Interface         $tournament_service Tournament service dependency.
+     * @param Competition_Service_Interface        $competition_service Competition service dependency.
+     * @param Team_Service_Interface               $team_service Team service dependency.
+     * @param Fixture_Link_Service_Interface       $fixture_link_service Fixture link service dependency.
+     * @param Fixture_Permission_Service_Interface $permission_service Fixture permission service dependency.
+     * @param string                               $site_url Site URL.
+     * @param string                               $site_name Site name.
+     * @param Rubber_Repository_Interface|null     $rubber_repository Optional rubber repository dependency.
+     * @param Option_Gateway_Interface|null        $option_gateway Optional option gateway dependency.
      *
      * @return void
      */
     public function __construct(
-        private Tournament_Service $tournament_service,
-        private Competition_Service $competition_service,
-        private Team_Service $team_service,
-        private Fixture_Link_Service $fixture_link_service,
-        private Fixture_Permission_Service $permission_service,
+        private Tournament_Service_Interface $tournament_service,
+        private Competition_Service_Interface $competition_service,
+        private Team_Service_Interface $team_service,
+        private Fixture_Link_Service_Interface $fixture_link_service,
+        private Fixture_Permission_Service_Interface $permission_service,
         private string $site_url,
         private string $site_name,
         private ?Rubber_Repository_Interface $rubber_repository = null,

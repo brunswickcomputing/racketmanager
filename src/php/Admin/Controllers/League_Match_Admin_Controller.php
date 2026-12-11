@@ -13,9 +13,9 @@ use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Exceptions\Fixture_Not_Found_Exception;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Competition\League_Query_Service;
-use Racketmanager\Services\League_Service;
-use Racketmanager\Services\Team_Service;
+use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Service_Interface;
+use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use stdClass;
 
 /**
@@ -29,18 +29,18 @@ final readonly class League_Match_Admin_Controller {
     /**
      * Initialises the service with its required collaborators.
      *
-     * @param League_Service               $league_service League domain service.
-     * @param League_Query_Service         $league_query_service League query service.
-     * @param Team_Service                 $team_service Team domain service.
-     * @param Fixture_Repository_Interface $fixture_repository Fixture repository.
-     * @param Action_Guard_Interface       $action_guard Action authorization guard.
+     * @param League_Service_Interface       $league_service League domain service.
+     * @param League_Query_Service_Interface $league_query_service League query service.
+     * @param Team_Service_Interface         $team_service Team domain service.
+     * @param Fixture_Repository_Interface   $fixture_repository Fixture repository.
+     * @param Action_Guard_Interface         $action_guard Action authorization guard.
      *
      * @return void
      */
     public function __construct(
-        private League_Service $league_service,
-        private League_Query_Service $league_query_service,
-        private Team_Service $team_service,
+        private League_Service_Interface $league_service,
+        private League_Query_Service_Interface $league_query_service,
+        private Team_Service_Interface $team_service,
         private Fixture_Repository_Interface $fixture_repository,
         private Action_Guard_Interface $action_guard,
     ) {

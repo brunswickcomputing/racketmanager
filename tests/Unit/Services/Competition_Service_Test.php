@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\Event;
+use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\Season_Collection;
 use Racketmanager\Domain\Competition\Competition_Settings;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
@@ -101,6 +102,23 @@ class Competition_Service_Test extends TestCase {
 
         $result = $this->service->get_competition( 123 );
         $this->assertSame( $competition, $result );
+    }
+
+    public function test_find_league_by_id_delegates_to_repository_and_returns_league(): void {
+        $league = $this->createStub( League::class );
+        $this->league_repository->expects( $this->once() )->method( 'find_by_id' )
+            ->with( 42 )
+            ->willReturn( $league );
+
+        $this->assertSame( $league, $this->service->find_league_by_id( 42 ) );
+    }
+
+    public function test_find_league_by_id_returns_null_when_repository_finds_nothing(): void {
+        $this->league_repository->expects( $this->once() )->method( 'find_by_id' )
+            ->with( 42 )
+            ->willReturn( null );
+
+        $this->assertNull( $this->service->find_league_by_id( 42 ) );
     }
 
     public function test_get_competition_finds_by_name() {

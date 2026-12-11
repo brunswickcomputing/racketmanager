@@ -4,6 +4,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Finance;
 
+use Racketmanager\Application\Admin\Ports\Finance_Invoice_Action_Dispatcher_Interface;
 use Racketmanager\Application\Finance\Commands\Action_Invoice_Handler;
 use Racketmanager\Infrastructure\Wordpress\Request\Finance\Finance_Request_Parser;
 use Racketmanager\Admin\DTO\Action_Result_DTO;
@@ -21,7 +22,7 @@ use Throwable;
  *
  * The dispatcher validates nonce and capability requirements, sanitises request data, updates invoice state through the finance service or invoice action handler, and returns an action result containing admin messages, redirect query parameters, and optional flash form data.
  */
-final readonly class Finance_Invoice_Action_Dispatcher {
+final readonly class Finance_Invoice_Action_Dispatcher implements Finance_Invoice_Action_Dispatcher_Interface {
     /**
      * Initialise the invoice action handler dependencies.
      *

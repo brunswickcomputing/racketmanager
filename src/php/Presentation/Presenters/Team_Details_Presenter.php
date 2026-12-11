@@ -9,7 +9,7 @@ use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Presentation\View_Models\Team_Details_View_Model;
 use Racketmanager\Presentation\View_Models\Team_Row_View_Model;
-use Racketmanager\Services\Settings_Service;
+use Racketmanager\Application\Ports\Settings_Service_Interface;
 use function __;
 use function add_query_arg;
 use function esc_attr;
@@ -28,14 +28,14 @@ final readonly class Team_Details_Presenter {
     /**
      * Initialise the service with option storage and settings access dependencies.
      *
-     * @param Option_Gateway_Interface $option_gateway Option storage gateway.
-     * @param Settings_Service         $settings_service Settings service.
+     * @param Option_Gateway_Interface   $option_gateway Option storage gateway.
+     * @param Settings_Service_Interface $settings_service Settings service.
      *
      * @return void
      */
     public function __construct(
         private Option_Gateway_Interface $option_gateway,
-        private Settings_Service $settings_service,
+        private Settings_Service_Interface $settings_service,
     ) {
     }
 

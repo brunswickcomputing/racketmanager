@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Event;
 
+use Racketmanager\Application\Admin\Ports\Event_Action_Dispatcher_Interface;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\Event_Factory;
 use Racketmanager\Admin\DTO\Action_Result_DTO;
@@ -29,7 +30,7 @@ use stdClass;
 /**
  * Handles event configuration mutations (add event config, update event config).
  */
-readonly final class Event_Action_Dispatcher {
+readonly final class Event_Action_Dispatcher implements Event_Action_Dispatcher_Interface {
 
     public function __construct(
         private Competition_Service $competition_service,

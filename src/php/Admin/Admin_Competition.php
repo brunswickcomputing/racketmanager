@@ -13,8 +13,8 @@ use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
-use Racketmanager\Services\Admin\Admin_Message_Service;
-use Racketmanager\Services\Container\Simple_Container;
+use Racketmanager\Application\Admin\Ports\Admin_Message_Service_Interface;
+use Racketmanager\Application\Admin\Ports\Controller_Locator_Interface;
 use Throwable;
 
 /**
@@ -27,16 +27,16 @@ final readonly class Admin_Competition {
     /**
      * Initialises the admin dependencies.
      *
-     * @param Simple_Container       $container Service container instance.
-     * @param Admin_Message_Service  $message_service Message service instance.
-     * @param Admin_Action_Adapter   $actions Admin action adapter instance.
-     * @param Admin_Screen_Presenter $screens Admin screen presenter instance.
+     * @param Controller_Locator_Interface    $controllers Lazy controller locator.
+     * @param Admin_Message_Service_Interface $message_service Message service instance.
+     * @param Admin_Action_Adapter            $actions Admin action adapter instance.
+     * @param Admin_Screen_Presenter          $screens Admin screen presenter instance.
      *
      * @return void
      */
     public function __construct(
-        private Simple_Container $container,
-        private Admin_Message_Service $message_service,
+        private Controller_Locator_Interface $controllers,
+        private Admin_Message_Service_Interface $message_service,
         Admin_Action_Adapter $actions,
         Admin_Screen_Presenter $screens,
     ) {
@@ -78,7 +78,7 @@ final readonly class Admin_Competition {
         $flash_data = $flash['flash_data'] ?? array();
 
         /** @var Competition_Config_Admin_Controller $controller */
-        $controller = $this->container->get( Competition_Config_Admin_Controller::class );
+        $controller = $this->controllers->get( Competition_Config_Admin_Controller::class );
         $this->complete_request(
             $controller->config_page(
                 $this->actions->query(),
@@ -108,7 +108,7 @@ final readonly class Admin_Competition {
         }
 
         /** @var Competition_Season_Modify_Admin_Controller $controller */
-        $controller = $this->container->get( Competition_Season_Modify_Admin_Controller::class );
+        $controller = $this->controllers->get( Competition_Season_Modify_Admin_Controller::class );
         $this->complete_request(
             $controller->season_modify_page(
                 $this->actions->query(),

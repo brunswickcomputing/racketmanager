@@ -12,7 +12,7 @@ use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
-use Racketmanager\Services\Fixture\Fixture_Detail_Service;
+use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 
 /**
  * Presenter for Results Checker
@@ -21,14 +21,14 @@ readonly class Results_Checker_Presenter {
     private const string RESULT_SUFFIX = 'result/';
 
     /**
-     * @param Fixture_Repository_Interface $fixture_repository Fixture repository.
-     * @param Player_Repository_Interface $player_repository Player repository.
-     * @param Team_Repository_Interface $team_repository Team repository.
-     * @param League_Repository_Interface $league_repository League repository.
-     * @param Fixture_Detail_Service $fixture_detail_service Fixture detail service.
+     * @param Fixture_Repository_Interface     $fixture_repository Fixture repository.
+     * @param Player_Repository_Interface      $player_repository Player repository.
+     * @param Team_Repository_Interface        $team_repository Team repository.
+     * @param League_Repository_Interface      $league_repository League repository.
+     * @param Fixture_Detail_Service_Interface $fixture_detail_service Fixture detail service.
      */
     public function __construct(
-        private Fixture_Repository_Interface $fixture_repository, private Player_Repository_Interface $player_repository, private Team_Repository_Interface $team_repository, private League_Repository_Interface $league_repository, private Fixture_Detail_Service $fixture_detail_service
+        private Fixture_Repository_Interface $fixture_repository, private Player_Repository_Interface $player_repository, private Team_Repository_Interface $team_repository, private League_Repository_Interface $league_repository, private Fixture_Detail_Service_Interface $fixture_detail_service
     ) {
     }
 
@@ -36,7 +36,7 @@ readonly class Results_Checker_Presenter {
      * Map a collection of entities
      *
      * @param Results_Checker[] $checkers Entities.
-     * @param string $current_filter Current filter.
+     * @param string            $current_filter Current filter.
      *
      * @return Results_Checker_View_Model[]
      */
@@ -48,7 +48,7 @@ readonly class Results_Checker_Presenter {
      * Map Results_Checker entity to View Model
      *
      * @param Results_Checker $checker Entity.
-     * @param string $current_filter Current filter.
+     * @param string          $current_filter Current filter.
      *
      * @return Results_Checker_View_Model
      */
@@ -183,7 +183,7 @@ readonly class Results_Checker_Presenter {
     /**
      * Get tooltip
      *
-     * @param int|null $updated_user User ID.
+     * @param int|null    $updated_user User ID.
      * @param string|null $updated_date Updated date.
      *
      * @return string

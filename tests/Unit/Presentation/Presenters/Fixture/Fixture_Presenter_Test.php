@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Presentation\Presenters\Fixture;
 
+use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
+
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -23,9 +25,8 @@ use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Result_Update
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Switch_Teams_Request;
 use Racketmanager\Presentation\Presenters\Fixture_Presenter;
 use Racketmanager\Presentation\View_Models\Team_Match_Row_View_Model;
-use Racketmanager\Services\Fixture\Fixture_Link_Service;
 use Racketmanager\Services\View\Php_View_Renderer;
-use Racketmanager\Services\View\Template_Scope;
+use Racketmanager\Application\View\Template_Scope;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\Creates_Team_Match_Row_Presenter;
 use Racketmanager\Tests\Helpers\Event_Test_Factory;
@@ -259,7 +260,7 @@ class Fixture_Presenter_Test extends TestCase {
     }
 
     public function test_map_to_switch_teams_read_model(): void {
-        $link_service = $this->createStub( Fixture_Link_Service::class );
+        $link_service = $this->createStub( Fixture_Link_Service_Interface::class );
         $link_service->method( 'get_fixture_link' )->willReturn( 'https://example.com/match/123' );
         $presenter = $this->make_presenter( link_service: $link_service );
 

@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Cup;
 
+use Racketmanager\Application\Admin\Ports\Cup_Plan_Action_Dispatcher_Interface;
 use Racketmanager\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
@@ -19,7 +20,7 @@ use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition_Service;
 
-class Cup_Plan_Action_Dispatcher {
+class Cup_Plan_Action_Dispatcher implements Cup_Plan_Action_Dispatcher_Interface {
 
     public function __construct(
         private readonly Competition_Service $competition_service,

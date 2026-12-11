@@ -3,6 +3,12 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Presentation\Presenters;
 
+use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
+use Racketmanager\Application\Club\Ports\Team_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\Event;
@@ -14,19 +20,14 @@ use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Presentation\Presenters\Email_Shortcode_Presenter;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
-use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Fixture\Fixture_Link_Service;
-use Racketmanager\Services\Fixture\Fixture_Permission_Service;
-use Racketmanager\Services\Team_Service;
-use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Tests\Helpers\Club_Test_Factory;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use stdClass;
 
 class Email_Shortcode_Presenter_Test extends TestCase {
-    private Tournament_Service $tournament_service;
-    private Fixture_Link_Service $fixture_link_service;
+    private Tournament_Service_Interface $tournament_service;
+    private Fixture_Link_Service_Interface $fixture_link_service;
     private Email_Shortcode_Presenter $presenter;
     private string $site_url = 'https://example.com';
     private string $site_name = 'Test Site';
@@ -44,17 +45,17 @@ class Email_Shortcode_Presenter_Test extends TestCase {
         $this->test_competitions = [];
         $this->test_teams        = [];
 
-        $this->tournament_service = $this->createStub( Tournament_Service::class );
-        $competition_service      = $this->createStub( Competition_Service::class );
-        $team_service = $this->createStub( Team_Service::class );
-        $this->fixture_link_service = $this->createStub( Fixture_Link_Service::class );
-        $permission_service = $this->createStub( Fixture_Permission_Service::class );
+        $this->tournament_service = $this->createStub( Tournament_Service_Interface::class );
+        $competition_service      = $this->createStub( Competition_Service_Interface::class );
+        $team_service = $this->createStub( Team_Service_Interface::class );
+        $this->fixture_link_service = $this->createStub( Fixture_Link_Service_Interface::class );
+        $permission_service = $this->createStub( Fixture_Permission_Service_Interface::class );
 
         $team_service->method( 'get_team_details' )->willReturnCallback( fn( int $id ) => $this->test_teams[ $id ] ?? null );
 
         $league_repo = $this->createStub( League_Repository_Interface::class );
         $league_repo->method( 'find_by_id' )->willReturnCallback( fn( int $id ) => $this->test_leagues[ $id ] ?? null );
-        $competition_service->method( 'get_league_repository' )->willReturn( $league_repo );
+        $competition_service->method( 'find_league_by_id' )->willReturnCallback( fn( int $id ) => $league_repo->find_by_id( $id ) );
         $competition_service->method( 'get_event_by_id' )->willReturnCallback( fn( int $id ) => $this->test_events[ $id ] ?? null );
         $competition_service->method( 'get_by_id' )->willReturnCallback( fn( int $id ) => $this->test_competitions[ $id ] ?? null );
 

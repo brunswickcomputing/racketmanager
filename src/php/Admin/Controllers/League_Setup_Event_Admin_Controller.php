@@ -17,7 +17,7 @@ use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
-use Racketmanager\Services\Admin\League\Event_Setup_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\Event_Setup_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 
 final readonly class League_Setup_Event_Admin_Controller {
@@ -25,7 +25,7 @@ final readonly class League_Setup_Event_Admin_Controller {
     public function __construct(
         private Event_Repository_Interface $event_repository,
         private Action_Guard_Interface $action_guard,
-        private Event_Setup_Action_Dispatcher $event_setup_dispatcher,
+        private Event_Setup_Action_Dispatcher_Interface $event_setup_dispatcher,
     ) {
     }
 

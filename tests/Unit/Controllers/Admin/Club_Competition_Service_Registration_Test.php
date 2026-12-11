@@ -39,6 +39,7 @@ use Racketmanager\Services\Finance_Service;
 use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Registration_Service;
+use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
 use Racketmanager\Services\Season_Service;
 use Racketmanager\Services\Team_Service;
 use Racketmanager\Services\Tournament_Service;
@@ -63,6 +64,7 @@ final class Club_Competition_Service_Registration_Test extends TestCase {
         $container->set( League_Query_Service_Interface::class, fn() => $this->createStub( League_Query_Service::class ) );
         $container->set( Finance_Service_Interface::class, fn() => $this->createStub( Finance_Service::class ) );
         $container->set( Season_Service::class, fn() => $this->createStub( Season_Service::class ) );
+        $container->alias( Season_Service_Interface::class, Season_Service::class );
         $container->set( Registration_Service_Interface::class, fn() => $this->createStub( Registration_Service::class ) );
         $container->set( Event_Repository_Interface::class, fn() => $this->createStub( Event_Repository_Interface::class ) );
         $container->set( Player_Repository_Interface::class, fn() => $this->createStub( Player_Repository_Interface::class ) );

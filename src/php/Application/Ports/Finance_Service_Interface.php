@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Ports;
 
+use Racketmanager\Domain\DTO\Finance\Charge_Details_DTO;
 use Racketmanager\Domain\DTO\Finance\Invoice_Full_Details_DTO;
 use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Domain\Finance\Invoice;
@@ -126,4 +127,37 @@ interface Finance_Service_Interface {
      * @return void
      */
     public function update_payment( string $payment_intent_id, string $status = 'paid' ): void;
+
+    /**
+     * Get a charge with its details.
+     *
+     * @param int|string|null $charge_id Charge id.
+     * @return Charge_Details_DTO
+     */
+    public function get_charge_with_details( int|string|null $charge_id ): Charge_Details_DTO;
+
+    /**
+     * Get charges matching criteria.
+     *
+     * @param array $criteria Criteria.
+     * @return array
+     */
+    public function get_charges_by_criteria( array $criteria ): array;
+
+    /**
+     * Get charges for clubs.
+     *
+     * @param int $charge_id Charge id.
+     * @return array
+     */
+    public function get_charges_for_clubs( int $charge_id ): array;
+
+    /**
+     * Get the invoice for a charge and club.
+     *
+     * @param int|null $charge_id Charge id.
+     * @param int|null $club_id Club id.
+     * @return Invoice|null
+     */
+    public function get_invoice_by_charge_and_club( ?int $charge_id, ?int $club_id ): ?Invoice;
 }

@@ -13,15 +13,15 @@ use Racketmanager\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
-use Racketmanager\Services\Admin\League\League_Contact_Action_Dispatcher;
-use Racketmanager\Services\Admin\League\League_Match_Action_Dispatcher;
-use Racketmanager\Services\Admin\League\League_Team_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\League_Contact_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\League_Match_Action_Dispatcher_Interface;
+use Racketmanager\Application\Admin\Ports\League_Team_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Services\Competition\League_Query_Service;
-use Racketmanager\Services\Fixture\Fixture_Detail_Service;
-use Racketmanager\Services\League_Service;
-use Racketmanager\Services\Standings\Standings_Service;
+use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Service_Interface;
+use Racketmanager\Application\League\Ports\Standings_Service_Interface;
 use RuntimeException;
 use Throwable;
 
@@ -33,32 +33,32 @@ final readonly class League_Standings_Admin_Controller {
     /**
      * Initialises the controller with league services, dispatchers, presenters, repositories, and guards.
      *
-     * @param League_Service                      $league_service Service for league operations.
-     * @param League_Query_Service                $league_query_service Service for querying league data.
-     * @param League_Team_Action_Dispatcher       $league_team_dispatcher Dispatcher for league team actions.
-     * @param League_Match_Action_Dispatcher      $league_match_dispatcher Dispatcher for league match actions.
-     * @param League_Contact_Action_Dispatcher    $league_contact_dispatcher Dispatcher for league contact actions.
-     * @param Admin_Championship_Finals_Presenter $finals_presenter Presenter for championship finals administration.
-     * @param Admin_League_Matches_Presenter      $matches_presenter Presenter for league matches administration.
-     * @param Fixture_Detail_Service              $fixture_detail_service Service for fixture detail operations.
-     * @param Standings_Service                   $standings_service Service for standings operations.
-     * @param League_Team_Repository_Interface    $league_team_repository Repository for league team data.
-     * @param Action_Guard_Interface              $action_guard Guard for validating allowed actions.
-     * @param Http_Request_Interface              $request Request source used to detect HTTP method.
+     * @param League_Service_Interface                   $league_service Service for league operations.
+     * @param League_Query_Service_Interface             $league_query_service Service for querying league data.
+     * @param League_Team_Action_Dispatcher_Interface    $league_team_dispatcher Dispatcher for league team actions.
+     * @param League_Match_Action_Dispatcher_Interface   $league_match_dispatcher Dispatcher for league match actions.
+     * @param League_Contact_Action_Dispatcher_Interface $league_contact_dispatcher Dispatcher for league contact actions.
+     * @param Admin_Championship_Finals_Presenter        $finals_presenter Presenter for championship finals administration.
+     * @param Admin_League_Matches_Presenter             $matches_presenter Presenter for league matches administration.
+     * @param Fixture_Detail_Service_Interface           $fixture_detail_service Service for fixture detail operations.
+     * @param Standings_Service_Interface                $standings_service Service for standings operations.
+     * @param League_Team_Repository_Interface           $league_team_repository Repository for league team data.
+     * @param Action_Guard_Interface                     $action_guard Guard for validating allowed actions.
+     * @param Http_Request_Interface                     $request Request source used to detect HTTP method.
      *
      * @return void
      * @throws Throwable This constructor does not throw exceptions directly.
      */
     public function __construct(
-        private League_Service $league_service,
-        private League_Query_Service $league_query_service,
-        private League_Team_Action_Dispatcher $league_team_dispatcher,
-        private League_Match_Action_Dispatcher $league_match_dispatcher,
-        private League_Contact_Action_Dispatcher $league_contact_dispatcher,
+        private League_Service_Interface $league_service,
+        private League_Query_Service_Interface $league_query_service,
+        private League_Team_Action_Dispatcher_Interface $league_team_dispatcher,
+        private League_Match_Action_Dispatcher_Interface $league_match_dispatcher,
+        private League_Contact_Action_Dispatcher_Interface $league_contact_dispatcher,
         private Admin_Championship_Finals_Presenter $finals_presenter,
         private Admin_League_Matches_Presenter $matches_presenter,
-        private Fixture_Detail_Service $fixture_detail_service,
-        private Standings_Service $standings_service,
+        private Fixture_Detail_Service_Interface $fixture_detail_service,
+        private Standings_Service_Interface $standings_service,
         private League_Team_Repository_Interface $league_team_repository,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,

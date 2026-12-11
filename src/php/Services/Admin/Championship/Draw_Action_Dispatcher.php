@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Championship;
 
+use Racketmanager\Application\Admin\Ports\Draw_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Handler_Interface;
 use Racketmanager\Application\Tournament\Commands\Generate_Tournament_Bracket_Handler;
@@ -22,7 +23,7 @@ use Throwable;
  * may include a tab override. Render-only requests, unknown action triggers, and unsupported handler methods resolve to
  * empty responses, while authorisation failures are converted into error responses.
  */
-readonly class Draw_Action_Dispatcher {
+readonly class Draw_Action_Dispatcher implements Draw_Action_Dispatcher_Interface {
 
     /**
      * Creates an instance with the handlers and guard required to process draw actions.
@@ -46,13 +47,17 @@ readonly class Draw_Action_Dispatcher {
      * The method returns an empty response for render-only requests or unknown action triggers, converts authorisation failures
      * into an error response, and otherwise delegates execution to the resolved action handler.
      *
-     * @param Draw_Action_Request_DTO $dto Draw action request data containing submitted form values and related context.
+     * @param object $dto Draw action request data containing submitted form values and related context.
      *
      * @return Draw_Action_Response_DTO Response message, message type, and optional tab override for the handled action.
      *
-     * @throws Throwable If policy resolution, action invocation, tab override resolution, or response construction fails.
+     * @phpstan-param Draw_Action_Request_DTO $dto
+     * @throws \InvalidArgumentException If the request is not a draw action DTO.
      */
-    public function handle( Draw_Action_Request_DTO $dto ): Draw_Action_Response_DTO {
+    public function handle( object $dto ): object {
+        if ( ! $dto instanceof Draw_Action_Request_DTO ) {
+            throw new \InvalidArgumentException( 'Expected Draw_Action_Request_DTO.' );
+        }
         $post = $dto->post;
 
         // 0) no-op: nothing to do (render only)

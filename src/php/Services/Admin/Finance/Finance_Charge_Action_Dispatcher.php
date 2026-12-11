@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Finance;
 
+use Racketmanager\Application\Admin\Ports\Finance_Charge_Action_Dispatcher_Interface;
 use Exception;
 use Racketmanager\Application\Finance\Commands\Generate_Charge_Invoices_Command;
 use Racketmanager\Application\Finance\Commands\Generate_Charge_Invoices_Handler;
@@ -36,7 +37,7 @@ use WP_Error;
  * services and handlers, and returns user-facing messages, redirect query parameters, and flash data
  * for validation failures.
  */
-final readonly class Finance_Charge_Action_Dispatcher {
+final readonly class Finance_Charge_Action_Dispatcher implements Finance_Charge_Action_Dispatcher_Interface {
     /**
      * Initialise the instance with required finance, action guard, and charge invoice generation services.
      *

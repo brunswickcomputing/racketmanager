@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Player;
 
+use Racketmanager\Application\Admin\Ports\Player_Error_Action_Dispatcher_Interface;
 use Exception;
 use Racketmanager\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Admin\DTO\Admin_Message_Type;
@@ -20,7 +21,7 @@ use Racketmanager\Services\Player_Service;
 /**
  * Handles player error bulk mutations.
  */
-readonly final class Player_Error_Action_Dispatcher {
+readonly final class Player_Error_Action_Dispatcher implements Player_Error_Action_Dispatcher_Interface {
 
     public function __construct(
         private Player_Service $player_service,

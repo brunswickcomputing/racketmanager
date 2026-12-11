@@ -15,7 +15,7 @@ use WP_Error;
  * validation for required season names and prevention of duplicate season
  * records.
  */
-class Season_Service {
+class Season_Service implements \Racketmanager\Application\Competition\Ports\Season_Service_Interface {
     private Season_Repository_Interface $season_repository;
 
     /**

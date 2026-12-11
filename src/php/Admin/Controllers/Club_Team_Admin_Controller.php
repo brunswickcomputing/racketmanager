@@ -19,12 +19,12 @@ use Racketmanager\Exceptions\Invalid_Argument_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
-use Racketmanager\Services\Club_Service;
-use Racketmanager\Services\Competition\League_Query_Service;
-use Racketmanager\Services\League_Service;
+use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Application\Common\Match_Day_Lookup;
-use Racketmanager\Services\Team_Service;
-use Racketmanager\Services\Tournament_Service;
+use Racketmanager\Application\Club\Ports\Team_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 
 /**
  * Coordinates the WordPress admin team-editing workflow for club, league, and tournament contexts.
@@ -38,21 +38,21 @@ final readonly class Club_Team_Admin_Controller {
     /**
      * Initialises the service with required tournament, league, team, club, query, and action guard dependencies.
      *
-     * @param Tournament_Service     $tournament_service Tournament service dependency.
-     * @param League_Service         $league_service League service dependency.
-     * @param Team_Service           $team_service Team service dependency.
-     * @param Club_Service           $club_service Club service dependency.
-     * @param League_Query_Service   $league_query_service League query service dependency.
-     * @param Action_Guard_Interface $action_guard Action guard dependency.
+     * @param Tournament_Service_Interface   $tournament_service Tournament service dependency.
+     * @param League_Service_Interface       $league_service League service dependency.
+     * @param Team_Service_Interface         $team_service Team service dependency.
+     * @param Club_Service_Interface         $club_service Club service dependency.
+     * @param League_Query_Service_Interface $league_query_service League query service dependency.
+     * @param Action_Guard_Interface         $action_guard Action guard dependency.
      *
      * @return void
      */
     public function __construct(
-        private Tournament_Service $tournament_service,
-        private League_Service $league_service,
-        private Team_Service $team_service,
-        private Club_Service $club_service,
-        private League_Query_Service $league_query_service,
+        private Tournament_Service_Interface $tournament_service,
+        private League_Service_Interface $league_service,
+        private Team_Service_Interface $team_service,
+        private Club_Service_Interface $club_service,
+        private League_Query_Service_Interface $league_query_service,
         private Action_Guard_Interface $action_guard,
     ) {
     }

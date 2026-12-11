@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Season;
 
+use Racketmanager\Application\Admin\Ports\Season_Action_Dispatcher_Interface;
 use Racketmanager\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Exceptions\Invalid_Argument_Exception;
@@ -20,7 +21,7 @@ use Racketmanager\Services\Season_Service;
 /**
  * Handles season mutations for the seasons admin screen (add season, bulk delete seasons).
  */
-final readonly class Season_Action_Dispatcher {
+final readonly class Season_Action_Dispatcher implements Season_Action_Dispatcher_Interface {
 
     /**
      * @param Season_Service         $season_service a Season_Service instance.

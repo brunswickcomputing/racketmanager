@@ -36,7 +36,7 @@ use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
-use Racketmanager\Services\Admin\Admin_Message_Service;
+use Racketmanager\Application\Admin\Ports\Admin_Message_Service_Interface;
 use Throwable;
 
 /**
@@ -50,7 +50,7 @@ final readonly class Admin_Cup {
     /**
      * Initialises the cup administration coordinator with its services, presenters, and optional controllers.
      *
-     * @param Admin_Message_Service                             $message_service Handles admin-facing messages.
+     * @param Admin_Message_Service_Interface                   $message_service Handles admin-facing messages.
      * @param Admin_Action_Adapter                              $actions Provides access to current admin request actions and data.
      * @param Admin_Screen_Presenter                            $screens Presents admin screen state and flash messages.
      * @param Cup_Competitions_Admin_Controller|Closure|null    $competitions_controller Cup competitions controller or lazy factory.
@@ -71,7 +71,7 @@ final readonly class Admin_Cup {
      * @return void
      */
     public function __construct(
-        private Admin_Message_Service $message_service,
+        private Admin_Message_Service_Interface $message_service,
         Admin_Action_Adapter $actions,
         Admin_Screen_Presenter $screens,
         private Cup_Competitions_Admin_Controller|Closure|null $competitions_controller = null,

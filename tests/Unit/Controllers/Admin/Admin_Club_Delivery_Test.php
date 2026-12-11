@@ -280,7 +280,7 @@ final class Admin_Club_Delivery_Test extends TestCase {
 
         $renderer = new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
         $this->container->set( Admin_Screen_Presenter::class, fn( $c ) => new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter( $renderer, $c->get( Admin_Message_Service::class ) ) );
-        $this->container->set( Admin_Club::class, fn( $c ) => new Admin_Club( $c, $c->get( Admin_Message_Service::class ), $c->get( Admin_Action_Adapter::class ), $c->get( Admin_Screen_Presenter::class ) ) );
+        $this->container->set( Admin_Club::class, fn( $c ) => new Admin_Club( new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $c ), $c->get( Admin_Message_Service::class ), $c->get( Admin_Action_Adapter::class ), $c->get( Admin_Screen_Presenter::class ) ) );
         $this->screen = $this->container->get( Admin_Club::class );
 
         $warnings = array();

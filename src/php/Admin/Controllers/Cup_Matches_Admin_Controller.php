@@ -14,11 +14,11 @@ use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\Draw_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
-use Racketmanager\Services\Competition\League_Query_Service;
-use Racketmanager\Services\Competition_Service;
+use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 
 /**
  * Handles the WordPress admin cup matches screen.
@@ -32,20 +32,20 @@ final readonly class Cup_Matches_Admin_Controller {
     /**
      * Initialises the service with required competition, league, draw action, and guard dependencies.
      *
-     * @param Competition_Service         $competition_service Service for competition-related operations.
-     * @param League_Repository_Interface $league_repository Repository for league persistence operations.
-     * @param League_Query_Service        $league_query_service Service for querying league data.
-     * @param Draw_Action_Dispatcher      $draw_action_dispatcher Dispatcher for draw-related actions.
-     * @param Action_Guard_Interface      $action_guard Guard for validating whether actions are allowed.
-     * @param Http_Request_Interface      $request Request source used to detect HTTP method.
+     * @param Competition_Service_Interface    $competition_service Service for competition-related operations.
+     * @param League_Repository_Interface      $league_repository Repository for league persistence operations.
+     * @param League_Query_Service_Interface   $league_query_service Service for querying league data.
+     * @param Draw_Action_Dispatcher_Interface $draw_action_dispatcher Dispatcher for draw-related actions.
+     * @param Action_Guard_Interface           $action_guard Guard for validating whether actions are allowed.
+     * @param Http_Request_Interface           $request Request source used to detect HTTP method.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service $competition_service,
+        private Competition_Service_Interface $competition_service,
         private League_Repository_Interface $league_repository,
-        private League_Query_Service $league_query_service,
-        private Draw_Action_Dispatcher $draw_action_dispatcher,
+        private League_Query_Service_Interface $league_query_service,
+        private Draw_Action_Dispatcher_Interface $draw_action_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
     ) {

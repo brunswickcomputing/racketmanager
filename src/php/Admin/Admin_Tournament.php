@@ -22,7 +22,7 @@ use Racketmanager\Admin\Controllers\Tournament_Team_Admin_Controller;
 use Racketmanager\Admin\Controllers\Tournament_Tournaments_Admin_Controller;
 use Racketmanager\Admin\View_Models\Competitions_Page_View_Model;
 use Racketmanager\Admin\View_Models\Contact_Page_View_Model;
-use Racketmanager\Services\Admin\Admin_Message_Service;
+use Racketmanager\Application\Admin\Ports\Admin_Message_Service_Interface;
 use Racketmanager\Admin\View_Models\Tournament_Draw_Page_View_Model;
 use Racketmanager\Admin\View_Models\Tournament_Information_Page_View_Model;
 use Racketmanager\Admin\View_Models\Tournament_Fixtures_Page_View_Model;
@@ -56,7 +56,7 @@ final readonly class Admin_Tournament {
     /**
      * Initialise the admin coordinator with required services and optional controller dependencies.
      *
-     * @param Admin_Message_Service                                       $message_service Service used to manage admin messages.
+     * @param Admin_Message_Service_Interface                             $message_service Service used to manage admin messages.
      * @param Admin_Action_Adapter                                        $actions Adapter used to access request actions and form data.
      * @param Admin_Screen_Presenter                                      $screens Presenter used to render admin screens.
      * @param Teams_Admin_Controller|Closure|null                         $teams_controller Teams controller instance, lazy factory, or null to resolve later.
@@ -78,7 +78,7 @@ final readonly class Admin_Tournament {
      * @return void
      */
     public function __construct(
-        private Admin_Message_Service $message_service,
+        private Admin_Message_Service_Interface $message_service,
         Admin_Action_Adapter $actions,
         Admin_Screen_Presenter $screens,
         private Teams_Admin_Controller|Closure|null $teams_controller = null,

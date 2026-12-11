@@ -82,7 +82,7 @@ class Deprecation_And_Fixture_Migration_Test extends TestCase {
         $handler = new Results_Fixtures_Tab_Handler(
             $repo,
             new Admin_Results_Match_Presenter(
-                new Admin_Date_Presenter(),
+                new Admin_Date_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ),
                 $this->createStub( League_Repository_Interface::class )
             ),
             $this->createStub( Option_Service::class ),
@@ -104,7 +104,7 @@ class Deprecation_And_Fixture_Migration_Test extends TestCase {
         $handler = new Results_Fixtures_Tab_Handler(
             $repo,
             new Admin_Results_Match_Presenter(
-                new Admin_Date_Presenter(),
+                new Admin_Date_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ),
                 $this->createStub( League_Repository_Interface::class )
             ),
             $this->createStub( Option_Service::class ),

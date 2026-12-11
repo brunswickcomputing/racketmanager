@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\League;
 
+use Racketmanager\Application\Admin\Ports\League_Constitution_Action_Dispatcher_Interface;
 use InvalidArgumentException;
 use Racketmanager\Services\Admin\Admin_Command_Input as Input;
 use Racketmanager\Application\Admin\Commands\League_Constitution_Handler;
@@ -39,7 +40,7 @@ use Racketmanager\Services\League_Service;
  * operation, normalises input into command objects, and returns an action result
  * describing the outcome. Unsupported or absent actions return an empty result.
  */
-final readonly class League_Constitution_Action_Dispatcher {
+final readonly class League_Constitution_Action_Dispatcher implements League_Constitution_Action_Dispatcher_Interface {
 
     /**
      * Constructs the league constitution handler with the required guards, repositories, and services.

@@ -517,7 +517,7 @@ final class Admin_Competition_Delivery_Test extends TestCase {
         $real_renderer = new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
         $this->container->set( View_Renderer_Interface::class, static fn() => $real_renderer );
         $this->container->set( Admin_Screen_Presenter::class, static fn( $c ) => new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter( $real_renderer, $c->get( Admin_Message_Service::class ) ) );
-        $this->container->set( Admin_Competition::class, fn( $c ) => new Admin_Competition( $c, $c->get( Admin_Message_Service::class ), $c->get( Admin_Action_Adapter::class ), $c->get( Admin_Screen_Presenter::class ) ) );
+        $this->container->set( Admin_Competition::class, fn( $c ) => new Admin_Competition( new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $c ), $c->get( Admin_Message_Service::class ), $c->get( Admin_Action_Adapter::class ), $c->get( Admin_Screen_Presenter::class ) ) );
         $this->screen = $this->container->get( Admin_Competition::class );
 
         $_GET['competition_id'] = '1';
@@ -573,7 +573,7 @@ final class Admin_Competition_Delivery_Test extends TestCase {
         $real_renderer = new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
         $this->container->set( View_Renderer_Interface::class, static fn() => $real_renderer );
         $this->container->set( Admin_Screen_Presenter::class, static fn( $c ) => new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter( $real_renderer, $c->get( Admin_Message_Service::class ) ) );
-        $this->container->set( Admin_Competition::class, fn( $c ) => new Admin_Competition( $c, $c->get( Admin_Message_Service::class ), $c->get( Admin_Action_Adapter::class ), $c->get( Admin_Screen_Presenter::class ) ) );
+        $this->container->set( Admin_Competition::class, fn( $c ) => new Admin_Competition( new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $c ), $c->get( Admin_Message_Service::class ), $c->get( Admin_Action_Adapter::class ), $c->get( Admin_Screen_Presenter::class ) ) );
         $this->screen = $this->container->get( Admin_Competition::class );
 
         $_GET['competition_id'] = '1';
@@ -706,7 +706,7 @@ final class Admin_Competition_Delivery_Test extends TestCase {
         $real_renderer = new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
         $this->container->set( View_Renderer_Interface::class, static fn() => $real_renderer );
         $this->container->set( Admin_Screen_Presenter::class, static fn( $c ) => new Admin_Screen_Presenter( $real_renderer, $c->get( Admin_Message_Service::class ) ) );
-        $this->container->set( Admin_Competition::class, fn( $c ) => new Admin_Competition( $c, $c->get( Admin_Message_Service::class ), $c->get( Admin_Action_Adapter::class ), $c->get( Admin_Screen_Presenter::class ) ) );
+        $this->container->set( Admin_Competition::class, fn( $c ) => new Admin_Competition( new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $c ), $c->get( Admin_Message_Service::class ), $c->get( Admin_Action_Adapter::class ), $c->get( Admin_Screen_Presenter::class ) ) );
         $this->screen = $this->container->get( Admin_Competition::class );
 
         $_GET['competition_id'] = '1';

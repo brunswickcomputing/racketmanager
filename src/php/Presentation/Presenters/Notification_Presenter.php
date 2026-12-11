@@ -18,11 +18,11 @@ use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Domain\DTO\Export\Export_Criteria;
 use Racketmanager\Application\Notification\Ports\Notification_Presenter_Interface;
-use Racketmanager\Services\Competition\League_Query_Service;
-use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Fixture\Fixture_Link_Service;
-use Racketmanager\Services\Fixture\Fixture_Permission_Service;
-use Racketmanager\Services\Team_Service;
+use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
+use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
+use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use stdClass;
 use function __;
 use function sanitize_title;
@@ -34,13 +34,13 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
         private Club_Repository_Interface $club_repository,
         private Tournament_Repository_Interface $tournament_repository,
         private Fixture_Repository_Interface $fixture_repository,
-        private Fixture_Link_Service $fixture_link_service,
-        private Team_Service $team_service,
-        private Competition_Service $competition_service,
-        private Fixture_Permission_Service $permission_service,
+        private Fixture_Link_Service_Interface $fixture_link_service,
+        private Team_Service_Interface $team_service,
+        private Competition_Service_Interface $competition_service,
+        private Fixture_Permission_Service_Interface $permission_service,
         private string $site_url,
         private string $site_name,
-        private League_Query_Service $league_query_service,
+        private League_Query_Service_Interface $league_query_service,
         private ?Rubber_Repository_Interface $rubber_repository = null,
         private ?Option_Gateway_Interface $option_gateway = null,
     ) {
@@ -55,7 +55,7 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
         $competition_type = $this->normalize_competition_type( $args['competition_type'] ?? '' );
         $is_tournament    = 'tournament' === $competition_type;
 
-        $league          = $this->competition_service->get_league_repository()->find_by_id( (int) $fixture->get_league_id() );
+        $league          = $this->competition_service->find_league_by_id( (int) $fixture->get_league_id() );
         $event           = $this->competition_service->get_event_by_id( $league->get_event_id() );
         $competition_obj = $this->competition_service->get_by_id( $event->get_competition_id() );
 

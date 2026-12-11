@@ -16,8 +16,8 @@ use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Presentation\Presenters\Results_Checker_Presenter;
 use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\Results_Checker_Action_Dispatcher_Interface;
-use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Season_Service;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
 
 /**
  * Class Results_Checker_Tab_Handler
@@ -29,15 +29,15 @@ final readonly class Results_Checker_Tab_Handler {
     /**
      * @param Results_Checker_Repository_Interface        $results_checker_repository        Results checker repository.
      * @param Results_Checker_Presenter                   $results_checker_presenter         Results checker presenter.
-     * @param Competition_Service                         $competition_service               Competition service.
-     * @param Season_Service                              $season_service                    Season service.
+     * @param Competition_Service_Interface               $competition_service               Competition service.
+     * @param Season_Service_Interface                    $season_service                    Season service.
      * @param Results_Checker_Action_Dispatcher_Interface $results_checker_action_dispatcher Dispatcher for results checker actions.
      */
     public function __construct(
         private Results_Checker_Repository_Interface $results_checker_repository,
         private Results_Checker_Presenter $results_checker_presenter,
-        private Competition_Service $competition_service,
-        private Season_Service $season_service,
+        private Competition_Service_Interface $competition_service,
+        private Season_Service_Interface $season_service,
         private Results_Checker_Action_Dispatcher_Interface $results_checker_action_dispatcher,
     ) {
     }

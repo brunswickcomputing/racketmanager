@@ -90,7 +90,7 @@ final class Email_Templates_Render_Test extends TestCase {
         $this->league_repository  = $this->createStub( League_Repository_Interface::class );
         $permission_service       = $this->createStub( Fixture_Permission_Service::class );
 
-        $this->competition_service->method( 'get_league_repository' )->willReturn( $this->league_repository );
+        $this->competition_service->method( 'find_league_by_id' )->willReturnCallback( fn( int $id ) => $this->league_repository->find_by_id( $id ) );
 
         $this->presenter = new Notification_Presenter(
             $this->team_repository,

@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Tournament;
 
+use Racketmanager\Application\Tournament\Ports\Tournament_Fixtures_Admin_Service_Interface;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Admin\DTO\Tournament\Tournament_Fixtures_Data_DTO;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
@@ -21,7 +22,7 @@ use Racketmanager\Services\Tournament_Service;
 /**
  * Service to prepare data for the Tournament Fixtures admin page.
  */
-readonly class Tournament_Fixtures_Admin_Service {
+readonly class Tournament_Fixtures_Admin_Service implements Tournament_Fixtures_Admin_Service_Interface {
 
     /**
      * Initialises the service with dependencies required to manage tournaments, fixtures, leagues, teams, and league queries.

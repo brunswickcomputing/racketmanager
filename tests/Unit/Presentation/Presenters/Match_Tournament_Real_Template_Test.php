@@ -3,6 +3,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Presentation\Presenters;
 
+use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Matches\Queries\Get_Match_Header_Handler;
 use Racketmanager\Application\Matches\Queries\Get_Match_Header_Query;
@@ -32,10 +36,7 @@ use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Presentation\View_Models\Tournament_Match_Card_View_Model;
-use Racketmanager\Services\Fixture\Fixture_Detail_Service;
 use Racketmanager\Services\Fixture\Fixture_Link_Service;
-use Racketmanager\Services\Player_Service;
-use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Services\View\Php_View_Renderer;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 use Racketmanager\Tests\Helpers\Fixture_Test_Factory;
@@ -80,7 +81,7 @@ class Match_Tournament_Real_Template_Test extends TestCase {
             );
         }
 
-        $service = $this->createStub( Fixture_Detail_Service::class );
+        $service = $this->createStub( Fixture_Detail_Service_Interface::class );
         $service->method( 'get_fixture_with_details' )->willReturn( $details );
         $options = $this->createStub( Option_Gateway_Interface::class );
         $options->method( 'get_option' )->willReturnCallback(
@@ -93,7 +94,7 @@ class Match_Tournament_Real_Template_Test extends TestCase {
         $presenter = new Match_Shortcode_Presenter(
             $this->view_presenter(),
             new Fixture_Presenter( new Fixture_Link_Service(), $options, new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ) ),
-            $this->createStub( Player_Service::class )
+            $this->createStub( Player_Service_Interface::class )
         );
 
         return $presenter->render_header( new Get_Match_Header_Handler( $service )->handle( new Get_Match_Header_Query( 201, $edit ) ) );
@@ -165,7 +166,7 @@ class Match_Tournament_Real_Template_Test extends TestCase {
         $tournament = new Tournament();
         $tournament->set_id( 9 );
         $tournament->set_name( 'Autumn Open' );
-        $service = $this->createStub( Tournament_Service::class );
+        $service = $this->createStub( Tournament_Service_Interface::class );
         $service->method( 'get_tournament' )->willReturn( $tournament );
         $service->method( 'get_fixture_dates_for_tournament' )->willReturn( $dates );
         $service->method( 'get_fixtures_by_date_for_tournament' )->willReturn( $groups );
@@ -635,7 +636,7 @@ class Match_Tournament_Real_Template_Test extends TestCase {
                    ->method( 'is_event_allowed' )
                    ->willReturn( true );
 
-        $tournament_service = $this->createStub( Tournament_Service::class );
+        $tournament_service = $this->createStub( Tournament_Service_Interface::class );
         $tournament_service->method( 'get_tournament' )->willReturn( $tournament );
         $tournament_service->method( 'get_draw_details_for_tournament' )->willReturn( $event );
 
@@ -708,7 +709,7 @@ class Match_Tournament_Real_Template_Test extends TestCase {
                    ->method( 'is_event_allowed' )
                    ->willReturn( true );
 
-        $tournament_service = $this->createStub( Tournament_Service::class );
+        $tournament_service = $this->createStub( Tournament_Service_Interface::class );
         $tournament_service->method( 'get_tournament' )->willReturn( $tournament );
         $tournament_service->method( 'get_player_details_for_tournament' )->willReturn( $tournament_player );
 
@@ -759,7 +760,7 @@ class Match_Tournament_Real_Template_Test extends TestCase {
             away_team: $away_team
         );
 
-        $detail_service = $this->createStub( Fixture_Detail_Service::class );
+        $detail_service = $this->createStub( Fixture_Detail_Service_Interface::class );
         $detail_service->method( 'get_fixture_with_details' )->willReturn( $detail );
 
         $presenter = new Tournament_Presenter( 'd/m/Y', $detail_service );

@@ -77,6 +77,7 @@ use Racketmanager\Services\Fixture\Fixture_Finalization_Service;
 use Racketmanager\Services\Fixture\Fixture_Link_Service;
 use Racketmanager\Services\Fixture\Fixture_Maintenance_Service;
 use Racketmanager\Services\Fixture\Fixture_Permission_Service;
+use Racketmanager\Application\Fixture\Ports\Fixture_Relation_Loader_Interface;
 use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
 use Racketmanager\Services\Fixture\Fixture_Relation_Lookup;
 use Racketmanager\Services\Fixture\Fixture_Result_Manager;
@@ -132,6 +133,8 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
                 fn(): Fixture_Team_Resolver_Interface => $c->get( Team_Service_Interface::class )
             )
         );
+
+        $container->alias( Fixture_Relation_Loader_Interface::class, Fixture_Relation_Loader::class );
 
         $container->set(
             Fixture_Relation_Loader::class,

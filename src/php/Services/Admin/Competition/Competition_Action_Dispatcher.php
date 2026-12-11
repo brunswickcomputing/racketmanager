@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Competition;
 
+use Racketmanager\Application\Admin\Ports\Competition_Action_Dispatcher_Interface;
 use InvalidArgumentException;
 use Racketmanager\Application\Admin\Commands\Competition_Handler;
 use Racketmanager\Application\Admin\Commands\Delete_Competition_Events_Command;
@@ -26,7 +27,7 @@ use stdClass;
 /**
  * Handles competition configuration mutations and bulk event deletions for the competition admin screens.
  */
-readonly final class Competition_Action_Dispatcher {
+readonly final class Competition_Action_Dispatcher implements Competition_Action_Dispatcher_Interface {
 
     public function __construct(
         Competition_Service $competition_service,

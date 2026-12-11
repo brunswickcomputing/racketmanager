@@ -5,10 +5,10 @@ namespace Racketmanager\Admin\Controllers;
 
 use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
-use Racketmanager\Services\Admin\Finance\Finance_Invoice_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\Finance_Invoice_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Club_Service;
-use Racketmanager\Services\Finance_Service;
+use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Throwable;
 
 /**
@@ -22,18 +22,18 @@ final readonly class Finances_Invoices_Admin_Controller {
     /**
      * Creates a finance invoice handler with the required services and collaborators.
      *
-     * @param Finance_Service                   $finance_service Service used to access finance data.
-     * @param Club_Service                      $club_service Service used to access club data.
-     * @param Finance_Invoice_Action_Dispatcher $finance_invoice_dispatcher Dispatcher used to run finance invoice actions.
-     * @param Action_Guard_Interface            $action_guard Guard used to authorize or validate actions.
-     * @param Invoice_Presenter                 $invoice_presenter Presenter used to format invoice data.
+     * @param Finance_Service_Interface                   $finance_service Service used to access finance data.
+     * @param Club_Service_Interface                      $club_service Service used to access club data.
+     * @param Finance_Invoice_Action_Dispatcher_Interface $finance_invoice_dispatcher Dispatcher used to run finance invoice actions.
+     * @param Action_Guard_Interface                      $action_guard Guard used to authorize or validate actions.
+     * @param Invoice_Presenter                           $invoice_presenter Presenter used to format invoice data.
      *
      * @return void
      */
     public function __construct(
-        private Finance_Service $finance_service,
-        private Club_Service $club_service,
-        private Finance_Invoice_Action_Dispatcher $finance_invoice_dispatcher,
+        private Finance_Service_Interface $finance_service,
+        private Club_Service_Interface $club_service,
+        private Finance_Invoice_Action_Dispatcher_Interface $finance_invoice_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Invoice_Presenter $invoice_presenter,
     ) {

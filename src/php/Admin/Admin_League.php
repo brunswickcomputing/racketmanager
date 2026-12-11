@@ -41,7 +41,7 @@ use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
-use Racketmanager\Services\Admin\Admin_Message_Service;
+use Racketmanager\Application\Admin\Ports\Admin_Message_Service_Interface;
 use Throwable;
 
 /**
@@ -55,7 +55,7 @@ final readonly class Admin_League {
     /**
      * Initialises the admin coordinator with services, presenters, and optional screen and controller dependencies.
      *
-     * @param Admin_Message_Service                             $message_service Message service used to display admin notices and feedback.
+     * @param Admin_Message_Service_Interface                   $message_service Message service used to display admin notices and feedback.
      * @param Admin_Action_Adapter                              $actions Adapter used to register and handle admin actions.
      * @param Admin_Screen_Presenter                            $screens Presenter used to render admin screens.
      * @param League_Competitions_Admin_Controller|Closure|null $competitions_controller Competitions controller instance, factory closure, or null.
@@ -78,7 +78,7 @@ final readonly class Admin_League {
      * @return void
      */
     public function __construct(
-        private Admin_Message_Service $message_service,
+        private Admin_Message_Service_Interface $message_service,
         Admin_Action_Adapter $actions,
         Admin_Screen_Presenter $screens,
         private League_Competitions_Admin_Controller|Closure|null $competitions_controller = null,

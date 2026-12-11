@@ -14,9 +14,9 @@ namespace Racketmanager\Admin\Controllers;
 use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Admin\View_Models\Error_Bag;
 use Racketmanager\Admin\View_Models\Seasons_Page_View_Model;
-use Racketmanager\Services\Admin\Season\Season_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\Season_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Season_Service;
+use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
 
 /**
  * Class Seasons_Admin_Controller
@@ -26,13 +26,13 @@ use Racketmanager\Services\Season_Service;
 final readonly class Seasons_Admin_Controller {
 
     /**
-     * @param Season_Service           $season_service          Season domain query service.
-     * @param Season_Action_Dispatcher $season_action_dispatcher Dispatcher for season mutations.
-     * @param Action_Guard_Interface   $action_guard            Security guard service.
+     * @param Season_Service_Interface           $season_service          Season domain query service.
+     * @param Season_Action_Dispatcher_Interface $season_action_dispatcher Dispatcher for season mutations.
+     * @param Action_Guard_Interface             $action_guard            Security guard service.
      */
     public function __construct(
-        private Season_Service $season_service,
-        private Season_Action_Dispatcher $season_action_dispatcher,
+        private Season_Service_Interface $season_service,
+        private Season_Action_Dispatcher_Interface $season_action_dispatcher,
         private Action_Guard_Interface $action_guard,
     ) {
     }

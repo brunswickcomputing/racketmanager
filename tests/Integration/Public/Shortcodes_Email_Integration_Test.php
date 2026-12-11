@@ -69,7 +69,7 @@ class Shortcodes_Email_Integration_Test extends TestCase {
         $league_repo        = $this->createMock( League_Repository_Interface::class );
 
         $comp_service = $this->createMock( Competition_Service::class );
-        $comp_service->method( 'get_league_repository' )->willReturn( $league_repo );
+        $comp_service->method( 'find_league_by_id' )->willReturnCallback( fn( int $id ) => $league_repo->find_by_id( $id ) );
 
         $team_service       = $this->createMock( Team_Service::class );
         $tournament_service = $this->createMock( Tournament_Service::class );

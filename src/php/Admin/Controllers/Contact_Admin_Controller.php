@@ -19,22 +19,22 @@ use Racketmanager\Admin\DTO\Tournament_Contact_Action_Result_DTO;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Contact_Request_DTO;
-use Racketmanager\Services\Admin\League\League_Contact_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\League_Contact_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Services\Admin\Tournament\Tournament_Contact_Action_Dispatcher;
-use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\League_Service;
-use Racketmanager\Services\Tournament_Service;
+use Racketmanager\Application\Admin\Ports\Tournament_Contact_Action_Dispatcher_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 
 final readonly class Contact_Admin_Controller {
 
     public function __construct(
-        private Tournament_Service $tournament_service,
-        private League_Service $league_service,
-        private Competition_Service $competition_service,
-        private Tournament_Contact_Action_Dispatcher $tournament_dispatcher,
-        private League_Contact_Action_Dispatcher $league_dispatcher,
+        private Tournament_Service_Interface $tournament_service,
+        private League_Service_Interface $league_service,
+        private Competition_Service_Interface $competition_service,
+        private Tournament_Contact_Action_Dispatcher_Interface $tournament_dispatcher,
+        private League_Contact_Action_Dispatcher_Interface $league_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
     ) {

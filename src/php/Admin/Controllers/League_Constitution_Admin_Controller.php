@@ -8,12 +8,12 @@ use Racketmanager\Admin\View_Models\League_Constitution_Page_View_Model;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
-use Racketmanager\Services\Admin\League\League_Constitution_Action_Dispatcher;
+use Racketmanager\Application\Admin\Ports\League_Constitution_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Competition\Event_Query_Service;
+use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
 use Racketmanager\Application\Common\Standing_Status_Lookup;
-use Racketmanager\Services\Competition\League_Query_Service;
-use Racketmanager\Services\Season_Service;
+use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
 use Throwable;
 
 /**
@@ -28,22 +28,22 @@ final readonly class League_Constitution_Admin_Controller {
     /**
      * Initialises the service with required repositories, query services, guards, and dispatchers.
      *
-     * @param Event_Repository_Interface            $event_repository Event repository used for event persistence operations.
-     * @param Season_Service                        $season_service Service used to manage season-related operations.
-     * @param Event_Query_Service                   $event_query_service Service used to query event data.
-     * @param League_Query_Service                  $league_query_service Service used to query league data.
-     * @param Action_Guard_Interface                $action_guard Guard used to validate whether actions are permitted.
-     * @param League_Constitution_Action_Dispatcher $league_constitution_dispatcher Dispatcher used for league constitution actions.
+     * @param Event_Repository_Interface                      $event_repository Event repository used for event persistence operations.
+     * @param Season_Service_Interface                        $season_service Service used to manage season-related operations.
+     * @param Event_Query_Service_Interface                   $event_query_service Service used to query event data.
+     * @param League_Query_Service_Interface                  $league_query_service Service used to query league data.
+     * @param Action_Guard_Interface                          $action_guard Guard used to validate whether actions are permitted.
+     * @param League_Constitution_Action_Dispatcher_Interface $league_constitution_dispatcher Dispatcher used for league constitution actions.
      *
      * @return void
      */
     public function __construct(
         private Event_Repository_Interface $event_repository,
-        private Season_Service $season_service,
-        private Event_Query_Service $event_query_service,
-        private League_Query_Service $league_query_service,
+        private Season_Service_Interface $season_service,
+        private Event_Query_Service_Interface $event_query_service,
+        private League_Query_Service_Interface $league_query_service,
         private Action_Guard_Interface $action_guard,
-        private League_Constitution_Action_Dispatcher $league_constitution_dispatcher,
+        private League_Constitution_Action_Dispatcher_Interface $league_constitution_dispatcher,
     ) {
     }
 

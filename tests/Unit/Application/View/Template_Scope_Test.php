@@ -1,10 +1,10 @@
 <?php
 declare( strict_types=1 );
 
-namespace Racketmanager\Tests\Unit\Services\View;
+namespace Racketmanager\Tests\Unit\Application\View;
 
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Services\View\Template_Scope;
+use Racketmanager\Application\View\Template_Scope;
 use Racketmanager\Tests\Helpers\Typed_Scope_Vm;
 use stdClass;
 

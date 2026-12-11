@@ -1,7 +1,7 @@
 <?php
 declare( strict_types=1 );
 
-namespace Racketmanager\Tests\Unit\Presentation\Presenters;
+namespace Racketmanager\Tests\Unit\Presentation\Presenters\Fixture;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -11,13 +11,13 @@ use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
+use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Domain\Fixture\Rubber;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter;
 use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter_Factory;
 use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter_Graph_Builder;
 use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter_Options_Parser;
-use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Fixture\Fixture_Link_Service;
 use Racketmanager\Services\Team_Service;

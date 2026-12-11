@@ -24,28 +24,28 @@ namespace Racketmanager;
 /** @var string|null $match_date */
 /** @var string|null $match_time */
 
-$competition      = $competition ?? $vm->competition ?? null;
-$competition_name = $competition_name ?? $vm->competition_name ?? null;
-$match            = $match ?? $vm->match ?? null;
-$round            = $round ?? $vm->round ?? null;
-$cup_link         = $cup_link ?? $vm->cup_link ?? null;
-$teams            = $teams ?? $vm->teams ?? null;
-$rules_link       = $rules_link ?? $vm->rules_link ?? null;
-$email_from       = $email_from ?? $vm->email_from ?? null;
-$email_subject    = $email_subject ?? $vm->email_subject ?? null;
-$match_date       = $match_date ?? $vm->match_date ?? null;
-$match_time       = $match_time ?? $vm->match_time ?? null;
+$competition      = $vm->competition ?? null;
+$competition_name = $vm->competition_name ?? null;
+$match            = $vm->match ?? null;
+$round            = $vm->round ?? null;
+$cup_link         = $vm->cup_link ?? null;
+$teams            = $vm->teams ?? null;
+$rules_link       = $vm->rules_link ?? null;
+$email_from       = $vm->email_from ?? null;
+$email_subject    = $vm->email_subject ?? null;
+$match_date       = $vm->match_date ?? null;
+$match_time       = $vm->match_time ?? null;
 
-$competition_name = (string) ( $competition_name ?? ( $competition ?? ( $match?->league_name ?? $match?->league?->name ?? $match?->league?->title ?? '' ) ) );
+$competition_name = (string) ( $competition_name ?? ( isset( $competition ) ? $competition : ( ( isset( $match->league_name ) ? $match->league_name : ( isset( $match->league->name ) ? $match->league->name : ( $match?->league?->title ?? '' ) ) ) ) ) );
 $round_label      = (string) ( $round ?? '' );
-$match_date       = (string) ( $match_date ?? ( $match->match_date ?? '' ) );
-$match_time       = (string) ( $match_time ?? ( $match->match_time ?? '' ) );
+$match_date       = (string) ( $match_date ?? ( isset( $match->match_date ) ? $match->match_date : '' ) );
+$match_time       = (string) ( $match_time ?? ( isset( $match->match_time ) ? $match->match_time : '' ) );
 $email_subject    = $email_subject ?? ( __( 'Match Details', 'racketmanager' ) . ' - ' . $round_label . ' - ' . $competition_name );
 require 'email-header.php';
 $title_text = sprintf(
     /* translators: %1$s: competition name %2$s: round name */
     __( '%1$s %2$s Match Confirmation', 'racketmanager' ),
-    $match?->league_name ?? $match?->league?->name ?? $match?->league?->title ?? $competition_name ?? '',
+    ( isset( $match->league_name ) ? $match->league_name : ( isset( $match->league->name ) ? $match->league->name : ( isset( $match->league->title ) ? $match->league->title : ( $competition_name ?? '' ) ) ) ),
     $round_label,
 );
 $title_level = '1';
@@ -95,15 +95,15 @@ foreach ( $opponents as $opponent ) {
                                             <tbody>
                                                 <tr style="line-height: 22px;">
                                                     <td style="width: 150px; font-size: 14px; font-weight: 500;"><?php esc_html_e( 'Captain', 'racketmanager' ); ?>:</td>
-                                                    <td><?php echo esc_html( $team->captain ?? '' ); ?></td>
+                                                    <td><?php echo esc_html( isset( $team->captain ) ? $team->captain : '' ); ?></td>
                                                 </tr>
                                                 <tr style="line-height: 22px;">
                                                     <td style="width: 150px; font-size: 14px; font-weight: 500;"><?php esc_html_e( 'Telephone', 'racketmanager' ); ?>:</td>
-                                                    <td><?php echo esc_html( $team->captain_tel ?? '' ); ?></td>
+                                                    <td><?php echo esc_html( isset( $team->captain_tel ) ? $team->captain_tel : '' ); ?></td>
                                                 </tr>
                                                 <tr style="line-height: 22px;">
                                                     <td style="width: 150px; font-size: 14px; font-weight: 500;"><?php esc_html_e( 'Email', 'racketmanager' ); ?>:</td>
-                                                    <td><?php echo esc_html( $team->captain_email ?? '' ); ?></td>
+                                                    <td><?php echo esc_html( isset( $team->captain_email ) ? $team->captain_email : '' ); ?></td>
                                                 </tr>
                                             </tbody>
                                         </table>

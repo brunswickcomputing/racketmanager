@@ -16,20 +16,20 @@ namespace Racketmanager;
 /** @var string $contact */
 /** @var string $closing */
 /** @var string $paragraph */
-$match                 = $match ?? $vm->match ?? null;
-$time_period           = $time_period ?? $vm->time_period ?? null;
-$confirmation_required = $confirmation_required ?? $vm->confirmation_required ?? null;
-$confirmation_timeout  = $confirmation_timeout ?? $vm->confirmation_timeout ?? null;
-$timeout               = $timeout ?? $vm->timeout ?? null;
-$penalty               = $penalty ?? $vm->penalty ?? null;
-$override              = $override ?? $vm->override ?? null;
-$outstanding           = $outstanding ?? $vm->outstanding ?? null;
-$errors                = $errors ?? $vm->errors ?? null;
-$complete              = $complete ?? $vm->complete ?? null;
-$challenge             = $challenge ?? $vm->challenge ?? null;
-$from_email            = $from_email ?? $vm->from_email ?? null;
+$match                 = $vm->match ?? null;
+$time_period           = $vm->time_period ?? null;
+$confirmation_required = $vm->confirmation_required ?? null;
+$confirmation_timeout  = $vm->confirmation_timeout ?? null;
+$timeout               = $vm->timeout ?? null;
+$penalty               = $vm->penalty ?? null;
+$override              = $vm->override ?? null;
+$outstanding           = $vm->outstanding ?? null;
+$errors                = $vm->errors ?? null;
+$complete              = $vm->complete ?? null;
+$challenge             = $vm->challenge ?? null;
+$from_email            = $vm->from_email ?? null;
 
-$competition_name = $match?->league_name ?? $match?->league?->name ?? $match?->league?->title ?? '';
+$competition_name = ( isset( $match->league_name ) ? $match->league_name : ( isset( $match->league->name ) ? $match->league->name : ( $match?->league?->title ?? '' ) ) );
 $match_date       = $match?->match_date ?? '';
 $email_subject    = __( 'Match Result', 'racketmanager' ) . ' - ' . $competition_name;
 require 'email-header.php';

@@ -362,6 +362,7 @@ final class Layer_Rules_Test extends TestCase {
                 'templates.no_legacy_helper_calls',
                 'templates.require_vm',
                 'templates.no_unresolved_function_calls',
+                'templates.no_vars_fallback',
                 'admin.no_template_require',
                 'admin.no_admin_display_inheritance',
                 'admin.no_superglobals',

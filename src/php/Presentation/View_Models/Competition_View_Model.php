@@ -19,6 +19,7 @@ final readonly class Competition_View_Model {
      * @param string|int      $post_id              Page ID.
      * @param string          $pagename             Page SEO slug.
      * @param string          $competition_seo_name Precomputed competition SEO slug.
+     * @param Competition_Header_View_Model|null $competition_header Header view model built by the presenter.
      */
     public function __construct(
         public string $template = 'competition',
@@ -31,8 +32,32 @@ final readonly class Competition_View_Model {
         public bool $is_singular = false,
         public string|int $post_id = '',
         public string $pagename = '',
-        public string $competition_seo_name = ''
+        public string $competition_seo_name = '',
+        public ?Competition_Header_View_Model $competition_header = null
     ) {}
+
+    /**
+     * Copy of this view model carrying the presenter-built competition header.
+     *
+     * @param Competition_Header_View_Model|null $competition_header Header view model.
+     * @return self
+     */
+    public function with_competition_header( ?Competition_Header_View_Model $competition_header ): self {
+        return new self(
+            template: $this->template,
+            competition: $this->competition,
+            competition_season: $this->competition_season,
+            tab: $this->tab,
+            seasons: $this->seasons,
+            error_message: $this->error_message,
+            menu_options: $this->menu_options,
+            is_singular: $this->is_singular,
+            post_id: $this->post_id,
+            pagename: $this->pagename,
+            competition_seo_name: $this->competition_seo_name,
+            competition_header: $competition_header
+        );
+    }
 
     /**
      * Variables exposed to template.

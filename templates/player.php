@@ -14,8 +14,8 @@ use Racketmanager\Presentation\View_Models\Player_View_Model;
 /** @var Player_View_Model|null $vm */
 /** @var Player|null $player */
 /** @var array  $player_competitions */
-$player_competitions = $vm->player_competitions ?? ( $player_competitions ?? [] );
-$titles              = $vm->titles ?? ( $titles ?? ( $player->titles ?? [] ) );
+$player_competitions = $player_competitions ?? $vm->player_competitions ?? [];
+$titles              = $titles ?? $vm->titles ?? [];
 ?>
 <div class="container">
     <?php

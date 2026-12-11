@@ -108,7 +108,7 @@ readonly class Competition_Shortcode_Presenter {
         }
 
         $vars = array_merge( $default_vars, $vm->template_vars() );
-        if ( ! isset( $vars['competition_header'] ) && isset( $vm->competition ) ) {
+        if ( null === $vm->competition_header && isset( $vm->competition ) ) {
             $vars['competition_header'] = $this->present_header(
                 competition: $vm->competition,
                 competition_season: $vm->competition_season,
@@ -117,6 +117,9 @@ readonly class Competition_Shortcode_Presenter {
                 post_id: $this->extract_post_id( $vm ),
                 pagename: '' !== $vm->pagename ? $vm->pagename : Seo_Slug::encode( (string) ( $vm->competition->name ?? '' ) ),
             );
+            $vm = $vm->with_competition_header( $vars['competition_header'] );
+        } elseif ( null !== $vm->competition_header ) {
+            $vars['competition_header'] = $vm->competition_header;
         }
 
         $level = ob_get_level();

@@ -256,6 +256,7 @@ class Get_Order_Of_Play_Handler_Test extends TestCase
         $previous_order = $GLOBALS['order_of_play'] ?? null;
         $buffer_level = ob_get_level();
         $GLOBALS['order_of_play'] = $order_of_play;
+        $vm = (object) ['order_of_play' => $order_of_play];
         ob_start();
 
         try {

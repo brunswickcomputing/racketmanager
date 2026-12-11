@@ -16,17 +16,17 @@ namespace Racketmanager;
 /** @var object $player */
 /** @var int    $invoice_id */
 /** @var object $stripe */
-$tournament_entry    = $tournament_entry ?? ( $vm->tournament_entry ?? ( $vars['tournament_entry'] ?? null ) );
-$total_due           = $total_due ?? ( $vm->total_due ?? ( $vars['total_due'] ?? 0.0 ) );
-$total_due_formatted = $total_due_formatted ?? ( $vm->total_due_formatted ?? ( $vars['total_due_formatted'] ?? '' ) );
-$tournament          = $tournament ?? ( $vm->tournament ?? ( $vars['tournament'] ?? null ) );
-$player              = $player ?? ( $vm->player ?? ( $vars['player'] ?? null ) );
+$tournament_entry    = $tournament_entry ?? ( $vm->tournament_entry ?? null );
+$total_due           = $total_due ?? ( $vm->total_due ?? 0.0 );
+$total_due_formatted = $total_due_formatted ?? ( $vm->total_due_formatted ?? '' );
+$tournament          = $tournament ?? ( $vm->tournament ?? null );
+$player              = $player ?? ( $vm->player ?? null );
 if ( ! $player || ! $tournament ) {
     return;
 }
-$invoice_id           = $invoice_id ?? ( $vm->invoice_id ?? ( $vars['invoice_id'] ?? null ) );
-$stripe               = $stripe ?? ( $vm->stripe ?? ( $vars['stripe'] ?? null ) );
-$payment_complete_url = $payment_complete_url ?? ( $vm->payment_complete_url ?? ( $vars['payment_complete_url'] ?? '' ) );
+$invoice_id           = $invoice_id ?? ( $vm->invoice_id ?? null );
+$stripe               = $stripe ?? ( $vm->stripe ?? null );
+$payment_complete_url = $payment_complete_url ?? ( $vm->payment_complete_url ?? '' );
 $msgs                 = array();
 $payment_required     = false;
 if ( $tournament_entry ) {

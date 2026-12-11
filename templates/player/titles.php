@@ -12,7 +12,7 @@ use Racketmanager\Presentation\View_Models\Player_View_Model;
 
 /** @var Player_View_Model|null $vm */
 /** @var array $titles */
-$titles = $vm->titles ?? ( $titles ?? [] );
+$titles = $titles ?? $vm->titles ?? [];
 ?>
 <div class="module module--card">
     <div class="module__content">
@@ -69,10 +69,10 @@ $titles = $vm->titles ?? ( $titles ?? [] );
                                                 <span class="media__title">
                                                     <?php if ( '' !== $match_draw_url ) : ?>
                                                         <a class="nav--link media__link" href="<?php echo esc_url( $match_draw_url ); ?>">
-                                                            <span class="nav-link__value"><?php echo esc_html( $match->league_name ?? $match->title ?? '' ); ?></span>
+                                                            <span class="nav-link__value"><?php echo esc_html( isset( $match->league_name ) ? $match->league_name : ( $match->title ?? '' ) ); ?></span>
                                                         </a>
                                                     <?php else : ?>
-                                                        <span class="nav-link__value"><?php echo esc_html( $match->league_name ?? $match->title ?? '' ); ?></span>
+                                                        <span class="nav-link__value"><?php echo esc_html( isset( $match->league_name ) ? $match->league_name : ( $match->title ?? '' ) ); ?></span>
                                                     <?php endif; ?>
                                                 </span>
                                             </div>

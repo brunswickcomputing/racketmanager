@@ -10,17 +10,17 @@ namespace Racketmanager;
 /** @var string $favourite_type */
 /** @var int    $favourite_id */
 /** @var \Racketmanager\Presentation\View_Models\Favourite_Controls_View_Model|null $favourite_controls */
-$favourite_controls = $favourite_controls ?? $vm->favourite_controls ?? ( $vars['favourite_controls'] ?? null );
-$favourite_type     = $favourite_type ?? $vm->favourite_type ?? ( $vars['favourite_type'] ?? '' );
-$favourite_id       = $favourite_id ?? $vm->favourite_id ?? ( $vars['favourite_id'] ?? 0 );
-$hidden             = $hidden ?? $vm->hidden ?? ( $vars['hidden'] ?? false );
+$favourite_controls = $favourite_controls ?? $vm->favourite_controls ?? null;
+$favourite_type     = $favourite_type ?? $vm->favourite_type ?? '';
+$favourite_id       = $favourite_id ?? $vm->favourite_id ?? 0;
+$hidden             = $hidden ?? $vm->hidden ?? false;
 if ( ! empty( $favourite_controls->can_toggle ) ) {
     if ( ! empty( $hidden ) ) {
         $visible = 'hidden-svg';
     } else {
         $visible = '';
     }
-    $favourite_state = $favourite_controls->selected[ $favourite_type ][ $favourite_id ] ?? $favourite_controls->unselected;
+    $favourite_state = isset( $favourite_controls->selected[ $favourite_type ][ $favourite_id ] ) ? $favourite_controls->selected[ $favourite_type ][ $favourite_id ] : $favourite_controls->unselected;
     ?>
     <div class="fav-icon">
         <a href="" id="fav-<?php echo esc_html( $favourite_id ); ?>" data-bs-toggle="tooltip" data-bs-placement="top"  title="<?php echo esc_html( $favourite_state->title ); ?>" data-js="add-favourite" data-type="<?php echo esc_attr( $favourite_type ); ?>" data-favourite="<?php echo esc_html( $favourite_id ); ?>">

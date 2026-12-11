@@ -15,17 +15,17 @@ use Racketmanager\Domain\Fixture\Fixture;
 /** @var Fixture $match */
 /** @var string|null $date_display */
 /** @var object|string $sponsor_html */
-$dto          = $dto ?? $vars['dto'] ?? $vm->dto ?? null;
-$match        = $match ?? $vars['match'] ?? $vm->match ?? $dto?->fixture ?? null;
-$date_display = $date_display ?? $vars['date_display'] ?? $vm->date_display ?? null;
-$sponsor_html = $sponsor_html ?? $vars['sponsor_html'] ?? $vm->sponsor_html ?? '';
+$dto          = $dto ?? $vm->dto ?? null;
+$match        = $match ?? $vm->match ?? ( isset( $dto->fixture ) ? $dto->fixture : null );
+$date_display = $date_display ?? $vm->date_display ?? null;
+$sponsor_html = $sponsor_html ?? $vm->sponsor_html ?? '';
 if ( ! $dto || ! $match ) {
     return;
 }
 ?>
 <div id="matchRubbers" class="rubber-block">
     <div id="matchHeader">
-        <div class="leagueTitle"><?php echo esc_html( $dto->league_name ?? $dto->league->name ?? $dto->league->title ?? '' ); ?></div>
+        <div class="leagueTitle"><?php echo esc_html( $dto->league_name ?? ( isset( $dto->league->name ) ? $dto->league->name : ( $dto->league->title ?? '' ) ) ); ?></div>
         <div class="matchDate"><?php echo esc_html( (string) ( $date_display ?? '' ) ); ?></div>
         <div class="matchday">
             <?php

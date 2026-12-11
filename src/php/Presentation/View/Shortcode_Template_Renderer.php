@@ -8,6 +8,8 @@ use Racketmanager\Exceptions\Template_Not_Found_Exception;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Favourite_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
+use Racketmanager\Presentation\View_Models\Club_View_Model;
+use Racketmanager\Presentation\View_Models\Player_View_Model;
 use Racketmanager\Services\View\Template_Scope;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Throwable;
@@ -67,7 +69,12 @@ class Shortcode_Template_Renderer implements Template_Renderer_Interface {
     public function render( string $template, array $vars = [], false|string $template_type = false ): string {
         $directory = $template_type ? ( self::TYPE_DIRECTORIES[ $template_type ] ?? '' ) : '';
         if ( $this->favourite_presenter ) {
-            $vars = array_merge( $vars, $this->favourite_presenter->present_template_vars( $vars ) );
+            $favourite_vars = $this->favourite_presenter->present_template_vars( $vars );
+            $vars           = array_merge( $vars, $favourite_vars );
+            if ( ( $vars['vm'] ?? null ) instanceof Player_View_Model || ( $vars['vm'] ?? null ) instanceof Club_View_Model ) {
+                // Templates read favourite values from $vm; keep the typed model.
+                $vars['vm'] = $vars['vm']->with_favourite_presentation( $favourite_vars );
+            }
         }
         $vars      = array_merge(
             [

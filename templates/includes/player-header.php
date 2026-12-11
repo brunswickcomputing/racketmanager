@@ -19,7 +19,7 @@ use Racketmanager\Presentation\View_Models\Player_View_Model;
 /** @var Player_Presenter|null  $player_presenter */
 
 // Modern path: consume precomputed Player_View_Model.
-$active_vm = $player_vm ?? ( $vm instanceof Player_View_Model ? $vm : ( $vm->player_vm ?? ( $vars['player_vm'] ?? null ) ) );
+$active_vm = $player_vm ?? ( $vm instanceof Player_View_Model ? $vm : ( $vm->player_vm ?? null ) );
 
 // Theme/direct-include compatibility only: live handlers always supply a Player_View_Model.
 // Raw-player includes retain their historical WTN, stats and club links via this isolated fallback.
@@ -34,7 +34,7 @@ if ( null === $active_vm && isset( $player ) && is_object( $player ) ) {
 }
 
 $is_page_header   = $active_vm?->is_page_header ?? ( ! empty( $is_page_header ) );
-$header_level     = $active_vm?->header_level ?? ( $header_level ?? ( $is_page_header ? 1 : 3 ) );
+$header_level     = ( null !== $active_vm?->header_level ) ? $active_vm->header_level : ( $header_level ?? ( $is_page_header ? 1 : 3 ) );
 $player_initials  = $active_vm?->initials ?? '';
 $wtn_badges       = $active_vm?->wtn_badges ?? [];
 $win_loss_summary = $active_vm?->win_loss_summary ?? null;

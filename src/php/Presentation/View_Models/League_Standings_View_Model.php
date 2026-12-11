@@ -31,6 +31,25 @@ final readonly class League_Standings_View_Model {
     ) {}
 
     /**
+     * Copy of this view model carrying the given precalculated team links.
+     *
+     * @param array $team_links Team URLs keyed by team id / title.
+     * @return self
+     */
+    public function with_team_links( array $team_links ): self {
+        return new self(
+            template: $this->template,
+            league: $this->league,
+            teams: $this->teams,
+            widget: $this->widget,
+            season: $this->season,
+            group: $this->group,
+            team_links: $team_links,
+            view_state: $this->view_state
+        );
+    }
+
+    /**
      * Variables exposed to template.
      *
      * @return array<string, mixed>

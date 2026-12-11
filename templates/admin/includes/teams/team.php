@@ -31,7 +31,7 @@ $competition_type = $league && isset( $league->event->competition->type ) ? ( $l
                 <?php
                 if ( $league ) {
                     ?>
-                    &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $competition_type . 's', 'league', [ 'league_id' => (string) $league->id ] ) ); ?>"><?php echo esc_html( $league->name ?? $league->title ); ?></a>
+                    &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $competition_type . 's', 'league', [ 'league_id' => (string) $league->id ] ) ); ?>"><?php echo esc_html( ( isset( $league->name ) ? $league->name : $league->title ) ); ?></a>
                     <?php
                 }
                 ?>
@@ -41,7 +41,7 @@ $competition_type = $league && isset( $league->event->competition->type ) ? ( $l
     <?php
     if ( $league ) {
         ?>
-        <h1><?php echo esc_html( $league->name ?? $league->title ) . ' - ' . esc_html( $form_title ); ?></h1>
+        <h1><?php echo esc_html( ( isset( $league->name ) ? $league->name : $league->title ) ) . ' - ' . esc_html( $form_title ); ?></h1>
         <?php
     } else {
         ?>

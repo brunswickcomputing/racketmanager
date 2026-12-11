@@ -707,7 +707,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         $event->team->set_standings( $standings );
         $event->team->set_info( $info );
         $team_details = new Team_Details_DTO( team: $team );
-        $vm           = new Team_Details_Presenter( new Wp_Option_Gateway(), new Settings_Service() )->present( $event, $team_details );
+        $vm           = new Team_Details_Presenter( new Wp_Option_Gateway(), new Settings_Service() )->present( $event, $team_details )->with_context( $team_details, $event );
         $object       = $event;
         ob_start();
         require RACKETMANAGER_PATH . 'templates/team-details.php';

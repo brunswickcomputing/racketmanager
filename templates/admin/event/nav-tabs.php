@@ -17,9 +17,9 @@ use stdClass;
 /** @var object $event */
 /** @var string $season */
 /** @var League_Event_Page_View_Model|League_Matches_Page_View_Model|stdClass $vm */
-$tab              = $tab ?? $vars['tab'] ?? $vm->tab; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-$event            = $event ?? $vars['event'] ?? $vm->event;
-$season           = $season ?? $vars['season'] ?? $vm->season;
+$tab              = $tab ?? $vm->tab; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+$event            = $event ?? $vm->event;
+$season           = $season ?? $vm->season;
 $competition_type = $event->competition->type instanceof BackedEnum ? $event->competition->type->value : (string) ( $event->competition->type ?? '' );
 ?>
 <div class="row justify-content-end">

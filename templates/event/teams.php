@@ -11,8 +11,8 @@ use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
 
 /** @var object $event */
 /** @var array<int, array{team_link: string, club_link: string, league_link: string}> $team_links */
-$event      = $event ?? ( $vars['event'] ?? ( $vm->event ?? null ) );
-$team_links = $team_links ?? ( $vars['team_links'] ?? ( $vm->team_links ?? [] ) );
+$event      = $event ?? $vm->event ?? null;
+$team_links = $team_links ?? $vm->team_links ?? [];
 if ( ! $event ) {
     return;
 }
@@ -91,10 +91,10 @@ if ( ! $event ) {
                             <div class="col-3" name="<?php esc_html_e( 'league', 'racketmanager' ); ?>">
                                 <?php if ( '' !== $league_link ) : ?>
                                     <a href="<?php echo esc_attr( $league_link ); ?>">
-                                        <?php echo esc_html( $team->league_name ?? $team->league_title ?? '' ); ?>
+                                        <?php echo esc_html( $team->league_name ?? ( isset( $team->league_title ) ? $team->league_title : '' ) ); ?>
                                     </a>
                                 <?php else : ?>
-                                    <?php echo esc_html( $team->league_name ?? $team->league_title ?? '' ); ?>
+                                    <?php echo esc_html( $team->league_name ?? ( isset( $team->league_title ) ? $team->league_title : '' ) ); ?>
                                 <?php endif; ?>
                             </div>
                             <?php

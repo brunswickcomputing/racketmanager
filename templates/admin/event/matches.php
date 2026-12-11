@@ -13,7 +13,7 @@ use stdClass;
 
 /** @var array $matches */
 /** @var League_Matches_Page_View_Model|stdClass $vm */
-$matches = $matches ?? $vars['matches'] ?? $vm->matches;
+$matches = $matches ?? $vm->matches;
 ?>
 <div class="container">
     <table class="table table-striped">
@@ -42,7 +42,7 @@ $matches = $matches ?? $vars['matches'] ?? $vm->matches;
             <tr>
                 <td><?php echo esc_html( $match->date ); ?></td>
                 <td><?php echo esc_html( $match->match_title ); ?></td>
-                <td><?php echo esc_html( $match->league->name ?? $match->league->title ?? '' ); ?></td>
+                <td><?php echo esc_html( ( isset( $match->league->name ) ? $match->league->name : $match->league->title ) ?? '' ); ?></td>
             </tr>
             <?php
         }

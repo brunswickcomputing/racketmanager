@@ -15,15 +15,15 @@ namespace Racketmanager;
 /** @var object $tournament */
 /** @var object $player */
 /** @var object $stripe */
-$tournament_entry    = $tournament_entry ?? ( $vm->tournament_entry ?? ( $vars['tournament_entry'] ?? null ) );
-$total_due           = $total_due ?? ( $vm->total_due ?? ( $vars['total_due'] ?? 0.0 ) );
-$total_due_formatted = $total_due_formatted ?? ( $vm->total_due_formatted ?? ( $vars['total_due_formatted'] ?? '' ) );
-$tournament          = $tournament ?? ( $vm->tournament ?? ( $vars['tournament'] ?? null ) );
-$player              = $player ?? ( $vm->player ?? ( $vars['player'] ?? null ) );
+$tournament_entry    = $tournament_entry ?? ( $vm->tournament_entry ?? null );
+$total_due           = $total_due ?? ( $vm->total_due ?? 0.0 );
+$total_due_formatted = $total_due_formatted ?? ( $vm->total_due_formatted ?? '' );
+$tournament          = $tournament ?? ( $vm->tournament ?? null );
+$player              = $player ?? ( $vm->player ?? null );
 if ( ! $player || ! $tournament ) {
     return;
 }
-$stripe           = $stripe ?? ( $vm->stripe ?? ( $vars['stripe'] ?? null ) );
+$stripe           = $stripe ?? ( $vm->stripe ?? null );
 $msgs             = array();
 $payment_required = false;
 if ( $tournament_entry ) {

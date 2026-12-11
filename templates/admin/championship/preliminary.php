@@ -34,7 +34,7 @@ if ( $draw_vm ) {
 ?>
 <?php
 $prelim_section = 'cups';
-if ( ! empty( $tournament ) || 'racketmanager-tournaments' === ( $vm->page ?? ( $page ?? '' ) ) ) {
+if ( ! empty( $tournament ) || 'racketmanager-tournaments' === ( $vm->page ?? '' ) ) {
     $prelim_section = 'tournaments';
 } elseif ( ! empty( $league->event->competition->is_league ) ) {
     $prelim_section = 'leagues';

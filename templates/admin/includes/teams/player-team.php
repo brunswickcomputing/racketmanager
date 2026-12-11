@@ -39,11 +39,11 @@ $clubs = is_iterable( $clubs ?? null ) ? $clubs : array();
         <div class="col-auto racketmanager_breadcrumb">
             <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a>
              &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments', 'tournament', array_filter( [ 'tournament' => $tournament->id ?? '', 'season' => $tournament->season ?? '' ] ) ) ); ?>"><?php echo esc_html( $tournament->name ?? '' ); ?></a>
-             &raquo; <a href="<?php echo esc_url( $action_url ); ?>"><?php echo esc_html( $league->name ?? $league->title ?? '' ); ?></a>
+             &raquo; <a href="<?php echo esc_url( $action_url ); ?>"><?php echo esc_html( ( isset( $league->name ) ? $league->name : $league->title ) ?? '' ); ?></a>
              &raquo; <?php echo esc_html( $form_title ); ?>
         </div>
     </div>
-    <h1><?php printf( '%s - %s', esc_html( $league->name ?? $league->title ?? '' ), esc_html( $form_title ) ); ?></h1>
+    <h1><?php printf( '%s - %s', esc_html( ( isset( $league->name ) ? $league->name : $league->title ) ?? '' ), esc_html( $form_title ) ); ?></h1>
     <form action="<?php echo esc_url( $action_url ); ?>" class="form-control" method="post" enctype="multipart/form-data" name="team_edit" id="teamPlayerFrm" >
         <?php wp_nonce_field( 'racketmanager_manage-teams', 'racketmanager_nonce' ); ?>
 

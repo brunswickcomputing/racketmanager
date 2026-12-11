@@ -12,9 +12,9 @@ namespace Racketmanager;
 /** @var object $event */
 /** @var string $season */
 /** @var \Racketmanager\Admin\View_Models\League_Event_Page_View_Model|\stdClass $vm */
-$tab    = $tab ?? $vars['tab'] ?? $vm->tab;
-$event  = $event ?? $vars['event'] ?? $vm->event;
-$season = $season ?? $vars['season'] ?? $vm->season;
+$tab    = $tab ?? $vm->tab;
+$event  = $event ?? $vm->event;
+$season = $season ?? $vm->season;
 $competition_type = $event->competition->type instanceof \BackedEnum ? $event->competition->type->value : (string) ( $event->competition->type ?? '' );
 ?>
 <?php if ( ! empty( $tab ) ) : ?>

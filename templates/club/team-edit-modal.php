@@ -86,8 +86,8 @@ $event_team = $event_team ?: (object) [
                                         <option disabled <?php selected( null, empty( $event_team->match_day ) ? null : 1 ); ?>><?php esc_html_e( 'Select match day', 'racketmanager' ); ?></option>
                                         <?php
                                         foreach ( $match_days as $key => $matchday ) {
-                                            $day_label = is_object( $matchday ) ? ( $matchday->day ?? $matchday->name ?? (string) $key ) : (string) $matchday;
-                                            $day_val   = is_object( $matchday ) ? ( $matchday->id ?? $key ) : $matchday;
+                                            $day_label = is_object( $matchday ) ? ( ( isset( $matchday->day ) ? $matchday->day : ( isset( $matchday->name ) ? $matchday->name : (string) $key ) ) ) : (string) $matchday;
+                                            $day_val   = is_object( $matchday ) ? ( ( isset( $matchday->id ) ? $matchday->id : $key ) ) : $matchday;
                                             ?>
                                             <option value="<?php echo esc_html( $key ); ?>" <?php selected( $day_val, empty( $event_team->match_day ) ? null : $event_team->match_day ); ?>><?php echo esc_html( $day_label ); ?></option>
                                             <?php

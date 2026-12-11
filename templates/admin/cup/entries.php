@@ -10,8 +10,8 @@ namespace Racketmanager;
 /** @var object $competition */
 /** @var string $season */
 /** @var array<string, string> $entry_urls */
-$cup_season = $cup_season ?? $vars['cup_season'] ?? ( isset( $vm ) ? ( $vm->cup_season ?? null ) : null );
-$entry_urls = $entry_urls ?? $vars['entry_urls'] ?? ( isset( $vm ) ? ( $vm->entry_urls ?? array() ) : array() );
+$cup_season = $cup_season ?? ( isset( $vm ) ? ( $vm->cup_season ?? null ) : null );
+$entry_urls = $entry_urls ?? ( isset( $vm ) ? ( $vm->entry_urls ?? array() ) : array() );
 ?>
 <div class="row">
     <div class="col-12">
@@ -31,7 +31,7 @@ $entry_urls = $entry_urls ?? $vars['entry_urls'] ?? ( isset( $vm ) ? ( $vm->entr
                     foreach ( $cup_season->entries as $club ) {
                         $shortcode = is_object( $club ) ? (string) ( $club->shortcode ?? '' ) : (string) ( $club['shortcode'] ?? '' );
                         $club_id   = is_object( $club ) ? (string) ( $club->id ?? '' ) : (string) ( $club['id'] ?? '' );
-                        $entry_url = $entry_urls[ $shortcode ] ?? ( $entry_urls[ $club_id ] ?? '' );
+                        $entry_url = $entry_urls[ $shortcode ] ?? ( isset( $entry_urls[ $club_id ] ) ? $entry_urls[ $club_id ] : '' );
                         ?>
                         <tr>
                             <td>

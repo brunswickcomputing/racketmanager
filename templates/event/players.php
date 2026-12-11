@@ -8,16 +8,29 @@
 namespace Racketmanager;
 
 /** @var object $event */
-$event             = $event ?? ( $vars['event'] ?? ( $vm->event ?? null ) );
-$match_group_links = $match_group_links ?? ( $vars['match_group_links'] ?? ( $vm->match_group_links ?? [] ) );
+$event             = $event ?? $vm->event ?? null;
+$player_presenter  = $player_presenter ?? $vm->player_presenter ?? null;
+$match_group_links = $match_group_links ?? $vm->match_group_links ?? [];
 if ( ! $event ) {
     return;
 }
 if ( empty( $event->player ) ) {
-    $player_list  = $event->players ?? ( $vars['player_list'] ?? ( $vm->player_list ?? [] ) );
-    $player_link  = $player_link ?? ( $vars['player_link'] ?? ( $vm->player_link ?? '' ) );
-    $player_links = $player_links ?? ( $vars['player_links'] ?? ( $vm->player_links ?? [] ) );
-    require RACKETMANAGER_PATH . 'templates/includes/player-list-names.php';
+    $player_list  = $event->players ?? $vm->player_list ?? [];
+    $player_link  = $player_link ?? $vm->player_link ?? '';
+    $player_links = $player_links ?? $vm->player_links ?? [];
+    ( static function ( object $vm ): void {
+        require RACKETMANAGER_PATH . 'templates/includes/player-list-names.php';
+    } )(
+        (object) array(
+            'player_list'      => $player_list,
+            'player_link'      => $player_link,
+            'player_links'     => $player_links,
+            'player_presenter' => $player_presenter,
+            'tournament'       => $tournament ?? null,
+            'competition'      => $competition ?? null,
+            'event'            => $event ?? null,
+        )
+    );
 } else {
     $player = $event->player;
     require RACKETMANAGER_PATH . 'templates/includes/player-header.php';
@@ -53,12 +66,12 @@ if ( empty( $event->player ) ) {
                                         <?php if ( '' !== $league_link ) : ?>
                                             <a href="<?php echo esc_attr( $league_link ); ?>">
                                                 <span class="nav-link__value">
-                                                    <?php echo esc_html( $league->name ?? $league->title ?? '' ); ?>
+                                                    <?php echo esc_html( $league->name ?? ( isset( $league->title ) ? $league->title : '' ) ); ?>
                                                 </span>
                                             </a>
                                         <?php else : ?>
                                             <span class="nav-link__value">
-                                                <?php echo esc_html( $league->name ?? $league->title ?? '' ); ?>
+                                                <?php echo esc_html( $league->name ?? ( isset( $league->title ) ? $league->title : '' ) ); ?>
                                             </span>
                                         <?php endif; ?>
                                     </span>

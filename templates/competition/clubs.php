@@ -10,13 +10,13 @@ namespace Racketmanager;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
 
 /** @var object $competition */
-$competition      = $competition ?? $vars['competition'] ?? $vm->competition ?? null;
-$competition_club = $competition_club ?? $vars['competition_club'] ?? $vm->competition_club ?? null;
-$clubs            = $clubs ?? $vars['clubs'] ?? $vm->clubs ?? [];
-$club_links       = $club_links ?? $vars['club_links'] ?? $vm->club_links ?? [];
-$club_url         = $club_url ?? $vars['club_url'] ?? $vm->club_url ?? '';
-$team_links       = $team_links ?? $vars['team_links'] ?? $vm->team_links ?? [];
-$player_links     = $player_links ?? $vars['player_links'] ?? $vm->player_links ?? [];
+$competition      = $competition ?? $vm->competition ?? null;
+$competition_club = $competition_club ?? $vm->competition_club ?? null;
+$clubs            = $clubs ?? $vm->clubs ?? [];
+$club_links       = $club_links ?? $vm->club_links ?? [];
+$club_url         = $club_url ?? $vm->club_url ?? '';
+$team_links       = $team_links ?? $vm->team_links ?? [];
+$player_links     = $player_links ?? $vm->player_links ?? [];
 if ( empty( $competition ) ) {
     return;
 }
@@ -221,10 +221,10 @@ if ( empty( $competition_club ) ) {
                                     <div class="col-5">
                                         <?php if ( '' !== $league_or_event_link ) : ?>
                                             <a href="<?php echo esc_attr( $league_or_event_link ); ?>">
-                                                <?php echo esc_html( ! empty( $competition->is_championship ) ? $team->event_name : $team->league_name ?? $team->league_title ?? '' ); ?>
+                                                <?php echo esc_html( ! empty( $competition->is_championship ) ? $team->event_name : ( isset( $team->league_name ) ? $team->league_name : ( $team->league_title ?? '' ) ) ); ?>
                                             </a>
                                         <?php else : ?>
-                                            <?php echo esc_html( ! empty( $competition->is_championship ) ? $team->event_name : $team->league_name ?? $team->league_title ?? '' ); ?>
+                                            <?php echo esc_html( ! empty( $competition->is_championship ) ? $team->event_name : ( isset( $team->league_name ) ? $team->league_name : ( $team->league_title ?? '' ) ) ); ?>
                                         <?php endif; ?>
                                     </div>
                                     <?php
@@ -254,7 +254,7 @@ if ( empty( $competition_club ) ) {
                             <?php
                             foreach ( $competition_club->players as $player ) {
                                 $selected_player = false;
-                                $player_id       = is_object( $player ) ? $player->id ?? ( $player->ID ?? 0 ) : (int) ( $player['id'] ?? 0 );
+                                $player_id       = is_object( $player ) ? $player->id ?? ( isset( $player->ID ) ? $player->ID : 0 ) : (int) ( $player['id'] ?? 0 );
                                 if ( get_current_user_id() === $player_id ) {
                                     $selected_player = true;
                                 }

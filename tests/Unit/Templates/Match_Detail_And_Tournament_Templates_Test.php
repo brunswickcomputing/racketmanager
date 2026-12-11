@@ -233,7 +233,7 @@ class Match_Detail_And_Tournament_Templates_Test extends TestCase {
 		$this->assertSame( 'assets/icons/lta-icons.svg#icon-bracket', $view_model->vars['image'] );
 
 		$GLOBALS['wp_stubs_is_user_logged_in'] = true;
-		[ $html, $warnings ] = $this->with_warning_capture( fn() => $this->renderer->render_to_string( 'match-tournament', $view_model, $view_model->vars ) );
+		[ $html, $warnings ] = $this->with_warning_capture( fn() => $this->renderer->render_to_string( 'match-tournament', $view_model->vars ) );
 
 		$this->assertSame( [], $warnings );
 		$this->assertStringContainsString( 'Summer Championship 2026', $html );
@@ -334,7 +334,7 @@ class Match_Detail_And_Tournament_Templates_Test extends TestCase {
 			$this->assertSame( $expected, $view_model->vars['back_url'] );
 
 			$GLOBALS['wp_stubs_is_user_logged_in'] = true;
-			[ $html, $warnings ] = $this->with_warning_capture( fn() => $this->renderer->render_to_string( 'match-tournament', $view_model, $view_model->vars ) );
+			[ $html, $warnings ] = $this->with_warning_capture( fn() => $this->renderer->render_to_string( 'match-tournament', $view_model->vars ) );
 		} finally {
 			unset( $GLOBALS['wp_stubs_wp_get_referer'] );
 		}
@@ -427,7 +427,7 @@ class Match_Detail_And_Tournament_Templates_Test extends TestCase {
 		$this->assertSame( 'Sat 12 Sep', $view_model->vars['match_date_formatted'] );
 		$this->assertSame( '', $view_model->vars['match_time_formatted'] );
 
-		$html = $this->renderer->render_to_string( 'match-tournament', $view_model, $view_model->vars );
+		$html = $this->renderer->render_to_string( 'match-tournament', $view_model->vars );
 
 		$this->assertStringContainsString( 'Autumn Box League', $html );
 		$this->assertStringContainsString( 'Sat 12 Sep', $html );
@@ -760,7 +760,7 @@ class Match_Detail_And_Tournament_Templates_Test extends TestCase {
 		$this->assertSame( '9:05', $view_model->vars['match_time_formatted'] );
 
 		$GLOBALS['wp_stubs_is_user_logged_in'] = true;
-		[ $html, $warnings ] = $this->with_warning_capture( fn() => $this->renderer->render_to_string( 'match-tournament', $view_model, $view_model->vars ) );
+		[ $html, $warnings ] = $this->with_warning_capture( fn() => $this->renderer->render_to_string( 'match-tournament', $view_model->vars ) );
 
 		$this->assertSame( [], $warnings );
 		$this->assertStringContainsString( 'Reset match result', $html );
@@ -850,7 +850,7 @@ class Match_Detail_And_Tournament_Templates_Test extends TestCase {
 		$view_model = $adapter->present_match( $result );
 
 		$GLOBALS['wp_stubs_is_user_logged_in'] = true;
-		[ $html, $warnings ] = $this->with_warning_capture( fn() => $this->renderer->render_to_string( 'match-tournament', $view_model, $view_model->vars ) );
+		[ $html, $warnings ] = $this->with_warning_capture( fn() => $this->renderer->render_to_string( 'match-tournament', $view_model->vars ) );
 
 		$this->assertSame( [], $warnings );
 		$this->assertStringContainsString( 'Ada Lovelace', $html );

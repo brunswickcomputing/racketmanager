@@ -11,15 +11,15 @@ use BackedEnum;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
 
 /** @var object $event */
-$event = $event ?? $vars['event'] ?? $vm->event ?? null;
+$event = $event ?? $vm->event ?? null;
 if ( ! $event ) {
     return;
 }
-$event_club       = $event_club ?? $vars['event_club'] ?? $vm->event_club ?? null;
-$club_links       = $club_links ?? $vars['club_links'] ?? $vm->club_links ?? array();
-$club_url         = $club_url ?? $vars['club_url'] ?? $vm->club_url ?? '';
-$team_links       = $team_links ?? $vars['team_links'] ?? $vm->team_links ?? array();
-$player_links     = $player_links ?? $vars['player_links'] ?? $vm->player_links ?? array();
+$event_club       = $event_club ?? $vm->event_club ?? null;
+$club_links       = $club_links ?? $vm->club_links ?? array();
+$club_url         = $club_url ?? $vm->club_url ?? '';
+$team_links       = $team_links ?? $vm->team_links ?? array();
+$player_links     = $player_links ?? $vm->player_links ?? array();
 $competition_type = $event->competition->type instanceof BackedEnum ? $event->competition->type->value : (string) ( $event->competition->type ?? '' );
 if ( empty( $event_club ) ) {
     ?>
@@ -200,10 +200,10 @@ if ( empty( $event_club ) ) {
                                     <div class="col-5">
                                         <?php if ( '' !== $league_link ) : ?>
                                             <a href="<?php echo esc_attr( $league_link ); ?>">
-                                                <?php echo esc_html( $team->league_name ?? $team->league_title ?? '' ); ?>
+                                                <?php echo esc_html( $team->league_name ?? ( isset( $team->league_title ) ? $team->league_title : '' ) ); ?>
                                             </a>
                                         <?php else : ?>
-                                            <?php echo esc_html( $team->league_name ?? $team->league_title ?? '' ); ?>
+                                            <?php echo esc_html( $team->league_name ?? ( isset( $team->league_title ) ? $team->league_title : '' ) ); ?>
                                         <?php endif; ?>
                                     </div>
                                     <div class="col-1 text-end">
@@ -230,7 +230,7 @@ if ( empty( $event_club ) ) {
                                 if ( intval( $player->id ) === get_current_user_id() ) {
                                     $selected_player = true;
                                 }
-                                $player_id   = is_object( $player ) ? $player->id ?? ( $player->ID ?? 0 ) : (int) ( $player['id'] ?? 0 );
+                                $player_id   = is_object( $player ) ? $player->id ?? ( isset( $player->ID ) ? $player->ID : 0 ) : (int) ( $player['id'] ?? 0 );
                                 $player_link = $player_links[ $player_id ] ?? '';
                                 ?>
                                 <li class="list__item <?php echo empty( $selected_player ) ? null : 'is-selected'; ?>">

@@ -16,8 +16,8 @@ use Racketmanager\Application\Club\Club_Role_Lookup;
 
 /** @var object $club */
 /** @var array $roles */
-$club         = $club ?? $vm->club ?? ( $vars['club'] ?? null );
-$roles        = $roles ?? $vm->roles ?? ( $vars['roles'] ?? [] );
+$club         = $club ?? $vm->club ?? null;
+$roles        = $roles ?? $vm->roles ?? [];
 $header_level = 1;
 require RACKETMANAGER_PATH . 'templates/includes/club-header.php';
 ?>

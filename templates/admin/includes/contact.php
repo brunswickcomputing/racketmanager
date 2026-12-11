@@ -58,7 +58,7 @@ if ( ! empty( $league ) ) {
                 <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $comp_type ) ); ?>"><?php echo esc_html( ucfirst( $league->event->competition->get_type() ) ); ?>s</a> &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $comp_type, 'seasons', [ 'competition_id' => (string) $league->event->competition->id ] ) ); ?>"><?php echo esc_html( $league->event->competition->name ); ?></a>
                 &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $comp_type, 'overview', [ 'competition_id' => (string) $league->event->competition->id, 'season' => (string) $season ] ) ); ?>"><?php echo esc_html( $season ); ?></a>
                 &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $comp_type, 'event', [ 'event_id' => (string) $league->event->id, 'season' => (string) $league->current_season['name'] ] ) ); ?>"><?php echo esc_html( $league->event->name ); ?></a>
-                &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $comp_type, 'league', [ 'league_id' => (string) $league->id ] ) ); ?>"><?php echo esc_html( $league->name ?? $league->title ?? '' ); ?></a>
+                &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $comp_type, 'league', [ 'league_id' => (string) $league->id ] ) ); ?>"><?php echo esc_html( ( isset( $league->name ) ? $league->name : $league->title ) ?? '' ); ?></a>
                 &raquo; <?php esc_html_e( 'Contact', 'racketmanager' ); ?>
                 <?php
             } elseif ( ! empty( $vm->tournament ) ) {

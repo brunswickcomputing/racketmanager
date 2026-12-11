@@ -16,8 +16,8 @@ if ( isset( $vm ) && $vm instanceof Options_Page_View_Model ) {
     $tab     = $vm->tab; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
     $options = $vm->options;
 } else {
-    $tab     = $tab ?? $vars['tab'] ?? $vm->tab ?? 'club-players'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-    $options = $options ?? $vars['options'] ?? $vm->options ?? array();
+    $tab     = $tab ?? $vm->tab ?? 'club-players'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+    $options = $options ?? $vm->options ?? array();
 }
 $menu_page_url = \Racketmanager\Public_Api::manage_url( 'settings' );
 ?>

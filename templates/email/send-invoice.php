@@ -15,10 +15,10 @@ namespace Racketmanager;
 /** @var string $addressee */
 /** @var string $from_email */
 
-$resend     = $vars['resend'] ?? $vm->resend ?? false;
-$invoice    = $vars['invoice'] ?? $vm->invoice ?? null;
-$addressee  = $vars['addressee'] ?? $vm->addressee ?? '';
-$from_email = $vars['from_email'] ?? $vm->from_email ?? '';
+$resend     = $vm->resend ?? false;
+$invoice    = $vm->invoice ?? null;
+$addressee  = $vm->addressee ?? '';
+$from_email = $vm->from_email ?? '';
 
 require 'email-header.php';
 ?>
@@ -46,7 +46,7 @@ require 'email-header.php';
                                                                             echo ' another copy of ';
                                                                         }
                                                                         ?>
-                                                                        your invoice for the <?php echo esc_html( ucfirst( $invoice->charge_name ?? '' ) ); ?>.
+                                                                        your invoice for the <?php echo esc_html( ucfirst( isset( $invoice->charge_name ) ? $invoice->charge_name : '' ) ); ?>.
                                                                     </p>
                                                                     <p style="line-height: 1.25; mso-line-height-rule: at-least; margin: 0 0 20px; padding: 0;">
                                                                         Could you please check your details and notify me of errors?

@@ -21,7 +21,7 @@ use Racketmanager\Presentation\View_Models\Club_Roster_Player_View_Model;
 /** @var Club_Roster_Player_View_Model[] $players */
 /** @var string $rating_header */
 $club            = $club ?? $vm->club ?? ( $vm instanceof Club_View_Model ? $vm->club : null );
-$club_id         = $vm->id ?? ( $club->id ?? 0 );
+$club_id         = $vm->id ?? ( isset( $club->id ) ? $club->id : 0 );
 $user_can_update = $user_can_update ?? ( $vm->user_can_update ?? false );
 $players         = $players ?? ( $vm->players ?? [] );
 $player          = $player ?? ( $vm->player ?? null );

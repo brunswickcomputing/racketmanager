@@ -13,8 +13,9 @@ use Racketmanager\Presentation\View_Models\Competition_Overview_View_Model;
 /** @var object|null $overview */
 /** @var array|null $competition_season */
 /** @var Competition_Overview_View_Model|null $overview_vm */
-
-$overview_vm = $overview_vm ?? $vm->overview_vm ?? ( $vars['overview_vm'] ?? ( $vm instanceof Competition_Overview_View_Model ? $vm : null ) );
+/** @var Competition_Overview_View_Model|null $vm */
+$vm = $vm ?? $overview_vm ?? ( $vm instanceof Competition_Overview_View_Model ? $vm : null );
+$overview_vm = $overview_vm ?? $vm->overview_vm ?? ( $vm instanceof Competition_Overview_View_Model ? $vm : null );
 $vm          = $overview_vm;
 if ( ! $vm instanceof Competition_Overview_View_Model ) {
     return;

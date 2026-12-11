@@ -9,7 +9,7 @@ namespace Racketmanager;
 
 /** @var array  $player_statistics */
 /** @var array $vars */
-$player_statistics = $player_statistics ?? $vars['player_statistics'];
+$player_statistics = $player_statistics ?? $vm->player_statistics ?? null;
 $walkover_allowed  = $vm->walkover_allowed ?? null;
 if ( empty( $player_statistics ) ) {
     return;

@@ -13,13 +13,13 @@ namespace Racketmanager;
 /** @var array  $crosstable_teams Hydrated League_Team rows in display order (pre-computed by Admin_League). */
 /** @var array  $crosstable_cells Score matrix keyed by [ row team id ][ column team id ] (pre-computed by Admin_League). */
 /** @var \Racketmanager\Admin\View_Models\League_Standings_Page_View_Model|\stdClass $vm */
-$league          = $league ?? $vars['league'] ?? $vm->league;
-$crosstable_teams = $crosstable_teams ?? $vars['crosstable_teams'] ?? $vm->crosstable_teams ?? $teams ?? $vars['teams'] ?? $vm->teams;
-$crosstable_cells = $crosstable_cells ?? $vars['crosstable_cells'] ?? $vm->crosstable_cells ?? array();
+$league          = $league ?? $vm->league;
+$crosstable_teams = $crosstable_teams ?? $vm->crosstable_teams ?? $vm->teams;
+$crosstable_cells = $crosstable_cells ?? $vm->crosstable_cells ?? array();
 ?>
 <div class="container">
     <div class="table-responsive">
-        <table class="table table-striped table-borderless" aria-describedby="<?php esc_html_e( 'Crosstable', 'racketmanager' ); ?> <?php echo esc_html( $league->name ?? $league->title ); ?>">
+        <table class="table table-striped table-borderless" aria-describedby="<?php esc_html_e( 'Crosstable', 'racketmanager' ); ?> <?php echo esc_html( $league->name ?? ( isset( $league->title ) ? $league->title : null ) ); ?>">
             <thead class="">
                 <tr>
                     <th colspan="2" scope="col"><?php esc_html_e( 'Team', 'racketmanager' ); ?></th>

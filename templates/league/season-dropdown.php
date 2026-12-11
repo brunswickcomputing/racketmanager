@@ -8,8 +8,8 @@
 namespace Racketmanager;
 
 /** @var object $league */
-$league = $league ?? $vars['league'] ?? $vm->league ?? null;
-$season = $season ?? $vars['season'] ?? $vm->season ?? '';
+$league = $league ?? $vm->league ?? null;
+$season = $season ?? $vm->season ?? '';
 
 if ( empty( $league ) ) {
     return;

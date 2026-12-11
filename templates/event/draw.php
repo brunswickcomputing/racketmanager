@@ -8,7 +8,7 @@
 namespace Racketmanager;
 
 /** @var object $event */
-$event = $event ?? $vars['event'] ?? $vm->event ?? null;
+$event = $event ?? $vm->event ?? null;
 if ( ! $event ) {
     return;
 }
@@ -23,7 +23,7 @@ if ( ! $event ) {
             foreach ( $event->leagues as $league ) {
                 ?>
                 <h4 class="header">
-                    <?php echo esc_html( $league->name ?? $league->title ?? '' ); ?>
+                    <?php echo esc_html( $league->name ?? ( isset( $league->title ) ? $league->title : '' ) ); ?>
                 </h4>
                 <?php
                 $finals   = $league->finals;

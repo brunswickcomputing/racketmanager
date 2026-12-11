@@ -14,9 +14,9 @@ namespace Racketmanager;
 /** @var string $closing */
 $vm            = ( isset( $vm ) && is_object( $vm ) ) ? $vm : (object) ( $vars ?? [] );
 $vars          = is_array( $vars ?? null ) ? $vars : (array) $vm;
-$organisation  = $vm->site_name ?? ( $vars['site_name'] ?? '' );
-$sitename      = $vm->site_name ?? ( $vars['site_name'] ?? '' );
-$siteurl       = $vm->site_url ?? ( $vars['site_url'] ?? '' );
+$organisation  = $vm->site_name ?? ( '' );
+$sitename      = $vm->site_name ?? ( '' );
+$siteurl       = $vm->site_url ?? ( '' );
 $email_subject = __( 'Personal Data Export', 'racketmanager' );
 $action_url    = '###LINK###';
 ?>

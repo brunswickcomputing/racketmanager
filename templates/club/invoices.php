@@ -16,8 +16,8 @@ namespace Racketmanager;
 
 /** @var object $club */
 /** @var \Racketmanager\Presentation\View_Models\Club_Invoices_List_View_Model $invoices */
-$club     = $club ?? $vars['club'] ?? ( isset( $vm ) ? ( $vm->club ?? null ) : null );
-$invoices = $invoices ?? $vars['invoices'] ?? ( isset( $vm ) ? ( $vm->invoices ?? null ) : null );
+$club     = $club ?? ( isset( $vm ) ? ( $vm->club ?? null ) : null );
+$invoices = $invoices ?? ( isset( $vm ) ? ( $vm->invoices ?? null ) : null );
 if ( ! $invoices ) {
     return;
 }

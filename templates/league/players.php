@@ -14,16 +14,16 @@ You can check the content of a variable when you insert the tag <?php var_dump($
 namespace Racketmanager;
 
 /** @var object $league */
-$league  = $league ?? $vars['league'] ?? $vm->league ?? null;
-$players = $players ?? $vars['players'] ?? $vm->players ?? [];
-$season  = $season ?? $vars['season'] ?? $vm->season ?? '';
+$league  = $league ?? $vm->league ?? null;
+$players = $players ?? $vm->players ?? [];
+$season  = $season ?? $vm->season ?? '';
 
 if ( empty( $league ) ) {
     return;
 }
     if ( $league->players ) {
         ?>
-        <table class='racketmanager player stats table' title='<?php echo __( 'Player Stats', 'racketmanager' ) . ' ' . ( $league->name ?? $league->title ?? '' ); ?>'>
+        <table class='racketmanager player stats table' title='<?php echo __( 'Player Stats', 'racketmanager' ) . ' ' . ( ( isset( $league->name ) ? $league->name : ( $league->title ?? '' ) ) ); ?>'>
             <thead>
                 <tr>
                     <th class='player' scope="col"><?php _e( 'Player', 'racketmanager' ); ?></th>

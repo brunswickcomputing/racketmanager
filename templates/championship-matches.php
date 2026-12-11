@@ -9,8 +9,8 @@ namespace Racketmanager;
 
 /** @var object $league */
 /** @var array $finals */
-$league = $league ?? $vars['league'] ?? $vm->league ?? null;
-$finals = $finals ?? $vars['finals'] ?? $vm->finals ?? array();
+$league = $league ?? $vm->league ?? null;
+$finals = $finals ?? $vm->finals ?? array();
 if ( ! $league ) {
     return;
 }

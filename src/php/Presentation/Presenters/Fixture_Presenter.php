@@ -524,7 +524,7 @@ readonly class Fixture_Presenter {
         return array(
             'dto'             => $dto,
             'match'           => $dto->fixture,
-            'vm'              => $this->present_team_match_row(
+            'match_row'       => $this->present_team_match_row(
                 $dto,
                 [
                     'show_header'       => true,

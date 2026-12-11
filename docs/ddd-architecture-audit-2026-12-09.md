@@ -135,7 +135,7 @@ Retirement candidates once every site has migrated: `Json_Column::is_serialized`
 | DEL-2 | High | Global state is swapped during rendering. | `Presentation/Presenters/League_Standings_Presenter.php:81` and `Presentation/View/Shortcode_Template_Renderer.php:83-89` write `$GLOBALS['league']` and `$GLOBALS['event']`; two AJAX adapters call `$GLOBALS['racketmanager_*_callback']` |
 | DEL-3 | High | Presenters query repositories while rendering. | `Notification_Presenter` takes five repositories (`Presentation_Service_Provider.php:124-139`); `Order_Of_Play_Presenter` takes `fixture_repository` (`:179-185`) |
 | DEL-4 | High | Inline JavaScript in templates. The Jest ratchet scans `src/js` and inline `on*=` only. | Resolved: all 22 inline `<script>` blocks moved to ES modules driven by `data-action` attributes (tab activation markers, delegated click action map, and explicit-render reCAPTCHA). The Jest ratchet rule `templates.no_inline_script` is now strict with 0 baseline debt (`tests/js/architecture/baseline.json` is `{}`). The 2 external Stripe `<script src>` tags remain and are ignored. |
-| DEL-5 | Medium | Templates satisfy `templates.require_vm` while still using loose variables. | 121 `?? $vars[...]` fallbacks **[M]** (e.g. `templates/entry/tournament-payment.php:18-27` **[V]**); 231 `require` / `include` by path; 166 static calls into plugin classes, mostly `Public_Api::manage_url` |
+| DEL-5 | Medium | Templates satisfy `templates.require_vm` while still using loose variables. | Fallbacks resolved in P1-4: templates read data only from `$vm`, and `templates.no_vars_fallback` is strict with an empty baseline. Still open: 231 `require` / `include` by path; 166 static calls into plugin classes, mostly `Public_Api::manage_url` |
 | DEL-6 | Medium | `functions.php` is nearly dead but still loaded. | `debug_to_console`, `log_trace` and `wp_get_current_url` have no production callers; the file also registers 28 rewrite tags on `init` (`:62-92`) and is required by `Plugin_Bootstrap.php:324` **[V]** |
 | DEL-7 | Medium | DI wiring is concentrated in very large providers. | `Admin_Screens_Service_Provider` 1,196 lines; `Competition_Service_Provider` 1,148; `Admin_Service_Provider` 833; `Admin_Redirect_Url_Builder` 812 |
 | DEL-8 | Low | An unescaped echo with a suppression. | `templates/account/message.php:45` echoes `$frame_source` into an iframe `srcdoc` under `phpcs:ignore EscapeOutput`; it needs sanitising or a documented trust boundary |
@@ -175,61 +175,69 @@ Not `Admin_Display` debt: the 13 `Admin_*` root classes (`Admin_Cup`, `Admin_Lea
 
 ## 6. Roadmap
 
+**Legend.** *Size* (T-shirt): XS < ½ day · S ≤ 2 days · M ≤ 1 week · L 1–3 weeks · XL > 3 weeks. *Complexity*: Low / Medium / High, reflecting risk, number of layers touched, behaviour change and sequencing needs. Ratings are relative estimates derived from the evidence in §3–§4 (counts and line numbers), not commitments. Done items show `—`.
+
 ### P0 — this week: correctness
 
-| Item | Action | Closes |
-|---|---|---|
-| P0-1 | Replace `get_currency_amount()` in the two payment templates with a formatted value on `$vm`. | DEF-1 |
-| P0-2 | Render the club invoice through the invoice presenter instead of `show_invoice()`. | DEF-2 |
-| P0-3 | Delete the 41 plugin-function stubs from `tests/wp-stubs.php` and fix whatever then fails. | DEF-3, QA-1 |
-| P0-4 | Use `%i` in `uninstall.php`; also remove the plugin's other options, transients and cron events. | DEF-4 |
-| P0-5 | Replace the CI smoke test with one that defines `ABSPATH`, loads the stubs and boots the container. | DEF-5 |
-| P0-6 | Remove the no-op nonce call from `Get_League_Matches_Handler`. | DEF-6 |
-| P0-7 | Add a strict rule that bare function calls in templates must resolve to a PHP, WordPress or declared function (Appendix B). | DEF-1, DEF-2 |
-| P0-8 | Delete or rewrite the tests that still target `template-tags.php`. | §3 |
+P0 total: mostly XS/S, two M (P0-3, P0-7).
+
+| Item | Action | Size | Complexity | Closes |
+|---|---|---|---|---|
+| P0-1 | Replace `get_currency_amount()` in the two payment templates with a formatted value on `$vm`. | S | Low | DEF-1 |
+| P0-2 | Render the club invoice through the invoice presenter instead of `show_invoice()`. | S | Medium | DEF-2 |
+| P0-3 | Delete the 41 plugin-function stubs from `tests/wp-stubs.php` and fix whatever then fails. | M | Medium | DEF-3, QA-1 |
+| P0-4 | Use `%i` in `uninstall.php`; also remove the plugin's other options, transients and cron events. | S | Low | DEF-4 |
+| P0-5 | Replace the CI smoke test with one that defines `ABSPATH`, loads the stubs and boots the container. | S | Medium | DEF-5 |
+| P0-6 | Remove the no-op nonce call from `Get_League_Matches_Handler`. | XS | Low | DEF-6 |
+| P0-7 | Add a strict rule that bare function calls in templates must resolve to a PHP, WordPress or declared function (Appendix B). | M | High | DEF-1, DEF-2 |
+| P0-8 | Delete or rewrite the tests that still target `template-tags.php`. | XS | Low | §3 |
 
 ### P1 — next release: close the guardrail gaps
 
-Add each rule in Appendix B as a ratchet and commit its baseline. Then:
+Add each rule in Appendix B as a ratchet and commit its baseline. P1 total: mostly M, Low–Medium complexity. Then:
 
-| Item | Action | Closes |
-|---|---|---|
-| P1-1 | `Ajax_Registry` requires a nonce action and a capability at registration; trace the remaining controllers first. | INF-1 (Done) |
-| P1-2 | One request source for AJAX, shortcodes and Admin bridges, in `Infrastructure/Wordpress/Request/`. | INF-2 (Done) |
-| P1-3 | Move the 22 inline `<script>` blocks (in 22 templates) to ES modules driven by `data-action`. The 24 script-bearing templates include 2 external Stripe `src` tags, which are not counted. | DEL-4 (Done) |
-| P1-4 | Remove the `?? $vars[...]` fallbacks. | DEL-5 |
-| P1-5 | Stop writing `$GLOBALS`; inject `$wpdb` into repositories. | DEL-2, INF-3 |
-| P1-6 | Admin controllers and presenters type-hint Application ports, not `Services\*` classes. | APP-5 |
-| P1-7 | Move request DTOs and `Action_Result_DTO` to where Application may depend on them, or map them at the boundary. | APP-3 |
-| P1-8 | Run PHPCS, PHPStan (with a baseline) and ESLint in CI, alongside the existing SonarQube Cloud scan. | QA-2 |
-| P1-9 | Refresh `docs/architecture.md` and the stale comments in the architecture tests. | QA-3 |
+| Item | Action | Size | Complexity | Closes |
+|---|---|---|---|---|
+| P1-1 | `Ajax_Registry` requires a nonce action and a capability at registration; trace the remaining controllers first. | — | — | INF-1 (Done) |
+| P1-2 | One request source for AJAX, shortcodes and Admin bridges, in `Infrastructure/Wordpress/Request/`. | — | — | INF-2 (Done) |
+| P1-3 | Move the 22 inline `<script>` blocks (in 22 templates) to ES modules driven by `data-action`. The 24 script-bearing templates include 2 external Stripe `src` tags, which are not counted. | — | — | DEL-4 (Done) |
+| P1-4 | Remove the `?? $vars[...]` fallbacks. | — | — | DEL-5 (Done) |
+| P1-5 | Stop writing `$GLOBALS`; inject `$wpdb` into repositories. | M | Medium | DEL-2, INF-3 |
+| P1-6 | Admin controllers and presenters type-hint Application ports, not `Services\*` classes. | L | Medium | APP-5 |
+| P1-7 | Move request DTOs and `Action_Result_DTO` to where Application may depend on them, or map them at the boundary. | M | Medium | APP-3 |
+| P1-8 | Run PHPCS, PHPStan (with a baseline) and ESLint in CI, alongside the existing SonarQube Cloud scan. | M | Medium | QA-2 |
+| P1-9 | Refresh `docs/architecture.md` and the stale comments in the architecture tests. | XS | Low | QA-3 |
 
 ### P2 — version 11.0: dissolve `Services/`
 
-| Item | Action | Closes |
-|---|---|---|
-| P2-1 | Split the mirror ports per use case; move the rules in APP-7 into Domain services or entity methods. | APP-1, APP-2, APP-7 |
-| P2-2 | Add translator, current-user, scheduler, logger and transaction-manager ports; route the remaining direct calls through the existing clock, option and settings ports. | APP-4, APP-6 |
-| P2-3 | Replace `WP_Error` / `false` returns with exceptions or result objects. | APP-8 |
-| P2-4 | Retire the `RacketManager` singleton and `functions.php`; move the rewrite tags to `Infrastructure/Wordpress/`. | DEL-1, DEL-6 |
-| P2-5 | Presenters become pure mappers over read models returned by query handlers. | DEL-3 |
-| P2-6 | Fold `Rest/`, `Cli/`, `Public/` and `Sports/` into `Infrastructure/`; move exceptions into their contexts. | INF-7 |
-| P2-7 | One migration class per version, with a runner and typed failure reporting. | INF-5 |
-| P2-8 | Send notifications through domain events and the async queue. | APP-10 |
+P2 total: mostly L/XL, High complexity.
+
+| Item | Action | Size | Complexity | Closes |
+|---|---|---|---|---|
+| P2-1 | Split the mirror ports per use case; move the rules in APP-7 into Domain services or entity methods. | XL | High | APP-1, APP-2, APP-7 |
+| P2-2 | Add translator, current-user, scheduler, logger and transaction-manager ports; route the remaining direct calls through the existing clock, option and settings ports. | L | High | APP-4, APP-6 |
+| P2-3 | Replace `WP_Error` / `false` returns with exceptions or result objects. | L | High | APP-8 |
+| P2-4 | Retire the `RacketManager` singleton and `functions.php`; move the rewrite tags to `Infrastructure/Wordpress/`. | L | High | DEL-1, DEL-6 |
+| P2-5 | Presenters become pure mappers over read models returned by query handlers. | M | Medium | DEL-3 |
+| P2-6 | Fold `Rest/`, `Cli/`, `Public/` and `Sports/` into `Infrastructure/`; move exceptions into their contexts. | M | Low | INF-7 |
+| P2-7 | One migration class per version, with a runner and typed failure reporting. | M | Medium | INF-5 |
+| P2-8 | Send notifications through domain events and the async queue. | M | Medium | APP-10 |
 
 ### P3 — version 12.0: deepen the model
 
-| Item | Action | Closes |
-|---|---|---|
-| P3-1 | Replace setters with intention-revealing methods, starting with `Competition`, `Event`, `League` and `Fixture`. | DOM-1 |
-| P3-2 | Reference other aggregates by id; events carry ids and scalars. | DOM-2 |
-| P3-3 | Move row mapping out of Domain into repository mappers. | DOM-3 |
-| P3-4 | Record events on the remaining aggregates. | DOM-4 |
-| P3-5 | Split repository ports into read and write; typed criteria and results. | DOM-5, INF-4 |
-| P3-6 | Regroup Domain folders by context; rename `Event/` (eligibility). | DOM-6 |
-| P3-7 | Adopt id value objects and enums for result codes and competition types; take time from the clock port. | DOM-7 |
-| P3-8 | Move the JS transport to REST with JSON; render from data, not server HTML. | JS-1, JS-2 |
-| P3-9 | Add real-database integration tests and a MySQL service in CI. | QA-1 |
+P3 total: mostly L/XL, Medium–High complexity.
+
+| Item | Action | Size | Complexity | Closes |
+|---|---|---|---|---|
+| P3-1 | Replace setters with intention-revealing methods, starting with `Competition`, `Event`, `League` and `Fixture`. | XL | High | DOM-1 |
+| P3-2 | Reference other aggregates by id; events carry ids and scalars. | L | High | DOM-2 |
+| P3-3 | Move row mapping out of Domain into repository mappers. | L | Medium | DOM-3 |
+| P3-4 | Record events on the remaining aggregates. | M | Medium | DOM-4 |
+| P3-5 | Split repository ports into read and write; typed criteria and results. | L | Medium | DOM-5, INF-4 |
+| P3-6 | Regroup Domain folders by context; rename `Event/` (eligibility). | M | Low | DOM-6 |
+| P3-7 | Adopt id value objects and enums for result codes and competition types; take time from the clock port. | L | Medium | DOM-7 |
+| P3-8 | Move the JS transport to REST with JSON; render from data, not server HTML. | XL | High | JS-1, JS-2 |
+| P3-9 | Add real-database integration tests and a MySQL service in CI. | M | Medium | QA-1 |
 
 ---
 
@@ -299,8 +307,8 @@ Total historical PHP ratchet debt: 2,231 occurrences across 1,472 keys.
 - `presentation.no_concrete_services`: 39 occurrences across 39 keys
 - `presentation.no_repository_ports`: 16 occurrences across 16 keys
 - `repositories.no_global_wpdb`: 25 occurrences across 25 keys
-- `templates.no_vars_fallback`: 842 occurrences across 806 keys
-Total current PHP baseline: 1,993 occurrences across 1,386 keys (208 occurrences and 67 keys fewer than the 2,201 occurrences across 1,453 keys at the start of Step 5).
+- `templates.no_vars_fallback`: 0 occurrences (strict, closed in P1-4)
+Total current PHP baseline: 1,151 occurrences across 580 keys (842 occurrences and 806 keys fewer after P1-4).
 Jest ratchet debt (`tests/js/architecture/baseline.json`): `templates.no_inline_script`: 0 occurrences (strict, baseline is `{}`).
 
 | Proposed id | What it forbids | Roadmap | Closes | Baseline (historical snapshot, 2026-12-09) |
@@ -317,6 +325,6 @@ Jest ratchet debt (`tests/js/architecture/baseline.json`): `templates.no_inline_
 | `all.no_globals_write` | Assignments to `$GLOBALS[...]` outside the composition root | P1 | DEL-2 | 8 |
 | `repositories.no_global_wpdb` | `global $wpdb` in `Repositories/` | P1 | INF-3 | 25 |
 | `templates.no_inline_script` (Jest, strict) | `<script>` blocks in templates | P1 | DEL-4 | 0 (strict) |
-| `templates.no_vars_fallback` | `?? $vars[...]` and bare-variable fallbacks in templates | P1 | DEL-5 | 842 |
+| `templates.no_vars_fallback` (strict) | `?? $vars[...]` and bare-variable fallbacks in templates | P1 | DEL-5 | 842 (now strict, 0) |
 | AJAX registration test | An action registered without a nonce action and capability | P1 | INF-1 | Done (`tests/Unit/Infrastructure/Wordpress/Ajax/Ajax_Registration_Policy_Test.php`) |
 | `domain.no_generic_setters` | New `set_*` methods on entities | P3 | DOM-1 | P3 |

@@ -19,15 +19,17 @@ use Racketmanager\Domain\Fixture\Fixture;
 /** @var string $button */
 /** @var string|null $date_input_type */
 /** @var string|null $date_input */
-$dto             = $dto ?? $vars['dto'] ?? $vm->dto ?? null;
-$match           = $match ?? $vars['match'] ?? $vm->match ?? $dto?->fixture ?? null;
-$modal           = $modal ?? $vars['modal'] ?? $vm->modal ?? '';
-$title           = $title ?? $vars['title'] ?? $vm->title ?? '';
-$option          = $option ?? $vars['option'] ?? $vm->option ?? '';
-$action          = $action ?? $vars['action'] ?? $vm->action ?? '';
-$button          = $button ?? $vars['button'] ?? $vm->button ?? '';
-$date_input_type = $date_input_type ?? $vars['date_input_type'] ?? $vm->date_input_type ?? null;
-$date_input      = $date_input ?? $vars['date_input'] ?? $vm->date_input ?? null;
+$dto             = $dto ?? $vm->dto ?? null;
+$match           = $match ?? $vm->match ?? ( isset( $dto->fixture ) ? $dto->fixture : null );
+$modal           = $modal ?? $vm->modal ?? '';
+$title           = $title ?? $vm->title ?? '';
+$option          = $option ?? $vm->option ?? '';
+$action          = $action ?? $vm->action ?? '';
+$button          = $button ?? $vm->button ?? '';
+$date_input_type = $date_input_type ?? $vm->date_input_type ?? null;
+$date_input      = $date_input ?? $vm->date_input ?? null;
+// Team match row view model for the child partial (explicit child $vm).
+$match_row       = $vm->match_row ?? ( isset( $vm ) && $vm instanceof \Racketmanager\Presentation\View_Models\Team_Match_Row_View_Model ? $vm : null );
 if ( ! $match ) {
     return;
 }
@@ -47,7 +49,9 @@ if ( ! $match ) {
             <div class="modal-body">
                 <div class="container">
                     <?php
-                    require RACKETMANAGER_PATH . 'templates/includes/matches-teams-match.php';
+                    ( static function ( ?object $vm, mixed $match ): void {
+                        require RACKETMANAGER_PATH . 'templates/includes/matches-teams-match.php';
+                    } )( $match_row, $match );
                     if ( 'schedule_match' === $option ) {
                         $input_type  = $date_input_type ?? 'date';
                         $input_value = $date_input ?? '';

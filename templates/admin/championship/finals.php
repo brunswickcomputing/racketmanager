@@ -15,8 +15,8 @@ use stdClass;
 
 /** @var Tournament_Draw_Page_View_Model|Cup_Draw_Page_View_Model|League_Standings_Page_View_Model|stdClass $vm */
 // Read page and view generically from $vm or $vars before narrowing $vm.
-$page = $vm->page ?? ( $page ?? ( $vars['page'] ?? null ) ); //phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-$view = $vm->view ?? ( $view ?? ( $vars['view'] ?? null ) );
+$page = $vm->page ?? null; //phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+$view = $vm->view ?? null;
 
 // Preferred input (when included from tournament draw): $vm.
 $draw_vm = isset( $vm ) && ( $vm instanceof Tournament_Draw_Page_View_Model ) ? $vm : null;

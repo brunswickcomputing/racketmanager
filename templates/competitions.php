@@ -34,7 +34,7 @@ $competition_items      = $competition_items ?? $vm->competition_items ?? null;
                         <li class="list__item col-12 text-center"><?php printf( esc_html__( 'This will show %s that you have played in.', 'racketmanager' ), esc_html( strtolower( $type ) ) ); ?></li>
                         <?php
                     } else {
-                        $competition_list = $user_competition_items ?? $user_competitions;
+                        $competition_list = null !== $user_competition_items ? $user_competition_items : $user_competitions;
                         require 'includes/competition-list.php';
                         ?>
                         <?php
@@ -58,7 +58,7 @@ $competition_items      = $competition_items ?? $vm->competition_items ?? null;
                         <li class="list__item col-12 text-center"><?php printf( esc_html__( 'No %s found', 'racketmanager' ), esc_html( strtolower( $type ) ) ); ?></li>
                         <?php
                     } else {
-                        $competition_list = $competition_items ?? $competitions;
+                        $competition_list = null !== $competition_items ? $competition_items : $competitions;
                         require 'includes/competition-list.php';
                     }
                     ?>

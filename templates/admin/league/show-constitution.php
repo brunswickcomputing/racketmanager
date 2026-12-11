@@ -82,7 +82,7 @@ $event_url           = Public_Api::manage_url(
                         ?>
                         <div class="row">
                             <div class="col-6 col-md-3">
-                                <?php echo esc_html( $league->name ?? $league->title ); ?>
+                                <?php echo esc_html( $league->name ?? ( isset( $league->title ) ? $league->title : null ) ); ?>
                             </div>
                             <div class="col-4 col-md-1 text-end">
                                 <?php echo esc_html( $active_teams ); ?>

@@ -12,8 +12,8 @@ use Racketmanager\Admin\View_Models\League_Standings_Page_View_Model;
 use Racketmanager\Admin\View_Models\Tournament_Draw_Page_View_Model;
 
 /** @var League_Standings_Page_View_Model|Tournament_Draw_Page_View_Model|Cup_Draw_Page_View_Model|\stdClass $vm */
-$tab   = $vm->tab ?? $tab ?? ( is_array( $vars ?? null ) ? ( $vars['tab'] ?? '' ) : '' );
-$group = $vm->group ?? $group ?? ( is_array( $vars ?? null ) ? ( $vars['group'] ?? '' ) : '' );
+$tab   = $vm->tab ?? '';
+$group = $vm->group ?? '';
 /** @var string $tab */
 /** @var string $group */
 ?>

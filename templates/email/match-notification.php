@@ -21,26 +21,26 @@ namespace Racketmanager;
 /** @var string $hr */
 /** @var array $vars */
 /** @var object|null $vm */
-$match           = $vars['match'] ?? $vm->match ?? $match ?? null;
-$tournament      = $vars['tournament'] ?? $vm->tournament ?? $tournament ?? null;
-$round           = $vars['round'] ?? $vm->round ?? $round ?? '';
-$draw_link       = $vars['draw_link'] ?? $vm->draw_link ?? $draw_link ?? '';
-$teams           = $vars['teams'] ?? $vm->teams ?? $teams ?? [];
-$rules_link      = $vars['rules_link'] ?? $vm->rules_link ?? $rules_link ?? '';
-$tournament_link = $vars['tournament_link'] ?? $vm->tournament_link ?? $tournament_link ?? '';
-$action_url      = $vars['action_url'] ?? $vm->action_url ?? $action_url ?? '';
-$email_from      = $vars['email_from'] ?? $vm->email_from ?? $email_from ?? ( $vars['from_email'] ?? $vm->from_email ?? '' );
-$contact_email   = $vars['contact_email'] ?? $vm->contact_email ?? $contact_email ?? $email_from;
+$match           = $vm->match ?? null;
+$tournament      = $vm->tournament ?? null;
+$round           = $vm->round ?? '';
+$draw_link       = $vm->draw_link ?? '';
+$teams           = $vm->teams ?? [];
+$rules_link      = $vm->rules_link ?? '';
+$tournament_link = $vm->tournament_link ?? '';
+$action_url      = $vm->action_url ?? '';
+$email_from      = $vm->email_from ?? ( isset( $vm->from_email ) ? $vm->from_email : '' );
+$contact_email   = $vm->contact_email ?? $vm->email_from ?? $vm->from_email ?? '';
 
-$tournament_name       = $vars['tournament_name'] ?? $vm->tournament_name ?? $tournament_name ?? ( $tournament->name ?? '' );
-$match_date            = $vars['match_date'] ?? $vm->match_date ?? $match_date ?? ( $match->match_date ?? '' );
+$tournament_name       = $vm->tournament_name ?? ( isset( $tournament->name ) ? $tournament->name : '' );
+$match_date            = $vm->match_date ?? ( isset( $match->match_date ) ? $match->match_date : '' );
 $default_match_subject = __( 'Next match confirmation', 'racketmanager' ) . ' - ' . ucfirst( (string) $tournament_name );
 $email_subject         = ( ! empty( $vars['email_subject'] ) ) ? $vars['email_subject'] : ( ( ! empty( $vm->email_subject ) ) ? $vm->email_subject : ( ( ! empty( $email_subject ) ) ? $email_subject : $default_match_subject ) );
 require 'email-header.php';
 $title_text = sprintf(
     /* translators: %1$s: league name %2$s: round name */
     __( '%1$s %2$s Match Confirmation', 'racketmanager' ),
-    $match?->league_name ?? $match?->league?->name ?? $match?->league?->title ?? '',
+    ( isset( $match->league_name ) ? $match->league_name : ( isset( $match->league->name ) ? $match->league->name : ( $match?->league?->title ?? '' ) ) ),
     $round,
 );
 $title_level = '1';

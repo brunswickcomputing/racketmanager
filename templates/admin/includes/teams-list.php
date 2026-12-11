@@ -34,7 +34,7 @@ if ( 'constitution' === $action_type ) {
     $link_ref   = \Racketmanager\Public_Api::manage_url( 'leagues', 'constitution', [ 'event_id' => (string) $league->event_id, 'season' => (string) $season ] );
 } else {
     $page_title = __( 'Add Teams to League', 'racketmanager' );
-    $page_link  = $league->name ?? $league->title ?? '';
+    $page_link  = ( isset( $league->name ) ? $league->name : $league->title ) ?? '';
     $breadcrumb = 'show-league&amp;league_id=' . $league->id;
     $link_ref   = match ( $competition_type ) {
         'cup' => \Racketmanager\Public_Api::manage_url( 'cups', 'draw', [ 'competition_id' => (string) $league->event->competition->id, 'league' => (string) $league->id, 'season' => (string) $season ] ),
@@ -56,7 +56,7 @@ $main_title = $page_link . ' - ' . $page_title;
                     break;
                 case 'tournament':
                     ?>
-                    <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'Tournaments', 'racketmanager' ); ?></a> &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments', 'tournament', [ 'tournament' => (string) $tournament->id, 'season' => (string) $tournament->season ] ) ); ?>"><?php echo esc_html( $tournament->name ); ?></a> &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments', 'draw', [ 'tournament' => (string) $tournament->id, 'season' => (string) $tournament->season, 'league' => (string) $league->id ] ) ); ?>"><?php echo esc_html( $league->name ?? $league->title ?? '' ); ?></a> &raquo; <?php echo esc_html( $page_title ); ?>
+                    <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'Tournaments', 'racketmanager' ); ?></a> &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments', 'tournament', [ 'tournament' => (string) $tournament->id, 'season' => (string) $tournament->season ] ) ); ?>"><?php echo esc_html( $tournament->name ); ?></a> &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments', 'draw', [ 'tournament' => (string) $tournament->id, 'season' => (string) $tournament->season, 'league' => (string) $league->id ] ) ); ?>"><?php echo esc_html( ( isset( $league->name ) ? $league->name : $league->title ) ?? '' ); ?></a> &raquo; <?php echo esc_html( $page_title ); ?>
                     <?php
                     break;
                 default:

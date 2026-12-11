@@ -13,13 +13,9 @@
 
 namespace Racketmanager;
 
-/** @var string $curr_season */
 /** @var object $object */
-$object      = $object ?? ( $vars['object'] ?? ( $vars['league'] ?? ( $vars['event'] ?? ( $league ?? ( $event ?? ( $vm->object ?? ( $vm->league ?? ( $vm->event ?? null ) ) ) ) ) ) ) );
-$teams       = $teams ?? ( $vars['teams'] ?? ( $vm->teams ?? ( $object->teams ?? [] ) ) );
-$team_rows   = $team_rows ?? ( $vars['team_rows'] ?? ( $vm->team_rows ?? [] ) );
-$curr_season = $curr_season ?? ( $vars['curr_season'] ?? ( $vm->curr_season ?? ( $object->season ?? '' ) ) );
-$is_admin    = $is_admin ?? ( $vars['is_admin'] ?? ( $vm->is_admin ?? false ) );
+$object    = $vm->object ?? $vm->league ?? $vm->event ?? null;
+$team_rows = $vm->team_rows ?? [];
 
 if ( empty( $object->team ) ) {
     ?>
@@ -54,6 +50,14 @@ if ( empty( $object->team ) ) {
     </div>
     <?php
 } else {
-    require 'team-details.php';
+    ( static function ( object $vm ): void {
+        require RACKETMANAGER_PATH . 'templates/team-details.php';
+    } )(
+        (object) [
+            'object' => $object,
+            'team'   => $object->team,
+            'club'   => $object->club ?? null,
+        ]
+    );
 }
 ?>

@@ -71,6 +71,8 @@ class Event_Template_Test extends TestCase {
         $event_seo_name   = 'event';
         $is_singular      = false;
 
+        $vm = (object) compact( 'event', 'seasons', 'curr_season', 'event_header', 'menu_options', 'competition_type', 'event_seo_name', 'is_singular' );
+
         ob_start();
         include $this->template_path;
         $output = ob_get_clean();
@@ -124,6 +126,8 @@ class Event_Template_Test extends TestCase {
         $competition_type = $event->competition->type->value;
         $event_seo_name   = 'event';
         $is_singular      = false;
+
+        $vm = (object) compact( 'event', 'seasons', 'curr_season', 'event_header', 'menu_options', 'competition_type', 'event_seo_name', 'is_singular' );
 
         ob_start();
         include $this->template_path;

@@ -17,8 +17,8 @@ namespace Racketmanager;
 /** @var object $league */
 /** @var array<int|string, array{player_link: string, team_link: string}>|null $player_links */
 
-$league       = $league ?? $vars['league'] ?? $vm->league ?? null;
-$player_links = $player_links ?? $vars['player_links'] ?? $vm->player_links ?? [];
+$league       = $league ?? $vm->league ?? null;
+$player_links = $player_links ?? $vm->player_links ?? [];
 
 if ( empty( $league ) ) {
     return;
@@ -77,13 +77,13 @@ if ( ! empty( $league->player ) ) {
                     <ol class="list list--bordered list--count">
                         <?php
                         foreach ( $league->players as $player ) {
-                            $player_id       = (int) ( $player->id ?? ( $player->ID ?? ( method_exists( $player, 'get_id' ) ? $player->get_id() : 0 ) ) );
+                            $player_id       = (int) ( $player->id ?? ( isset( $player->ID ) ? $player->ID : ( method_exists( $player, 'get_id' ) ? $player->get_id() : 0 ) ) );
                             $selected_player = $player_id === (int) get_current_user_id();
                             $links           = $player_links[ $player_id ] ?? [];
                             $player_link     = $links['player_link'] ?? '';
                             $team_link       = $links['team_link'] ?? '';
                             $player_fullname = method_exists( $player, 'get_fullname' ) ? $player->get_fullname() : ( $player->display_name ?? ( trim( ( $player->firstname ?? '' ) . ' ' . ( $player->surname ?? '' ) ) ) );
-                            $team_title      = $player->team->title ?? ( $player->team->name ?? '' );
+                            $team_title      = $player->team->title ?? ( isset( $player->team->name ) ? $player->team->name : '' );
                             ?>
                             <li class="list__item <?php echo empty( $selected_player ) ? null : 'is-selected'; ?>">
                                 <div class="media">

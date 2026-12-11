@@ -507,6 +507,7 @@ class Matches_Team_List_Template_Test extends TestCase {
             player_links: [],
             match_time_formatted: '19:30'
         );
+        $vm = $vm->with_context( $team_details, $object );
 
         ob_start();
         $league = (object) []; // Needs to be present if used by template

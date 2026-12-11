@@ -17,6 +17,9 @@ final readonly class Team_Details_View_Model {
      * @param string|null               $match_time_formatted Localised match start time.
      * @param bool                      $user_can_edit_team Whether to display the team edit control.
      * @param string                    $calendar_url Calendar export URL for this team and season.
+     * @param object|null               $team_details Team details read model rendered by the template.
+     * @param object|null               $object League or event the team belongs to.
+     * @param object|null               $league League the team belongs to (when rendered from a league).
      */
     public function __construct(
         public bool $show_wtn = false,
@@ -28,6 +31,29 @@ final readonly class Team_Details_View_Model {
         public ?string $match_time_formatted = null,
         public bool $user_can_edit_team = false,
         public string $calendar_url = '',
+        public ?object $team_details = null,
+        public ?object $object = null,
+        public ?object $league = null,
+        public ?object $team = null,
+        public ?object $club = null,
     ) {
+    }
+
+    /**
+     * Copy of this view model carrying the rendering context the template reads from $vm.
+     *
+     * @param object|null $team_details Team details read model.
+     * @param object|null $object       League or event object.
+     * @param object|null $league       League object.
+     * @return self
+     */
+    public function with_context( ?object $team_details, ?object $object, ?object $league = null ): self {
+        $args                 = get_object_vars( $this );
+        $args['team_details'] = $team_details;
+        $args['object']       = $object;
+        $args['league']       = $league;
+        $args['team']         = $team_details?->team ?? $object?->team ?? null;
+        $args['club']         = $team_details?->club ?? $object?->club ?? null;
+        return new self( ...$args );
     }
 }

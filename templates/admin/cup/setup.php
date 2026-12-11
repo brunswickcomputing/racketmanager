@@ -89,7 +89,7 @@ if ( empty( $league ) ) {
                     )
                 );
                 ?>
-"><?php echo esc_html( $league->name ?? $league->title ?? '' ); ?></a> &raquo; <?php esc_html_e( 'Setup', 'racketmanager' ); ?>
+"><?php echo esc_html( $league->name ?? ( isset( $league->title ) ? $league->title : '' ) ); ?></a> &raquo; <?php esc_html_e( 'Setup', 'racketmanager' ); ?>
                 <?php
             }
             ?>
@@ -99,7 +99,7 @@ if ( empty( $league ) ) {
     <?php
     if ( ! empty( $league ) ) {
         ?>
-        <h2><?php echo esc_html( $league->name ?? $league->title ?? '' ); ?></h2>
+        <h2><?php echo esc_html( $league->name ?? ( isset( $league->title ) ? $league->title : '' ) ); ?></h2>
         <div class="row mb-3">
             <div class="col-4"><?php esc_html_e( 'Entries', 'racketmanager' ); ?></div>
             <div class="col-auto"><?php echo esc_html( $league->num_teams_total ); ?></div>

@@ -36,24 +36,24 @@ use Racketmanager\Presentation\Formatters\Currency_Formatter;
 /** @var bool|null $confirm_allowed */
 /** @var bool|null $entry_is_pending */
 
-$player     = $player ?? ( $vm->player ?? ( $vars['player'] ?? null ) );
-$tournament = $tournament ?? ( $vm->tournament ?? ( $vars['tournament'] ?? null ) );
+$player     = $player ?? ( $vm->player ?? null );
+$tournament = $tournament ?? ( $vm->tournament ?? null );
 if ( ! $player || ! $tournament ) {
     return;
 }
-$club_memberships     = $club_memberships ?? ( $vm->club_memberships ?? ( $vars['club_memberships'] ?? [] ) );
-$player_entries       = $player_entries ?? ( $vm->player_entries ?? ( $vars['player_entries'] ?? [] ) );
-$tournament_entry     = $tournament_entry ?? ( $vm->tournament_entry ?? ( $vars['tournament_entry'] ?? null ) );
-$changes_allowed      = (bool) ( $changes_allowed ?? ( $vm->changes_allowed ?? ( $vars['changes_allowed'] ?? false ) ) );
-$withdrawal_allowed   = (bool) ( $withdrawal_allowed ?? ( $vm->withdrawal_allowed ?? ( $vars['withdrawal_allowed'] ?? false ) ) );
-$confirm_allowed      = (bool) ( $confirm_allowed ?? ( $vm->confirm_allowed ?? ( $vars['confirm_allowed'] ?? false ) ) );
-$entry_is_pending     = (bool) ( $entry_is_pending ?? ( $vm->entry_is_pending ?? ( $vars['entry_is_pending'] ?? false ) ) );
-$entry_status_message = $entry_status_message ?? ( $vm->entry_status_message ?? ( $vars['entry_status_message'] ?? null ) );
-$events               = $events ?? ( $vm->events ?? ( $vars['events'] ?? [] ) );
-$back_url             = $back_url ?? ( $vm->back_url ?? ( $vars['back_url'] ?? '' ) );
-$tournament_header    = $tournament_header ?? ( $vm->tournament_header ?? ( $vars['tournament_header'] ?? null ) );
-$date_closing         = $date_closing ?? ( $vm->date_closing ?? ( $vars['date_closing'] ?? null ) );
-$date_closing_display = $date_closing_display ?? ( $vm->date_closing_display ?? ( $vars['date_closing_display'] ?? null ) );
+$club_memberships     = $club_memberships ?? ( $vm->club_memberships ?? [] );
+$player_entries       = $player_entries ?? ( $vm->player_entries ?? [] );
+$tournament_entry     = $tournament_entry ?? ( $vm->tournament_entry ?? null );
+$changes_allowed      = (bool) ( $changes_allowed ?? ( $vm->changes_allowed ?? false ) );
+$withdrawal_allowed   = (bool) ( $withdrawal_allowed ?? ( $vm->withdrawal_allowed ?? false ) );
+$confirm_allowed      = (bool) ( $confirm_allowed ?? ( $vm->confirm_allowed ?? false ) );
+$entry_is_pending     = (bool) ( $entry_is_pending ?? ( $vm->entry_is_pending ?? false ) );
+$entry_status_message = $entry_status_message ?? ( $vm->entry_status_message ?? null );
+$events               = $events ?? ( $vm->events ?? [] );
+$back_url             = $back_url ?? ( $vm->back_url ?? '' );
+$tournament_header    = $tournament_header ?? ( $vm->tournament_header ?? null );
+$date_closing         = $date_closing ?? ( $vm->date_closing ?? null );
+$date_closing_display = $date_closing_display ?? ( $vm->date_closing_display ?? null );
 
 // Consumed by templates/includes/tournament-header.php (hides header "Enter" button).
 $entry_option = false;
@@ -143,7 +143,7 @@ if ( ! $changes_allowed ) {
                                 <?php echo esc_html( $form_title ); ?>
                             </h3>
                             <?php
-                            $closing_display = $tournament_dates->date_closing_display ?? ( $date_closing_display ?? '' );
+                            $closing_display = $tournament_dates->date_closing_display ?? ( isset( $date_closing_display ) ? $date_closing_display : '' );
                             $closing_date    = $tournament->date_closing ?? '';
                             if ( ! empty( $closing_date ) && ! empty( $closing_display ) ) {
                                 ?>
@@ -292,7 +292,7 @@ if ( ! $changes_allowed ) {
                                                                     <option value="" disabled <?php selected( empty( $selected_club_id ) ); ?>><?php esc_html_e( 'Select club', 'racketmanager' ); ?></option>
                                                                     <?php
                                                                     foreach ( $club_memberships as $club_player ) {
-                                                                        $membership_club_id   = $club_player->club_id ?? ( $club_player->id ?? 0 );
+                                                                        $membership_club_id   = $club_player->club_id ?? ( isset( $club_player->id ) ? $club_player->id : 0 );
                                                                         $membership_club_name = $club_player->club_display_name ?? '';
                                                                         ?>
                                                                         <option value="<?php echo esc_attr( $membership_club_id ); ?>" <?php selected( $membership_club_id, (int) $selected_club_id ); ?>>

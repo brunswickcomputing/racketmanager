@@ -11,8 +11,8 @@ use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 
 /** @var object $event */
 /** @var array<int, string> $league_links */
-$event        = $event ?? ( $vars['event'] ?? ( $vm->event ?? null ) );
-$league_links = $league_links ?? ( $vars['league_links'] ?? ( $vm->league_links ?? [] ) );
+$event        = $event ?? $vm->event ?? null;
+$league_links = $league_links ?? $vm->league_links ?? [];
 if ( ! $event ) {
     return;
 }
@@ -34,10 +34,10 @@ if ( ! $event ) {
                         <h4 class="header">
                             <?php if ( '' !== $href ) : ?>
                                 <a href="<?php echo esc_url( $href ); ?>">
-                                    <?php echo esc_html( $league->name ?? $league->title ?? '' ); ?>
+                                    <?php echo esc_html( $league->name ?? ( isset( $league->title ) ? $league->title : '' ) ); ?>
                                 </a>
                             <?php else : ?>
-                                <?php echo esc_html( $league->name ?? $league->title ?? '' ); ?>
+                                <?php echo esc_html( $league->name ?? ( isset( $league->title ) ? $league->title : '' ) ); ?>
                             <?php endif; ?>
                             <?php
                             $favourite_type = 'league';

@@ -17,19 +17,19 @@ use BackedEnum;
 /** @var string $league_name */
 /** @var array  $leagues */
 /** @var array  $league_matches_map */
-$event = $event ?? $vars['event'] ?? ( isset( $vm ) ? ( $vm->event ?? null ) : null );
+$event = $event ?? ( isset( $vm ) ? ( $vm->event ?? null ) : null );
 if ( empty( $event ) ) {
     return;
 }
-$season             = $season ?? $vars['season'] ?? ( isset( $vm ) ? ( $vm->season ?? '' ) : '' );
+$season             = $season ?? ( isset( $vm ) ? ( $vm->season ?? '' ) : '' );
 $competition_type   = $event->competition->type instanceof BackedEnum ? $event->competition->type->value : (string) ( $event->competition->type ?? '' );
-$leagues            = $leagues ?? $vars['leagues'] ?? ( isset( $vm ) ? ( $vm->leagues ?? array() ) : array() );
-$league_matches_map = $league_matches_map ?? $vars['league_matches_map'] ?? ( isset( $vm ) ? ( $vm->league_matches_map ?? array() ) : array() );
-$league_name        = $league_name ?? $vars['league_name'] ?? $vars['league_title'] ?? $vm->league_name ?? $vm->league_title ?? '';
-$league_id          = $league_id ?? $vars['league_id'] ?? ( isset( $vm ) ? ( $vm->league_id ?? null ) : null );
-$event_id           = $event_id ?? $vars['event_id'] ?? ( isset( $vm ) ? ( $vm->event_id ?? ( $event->id ?? null ) ) : ( $event->id ?? null ) );
-$league_edit        = $league_edit ?? $vars['league_edit'] ?? ( isset( $vm ) ? ( $vm->league_edit ?? null ) : null );
-$tournament         = $tournament ?? $vars['tournament'] ?? ( isset( $vm ) ? ( $vm->tournament ?? null ) : null );
+$leagues            = $leagues ?? ( isset( $vm ) ? ( $vm->leagues ?? array() ) : array() );
+$league_matches_map = $league_matches_map ?? ( isset( $vm ) ? ( $vm->league_matches_map ?? array() ) : array() );
+$league_name        = $league_name ?? ( isset( $vm->league_name ) ? $vm->league_name : $vm->league_title ) ?? '';
+$league_id          = $league_id ?? ( isset( $vm ) ? ( $vm->league_id ?? null ) : null );
+$event_id           = $event_id ?? ( isset( $vm ) ? ( isset( $vm->event_id ) ? $vm->event_id : ( $event->id ?? null ) ) : ( $event->id ?? null ) );
+$league_edit        = $league_edit ?? ( isset( $vm ) ? ( $vm->league_edit ?? null ) : null );
+$tournament         = $tournament ?? ( isset( $vm ) ? ( $vm->tournament ?? null ) : null );
 ?>
 <div class>
     <div class="row gx-3 align-items-center mb-3">
@@ -122,7 +122,7 @@ $tournament         = $tournament ?? $vars['tournament'] ?? ( isset( $vm ) ? ( $
                                         )
                                     );
                                     ?>
-                                                "><?php echo esc_html( $league->name ?? $league->title ?? '' ); ?></a>
+                                                "><?php echo esc_html( ( isset( $league->name ) ? $league->name : $league->title ) ?? '' ); ?></a>
                                 </td>
                                 <td class="">
                                     <?php echo esc_html( $league->num_teams_total ); ?>
@@ -135,7 +135,7 @@ $tournament         = $tournament ?? $vars['tournament'] ?? ( isset( $vm ) ? ( $
                                             : ( $league->championship->num_teams_first_round ?? '' );
                                         echo esc_html( $first_round );
                                     } else {
-                                        $num_matches = $league_matches_map[ $league->id ] ?? $league->num_matches_total ?? 0;
+                                        $num_matches = isset( $league_matches_map[ $league->id ] ) ? $league_matches_map[ $league->id ] : ( $league->num_matches_total ?? 0 );
                                         echo esc_html( $num_matches );
                                     }
                                     ?>

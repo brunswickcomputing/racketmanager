@@ -981,7 +981,7 @@ final class Layer_Rules {
                 [ self::TEMPLATES ],
                 Rule_Kind::FORBIDDEN_COALESCE_FALLBACK,
                 [ 'allow' => [ 'vm', 'this' ] ],
-                Rule_Mode::RATCHET
+                Rule_Mode::STRICT
             ),
             new Layer_Rule(
                 'admin.no_template_require',

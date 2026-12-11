@@ -29,11 +29,11 @@ if ( $vm ) {
     $available_events         = $vm->available_events;
     $selected_entry_event_ids = $vm->selected_entry_event_ids;
 } else {
-    $form_values              = $form_values ?? ( $vars['form_values'] ?? array() );
-    $err_flds                 = $err_flds ?? ( $vars['err_flds'] ?? array() );
-    $err_msgs                 = $err_msgs ?? ( $vars['err_msgs'] ?? array() );
-    $available_events         = $available_events ?? ( $vars['available_events'] ?? array() );
-    $selected_entry_event_ids = $selected_entry_event_ids ?? ( $vars['selected_entry_event_ids'] ?? array_column( $available_events, 'id' ) );
+    $form_values              = $form_values ?? array();
+    $err_flds                 = $err_flds ?? array();
+    $err_msgs                 = $err_msgs ?? array();
+    $available_events         = $available_events ?? array();
+    $selected_entry_event_ids = $selected_entry_event_ids ?? array_column( $available_events, 'id' );
 }
 
 /** @var string  $form_title */
@@ -264,7 +264,7 @@ if ( $vm ) {
         </fieldset>
         <?php
         if ( $edit ) {
-            $entry_events_selected = $form_values['tournament_entry_events'] ?? $selected_entry_event_ids;
+            $entry_events_selected = isset( $form_values['tournament_entry_events'] ) ? $form_values['tournament_entry_events'] : $selected_entry_event_ids;
             $event_error_index     = array_search( 'tournament_entry_events', $err_flds, true );
             $event_error           = false !== $event_error_index;
             $event_error_message   = $event_error ? ( $err_msgs[ $event_error_index ] ?? null ) : null;
@@ -322,7 +322,7 @@ if ( $vm ) {
                             $msg_id     = array_search( 'feeCompetition', $err_flds, true );
                             $msg        = $err_msgs[ $msg_id ] ?? null;
                         }
-                        $fee_competition = $form_values['feeCompetition'] ?? $fees->competition ?? null;
+                        $fee_competition = $form_values['feeCompetition'] ?? ( isset( $fees->competition ) ? $fees->competition : null );
                         ?>
                         <input type="number" class="form-control <?php echo $is_invalid ? esc_html( RACKETMANAGER_IS_INVALID ) : null; ?>" name="feeCompetition" id="feeCompetition" value="<?php echo esc_html( $fee_competition ); ?>" <?php echo ( ! empty( $fees->status ) && 'final' === $fees->status ) ? 'readonly' : null; ?> />
                         <label for="feeCompetition"><?php esc_html_e( 'Tournament Fee', 'racketmanager' ); ?></label>
@@ -345,7 +345,7 @@ if ( $vm ) {
                             $msg_id     = array_search( 'feeEvent', $err_flds, true );
                             $msg        = $err_msgs[ $msg_id ] ?? null;
                         }
-                        $fee_event = $form_values['feeEvent'] ?? $fees->event ?? null;
+                        $fee_event = $form_values['feeEvent'] ?? ( isset( $fees->event ) ? $fees->event : null );
                         ?>
                         <input type="number" class="form-control <?php echo $is_invalid ? esc_html( RACKETMANAGER_IS_INVALID ) : null; ?>" name="feeEvent" id="feeEvent" value="<?php echo esc_html( $fee_event ); ?>" <?php echo ( ! empty( $fees->status ) && 'final' === $fees->status ) ? 'readonly' : null; ?> />
                         <label for="feeEvent"><?php esc_html_e( 'Event Fee', 'racketmanager' ); ?></label>

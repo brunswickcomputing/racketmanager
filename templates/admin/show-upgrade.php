@@ -10,7 +10,7 @@ namespace Racketmanager;
 
 /** @var string $installed */
 /** @var \stdClass $vm */
-$installed = $installed ?? $vars['installed'] ?? $vm->installed ?? null;
+$installed = $installed ?? $vm->installed ?? null;
 ?>
 <div class="container">
     <h1><?php esc_html_e( 'Upgrade RacketManager', 'racketmanager' ); ?></h1>

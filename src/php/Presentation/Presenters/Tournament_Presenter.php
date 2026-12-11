@@ -685,6 +685,7 @@ readonly class Tournament_Presenter {
             'player_team'                   => $player_team,
             'player_team_status'            => $player_team_status,
             'tournament_head'               => $tournament_head,
+            'league_display_name'           => (string) ( $league->name ?? $league?->title ?? '' ),
             'image'                         => $image,
         ];
     }

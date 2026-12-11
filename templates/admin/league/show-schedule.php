@@ -96,7 +96,7 @@ $action_url          = Public_Api::manage_url(
                             <?php foreach ( $report_conflicts as $conflict ) { ?>
                                 <tr>
                                     <td><?php echo esc_html( (string) ( $conflict['week'] ?? '' ) ); ?></td>
-                                    <td><?php echo esc_html( (string) ( $conflict['league'] ?? $conflict['division'] ?? '' ) ); ?></td>
+                                    <td><?php echo esc_html( (string) ( $conflict['league'] ?? ( isset( $conflict['division'] ) ? $conflict['division'] : '' ) ) ); ?></td>
                                     <td><?php echo esc_html( (string) ( $conflict['home'] ?? '' ) ); ?></td>
                                     <td>
                                         <?php

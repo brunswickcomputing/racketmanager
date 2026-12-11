@@ -36,7 +36,7 @@ if ( isset( $errors ) && $errors instanceof Error_Bag ) {
 }
 $is_invalid = false;
 if ( $club_id || isset( $club->id ) ) {
-    $cid               = (string) ( $club_id ?? $club->id );
+    $cid               = (string) ( isset( $club_id ) ? $club_id : $club->id );
     $player_action_url = $player_id ? \Racketmanager\Public_Api::manage_url(
         'clubs',
         'player',

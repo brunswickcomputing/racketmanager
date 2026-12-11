@@ -8,7 +8,7 @@
 namespace Racketmanager;
 
 /** @var array $matches */
-$matches = $vars['matches'] ?? $vm->matches ?? $matches ?? [];
+$matches = $vm->matches ?? [];
 if ( ! empty( $matches ) ) {
     ?>
     <select class="form-select" size="1" name="matchId" id="matchId" data-action="show-set-team-button">

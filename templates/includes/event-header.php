@@ -18,7 +18,7 @@ use Racketmanager\Presentation\View_Models\Event_Header_View_Model;
 /** @var string|null $standings_template */
 /** @var Event_Header_View_Model|null $header_vm */
 /** @var Event_Header_View_Model $vm */
-$header_vm = $event_header ?? $vm->event_header ?? ( $vars['event_header'] ?? ( $vm instanceof Event_Header_View_Model ? $vm : null ) );
+$header_vm = $event_header ?? $vm->event_header ?? ( $vm instanceof Event_Header_View_Model ? $vm : null );
 if ( ! $header_vm instanceof Event_Header_View_Model ) {
     return;
 }

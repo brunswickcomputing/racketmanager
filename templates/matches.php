@@ -17,8 +17,8 @@ namespace Racketmanager;
 
 /** @var object $league */
 /** @var array  $matches */
-$league  = $league ?? $vars['league'] ?? $vm->league ?? null;
-$matches = $matches ?? $vars['matches'] ?? $vm->matches ?? array();
+$league  = $league ?? $vm->league ?? null;
+$matches = $matches ?? $vm->matches ?? array();
 if ( ! $league ) {
     return;
 }

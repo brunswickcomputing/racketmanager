@@ -72,10 +72,11 @@ class Favourites_Render_Test extends TestCase {
                 (object) [ 'event_id' => 12, 'event_name' => 'First Event' ],
                 (object) [ 'event_id' => 13, 'event_name' => 'Second Event' ],
             ],
+            'favourite_controls' => $controls,
         ];
 
         $renderer = new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
-        $output   = $renderer->render_to_string( 'competition/events', $vm, [ 'favourite_controls' => $controls ] );
+        $output   = $renderer->render_to_string( 'competition/events', $vm );
 
         self::assertSame( 2, substr_count( $output, 'data-js="add-favourite"' ) );
         self::assertStringContainsString( 'data-favourite="12"', $output );

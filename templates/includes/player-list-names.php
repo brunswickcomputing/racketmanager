@@ -8,16 +8,19 @@
 namespace Racketmanager;
 
 use Racketmanager\Presentation\Presenters\Player_Presenter;
-use Racketmanager\Presentation\View_Models\Player_View_Model;
 
-/** @var Player_View_Model|null $vm */
-/** @var string $player_link */
-/** @var array $player_list */
-/** @var array<int, string> $player_links */
-$player_presenter = $player_presenter ?? $vars['player_presenter'] ?? new Player_Presenter();
-$player_links     = $player_links ?? $vars['player_links'] ?? $vm->player_links ?? [];
-$player_link      = $player_link ?? $vars['player_link'] ?? $vm->player_link ?? '';
-$player_list      = $vm->players_list ?? ( $player_list ?? array() );
+/**
+ * Child view model built by the including template (tournament/competition/event players pages).
+ *
+ * @var object $vm {player_list|players_list, player_link, player_links, player_presenter, tournament, competition, event}
+ */
+$player_presenter = $vm->player_presenter ?? new Player_Presenter();
+$player_links     = $vm->player_links ?? [];
+$player_link      = $vm->player_link ?? '';
+$player_list      = $vm->player_list ?? $vm->players_list ?? array();
+$tournament       = $vm->tournament ?? null;
+$competition      = $vm->competition ?? null;
+$event            = $vm->event ?? null;
 $alphabet_key     = array();
 ?>
 <div class="module module--card">
@@ -39,7 +42,7 @@ $alphabet_key     = array();
                             <ul class="row player-list-letter">
                                 <?php
                                 foreach ( $players as $player ) {
-                                    $player_id = is_object( $player ) ? ( $player->id ?? $player->ID ?? null ) : null;
+                                    $player_id = is_object( $player ) ? ( isset( $player->id ) ? $player->id : ( $player->ID ?? null ) ) : null;
                                     $url_link  = ( null !== $player_id && isset( $player_links[ (int) $player_id ] ) )
                                         ? $player_links[ (int) $player_id ]
                                         : $player_presenter->get_player_link( (string) ( $player->display_name ?? '' ), null, (string) ( $player_link ?? '' ) );

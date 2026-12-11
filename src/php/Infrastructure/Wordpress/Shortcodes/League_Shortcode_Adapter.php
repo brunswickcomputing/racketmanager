@@ -569,6 +569,8 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             }
 
             $vm = $this->team_details_presenter->present( $league, $result->team_details, $result->user_can_edit_team );
+            // team-details.php reads its context from $vm; keep the typed model.
+            $vm = $vm->with_context( $result->team_details, $league, $league );
 
             return Shortcode_View_Model::for_template(
                 'team-details',

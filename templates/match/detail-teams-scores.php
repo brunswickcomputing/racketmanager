@@ -17,7 +17,7 @@ use stdClass;
 /** @var Fixture $match */
 /** @var string $match_type */
 $dto   = $dto ?? $vm->dto ?? null;
-$match = $match ?? $vm->match ?? $dto?->fixture ?? null;
+$match = $match ?? $vm->match ?? ( isset( $dto->fixture ) ? $dto->fixture : null );
 if ( ! $match ) {
     return;
 }

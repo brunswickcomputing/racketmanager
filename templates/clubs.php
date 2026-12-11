@@ -16,7 +16,7 @@ use Racketmanager\Presentation\Presenters\Club_Presenter;
 
 /** @var array $clubs */
 $clubs          = $clubs ?? $vm->clubs ?? [];
-$club_presenter = $club_presenter ?? $vars['club_presenter'] ?? $vm->club_presenter ?? new Club_Presenter();
+$club_presenter = $club_presenter ?? $vm->club_presenter ?? new Club_Presenter();
 foreach ( $clubs as $club ) {
     $club_vm = $club_presenter->present( $club, standalone: false, google_maps_key: $google_maps_key ?? $vm->google_maps_key ?? null );
     ?>

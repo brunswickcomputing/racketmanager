@@ -10,7 +10,9 @@ namespace Racketmanager;
 use Racketmanager\Application\Fixture\DTOs\Fixture_Header_Read_Model;
 
 /** @var Fixture_Header_Read_Model|null $model */
-$model  = $model ?? ( $vm->model ?? ( $vars['model'] ?? ( $vm instanceof Fixture_Header_Read_Model ? $vm : null ) ) );
+/** @var Fixture_Header_Read_Model|null $vm */
+$vm = $vm ?? $model ?? ( $vm instanceof Fixture_Header_Read_Model ? $vm : null );
+$model  = $model ?? ( $vm->model ?? ( $vm instanceof Fixture_Header_Read_Model ? $vm : null ) );
 $header = $model;
 ?>
 <div class="module__content">
@@ -19,7 +21,7 @@ $header = $model;
         if ( ! empty( $header->status_message ) ) {
             ?>
             <div class="text-center">
-                <span class="match__message match-warning" data-bs-toggle="tooltip" data-bs-title="<?php echo esc_attr( $header->status_description ?? $header->status_message ); ?>"><?php echo esc_html( $header->status_message ); ?></span>
+                <span class="match__message match-warning" data-bs-toggle="tooltip" data-bs-title="<?php echo esc_attr( isset( $header->status_description ) ? $header->status_description : $header->status_message ); ?>"><?php echo esc_html( $header->status_message ); ?></span>
             </div>
             <?php
         }
@@ -29,11 +31,11 @@ $header = $model;
                 <span class="nav-link__value"><?php echo esc_html( $header->event_name ); ?></span>
             </a>
             <?php
-            if ( ! empty( $header->league_name ?? $header->league_title ?? '' ) ) {
+            if ( ! empty( $header->league_name ?? ( isset( $header->league_title ) ? $header->league_title : '' ) ) ) {
                 ?>
                 &nbsp;&#8226;&nbsp;
                 <a href="<?php echo esc_url( $header->league_url ); ?>">
-                    <span class="nav-link__value"><?php echo esc_html( $header->league_name ?? $header->league_title ?? '' ); ?></span>
+                    <span class="nav-link__value"><?php echo esc_html( $header->league_name ?? ( isset( $header->league_title ) ? $header->league_title : '' ) ); ?></span>
                 </a>
                 <?php
             }

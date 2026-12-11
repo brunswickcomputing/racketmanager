@@ -38,6 +38,8 @@ final readonly class Player_View_Model {
      * @param array       $players_list        Grouped player listing by letter.
      * @param string|null $error_message       Error message if player not found.
      * @param object|null $player              Domain entity or object for backward-compatible template access.
+     * @param Favourite_Controls_View_Model|null $favourite_controls Favourite controls built at render time.
+     * @param array       $favourite_rows      Favourite rows built at render time.
      */
     public function __construct(
         public string $template = 'player',
@@ -69,8 +71,27 @@ final readonly class Player_View_Model {
         public array $alphabet_nav = [],
         public array $players_list = [],
         public ?string $error_message = null,
-        public ?object $player = null
+        public ?object $player = null,
+        public ?Favourite_Controls_View_Model $favourite_controls = null,
+        public array $favourite_rows = []
     ) {}
+
+    /**
+     * Copy of this view model carrying render-time favourite values it does not yet hold.
+     *
+     * @param array<string, mixed> $presentation Output of Favourite_Presenter::present_template_vars().
+     * @return static
+     */
+    public function with_favourite_presentation( array $presentation ): static {
+        $args = get_object_vars( $this );
+        if ( null === $this->favourite_controls && ( $presentation['favourite_controls'] ?? null ) instanceof Favourite_Controls_View_Model ) {
+            $args['favourite_controls'] = $presentation['favourite_controls'];
+        }
+        if ( empty( $this->favourite_rows ) && is_array( $presentation['favourite_rows'] ?? null ) ) {
+            $args['favourite_rows'] = $presentation['favourite_rows'];
+        }
+        return new self( ...$args );
+    }
 
     /**
      * Factory for error view model.

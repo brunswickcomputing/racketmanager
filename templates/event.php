@@ -25,14 +25,14 @@ use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 /** @var string $competition_type */
 /** @var string $event_seo_name */
 
-$event            = $event ?? $vars['event'] ?? $vm->event ?? null;
-$seasons          = $seasons ?? $vars['seasons'] ?? $vm->seasons ?? [];
-$curr_season      = $curr_season ?? $vars['curr_season'] ?? $vm->curr_season ?? '';
-$tab              = $tab ?? $vars['tab'] ?? $vm->tab ?? '';
-$menu_options     = $menu_options ?? $vars['menu_options'] ?? $vm->menu_options ?? [];
-$is_singular      = $is_singular ?? $vars['is_singular'] ?? $vm->is_singular ?? false;
-$competition_type = $competition_type ?? $vars['competition_type'] ?? $vm->competition_type ?? '';
-$event_seo_name   = $event_seo_name ?? $vars['event_seo_name'] ?? $vm->event_seo_name ?? '';
+$event            = $vm->event ?? null;
+$seasons          = $vm->seasons ?? [];
+$curr_season      = $vm->curr_season ?? '';
+$tab              = $vm->tab ?? '';
+$menu_options     = $vm->menu_options ?? [];
+$is_singular      = $vm->is_singular ?? false;
+$competition_type = $vm->competition_type ?? '';
+$event_seo_name   = $vm->event_seo_name ?? '';
 
 if ( empty( $event ) ) {
     return;

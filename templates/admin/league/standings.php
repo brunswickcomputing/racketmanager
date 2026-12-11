@@ -25,11 +25,11 @@ if ( isset( $vm ) && $vm instanceof Tournament_Draw_Page_View_Model ) {
     $tournament = null;
     $season     = $vm->season;
 } else {
-    $league     = $league ?? $vars['league'] ?? $vm->league;
-    $tournament = $tournament ?? $vars['tournament'] ?? $vm->tournament ?? null;
-    $season     = $season ?? $vars['season'] ?? $vm->season;
+    $league     = $league ?? $vm->league;
+    $tournament = $tournament ?? $vm->tournament ?? null;
+    $season     = $season ?? $vm->season;
 }
-$teams = $teams ?? $vars['teams'] ?? $vm->teams;
+$teams = $teams ?? $vm->teams;
 
 /** @var object $league */
 /** @var object $tournament */
@@ -40,7 +40,7 @@ $teams = $teams ?? $vars['teams'] ?? $vm->teams;
 $competition_type      = ( isset( $league->event->competition->type ) && $league->event->competition->type instanceof BackedEnum )
     ? $league->event->competition->type->value
     : (string) ( $league->event->competition->type ?? '' );
-$is_draw_context       = ( isset( $vm ) && ( $vm instanceof Tournament_Draw_Page_View_Model || $vm instanceof Cup_Draw_Page_View_Model ) ) || ! empty( $tournament ) || 'draw' === ( $vm->view ?? ( $view ?? '' ) );
+$is_draw_context       = ( isset( $vm ) && ( $vm instanceof Tournament_Draw_Page_View_Model || $vm instanceof Cup_Draw_Page_View_Model ) ) || ! empty( $tournament ) || 'draw' === ( $vm->view ?? '' );
 $standings_action_args = [];
 if ( isset( $season ) ) {
     $standings_action_args['season'] = $season;
@@ -220,7 +220,7 @@ if ( isset( $tournament ) && ! empty( $tournament->id ) ) {
                                 <s aria-label="<?php echo esc_attr( $title_text ); ?>" data-bs-toggle="tooltip" data-bs-placement="right" title="<?php echo esc_attr( $title_text ); ?>">
                                 <?php
                             }
-                            echo esc_html( $team->team_name ?? $team->title );
+                            echo esc_html( $team->team_name ?? ( isset( $team->title ) ? $team->title : null ) );
                             ?>
                             <?php
                             if ( $is_withdrawn ) {

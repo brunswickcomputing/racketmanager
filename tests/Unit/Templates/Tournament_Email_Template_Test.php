@@ -53,6 +53,8 @@ final class Tournament_Email_Template_Test extends TestCase {
         $contact    = __DIR__ . '/../../../templates/email/components/contact.php';
         $closing    = __DIR__ . '/../../../templates/email/components/closing.php';
 
+        // Producers pass a flat vars array; the renderer exposes it as $vm (Template_Scope::resolve_vm).
+        $vm = (object) get_defined_vars();
         ob_start();
         require __DIR__ . '/../../../templates/email/tournament-entry-open.php';
         $html = ob_get_clean();
@@ -96,6 +98,8 @@ final class Tournament_Email_Template_Test extends TestCase {
         $closing    = __DIR__ . '/../../../templates/email/components/closing.php';
         $title      = __DIR__ . '/../../../templates/email/components/title.php';
 
+        // Producers pass a flat vars array; the renderer exposes it as $vm (Template_Scope::resolve_vm).
+        $vm = (object) get_defined_vars();
         ob_start();
         require __DIR__ . '/../../../templates/email/tournament-withdrawal.php';
         $html = ob_get_clean();
@@ -136,6 +140,8 @@ final class Tournament_Email_Template_Test extends TestCase {
         $closing    = __DIR__ . '/../../../templates/email/components/closing.php';
         $title      = __DIR__ . '/../../../templates/email/components/title.php';
 
+        // Producers pass a flat vars array; the renderer exposes it as $vm (Template_Scope::resolve_vm).
+        $vm = (object) get_defined_vars();
         ob_start();
         require __DIR__ . '/../../../templates/email/tournament-partner-removed.php';
         $html = ob_get_clean();
@@ -175,6 +181,8 @@ final class Tournament_Email_Template_Test extends TestCase {
         $title      = __DIR__ . '/../../../templates/email/components/title.php';
         $hr         = __DIR__ . '/../../../templates/email/components/hr.php';
 
+        // Producers pass a flat vars array; the renderer exposes it as $vm (Template_Scope::resolve_vm).
+        $vm = (object) get_defined_vars();
         ob_start();
         require __DIR__ . '/../../../templates/email/tournament-payment-receipt.php';
         $html = ob_get_clean();
@@ -206,6 +214,8 @@ final class Tournament_Email_Template_Test extends TestCase {
         $title      = __DIR__ . '/../../../templates/email/components/title.php';
         $hr         = __DIR__ . '/../../../templates/email/components/hr.php';
 
+        // Producers pass a flat vars array; the renderer exposes it as $vm (Template_Scope::resolve_vm).
+        $vm = (object) get_defined_vars();
         ob_start();
         require __DIR__ . '/../../../templates/email/tournament-entry-pending.php';
         $html = ob_get_clean();
@@ -233,6 +243,8 @@ final class Tournament_Email_Template_Test extends TestCase {
         $title      = __DIR__ . '/../../../templates/email/components/title.php';
         $hr         = __DIR__ . '/../../../templates/email/components/hr.php';
 
+        // Producers pass a flat vars array; the renderer exposes it as $vm (Template_Scope::resolve_vm).
+        $vm = (object) get_defined_vars();
         ob_start();
         require __DIR__ . '/../../../templates/email/tournament-entry-unpaid.php';
         $html = ob_get_clean();

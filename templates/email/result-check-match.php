@@ -16,11 +16,11 @@ namespace Racketmanager;
 /** @var string $closing */
 /** @var array $vars */
 /** @var object|null $vm */
-$captain       = $vars['captain'] ?? $vm->captain ?? $captain ?? '';
-$reason        = $vars['reason'] ?? $vm->reason ?? $reason ?? '';
-$penalty       = $vars['penalty'] ?? $vm->penalty ?? $penalty ?? '';
-$contact_email = $vars['contact_email'] ?? $vm->contact_email ?? $contact_email ?? '';
-$email_subject = $vars['email_subject'] ?? $vm->email_subject ?? $email_subject ?? __( 'Match Result Check', 'racketmanager' );
+$captain       = $vm->captain ?? '';
+$reason        = $vm->reason ?? '';
+$penalty       = $vm->penalty ?? '';
+$contact_email = $vm->contact_email ?? '';
+$email_subject = $vm->email_subject ?? __( 'Match Result Check', 'racketmanager' );
 require 'email-header.php';
 ?>
             <?php

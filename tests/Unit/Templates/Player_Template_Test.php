@@ -100,8 +100,11 @@ class Player_Template_Test extends TestCase {
                 ),
             ),
         );
-        $player_link      = '/players/';
-        $player_presenter = new Player_Presenter();
+        $vm = (object) array(
+            'player_list'      => $player_list,
+            'player_link'      => '/players/',
+            'player_presenter' => new Player_Presenter(),
+        );
 
         ob_start();
         include $this->player_list_names_template_path;

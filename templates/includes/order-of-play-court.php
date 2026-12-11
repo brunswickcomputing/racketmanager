@@ -10,8 +10,8 @@ namespace Racketmanager;
 use Racketmanager\Presentation\View_Models\Order_Of_Play_Match_View_Model;
 
 /** @var array $court_times */
-$court_times = $court_times ?? $vars['court_times'] ?? $vm->court_times ?? [];
-$is_expanded = $is_expanded ?? $vars['is_expanded'] ?? $vm->is_expanded ?? false;
+$court_times = $court_times ?? $vm->court_times ?? [];
+$is_expanded = $is_expanded ?? $vm->is_expanded ?? false;
 foreach ( $court_times as $matches ) {
     ?>
     <div class="match-group__item-wrapper<?php echo empty( $is_expanded ) ? null : ' is-expanded'; ?>">
@@ -20,7 +20,7 @@ foreach ( $court_times as $matches ) {
         if ( ! ( $final_match instanceof Order_Of_Play_Match_View_Model ) ) {
             continue;
         }
-        $league_title     = $final_match->league_name ?? $final_match->league_title ?? '';
+        $league_title     = isset( $final_match->league_name ) ? $final_match->league_name : ( $final_match->league_title ?? '' );
         $home_match_title = $final_match->home_match_title;
         $away_match_title = $final_match->away_match_title;
         $is_home_pending  = $final_match->is_home_pending;

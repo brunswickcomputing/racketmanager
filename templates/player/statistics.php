@@ -13,7 +13,7 @@ use Racketmanager\Presentation\View_Models\Player_View_Model;
 /** @var Player_View_Model|null $vm */
 /** @var object|null $player */
 $player = $vm->player ?? null;
-$stats  = $vm->stats ?? ( $player->stats ?? [] );
+$stats  = $vm->stats ?? ( isset( $player->stats ) ? $player->stats : [] );
 ?>
 <div class="module module--card">
     <div class="module__content">

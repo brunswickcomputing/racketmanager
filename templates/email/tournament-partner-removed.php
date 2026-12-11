@@ -30,18 +30,18 @@ use Racketmanager\Presentation\View_Models\Tournament_Date_View_Model;
 /** @var string $closing */
 /** @var array $vars */
 /** @var object|null $vm */
-$tournament_name  = $vars['tournament_name'] ?? $vm->tournament_name ?? $tournament_name ?? '';
-$tournament       = $vars['tournament'] ?? $vm->tournament ?? $tournament ?? null;
-$tournament_link  = $vars['tournament_link'] ?? $vm->tournament_link ?? $tournament_link ?? '';
-$partner_name     = $vars['partner_name'] ?? $vm->partner_name ?? $partner_name ?? '';
-$player_name      = $vars['player_name'] ?? $vm->player_name ?? $player_name ?? '';
-$event_names      = $vars['event_names'] ?? $vm->event_names ?? $event_names ?? array();
-$refund_amount    = $vars['refund_amount'] ?? $vm->refund_amount ?? $refund_amount ?? 0.0;
-$remaining_events = $vars['remaining_events'] ?? $vm->remaining_events ?? $remaining_events ?? array();
-$tournament_dates = $vars['tournament_dates'] ?? $vm->tournament_dates ?? $tournament_dates ?? null;
-$action_url       = $vars['action_url'] ?? $vm->action_url ?? $action_url ?? '';
-$contact_email    = $vars['contact_email'] ?? $vm->contact_email ?? $contact_email ?? '';
-$email_subject    = $vars['email_subject'] ?? $vm->email_subject ?? $email_subject ?? ( __( 'Tournament Partner Update', 'racketmanager' ) . ' - ' . ucfirst( $tournament_name ) );
+$tournament_name  = $vm->tournament_name ?? '';
+$tournament       = $vm->tournament ?? null;
+$tournament_link  = $vm->tournament_link ?? '';
+$partner_name     = $vm->partner_name ?? '';
+$player_name      = $vm->player_name ?? '';
+$event_names      = $vm->event_names ?? array();
+$refund_amount    = $vm->refund_amount ?? 0.0;
+$remaining_events = $vm->remaining_events ?? array();
+$tournament_dates = $vm->tournament_dates ?? null;
+$action_url       = $vm->action_url ?? '';
+$contact_email    = $vm->contact_email ?? '';
+$email_subject    = $vm->email_subject ?? ( __( 'Tournament Partner Update', 'racketmanager' ) . ' - ' . ucfirst( $tournament_name ) );
 
 require 'email-header.php';
 $title_text  = __( 'Partner update', 'racketmanager' );

@@ -25,10 +25,10 @@ use stdClass;
 /** @var bool   $updates_allowed */
 /** @var array  $standing_status */
 /** @var League_Constitution_Page_View_Model|stdClass $vm */
-$event         = $event ?? $vars['event'] ?? $vm->event;
-$seasons       = $seasons ?? $vars['seasons'] ?? $vm->seasons;
-$event_seasons = $event_seasons ?? $vars['event_seasons'] ?? $vm->event_seasons ?? array();
-$event_id      = $event_id ?? $vars['event_id'] ?? $vm->event_id ?? ( $event->id ?? 0 );
+$event         = $event ?? $vm->event;
+$seasons       = $seasons ?? $vm->seasons;
+$event_seasons = $event_seasons ?? $vm->event_seasons ?? array();
+$event_id      = $event_id ?? ( isset( $vm->event_id ) ? $vm->event_id : ( $event->id ?? 0 ) );
 
 if ( empty( $event->is_box ) && empty( $seasons ) ) {
     ?>
@@ -44,14 +44,14 @@ if ( empty( $event->is_box ) && empty( $seasons ) ) {
     <?php
 } else {
     $latest_season_dtls  = $event->current_season ?? array();
-    $latest_season       = $latest_season ?? $vars['latest_season'] ?? $vm->latest_season ?? ( $latest_season_dtls['name'] ?? '' );
-    $updates_allowed     = $updates_allowed ?? $vars['updates_allowed'] ?? $vm->updates_allowed ?? false;
-    $latest_event_season = $latest_event_season ?? $vars['latest_event_season'] ?? $vm->latest_event_season ?? $latest_season;
-    $teams               = $teams ?? $vars['teams'] ?? $vm->teams ?? array();
-    $constitution_action = $constitution_action ?? $vars['constitution_action'] ?? $vm->constitution_action ?? 'update';
-    $constitution_exists = $constitution_exists ?? $vars['constitution_exists'] ?? $vm->constitution_exists ?? ! empty( $teams );
-    $leagues             = $leagues ?? $vars['leagues'] ?? $vm->leagues ?? array();
-    $standing_status     = $standing_status ?? $vars['standing_status'] ?? $vm->standing_status ?? Standing_Status_Lookup::all();
+    $latest_season       = $latest_season ?? ( isset( $vm->latest_season ) ? $vm->latest_season : ( $latest_season_dtls['name'] ?? '' ) );
+    $updates_allowed     = $updates_allowed ?? $vm->updates_allowed ?? false;
+    $latest_event_season = $latest_event_season ?? ( isset( $vm->latest_event_season ) ? $vm->latest_event_season : $latest_season );
+    $teams               = $teams ?? $vm->teams ?? array();
+    $constitution_action = $constitution_action ?? $vm->constitution_action ?? 'update';
+    $constitution_exists = $constitution_exists ?? $vm->constitution_exists ?? ! empty( $teams );
+    $leagues             = $leagues ?? $vm->leagues ?? array();
+    $standing_status     = $standing_status ?? $vm->standing_status ?? Standing_Status_Lookup::all();
     $last_league         = ! empty( $leagues ) && is_array( $leagues ) ? end( $leagues ) : null;
     $last_league_id      = is_object( $last_league ) && isset( $last_league->id ) ? (string) $last_league->id : '';
     $form_action         = Public_Api::manage_url(
@@ -160,14 +160,14 @@ if ( empty( $event->is_box ) && empty( $seasons ) ) {
                                 <input type="hidden" name="match_time[<?php echo esc_html( $team->table_id ); ?>]" value="<?php echo esc_attr( $team->match_time ?? '' ); ?>" />
                             </th>
                             <td>
-                                <?php echo esc_html( $team->old_league_name ?? $team->old_league_title ?? '' ); ?>
+                                <?php echo esc_html( ( isset( $team->old_league_name ) ? $team->old_league_name : $team->old_league_title ) ?? '' ); ?>
                                 <input type="hidden" name="original_league_id[<?php echo esc_html( $team->table_id ); ?>]" value=<?php echo esc_html( $team->old_league_id ); ?> />
                             </td>
                             <td>
                                 <label>
                                     <select size=1 name="league_id[<?php echo esc_html( $team->table_id ); ?>]">
                                         <?php foreach ( $leagues as $league ) { ?>
-                                            <option value="<?php echo esc_html( $league->id ); ?>" <?php selected( $league->id, $team->league_id ); ?>><?php echo esc_html( $league->name ?? $league->title ?? '' ); ?></option>
+                                            <option value="<?php echo esc_html( $league->id ); ?>" <?php selected( $league->id, $team->league_id ); ?>><?php echo esc_html( ( isset( $league->name ) ? $league->name : $league->title ) ?? '' ); ?></option>
                                         <?php } ?>
                                     </select>
                                 </label>

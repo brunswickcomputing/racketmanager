@@ -24,20 +24,20 @@ use Racketmanager\Presentation\Formatters\Currency_Formatter;
 /** @var string $closing */
 /** @var array $vars */
 /** @var object|null $vm */
-$tournament_name = $vars['tournament_name'] ?? $vm->tournament_name ?? $tournament_name ?? '';
-$player          = $vars['player'] ?? $vm->player ?? $player ?? null;
-$tournament_link = $vars['tournament_link'] ?? $vm->tournament_link ?? $tournament_link ?? '';
-$invoice         = $vars['invoice'] ?? $vm->invoice ?? $invoice ?? null;
-$contact_email   = $vars['contact_email'] ?? $vm->contact_email ?? $contact_email ?? '';
-$action_url      = $vars['action_url'] ?? $vm->action_url ?? $action_url ?? '';
-$email_subject   = $vars['email_subject'] ?? $vm->email_subject ?? $email_subject ?? ( __( 'Payment Receipt', 'racketmanager' ) . ' - ' . ucfirst( $tournament_name ) );
+$tournament_name = $vm->tournament_name ?? '';
+$player          = $vm->player ?? null;
+$tournament_link = $vm->tournament_link ?? '';
+$invoice         = $vm->invoice ?? null;
+$contact_email   = $vm->contact_email ?? '';
+$action_url      = $vm->action_url ?? '';
+$email_subject   = $vm->email_subject ?? ( __( 'Payment Receipt', 'racketmanager' ) . ' - ' . ucfirst( $tournament_name ) );
 
 require 'email-header.php';
 $title_text  = __( 'Payment Receipt', 'racketmanager' );
 $title_level = '1';
 require $title;
 
-$salutation_link = is_object( $player ) && method_exists( $player, 'get_fullname' ) ? $player->get_fullname() : ( $player->display_name ?? '' );
+$salutation_link = is_object( $player ) && method_exists( $player, 'get_fullname' ) ? $player->get_fullname() : ( isset( $player->display_name ) ? $player->display_name : '' );
 require $salutation;
 
 /* translators: %s: tournament link */
@@ -54,9 +54,9 @@ $title_text  = __( 'Payment Details', 'racketmanager' );
 $title_level = '2';
 require $title;
 
-$invoice_id_display  = is_object( $invoice ) && method_exists( $invoice, 'get_id' ) ? $invoice->get_id() : ( $invoice->id ?? '' );
-$payment_ref_display = is_object( $invoice ) && method_exists( $invoice, 'get_payment_reference' ) ? $invoice->get_payment_reference() : ( $invoice->payment_reference ?? '' );
-$date_display        = is_object( $invoice ) && method_exists( $invoice, 'get_date' ) ? $invoice->get_date() : ( $invoice->date ?? '' );
+$invoice_id_display  = is_object( $invoice ) && method_exists( $invoice, 'get_id' ) ? $invoice->get_id() : ( isset( $invoice->id ) ? $invoice->id : '' );
+$payment_ref_display = is_object( $invoice ) && method_exists( $invoice, 'get_payment_reference' ) ? $invoice->get_payment_reference() : ( isset( $invoice->payment_reference ) ? $invoice->payment_reference : '' );
+$date_display        = is_object( $invoice ) && method_exists( $invoice, 'get_date' ) ? $invoice->get_date() : ( isset( $invoice->date ) ? $invoice->date : '' );
 $amount_display      = is_object( $invoice ) && method_exists( $invoice, 'get_amount' ) ? $invoice->get_amount() : ( $invoice->amount ?? 0 );
 ?>
 <div style="font-size: 16px; color: #000; background-color: #fff; padding: 0 20px;">

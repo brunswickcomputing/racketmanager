@@ -9,8 +9,8 @@ namespace Racketmanager;
 
 /** @var object $draw */
 /** @var array $fixtures */
-$draw     = $draw ?? ( $vars['draw'] ?? ( $vm->draw ?? null ) );
-$fixtures = $fixtures ?? ( $vars['fixtures'] ?? ( $vm->fixtures ?? [] ) );
+$draw     = $draw ?? $vm->draw ?? null;
+$fixtures = $fixtures ?? $vm->fixtures ?? [];
 if ( ! $draw ) {
 	return;
 }
@@ -34,7 +34,7 @@ if ( ! $draw ) {
                             ?>
                             <div>
                                 <h4 class="header">
-                                    <?php echo esc_html( $league->name ?? $league->title ?? '' ); ?>
+                                    <?php echo esc_html( $league->name ?? ( isset( $league->title ) ? $league->title : '' ) ); ?>
                                 </h4>
                                 <?php
                                 $finals   = $league->finals;

@@ -11,11 +11,11 @@ use Racketmanager\Presentation\View_Models\Tournament_Date_View_Model;
 
 /** @var object $tournament */
 /** @var ?Tournament_Date_View_Model $tournament_dates */
-$tournament = $tournament ?? $vars['tournament'] ?? $vm->tournament ?? null;
+$tournament = $tournament ?? $vm->tournament ?? null;
 if ( ! $tournament ) {
     return;
 }
-$tournament_dates = $tournament_dates ?? $vars['tournament_dates'] ?? $vm->tournament_dates ?? null;
+$tournament_dates = $tournament_dates ?? $vm->tournament_dates ?? null;
 
 $dates_vm = $tournament_dates ?? null;
 ?>
@@ -111,7 +111,7 @@ $dates_vm = $tournament_dates ?? null;
                                     <?php esc_html_e( 'End of tournament', 'racketmanager' ); ?>
                                 </div>
                                 <div class="list__meta">
-                                    <?php echo esc_html( $dates_vm?->date_end_display ?? ( $dates_vm?->date_display ?? 'TBC' ) ); ?>
+                                    <?php echo esc_html( $dates_vm?->date_end_display ?? ( null !== $dates_vm ? ( $dates_vm->date_display ?? 'TBC' ) : 'TBC' ) ); ?>
                                 </div>
                             </li>
                         </ol>

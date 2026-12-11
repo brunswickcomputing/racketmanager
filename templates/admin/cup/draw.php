@@ -40,9 +40,9 @@ $finals      = $vm->finals;
                 )
             );
             ?>
-            "><?php echo esc_html( $season ); ?></a> &raquo; <?php echo esc_html( $league->name ?? $league->title ?? '' ); ?>
+            "><?php echo esc_html( $season ); ?></a> &raquo; <?php echo esc_html( $league->name ?? ( isset( $league->title ) ? $league->title : '' ) ); ?>
         </div>
     </div>
-    <h1><?php echo esc_html( $league->name ?? $league->title ?? '' ); ?> - <?php echo esc_html( $competition->name ); ?> - <?php echo esc_html( $season ); ?></h1>
+    <h1><?php echo esc_html( $league->name ?? ( isset( $league->title ) ? $league->title : '' ) ); ?> - <?php echo esc_html( $competition->name ); ?> - <?php echo esc_html( $season ); ?></h1>
     <?php require RACKETMANAGER_PATH . 'templates/admin/includes/championship-tabs.php'; ?>
 </div>

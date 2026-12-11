@@ -12,10 +12,10 @@ namespace Racketmanager;
 /** @var array $competition_events */
 /** @var array<int|string, string> $draw_sizes */
 
-$competition_events = $competition_events ?? $vars['competition_events'] ?? ( isset( $vm ) ? ( $vm->competition_events ?? array() ) : array() );
-$competition        = $competition ?? $vars['competition'] ?? ( isset( $vm ) ? ( $vm->competition ?? null ) : null );
-$season             = $season ?? $vars['season'] ?? ( isset( $vm ) ? ( $vm->season ?? '' ) : '' );
-$draw_sizes_map     = $draw_sizes ?? $vars['draw_sizes'] ?? ( isset( $vm ) ? ( $vm->draw_sizes ?? array() ) : array() );
+$competition_events = $competition_events ?? ( isset( $vm ) ? ( $vm->competition_events ?? array() ) : array() );
+$competition        = $competition ?? ( isset( $vm ) ? ( $vm->competition ?? null ) : null );
+$season             = $season ?? ( isset( $vm ) ? ( $vm->season ?? '' ) : '' );
+$draw_sizes_map     = $draw_sizes ?? ( isset( $vm ) ? ( $vm->draw_sizes ?? array() ) : array() );
 ?>
     <div class="row">
         <div class="col-12 col-md-6">
@@ -54,9 +54,9 @@ $draw_sizes_map     = $draw_sizes ?? $vars['draw_sizes'] ?? ( isset( $vm ) ? ( $
                             );
                             ?>
                             <tr>
-                                <td><a href="<?php echo esc_url( $draw_url ); ?>"><?php echo esc_html( $league->name ?? $league->title ?? '' ); ?></a></td>
+                                <td><a href="<?php echo esc_url( $draw_url ); ?>"><?php echo esc_html( $league->name ?? ( isset( $league->title ) ? $league->title : '' ) ); ?></a></td>
                                 <td><?php echo esc_html( $league->num_teams_total ?? '' ); ?></td>
-                                <td><?php echo esc_html( (string) ( $draw_sizes_map[ $league_id ] ?? ( $league->draw_size ?? '' ) ) ); ?></td>
+                                <td><?php echo esc_html( (string) ( $draw_sizes_map[ $league_id ] ?? ( isset( $league->draw_size ) ? $league->draw_size : '' ) ) ); ?></td>
                             </tr>
                             <?php
                         }

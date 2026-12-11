@@ -486,6 +486,7 @@ class Event_Matches_Hydration_Test extends TestCase {
 			)
 		);
 		$matches = $this->get_event_matches_for_template( $fixture );
+		$vm      = (object) array( 'matches' => $matches );
 
 		ob_start();
 		include __DIR__ . '/../../../../templates/event/team-matches.php';

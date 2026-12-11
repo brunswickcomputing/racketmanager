@@ -15,14 +15,14 @@ namespace Racketmanager;
 /** @var string $closing */
 $vm            = ( isset( $vm ) && is_object( $vm ) ) ? $vm : (object) ( $vars ?? [] );
 $vars          = is_array( $vars ?? null ) ? $vars : (array) $vm;
-$organisation  = $vm->site_name ?? ( $vars['site_name'] ?? '' );
-$sitename      = $vm->site_name ?? ( $vars['site_name'] ?? '' );
-$siteurl       = $vm->site_url ?? ( $vars['site_url'] ?? '' );
-$userlogin     = $vm->user_login ?? ( $vars['user_login'] ?? '' );
-$username      = $vm->display_name ?? ( $vars['display_name'] ?? '' );
-$loginurl      = ( $vm->site_url ?? ( $vars['site_url'] ?? '' ) ) . '/login';
-$actionurl     = $vm->action_url ?? ( $vars['action_url'] ?? '' );
-$contact_email = $vm->email_link ?? ( $vars['email_link'] ?? '' );
+$organisation  = $vm->site_name ?? ( '' );
+$sitename      = $vm->site_name ?? ( '' );
+$siteurl       = $vm->site_url ?? ( '' );
+$userlogin     = $vm->user_login ?? ( '' );
+$username      = $vm->display_name ?? ( '' );
+$loginurl      = ( $vm->site_url ?? ( '' ) ) . '/login';
+$actionurl     = $vm->action_url ?? ( '' );
+$contact_email = $vm->email_link ?? ( '' );
 $email_subject = __( 'Welcome Email', 'racketmanager' );
 require 'email-header.php';
 ?>

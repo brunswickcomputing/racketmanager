@@ -23,7 +23,7 @@ if ( $vm ) {
     $errors      = $vm->errors; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
     $rounds      = $vm->rounds;
 } else {
-    $rounds = $rounds ?? ( $vars['rounds'] ?? array() );
+    $rounds = $rounds ?? array();
 }
 
 // Safety: ensure $errors always exists.
@@ -102,17 +102,17 @@ if ( empty( $league ) ) {
                     )
                 );
                 ?>
-"><?php echo esc_html( $league->name ?? $league->title ?? '' ); ?></a> &raquo; <?php esc_html_e( 'Setup', 'racketmanager' ); ?>
+"><?php echo esc_html( $league->name ?? ( isset( $league->title ) ? $league->title : '' ) ); ?></a> &raquo; <?php esc_html_e( 'Setup', 'racketmanager' ); ?>
                 <?php
             }
             ?>
         </div>
     </div>
-    <h1><?php esc_html_e( 'Setup', 'racketmanager' ); ?> <?php echo empty( $league ) ? null : ' - ' . esc_html( $league->name ?? $league->title ?? '' ); ?> - <?php echo esc_html( $tournament->name ); ?></h1>
+    <h1><?php esc_html_e( 'Setup', 'racketmanager' ); ?> <?php echo empty( $league ) ? null : ' - ' . esc_html( $league->name ?? ( isset( $league->title ) ? $league->title : '' ) ); ?> - <?php echo esc_html( $tournament->name ); ?></h1>
     <?php
     if ( ! empty( $league ) ) {
         ?>
-        <h2><?php echo esc_html( $league->name ?? $league->title ?? '' ) . ' - ' . esc_html( $season ); ?></h2>
+        <h2><?php echo esc_html( $league->name ?? ( isset( $league->title ) ? $league->title : '' ) ) . ' - ' . esc_html( $season ); ?></h2>
         <div class="row mb-3">
             <div class="col-4"><?php esc_html_e( 'Entries', 'racketmanager' ); ?></div>
             <div class="col-auto"><?php echo esc_html( $league->num_teams_total ); ?></div>

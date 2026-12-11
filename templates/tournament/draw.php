@@ -9,8 +9,8 @@ namespace Racketmanager;
 
 /** @var object $tournament */
 /** @var object $draw */
-$tournament = $tournament ?? ( $vm->tournament ?? ( $vars['tournament'] ?? null ) );
-$draw       = $draw ?? ( $vm->draw ?? ( $vars['draw'] ?? null ) );
+$tournament = $tournament ?? $vm->tournament ?? null;
+$draw       = $draw ?? $vm->draw ?? null;
 if ( ! $draw ) {
     return;
 }

@@ -11,10 +11,10 @@ namespace Racketmanager;
 /** @var array  $teams */
 /** @var array  $crosstable_columns Column teams in league order (pre-computed by Get_League_Crosstable_Handler). */
 /** @var array  $crosstable_cells   Score matrix keyed by [ row team id ][ column team id ] (pre-computed by Get_League_Crosstable_Handler). */
-$league             = $league ?? $vars['league'] ?? $vm->league ?? null;
-$teams              = $teams ?? $vars['teams'] ?? $vm->teams ?? [];
-$crosstable_columns = $crosstable_columns ?? $vars['crosstable_columns'] ?? $vm->crosstable_columns ?? array();
-$crosstable_cells   = $crosstable_cells ?? $vars['crosstable_cells'] ?? $vm->crosstable_cells ?? array();
+$league             = $league ?? $vm->league ?? null;
+$teams              = $teams ?? $vm->teams ?? [];
+$crosstable_columns = $crosstable_columns ?? $vm->crosstable_columns ?? array();
+$crosstable_cells   = $crosstable_cells ?? $vm->crosstable_cells ?? array();
 ?>
 <div class="module module--card">
     <div class="module__banner">
@@ -28,7 +28,7 @@ $crosstable_cells   = $crosstable_cells ?? $vars['crosstable_cells'] ?? $vm->cro
             } else {
                 ?>
                 <div class="table-responsive">
-                    <table class='table table-striped table-borderless align-middle' aria-describedby='<?php esc_html_e( 'Crosstable', 'racketmanager' ); ?> <?php echo esc_html( $league->name ?? $league->title ?? '' ); ?>'>
+                    <table class='table table-striped table-borderless align-middle' aria-describedby='<?php esc_html_e( 'Crosstable', 'racketmanager' ); ?> <?php echo esc_html( ( isset( $league->name ) ? $league->name : ( $league->title ?? '' ) ) ); ?>'>
                         <thead class="">
                             <tr>
                                 <th colspan='2' class="team" scope="col"><?php esc_html_e( 'Team', 'racketmanager' ); ?></th>

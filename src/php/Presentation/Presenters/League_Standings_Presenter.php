@@ -66,7 +66,11 @@ class League_Standings_Presenter {
             $filename = 'standings-' . $template;
         }
 
-        $team_links = ! empty( $vm->team_links ) ? $vm->team_links : $this->build_team_links( $vm );
+        if ( empty( $vm->team_links ) ) {
+            // Templates read team links from $vm; keep the typed model and add the computed links.
+            $vm = $vm->with_team_links( $this->build_team_links( $vm ) );
+        }
+        $team_links = $vm->team_links;
 
         $vars = array_merge(
             $vm->template_vars(),

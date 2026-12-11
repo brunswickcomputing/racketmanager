@@ -18,9 +18,9 @@ use stdClass;
 /** @var string $season */
 /** @var array $competition_events */
 /** @var League_Overview_Page_View_Model|stdClass $vm */
-$competition        = $competition ?? $vars['competition'] ?? $vm->competition;
-$season             = $season ?? $vars['season'] ?? $vm->season;
-$competition_events = $competition_events ?? $vars['competition_events'] ?? $vm->competition_events;
+$competition        = $competition ?? $vm->competition;
+$season             = $season ?? $vm->season;
+$competition_events = $competition_events ?? $vm->competition_events;
 ?>
     <div class="row">
         <div class="col-12">

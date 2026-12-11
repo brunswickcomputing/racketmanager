@@ -15,13 +15,13 @@ use Racketmanager\Domain\Tournament\Tournament;
 /** @var array $tournaments */
 /** @var Tournament $tournament */
 /** @var Competition $competition */
-$post_id      = $post_id ?? ( $vm->post_id ?? ( $vars['post_id'] ?? 0 ) );
-$form_action  = $form_action ?? ( $vm->form_action ?? ( $vars['form_action'] ?? '' ) );
-$tournaments  = $tournaments ?? ( $vm->tournaments ?? ( $vars['tournaments'] ?? [] ) );
-$tournament   = $tournament ?? ( $vm->tournament ?? ( $vars['tournament'] ?? null ) );
-$competition  = $competition ?? ( $vm->competition ?? ( $vars['competition'] ?? null ) );
-$season       = $season ?? ( $vm->season ?? ( $vars['season'] ?? null ) );
-$selection_id = $selection_id ?? ( $vm->selection_id ?? ( $vars['selection_id'] ?? 'racketmanager_tournament' ) );
+$post_id      = $post_id ?? ( $vm->post_id ?? 0 );
+$form_action  = $form_action ?? ( $vm->form_action ?? '' );
+$tournaments  = $tournaments ?? ( $vm->tournaments ?? [] );
+$tournament   = $tournament ?? ( $vm->tournament ?? null );
+$competition  = $competition ?? ( $vm->competition ?? null );
+$season       = $season ?? ( $vm->season ?? null );
+$selection_id = $selection_id ?? ( $vm->selection_id ?? 'racketmanager_tournament' );
 
 if ( empty( $selection_id ) ) {
     $selection_id = 'racketmanager_tournament';

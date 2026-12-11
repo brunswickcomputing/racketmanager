@@ -13,13 +13,13 @@ use Racketmanager\Application\Ports\View_Renderer_Interface;
 // Preferred input: $vm from the overview page.
 $vm = isset( $vm ) && ( $vm instanceof Tournament_Overview_Page_View_Model ) ? $vm : null;
 
-$withdrawn_entries = $withdrawn_entries ?? $vars['withdrawn_entries'] ?? ( isset( $vm ) ? ( $vm->withdrawn_entries ?? array() ) : array() );
-$unpaid_entries    = $unpaid_entries ?? $vars['unpaid_entries'] ?? ( isset( $vm ) ? ( $vm->unpaid_entries ?? array() ) : array() );
-$pending_entries   = $pending_entries ?? $vars['pending_entries'] ?? ( isset( $vm ) ? ( $vm->pending_entries ?? array() ) : array() );
-$confirmed_entries = $confirmed_entries ?? $vars['confirmed_entries'] ?? ( isset( $vm ) ? ( $vm->confirmed_entries ?? array() ) : array() );
-$refund_entries    = $refund_entries ?? $vars['refund_entries'] ?? ( isset( $vm ) ? ( $vm->refund_entries ?? array() ) : array() );
-$player_entry_urls = $player_entry_urls ?? $vars['player_entry_urls'] ?? ( isset( $vm ) ? ( $vm->player_entry_urls ?? array() ) : array() );
-$renderer          = $renderer ?? $vars['renderer'] ?? null;
+$withdrawn_entries = $withdrawn_entries ?? ( isset( $vm ) ? ( $vm->withdrawn_entries ?? array() ) : array() );
+$unpaid_entries    = $unpaid_entries ?? ( isset( $vm ) ? ( $vm->unpaid_entries ?? array() ) : array() );
+$pending_entries   = $pending_entries ?? ( isset( $vm ) ? ( $vm->pending_entries ?? array() ) : array() );
+$confirmed_entries = $confirmed_entries ?? ( isset( $vm ) ? ( $vm->confirmed_entries ?? array() ) : array() );
+$refund_entries    = $refund_entries ?? ( isset( $vm ) ? ( $vm->refund_entries ?? array() ) : array() );
+$player_entry_urls = $player_entry_urls ?? ( isset( $vm ) ? ( $vm->player_entry_urls ?? array() ) : array() );
+$renderer          = $renderer ?? null;
 $player_list_base  = 'admin/tournament/player-list';
 
 /** @var array $withdrawn_entries */
@@ -44,8 +44,8 @@ $player_list_base  = 'admin/tournament/player-list';
                     <?php
                     $renderer->render(
                         $player_list_base,
-                        $vm,
                         [
+                            'tournament'        => $vm?->tournament,
                             'player_list'       => $withdrawn_entries,
                             'player_entry_urls' => $player_entry_urls,
                             'entered'           => true,
@@ -68,8 +68,8 @@ $player_list_base  = 'admin/tournament/player-list';
                     <?php
                     $renderer->render(
                         $player_list_base,
-                        $vm,
                         [
+                            'tournament'        => $vm?->tournament,
                             'player_list'       => $unpaid_entries,
                             'player_entry_urls' => $player_entry_urls,
                             'entered'           => true,
@@ -92,8 +92,8 @@ $player_list_base  = 'admin/tournament/player-list';
                     <?php
                     $renderer->render(
                         $player_list_base,
-                        $vm,
                         [
+                            'tournament'        => $vm?->tournament,
                             'player_list'       => $refund_entries,
                             'player_entry_urls' => $player_entry_urls,
                             'entered'           => true,
@@ -115,8 +115,8 @@ $player_list_base  = 'admin/tournament/player-list';
                 <?php
                 $renderer->render(
                     $player_list_base,
-                    $vm,
                     [
+                        'tournament'        => $vm?->tournament,
                         'player_list'       => $pending_entries,
                         'player_entry_urls' => $player_entry_urls,
                         'entered'           => false,
@@ -137,8 +137,8 @@ $player_list_base  = 'admin/tournament/player-list';
                 <?php
                 $renderer->render(
                     $player_list_base,
-                    $vm,
                     [
+                        'tournament'        => $vm?->tournament,
                         'player_list'       => $confirmed_entries,
                         'player_entry_urls' => $player_entry_urls,
                         'entered'           => true,

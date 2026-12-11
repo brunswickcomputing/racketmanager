@@ -10,7 +10,7 @@ namespace Racketmanager;
 use Racketmanager\Presentation\View_Models\Tournament_Match_Card_View_Model;
 
 /** @var Tournament_Match_Card_View_Model|null $card */
-$card = $card ?? ( $vars['card'] ?? ( ( isset( $vm ) && $vm instanceof Tournament_Match_Card_View_Model ) ? $vm : ( $vm->card ?? null ) ) );
+$card = $card ?? ( ( isset( $vm ) && $vm instanceof Tournament_Match_Card_View_Model ) ? $vm : ( $vm->card ?? null ) );
 if ( ! isset( $card ) || ! ( $card instanceof Tournament_Match_Card_View_Model ) ) {
     return;
 }
@@ -30,7 +30,7 @@ $model = $card;
             <?php if ( $model->show_draw_link ) : ?>
                 <li class="match__header-title-item">
                     <a href="<?php echo esc_url( $model->draw_link ); ?>">
-                        <?php echo esc_html( $model->league_name ?? $model->league_title ?? '' ); ?>
+                        <?php echo esc_html( $model->league_name ?? ( isset( $model->league_title ) ? $model->league_title : '' ) ); ?>
                     </a>
                 </li>
             <?php elseif ( $model->show_header_date ) : ?>

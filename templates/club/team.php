@@ -14,10 +14,10 @@ use Racketmanager\Application\Common\Match_Day_Lookup;
 /** @var bool   $user_can_update */
 /** @var object $team */
 /** @var object $event */
-$club            = $club ?? $vm->club ?? ( $vars['club'] ?? null );
-$team            = $team ?? $vm->team ?? ( $vars['team'] ?? null );
-$event           = $event ?? $vm->event ?? ( $vars['event'] ?? null );
-$user_can_update = $user_can_update ?? ( $vm->user_can_update ?? ( $vars['user_can_update'] ?? false ) );
+$club            = $club ?? $vm->club ?? null;
+$team            = $team ?? $vm->team ?? null;
+$event           = $event ?? $vm->event ?? null;
+$user_can_update = $user_can_update ?? ( $vm->user_can_update ?? false );
 $match_days      = Match_Day_Lookup::all();
 $header_level    = 1;
 require_once RACKETMANAGER_PATH . 'templates/includes/club-header.php';

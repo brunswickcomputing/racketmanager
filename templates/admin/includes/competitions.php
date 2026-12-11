@@ -19,10 +19,10 @@ if ( isset( $vm ) && ( $vm instanceof Index_Page_View_Model || $vm instanceof Co
     $action_url       = $vm instanceof Competitions_Page_View_Model ? $vm->action_url : '';
     $view_name        = $vm instanceof Competitions_Page_View_Model ? $vm->view_name : '';
 } else {
-    $competitions     = $competitions ?? ( $vm->competitions ?? ( $vars['competitions'] ?? array() ) );
-    $age_groups       = $age_groups ?? ( $vm->age_groups ?? ( $vars['age_groups'] ?? Age_Group_Lookup::all() ) );
-    $age_group_select = $age_group_select ?? ( $vm->age_group_select ?? ( $vars['age_group_select'] ?? '' ) );
-    $page_name        = $page_name ?? ( $vm->page_name ?? ( $vars['page_name'] ?? 'racketmanager' ) );
+    $competitions     = $competitions ?? ( $vm->competitions ?? array() );
+    $age_groups       = $age_groups ?? ( $vm->age_groups ?? Age_Group_Lookup::all() );
+    $age_group_select = $age_group_select ?? ( $vm->age_group_select ?? '' );
+    $page_name        = $page_name ?? ( $vm->page_name ?? 'racketmanager' );
     $action_url       = $action_url ?? '';
     $view_name        = $view_name ?? '';
 }

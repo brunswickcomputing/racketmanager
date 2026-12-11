@@ -23,16 +23,16 @@ require RACKETMANAGER_PATH . 'templates/email/div-top.php';
     <h1><?php echo esc_html( $event->name ) . ' - ' . esc_html( $event->current_season['name'] ); ?></h1>
     <?php
     foreach ( $event->leagues as $league ) {
-        $href = $league_urls[ $league->id ] ?? ( $league_urls[ (string) $league->id ] ?? '' );
+        $href = $league_urls[ $league->id ] ?? ( isset( $league_urls[ (string) $league->id ] ) ? $league_urls[ (string) $league->id ] : '' );
         ?>
         <div class="standings-archive">
             <h2 class="header">
                 <?php if ( '' !== $href ) : ?>
                     <a href="<?php echo esc_url( $href ); ?>">
-                        <?php echo esc_html( $league->name ?? $league->title ?? '' ); ?>
+                        <?php echo esc_html( $league->name ?? ( isset( $league->title ) ? $league->title : '' ) ); ?>
                     </a>
                 <?php else : ?>
-                    <?php echo esc_html( $league->name ?? $league->title ?? '' ); ?>
+                    <?php echo esc_html( $league->name ?? ( isset( $league->title ) ? $league->title : '' ) ); ?>
                 <?php endif; ?>
             </h2>
             <?php

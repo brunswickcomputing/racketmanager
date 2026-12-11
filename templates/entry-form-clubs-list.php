@@ -14,10 +14,10 @@ namespace Racketmanager;
 
 /** @var array $clubs */
 /** @var array<int|string, string> $club_urls */
-$clubs              = $clubs ?? ( $vm->clubs ?? ( $vars['clubs'] ?? [] ) );
-$club_urls          = $club_urls ?? ( $vm->club_urls ?? ( $vars['club_urls'] ?? [] ) );
-$competition        = $competition ?? ( $vm->competition ?? ( $vars['competition'] ?? null ) );
-$competition_header = $competition_header ?? ( $vm->competition_header ?? ( $vars['competition_header'] ?? null ) );
+$clubs              = $clubs ?? $vm->clubs ?? [];
+$club_urls          = $club_urls ?? $vm->club_urls ?? [];
+$competition        = $competition ?? $vm->competition ?? null;
+$competition_header = $competition_header ?? $vm->competition_header ?? null;
 ?>
 <div class="container">
     <?php
@@ -40,7 +40,7 @@ $competition_header = $competition_header ?? ( $vm->competition_header ?? ( $var
                     foreach ( $clubs as $club ) {
                         $club_shortcode = is_object( $club ) ? ( $club->shortcode ?? '' ) : ( $club['shortcode'] ?? '' );
                         $club_id        = is_object( $club ) ? ( $club->id ?? '' ) : ( $club['id'] ?? '' );
-                        $href           = $club_urls[ $club_id ] ?? ( $club_urls[ (string) $club_id ] ?? ( $club_urls[ (string) $club_shortcode ] ?? '' ) );
+                        $href           = $vm->club_urls[ $club_id ] ?? ( $vm->club_urls[ (string) $club_shortcode ] ?? '' );
                         ?>
                         <div class="row mb-2 row-list">
                             <div class="col-3 col-md-1">

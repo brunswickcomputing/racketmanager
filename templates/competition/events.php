@@ -38,7 +38,7 @@ $event_links = $event_links ?? $vm->event_links ?? [];
                 </div>
                 <?php
                 foreach ( $events as $event ) {
-                    $event_id   = is_object( $event ) ? (int) ( $event->event_id ?? ( $event->id ?? 0 ) ) : (int) ( $event['event_id'] ?? ( $event['id'] ?? 0 ) );
+                    $event_id   = is_object( $event ) ? (int) ( $event->event_id ?? ( isset( $event->id ) ? $event->id : 0 ) ) : (int) ( $event['event_id'] ?? ( isset( $event['id'] ) ? $event['id'] : 0 ) );
                     $event_link = $event_links[ $event_id ] ?? '';
                     ?>
                     <div class="row mb-2 row-list">

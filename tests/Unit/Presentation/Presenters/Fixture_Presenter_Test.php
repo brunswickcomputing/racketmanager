@@ -127,6 +127,15 @@ class Fixture_Presenter_Test extends TestCase {
         $this->assertEquals('Test Button', $vars['button']);
         $this->assertArrayHasKey('date_input_type', $vars);
         $this->assertArrayHasKey('date_input', $vars);
+
+        // No object 'vm' key: the template $vm is the merged scope carrying every modal value,
+        // and the team match row reaches the partial as an explicit child view model.
+        $this->assertArrayNotHasKey('vm', $vars);
+        $this->assertInstanceOf(\Racketmanager\Presentation\View_Models\Team_Match_Row_View_Model::class, $vars['match_row']);
+        $vm = \Racketmanager\Services\View\Template_Scope::resolve_vm($vars);
+        $this->assertSame('Test Title', $vm->title);
+        $this->assertSame($dto, $vm->dto);
+        $this->assertSame($vars['match_row'], $vm->match_row);
     }
 
     public function test_map_to_match_card_vars_with_valid_date(): void {

@@ -15,14 +15,14 @@ use Racketmanager\Presentation\View_Models\League_Standings_View_Model;
 /** @var array $teams */
 /** @var array<int|string, string> $team_links */
 /** @var League_Standings_View_Model|null $vm */
-$league            = $league ?? $vars['league'] ?? $vm->league ?? null;
-$teams             = $teams ?? $vars['teams'] ?? $vm->teams ?? [];
-$team_links        = $team_links ?? $vars['team_links'] ?? $vm->team_links ?? [];
+$league            = $league ?? $vm->league ?? null;
+$teams             = $teams ?? $vm->teams ?? [];
+$team_links        = $team_links ?? $vm->team_links ?? [];
 $is_column_visible = fn( string $key ): bool => isset( $vm ) && $vm instanceof League_Standings_View_Model ? $vm->show_column( $key ) : League_Standings_Presenter::is_column_visible( $league, $key );
 if ( count( $league->teams ) ) {
     ?>
     <div class="table-responsive">
-        <table class="table table-striped table-borderless" aria-label="<?php esc_html_e( 'League Standings', 'racketmanager' ); ?>" aria-describedby="<?php echo esc_attr( sprintf( __( 'Standings %s', 'racketmanager' ), $league->name ?? $league->title ?? '' ) ); ?>">
+        <table class="table table-striped table-borderless" aria-label="<?php esc_html_e( 'League Standings', 'racketmanager' ); ?>" aria-describedby="<?php echo esc_attr( sprintf( __( 'Standings %s', 'racketmanager' ), ( isset( $league->name ) ? $league->name : ( $league->title ?? '' ) ) ) ); ?>">
             <thead class="">
                 <tr>
                     <th class="num">
@@ -138,11 +138,11 @@ if ( count( $league->teams ) ) {
                                 <?php
                             }
                             $current_season_name = is_array( $league->current_season ?? null ) ? ( $league->current_season['name'] ?? '' ) : (string) ( $league->current_season ?? '' );
-                            $team_id_val         = $team->id ?? $team->table_id ?? '';
-                            $team_link           = $team_links[ (string) $team_id_val ] ?? ( $team_links[ (string) ( $team->title ?? '' ) ] ?? '' );
+                            $team_id_val         = ( isset( $team->id ) ? $team->id : ( $team->table_id ?? '' ) );
+                            $team_link           = $vm->team_links[ (string) $team_id_val ] ?? ( $vm->team_links[ (string) ( $team->title ?? '' ) ] ?? '' );
                             ?>
                             <?php if ( '' !== $team_link ) : ?>
-                                <a href="<?php echo esc_attr( $team_link ); ?>" class="tabDataLink" data-type="league" data-type-id="<?php echo esc_attr( (string) $league->id ); ?>" data-season="<?php echo esc_attr( (string) $current_season_name ); ?>" data-link="<?php echo esc_attr( $team_link ); ?>" data-link-id="<?php echo esc_attr( (string) ( $team->id ?? $team->table_id ?? '' ) ); ?>" data-link-type="teams">
+                                <a href="<?php echo esc_attr( $team_link ); ?>" class="tabDataLink" data-type="league" data-type-id="<?php echo esc_attr( (string) $league->id ); ?>" data-season="<?php echo esc_attr( (string) $current_season_name ); ?>" data-link="<?php echo esc_attr( $team_link ); ?>" data-link-id="<?php echo esc_attr( (string) ( ( isset( $team->id ) ? $team->id : ( $team->table_id ?? '' ) ) ) ); ?>" data-link-type="teams">
                                     <?php echo esc_html( $team->title ); ?>
                                 </a>
                             <?php else : ?>
@@ -220,7 +220,7 @@ if ( count( $league->teams ) ) {
                         }
                         ?>
                         <td class='num'>
-                            <?php echo esc_html( is_array( $team->points_formatted ?? null ) ? ( $team->points_formatted['primary'] ?? $team->points_plus ?? 0 ) : ( $team->points_plus ?? 0 ) ); ?>
+                            <?php echo esc_html( is_array( $team->points_formatted ?? null ) ? ( ( isset( $team->points_formatted['primary'] ) ? $team->points_formatted['primary'] : ( $team->points_plus ?? 0 ) ) ) : ( $team->points_plus ?? 0 ) ); ?>
                         </td>
                     </tr>
                     <?php

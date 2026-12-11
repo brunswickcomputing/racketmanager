@@ -8,7 +8,7 @@
 namespace Racketmanager;
 
 /** @var array $winners */
-$winners = $winners ?? $vars['winners'] ?? $vm->winners ?? array();
+$winners = $winners ?? $vm->winners ?? array();
 if ( ! $winners ) {
     esc_html_e( 'No winners', 'racketmanager' );
 } else {
@@ -27,7 +27,7 @@ if ( ! $winners ) {
                             <li class="winner-list-item col-12 col-sm-6 col-md-4">
                                 <div>
                                     <?php
-                                    $link_ref       = $winner->link_url ?? $winner->link_ref ?? '';
+                                    $link_ref       = isset( $winner->link_url ) ? $winner->link_url : ( $winner->link_ref ?? '' );
                                     $data_season    = $winner->data_season ?? null;
                                     $data_type      = $winner->data_type ?? null;
                                     $data_type_id   = $winner->data_type_id ?? null;

@@ -36,6 +36,11 @@ class Club_Shortcode_Presenter {
         $vars = array_merge( $default_vars, $vm->template_vars() );
         if ( $this->favourite_presenter ) {
             $vars = array_merge( $vars, $this->favourite_presenter->present_template_vars( $vars ) );
+            if ( null === $vm->favourite_controls && isset( $vars['favourite_controls'] ) ) {
+                // Templates read favourite controls from $vm; keep the typed model.
+                $vm         = $vm->with_favourite_controls( $vars['favourite_controls'] );
+                $vars['vm'] = $vm;
+            }
         }
 
         $level = ob_get_level();

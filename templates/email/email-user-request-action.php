@@ -14,7 +14,7 @@ namespace Racketmanager;
 /** @var string $closing */
 $vm            = ( isset( $vm ) && is_object( $vm ) ) ? $vm : (object) ( $vars ?? [] );
 $vars          = is_array( $vars ?? null ) ? $vars : (array) $vm;
-$organisation  = $vm->site_name ?? ( $vars['site_name'] ?? '' );
+$organisation  = $vm->site_name ?? ( '' );
 $email_subject = __( 'Request Action Confirmation', 'racketmanager' );
 $action_url    = '###CONFIRM_URL###';
 ?>

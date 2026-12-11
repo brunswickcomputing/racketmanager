@@ -19,8 +19,8 @@ $competition          = $competition ?? $vm->competition ?? null;
 $menu_options         = $menu_options ?? $vm->menu_options ?? [];
 $is_singular          = $is_singular ?? $vm->is_singular ?? false;
 $competition_seo_name = $competition_seo_name ?? $vm->competition_seo_name ?? '';
-$pagename             = $pagename ?? $vm->pagename ?? $competition_seo_name;
-$competition_header   = $competition_header ?? $vars['competition_header'] ?? ( $vm->competition_header ?? null );
+$pagename             = $pagename ?? $vm->pagename ?? ( $vm->competition_seo_name ?? '' );
+$competition_header   = $competition_header ?? $vm->competition_header ?? null;
 ?>
 <div class="container">
     <?php require 'includes/competition-header.php'; ?>
@@ -39,7 +39,7 @@ $competition_header   = $competition_header ?? $vars['competition_header'] ?? ( 
                                 $singular_class = $option['selected'] && ! empty( $is_singular ) ? 'is-singular' : null;
                                 ?>
                                 <li class="nav-item" role="presentation">
-                                    <button class="nav-link tabData <?php echo $option['selected'] ? 'active' : null; ?> <?php echo esc_attr( $singular_class ); ?>" id="<?php echo esc_attr( $option['name'] ); ?>-tab" data-bs-toggle="pill" data-bs-target="#<?php echo esc_attr( $option['name'] ); ?>" type="button" role="tab" aria-controls="<?php echo esc_attr( $option['name'] ); ?>" aria-selected="<?php echo esc_attr( $option['selected'] ); ?>" data-type="competition" data-type-id="<?php echo esc_attr( $competition->id ); ?>" data-season="<?php echo esc_attr( $competition->current_season['name'] ); ?>" data-name="<?php echo esc_attr( $competition_seo_name ?? ( $pagename ?? '' ) ); ?>" data-competition-type=""><?php echo esc_attr( $option['description'] ); ?></button>
+                                    <button class="nav-link tabData <?php echo $option['selected'] ? 'active' : null; ?> <?php echo esc_attr( $singular_class ); ?>" id="<?php echo esc_attr( $option['name'] ); ?>-tab" data-bs-toggle="pill" data-bs-target="#<?php echo esc_attr( $option['name'] ); ?>" type="button" role="tab" aria-controls="<?php echo esc_attr( $option['name'] ); ?>" aria-selected="<?php echo esc_attr( $option['selected'] ); ?>" data-type="competition" data-type-id="<?php echo esc_attr( $competition->id ); ?>" data-season="<?php echo esc_attr( $competition->current_season['name'] ); ?>" data-name="<?php echo esc_attr( $competition_seo_name ); ?>" data-competition-type=""><?php echo esc_attr( $option['description'] ); ?></button>
                                 </li>
                                 <?php
                             }

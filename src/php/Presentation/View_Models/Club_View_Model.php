@@ -34,6 +34,7 @@ final readonly class Club_View_Model {
      * @param string|null $facilities                 Club court facilities summary.
      * @param string|null $error_message              Error message if club could not be loaded.
      * @param object|null $club                       Domain entity or object for backward-compatible template access.
+     * @param Favourite_Controls_View_Model|null $favourite_controls Favourite controls built by the presenter.
      */
     public function __construct(
         public string $template = 'club',
@@ -61,8 +62,35 @@ final readonly class Club_View_Model {
         public ?string $founded = null,
         public ?string $facilities = null,
         public ?string $error_message = null,
-        public ?object $club = null
+        public ?object $club = null,
+        public ?Favourite_Controls_View_Model $favourite_controls = null
     ) {}
+
+    /**
+     * Copy of this view model carrying the presenter-built favourite controls.
+     *
+     * @param Favourite_Controls_View_Model|null $favourite_controls Favourite controls.
+     * @return self
+     */
+    public function with_favourite_controls( ?Favourite_Controls_View_Model $favourite_controls ): self {
+        $args                       = get_object_vars( $this );
+        $args['favourite_controls'] = $favourite_controls;
+        return new self( ...$args );
+    }
+
+    /**
+     * Copy of this view model carrying render-time favourite values it does not yet hold.
+     *
+     * @param array<string, mixed> $presentation Output of Favourite_Presenter::present_template_vars().
+     * @return static
+     */
+    public function with_favourite_presentation( array $presentation ): static {
+        $controls = $presentation['favourite_controls'] ?? null;
+        if ( null !== $this->favourite_controls || ! $controls instanceof Favourite_Controls_View_Model ) {
+            return $this;
+        }
+        return $this->with_favourite_controls( $controls );
+    }
 
     /**
      * Factory for error view model.

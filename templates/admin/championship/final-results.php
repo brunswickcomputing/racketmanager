@@ -79,16 +79,16 @@ $finals_list = $draw_vm ? $draw_vm->finals : ( $vm->finals ?? ( isset( $finals )
                                         continue;
                                     }
 
-                                    $home_team_dtls = $fixture_details->home_team->team ?? ( $fixture_details->home_team ?? null );
-                                    $away_team_dtls = $fixture_details->away_team->team ?? ( $fixture_details->away_team ?? null );
+                                    $home_team_dtls = $fixture_details->home_team->team ?? ( isset( $fixture_details->home_team ) ? $fixture_details->home_team : null );
+                                    $away_team_dtls = $fixture_details->away_team->team ?? ( isset( $fixture_details->away_team ) ? $fixture_details->away_team : null );
 
                                     $home_team = is_object( $home_team_dtls ) && method_exists( $home_team_dtls, 'get_name' )
                                         ? $home_team_dtls->get_name()
-                                        : (string) ( $home_team_dtls->title ?? $home_team_dtls->name ?? ( is_string( $home_team_dtls ) ? $home_team_dtls : '' ) );
+                                        : (string) ( $home_team_dtls->title ?? ( isset( $home_team_dtls->name ) ? $home_team_dtls->name : ( is_string( $home_team_dtls ) ? $home_team_dtls : '' ) ) );
 
                                     $away_team = is_object( $away_team_dtls ) && method_exists( $away_team_dtls, 'get_name' )
                                         ? $away_team_dtls->get_name()
-                                        : (string) ( $away_team_dtls->title ?? $away_team_dtls->name ?? ( is_string( $away_team_dtls ) ? $away_team_dtls : '' ) );
+                                        : (string) ( $away_team_dtls->title ?? ( isset( $away_team_dtls->name ) ? $away_team_dtls->name : ( is_string( $away_team_dtls ) ? $away_team_dtls : '' ) ) );
 
                                     $home_class = '';
                                     $away_class = '';

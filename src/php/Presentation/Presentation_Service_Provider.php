@@ -93,35 +93,62 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
      * @return void
      */
     public function register( Simple_Container $container ): void {
-        $app = $this->app;
+        $this->register_core_presenters( $container );
+        $this->register_notification_presenters( $container );
+        $this->register_competition_presenters( $container );
+        $this->register_fixture_presenters( $container );
+        $this->register_shortcode_rendering( $container );
+    }
 
-        // Presentation presenters & helpers.
+    /**
+     * Registers core presenters (club, player, favourite, invoice, message).
+     *
+     * @param Simple_Container $container The service container.
+     * @return void
+     */
+    private function register_core_presenters( Simple_Container $container ): void {
         $container->set( Club_Presenter::class, fn(): Club_Presenter => new Club_Presenter() );
 
-        $container->set(
+        $this->bind_interface(
+            $container,
             Player_Presenter_Interface::class,
+            Player_Presenter::class,
             fn( Simple_Container $c ): Player_Presenter_Interface => new Player_Presenter(
                 fn() => $c->get( Competition_Shortcode_Presenter::class ),
                 $c->get( Option_Gateway_Interface::class )
             )
         );
-        $container->alias( Player_Presenter::class, Player_Presenter_Interface::class );
 
         $container->set( Favourite_Presenter::class, fn( Simple_Container $c ): Favourite_Presenter => new Favourite_Presenter( $c->get( User_Favourites_Gateway_Interface::class ) ) );
 
-        $container->set(
+        $this->bind_interface(
+            $container,
             Invoice_Presenter_Interface::class,
+            Invoice_Presenter::class,
             fn( Simple_Container $c ): Invoice_Presenter_Interface => new Invoice_Presenter(
                 $c->has( Manage_Url_Resolver_Interface::class ) ? $c->get( Manage_Url_Resolver_Interface::class ) : null
             )
         );
-        $container->alias( Invoice_Presenter::class, Invoice_Presenter_Interface::class );
 
-        $container->set( Message_Presenter_Interface::class, fn(): Message_Presenter_Interface => new Message_Presenter() );
-        $container->alias( Message_Presenter::class, Message_Presenter_Interface::class );
+        $this->bind_interface(
+            $container,
+            Message_Presenter_Interface::class,
+            Message_Presenter::class,
+            fn(): Message_Presenter_Interface => new Message_Presenter()
+        );
+    }
 
-        $container->set(
+    /**
+     * Registers notification and email shortcode presenters.
+     *
+     * @param Simple_Container $container The service container.
+     * @return void
+     */
+    private function register_notification_presenters( Simple_Container $container ): void {
+        $this->bind_interface(
+            $container,
             Notification_Presenter_Interface::class,
+            Notification_Presenter::class,
             fn( Simple_Container $c ): Notification_Presenter_Interface => new Notification_Presenter(
                 $c->get( Team_Repository_Interface::class ),
                 $c->get( Club_Repository_Interface::class ),
@@ -131,15 +158,39 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 $c->get( Team_Service_Interface::class ),
                 $c->get( Competition_Service_Interface::class ),
                 $c->get( Fixture_Permission_Service::class ),
-                $app?->site_url ?? '',
-                $app?->site_name ?? '',
+                $this->site_url(),
+                $this->site_name(),
                 $c->get( League_Query_Service_Interface::class ),
                 $c->get( Rubber_Repository_Interface::class ),
                 $c->get( Option_Gateway_Interface::class )
             )
         );
-        $container->alias( Notification_Presenter::class, Notification_Presenter_Interface::class );
 
+        $this->bind_interface(
+            $container,
+            Email_Shortcode_Presenter_Interface::class,
+            Email_Shortcode_Presenter::class,
+            fn( Simple_Container $c ): Email_Shortcode_Presenter_Interface => new Email_Shortcode_Presenter(
+                tournament_service: $c->get( Tournament_Service_Interface::class ),
+                competition_service: $c->get( Competition_Service_Interface::class ),
+                team_service: $c->get( Team_Service_Interface::class ),
+                fixture_link_service: $c->get( Fixture_Link_Service::class ),
+                permission_service: $c->get( Fixture_Permission_Service::class ),
+                site_url: $this->site_url(),
+                site_name: $this->site_name(),
+                rubber_repository: $c->get( Rubber_Repository_Interface::class ),
+                option_gateway: $c->get( Option_Gateway_Interface::class )
+            )
+        );
+    }
+
+    /**
+     * Registers competition, tournament, league and club shortcode presenters.
+     *
+     * @param Simple_Container $container The service container.
+     * @return void
+     */
+    private function register_competition_presenters( Simple_Container $container ): void {
         $container->set(
             Competition_Shortcode_Presenter::class,
             fn( Simple_Container $c ): Competition_Shortcode_Presenter => new Competition_Shortcode_Presenter(
@@ -202,7 +253,15 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 $c->get( Favourite_Presenter::class )
             )
         );
+    }
 
+    /**
+     * Registers fixture and match related presenters and adapters.
+     *
+     * @param Simple_Container $container The service container.
+     * @return void
+     */
+    private function register_fixture_presenters( Simple_Container $container ): void {
         $container->set(
             Team_Match_Row_Presenter::class,
             fn( Simple_Container $c ): Team_Match_Row_Presenter => new Team_Match_Row_Presenter(
@@ -277,9 +336,19 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 $c->get( Player_Service_Interface::class )
             )
         );
+    }
 
-        $container->set(
+    /**
+     * Registers the shortcode template renderer and view presenter.
+     *
+     * @param Simple_Container $container The service container.
+     * @return void
+     */
+    private function register_shortcode_rendering( Simple_Container $container ): void {
+        $this->bind_interface(
+            $container,
             Template_Renderer_Interface::class,
+            Shortcode_Template_Renderer::class,
             fn( Simple_Container $c ): Template_Renderer_Interface => new Shortcode_Template_Renderer(
                 $c->get( View_Renderer_Interface::class ),
                 $c->get( Club_Presenter::class ),
@@ -287,30 +356,47 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 $c->get( Favourite_Presenter::class )
             )
         );
-        $container->alias( Shortcode_Template_Renderer::class, Template_Renderer_Interface::class );
 
-        $container->set(
+        $this->bind_interface(
+            $container,
             Shortcode_View_Presenter_Interface::class,
+            Shortcode_View_Presenter::class,
             fn( Simple_Container $c ): Shortcode_View_Presenter_Interface => new Shortcode_View_Presenter(
                 $c->get( Template_Renderer_Interface::class )
             )
         );
-        $container->alias( Shortcode_View_Presenter::class, Shortcode_View_Presenter_Interface::class );
+    }
 
-        $container->set(
-            Email_Shortcode_Presenter_Interface::class,
-            fn( Simple_Container $c ): Email_Shortcode_Presenter_Interface => new Email_Shortcode_Presenter(
-                tournament_service: $c->get( Tournament_Service_Interface::class ),
-                competition_service: $c->get( Competition_Service_Interface::class ),
-                team_service: $c->get( Team_Service_Interface::class ),
-                fixture_link_service: $c->get( Fixture_Link_Service::class ),
-                permission_service: $c->get( Fixture_Permission_Service::class ),
-                site_url: $app?->site_url ?? '',
-                site_name: $app?->site_name ?? '',
-                rubber_repository: $c->get( Rubber_Repository_Interface::class ),
-                option_gateway: $c->get( Option_Gateway_Interface::class )
-            )
-        );
-        $container->alias( Email_Shortcode_Presenter::class, Email_Shortcode_Presenter_Interface::class );
+    /**
+     * Registers a factory under an interface ID and aliases the concrete class to it.
+     *
+     * @param Simple_Container $c         The service container.
+     * @param string           $interface_service Interface (service) ID.
+     * @param string           $concrete  Concrete class name to alias.
+     * @param callable         $factory   Service factory.
+     *
+     * @return void
+     */
+    private function bind_interface( Simple_Container $c, string $interface_service, string $concrete, callable $factory ): void {
+        $c->set( $interface_service, $factory );
+        $c->alias( $concrete, $interface_service );
+    }
+
+    /**
+     * Returns the site URL from the application, or an empty string.
+     *
+     * @return string
+     */
+    private function site_url(): string {
+        return $this->app?->site_url ?? '';
+    }
+
+    /**
+     * Returns the site name from the application, or an empty string.
+     *
+     * @return string
+     */
+    private function site_name(): string {
+        return $this->app?->site_name ?? '';
     }
 }

@@ -26,8 +26,13 @@ Jobs:
   - Config: qodana.yaml
 - Qodana JS (ESLint-backed) — commented out in `ci.yml`; does not run
   - Config: qodana-js.yaml
-- PHPCS (WordPress Standards) — commented out in `ci.yml`; does not run
-  - Non-blocking style/lint check with WordPressCS via phpcs.xml.dist
+- PHPCS (WordPress Standards) — runs in `ci.yml` on changed PHP files only
+  - Blocking check with WordPressCS via phpcs.xml.dist; PHPStan (`composer phpstan`, baseline) and ESLint (`npm run lint`) jobs also run
+
+PHPCS debt strategy:
+- The repository-wide ruleset currently reports substantial legacy debt, so CI should run PHPCS on changed PHP files rather than the full tree.
+- For pull requests, diff against `github.event.pull_request.base.sha`; for pushes, use `github.event.before`. Check out full history so the comparison base is available, and fall back to the merge-base with the default branch when a push's `before` SHA is all zeroes.
+- Use `git diff --name-only --diff-filter=ACMR <base>...HEAD -- '*.php'`, skip PHPCS when the list is empty, and pass the paths to `composer phpcs -- ...`. This keeps the check non-vacuous while requiring every touched PHP file to comply without introducing a repository-wide baseline.
 
 Notes:
 - If Qodana jobs are re-enabled, SARIF output is uploaded for code scanning alerts where supported.
@@ -71,7 +76,7 @@ Local Testing:
   - Generates console summary table, LCOV report (`coverage/lcov.info`), Clover XML (`coverage/clover.xml`), and HTML report (`coverage/lcov-report/index.html`).
 
 CI:
-- Open a PR – Composer smoke, PHPUnit, and Jest jobs run. Qodana and PHPCS jobs are commented out in `ci.yml` and do not run.
+- Open a PR – Composer smoke, PHPUnit, PHPCS (changed files), PHPStan, ESLint and Jest jobs run. Qodana is commented out in `ci.yml` and does not run.
 
 CD:
 - Create a version tag locally, push it to GitHub:

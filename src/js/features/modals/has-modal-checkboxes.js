@@ -9,7 +9,7 @@ function handleHasModalClick(event) {
     const target = event.target;
     if (target?.matches?.('.hasModal[type="checkbox"], input.hasModal[type="checkbox"]')) {
         const liEventDetails = document.getElementById('liEventDetails');
-        if (liEventDetails) liEventDetails.classList.add('is-loading');
+        if (liEventDetails) {liEventDetails.classList.add('is-loading');}
         checkToggle(target, event);
     }
 }

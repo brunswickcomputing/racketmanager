@@ -48,9 +48,9 @@ function hideLoading(splashSel, responseSel) {
 }
 
 export async function handleTeamSelectionChange(e) {
-    if (!e?.target || typeof e.target.closest !== 'function') return;
+    if (!e?.target || typeof e.target.closest !== 'function') {return;}
     const cupTeamSelect = e.target.closest('select.cupteam');
-    if (!cupTeamSelect) return;
+    if (!cupTeamSelect) {return;}
 
     const teamId = cupTeamSelect.value;
     // name appears like team[EVENT]; extract EVENT
@@ -89,7 +89,7 @@ export async function handleTeamSelectionChange(e) {
         if (!res.ok || !response?.data?.info) {
             const feedback = document.querySelector(`${notifyField}Feedback`);
             const message = response?.data?.msg || res.statusText || 'An error occurred';
-            if (feedback) feedback.textContent = message;
+            if (feedback) {feedback.textContent = message;}
             if (notifyEl) {
                 notifyEl.classList.add('is-invalid');
                 notifyEl.style.display = '';
@@ -110,7 +110,7 @@ export async function handleTeamSelectionChange(e) {
     } catch (err) {
         const feedback = document.querySelector(`${notifyField}Feedback`);
         const message = err?.message || 'An error occurred';
-        if (feedback) feedback.textContent = message;
+        if (feedback) {feedback.textContent = message;}
         if (notifyEl) {
             notifyEl.classList.add('is-invalid');
             notifyEl.style.display = '';

@@ -86,15 +86,15 @@ export function dragLeave(ev) {
  */
 export function drop(ev) {
     const target = ev.target;
-    if (!target) return;
+    if (!target) {return;}
     const targetId = target.id || '';
     if (target.classList) {
         target.classList.remove('drag-over');
     }
     const id = ev.dataTransfer ? ev.dataTransfer.getData('text/plain') : '';
-    if (!id) return;
+    if (!id) {return;}
     const draggable = document.getElementById(id);
-    if (!draggable) return;
+    if (!draggable) {return;}
     const sourceParent = draggable.parentElement;
     const sourceId = sourceParent ? sourceParent.id : '';
 
@@ -126,7 +126,7 @@ export function drop(ev) {
  * @param {Document|HTMLElement} [root=document]
  */
 export function restoreMatchSchedule(root = document) {
-    if (!root || typeof root.querySelectorAll !== 'function') return;
+    if (!root || typeof root.querySelectorAll !== 'function') {return;}
     const inputs = root.querySelectorAll('.matchId');
     for (const input of inputs) {
         if (input.value !== '' && input.parentElement) {
@@ -146,7 +146,7 @@ export function restoreMatchSchedule(root = document) {
  * @param {Document|HTMLElement} [root=document]
  */
 export function initMatchDraggable(root = document) {
-    if (!root || typeof root.querySelectorAll !== 'function') return;
+    if (!root || typeof root.querySelectorAll !== 'function') {return;}
 
     const matches = root.querySelectorAll('.finals-match');
     for (const match of matches) {

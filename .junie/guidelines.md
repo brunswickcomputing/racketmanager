@@ -105,5 +105,5 @@ final class Simple_Sanity_Test extends TestCase {
 
 ## 4. Quality Assurance & Diagnostics
 - WordPress stubs are provided in `tests/wp-stubs.php` to facilitate isolated testing. They mean a passing unit test is not proof that a template or adapter works in WordPress: when you touch a template, check that every function it calls is defined in production code.
-- CI (`.github/workflows/ci.yml`) runs a Composer smoke test (syntax lint and container boot under stubs), PHPUnit, Jest and a SonarQube Cloud scan. It does **not** run PHPCS, PHPStan or ESLint (audit QA-2), so run `composer phpcs` on the files you changed before finishing.
+- CI (`.github/workflows/ci.yml`) runs a Composer smoke test (syntax lint and container boot under stubs), PHPUnit, Jest, PHPCS (changed PHP files only, `composer phpcs -- <paths>`), PHPStan (`composer phpstan`, baseline `phpstan-baseline.neon`; do not add baseline entries), ESLint (`npm run lint`) and a SonarQube Cloud scan (audit QA-2 done). Full-tree PHPCS still has legacy debt, so every PHP file you touch must be clean: run `composer phpcs -- <files>` before finishing.
 - Utilize `qodana.yaml` for static analysis verification prior to committing major structural changes.

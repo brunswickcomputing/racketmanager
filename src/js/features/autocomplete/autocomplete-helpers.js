@@ -12,9 +12,9 @@
  * @returns {HTMLElement[]}
  */
 export function resolveElements(target) {
-    if (!target) return [];
+    if (!target) {return [];}
     if (typeof target === 'string') {
-        if (typeof document === 'undefined') return [];
+        if (typeof document === 'undefined') {return [];}
         return Array.from(document.querySelectorAll(target));
     }
     if (target instanceof HTMLElement) {
@@ -42,7 +42,7 @@ export function resolveElements(target) {
  * @param {HTMLElement|Element|Document} container
  */
 export function destroyAutocompletesInContainer(container) {
-    if (!container || typeof container.querySelectorAll !== 'function') return;
+    if (!container || typeof container.querySelectorAll !== 'function') {return;}
     const inputs = container.querySelectorAll('input');
     inputs.forEach((input) => {
         if (input._autocompleteController && typeof input._autocompleteController.destroy === 'function') {
@@ -70,7 +70,7 @@ export function attachNativeAutocomplete(input, {
     onClear,
     renderItem,
 } = {}) {
-    if (!input || typeof input.addEventListener !== 'function') return null;
+    if (!input || typeof input.addEventListener !== 'function') {return null;}
 
     if (input._autocompleteController) {
         return input._autocompleteController;
@@ -159,7 +159,7 @@ export function attachNativeAutocomplete(input, {
     }
 
     function selectItem(item) {
-        if (!item) return;
+        if (!item) {return;}
         abortPending();
         let label = item.value ?? item.label ?? item.name ?? '';
         if (label === 'null') {
@@ -243,14 +243,14 @@ export function attachNativeAutocomplete(input, {
                 results = [];
             }
 
-            if (thisRequestId !== requestId) return;
+            if (thisRequestId !== requestId) {return;}
             if (!Array.isArray(results) || results.length === 0) {
                 closeMenu();
                 return;
             }
             renderItems(results);
         } catch {
-            if (thisRequestId !== requestId) return;
+            if (thisRequestId !== requestId) {return;}
             closeMenu();
         }
     }
@@ -369,7 +369,7 @@ export function attachNativeAutocomplete(input, {
  */
 export function createAutocomplete(target, options = {}) {
     const elements = resolveElements(target);
-    if (elements.length === 0) return null;
+    if (elements.length === 0) {return null;}
 
     const controllers = elements
         .map((el) => attachNativeAutocomplete(el, options))
@@ -408,7 +408,7 @@ function adaptLegacySource(sourceFn, element) {
         new Promise((resolve) => {
             let settled = false;
             const handleResults = (results) => {
-                if (settled) return;
+                if (settled) {return;}
                 settled = true;
                 Promise.resolve(results)
                     .then((items) => resolve(Array.isArray(items) ? items : []))
@@ -561,6 +561,6 @@ export function isAutocompleteAvailable() {
  * @param {Function} callback
  */
 export function whenAutocompleteReady(callback) {
-    if (typeof callback !== 'function') return;
+    if (typeof callback !== 'function') {return;}
     callback();
 }

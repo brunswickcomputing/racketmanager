@@ -94,7 +94,7 @@ function resetModalElement(modalEl) {
  * @param {string} selector
  */
 function safeShowModal(selector) {
-    if (!selector) return;
+    if (!selector) {return;}
     try {
         showModal(selector);
     } catch (err) {
@@ -108,7 +108,7 @@ function safeShowModal(selector) {
  * @param {string} selector
  */
 async function safeHideModalAsync(selector) {
-    if (!selector) return;
+    if (!selector) {return;}
     try {
         await hideModalAsync(selector);
     } catch (err) {

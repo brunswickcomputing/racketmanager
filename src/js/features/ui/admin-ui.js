@@ -22,7 +22,7 @@ let goTopClickHandler = null;
  * @returns {string}
  */
 function escapeHtml(str) {
-    if (typeof str !== 'string') return '';
+    if (typeof str !== 'string') {return '';}
     return str
         .replaceAll("&", '&amp;')
         .replaceAll("<", '&lt;')
@@ -139,9 +139,9 @@ export async function showPlayerClubs(link) {
  * @param {Document|HTMLElement} [root]
  */
 export function disposeTooltips(root = (typeof document !== 'undefined' ? document : null)) {
-    if (!root || typeof root.querySelectorAll !== 'function') return;
+    if (!root || typeof root.querySelectorAll !== 'function') {return;}
     const bs = typeof window !== 'undefined' ? window.bootstrap : null;
-    if (!bs || typeof bs.Tooltip?.getInstance !== 'function') return;
+    if (!bs || typeof bs.Tooltip?.getInstance !== 'function') {return;}
 
     const elements = root.querySelectorAll('[data-bs-toggle="tooltip"]');
     for (const el of elements) {
@@ -158,9 +158,9 @@ export function disposeTooltips(root = (typeof document !== 'undefined' ? docume
  * @param {Document|HTMLElement} [root]
  */
 export function initTooltips(root = (typeof document !== 'undefined' ? document : null)) {
-    if (!root || typeof root.querySelectorAll !== 'function') return;
+    if (!root || typeof root.querySelectorAll !== 'function') {return;}
     const bs = typeof window !== 'undefined' ? window.bootstrap : null;
-    if (!bs || typeof bs.Tooltip !== 'function') return;
+    if (!bs || typeof bs.Tooltip !== 'function') {return;}
 
     disposeTooltips(root);
 
@@ -176,7 +176,7 @@ export function initTooltips(root = (typeof document !== 'undefined' ? document 
  * @param {Document|HTMLElement} [root]
  */
 export function disposePopovers(root = (typeof document !== 'undefined' ? document : null)) {
-    if (!root || typeof root.querySelectorAll !== 'function') return;
+    if (!root || typeof root.querySelectorAll !== 'function') {return;}
     const bs = typeof window !== 'undefined' ? window.bootstrap : null;
 
     const elements = root.querySelectorAll('[data-bs-toggle="popover"]');
@@ -206,9 +206,9 @@ export function disposePopovers(root = (typeof document !== 'undefined' ? docume
  * @param {Document|HTMLElement} [root]
  */
 export function initPopovers(root = (typeof document !== 'undefined' ? document : null)) {
-    if (!root || typeof root.querySelectorAll !== 'function') return;
+    if (!root || typeof root.querySelectorAll !== 'function') {return;}
     const bs = typeof window !== 'undefined' ? window.bootstrap : null;
-    if (!bs || typeof bs.Popover !== 'function') return;
+    if (!bs || typeof bs.Popover !== 'function') {return;}
 
     disposePopovers(root);
 
@@ -268,7 +268,7 @@ export function initPopovers(root = (typeof document !== 'undefined' ? document 
  * Initialise "go to top" button scroll trigger and click action using window.scrollTo.
  */
 export function initGoTop() {
-    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    if (typeof window === 'undefined' || typeof document === 'undefined') {return;}
 
     if (goTopScrollHandler) {
         window.removeEventListener('scroll', goTopScrollHandler);
@@ -311,7 +311,7 @@ export function initGoTop() {
  * @param {HTMLTableSectionElement} tbody
  */
 export function updateRowRanks(tbody) {
-    if (!tbody || typeof tbody.querySelectorAll !== 'function') return;
+    if (!tbody || typeof tbody.querySelectorAll !== 'function') {return;}
     const rows = tbody.querySelectorAll('tr');
     const hasAlternate = Boolean(tbody.querySelector('tr.alternate'));
 
@@ -336,7 +336,7 @@ export function updateRowRanks(tbody) {
  * @param {Document|HTMLElement} [root]
  */
 export function disposeStandingsSortable(root = (typeof document !== 'undefined' ? document : null)) {
-    if (!root || typeof root.querySelectorAll !== 'function') return;
+    if (!root || typeof root.querySelectorAll !== 'function') {return;}
     const tables = root.querySelectorAll('.standings-table.sortable');
     for (const tbody of tables) {
         if (typeof tbody._sortableCleanup === 'function') {
@@ -352,7 +352,7 @@ export function disposeStandingsSortable(root = (typeof document !== 'undefined'
  * @param {Document|HTMLElement} [root]
  */
 export function initStandingsSortable(root = (typeof document !== 'undefined' ? document : null)) {
-    if (!root || typeof root.querySelectorAll !== 'function') return;
+    if (!root || typeof root.querySelectorAll !== 'function') {return;}
 
     disposeStandingsSortable(root);
 
@@ -376,7 +376,7 @@ export function initStandingsSortable(root = (typeof document !== 'undefined' ? 
 
         const handleDragStart = (ev) => {
             const row = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('tr') : null;
-            if (row?.parentElement !== tbody) return;
+            if (row?.parentElement !== tbody) {return;}
 
             const interactiveTarget = lastPointerDownTarget || ev.target;
             const interactive = interactiveTarget && typeof interactiveTarget.closest === 'function'
@@ -408,14 +408,14 @@ export function initStandingsSortable(root = (typeof document !== 'undefined' ? 
         };
 
         const handleDragOver = (ev) => {
-            if (activeDraggedRow?.parentElement !== tbody) return;
+            if (activeDraggedRow?.parentElement !== tbody) {return;}
             ev.preventDefault();
             if (ev.dataTransfer) {
                 ev.dataTransfer.dropEffect = 'move';
             }
 
             const targetRow = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('tr') : null;
-            if (!targetRow || targetRow === activeDraggedRow || targetRow.parentElement !== tbody) return;
+            if (!targetRow || targetRow === activeDraggedRow || targetRow.parentElement !== tbody) {return;}
 
             const children = Array.from(tbody.children);
             const currentIndex = children.indexOf(activeDraggedRow);
@@ -480,7 +480,7 @@ export function initStandingsSortable(root = (typeof document !== 'undefined' ? 
  * @param {Document|HTMLElement} [root]
  */
 export function initMiscellaneousUI(root = (typeof document !== 'undefined' ? document : null)) {
-    if (!root || typeof root.querySelectorAll !== 'function') return;
+    if (!root || typeof root.querySelectorAll !== 'function') {return;}
 
     // Hide top-links in documentation
     const topLinks = root.querySelectorAll('.top-link');

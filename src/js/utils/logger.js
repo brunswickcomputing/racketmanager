@@ -4,10 +4,10 @@ const levels = ['debug', 'info', 'warn', 'error'];
 
 function shouldLog(level) {
   const configured = AppConfig.logging?.level || 'warn';
-  if (configured === 'none') return false;
+  if (configured === 'none') {return false;}
   const idx = levels.indexOf(level);
   const cfgIdx = levels.indexOf(configured);
-  if (cfgIdx === -1) return false;
+  if (cfgIdx === -1) {return false;}
   return idx >= cfgIdx;
 }
 
@@ -32,7 +32,7 @@ export const logger = {
 
 // Optional telemetry sink (no network by default). Placeholder for future wiring.
 export function recordEvent(name, data = {}) {
-  if (!telemetryEnabled()) return;
+  if (!telemetryEnabled()) {return;}
   // Intentionally only logs locally for Phase 0; no PII included.
   logger.debug('[telemetry]', name, data);
 }

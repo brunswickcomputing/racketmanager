@@ -311,7 +311,7 @@ function handleContentLoaded(event) {
 
 // Lifecycle registration
 if (typeof document !== 'undefined') {
-    if (document._rmReadyListener) document.removeEventListener('DOMContentLoaded', document._rmReadyListener);
+    if (document._rmReadyListener) {document.removeEventListener('DOMContentLoaded', document._rmReadyListener);}
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);
         document._rmReadyListener = init;
@@ -321,7 +321,7 @@ if (typeof document !== 'undefined') {
     }
 
     // Native event for dynamic content lifecycle
-    if (document._rmContentLoadedListener) document.removeEventListener('rm:content-loaded', document._rmContentLoadedListener);
+    if (document._rmContentLoadedListener) {document.removeEventListener('rm:content-loaded', document._rmContentLoadedListener);}
     document.addEventListener('rm:content-loaded', handleContentLoaded);
     document._rmContentLoadedListener = handleContentLoaded;
 }

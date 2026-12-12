@@ -20,7 +20,7 @@ export const loginNavigator = {
  */
 export async function submitLogin(eventOrButton) {
     const event = eventOrButton?.preventDefault ? eventOrButton : null;
-    if (event) event.preventDefault();
+    if (event) {event.preventDefault();}
 
     const notifyField = '#login';
     const alertTextField = '#loginAlertResponse';

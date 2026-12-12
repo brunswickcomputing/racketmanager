@@ -12,7 +12,7 @@ const ALERT_TEXT = '#playerAddResponseText';
 
 export async function clubPlayerRequest() {
   const formEl = document.querySelector(FORM_ID);
-  if (!formEl) return;
+  if (!formEl) {return;}
 
   const formData = new FormData(formEl);
   formData.append('action', 'racketmanager_club_player_request');
@@ -26,7 +26,7 @@ export async function clubPlayerRequest() {
     alertField.classList.remove('alert--success', 'alert--warning', 'alert--danger');
     alertField.style.display = 'none';
   }
-  if (alertText) alertText.innerHTML = '';
+  if (alertText) {alertText.innerHTML = '';}
   document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
   document.querySelectorAll('.invalid-feedback').forEach((el) => { el.innerHTML = ''; });
 
@@ -43,7 +43,7 @@ export async function clubPlayerRequest() {
     const response = await res.json().catch(() => null);
     if (!res.ok || !response) {
       handleAjaxError(response || { status: res.status, statusText: res.statusText }, ALERT_TEXT, ALERT_FIELD);
-      if (alertField) alertField.style.display = '';
+      if (alertField) {alertField.style.display = '';}
       return;
     }
 
@@ -53,21 +53,21 @@ export async function clubPlayerRequest() {
     if (alertField) {
       alertField.classList.add(`alert--${status}`);
     }
-    if (alertText) alertText.innerHTML = msg;
+    if (alertText) {alertText.innerHTML = msg;}
   } catch (err) {
     handleAjaxError(err, ALERT_TEXT, ALERT_FIELD);
   } finally {
-    if (alertField) alertField.style.display = '';
+    if (alertField) {alertField.style.display = '';}
   }
 }
 
 function handleClubPlayerRequestClick(e) {
   const trigger = e.target.closest('[data-action="club-player-request"], #clubPlayerUpdateSubmit');
-  if (!trigger) return;
+  if (!trigger) {return;}
 
-  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  if (e && typeof e.preventDefault === 'function') {e.preventDefault();}
   // Ignore if legacy inline onclick exists (should be removed, but guard)
-  if (trigger.getAttribute?.('onclick')) return;
+  if (trigger.getAttribute?.('onclick')) {return;}
   return clubPlayerRequest();
 }
 

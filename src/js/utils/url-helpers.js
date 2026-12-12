@@ -12,7 +12,7 @@
  * @returns {string} Sanitized value
  */
 export function sanitizeUrlParam(value, hyphens = true) {
-    if (!value) return '';
+    if (!value) {return '';}
 
     let sanitized = value.toString();
 

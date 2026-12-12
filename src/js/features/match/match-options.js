@@ -158,7 +158,7 @@ export async function openMatchOptions(event, matchId, optionKey) {
     } finally {
         try {
             await hideModalAsync(LOADING_MODAL);
-        } catch (_) {}
+        } catch (_) { /* best-effort: ignore */ }
     }
 
     if (fetchError) {
@@ -182,9 +182,9 @@ export async function openMatchOptions(event, matchId, optionKey) {
 let matchOptionsInitialized = false;
 
 function handleMatchOptionClick(e) {
-  if (!e?.target || typeof e.target.closest !== 'function') return;
+  if (!e?.target || typeof e.target.closest !== 'function') {return;}
   const link = e.target.closest('.matchOptionLink');
-  if (!link) return;
+  if (!link) {return;}
   const matchId = link.dataset?.matchId || link.dataset.matchId;
   const optionKey = link.dataset?.matchOption || link.dataset.matchOption;
   return openMatchOptions(e, matchId, optionKey);

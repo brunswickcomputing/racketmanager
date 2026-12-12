@@ -207,7 +207,7 @@ export function meterPasswordStrength(pwdEl, confirmPwdEl, strengthStatusEl, sub
 function handlePasswordKeyup(e) {
   const target = e.target?.closest?.('input[name="password"], input[name="rePassword"]') ||
     (e.target?.matches?.('input[name="password"], input[name="rePassword"]') ? e.target : null);
-  if (!target) return;
+  if (!target) {return;}
 
   const pwdEl = document.querySelector('#password');
   const confirmPwdEl = document.querySelector('#rePassword');

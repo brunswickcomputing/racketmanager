@@ -13,7 +13,7 @@ import { handleAjaxError } from '../ajax/handle-ajax-error.js';
  */
 export async function clubPlayerRemove(formSelector, gender) {
   const formEl = document.querySelector(formSelector);
-  if (!formEl) return;
+  if (!formEl) {return;}
 
   const formData = new FormData(formEl);
   formData.append('action', 'racketmanager_club_players_remove');
@@ -27,7 +27,7 @@ export async function clubPlayerRemove(formSelector, gender) {
     alertField.style.display = 'none';
     alertField.classList.remove('alert--success', 'alert--warning', 'alert--danger');
   }
-  if (alertText) alertText.innerHTML = '';
+  if (alertText) {alertText.innerHTML = '';}
   document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
 
   try {
@@ -43,7 +43,7 @@ export async function clubPlayerRemove(formSelector, gender) {
     const response = await res.json().catch(() => null);
     if (!res.ok || !response) {
       handleAjaxError(response || { status: res.status, statusText: res.statusText }, alertText, alertField);
-      if (alertField) alertField.style.display = '';
+      if (alertField) {alertField.style.display = '';}
       return;
     }
 
@@ -53,7 +53,7 @@ export async function clubPlayerRemove(formSelector, gender) {
     if (alertField) {
       alertField.classList.add(`alert--${status}`);
     }
-    if (alertText) alertText.innerHTML = msg;
+    if (alertText) {alertText.innerHTML = msg;}
 
     // Remove each checked row from the table (parity with legacy)
     try {
@@ -61,29 +61,29 @@ export async function clubPlayerRemove(formSelector, gender) {
       checked.forEach((input) => {
         const rosterId = input.value;
         const row = document.querySelector(`#club_player-${rosterId}`);
-        if (row) row.remove();
+        if (row) {row.remove();}
       });
     } catch (e) { console.error(e); }
   } catch (err) {
     handleAjaxError(err, alertText, alertField);
   } finally {
-    if (alertField) alertField.style.display = '';
+    if (alertField) {alertField.style.display = '';}
   }
 }
 
 function handleClubPlayerRemoveClick(e) {
   const trigger = e.target.closest('[data-action="club-player-remove"], #clubPlayerRemoveSubmit');
-  if (!trigger) return;
+  if (!trigger) {return;}
 
-  if (e && typeof e.preventDefault === 'function') e.preventDefault();
-  if (trigger.getAttribute?.('onclick')) return;
+  if (e && typeof e.preventDefault === 'function') {e.preventDefault();}
+  if (trigger.getAttribute?.('onclick')) {return;}
 
   const formId = trigger.dataset?.formId;
   const gender = trigger.dataset?.gender;
   // If attributes not provided (legacy id case), attempt to infer from enclosing table heading
   const formTarget = formId || trigger.form?.id;
   const selector = formTarget ? `#${formTarget}` : undefined;
-  if (!selector || !gender) return;
+  if (!selector || !gender) {return;}
   return clubPlayerRemove(selector, gender);
 }
 

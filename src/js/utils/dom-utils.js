@@ -64,9 +64,9 @@ export function getDataAttr(el, key) {
  * @param {HTMLElement|Element|Document} [container=document] - The container that was injected or updated
  */
 export function dispatchContentLoaded(container = document) {
-    if (typeof document === 'undefined' || typeof CustomEvent !== 'function') return;
+    if (typeof document === 'undefined' || typeof CustomEvent !== 'function') {return;}
     const target = container || document;
-    if (typeof target?.dispatchEvent !== 'function') return;
+    if (typeof target?.dispatchEvent !== 'function') {return;}
 
     const event = new CustomEvent('rm:content-loaded', {
         bubbles: true,

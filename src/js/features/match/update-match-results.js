@@ -100,9 +100,9 @@ function renderSuccessUI({ message, homePoints, awayPoints, winner, sets }) {
  * @param {HTMLElement} link
  */
 export async function updateMatchResults(link) {
-  if (!link?.form) return;
+  if (!link?.form) {return;}
 
-  if (link.dataset.busy === 'true' || link.disabled) return; // reentrancy guard
+  if (link.dataset.busy === 'true' || link.disabled) {return;} // reentrancy guard
   link.dataset.busy = 'true';
   link.disabled = true;
   link.classList.add('disabled');
@@ -123,7 +123,7 @@ export async function updateMatchResults(link) {
   document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
   // Clear any existing winner indicators
   document.querySelectorAll('.winner').forEach((el) => {
-    if ('value' in el) el.value = '';
+    if ('value' in el) {el.value = '';}
     el.classList.remove('winner');
   });
 
@@ -191,18 +191,18 @@ export async function updateMatchResults(link) {
 let updateMatchResultsInitialized = false;
 
 function handleUpdateMatchClick(e) {
-  if (!e?.target || typeof e.target.closest !== 'function') return;
+  if (!e?.target || typeof e.target.closest !== 'function') {return;}
 
   const btnAction = e.target.closest('[data-action="update-match-results"]');
   if (btnAction) {
-    if (typeof e.preventDefault === 'function') e.preventDefault();
+    if (typeof e.preventDefault === 'function') {e.preventDefault();}
     return updateMatchResults(btnAction);
   }
 
   const btnFallback = e.target.closest('#updateMatchResults');
   if (btnFallback) {
-    if (btnFallback.getAttribute('onclick')) return; // legacy template still active
-    if (typeof e.preventDefault === 'function') e.preventDefault();
+    if (btnFallback.getAttribute('onclick')) {return;} // legacy template still active
+    if (typeof e.preventDefault === 'function') {e.preventDefault();}
     return updateMatchResults(btnFallback);
   }
 }

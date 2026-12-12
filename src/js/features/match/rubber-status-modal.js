@@ -175,7 +175,7 @@ export async function openRubberStatusModal(event) {
     // Ensure loading modal is fully dismissed before showing content or error
     try {
         await hideModalAsync(LOADING_MODAL);
-    } catch (_) {}
+    } catch (_) { /* best-effort: ignore */ }
 
     if (fetchError || !fetchResult) {
         showMatchAlert(DEFAULT_ERROR_MESSAGE);
@@ -275,7 +275,7 @@ function applyRubberStatusSuccess(payload = {}) {
  * @param {HTMLElement} link - the clicked button inside the modal footer
  */
 export async function setRubberStatus(link) {
-    if (!link?.form) return;
+    if (!link?.form) {return;}
 
     const splashBlock = document.querySelector(SPLASH_BLOCK_RUBBER_SELECTOR);
     const errorAlert = document.querySelector(ERROR_ALERT);
@@ -311,7 +311,7 @@ export async function setRubberStatus(link) {
 let rubberStatusInitialized = false;
 
 function handleRubberStatusClick(e) {
-    if (!e?.target || typeof e.target.closest !== 'function') return;
+    if (!e?.target || typeof e.target.closest !== 'function') {return;}
 
     const openTrigger = e.target.closest('[data-action="open-rubber-status-modal"]');
     if (openTrigger) {

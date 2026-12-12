@@ -180,9 +180,9 @@ let playerSearchInitialized = false;
  * @return {*} The result of executing the player search, or undefined if the event target is invalid or no matching form is found.
  */
 function handlePlayerSearchSubmit(e) {
-    if (!e?.target || typeof e.target.closest !== 'function') return;
+    if (!e?.target || typeof e.target.closest !== 'function') {return;}
     const form = e.target.closest(FORM_SELECTOR);
-    if (!form) return;
+    if (!form) {return;}
     return executePlayerSearch(e);
 }
 

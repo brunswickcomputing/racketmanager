@@ -32,7 +32,7 @@ function updateFavouriteUI(element, isFavourite) {
  * @param {string} message
  */
 function displayNotificationError(notifyEl, message) {
-    if (!notifyEl) return;
+    if (!notifyEl) {return;}
     notifyEl.textContent = message;
     notifyEl.style.display = '';
     notifyEl.classList.add(CLASS_MESSAGE_ERROR);
@@ -67,7 +67,7 @@ async function sendFavouriteRequest(type, id) {
  * @param {HTMLElement} element
  */
 export async function toggleFavourite(element) {
-    if (!element?.dataset) return;
+    if (!element?.dataset) {return;}
 
     const favouriteId = element.dataset.favourite ?? '';
     const favouriteType = element.dataset.type ?? '';
@@ -93,10 +93,10 @@ export async function toggleFavourite(element) {
 let favouritesInitialized = false;
 
 function handleFavouriteClick(e) {
-    if (!e?.target || typeof e.target.closest !== 'function') return;
+    if (!e?.target || typeof e.target.closest !== 'function') {return;}
     const btn = e.target.closest('[data-js="add-favourite"]');
-    if (!btn) return;
-    if (typeof e.preventDefault === 'function') e.preventDefault();
+    if (!btn) {return;}
+    if (typeof e.preventDefault === 'function') {e.preventDefault();}
     void toggleFavourite(btn);
 }
 

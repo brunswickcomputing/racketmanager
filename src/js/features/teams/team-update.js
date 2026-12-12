@@ -66,7 +66,7 @@ function buildTeamUpdateParams(form, event, team) {
  * @param {HTMLElement|null} alertTextEl
  */
 function resetValidationAndAlerts(submitBtnEl, alertEl, alertTextEl) {
-    if (submitBtnEl) submitBtnEl.style.display = 'none';
+    if (submitBtnEl) {submitBtnEl.style.display = 'none';}
     if (alertEl) {
         alertEl.classList.remove('alert--success', 'alert--warning', 'alert--danger');
         alertEl.style.display = 'none';
@@ -76,7 +76,7 @@ function resetValidationAndAlerts(submitBtnEl, alertEl, alertTextEl) {
     }
     document.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
     document.querySelectorAll('.invalid-feedback').forEach(el => {
-        if ('value' in el) el.value = '';
+        if ('value' in el) {el.value = '';}
     });
 }
 
@@ -121,7 +121,7 @@ function updateCaptainSummary(event, team) {
  */
 export async function updateTeam(link) {
     const form = link?.form;
-    if (!form?.id) return;
+    if (!form?.id) {return;}
 
     const { event, team } = getEventAndTeamIds(form);
     const { submitButton, alertField, alertTextField } = getTeamUpdateSelectors(event, team);
@@ -140,24 +140,24 @@ export async function updateTeam(link) {
             handleAjaxError(data || { status: res.status, statusText: res.statusText }, alertTextField, alertField);
         } else {
             updateCaptainSummary(event, team);
-            if (alertEl) alertEl.classList.add('alert--success');
-            if (alertTextEl) alertTextEl.innerHTML = data?.data ?? '';
+            if (alertEl) {alertEl.classList.add('alert--success');}
+            if (alertTextEl) {alertTextEl.innerHTML = data?.data ?? '';}
         }
     } catch (err) {
         handleAjaxError(err, alertTextField, alertField);
     } finally {
-        if (alertEl) alertEl.style.display = '';
-        if (submitBtnEl) submitBtnEl.style.display = '';
+        if (alertEl) {alertEl.style.display = '';}
+        if (submitBtnEl) {submitBtnEl.style.display = '';}
     }
 }
 
 let teamUpdateInitialized = false;
 
 function handleTeamUpdateClick(e) {
-    if (!e?.target || typeof e.target.closest !== 'function') return;
+    if (!e?.target || typeof e.target.closest !== 'function') {return;}
     const link = e.target.closest('[data-action="update-team"]');
-    if (!link) return;
-    if (typeof e.preventDefault === 'function') e.preventDefault();
+    if (!link) {return;}
+    if (typeof e.preventDefault === 'function') {e.preventDefault();}
     void updateTeam(link);
 }
 

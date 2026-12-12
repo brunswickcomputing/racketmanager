@@ -22,7 +22,7 @@ export function initializeMatchSecretaryLookup(context = document) {
             : (context?.[0] || null);
     }
 
-    if (!root || typeof root.querySelectorAll !== 'function') return;
+    if (!root || typeof root.querySelectorAll !== 'function') {return;}
 
     const inputs = root.querySelectorAll('#matchSecretaryName');
     inputs.forEach((input) => {
@@ -39,13 +39,13 @@ export function initializeMatchSecretaryLookup(context = document) {
                     val = '';
                 }
                 const secEl = document.getElementById('matchSecretary');
-                if (secEl) secEl.value = val;
+                if (secEl) {secEl.value = val;}
                 const idEl = document.getElementById('matchSecretaryId');
-                if (idEl) idEl.value = item.playerId ?? '';
+                if (idEl) {idEl.value = item.playerId ?? '';}
                 const phoneEl = document.getElementById('matchSecretaryContactNo');
-                if (phoneEl) phoneEl.value = item.contactno ?? '';
+                if (phoneEl) {phoneEl.value = item.contactno ?? '';}
                 const emailEl = document.getElementById('matchSecretaryEmail');
-                if (emailEl) emailEl.value = item.user_email ?? '';
+                if (emailEl) {emailEl.value = item.user_email ?? '';}
             },
             onClear: () => {
                 setPlayerDetails(

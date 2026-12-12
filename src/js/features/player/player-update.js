@@ -25,15 +25,15 @@ const UPDATE_ACTION = 'racketmanager_update_player';
  * @param {HTMLElement|null} elements.alertTextField
  */
 function resetUi({ submitButton, alertField, alertTextField }) {
-    if (submitButton) submitButton.style.display = 'none';
+    if (submitButton) {submitButton.style.display = 'none';}
     if (alertField) {
         alertField.classList.remove(...ALERT_CLASSES);
         alertField.style.display = 'none';
     }
-    if (alertTextField) alertTextField.innerHTML = '';
+    if (alertTextField) {alertTextField.innerHTML = '';}
     document.querySelectorAll(SELECTORS.INVALID_FIELDS).forEach((el) => el.classList.remove('is-invalid'));
     document.querySelectorAll(SELECTORS.INVALID_FEEDBACK).forEach((el) => {
-        if ('value' in el) el.value = '';
+        if ('value' in el) {el.value = '';}
         el.textContent = '';
     });
 }
@@ -47,8 +47,8 @@ function resetUi({ submitButton, alertField, alertTextField }) {
  */
 function displaySuccess(data, { alertField, alertTextField }) {
     const alertClass = data?.state ? `alert--${data.state}` : 'alert--success';
-    if (alertField) alertField.classList.add(alertClass);
-    if (alertTextField) alertTextField.innerHTML = data?.msg ?? '';
+    if (alertField) {alertField.classList.add(alertClass);}
+    if (alertTextField) {alertTextField.innerHTML = data?.msg ?? '';}
 }
 
 /**
@@ -58,7 +58,7 @@ function displaySuccess(data, { alertField, alertTextField }) {
  * @returns {Promise<boolean>}
  */
 export async function updatePlayer(e, link) {
-    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    if (e && typeof e.preventDefault === 'function') {e.preventDefault();}
 
     if (!link?.form?.id) {
         console.error('updatePlayer: invalid link/form');
@@ -97,8 +97,8 @@ export async function updatePlayer(e, link) {
     } catch (err) {
         handleAjaxError(err, elements.alertTextField, elements.alertField);
     } finally {
-        if (elements.alertField) elements.alertField.style.display = '';
-        if (elements.submitButton) elements.submitButton.style.display = '';
+        if (elements.alertField) {elements.alertField.style.display = '';}
+        if (elements.submitButton) {elements.submitButton.style.display = '';}
     }
 
     return false;
@@ -107,9 +107,9 @@ export async function updatePlayer(e, link) {
 let playerUpdateInitialized = false;
 
 function handlePlayerUpdateClick(e) {
-    if (!e?.target || typeof e.target.closest !== 'function') return;
+    if (!e?.target || typeof e.target.closest !== 'function') {return;}
     const btn = e.target.closest('#updatePlayerSubmit');
-    if (!btn) return;
+    if (!btn) {return;}
     return updatePlayer(e, btn);
 }
 

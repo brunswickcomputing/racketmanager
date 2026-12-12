@@ -6,9 +6,9 @@ import { sanitizeUrlParam } from '../../utils/url-helpers.js';
 import { tabDataLink } from '../tabdata';
 
 export function handleTournamentDateChange(e) {
-    if (!e?.target || typeof e.target.closest !== 'function') return;
+    if (!e?.target || typeof e.target.closest !== 'function') {return;}
     const matchDateEl = e.target.closest('#tournament-match-date-form #match_date');
-    if (!matchDateEl) return;
+    if (!matchDateEl) {return;}
 
     const match_date = sanitizeUrlParam(matchDateEl.value || '', false);
     const tournamentIdEl = document.querySelector('#tournament_id');

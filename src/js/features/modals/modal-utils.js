@@ -28,7 +28,7 @@ if (typeof document !== 'undefined') {
  * @returns {HTMLElement|null}
  */
 export function getModalElement(target) {
-    if (!target) return null;
+    if (!target) {return null;}
     if (typeof target === 'string') {
         try {
             return document.querySelector(target);
@@ -102,7 +102,7 @@ export function hideModal(modalSelector) {
  */
 export async function hideModalAsync(modalSelector, timeoutMs = 800) {
     const el = getModalElement(modalSelector);
-    if (!el) return;
+    if (!el) {return;}
 
     if (typeof bootstrap === 'undefined' || !bootstrap.Modal) {
         hideModal(el);
@@ -204,7 +204,7 @@ export function disposeModal(modalSelector) {
  * Safely avoids destroying backdrop or body state if any modal is currently visible
  */
 export function cleanupModalBackdrop() {
-    if (typeof document === 'undefined') return;
+    if (typeof document === 'undefined') {return;}
     // Guard: do not remove backdrop if any modal is still visible
     if (document.querySelector('.modal.show')) {
         return;

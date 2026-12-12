@@ -10,7 +10,7 @@ import { SetCalculator } from './set-calculator.js';
  */
 export function resetScoresInContainer(container) {
   const containerEl = typeof container === 'string' ? document.querySelector(container) : container;
-  if (!containerEl) return;
+  if (!containerEl) {return;}
 
   // Reset inputs
   const inputs = containerEl.querySelectorAll('input, select, textarea');
@@ -74,17 +74,17 @@ export function resetScoresInContainer(container) {
  * @param {string} formId - id of the form element (without #)
  */
 export function resetMatchScoresByFormId(formId) {
-  if (!formId) return;
+  if (!formId) {return;}
   resetScoresInContainer('#' + formId);
 }
 
 let resetMatchScoresInitialized = false;
 
 function handleResetMatchScoresClick(e) {
-  if (!e?.target || typeof e.target.closest !== 'function') return;
+  if (!e?.target || typeof e.target.closest !== 'function') {return;}
   const link = e.target.closest('[data-action="reset-match-scores"]');
-  if (!link) return;
-  if (typeof e.preventDefault === 'function') e.preventDefault();
+  if (!link) {return;}
+  if (typeof e.preventDefault === 'function') {e.preventDefault();}
 
   const formId = link.dataset.formId;
   if (formId) {

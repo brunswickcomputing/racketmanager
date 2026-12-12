@@ -22,7 +22,7 @@ export function initializeCaptainLookup(context = document) {
             : (context?.[0] || null);
     }
 
-    if (!root || typeof root.querySelectorAll !== 'function') return;
+    if (!root || typeof root.querySelectorAll !== 'function') {return;}
 
     const inputs = root.querySelectorAll('.teamcaptain');
     inputs.forEach((input) => {
@@ -43,11 +43,11 @@ export function initializeCaptainLookup(context = document) {
                 }
                 input.value = val;
                 const playerIdEl = document.getElementById(`captainId${ref}`);
-                if (playerIdEl) playerIdEl.value = item.playerId ?? '';
+                if (playerIdEl) {playerIdEl.value = item.playerId ?? '';}
                 const contactnoEl = document.getElementById(`contactno${ref}`);
-                if (contactnoEl) contactnoEl.value = item.contactno ?? '';
+                if (contactnoEl) {contactnoEl.value = item.contactno ?? '';}
                 const contactemailEl = document.getElementById(`contactemail${ref}`);
-                if (contactemailEl) contactemailEl.value = item.user_email ?? '';
+                if (contactemailEl) {contactemailEl.value = item.user_email ?? '';}
             },
             onClear: () => {
                 const playerId = `#captainId${ref}`;

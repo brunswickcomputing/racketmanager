@@ -94,7 +94,7 @@ function buildDropdownSearchParams(postData) {
 }
 
 function renderDropdownResponseError(notifyEl, res, json) {
-    if (!notifyEl) return;
+    if (!notifyEl) {return;}
     let errorText = res.statusText || 'Error';
     if (json?.data !== undefined) {
         errorText = json.data;
@@ -104,7 +104,7 @@ function renderDropdownResponseError(notifyEl, res, json) {
 }
 
 function renderDropdownSuccess(notifyEl, json) {
-    if (!notifyEl) return;
+    if (!notifyEl) {return;}
     let htmlContent = '';
     if (json?.data !== undefined) {
         htmlContent = json.data;
@@ -175,10 +175,10 @@ async function postDropdownRequest(targetSelector, postData) {
         }
 
         const res = await fetch(getAjaxUrl(), fetchOptions);
-        if (targetState.id !== currentRequestId) return;
+        if (targetState.id !== currentRequestId) {return;}
 
         const json = await safeParseJson(res);
-        if (targetState.id !== currentRequestId) return;
+        if (targetState.id !== currentRequestId) {return;}
 
         if (!res.ok) {
             renderDropdownResponseError(notifyEl, res, json);
@@ -201,11 +201,11 @@ async function postDropdownRequest(targetSelector, postData) {
  */
 export function getEventDropdown(competition_id) {
     const leaguesEl = document.querySelector('#leagues');
-    if (leaguesEl) leaguesEl.style.display = 'none';
+    if (leaguesEl) {leaguesEl.style.display = 'none';}
     const seasonsEl = document.querySelector('#seasons');
-    if (seasonsEl) seasonsEl.style.display = 'none';
+    if (seasonsEl) {seasonsEl.style.display = 'none';}
     const matchesEl = document.querySelector('#matches');
-    if (matchesEl) matchesEl.style.display = 'none';
+    if (matchesEl) {matchesEl.style.display = 'none';}
 
     return postDropdownRequest('#events', {
         competition_id,
@@ -221,9 +221,9 @@ export function getEventDropdown(competition_id) {
  */
 export function getLeagueDropdown(event_id) {
     const seasonsEl = document.querySelector('#seasons');
-    if (seasonsEl) seasonsEl.style.display = 'none';
+    if (seasonsEl) {seasonsEl.style.display = 'none';}
     const matchesEl = document.querySelector('#matches');
-    if (matchesEl) matchesEl.style.display = 'none';
+    if (matchesEl) {matchesEl.style.display = 'none';}
 
     return postDropdownRequest('#leagues', {
         event_id,
@@ -239,7 +239,7 @@ export function getLeagueDropdown(event_id) {
  */
 export function getSeasonDropdown(league_id) {
     const matchesEl = document.querySelector('#matches');
-    if (matchesEl) matchesEl.style.display = 'none';
+    if (matchesEl) {matchesEl.style.display = 'none';}
 
     return postDropdownRequest('#seasons', {
         league_id,
@@ -282,10 +282,10 @@ export function invokeRacketmanagerMethod(method, ...args) {
 export function handleDropdownChange(e) {
     const target = e.target;
     const el = target && typeof target.closest === 'function' ? target.closest('[data-action]') : null;
-    if (!el) return;
+    if (!el) {return;}
 
     const action = getDataAttr(el, 'action');
-    if (!action) return;
+    if (!action) {return;}
 
     if (action === 'get-match-dropdown') {
         const leagueId = getDataAttr(el, 'leagueId');
@@ -305,8 +305,8 @@ export function handleDropdownChange(e) {
  * @param {Document|HTMLElement} [root=document]
  */
 export function registerDropdownCascades(root = document) {
-    if (!root || typeof root.addEventListener !== 'function') return;
-    if (root.__rmDropdownCascadesRegistered) return;
+    if (!root || typeof root.addEventListener !== 'function') {return;}
+    if (root.__rmDropdownCascadesRegistered) {return;}
     root.__rmDropdownCascadesRegistered = true;
 
     root.addEventListener('change', handleDropdownChange);

@@ -29,7 +29,7 @@ const ALERT_MODIFIER_CLASSES = ['alert--success', 'alert--warning', 'alert--info
 function resetValidationState() {
     document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
     document.querySelectorAll('.invalid-feedback, .invalid-tooltip').forEach((el) => {
-        if ('value' in el) el.value = '';
+        if ('value' in el) {el.value = '';}
         el.textContent = '';
     });
 }
@@ -39,14 +39,14 @@ function resetValidationState() {
  * @param {EntryRequestElements} elements
  */
 function prepareUiState({ entryDetails, alertField, alertText, submitButton }) {
-    if (entryDetails) entryDetails.classList.add('is-loading');
+    if (entryDetails) {entryDetails.classList.add('is-loading');}
     if (alertField) {
         alertField.classList.remove(...ALERT_MODIFIER_CLASSES);
         alertField.style.display = 'none';
     }
-    if (alertText) alertText.innerHTML = '';
+    if (alertText) {alertText.innerHTML = '';}
     resetValidationState();
-    if (submitButton) submitButton.style.display = 'none';
+    if (submitButton) {submitButton.style.display = 'none';}
 }
 
 /**
@@ -54,12 +54,12 @@ function prepareUiState({ entryDetails, alertField, alertText, submitButton }) {
  * @param {EntryRequestElements} elements
  */
 function cleanupUiState({ alertField, entryDetails }) {
-    if (alertField) alertField.style.display = '';
+    if (alertField) {alertField.style.display = '';}
     const acceptance = /** @type {HTMLInputElement|null} */ (document.querySelector(ACCEPTANCE));
     if (acceptance) {
         acceptance.checked = false;
     }
-    if (entryDetails) entryDetails.classList.remove('is-loading');
+    if (entryDetails) {entryDetails.classList.remove('is-loading');}
 }
 
 /**
@@ -98,8 +98,8 @@ function handleEntrySuccess(data, alertField, alertText) {
         }
     }
 
-    if (alertField) alertField.classList.add(`alert--${msgType}`);
-    if (alertText) alertText.innerHTML = msg ?? '';
+    if (alertField) {alertField.classList.add(`alert--${msgType}`);}
+    if (alertText) {alertText.innerHTML = msg ?? '';}
 }
 
 /**
@@ -111,7 +111,7 @@ export async function entryRequest(event, type) {
     if (event?.preventDefault) {
         event.preventDefault();
     }
-    if (!type) return;
+    if (!type) {return;}
 
     /** @type {EntryRequestElements} */
     const elements = {
@@ -152,9 +152,9 @@ export async function entryRequest(event, type) {
 let entryRequestInitialized = false;
 
 function handleEntryRequestClick(e) {
-    if (!e?.target || typeof e.target.closest !== 'function') return;
+    if (!e?.target || typeof e.target.closest !== 'function') {return;}
     const btn = e.target.closest('[data-action="entry-submit"]');
-    if (!btn) return;
+    if (!btn) {return;}
     const type = btn.dataset?.type || btn.dataset.type;
     return entryRequest(e, type);
 }

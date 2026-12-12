@@ -207,7 +207,7 @@ export function handleSecretaryClear() {
  */
 function setupPlayer1Autocomplete() {
     const player1 = document.querySelector('#teamPlayer1');
-    if (!player1) return;
+    if (!player1) {return;}
 
     attachNativeAutocomplete(player1, {
         minLength: 2,
@@ -222,7 +222,7 @@ function setupPlayer1Autocomplete() {
  */
 function setupPlayer2Autocomplete() {
     const player2 = document.querySelector('#teamPlayer2');
-    if (!player2) return;
+    if (!player2) {return;}
 
     attachNativeAutocomplete(player2, {
         minLength: 2,
@@ -237,7 +237,7 @@ function setupPlayer2Autocomplete() {
  */
 function setupCaptainAutocomplete() {
     const captain = document.querySelector('#captain');
-    if (!captain) return;
+    if (!captain) {return;}
 
     attachNativeAutocomplete(captain, {
         minLength: 2,
@@ -255,7 +255,7 @@ function setupCaptainAutocomplete() {
  */
 function setupSecretaryAutocomplete() {
     const sec = document.querySelector('#match_secretary_name');
-    if (!sec) return;
+    if (!sec) {return;}
 
     attachNativeAutocomplete(sec, {
         minLength: 2,
@@ -272,7 +272,7 @@ function setupSecretaryAutocomplete() {
  * Initialise autocompletes on team players, captain, and match secretary inputs if present.
  */
 export function initTeamAutocomplete() {
-    if (typeof document === 'undefined') return;
+    if (typeof document === 'undefined') {return;}
 
     setupPlayer1Autocomplete();
     setupPlayer2Autocomplete();

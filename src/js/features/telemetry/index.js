@@ -43,10 +43,10 @@ function handleAjaxComplete(e) {
  * @param {string} [url]
  */
 export function recordAjaxSend(url) {
-    if (typeof document === 'undefined') return;
+    if (typeof document === 'undefined') {return;}
     try {
         document.dispatchEvent(new CustomEvent('rm:ajax:send', { detail: { url } }));
-    } catch (_) {}
+    } catch (_) { /* best-effort: ignore */ }
 }
 
 /**
@@ -55,10 +55,10 @@ export function recordAjaxSend(url) {
  * @param {string} [url]
  */
 export function recordAjaxComplete(url) {
-    if (typeof document === 'undefined') return;
+    if (typeof document === 'undefined') {return;}
     try {
         document.dispatchEvent(new CustomEvent('rm:ajax:complete', { detail: { url } }));
-    } catch (_) {}
+    } catch (_) { /* best-effort: ignore */ }
 }
 
 async function runWithTelemetry(url, options) {
@@ -79,7 +79,7 @@ async function runWithTelemetry(url, options) {
  * @returns {Promise<Response>}
  */
 export function fetchWithTelemetry(url, options) {
-    if (!telemetryEnabled() && !perfMarksEnabled()) return fetch(url, options);
+    if (!telemetryEnabled() && !perfMarksEnabled()) {return fetch(url, options);}
     return runWithTelemetry(url, options);
 }
 
@@ -89,8 +89,8 @@ export function fetchWithTelemetry(url, options) {
  * - No network transmission by default; logs stay local via logger.
  */
 export function initializeTelemetry() {
-    if (!telemetryEnabled() && !perfMarksEnabled()) return;
-    if (typeof document === 'undefined') return;
+    if (!telemetryEnabled() && !perfMarksEnabled()) {return;}
+    if (typeof document === 'undefined') {return;}
 
     document.removeEventListener('rm:ajax:send', handleAjaxSend);
     document.addEventListener('rm:ajax:send', handleAjaxSend);

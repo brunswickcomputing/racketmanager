@@ -18,7 +18,7 @@ const SET_TEAM_BUTTON = '#setTeamButton';
 export async function getEventTeamMatchDropdown(teamId) {
   const eventEl = document.querySelector('#event_id');
   const eventId = eventEl ? eventEl.value : '';
-  if (!eventId) return;
+  if (!eventId) {return;}
 
   const matchesEl = document.querySelector(MATCHES_CONTAINER);
   if (matchesEl) {
@@ -58,7 +58,7 @@ export async function getEventTeamMatchDropdown(teamId) {
       }
       handleAjaxError(errPayload, '#headerResponseText', '#headerResponse');
       const headerResponse = document.querySelector('#headerResponse');
-      if (headerResponse) headerResponse.style.display = '';
+      if (headerResponse) {headerResponse.style.display = '';}
       return;
     }
 
@@ -71,7 +71,7 @@ export async function getEventTeamMatchDropdown(teamId) {
   } catch (err) {
     handleAjaxError(err, '#headerResponseText', '#headerResponse');
     const headerResponse = document.querySelector('#headerResponse');
-    if (headerResponse) headerResponse.style.display = '';
+    if (headerResponse) {headerResponse.style.display = '';}
   }
 }
 
@@ -123,7 +123,7 @@ async function handleResponseError(res, errorTextSelector, errorContainerSelecto
 }
 
 function renderModalContent(modalEl, html) {
-    if (!modalEl) return;
+    if (!modalEl) {return;}
     modalEl.innerHTML = html;
     modalEl.style.display = '';
     safeModalCall(showModal, modalEl);
@@ -137,7 +137,7 @@ export async function teamEditModal(event, teamId, eventId) {
     safeModalCall(showModal, LOADING_MODAL);
 
     const errorEl = document.querySelector(ERROR_CONTAINER_SELECTOR);
-    if (errorEl) errorEl.style.display = 'none';
+    if (errorEl) {errorEl.style.display = 'none';}
 
     const modalEl = document.querySelector(MODAL_SELECTOR);
     resetModalContainer(modalEl);
@@ -165,7 +165,7 @@ export async function teamEditModal(event, teamId, eventId) {
 
         if (!res.ok) {
             await handleResponseError(res, ERROR_TEXT_SELECTOR, ERROR_CONTAINER_SELECTOR);
-            if (errorEl) errorEl.style.display = '';
+            if (errorEl) {errorEl.style.display = '';}
             return;
         }
 
@@ -173,12 +173,12 @@ export async function teamEditModal(event, teamId, eventId) {
         renderModalContent(modalEl, html);
     } catch (err) {
         handleAjaxError(err, ERROR_TEXT_SELECTOR, ERROR_CONTAINER_SELECTOR);
-        if (errorEl) errorEl.style.display = '';
+        if (errorEl) {errorEl.style.display = '';}
     }
 }
 
 function handleTeamAdminChange(e) {
-  if (!e?.target || typeof e.target.closest !== 'function') return;
+  if (!e?.target || typeof e.target.closest !== 'function') {return;}
 
   const teamSelect = e.target.closest(TEAM_SELECT);
   if (teamSelect) {
@@ -191,13 +191,13 @@ function handleTeamAdminChange(e) {
       globalThis.Racketmanager.show_set_team_button();
     } else {
       const btn = document.querySelector(SET_TEAM_BUTTON);
-      if (btn) btn.style.display = '';
+      if (btn) {btn.style.display = '';}
     }
   }
 }
 
 function handleTeamAdminClick(e) {
-  if (!e?.target || typeof e.target.closest !== 'function') return;
+  if (!e?.target || typeof e.target.closest !== 'function') {return;}
 
   const trigger = e.target.closest('[data-action="open-team-edit-modal"]');
   if (trigger) {
@@ -219,6 +219,6 @@ export function initializeTeamsAdmin() {
   globalThis.Racketmanager = globalThis.Racketmanager || {};
   globalThis.Racketmanager.show_set_team_button = function () {
     const btn = document.querySelector(SET_TEAM_BUTTON);
-    if (btn) btn.style.display = '';
+    if (btn) {btn.style.display = '';}
   };
 }

@@ -10,7 +10,7 @@
  * @returns {number} autoplay interval in milliseconds (0 = disabled)
  */
 export function parseAutoplayInterval(container) {
-  if (!container) return 0;
+  if (!container) {return 0;}
   const raw = container.dataset?.autoplay ?? container.dataset.autoplay;
   if (raw === 'true') {
     return 5000;
@@ -28,10 +28,10 @@ export function parseAutoplayInterval(container) {
  * @returns {object|null} Carousel controller or null if not applicable
  */
 export function initializeWidgetCarousel() {
-  if (typeof document === 'undefined') return null;
+  if (typeof document === 'undefined') {return null;}
 
   const container = document.querySelector('#clubs.roll-club');
-  if (!container) return null;
+  if (!container) {return null;}
 
   // Avoid double initialisation
   if (container.dataset.rmCarouselInit === '1') {
@@ -39,7 +39,7 @@ export function initializeWidgetCarousel() {
   }
 
   const items = Array.from(container.querySelectorAll('.club-item'));
-  if (items.length === 0) return null;
+  if (items.length === 0) {return null;}
 
   container.dataset.rmCarouselInit = '1';
   container.classList.add('carousel');

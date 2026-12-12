@@ -1,0 +1,3529 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Constant RACKETMANAGER_DBVERSION not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: src/php/Activator.php
+
+		-
+			message: '#^Constant RACKETMANAGER_VERSION not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: src/php/Activator.php
+
+		-
+			message: '#^Parameter \#4 \$autoload of function add_option expects bool\|null, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/php/Activator.php
+
+		-
+			message: '#^Constant RACKETMANAGER_PLUGIN_BASENAME not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: src/php/Admin.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>container" in isset\(\) is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Admin.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>options" in isset\(\) is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Admin.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>options" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Admin.php
+
+		-
+			message: '#^PHPDoc tag @throws with type Psr\\Container\\ContainerExceptionInterface\|Psr\\Container\\NotFoundExceptionInterface is not subtype of Throwable$#'
+			identifier: throws.notThrowable
+			count: 1
+			path: src/php/Admin/Admin_Club.php
+
+		-
+			message: '#^Template type T of method Racketmanager\\Admin\\Admin_Cup\:\:resolve\(\) is not referenced in a parameter\.$#'
+			identifier: method.templateTypeNotInParameter
+			count: 1
+			path: src/php/Admin/Admin_Cup.php
+
+		-
+			message: '#^Template type T of method Racketmanager\\Admin\\Admin_League\:\:resolve\(\) is not referenced in a parameter\.$#'
+			identifier: method.templateTypeNotInParameter
+			count: 1
+			path: src/php/Admin/Admin_League.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Admin/Admin_Match_Report.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>post_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Admin/Admin_Match_Report.php
+
+		-
+			message: '#^Constant RACKETMANAGER_DBVERSION not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: src/php/Admin/Admin_Page_Router.php
+
+		-
+			message: '#^Constant RACKETMANAGER_VERSION not found\.$#'
+			identifier: constant.notFound
+			count: 2
+			path: src/php/Admin/Admin_Page_Router.php
+
+		-
+			message: '#^Property Racketmanager\\Admin\\Admin_Page_Router\:\:\$racketmanager on left side of \?\? is not nullable nor uninitialized\.$#'
+			identifier: nullCoalesce.initializedProperty
+			count: 1
+			path: src/php/Admin/Admin_Page_Router.php
+
+		-
+			message: '#^Template type T of method Racketmanager\\Admin\\Admin_Tournament\:\:resolve\(\) is not referenced in a parameter\.$#'
+			identifier: method.templateTypeNotInParameter
+			count: 1
+			path: src/php/Admin/Admin_Tournament.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/php/Admin/Controllers/Club_Admin_Controller.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/php/Admin/Controllers/Club_Players_Admin_Controller.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/php/Admin/Controllers/Club_Roles_Admin_Controller.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/php/Admin/Controllers/Club_Teams_Admin_Controller.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/php/Admin/Controllers/Competition_Config_Admin_Controller.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/php/Admin/Controllers/Competition_Season_Modify_Admin_Controller.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\Competition and ''get_season'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Admin/Controllers/Contact_Admin_Controller.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\League and ''get_season'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Admin/Controllers/Contact_Admin_Controller.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Tournament\\Tournament and ''get_season'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Admin/Controllers/Contact_Admin_Controller.php
+
+		-
+			message: '#^Instanceof between Racketmanager\\Domain\\Competition\\Competition and Racketmanager\\Domain\\Competition\\Competition will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/php/Admin/Controllers/Contact_Admin_Controller.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/php/Admin/Controllers/Cup_Draw_Admin_Controller.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Admin/Controllers/Cup_Match_Admin_Controller.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/php/Admin/Controllers/Cup_Match_Admin_Controller.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 4
+			path: src/php/Admin/Controllers/Cup_Match_Admin_Controller.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/php/Admin/Controllers/Cup_Setup_Admin_Controller.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Competition\:\:\$finals \(array\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Admin/Controllers/Cup_Setup_Admin_Controller.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\Event and ''get_season_by_name'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Admin/Controllers/Cup_Setup_Event_Admin_Controller.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/php/Admin/Controllers/Cup_Setup_Event_Admin_Controller.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" in isset\(\) is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Admin/Controllers/Cup_Setup_Event_Admin_Controller.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Finance\\Invoice and ''set_purchase_order'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Admin/Controllers/Finances_Invoice_Admin_Controller.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Finance\\Invoice and ''set_status'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Admin/Controllers/Finances_Invoice_Admin_Controller.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\Event and ''get_seasons'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Admin/Controllers/League_Constitution_Admin_Controller.php
+
+		-
+			message: '#^Call to function is_object\(\) with object will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Admin/Controllers/League_Event_Admin_Controller.php
+
+		-
+			message: '#^Access to private property Racketmanager\\Domain\\Tournament\\Championship\:\:\$num_teams_first_round\.$#'
+			identifier: property.private
+			count: 1
+			path: src/php/Admin/Controllers/League_Match_Admin_Controller.php
+
+		-
+			message: '#^Call to function is_array\(\) with string will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/php/Admin/Controllers/League_Match_Admin_Controller.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\League and ''get_season'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Admin/Controllers/League_Match_Admin_Controller.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$groups \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Admin/Controllers/League_Match_Admin_Controller.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$num_teams_total \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Admin/Controllers/League_Match_Admin_Controller.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Admin/Controllers/League_Match_Admin_Controller.php
+
+		-
+			message: '#^Variable \$away_team might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: src/php/Admin/Controllers/League_Match_Admin_Controller.php
+
+		-
+			message: '#^Variable \$home_team might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: src/php/Admin/Controllers/League_Match_Admin_Controller.php
+
+		-
+			message: '#^Method Racketmanager\\Admin\\Controllers\\League_Standings_Admin_Controller\:\:__construct\(\) has Throwable in PHPDoc @throws tag but it''s not thrown\.$#'
+			identifier: throws.unusedType
+			count: 1
+			path: src/php/Admin/Controllers/League_Standings_Admin_Controller.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$mode \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Admin/Controllers/League_Standings_Admin_Controller.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$sport \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Admin/Controllers/League_Standings_Admin_Controller.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Player\\Player and ''get_fullname'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Admin/Controllers/Player_Admin_Controller.php
+
+		-
+			message: '#^Call to function is_object\(\) with object will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Admin/Controllers/Results_Fixtures_Tab_Handler.php
+
+		-
+			message: '#^Property wpdb\:\:\$last_error \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Admin/Controllers/Upgrade_Admin_Controller.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and mixed will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: src/php/Admin/Presenters/Admin_Championship_Finals_Presenter.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\Competition and ''get_age_group'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Admin/Presenters/Admin_Competition_Page_Presenter.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: src/php/Admin/Presenters/Admin_Competition_Page_Presenter.php
+
+		-
+			message: '#^Method Racketmanager\\Admin\\View_Models\\Season_Modify_Page_View_Model\:\:__construct\(\) has Throwable in PHPDoc @throws tag but it''s not thrown\.$#'
+			identifier: throws.unusedType
+			count: 1
+			path: src/php/Admin/View_Models/Season_Modify_Page_View_Model.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Application/Admin/Commands/Club_Player_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Add_Constitution_Teams_Command\:\:\$league_id \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Constitution_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Add_Constitution_Teams_Command\:\:\$season \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Constitution_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Add_Constitution_Teams_Command\:\:\$team \(array\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Constitution_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Delete_Constitution_Teams_Command\:\:\$latest_season \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Constitution_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Delete_Constitution_Teams_Command\:\:\$league_id \(array\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Constitution_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Delete_Constitution_Teams_Command\:\:\$table \(array\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Constitution_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Delete_Constitution_Teams_Command\:\:\$team_id \(array\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Constitution_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Promote_Relegate_League_Teams_Command\:\:\$latest_season \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Constitution_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Promote_Relegate_League_Teams_Command\:\:\$table_id \(array\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Constitution_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Save_League_Constitution_Command\:\:\$constitution_action \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Constitution_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Save_League_Constitution_Command\:\:\$table_id \(array\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Constitution_Handler.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/php/Application/Admin/Commands/League_Constitution_Handler.php
+
+		-
+			message: '#^Variable \$messages in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Constitution_Handler.php
+
+		-
+			message: '#^Variable \$teams in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Constitution_Handler.php
+
+		-
+			message: '#^Call to function method_exists\(\) with \*NEVER\* and ''set_date'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Match_Handler.php
+
+		-
+			message: '#^Instanceof between Racketmanager\\Domain\\Fixture\\Fixture and Racketmanager\\Domain\\Fixture\\Fixture will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: src/php/Application/Admin/Commands/League_Match_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Delete_League_Matches_Command\:\:\$match \(array\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Match_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Manage_League_Matches_Command\:\:\$match \(array\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 2
+			path: src/php/Application/Admin/Commands/League_Match_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Manage_League_Matches_Command\:\:\$mode \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Match_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Update_League_Results_Command\:\:\$away_points \(array\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Match_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Update_League_Results_Command\:\:\$custom \(array\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Match_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Update_League_Results_Command\:\:\$home_points \(array\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Match_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Update_League_Results_Command\:\:\$matches \(array\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Match_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Update_League_Results_Command\:\:\$season \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Match_Handler.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Match_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Add_League_Teams_Command\:\:\$team \(array\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Team_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Delete_League_Teams_Command\:\:\$team \(array\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Team_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Rank_League_Teams_Command\:\:\$table_id \(array\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Team_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Withdraw_League_Teams_Command\:\:\$team \(array\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Team_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Team\\Team\:\:\$title \(string\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Application/Admin/Commands/League_Team_Handler.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: src/php/Application/Admin/Commands/Results_Checker_Handler.php
+
+		-
+			message: '#^Method Racketmanager\\Application\\Club\\Club_Role_Lookup\:\:roles\(\) should return array\<string, object\> but returns array\<int, object\{desc\: string, limit\: int\|null\}&stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/php/Application/Club/Club_Role_Lookup.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Club\\Validators\\Club_Input_Validator\:\:\$msg \(string\|null\) is never assigned string so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/php/Application/Club/Validators/Club_Input_Validator.php
+
+		-
+			message: '#^Method Racketmanager\\Application\\Common\\Email_Opt_In_Lookup\:\:all\(\) should return array\<string, string\> but returns array\<int, string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/php/Application/Common/Email_Opt_In_Lookup.php
+
+		-
+			message: '#^Method Racketmanager\\Application\\Common\\Match_Day_Lookup\:\:all\(\) should return array\<string, string\> but returns array\<int, string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/php/Application/Common/Match_Day_Lookup.php
+
+		-
+			message: '#^Method Racketmanager\\Application\\Common\\Match_Status_Lookup\:\:all\(\) should return array\<string, string\> but returns array\<int, string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/php/Application/Common/Match_Status_Lookup.php
+
+		-
+			message: '#^Method Racketmanager\\Application\\Competition\\Commands\\Submit_Club_Entry_Authorizer\:\:__construct\(\) has Throwable in PHPDoc @throws tag but it''s not thrown\.$#'
+			identifier: throws.unusedType
+			count: 1
+			path: src/php/Application/Competition/Commands/Submit_Club_Entry_Authorizer.php
+
+		-
+			message: '#^Method Racketmanager\\Application\\Competition\\Commands\\Submit_Club_Entry_Authorizer\:\:fetch_available_clubs\(\) has Racketmanager\\Exceptions\\Player_Not_Found_Exception in PHPDoc @throws tag but it''s not thrown\.$#'
+			identifier: throws.unusedType
+			count: 1
+			path: src/php/Application/Competition/Commands/Submit_Club_Entry_Authorizer.php
+
+		-
+			message: '#^Parameter \$missed_team_ids of class Racketmanager\\Application\\Competition\\DTO\\League_Entry_Request_DTO constructor expects array\<int, array\<int\>\>, array\<int, int\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/php/Application/Competition/Commands/Submit_League_Entry_Command.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\Competition and ''get_type'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Application/Competition/Queries/Get_Competition_Entry_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Competition\:\:\$type \(Racketmanager\\Domain\\Competition\\Competition_Type\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Application/Competition/Queries/Get_Competition_Entry_Handler.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>gender" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Application/Competition/Queries/Get_Competition_Entry_Handler.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>year_of_birth" in empty\(\) is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Application/Competition/Queries/Get_Competition_Entry_Handler.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\Competition and ''get_type'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Application/Competition/Queries/Get_Competition_Handler.php
+
+		-
+			message: '#^Method Racketmanager\\Application\\Competition\\Queries\\Get_Competition_Handler\:\:club_selection_available\(\) never returns object so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: src/php/Application/Competition/Queries/Get_Competition_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Competition\:\:\$type \(Racketmanager\\Domain\\Competition\\Competition_Type\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Application/Competition/Queries/Get_Competition_Handler.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/php/Application/Competition/Queries/Get_Competition_Overview_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Competition\:\:\$players \(array\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Application/Competition/Queries/Get_Competition_Players_Handler.php
+
+		-
+			message: '#^Call to function is_int\(\) with string will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/php/Application/Competition/Queries/Get_Competition_Query.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/php/Application/Competition/Queries/Get_Competition_Query.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between false and non\-empty\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/php/Application/Competition/Queries/Get_Competition_Query.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/php/Application/Competition/Queries/Get_Competition_Teams_Handler.php
+
+		-
+			message: '#^Variable \$teams on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: src/php/Application/Competition/Queries/Get_Competition_Teams_Handler.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/php/Application/Competition/Queries/Get_Competition_Winners_Handler.php
+
+		-
+			message: '#^Variable \$winners on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: src/php/Application/Competition/Queries/Get_Competition_Winners_Handler.php
+
+		-
+			message: '#^PHPDoc tag @implements has invalid value \(Competition_Config_Validator_Interface\)\: Unexpected token "\\n ", expected ''\<'' at offset 838 on line 16$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: src/php/Application/Competition/Validators/Competition_Config_Input_Validator.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Player\\Player and ''get_fullname'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Application/Competition/Validators/Competition_Entry_Input_Validator.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Player\\Player and ''get_id'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Application/Competition/Validators/Competition_Entry_Input_Validator.php
+
+		-
+			message: '#^Dead catch \- DateMalformedStringException is never thrown in the try block\.$#'
+			identifier: catch.neverThrown
+			count: 1
+			path: src/php/Application/Competition/Validators/Competition_Entry_Input_Validator.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Event\:\:\$clubs \(array\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Application/Event/Queries/Get_Event_Clubs_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Event\:\:\$type \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Application/Event/Queries/Get_Event_Partner_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Event\:\:\$players \(array\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Application/Event/Queries/Get_Event_Players_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Event\:\:\$leagues \(array\|string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Application/Event/Queries/Get_Event_Standings_Handler.php
+
+		-
+			message: '#^Instanceof between Racketmanager\\Domain\\Team\\Team and Racketmanager\\Domain\\Team\\Team will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/php/Application/Event/Queries/Get_Event_Teams_Handler.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Club\\Club and ''get_id'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Application/Event/Queries/Get_Team_Order_Players_Handler.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Application/Fixture/DTOs/Fixture_Details_DTO.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Application/Fixture/DTOs/Fixture_Details_DTO.php
+
+		-
+			message: '#^Instanceof between Racketmanager\\Domain\\Competition\\Event and Racketmanager\\Domain\\Competition\\Event will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/php/Application/Fixture/Services/Fixture_Details_Assembler.php
+
+		-
+			message: '#^PHPDoc tag @implements has invalid value \(Fixture_Validator_Interface\)\: Unexpected token "\\n ", expected ''\<'' at offset 697 on line 13$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: src/php/Application/Fixture/Validators/Fixture_Result_Input_Validator.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Finance\\Invoice and ''get_invoice_number'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Application/General/Queries/Get_Invoice_Handler.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Player\\Player and ''get_id'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Application/General/Queries/Get_Player_Handler.php
+
+		-
+			message: '#^Call to function is_object\(\) with Racketmanager\\Domain\\Competition\\Event will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Application/League/Queries/Get_League_Archive_Handler.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\Event and ''get_seasons'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Application/League/Queries/Get_League_Archive_Handler.php
+
+		-
+			message: '#^Instanceof between Racketmanager\\Domain\\Competition\\Event and Racketmanager\\Domain\\Competition\\Event will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/php/Application/League/Queries/Get_League_Archive_Handler.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between false and non\-empty\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/php/Application/League/Queries/Get_League_Championship_Query.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Application/League/Queries/Get_League_Crosstable_Handler.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between false and non\-empty\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: src/php/Application/League/Queries/Get_League_Crosstable_Query.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between false and non\-empty\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/php/Application/League/Queries/Get_League_Match_Dropdown_Query.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>competition" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Application/League/Queries/Get_League_Matches_Handler.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>is_team_entry" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Application/League/Queries/Get_League_Matches_Handler.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between false and non\-empty\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: src/php/Application/League/Queries/Get_League_Matches_Query.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between false and non\-empty\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: src/php/Application/League/Queries/Get_League_Players_Query.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between false and non\-empty\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/php/Application/League/Queries/Get_League_Season_Dropdown_Query.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between false and non\-empty\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: src/php/Application/League/Queries/Get_League_Standings_Query.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between false and non\-empty\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: src/php/Application/League/Queries/Get_League_Teams_Query.php
+
+		-
+			message: '#^Call to function is_object\(\) with Racketmanager\\Domain\\Communication\\Message will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Application/Message/Queries/Get_Message_Handler.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Player\\Player and ''get_fullname'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/php/Application/Player/Validators/Player_Input_Validator.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Player\\Player and ''get_id'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/php/Application/Player/Validators/Player_Input_Validator.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Tournament\\Notifications\\Send_Tournament_Partner_Removed_Email_Handler\:\:\$racketmanager on left side of \?\? is not nullable nor uninitialized\.$#'
+			identifier: nullCoalesce.initializedProperty
+			count: 1
+			path: src/php/Application/Tournament/Notifications/Send_Tournament_Partner_Removed_Email_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Tournament\\Notifications\\Send_Tournament_Payment_Receipt_Email_Handler\:\:\$racketmanager on left side of \?\? is not nullable nor uninitialized\.$#'
+			identifier: nullCoalesce.initializedProperty
+			count: 1
+			path: src/php/Application/Tournament/Notifications/Send_Tournament_Payment_Receipt_Email_Handler.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>competition_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Application/Tournament/Notifications/Send_Tournament_Payment_Receipt_Email_Handler.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" in isset\(\) is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Application/Tournament/Notifications/Send_Tournament_Payment_Receipt_Email_Handler.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>season" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Application/Tournament/Notifications/Send_Tournament_Payment_Receipt_Email_Handler.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>type" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Application/Tournament/Notifications/Send_Tournament_Payment_Receipt_Email_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Tournament\\Notifications\\Send_Tournament_Pending_Entry_Email_Handler\:\:\$racketmanager on left side of \?\? is not nullable nor uninitialized\.$#'
+			identifier: nullCoalesce.initializedProperty
+			count: 1
+			path: src/php/Application/Tournament/Notifications/Send_Tournament_Pending_Entry_Email_Handler.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Tournament\\Notifications\\Send_Tournament_Unpaid_Entry_Email_Handler\:\:\$racketmanager on left side of \?\? is not nullable nor uninitialized\.$#'
+			identifier: nullCoalesce.initializedProperty
+			count: 1
+			path: src/php/Application/Tournament/Notifications/Send_Tournament_Unpaid_Entry_Email_Handler.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Tournament\\Tournament and ''get_end_date'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Application/Tournament/Queries/Get_Tournament_Handler.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Player\\Player and ''get_fullname'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/php/Application/Tournament/Validators/Tournament_Entry_Input_Validator.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Player\\Player and ''get_id'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/php/Application/Tournament/Validators/Tournament_Entry_Input_Validator.php
+
+		-
+			message: '#^PHPDoc tag @implements has invalid value \(Tournament_Validator_Interface\)\: Unexpected token "\\n ", expected ''\<'' at offset 1020 on line 20$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: src/php/Application/Tournament/Validators/Tournament_Input_Validator.php
+
+		-
+			message: '#^Call to static method error\(\) on an unknown class WP_CLI\.$#'
+			identifier: class.notFound
+			count: 2
+			path: src/php/Cli/Export_Command.php
+
+		-
+			message: '#^Call to static method log\(\) on an unknown class WP_CLI\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/php/Cli/Export_Command.php
+
+		-
+			message: '#^Call to static method success\(\) on an unknown class WP_CLI\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/php/Cli/Export_Command.php
+
+		-
+			message: '#^PHPDoc tag @throws with type WP_CLI\\ExitException is not subtype of Throwable$#'
+			identifier: throws.notThrowable
+			count: 1
+			path: src/php/Cli/Export_Command.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''WP_CLI'' and ''warning'' will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/php/Cli/Migrate_Serialized_Data_Command.php
+
+		-
+			message: '#^Call to static method error\(\) on an unknown class WP_CLI\.$#'
+			identifier: class.notFound
+			count: 2
+			path: src/php/Cli/Migrate_Serialized_Data_Command.php
+
+		-
+			message: '#^Call to static method log\(\) on an unknown class WP_CLI\.$#'
+			identifier: class.notFound
+			count: 5
+			path: src/php/Cli/Migrate_Serialized_Data_Command.php
+
+		-
+			message: '#^Call to static method success\(\) on an unknown class WP_CLI\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/php/Cli/Migrate_Serialized_Data_Command.php
+
+		-
+			message: '#^Class WP_CLI not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/php/Cli/Migrate_Serialized_Data_Command.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Domain/Competition/Competition.php
+
+		-
+			message: '#^Instanceof between Racketmanager\\Domain\\Competition\\Season_Collection and Racketmanager\\Domain\\Competition\\Season_Collection will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/php/Domain/Competition/Competition.php
+
+		-
+			message: '#^PHPDoc tag @var for property Racketmanager\\Domain\\Competition\\Competition\:\:\$type with type Racketmanager\\Domain\\Competition\\Competition_Type\|null is not subtype of native type Racketmanager\\Domain\\Competition\\Competition_Type\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: src/php/Domain/Competition/Competition.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Competition\:\:\$season \(int\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Domain/Competition/Competition.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Competition\:\:\$seasons in isset\(\) is not nullable nor uninitialized\.$#'
+			identifier: isset.initializedProperty
+			count: 1
+			path: src/php/Domain/Competition/Competition.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Event\:\:\$competition_id \(int\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Domain/Competition/Competition.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Event\:\:\$id \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 2
+			path: src/php/Domain/Competition/Competition.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between false and array will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/php/Domain/Competition/Competition.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Domain/Competition/Event.php
+
+		-
+			message: '#^Instanceof between \*NEVER\* and Racketmanager\\Domain\\Competition\\Season_Collection will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: src/php/Domain/Competition/Event.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Event\:\:\$competition_id \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Domain/Competition/Event.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Event\:\:\$name \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Domain/Competition/Event.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Event\:\:\$offset \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 2
+			path: src/php/Domain/Competition/Event.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Event\:\:\$primary_league \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Domain/Competition/Event.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/php/Domain/Competition/League.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/php/Domain/Competition/League.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\Event and ''get_seasons'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Domain/Competition/League.php
+
+		-
+			message: '#^Instanceof between \*NEVER\* and Racketmanager\\Domain\\Competition\\Season_Collection will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: src/php/Domain/Competition/League.php
+
+		-
+			message: '#^Instanceof between Racketmanager\\Domain\\Competition\\Event and Racketmanager\\Domain\\Competition\\Event will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/php/Domain/Competition/League.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Event\:\:\$id \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Domain/Competition/League.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$groups \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Domain/Competition/League.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$key \(array\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Domain/Competition/League.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$mode \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Domain/Competition/League.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$mode on left side of \?\? is not nullable nor uninitialized\.$#'
+			identifier: nullCoalesce.initializedProperty
+			count: 1
+			path: src/php/Domain/Competition/League.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$name \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Domain/Competition/League.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$seasons_collection in isset\(\) is not nullable nor uninitialized\.$#'
+			identifier: isset.initializedProperty
+			count: 1
+			path: src/php/Domain/Competition/League.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Event\:\:\$id \(int\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Domain/Competition/League_Factory.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League_Team\:\:\$roster \(array\) does not accept default value of type null\.$#'
+			identifier: property.defaultValue
+			count: 1
+			path: src/php/Domain/Competition/League_Team.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>bye_replacer" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Domain/Competition/Scheduling/Competition_Scheduler.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>court_mapper" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Domain/Competition/Scheduling/Competition_Scheduler.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>seed_assigner" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Domain/Competition/Scheduling/Competition_Scheduler.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>simulator" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Domain/Competition/Scheduling/Competition_Scheduler.php
+
+		-
+			message: '#^Parameter &\$division_seeds by\-ref type of method Racketmanager\\Domain\\Competition\\Scheduling\\Division_Seed_Assigner\:\:assign_complementary_seeds\(\) expects array\<int, array\<int, Racketmanager\\Domain\\Competition\\Scheduling\\Schedule_Team_DTO\>\>, array\<int, array\<Racketmanager\\Domain\\Competition\\Scheduling\\Schedule_Team_DTO\>\> given\.$#'
+			identifier: parameterByRef.type
+			count: 2
+			path: src/php/Domain/Competition/Scheduling/Division_Seed_Assigner.php
+
+		-
+			message: '#^Parameter &\$division_seeds by\-ref type of method Racketmanager\\Domain\\Competition\\Scheduling\\Division_Seed_Assigner\:\:seed_remaining_divisions\(\) expects array\<int, array\<int, Racketmanager\\Domain\\Competition\\Scheduling\\Schedule_Team_DTO\>\>, array\<array\<int, Racketmanager\\Domain\\Competition\\Scheduling\\Schedule_Team_DTO\>\> given\.$#'
+			identifier: parameterByRef.type
+			count: 1
+			path: src/php/Domain/Competition/Scheduling/Division_Seed_Assigner.php
+
+		-
+			message: '#^Parameter &\$seeds by\-ref type of method Racketmanager\\Domain\\Competition\\Scheduling\\Division_Seed_Assigner\:\:place_unseeded_derby\(\) expects array\<int, Racketmanager\\Domain\\Competition\\Scheduling\\Schedule_Team_DTO\>, array\<Racketmanager\\Domain\\Competition\\Scheduling\\Schedule_Team_DTO\> given\.$#'
+			identifier: parameterByRef.type
+			count: 2
+			path: src/php/Domain/Competition/Scheduling/Division_Seed_Assigner.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Player\\Player and ''get_fullname'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Domain/DTO/Club/Club_Player_DTO.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Club\\Club\:\:\$name \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 2
+			path: src/php/Domain/DTO/Club/Club_Player_DTO.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Player\\Player\:\:\$link \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Domain/DTO/Club/Club_Player_DTO.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$update_result$#'
+			identifier: parameter.notFound
+			count: 1
+			path: src/php/Domain/DTO/Player/User_Hydration_DTO.php
+
+		-
+			message: '#^PHPDoc tag @param for parameter \$paid with type float\|int is not subtype of native type float\.$#'
+			identifier: parameter.phpDocType
+			count: 1
+			path: src/php/Domain/DTO/Tournament/Tournament_Invoice_Details_DTO.php
+
+		-
+			message: '#^PHPDoc type for property Racketmanager\\Domain\\DTO\\Tournament\\Tournament_Invoice_Details_DTO\:\:\$paid with type float\|int is not subtype of native type float\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: src/php/Domain/DTO/Tournament/Tournament_Invoice_Details_DTO.php
+
+		-
+			message: '#^Constant Racketmanager\\Domain\\Event\\Age_Limit_Lookup\:\:JUNIOR_LIMITS \(array\<string, string\>\) does not accept value array\<int, string\>\.$#'
+			identifier: classConstant.value
+			count: 1
+			path: src/php/Domain/Event/Age_Limit_Lookup.php
+
+		-
+			message: '#^Constant Racketmanager\\Domain\\Event\\Age_Limit_Lookup\:\:SENIOR_LIMITS \(array\<string, string\>\) does not accept value array\<int, string\>\.$#'
+			identifier: classConstant.value
+			count: 1
+			path: src/php/Domain/Event/Age_Limit_Lookup.php
+
+		-
+			message: '#^Constant Racketmanager\\Domain\\Event\\Event_Grade_Lookup\:\:GRADES \(array\<string, string\>\) does not accept value array\<int\|string, string\>\.$#'
+			identifier: classConstant.value
+			count: 1
+			path: src/php/Domain/Event/Event_Grade_Lookup.php
+
+		-
+			message: '#^Method Racketmanager\\Domain\\Event\\Event_Grade_Lookup\:\:all\(\) should return array\<string, string\> but returns array\<int\|string, string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/php/Domain/Event/Event_Grade_Lookup.php
+
+		-
+			message: '#^PHPDoc tag @var for property Racketmanager\\Domain\\Fixture\\Fixture\:\:\$away_points_value with type string\|null is not subtype of native type Racketmanager\\Domain\\Value_Objects\\Points\|null\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: src/php/Domain/Fixture/Fixture.php
+
+		-
+			message: '#^PHPDoc tag @var for property Racketmanager\\Domain\\Fixture\\Fixture\:\:\$away_tie_points_value with type float\|null is not subtype of native type Racketmanager\\Domain\\Value_Objects\\Points\|null\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: src/php/Domain/Fixture/Fixture.php
+
+		-
+			message: '#^PHPDoc tag @var for property Racketmanager\\Domain\\Fixture\\Fixture\:\:\$home_points_value with type string\|null is not subtype of native type Racketmanager\\Domain\\Value_Objects\\Points\|null\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: src/php/Domain/Fixture/Fixture.php
+
+		-
+			message: '#^PHPDoc tag @var for property Racketmanager\\Domain\\Fixture\\Fixture\:\:\$home_tie_points_value with type float\|null is not subtype of native type Racketmanager\\Domain\\Value_Objects\\Points\|null\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: src/php/Domain/Fixture/Fixture.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between '''' and non\-falsy\-string&numeric\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 3
+			path: src/php/Domain/Fixture/Fixture_Time_Parser.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Fixture\\Rubber\:\:\$custom \(array\) does not accept null\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: src/php/Domain/Fixture/Rubber.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Fixture\\Rubber\:\:\$players on left side of \?\? is not nullable nor uninitialized\.$#'
+			identifier: nullCoalesce.initializedProperty
+			count: 1
+			path: src/php/Domain/Fixture/Rubber.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Fixture\\Rubber\:\:\$rubber_number \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Domain/Fixture/Rubber.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Fixture\\Rubber\:\:\$type \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Domain/Fixture/Rubber.php
+
+		-
+			message: '#^Constant Racketmanager\\Domain\\Match\\Match_Day\:\:DAYS \(array\<string, string\>\) does not accept value array\<int, string\>\.$#'
+			identifier: classConstant.value
+			count: 1
+			path: src/php/Domain/Match/Match_Day.php
+
+		-
+			message: '#^Method Racketmanager\\Domain\\Match\\Match_Day\:\:all\(\) should return array\<string, string\> but returns array\<int, string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/php/Domain/Match/Match_Day.php
+
+		-
+			message: '#^Binary operation "\-" between string and int\<min, \-1\>\|int\<1, max\> results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: src/php/Domain/Player/Player.php
+
+		-
+			message: '#^Get hook for non\-virtual property Racketmanager\\Domain\\Player\\Player\:\:\$ID does not read its value\.$#'
+			identifier: propertyGetHook.noRead
+			count: 1
+			path: src/php/Domain/Player/Player.php
+
+		-
+			message: '#^Get hook for non\-virtual property Racketmanager\\Domain\\Player\\Player\:\:\$fullname does not read its value\.$#'
+			identifier: propertyGetHook.noRead
+			count: 1
+			path: src/php/Domain/Player/Player.php
+
+		-
+			message: '#^Get hook for non\-virtual property Racketmanager\\Domain\\Player\\Player\:\:\$user_email does not read its value\.$#'
+			identifier: propertyGetHook.noRead
+			count: 1
+			path: src/php/Domain/Player/Player.php
+
+		-
+			message: '#^Method Racketmanager\\Domain\\Player\\Player\:\:get_locked_user\(\) should return int\|null but returns string\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/php/Domain/Player/Player.php
+
+		-
+			message: '#^PHPDoc tag @return has invalid value \(void\.\)\: Unexpected token "\.", expected TOKEN_HORIZONTAL_WS at offset 99 on line 5$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: src/php/Domain/Player/Player.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Player\\Player\:\:\$user_login \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Domain/Player/Player.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Player\\Player\:\:\$user_pass \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Domain/Player/Player.php
+
+		-
+			message: '#^Method Racketmanager\\Domain\\Scoring\\Score\:\:jsonSerialize\(\) should return array\{formatted\: string, home_points\: float\|null, away_points\: float\|null, is_walkover\: bool, is_retired\: bool, winner\: string\|null, sets\: array\<int, array\{home\: int\|null, away\: int\|null, home_tb\: int\|null, away_tb\: int\|null\}\>\} but returns array\{formatted\: string, home_points\: float\|null, away_points\: float\|null, is_walkover\: bool, is_retired\: bool, winner\: ''away''\|''home''\|null, sets\: array\<array\{home\: int\|null, away\: int\|null, home_tiebreak\: int\|null, away_tiebreak\: int\|null\}\>\}\.$#'
+			identifier: return.type
+			count: 1
+			path: src/php/Domain/Scoring/Score.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between '''' and numeric\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/php/Domain/Scoring/Set_Score.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Domain/Tournament/Tournament.php
+
+		-
+			message: '#^Call to function is_array\(\) with non\-empty\-array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Domain/Tournament/Tournament.php
+
+		-
+			message: '#^Call to function property_exists\(\) with Racketmanager\\Domain\\DTO\\Tournament\\Tournament_Information_DTO and ''entry_events'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Domain/Tournament/Tournament.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Event\:\:\$id \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Domain/Tournament/Tournament.php
+
+		-
+			message: '#^Unsafe usage of new static\(\)\.$#'
+			identifier: new.static
+			count: 2
+			path: src/php/Domain/Value_Objects/Positive_Integer_Id.php
+
+		-
+			message: '#^Property wpdb\:\:\$prefix \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 2
+			path: src/php/Infrastructure/Migration/Serialized_Data_Migration_Service.php
+
+		-
+			message: '#^Attribute class JetBrains\\PhpStorm\\NoReturn does not exist\.$#'
+			identifier: attribute.notFound
+			count: 9
+			path: src/php/Infrastructure/Wordpress/Ajax/Account_Ajax_Controller.php
+
+		-
+			message: '#^PHPDoc tag @throws with type Psr\\Container\\ContainerExceptionInterface\|Psr\\Container\\NotFoundExceptionInterface is not subtype of Throwable$#'
+			identifier: throws.notThrowable
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Ajax/Account_Ajax_Controller.php
+
+		-
+			message: '#^Attribute class JetBrains\\PhpStorm\\NoReturn does not exist\.$#'
+			identifier: attribute.notFound
+			count: 14
+			path: src/php/Infrastructure/Wordpress/Ajax/Admin_Ajax_Controller.php
+
+		-
+			message: '#^Attribute class JetBrains\\PhpStorm\\NoReturn does not exist\.$#'
+			identifier: attribute.notFound
+			count: 8
+			path: src/php/Infrastructure/Wordpress/Ajax/Club_Ajax_Controller.php
+
+		-
+			message: '#^PHPDoc tag @throws with type Psr\\Container\\ContainerExceptionInterface\|Psr\\Container\\NotFoundExceptionInterface is not subtype of Throwable$#'
+			identifier: throws.notThrowable
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Ajax/Club_Ajax_Controller.php
+
+		-
+			message: '#^Attribute class JetBrains\\PhpStorm\\NoReturn does not exist\.$#'
+			identifier: attribute.notFound
+			count: 4
+			path: src/php/Infrastructure/Wordpress/Ajax/Finance_Ajax_Controller.php
+
+		-
+			message: '#^Parameter \#1 \$template_renderer of class Racketmanager\\Presentation\\Presenters\\Shortcode_View_Presenter constructor expects Racketmanager\\Presentation\\View\\Shortcode_Template_Renderer, Racketmanager\\Application\\Ports\\Template_Renderer_Interface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Ajax/Finance_Ajax_Controller.php
+
+		-
+			message: '#^Access to property \$rubbers on an unknown class Racketmanager\\Infrastructure\\Wordpress\\Ajax\\stdClass\.$#'
+			identifier: class.notFound
+			count: 3
+			path: src/php/Infrastructure/Wordpress/Ajax/Fixture_Ajax_Adapter.php
+
+		-
+			message: '#^Access to property \$status on an unknown class Racketmanager\\Infrastructure\\Wordpress\\Ajax\\stdClass\.$#'
+			identifier: class.notFound
+			count: 3
+			path: src/php/Infrastructure/Wordpress/Ajax/Fixture_Ajax_Adapter.php
+
+		-
+			message: '#^Access to property \$warnings on an unknown class Racketmanager\\Infrastructure\\Wordpress\\Ajax\\stdClass\.$#'
+			identifier: class.notFound
+			count: 3
+			path: src/php/Infrastructure/Wordpress/Ajax/Fixture_Ajax_Adapter.php
+
+		-
+			message: '#^Call to an undefined method Racketmanager\\Exceptions\\Fixture_Not_Found_Exception\:\:get_error_flds\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Ajax/Fixture_Ajax_Adapter.php
+
+		-
+			message: '#^Call to an undefined method Racketmanager\\Exceptions\\Fixture_Not_Found_Exception\:\:get_error_msgs\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Ajax/Fixture_Ajax_Adapter.php
+
+		-
+			message: '#^If condition is always false\.$#'
+			identifier: if.alwaysFalse
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Ajax/Fixture_Ajax_Adapter.php
+
+		-
+			message: '#^Instantiated class Racketmanager\\Infrastructure\\Wordpress\\Ajax\\stdClass not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Ajax/Fixture_Ajax_Adapter.php
+
+		-
+			message: '#^Attribute class JetBrains\\PhpStorm\\NoReturn does not exist\.$#'
+			identifier: attribute.notFound
+			count: 14
+			path: src/php/Infrastructure/Wordpress/Ajax/Fixture_Ajax_Controller.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\Competition\|Racketmanager\\Domain\\Competition\\Event\|Racketmanager\\Domain\\Competition\\League\|Racketmanager\\Domain\\Tournament\\Tournament and ''get_id'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Ajax/Frontend_Ajax_Adapter.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and ''competition\-clubs''\|''competition…''\|''competition\-draw''\|''competition\-draws''\|''competition\-events''\|''competition\-matches''\|''competition\-order…''\|''competition\-overview''\|''competition\-players''\|''competition\-teams''\|''competition\-winners''\|''crosstable''\|''event\-clubs''\|''event\-crosstable''\|''event\-draw''\|''event\-events''\|''event\-matches''\|''event\-order_of_play''\|''event\-overview''\|''event\-players''\|''event\-standings''\|''event\-teams''\|''event\-winners''\|''league\-clubs''\|''league\-crosstable''\|''league\-draw''\|''league\-draws''\|''league\-events''\|''league\-matches''\|''league\-order_of_play''\|''league\-overview''\|''league\-players''\|''league\-standings''\|''league\-teams''\|''league\-winners''\|''matches''\|''orderofplay''\|''standings''\|''teams''\|''tournament\-clubs''\|''tournament…''\|''tournament\-draws''\|''tournament\-events''\|''tournament\-matches''\|''tournament\-overview''\|''tournament\-players''\|''tournament\-standings''\|''tournament\-teams''\|''tournament\-winners'' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Ajax/Frontend_Ajax_Adapter.php
+
+		-
+			message: '#^Variable \$rubbers might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: src/php/Infrastructure/Wordpress/Ajax/Frontend_Ajax_Adapter.php
+
+		-
+			message: '#^Variable \$team_details might not be defined\.$#'
+			identifier: variable.undefined
+			count: 5
+			path: src/php/Infrastructure/Wordpress/Ajax/Frontend_Ajax_Adapter.php
+
+		-
+			message: '#^Attribute class JetBrains\\PhpStorm\\NoReturn does not exist\.$#'
+			identifier: attribute.notFound
+			count: 15
+			path: src/php/Infrastructure/Wordpress/Ajax/Frontend_Ajax_Controller.php
+
+		-
+			message: '#^PHPDoc tag @throws with type Psr\\Container\\ContainerExceptionInterface\|Psr\\Container\\NotFoundExceptionInterface is not subtype of Throwable$#'
+			identifier: throws.notThrowable
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Ajax/Frontend_Ajax_Controller.php
+
+		-
+			message: '#^PHPDoc tag @throws with type Psr\\Container\\ContainerExceptionInterface\|Psr\\Container\\NotFoundExceptionInterface\|Throwable is not subtype of Throwable$#'
+			identifier: throws.notThrowable
+			count: 2
+			path: src/php/Infrastructure/Wordpress/Ajax/Frontend_Ajax_Controller.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Ajax/Tournament_Ajax_Adapter.php
+
+		-
+			message: '#^Attribute class JetBrains\\PhpStorm\\NoReturn does not exist\.$#'
+			identifier: attribute.notFound
+			count: 9
+			path: src/php/Infrastructure/Wordpress/Ajax/Tournament_Ajax_Controller.php
+
+		-
+			message: '#^PHPDoc tag @throws with type Psr\\Container\\ContainerExceptionInterface\|Psr\\Container\\NotFoundExceptionInterface is not subtype of Throwable$#'
+			identifier: throws.notThrowable
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Ajax/Tournament_Ajax_Controller.php
+
+		-
+			message: '#^Parameter \#3 \$deps of function wp_enqueue_style expects array\<string\>, false given\.$#'
+			identifier: argument.type
+			count: 11
+			path: src/php/Infrastructure/Wordpress/Assets/Asset_Manager.php
+
+		-
+			message: '#^Property WP_Screen\:\:\$base \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Assets/Asset_Manager.php
+
+		-
+			message: '#^Attribute class JetBrains\\PhpStorm\\NoReturn does not exist\.$#'
+			identifier: attribute.notFound
+			count: 4
+			path: src/php/Infrastructure/Wordpress/Auth/Login_Action_Adapter.php
+
+		-
+			message: '#^Constant RACKETMANAGER_VERSION not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Auth/Login_Action_Adapter.php
+
+		-
+			message: '#^Attribute class JetBrains\\PhpStorm\\NoReturn does not exist\.$#'
+			identifier: attribute.notFound
+			count: 3
+			path: src/php/Infrastructure/Wordpress/Auth/Password_Reset_Action_Adapter.php
+
+		-
+			message: '#^Attribute class JetBrains\\PhpStorm\\NoReturn does not exist\.$#'
+			identifier: attribute.notFound
+			count: 3
+			path: src/php/Infrastructure/Wordpress/Export/Export_Delivery_Adapter.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WP_REST_Response and ''is_error'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Export/Export_Delivery_Adapter.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 2
+			path: src/php/Infrastructure/Wordpress/Export/Export_Delivery_Adapter.php
+
+		-
+			message: '#^Call to an undefined method Racketmanager\\Application\\Ports\\Manage_Url_Resolver_Interface\:\:get_admin_url\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Portal/Portal_Page_Router.php
+
+		-
+			message: '#^Call to function is_object\(\) with object will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Portal/Portal_Page_Router.php
+
+		-
+			message: '#^PHPDoc tag @return has invalid value \(void/\*\*\)\: Unexpected token "/\*\*", expected TOKEN_HORIZONTAL_WS at offset 187 on line 6$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Portal/Portal_Section_Registry.php
+
+		-
+			message: '#^Parameter \$missed_team_ids of class Racketmanager\\Application\\Competition\\Commands\\Submit_League_Entry_Command constructor expects array\<int, int\>, array\<int, array\<int\>\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Request/Competition/Competition_Request_Parser.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between '''' and mixed~\(0\|0\.0\|''''\|''0''\|array\{\}\|false\|null\) will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 4
+			path: src/php/Infrastructure/Wordpress/Request/General/General_Request_Parser.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between false and mixed will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: src/php/Infrastructure/Wordpress/Request/League/League_Request_Parser.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and mixed will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: src/php/Infrastructure/Wordpress/Request/League/League_Request_Parser.php
+
+		-
+			message: '#^Variable \$_POST on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Request/Request_Context.php
+
+		-
+			message: '#^Variable \$_REQUEST on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Request/Request_Context.php
+
+		-
+			message: '#^Variable \$_FILES on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Request/Wp_Http_Request.php
+
+		-
+			message: '#^Variable \$_GET on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Request/Wp_Http_Request.php
+
+		-
+			message: '#^Variable \$_POST on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Request/Wp_Http_Request.php
+
+		-
+			message: '#^Variable \$_REQUEST on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Request/Wp_Http_Request.php
+
+		-
+			message: '#^Variable \$_SERVER on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Request/Wp_Http_Request.php
+
+		-
+			message: '#^Attribute class JetBrains\\PhpStorm\\NoReturn does not exist\.$#'
+			identifier: attribute.notFound
+			count: 3
+			path: src/php/Infrastructure/Wordpress/Response/Json_Response_Factory.php
+
+		-
+			message: '#^Attribute class JetBrains\\PhpStorm\\NoReturn does not exist\.$#'
+			identifier: attribute.notFound
+			count: 3
+			path: src/php/Infrastructure/Wordpress/Response/Logging_Json_Response_Factory.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\League and ''get_name'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/php/Infrastructure/Wordpress/Rest/Rest_Controller_Adapter.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Team\\Team and ''get_name'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Rest/Rest_Controller_Adapter.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Services\\Competition_Service and ''get_league…'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Rest/Rest_Controller_Adapter.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Team\\Team\:\:\$title \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Rest/Rest_Controller_Adapter.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and mixed will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Rest/Rest_Controller_Adapter.php
+
+		-
+			message: '#^Property WP_User\:\:\$ID \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Shortcodes/Club_Shortcode_Adapter.php
+
+		-
+			message: '#^Variable \$player_stats on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Shortcodes/Club_Shortcode_Adapter.php
+
+		-
+			message: '#^Property WP_User\:\:\$ID \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 3
+			path: src/php/Infrastructure/Wordpress/Shortcodes/Competition_Shortcode_Adapter.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Shortcodes/Competition_Shortcode_Adapter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Shortcodes/Competition_Shortcode_Adapter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>is_closed" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Shortcodes/Competition_Shortcode_Adapter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>is_open" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Shortcodes/Competition_Shortcode_Adapter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>is_started" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Shortcodes/Competition_Shortcode_Adapter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>is_withdrawal" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Shortcodes/Competition_Shortcode_Adapter.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\Event and ''set_season'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Shortcodes/Email_Shortcode_Adapter.php
+
+		-
+			message: '#^Instanceof between Racketmanager\\Domain\\Competition\\Event and Racketmanager\\Domain\\Competition\\Event will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Shortcodes/Email_Shortcode_Adapter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>competition" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: src/php/Infrastructure/Wordpress/Shortcodes/League_Shortcode_Adapter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>is_player_entry" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Shortcodes/League_Shortcode_Adapter.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 3
+			path: src/php/Infrastructure/Wordpress/Shortcodes/Tournament_Shortcode_Adapter.php
+
+		-
+			message: '#^Parameter \#1 \$finals_order of method Racketmanager\\Presentation\\Presenters\\Order_Of_Play_Presenter\:\:present\(\) expects array\<int, array\{court\?\: string, matches\?\: array\<int, int\|string\|null\>, fixtures\?\: array\<int, int\|string\|null\>\}\>, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Shortcodes/Tournament_Shortcode_Adapter.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Player\\Player\:\:\$teams \(array\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Shortcodes/Tournament_Shortcode_Adapter.php
+
+		-
+			message: '#^Property Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Tournament_Shortcode_Adapter\:\:\$template_renderer is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/php/Infrastructure/Wordpress/Shortcodes/Tournament_Shortcode_Adapter.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between false and NumberFormatter\|null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: src/php/Presentation/Formatters/Currency_Formatter.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between false and NumberFormatter\|null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/php/Presentation/Formatters/Currency_Formatter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>site_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Presentation/Presentation_Service_Provider.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>site_url" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Presentation/Presentation_Service_Provider.php
+
+		-
+			message: '#^Call to function is_object\(\) with object will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Presentation/Presenters/Competition_Shortcode_Presenter.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: src/php/Presentation/Presenters/Favourite_Presenter.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Fixture\\Fixture and ''get_league'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Presentation/Presenters/Fixture_Presentation_Adapter_Factory.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Club\\Club and ''get_shortcode'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Presentation/Presenters/Fixture_Presentation_Adapter_Graph_Builder.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Team\\Team and ''get_team_type'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Presentation/Presenters/Fixture_Presentation_Adapter_Graph_Builder.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\Event and ''get_num_sets'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Presentation/Presenters/Fixture_Presenter.php
+
+		-
+			message: '#^Cannot access property \$value on class\-string\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/php/Presentation/Presenters/Fixture_Presenter.php
+
+		-
+			message: '#^Constant RACKETMANAGER_URL not found\.$#'
+			identifier: constant.notFound
+			count: 2
+			path: src/php/Presentation/Presenters/Fixture_Presenter.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 2
+			path: src/php/Presentation/Presenters/Fixture_Presenter.php
+
+		-
+			message: '#^Parameter \#6 \$rubber_prefixes of method Racketmanager\\Presentation\\Presenters\\Fixture_Presenter\:\:map_opponent\(\) expects array\<string, mixed\>, array\<int, string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/php/Presentation/Presenters/Fixture_Presenter.php
+
+		-
+			message: '#^Call to function is_object\(\) with object will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Presentation/Presenters/Invoice_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>templates" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Presentation/Presenters/League_Archive_Presenter.php
+
+		-
+			message: '#^Call to an undefined method Racketmanager\\Domain\\Fixture\\Fixture\:\:get_away_captain\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/php/Presentation/Presenters/Match_Shortcode_Presenter.php
+
+		-
+			message: '#^Call to an undefined method Racketmanager\\Domain\\Fixture\\Fixture\:\:get_home_captain\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/php/Presentation/Presenters/Match_Shortcode_Presenter.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Fixture\\Fixture and ''get_date'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Presentation/Presenters/Match_Shortcode_Presenter.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Fixture\\Fixture and ''get_final'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Presentation/Presenters/Match_Shortcode_Presenter.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Fixture\\Fixture and ''get_rubbers'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Presentation/Presenters/Match_Shortcode_Presenter.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Fixture\\Fixture and ''get_season'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Presentation/Presenters/Match_Shortcode_Presenter.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 2
+			path: src/php/Presentation/Presenters/Match_Shortcode_Presenter.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: src/php/Presentation/Presenters/Match_Shortcode_Presenter.php
+
+		-
+			message: '#^Instanceof between Racketmanager\\Domain\\Competition\\Competition_Type and BackedEnum will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/php/Presentation/Presenters/Match_Shortcode_Presenter.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 3
+			path: src/php/Presentation/Presenters/Match_Shortcode_Presenter.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: src/php/Presentation/Presenters/Match_Shortcode_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>final" in empty\(\) is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Presentation/Presenters/Match_Shortcode_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type Racketmanager\\Domain\\Competition\\Competition\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Presentation/Presenters/Match_Shortcode_Presenter.php
+
+		-
+			message: '#^Method Racketmanager\\Presentation\\Presenters\\Matches_List_Presenter\:\:group_by_league\(\) should return array\<string, array\<Racketmanager\\Presentation\\Presenters\\Fixture_Presentation_Adapter\|Racketmanager\\Presentation\\View_Models\\Tournament_Match_Card_View_Model\>\> but returns array\<string, Racketmanager\\Presentation\\View_Models\\Team_Matches_Group_View_Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/php/Presentation/Presenters/Matches_List_Presenter.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 2
+			path: src/php/Presentation/Presenters/Notification_Presenter.php
+
+		-
+			message: '#^Call to function is_object\(\) with object will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Presentation/Presenters/Player_Presenter.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Result\\Results_Checker\:\:\$description \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Presentation/Presenters/Results_Checker_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>competition" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Presentation/Presenters/Team_Details_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>match_time" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Presentation/Presenters/Team_Details_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>players" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Presentation/Presenters/Team_Details_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>shortcode" in empty\(\) is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Presentation/Presenters/Team_Details_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>team" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Presentation/Presenters/Team_Details_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>type" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/php/Presentation/Presenters/Team_Details_Presenter.php
+
+		-
+			message: '#^Constant RACKETMANAGER_URL not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: src/php/Presentation/Presenters/Team_Match_Row_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 4
+			path: src/php/Presentation/Presenters/Team_Match_Row_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>is_withdrawn" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 6
+			path: src/php/Presentation/Presenters/Team_Match_Row_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Presentation/Presenters/Team_Match_Row_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Presentation/Presenters/Team_Match_Row_Presenter.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\Competition and ''get_type'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Presentation/Presenters/Tournament_Presenter.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Fixture\\Fixture and ''get_id'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/php/Presentation/Presenters/Tournament_Presenter.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Fixture\\Fixture and ''get_league'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Presentation/Presenters/Tournament_Presenter.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Team\\Team and ''get_id'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/php/Presentation/Presenters/Tournament_Presenter.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between ''\-1'' and int\<min, \-1\>\|int\<1, max\> will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/php/Presentation/Presenters/Tournament_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>competition" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Presentation/Presenters/Tournament_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>date" in empty\(\) is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Presentation/Presenters/Tournament_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>event" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/php/Presentation/Presenters/Tournament_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>final" in empty\(\) is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Presentation/Presenters/Tournament_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Presentation/Presenters/Tournament_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>players" in empty\(\) is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Presentation/Presenters/Tournament_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>players" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Presentation/Presenters/Tournament_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>season" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/php/Presentation/Presenters/Tournament_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>team" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: src/php/Presentation/Presenters/Tournament_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Presentation/Presenters/Tournament_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>user_can_update" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Presentation/Presenters/Tournament_Presenter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>club" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/php/Presentation/View_Models/Team_Details_View_Model.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>team" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/php/Presentation/View_Models/Team_Details_View_Model.php
+
+		-
+			message: '#^Constant RACKETMANAGER_PATH not found\.$#'
+			identifier: constant.notFound
+			count: 2
+			path: src/php/Public/Shortcodes.php
+
+		-
+			message: '#^Property Racketmanager\\Public\\Shortcodes\:\:\$club_repository is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/php/Public/Shortcodes.php
+
+		-
+			message: '#^Offset ''int_curr_symbol'' on array\{decimal_point\: string, thousands_sep\: string, int_curr_symbol\: string, currency_symbol\: string, mon_decimal_point\: string, mon_thousands_sep\: string, positive_sign\: string, negative_sign\: string, \.\.\.\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: src/php/RacketManager.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: src/php/RacketManager.php
+
+		-
+			message: '#^Template type T of method Racketmanager\\RacketManager\:\:resolve_service\(\) is not referenced in a parameter\.$#'
+			identifier: method.templateTypeNotInParameter
+			count: 1
+			path: src/php/RacketManager.php
+
+		-
+			message: '#^PHPDoc tag @return with type Racketmanager\\Domain\\Club\\Club_Role\|null is not subtype of native type array\|null\.$#'
+			identifier: return.phpDocType
+			count: 1
+			path: src/php/Repositories/Club_Role_Repository.php
+
+		-
+			message: '#^Property Racketmanager\\Repositories\\Club_Role_Repository\:\:\$wpdb in isset\(\) is not nullable nor uninitialized\.$#'
+			identifier: isset.initializedProperty
+			count: 1
+			path: src/php/Repositories/Club_Role_Repository.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and Racketmanager\\Domain\\Player\\Ports\\User_Repository_Interface will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/php/Repositories/Club_Role_Repository.php
+
+		-
+			message: '#^Call to method Racketmanager\\Repositories\\Competition_Repository\:\:hydrate_competition\(\) on a separate line has no effect\.$#'
+			identifier: method.resultUnused
+			count: 1
+			path: src/php/Repositories/Competition_Repository.php
+
+		-
+			message: '#^Call to function method_exists\(\) with wpdb and ''delete'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Repositories/Event_Repository.php
+
+		-
+			message: '#^Call to function method_exists\(\) with wpdb and ''esc_like'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Repositories/Event_Repository.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 2
+			path: src/php/Repositories/Event_Repository.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 26
+			path: src/php/Repositories/Event_Repository.php
+
+		-
+			message: '#^Property Racketmanager\\Repositories\\Event_Repository\:\:\$wpdb on left side of \?\? is not nullable nor uninitialized\.$#'
+			identifier: nullCoalesce.initializedProperty
+			count: 1
+			path: src/php/Repositories/Event_Repository.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 2
+			path: src/php/Repositories/Event_Repository.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: src/php/Repositories/Fixture_Find_All_Query.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 2
+			path: src/php/Repositories/Fixture_Find_All_Query.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: src/php/Repositories/Fixture_Find_All_Query.php
+
+		-
+			message: '#^Anonymous function never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 5
+			path: src/php/Repositories/Fixture_Repository.php
+
+		-
+			message: '#^Call to function method_exists\(\) with wpdb and ''esc_like'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Repositories/Fixture_Repository.php
+
+		-
+			message: '#^Method Racketmanager\\Repositories\\Fixture_Repository\:\:find_fixtures_for_player_by_tournament\(\) should return array\<Racketmanager\\Domain\\Fixture\\Fixture\> but returns list\<stdClass\>\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/php/Repositories/Fixture_Repository.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$event_id \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Repositories/League_Cache_Invalidator.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$seasons \(array\|string\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Repositories/League_Cache_Invalidator.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\Event and ''get_season_by_name'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Repositories/League_Repository.php
+
+		-
+			message: '#^Call to function method_exists\(\) with wpdb and ''esc_like'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Repositories/League_Repository.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: src/php/Repositories/League_Repository.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 16
+			path: src/php/Repositories/League_Repository.php
+
+		-
+			message: '#^Property Racketmanager\\Repositories\\League_Repository\:\:\$wpdb in isset\(\) is not nullable nor uninitialized\.$#'
+			identifier: isset.initializedProperty
+			count: 1
+			path: src/php/Repositories/League_Repository.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 2
+			path: src/php/Repositories/League_Repository.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>players" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Repositories/League_Team_Repository.php
+
+		-
+			message: '#^PHPDoc tag @implements has invalid value \(Message_Repository_Interface\)\: Unexpected token "\\n ", expected ''\<'' at offset 387 on line 9$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: src/php/Repositories/Message_Repository.php
+
+		-
+			message: '#^Call to function method_exists\(\) with wpdb and ''esc_like'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Repositories/Player_Autocomplete_Query.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>display_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Repositories/Player_Metadata_Hydrator.php
+
+		-
+			message: '#^Access to an undefined property wpdb\:\:\$racketmanager\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/php/Repositories/Player_Statistics_Repository.php
+
+		-
+			message: '#^Access to an undefined property wpdb\:\:\$racketmanager_competitions\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/php/Repositories/Player_Statistics_Repository.php
+
+		-
+			message: '#^Access to an undefined property wpdb\:\:\$racketmanager_events\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/php/Repositories/Player_Statistics_Repository.php
+
+		-
+			message: '#^Access to an undefined property wpdb\:\:\$racketmanager_matches\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/php/Repositories/Player_Statistics_Repository.php
+
+		-
+			message: '#^Access to an undefined property wpdb\:\:\$racketmanager_rubber_players\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/php/Repositories/Player_Statistics_Repository.php
+
+		-
+			message: '#^Access to an undefined property wpdb\:\:\$racketmanager_rubbers\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/php/Repositories/Player_Statistics_Repository.php
+
+		-
+			message: '#^Access to an undefined property wpdb\:\:\$racketmanager_team_players\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/php/Repositories/Player_Statistics_Repository.php
+
+		-
+			message: '#^Access to an undefined property wpdb\:\:\$racketmanager_teams\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/php/Repositories/Player_Statistics_Repository.php
+
+		-
+			message: '#^Call to function method_exists\(\) with wpdb and ''esc_like'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Repositories/Player_Summary_Query.php
+
+		-
+			message: '#^Method Racketmanager\\Repositories\\Registration_Repository\:\:find_club_ids_where_player_is_registered\(\) should return array\<int\> but returns list\<string\|null\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/php/Repositories/Registration_Repository.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: src/php/Repositories/Team_Repository.php
+
+		-
+			message: '#^Property Racketmanager\\Repositories\\Team_Repository\:\:\$wpdb in isset\(\) is not nullable nor uninitialized\.$#'
+			identifier: isset.initializedProperty
+			count: 1
+			path: src/php/Repositories/Team_Repository.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: src/php/Repositories/Team_Repository.php
+
+		-
+			message: '#^Method Racketmanager\\Repositories\\Tournament_Repository\:\:save_with_charge\(\) should return array\{tournament\: Racketmanager\\Domain\\Tournament\\Tournament\|false, charge\: Racketmanager\\Domain\\Finance\\Charge\|false\|null\} but returns array\{tournament\: int\|true, charge\: false\}\.$#'
+			identifier: return.type
+			count: 1
+			path: src/php/Repositories/Tournament_Repository.php
+
+		-
+			message: '#^Method Racketmanager\\Repositories\\Tournament_Repository\:\:save_with_charge\(\) should return array\{tournament\: Racketmanager\\Domain\\Tournament\\Tournament\|false, charge\: Racketmanager\\Domain\\Finance\\Charge\|false\|null\} but returns array\{tournament\: int\|true, charge\: int\|true\}\.$#'
+			identifier: return.type
+			count: 1
+			path: src/php/Repositories/Tournament_Repository.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Repositories/User_Repository.php
+
+		-
+			message: '#^Method Racketmanager\\Repositories\\User_Repository\:\:btm_changed\(\) has Throwable in PHPDoc @throws tag but it''s not thrown\.$#'
+			identifier: throws.unusedType
+			count: 1
+			path: src/php/Repositories/User_Repository.php
+
+		-
+			message: '#^Parameter \#2 \$remember of function wp_set_auth_cookie expects bool, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/php/Repositories/User_Repository.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Player\\User\:\:\$display_name \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Repositories/User_Repository.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Player\\User\:\:\$password \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Repositories/User_Repository.php
+
+		-
+			message: '#^Property WP_User\:\:\$ID \(int\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Repositories/User_Repository.php
+
+		-
+			message: '#^Access to an undefined property Stripe\\StripeObject\:\:\$object\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/php/Rest/Rest_Resources.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 4
+			path: src/php/Rest/Rest_Resources.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Services\\Container\\Simple_Container and ''get'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Rest/Rest_Resources.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Services\\Container\\Simple_Container and ''has_definition'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 10
+			path: src/php/Rest/Rest_Resources.php
+
+		-
+			message: '#^PHPDoc tag @extends has invalid value \(WP_REST_Controller\)\: Unexpected token "\\n ", expected ''\<'' at offset 393 on line 6$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: src/php/Rest/Rest_Resources.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$title \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Rest/Rest_Resources.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Services\\Container\\Simple_Container and ''has_definition'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Rest/Rest_Routes.php
+
+		-
+			message: '#^Variable \$result in PHPDoc tag @var does not exist\.$#'
+			identifier: varTag.variableNotFound
+			count: 1
+			path: src/php/Services/Admin/Championship/Draw_Action_Dispatcher.php
+
+		-
+			message: '#^Access to an undefined property Racketmanager\\Domain\\Fixture\\Fixture\:\:\$linked_match\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/php/Services/Admin/Championship_Admin_Service.php
+
+		-
+			message: '#^Instanceof between Racketmanager\\Domain\\Fixture\\Fixture and Racketmanager\\Domain\\Fixture\\Fixture will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/php/Services/Admin/Championship_Admin_Service.php
+
+		-
+			message: '#^Parameter &\$team_array by\-ref type of method Racketmanager\\Services\\Admin\\Championship_Admin_Service\:\:build_fixtures_for_round\(\) expects array\<int, int\>, array given\.$#'
+			identifier: parameterByRef.type
+			count: 1
+			path: src/php/Services/Admin/Championship_Admin_Service.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\Club\\Club_Player_Action_Dispatcher has an unused parameter \$player_service\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/Club/Club_Player_Action_Dispatcher.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\Club\\Club_Player_Action_Dispatcher has an unused parameter \$registration_service\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/Club/Club_Player_Action_Dispatcher.php
+
+		-
+			message: '#^Property WP_User\:\:\$ID \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 2
+			path: src/php/Services/Admin/Club/Club_Player_Action_Dispatcher.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\Club\\Club_Role_Action_Dispatcher has an unused parameter \$club_service\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/Club/Club_Role_Action_Dispatcher.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\Club\\Club_Team_Action_Dispatcher has an unused parameter \$club_service\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/Club/Club_Team_Action_Dispatcher.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\Club\\Club_Team_Action_Dispatcher has an unused parameter \$team_service\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/Club/Club_Team_Action_Dispatcher.php
+
+		-
+			message: '#^Call to function is_scalar\(\) with \(int\|string\) will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Admin/Competition/Competition_Action_Dispatcher.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\Competition\\Competition_Action_Dispatcher has an unused parameter \$competition_service\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/Competition/Competition_Action_Dispatcher.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\Competition\\Competition_Action_Dispatcher has an unused parameter \$event_repository\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/Competition/Competition_Action_Dispatcher.php
+
+		-
+			message: '#^Call to function is_scalar\(\) with \(int\|string\) will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Admin/Competition/Competition_Season_Action_Dispatcher.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\Competition\\Competition_Season_Action_Dispatcher has an unused parameter \$competition_season_service\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/Competition/Competition_Season_Action_Dispatcher.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\Competition\\Competition_Season_Action_Dispatcher has an unused parameter \$competition_service\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/Competition/Competition_Season_Action_Dispatcher.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\Competition\\Competition_Season_Action_Dispatcher has an unused parameter \$event_repository\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/Competition/Competition_Season_Action_Dispatcher.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\Competition\\Competition_Season_Action_Dispatcher has an unused parameter \$finance_service\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/Competition/Competition_Season_Action_Dispatcher.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/php/Services/Admin/Cup/Cup_Setup_Action_Dispatcher.php
+
+		-
+			message: '#^Call to function is_scalar\(\) with \(int\|string\) will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Admin/Event/Event_Action_Dispatcher.php
+
+		-
+			message: '#^Call to function is_numeric\(\) with int will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Admin/Finance/Finance_Charge_Action_Dispatcher.php
+
+		-
+			message: '#^Call to function is_scalar\(\) with \(int\|string\) will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Admin/Finance/Finance_Charge_Action_Dispatcher.php
+
+		-
+			message: '#^Call to function is_scalar\(\) with \(int\|string\) will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Admin/Finance/Finance_Invoice_Action_Dispatcher.php
+
+		-
+			message: '#^Offset 1 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/php/Services/Admin/Import/Import_Action_Dispatcher.php
+
+		-
+			message: '#^Parameter \#4 \$context of function request_filesystem_credentials expects string, false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/php/Services/Admin/Import/Import_Action_Dispatcher.php
+
+		-
+			message: '#^Property WP_User\:\:\$ID \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Admin/Import/Import_Action_Dispatcher.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\League\\League_Constitution_Action_Dispatcher has an unused parameter \$event_repository\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/League/League_Constitution_Action_Dispatcher.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\League\\League_Constitution_Action_Dispatcher has an unused parameter \$league_repository\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/League/League_Constitution_Action_Dispatcher.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\League\\League_Constitution_Action_Dispatcher has an unused parameter \$league_schedule_service\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/League/League_Constitution_Action_Dispatcher.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\League\\League_Constitution_Action_Dispatcher has an unused parameter \$league_service\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/League/League_Constitution_Action_Dispatcher.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\League\\League_Constitution_Action_Dispatcher has an unused parameter \$league_team_repository\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/League/League_Constitution_Action_Dispatcher.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\League\\League_Constitution_Action_Dispatcher has an unused parameter \$promotion_relegation_service\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/League/League_Constitution_Action_Dispatcher.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\League\\League_Constitution_Action_Dispatcher has an unused parameter \$team_repository\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/League/League_Constitution_Action_Dispatcher.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: src/php/Services/Admin/League/League_Contact_Action_Dispatcher.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\League\\League_Setup_Action_Dispatcher has an unused parameter \$competition_service\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/League/League_Setup_Action_Dispatcher.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\League\\League_Setup_Action_Dispatcher has an unused parameter \$event_repository\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/League/League_Setup_Action_Dispatcher.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\League and ''get_id'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Admin/League/League_Team_Action_Dispatcher.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$type \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Admin/League_Team_Admin_Service.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\Result\\Results_Checker_Action_Dispatcher has an unused parameter \$results_checker_manager\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/Result/Results_Checker_Action_Dispatcher.php
+
+		-
+			message: '#^Constructor of class Racketmanager\\Services\\Admin\\Result\\Results_Checker_Action_Dispatcher has an unused parameter \$results_checker_repository\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: src/php/Services/Admin/Result/Results_Checker_Action_Dispatcher.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Team\\Team\:\:\$title \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Admin/Tournament/Tournament_Fixtures_Admin_Service.php
+
+		-
+			message: '#^Access to private property Racketmanager\\Domain\\Tournament\\Championship\:\:\$num_rounds\.$#'
+			identifier: property.private
+			count: 1
+			path: src/php/Services/Championship_Factory.php
+
+		-
+			message: '#^Call to function is_array\(\) with list\<string\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/php/Services/Championship_Manager.php
+
+		-
+			message: '#^If condition is always false\.$#'
+			identifier: if.alwaysFalse
+			count: 1
+			path: src/php/Services/Championship_Manager.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$mode \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Competition/Championship_League_Repository.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$settings \(array\|string\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Services/Competition/Championship_League_Repository.php
+
+		-
+			message: '#^Constant RACKETMANAGER_BCC_EMAIL not found\.$#'
+			identifier: constant.notFound
+			count: 3
+			path: src/php/Services/Competition/Competition_Notification_Service.php
+
+		-
+			message: '#^Constant RACKETMANAGER_CC_EMAIL not found\.$#'
+			identifier: constant.notFound
+			count: 6
+			path: src/php/Services/Competition/Competition_Notification_Service.php
+
+		-
+			message: '#^Constant RACKETMANAGER_FROM_EMAIL not found\.$#'
+			identifier: constant.notFound
+			count: 4
+			path: src/php/Services/Competition/Competition_Notification_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$title \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Competition/Competition_Schedule_Service.php
+
+		-
+			message: '#^Access to private property Racketmanager\\Domain\\Tournament\\Championship\:\:\$is_consolation\.$#'
+			identifier: property.private
+			count: 1
+			path: src/php/Services/Competition/Event_Query_Service.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Competition/Event_Query_Service.php
+
+		-
+			message: '#^Call to function is_object\(\) with object will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Competition/Event_Query_Service.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 4
+			path: src/php/Services/Competition/Event_Query_Service.php
+
+		-
+			message: '#^Instanceof between Racketmanager\\Domain\\Competition\\League and Racketmanager\\Domain\\Competition\\League will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/php/Services/Competition/Event_Query_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Event\:\:\$id \(int\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 18
+			path: src/php/Services/Competition/Event_Query_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Event\:\:\$league_index \(array\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Competition/Event_Query_Service.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Racketmanager\\Domain\\Club\\Ports\\Club_Repository_Interface\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Services/Competition/Event_Query_Service.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Services/Competition/Event_Query_Service.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>players" in empty\(\) is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Services/Competition/Event_Query_Service.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>players" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Services/Competition/Event_Query_Service.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Services/Competition/Event_Query_Service.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Tournament\\Championship and ''is_consolation'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Competition/Knockout_Progression_Service.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/php/Services/Competition/Knockout_Progression_Service.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/php/Services/Competition/League_Query_Service.php
+
+		-
+			message: '#^PHPDoc tag @implements has invalid value \(League_Query_Service_Interface\)\: Unexpected token "\\n ", expected ''\<'' at offset 775 on line 15$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: src/php/Services/Competition/League_Query_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$mode \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Competition/League_Query_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$point_2_format \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 2
+			path: src/php/Services/Competition/League_Query_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$point_format \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 2
+			path: src/php/Services/Competition/League_Query_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$settings \(array\|string\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/php/Services/Competition/League_Query_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League_Team\:\:\$points_2_minus \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Competition/League_Query_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League_Team\:\:\$points_2_plus \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Competition/League_Query_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League_Team\:\:\$points_minus \(float\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Competition/League_Query_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League_Team\:\:\$points_plus \(float\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Competition/League_Query_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League_Team\:\:\$roster \(array\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Competition/League_Query_Service.php
+
+		-
+			message: '#^Variable \$query_args on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: src/php/Services/Competition/League_Query_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Event\:\:\$id \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Competition/Promotion_Relegation_Service.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\Competition and ''get_seasons'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Competition_Entry_Service.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\Season_Collection and ''all'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Competition_Entry_Service.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Tournament\\Tournament and ''get_closing_date'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Competition_Entry_Service.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Tournament\\Tournament and ''get_end_date'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Competition_Entry_Service.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Tournament\\Tournament and ''get_open_date'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Competition_Entry_Service.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Tournament\\Tournament and ''get_start_date'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Competition_Entry_Service.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Tournament\\Tournament and ''get_withdrawal_date'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Competition_Entry_Service.php
+
+		-
+			message: '#^Constant RACKETMANAGER_CC_EMAIL not found\.$#'
+			identifier: constant.notFound
+			count: 7
+			path: src/php/Services/Competition_Entry_Service.php
+
+		-
+			message: '#^Constant RACKETMANAGER_FROM_EMAIL not found\.$#'
+			identifier: constant.notFound
+			count: 7
+			path: src/php/Services/Competition_Entry_Service.php
+
+		-
+			message: '#^Method Racketmanager\\Services\\Competition_Entry_Service\:\:get_venue_name\(\) has TypeError in PHPDoc @throws tag but it''s not thrown\.$#'
+			identifier: throws.unusedType
+			count: 1
+			path: src/php/Services/Competition_Entry_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Event\:\:\$id \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 2
+			path: src/php/Services/Competition_Entry_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Event\:\:\$match_days_allowed \(array\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Competition_Entry_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Event\:\:\$offset \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Competition_Entry_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Team\\Team\:\:\$title \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 2
+			path: src/php/Services/Competition_Entry_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Tournament\\Tournament\:\:\$date_end \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Competition_Entry_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Services\\Competition_Entry_Service\:\:\$racketmanager on left side of \?\? is not nullable nor uninitialized\.$#'
+			identifier: nullCoalesce.initializedProperty
+			count: 3
+			path: src/php/Services/Competition_Entry_Service.php
+
+		-
+			message: '#^Variable \$event might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/php/Services/Competition_Entry_Service.php
+
+		-
+			message: '#^Variable \$partner might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/php/Services/Competition_Entry_Service.php
+
+		-
+			message: '#^Variable \$tournament might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/php/Services/Competition_Entry_Service.php
+
+		-
+			message: '#^Binary operation "\-" between string and 1 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: src/php/Services/Competition_Service.php
+
+		-
+			message: '#^Method Racketmanager\\Domain\\Club\\Ports\\Club_Repository_Interface\:\:find_clubs_by_competition_and_season\(\) invoked with 2 parameters, 3 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: src/php/Services/Competition_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Services\\Competition_Service\:\:\$season_repository is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/php/Services/Competition_Service.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and mixed will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/php/Services/Competition_Service.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between 12 and string will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/php/Services/Competition_Service.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between 14 and string will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/php/Services/Competition_Service.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between 16 and string will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/php/Services/Competition_Service.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Services/Competition_Service.php
+
+		-
+			message: '#^Constant RACKETMANAGER_PATH not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: src/php/Services/Container/Providers/Core_Service_Provider.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>asset_manager" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Services/Container/Providers/Core_Service_Provider.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>option_service" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Services/Container/Providers/Core_Service_Provider.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>template_loader" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Services/Container/Providers/Core_Service_Provider.php
+
+		-
+			message: '#^Parameter \#1 \$text of function esc_html expects float\|int\|string, Racketmanager\\Services\\Container\\Autowire_Unresolvable_Exception given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/php/Services/Container/Simple_Container.php
+
+		-
+			message: '#^Parameter \#1 \$text of function esc_html expects float\|int\|string, ReflectionException given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/php/Services/Container/Simple_Container.php
+
+		-
+			message: '#^Parameter \#3 \$previous of class InvalidArgumentException constructor expects Throwable\|null, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/php/Services/Container/Simple_Container.php
+
+		-
+			message: '#^Parameter \#3 \$previous of class Racketmanager\\Services\\Container\\Autowire_Unresolvable_Exception constructor expects Throwable\|null, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/php/Services/Container/Simple_Container.php
+
+		-
+			message: '#^Call to an undefined method Racketmanager\\Domain\\Finance\\Ports\\Charge_Repository_Interface\:\:find_by_id_with_details\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/php/Services/Finance_Service.php
+
+		-
+			message: '#^Method Racketmanager\\Domain\\Finance\\Ports\\Invoice_Repository_Interface\:\:find_by_charge_and_billable\(\) invoked with 2 parameters, 3 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: src/php/Services/Finance_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Application\\Payment\\Ports\\Payment_Intent_Result\:\:\$client_secret \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Finance_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Services\\Finance_Service\:\:\$racketmanager on left side of \?\? is not nullable nor uninitialized\.$#'
+			identifier: nullCoalesce.initializedProperty
+			count: 2
+			path: src/php/Services/Finance_Service.php
+
+		-
+			message: '#^Instanceof between Racketmanager\\Domain\\Fixture\\Fixture and Racketmanager\\Domain\\Fixture\\Fixture will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: src/php/Services/Fixture/Fixture_Detail_Service.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Services\\Competition\\Knockout_Progression_Service and ''handle_consolation'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Fixture/Fixture_Finalization_Service.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Club\\Club and ''get_shortcode'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Fixture/Fixture_Relation_Loader.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Team\\Team and ''get_team_type'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/php/Services/Fixture/Fixture_Relation_Loader.php
+
+		-
+			message: '#^Call to an undefined method Racketmanager\\Application\\Ports\\Settings_Service_Interface\:\:get_all_options\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/php/Services/Fixture/Fixture_Result_Manager.php
+
+		-
+			message: '#^Call to an undefined method Racketmanager\\Application\\Ports\\Settings_Service_Interface\:\:get_option\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/php/Services/Fixture/Fixture_Result_Manager.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: src/php/Services/Fixture/Fixture_Result_Manager.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Racketmanager\\Services\\Notification\\Notification_Service\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/php/Services/Fixture/Fixture_Result_Manager.php
+
+		-
+			message: '#^Call to function is_string\(\) with non\-falsy\-string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/League_Service.php
+
+		-
+			message: '#^PHPDoc tag @implements has invalid value \(League_Service_Interface\)\: Unexpected token "\\n ", expected ''\<'' at offset 827 on line 14$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: src/php/Services/League_Service.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>is_championship" in empty\(\) is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Services/League_Service.php
+
+		-
+			message: '#^Constant RACKETMANAGER_CC_EMAIL not found\.$#'
+			identifier: constant.notFound
+			count: 7
+			path: src/php/Services/Notification/Notification_Service.php
+
+		-
+			message: '#^Constant RACKETMANAGER_FROM_EMAIL not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: src/php/Services/Notification/Notification_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\Event\:\:\$name \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Notification/Notification_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Services\\Notification\\Notification_Service\:\:\$app on left side of \?\? is not nullable nor uninitialized\.$#'
+			identifier: nullCoalesce.initializedProperty
+			count: 3
+			path: src/php/Services/Notification/Notification_Service.php
+
+		-
+			message: '#^Method Racketmanager\\Services\\Player_Query_Service\:\:resolve_event\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: src/php/Services/Player_Query_Service.php
+
+		-
+			message: '#^PHPDoc tag @var for property Racketmanager\\Services\\Player_Service\:\:\$wtn_api_client with type mixed is not subtype of native type Racketmanager\\Domain\\Ports\\Rating_Gateway_Interface\|null\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: src/php/Services/Player_Service.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Player_Stats_Service.php
+
+		-
+			message: '#^Constant RACKETMANAGER_CC_EMAIL not found\.$#'
+			identifier: constant.notFound
+			count: 2
+			path: src/php/Services/Registration_Service.php
+
+		-
+			message: '#^Constant RACKETMANAGER_FROM_EMAIL not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: src/php/Services/Registration_Service.php
+
+		-
+			message: '#^Method Racketmanager\\Services\\Result\\Result_Reporting_Service\:\:calculate_rubber_winner\(\) never returns int so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: src/php/Services/Result/Result_Reporting_Service.php
+
+		-
+			message: '#^Constant RACKETMANAGER_FROM_EMAIL not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: src/php/Services/Result_Service.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>type" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/php/Services/Result_Service.php
+
+		-
+			message: '#^Call to function method_exists\(\) with object and ''get_rubbers'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/php/Services/Standings/Standings_Service.php
+
+		-
+			message: '#^PHPDoc tag @implements has invalid value \(Standings_Service_Interface\)\: Unexpected token "\\n ", expected ''\<'' at offset 773 on line 14$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: src/php/Services/Standings/Standings_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$num_sets \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Standings/Standings_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$num_sets_to_win \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Standings/Standings_Service.php
+
+		-
+			message: '#^Property Racketmanager\\Domain\\DTO\\Match\\Set_Info_DTO\:\:\$min_win \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/php/Services/Standings/Standings_Service.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and mixed will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/php/Services/Standings/Standings_Service.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between ''away''\|''home'' and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 2
+			path: src/php/Services/Standings/Standings_Service.php
+
+		-
+			message: '#^Variable \$season in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.variable
+			count: 1
+			path: src/php/Services/Standings/Standings_Service.php
+
+		-
+			message: '#^Variable \$set_winner in empty\(\) always exists and is always falsy\.$#'
+			identifier: empty.variable
+			count: 2
+			path: src/php/Services/Standings/Standings_Service.php
+
+		-
+			message: '#^Constant RACKETMANAGER_BCC_EMAIL not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: src/php/Services/Tournament_Service.php
+
+		-
+			message: '#^Constant RACKETMANAGER_CC_EMAIL not found\.$#'
+			identifier: constant.notFound
+			count: 2
+			path: src/php/Services/Tournament_Service.php
+
+		-
+			message: '#^Constant RACKETMANAGER_FROM_EMAIL not found\.$#'
+			identifier: constant.notFound
+			count: 2
+			path: src/php/Services/Tournament_Service.php
+
+		-
+			message: '#^Dead catch \- Racketmanager\\Exceptions\\Competition_Not_Found_Exception is never thrown in the try block\.$#'
+			identifier: catch.neverThrown
+			count: 1
+			path: src/php/Services/Tournament_Service.php
+
+		-
+			message: '#^Call to function is_object\(\) with array\<mixed, mixed\> will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/php/Services/Upgrade.php
+
+		-
+			message: '#^Constant RACKETMANAGER_DBVERSION not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: src/php/Services/Upgrade.php
+
+		-
+			message: '#^Property Racketmanager\\Services\\Validator\\Player_Validation_Service\:\:\$player_repository is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/php/Services/Validator/Player_Validation_Service.php

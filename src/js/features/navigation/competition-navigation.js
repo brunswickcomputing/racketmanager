@@ -5,7 +5,7 @@
 import { navigationHelper } from './navigation-helper.js';
 
 function handleCompetitionChange(e) {
-    if (!e.target?.matches?.('#racketmanager_competition_archive #season')) return;
+    if (!e.target?.matches?.('#racketmanager_competition_archive #season')) {return;}
 
     const pagename = document.querySelector('#pagename')?.value || '';
     const season = document.querySelector('#season')?.value || '';

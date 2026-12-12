@@ -274,9 +274,9 @@ export async function updateTeamResult(link) {
 let updateTeamResultInitialized = false;
 
 function handleTeamResultClick(e) {
-  if (!e?.target || typeof e.target.closest !== 'function') return;
+  if (!e?.target || typeof e.target.closest !== 'function') {return;}
   const link = e.target.closest('[data-action="update-team-result"]');
-  if (!link) return;
+  if (!link) {return;}
   if (typeof e.preventDefault === 'function') {
     e.preventDefault();
   }

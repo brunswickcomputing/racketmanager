@@ -22,7 +22,7 @@ export function initializeUserLookup(context = document) {
             : (context?.[0] || null);
     }
 
-    if (!root || typeof root.querySelectorAll !== 'function') return;
+    if (!root || typeof root.querySelectorAll !== 'function') {return;}
 
     const inputs = root.querySelectorAll('.user-lookup');
     inputs.forEach((input) => {
@@ -39,13 +39,13 @@ export function initializeUserLookup(context = document) {
                     val = '';
                 }
                 const nameEl = document.getElementById('userName');
-                if (nameEl) nameEl.value = val;
+                if (nameEl) {nameEl.value = val;}
                 const idEl = document.getElementById('userId');
-                if (idEl) idEl.value = item.playerId ?? '';
+                if (idEl) {idEl.value = item.playerId ?? '';}
                 const phoneEl = document.getElementById('userContactno');
-                if (phoneEl) phoneEl.value = item.contactno ?? '';
+                if (phoneEl) {phoneEl.value = item.contactno ?? '';}
                 const emailEl = document.getElementById('userEmail');
-                if (emailEl) emailEl.value = item.user_email ?? '';
+                if (emailEl) {emailEl.value = item.user_email ?? '';}
             },
             onClear: () => {
                 setPlayerDetails(

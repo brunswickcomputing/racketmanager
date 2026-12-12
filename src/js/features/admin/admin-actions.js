@@ -306,9 +306,9 @@ function getDocHeight(doc) {
  */
 export function setIframeHeight(id) {
     const iframe = typeof id === 'string' ? document.getElementById(id) : id;
-    if (!iframe) return;
+    if (!iframe) {return;}
   const doc = iframe.contentDocument || iframe.contentWindow?.document || null;
-  if (!doc) return;
+  if (!doc) {return;}
   iframe.style.visibility = 'hidden';
   iframe.style.height = '10px';
   iframe.style.height = getDocHeight(doc) + 4 + 'px';
@@ -337,8 +337,8 @@ function handleLoad(e) {
  * @param {Document|HTMLElement} [root=document]
  */
 export function registerAdminActions(root = document) {
-  if (!root || typeof root.addEventListener !== 'function') return;
-  if (root.__rmAdminActionsRegistered) return;
+  if (!root || typeof root.addEventListener !== 'function') {return;}
+  if (root.__rmAdminActionsRegistered) {return;}
   root.__rmAdminActionsRegistered = true;
 
   root.addEventListener('click', handleClick);

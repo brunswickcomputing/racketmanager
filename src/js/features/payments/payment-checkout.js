@@ -64,7 +64,7 @@ async function initialize(checkoutBtn) {
     console.error(err);
     showMessage(typeof err?.message === 'string' ? err.message : 'Unable to start payment.');
     // Re-show the button so the user can retry
-    if (checkoutBtn) checkoutBtn.style.display = '';
+    if (checkoutBtn) {checkoutBtn.style.display = '';}
   }
 }
 
@@ -86,7 +86,7 @@ function createPaymentBlock(clientSecret) {
   };
   const paymentElement = elements.create('payment', paymentElementOptions);
   paymentElement.mount('#payment-element');
-  if (paymentForm) paymentForm.style.display = '';
+  if (paymentForm) {paymentForm.style.display = '';}
 }
 
 async function handleSubmit(e) {

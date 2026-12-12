@@ -37,7 +37,7 @@ const CONFIRM_DELETE_MESSAGE = 'Are you sure you want to delete this message?';
  */
 function adjustCounter(selector, delta) {
     const el = document.querySelector(selector);
-    if (!el) return;
+    if (!el) {return;}
     const current = Number.parseInt(el.textContent || '0', 10) || 0;
     el.textContent = String(current + delta);
 }
@@ -63,9 +63,9 @@ function selectMessageItem(messageId) {
  * @param {HTMLElement|null} notifyField
  */
 function resetNotificationField(notifyField) {
-    if (!notifyField) return;
+    if (!notifyField) {return;}
     notifyField.classList.remove(...CLASSES.alerts);
-    if ('value' in notifyField) notifyField.value = '';
+    if ('value' in notifyField) {notifyField.value = '';}
     notifyField.innerHTML = '';
     notifyField.style.display = 'none';
 }
@@ -117,7 +117,7 @@ export async function getMessage(event, messageId) {
     event?.preventDefault?.();
 
     const messageDisplay = document.querySelector(SELECTORS.messageDisplay);
-    if (messageDisplay) messageDisplay.classList.add(CLASSES.loading);
+    if (messageDisplay) {messageDisplay.classList.add(CLASSES.loading);}
 
     selectMessageItem(messageId);
 
@@ -125,7 +125,7 @@ export async function getMessage(event, messageId) {
     resetNotificationField(notifyField);
 
     const errorField = document.querySelector(SELECTORS.errorAlert);
-    if (errorField) errorField.style.display = 'none';
+    if (errorField) {errorField.style.display = 'none';}
 
     try {
         const { res, response } = await fetchMessage(messageId);
@@ -149,7 +149,7 @@ export async function getMessage(event, messageId) {
     } catch (err) {
         displayMessageError(err, errorField, SELECTORS.errorAlertResponse);
     } finally {
-        if (messageDisplay) messageDisplay.classList.remove(CLASSES.loading);
+        if (messageDisplay) {messageDisplay.classList.remove(CLASSES.loading);}
     }
 }
 /**
@@ -266,7 +266,7 @@ async function requestDeleteMessages(formEl) {
  * @param {string} [type]
  */
 function updateMessageViewOnBulkDelete(type) {
-    if (!type) return;
+    if (!type) {return;}
     document.querySelectorAll(`.${type}`).forEach((el) => {
         el.style.display = 'none';
     });
@@ -324,7 +324,7 @@ export async function deleteMessages(event, link) {
 let messagesInitialized = false;
 
 function handleMessagesClick(e) {
-    if (!e?.target || typeof e.target.closest !== 'function') return;
+    if (!e?.target || typeof e.target.closest !== 'function') {return;}
 
     const summary = e.target.closest('.message-summary');
     if (summary) {

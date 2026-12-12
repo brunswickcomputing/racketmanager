@@ -98,7 +98,7 @@ function updateBrowserUrl(linkUrl) {
  * @param {HTMLElement} link - clicked button inside the form
  */
 export async function switchHomeAway(link) {
-    if (!link?.form) return;
+    if (!link?.form) {return;}
 
     const alertMatchOptionsEl = document.querySelector(ALERT_MATCH_OPTIONS);
     const alertMatchOptionsTextEl = document.querySelector(ALERT_MATCH_OPTIONS_TEXT);
@@ -146,9 +146,9 @@ export async function switchHomeAway(link) {
 let switchHomeAwayInitialized = false;
 
 function handleSwitchHomeAwayClick(e) {
-  if (!e?.target || typeof e.target.closest !== 'function') return;
+  if (!e?.target || typeof e.target.closest !== 'function') {return;}
   const link = e.target.closest('[data-action="switch-home-away"]');
-  if (!link) return;
+  if (!link) {return;}
   if (typeof e.preventDefault === 'function') {
     e.preventDefault();
   }

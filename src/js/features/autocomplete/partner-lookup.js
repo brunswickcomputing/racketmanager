@@ -22,7 +22,7 @@ export function initializePartnerLookup(context = document) {
             : (context?.[0] || null);
     }
 
-    if (!root || typeof root.querySelectorAll !== 'function') return;
+    if (!root || typeof root.querySelectorAll !== 'function') {return;}
 
     // Partner name autocomplete
     root.querySelectorAll('.partner-name').forEach((input) => {
@@ -48,11 +48,11 @@ export function initializePartnerLookup(context = document) {
                     legacyNameEl.value = val;
                 }
                 const idEl = document.getElementById('partnerId');
-                if (idEl) idEl.value = item.playerId ?? '';
+                if (idEl) {idEl.value = item.playerId ?? '';}
                 const phoneEl = document.getElementById('partnerContactno');
-                if (phoneEl) phoneEl.value = item.contactno ?? '';
+                if (phoneEl) {phoneEl.value = item.contactno ?? '';}
                 const emailEl = document.getElementById('partnerContactemail');
-                if (emailEl) emailEl.value = item.user_email ?? '';
+                if (emailEl) {emailEl.value = item.user_email ?? '';}
                 const btmEl = document.getElementById('partnerBTM');
                 if (btmEl) {
                     btmEl.value = item.btm ?? '';
@@ -63,9 +63,9 @@ export function initializePartnerLookup(context = document) {
                 const partnerEl = document.getElementById('partner');
                 const partnerNameEl = document.getElementById('partnerName');
                 const btmEl = document.getElementById('partnerBTM');
-                if (partnerEl) delete partnerEl.dataset.selectedLabel;
-                if (partnerNameEl) delete partnerNameEl.dataset.selectedLabel;
-                if (btmEl) delete btmEl.dataset.selectedLabel;
+                if (partnerEl) {delete partnerEl.dataset.selectedLabel;}
+                if (partnerNameEl) {delete partnerNameEl.dataset.selectedLabel;}
+                if (btmEl) {delete btmEl.dataset.selectedLabel;}
 
                 const nameField = partnerEl ? '#partner' : '#partnerName';
                 setPlayerDetails(
@@ -111,19 +111,19 @@ export function initializePartnerLookup(context = document) {
                     legacyNameEl.value = item.name ?? item.value ?? '';
                 }
                 const idEl = document.getElementById('partnerId');
-                if (idEl) idEl.value = item.playerId ?? '';
+                if (idEl) {idEl.value = item.playerId ?? '';}
                 const phoneEl = document.getElementById('partnerContactno');
-                if (phoneEl) phoneEl.value = item.contactno ?? '';
+                if (phoneEl) {phoneEl.value = item.contactno ?? '';}
                 const emailEl = document.getElementById('partnerContactemail');
-                if (emailEl) emailEl.value = item.user_email ?? '';
+                if (emailEl) {emailEl.value = item.user_email ?? '';}
             },
             onClear: () => {
                 const partnerEl = document.getElementById('partner');
                 const partnerNameEl = document.getElementById('partnerName');
                 const btmEl = document.getElementById('partnerBTM');
-                if (partnerEl) delete partnerEl.dataset.selectedLabel;
-                if (partnerNameEl) delete partnerNameEl.dataset.selectedLabel;
-                if (btmEl) delete btmEl.dataset.selectedLabel;
+                if (partnerEl) {delete partnerEl.dataset.selectedLabel;}
+                if (partnerNameEl) {delete partnerNameEl.dataset.selectedLabel;}
+                if (btmEl) {delete btmEl.dataset.selectedLabel;}
 
                 const nameField = partnerEl ? '#partner' : '#partnerName';
                 setPlayerDetails(

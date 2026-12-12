@@ -12,7 +12,7 @@ import { logger, recordEvent } from '../../utils/logger.js';
  * @returns {HTMLElement|null}
  */
 function resolveTarget(selector) {
-    if (!selector || typeof document === 'undefined') return null;
+    if (!selector || typeof document === 'undefined') {return null;}
     if (typeof selector !== 'string') {
         if (selector?.[0] instanceof HTMLElement) {
             return selector instanceof HTMLElement ? selector : selector[0];
@@ -36,10 +36,10 @@ function resolveTarget(selector) {
  * @returns {any}
  */
 export function extractData(response) {
-    if (!response || typeof response !== 'object') return null;
-    if (response.responseJSON?.data !== undefined) return response.responseJSON.data;
-    if (response.responseJSON !== undefined) return response.responseJSON;
-    if (response.data !== undefined) return response.data;
+    if (!response || typeof response !== 'object') {return null;}
+    if (response.responseJSON?.data !== undefined) {return response.responseJSON.data;}
+    if (response.responseJSON !== undefined) {return response.responseJSON;}
+    if (response.data !== undefined) {return response.data;}
     return response;
 }
 

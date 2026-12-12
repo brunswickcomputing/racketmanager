@@ -66,7 +66,7 @@ function displayHeaderError(message) {
 function extractErrorMessage(source, isNetworkError = false) {
     const DEFAULT_ERROR = 'An error occurred';
     const rawText = source instanceof Error ? source.message : source;
-    if (!rawText) return DEFAULT_ERROR;
+    if (!rawText) {return DEFAULT_ERROR;}
 
     try {
         const parsed = JSON.parse(rawText);
@@ -83,7 +83,7 @@ function extractErrorMessage(source, isNetworkError = false) {
  * @param {HTMLElement|null} modalEl
  */
 function resetModal(modalEl) {
-    if (!modalEl) return;
+    if (!modalEl) {return;}
     destroyAutocompletesInContainer(modalEl);
     disposeModal(modalEl);
     modalEl.innerHTML = '';
@@ -96,7 +96,7 @@ function resetModal(modalEl) {
  * @param {string} content
  */
 function renderModalContent(modalEl, content) {
-    if (!modalEl) return;
+    if (!modalEl) {return;}
     destroyAutocompletesInContainer(modalEl);
     modalEl.innerHTML = content;
     modalEl.style.display = '';

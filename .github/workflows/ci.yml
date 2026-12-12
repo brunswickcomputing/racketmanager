@@ -5,6 +5,9 @@
 #   - Composer Autoload Smoke Test: Installs non-dev dependencies, checks root file syntax, boots the plugin container under WordPress stubs, and resolves shortcode adapters and core ports.
 #   - PHPUnit: Executes PHP unit tests with code coverage (pcov) and JUnit logging.
 #   - Jest: Executes JavaScript unit tests with coverage reporting.
+#   - PHPCS: Lints only the PHP files changed in the push/PR with phpcs.xml.dist (full-tree legacy debt is not enforced).
+#   - PHPStan: Runs `composer phpstan` against phpstan-baseline.neon; only new errors fail.
+#   - ESLint: Runs `npm run lint` (ESLint 8, .eslintrc.json) over src/js.
 #   - SonarQube Cloud: Downloads test/coverage reports and submits quality analysis via secretless OIDC authentication (no SONAR_TOKEN secret).
 #     The job fails for pull requests from forks, because GitHub does not grant them an OIDC token.
 #
@@ -113,6 +116,106 @@ jobs:
             build/logs/clover.xml
             build/logs/junit.xml
           if-no-files-found: ignore
+
+  phpcs:
+    name: PHPCS (Changed PHP files)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240  # shivammathur/setup-php@2.37.2
+        with:
+          php-version: '8.4'
+          tools: composer
+          extensions: intl
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress
+
+      - name: Determine changed PHP files
+        id: changed
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            base="$PR_BASE_SHA"
+          else
+            base="$PUSH_BEFORE_SHA"
+            if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+              echo "Push base unavailable; using merge-base with origin/${DEFAULT_BRANCH}"
+              base=$(git merge-base "origin/${DEFAULT_BRANCH}" HEAD)
+            fi
+          fi
+          if [ -z "$base" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            echo "::error::Could not determine a valid comparison base commit ('${base}')"
+            exit 1
+          fi
+          echo "Comparing against ${base}"
+          git diff --name-only --diff-filter=ACMR "${base}"...HEAD -- '*.php' > changed-php-files.txt
+          count=$(wc -l < changed-php-files.txt | tr -d ' ')
+          echo "count=${count}" >> "$GITHUB_OUTPUT"
+          echo "Changed PHP files: ${count}"
+          cat changed-php-files.txt
+
+      - name: Run PHPCS on changed files
+        if: steps.changed.outputs.count != '0'
+        run: |
+          set -euo pipefail
+          mapfile -t files < changed-php-files.txt
+          composer phpcs -- "${files[@]}"
+
+  phpstan:
+    name: PHPStan (Static Analysis)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout@v7.0.1
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240  # shivammathur/setup-php@2.37.2
+        with:
+          php-version: '8.4'
+          tools: composer
+          extensions: intl
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress
+
+      - name: Run PHPStan (baseline)
+        run: composer phpstan
+
+  eslint:
+    name: ESLint (JavaScript Lint)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Run ESLint
+        run: npm run lint
 
   jest:
     name: Jest (JavaScript Tests)

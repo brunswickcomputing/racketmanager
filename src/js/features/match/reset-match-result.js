@@ -105,7 +105,7 @@ function updateBrowserUrl(linkUrl) {
  * @param {boolean} isTournament - indicates tournament page variant
  */
 export async function resetMatchResult(link, isTournament = false) {
-    if (!link?.form) return;
+    if (!link?.form) {return;}
 
     const resultAlertSelector = isTournament ? ALERT_MATCH : ALERT_OPTIONS;
     const resultAlertTextSelector = isTournament ? ALERT_MATCH_TEXT : ALERT_OPTIONS_TEXT;
@@ -155,9 +155,9 @@ export async function resetMatchResult(link, isTournament = false) {
 let resetMatchResultInitialized = false;
 
 function handleResetMatchResultClick(e) {
-  if (!e?.target || typeof e.target.closest !== 'function') return;
+  if (!e?.target || typeof e.target.closest !== 'function') {return;}
   const link = e.target.closest('[data-action="reset-match-result"]');
-  if (!link) return;
+  if (!link) {return;}
   if (typeof e.preventDefault === 'function') {
     e.preventDefault();
   }

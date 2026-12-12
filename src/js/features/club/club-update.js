@@ -12,7 +12,7 @@ import { handleAjaxError } from '../ajax/handle-ajax-error.js';
  * @param {HTMLElement} link - button inside a form; expects 'link.form'
  */
 export async function updateClub(e, link) {
-    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    if (e && typeof e.preventDefault === 'function') {e.preventDefault();}
 
     if (!link?.form) {
         console.error('updateClub: invalid link/form');
@@ -29,12 +29,12 @@ export async function updateClub(e, link) {
     const alertTextField = document.querySelector('#clubUpdateResponseText');
 
     // Reset UI
-    if (submitButton) submitButton.style.display = 'none';
+    if (submitButton) {submitButton.style.display = 'none';}
     if (alertField) {
         alertField.classList.remove('alert--success', 'alert--warning', 'alert--danger');
         alertField.style.display = 'none';
     }
-    if (alertTextField) alertTextField.innerHTML = '';
+    if (alertTextField) {alertTextField.innerHTML = '';}
     document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
     document.querySelectorAll('.invalid-feedback').forEach((el) => { el.innerHTML = ''; });
     document.querySelectorAll('.invalid-tooltip').forEach((el) => { el.innerHTML = ''; });
@@ -57,13 +57,13 @@ export async function updateClub(e, link) {
 
         const status = response.data?.status || 'success';
         const alertClass = `alert--${status}`;
-        if (alertField) alertField.classList.add(alertClass);
-        if (alertTextField) alertTextField.innerHTML = response.data?.msg || '';
+        if (alertField) {alertField.classList.add(alertClass);}
+        if (alertTextField) {alertTextField.innerHTML = response.data?.msg || '';}
     } catch (err) {
         handleAjaxError(err, alertTextField, alertField);
     } finally {
-        if (alertField) alertField.style.display = '';
-        if (submitButton) submitButton.style.display = '';
+        if (alertField) {alertField.style.display = '';}
+        if (submitButton) {submitButton.style.display = '';}
     }
 
     return false;
@@ -71,7 +71,7 @@ export async function updateClub(e, link) {
 
 function handleClubUpdateClick(e) {
     const trigger = e.target.closest('#updateClubSubmit');
-    if (!trigger) return;
+    if (!trigger) {return;}
     return updateClub(e, trigger);
 }
 

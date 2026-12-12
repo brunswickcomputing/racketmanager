@@ -61,7 +61,7 @@ function buildPartnerModalParams(eventId) {
  * @param {HTMLElement|null} modalEl
  */
 function resetModalElement(modalEl) {
-    if (!modalEl) return;
+    if (!modalEl) {return;}
     destroyAutocompletesInContainer(modalEl);
     disposeModal(modalEl);
     modalEl.innerHTML = '';
@@ -119,7 +119,7 @@ export async function openPartnerModal(event, eventId) {
     }
 
     // Guard
-    if (!eventId) return;
+    if (!eventId) {return;}
 
     const listContainer = document.querySelector(LIST_CONTAINER);
     if (listContainer) {
@@ -227,7 +227,7 @@ function applyPartnerSelection(data = []) {
  */
 export async function savePartner(link) {
     const form = link?.form;
-    if (!form?.id) return;
+    if (!form?.id) {return;}
 
     const params = new URLSearchParams(new FormData(form));
     params.set('action', 'racketmanager_validate_partner');

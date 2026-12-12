@@ -24,10 +24,10 @@ const WITHDRAW_ALERT_TEXT = '#withdrawResponseText';
  * @param {Event} [event]
  */
 export async function openWithdrawalModal(event) {
-    if (event && typeof event.preventDefault === 'function') event.preventDefault();
+    if (event && typeof event.preventDefault === 'function') {event.preventDefault();}
 
     const listContainer = document.querySelector(LIST_CONTAINER);
-    if (listContainer) listContainer.classList.add('is-loading');
+    if (listContainer) {listContainer.classList.add('is-loading');}
 
     const eventsEntered = document.querySelector('#eventsEntered')?.value || '';
     const tournamentId = document.querySelector('#tournamentId')?.value || document.querySelector('#tournament_id')?.value || '';
@@ -35,7 +35,7 @@ export async function openWithdrawalModal(event) {
 
     const modalEl = document.querySelector(WITHDRAW_MODAL);
     const withdrawAlert = document.querySelector(WITHDRAW_ALERT);
-    if (withdrawAlert) withdrawAlert.style.display = 'none';
+    if (withdrawAlert) {withdrawAlert.style.display = 'none';}
 
     const params = new URLSearchParams({
         tournamentId: String(tournamentId),
@@ -57,12 +57,12 @@ export async function openWithdrawalModal(event) {
         });
 
         const html = await res.text();
-        if (listContainer) listContainer.classList.remove('is-loading');
+        if (listContainer) {listContainer.classList.remove('is-loading');}
 
         if (!res.ok) {
             handleAjaxError({ status: res.status, statusText: res.statusText }, ENTRY_ALERT_TEXT, ENTRY_ALERT);
             const entryAlert = document.querySelector(ENTRY_ALERT);
-            if (entryAlert) entryAlert.style.display = '';
+            if (entryAlert) {entryAlert.style.display = '';}
             return;
         }
 
@@ -74,10 +74,10 @@ export async function openWithdrawalModal(event) {
             dispatchContentLoaded(modalEl);
         }
     } catch (err) {
-        if (listContainer) listContainer.classList.remove('is-loading');
+        if (listContainer) {listContainer.classList.remove('is-loading');}
         handleAjaxError(err, ENTRY_ALERT_TEXT, ENTRY_ALERT);
         const entryAlert = document.querySelector(ENTRY_ALERT);
-        if (entryAlert) entryAlert.style.display = '';
+        if (entryAlert) {entryAlert.style.display = '';}
     }
 }
 
@@ -222,14 +222,14 @@ export async function confirmTournamentWithdraw() {
 let tournamentWithdrawalInitialized = false;
 
 function handleWithdrawalClick(e) {
-    if (!e?.target || typeof e.target.closest !== 'function') return;
+    if (!e?.target || typeof e.target.closest !== 'function') {return;}
     const openBtn = e.target.closest('#tournamentWithdraw, [data-action="withdraw-tournament"]');
     if (openBtn) {
         return openWithdrawalModal(e);
     }
     const confirmBtn = e.target.closest('[data-action="confirm-tournament-withdrawal"]');
     if (confirmBtn) {
-        if (typeof e.preventDefault === 'function') e.preventDefault();
+        if (typeof e.preventDefault === 'function') {e.preventDefault();}
         return confirmTournamentWithdraw();
     }
 }

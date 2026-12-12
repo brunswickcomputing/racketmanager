@@ -24,7 +24,7 @@ export function showMessage(messageText) {
 // Show a spinner on payment submission
 export function setLoading(isLoading) {
     const paymentBlock = document.querySelector('#payment-block');
-    if (!paymentBlock) return;
+    if (!paymentBlock) {return;}
     if (isLoading) {
         paymentBlock.classList.add("is-loading");
     } else {

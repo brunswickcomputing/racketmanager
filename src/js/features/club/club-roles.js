@@ -29,7 +29,7 @@ function safeHideLoadingModal() {
 
 function resetRoleModalState() {
   const rolesError = document.querySelector(ROLES_ERROR_FIELD);
-  if (rolesError) rolesError.style.display = 'none';
+  if (rolesError) {rolesError.style.display = 'none';}
 
   const modalEl = document.querySelector(CLUB_ROLE_MODAL);
   if (modalEl) {
@@ -43,17 +43,17 @@ async function handleRoleModalError(res) {
   try {
     const data = JSON.parse(errText);
     const rolesText = document.querySelector(ROLES_ERROR_TEXT);
-    if (rolesText) rolesText.innerHTML = data.message || 'An error occurred';
+    if (rolesText) {rolesText.innerHTML = data.message || 'An error occurred';}
   } catch {
     handleAjaxError({ status: res.status, statusText: res.statusText, responseText: errText }, ROLES_ERROR_TEXT, ROLES_ERROR_FIELD);
   }
   const rolesError = document.querySelector(ROLES_ERROR_FIELD);
-  if (rolesError) rolesError.style.display = '';
+  if (rolesError) {rolesError.style.display = '';}
 }
 
 function renderRoleModal(html) {
   const modalEl = document.querySelector(CLUB_ROLE_MODAL);
-  if (!modalEl) return;
+  if (!modalEl) {return;}
 
   destroyAutocompletesInContainer(modalEl);
   modalEl.innerHTML = html;
@@ -69,8 +69,8 @@ function renderRoleModal(html) {
  * @param {number|string} clubRoleId
  */
 export async function openClubRoleModal(event, clubRoleId) {
-  if (event && typeof event.preventDefault === 'function') event.preventDefault();
-  if (!clubRoleId) return;
+  if (event && typeof event.preventDefault === 'function') {event.preventDefault();}
+  if (!clubRoleId) {return;}
 
   safeShowLoadingModal();
   resetRoleModalState();
@@ -105,7 +105,7 @@ export async function openClubRoleModal(event, clubRoleId) {
     safeHideLoadingModal();
     handleAjaxError(err, ROLES_ERROR_TEXT, ROLES_ERROR_FIELD);
     const rolesError = document.querySelector(ROLES_ERROR_FIELD);
-    if (rolesError) rolesError.style.display = '';
+    if (rolesError) {rolesError.style.display = '';}
   }
 }
 
@@ -114,7 +114,7 @@ export async function openClubRoleModal(event, clubRoleId) {
  * @param {HTMLElement} link - the clicked button inside the modal footer
  */
 export async function setClubRole(link) {
-  if (!link?.form) return;
+  if (!link?.form) {return;}
   const form = link.form;
   const formData = new FormData(form);
   formData.append('action', 'racketmanager_set_club_role');
@@ -128,7 +128,7 @@ export async function setClubRole(link) {
     alertEl.classList.remove('alert--success', 'alert--warning', 'alert--danger');
   }
   document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
-  if (alertTextEl) alertTextEl.innerHTML = '';
+  if (alertTextEl) {alertTextEl.innerHTML = '';}
 
   try {
     const res = await fetch(getAjaxUrl(), {
@@ -143,7 +143,7 @@ export async function setClubRole(link) {
     const response = await res.json().catch(() => null);
     if (!res.ok || !response) {
       handleAjaxError(response || { status: res.status, statusText: res.statusText }, CLUB_ROLE_ALERT_TEXT, CLUB_ROLE_ALERT);
-      if (alertEl) alertEl.style.display = '';
+      if (alertEl) {alertEl.style.display = '';}
       return;
     }
 
@@ -154,10 +154,10 @@ export async function setClubRole(link) {
       alertEl.classList.add(`alert--${status}`);
       alertEl.style.display = '';
     }
-    if (alertTextEl) alertTextEl.innerHTML = message;
+    if (alertTextEl) {alertTextEl.innerHTML = message;}
   } catch (err) {
     handleAjaxError(err, CLUB_ROLE_ALERT_TEXT, CLUB_ROLE_ALERT);
-    if (alertEl) alertEl.style.display = '';
+    if (alertEl) {alertEl.style.display = '';}
   }
 }
 
@@ -167,18 +167,18 @@ export async function setClubRole(link) {
  * @param {object|null} item
  */
 function populateUserRoleFields(item) {
-  if (!item) return;
+  if (!item) {return;}
   if (item.value === 'null') {
     item.value = '';
   }
   const nameEl = document.querySelector('#userName');
-  if (nameEl) nameEl.value = item.value || '';
+  if (nameEl) {nameEl.value = item.value || '';}
   const idEl = document.querySelector('#userId');
-  if (idEl) idEl.value = item.playerId || '';
+  if (idEl) {idEl.value = item.playerId || '';}
   const contactNoEl = document.querySelector('#contactno');
-  if (contactNoEl) contactNoEl.value = item.contactno || '';
+  if (contactNoEl) {contactNoEl.value = item.contactno || '';}
   const emailEl = document.querySelector('#contactemail');
-  if (emailEl) emailEl.value = item.user_email || '';
+  if (emailEl) {emailEl.value = item.user_email || '';}
 }
 
 /**
@@ -211,7 +211,7 @@ async function handleUserRoleLookup(request, response) {
  */
 export function initUserAutocomplete(context = document) {
   const target = context.querySelector('#userName');
-  if (!target) return;
+  if (!target) {return;}
 
   safeAutocomplete(target, {
     minLength: 2,
@@ -231,7 +231,7 @@ function handleClubAdminClick(e) {
 
   const saveTrigger = e.target.closest('[data-action="set-club-role"], #clubRoleUpdateSubmit');
   if (saveTrigger) {
-    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    if (e && typeof e.preventDefault === 'function') {e.preventDefault();}
     return setClubRole(saveTrigger);
   }
 }

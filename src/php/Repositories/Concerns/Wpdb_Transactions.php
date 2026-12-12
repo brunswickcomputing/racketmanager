@@ -47,11 +47,12 @@ trait Wpdb_Transactions {
     /**
      * Issue a transaction control statement when a connection is available.
      *
-     * @param string $statement
+     * @param string $statement SQL transaction control statement (START TRANSACTION, COMMIT or ROLLBACK).
      *
      * @return void
      */
     private function run_transaction_statement( string $statement ): void {
+        // @phpstan-ignore booleanAnd.rightAlwaysTrue
         if ( isset( $this->wpdb ) && $this->wpdb ) {
             $this->wpdb->query( $statement );
         }

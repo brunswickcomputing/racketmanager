@@ -12,9 +12,9 @@ import { getAjaxUrl, getAjaxNonce } from '../config/ajax-config.js';
  * @param {boolean} [isError=true]
  */
 function setNotification(notifyField, message, isError = true) {
-    if (!notifyField || typeof document === 'undefined') return;
+    if (!notifyField || typeof document === 'undefined') {return;}
     const el = typeof notifyField === 'string' ? document.querySelector(notifyField) : notifyField;
-    if (!el) return;
+    if (!el) {return;}
 
     el.textContent = message;
     if (isError) {
@@ -53,7 +53,7 @@ function buildPlayerSearchParams({ type, name, club, partnerGender }) {
  * @returns {Array}
  */
 function parsePlayerResponseData(data) {
-    if (!data) return [];
+    if (!data) {return [];}
     try {
         const results = typeof data === 'string' ? JSON.parse(data) : data;
         if (!results) {
@@ -134,7 +134,7 @@ export async function getPlayerDetails(
  * @param {string|number|null} val
  */
 function setVal(selector, val) {
-    if (!selector || typeof document === 'undefined') return;
+    if (!selector || typeof document === 'undefined') {return;}
     const el = typeof selector === 'string' ? document.querySelector(selector) : selector;
     if (el) {
         el.value = val !== undefined && val !== null ? String(val) : '';
@@ -156,14 +156,14 @@ export function setPlayerDetails(ui, player, playerId, contactno = null, contact
     if (!item) {
         setVal(player, '');
         setVal(playerId, '');
-        if (contactno) setVal(contactno, '');
-        if (contactemail) setVal(contactemail, '');
-        if (btm) setVal(btm, '');
+        if (contactno) {setVal(contactno, '');}
+        if (contactemail) {setVal(contactemail, '');}
+        if (btm) {setVal(btm, '');}
     } else {
         setVal(player, item.value ?? item.name ?? '');
         setVal(playerId, item.playerId ?? item.id ?? '');
-        if (contactno) setVal(contactno, item.contactno ?? '');
-        if (contactemail) setVal(contactemail, item.user_email ?? item.email ?? '');
-        if (btm) setVal(btm, item.btm ?? '');
+        if (contactno) {setVal(contactno, item.contactno ?? '');}
+        if (contactemail) {setVal(contactemail, item.user_email ?? item.email ?? '');}
+        if (btm) {setVal(btm, item.btm ?? '');}
     }
 }

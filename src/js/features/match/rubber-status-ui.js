@@ -10,7 +10,7 @@
  */
 export function setTeamMessage(messageRef, teamMessage) {
     const el = typeof messageRef === 'string' ? document.querySelector(messageRef) : messageRef;
-    if (!el) return;
+    if (!el) {return;}
     if (teamMessage) {
         el.innerHTML = teamMessage;
         el.classList.remove('d-none');
@@ -28,9 +28,9 @@ export function setTeamMessage(messageRef, teamMessage) {
  * @param {Array<[string,string]>} statusMessages - entries like [[teamRef, message], ...]
  */
 export function setRubberStatusMessages(rubberNumber, statusMessages) {
-    if (!statusMessages) return;
+    if (!statusMessages) {return;}
     for (const statusMessage of statusMessages) {
-        if (!statusMessage) continue;
+        if (!statusMessage) {continue;}
         const teamRef = statusMessage[0];
         const teamMessage = statusMessage[1];
         const messageRef = '#match-message-' + rubberNumber + '-' + teamRef;
@@ -44,9 +44,9 @@ export function setRubberStatusMessages(rubberNumber, statusMessages) {
  * @param {Array<[string,string]>} statusClasses - entries like [[teamRef, className], ...]
  */
 export function setRubberStatusClasses(rubberNumber, statusClasses) {
-    if (!statusClasses) return;
+    if (!statusClasses) {return;}
     for (const statusClass of statusClasses) {
-        if (!statusClass) continue;
+        if (!statusClass) {continue;}
         const teamRef = statusClass[0];
         const teamClass = statusClass[1];
         const statusRef = '#match-status-' + rubberNumber + '-' + teamRef;

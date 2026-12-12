@@ -58,7 +58,7 @@ async function fetchTeamOrderPlayers(eventId, clubId) {
  * @param {string} html
  */
 function updateRubbersContainer(rubbersEl, html) {
-    if (!rubbersEl) return;
+    if (!rubbersEl) {return;}
     destroyAutocompletesInContainer(rubbersEl);
     rubbersEl.innerHTML = html;
     rubbersEl.style.display = '';
@@ -100,8 +100,8 @@ export async function showTeamOrderPlayers(event) {
     const rubbersEl = document.querySelector(TEAM_ORDER_RUBBERS);
     const containerEl = document.querySelector(TEAM_ORDER_CONTAINER);
 
-    if (rubbersEl) rubbersEl.style.display = 'none';
-    if (containerEl) containerEl.classList.add('is-loading');
+    if (rubbersEl) {rubbersEl.style.display = 'none';}
+    if (containerEl) {containerEl.classList.add('is-loading');}
 
     try {
         const html = await fetchTeamOrderPlayers(eventId, clubId);
@@ -109,8 +109,8 @@ export async function showTeamOrderPlayers(event) {
     } catch (err) {
         displayAlertError(err, alertField);
     } finally {
-        if (rubbersEl) rubbersEl.style.display = '';
-        if (containerEl) containerEl.classList.remove('is-loading');
+        if (rubbersEl) {rubbersEl.style.display = '';}
+        if (containerEl) {containerEl.classList.remove('is-loading');}
     }
 }
 
@@ -168,13 +168,13 @@ function applyRubberUpdates(rubbers = {}) {
 
         const statusField = document.querySelector(`#match-status-${rubberNo}`);
         if (statusField) {
-            if (statusClass) statusField.classList.add(statusClass);
+            if (statusClass) {statusField.classList.add(statusClass);}
             statusField.value = status ?? '';
         }
 
         const wtnField = document.querySelector(`#wtn_${rubberNo}`);
         if (wtnField) {
-            if (statusClass) wtnField.classList.add(statusClass);
+            if (statusClass) {wtnField.classList.add(statusClass);}
             wtnField.value = wtn ?? '';
         }
     });
@@ -189,7 +189,7 @@ function applyRubberUpdates(rubbers = {}) {
  * @param {string} [msg='']
  */
 function renderValidationAlert(alertField, alertText, valid, msg = '') {
-    if (alertText) alertText.innerHTML = msg;
+    if (alertText) {alertText.innerHTML = msg;}
     if (alertField) {
         alertField.classList.add(valid ? 'alert--success' : 'alert--danger');
         alertField.style.display = '';
@@ -203,15 +203,15 @@ function renderValidationAlert(alertField, alertText, valid, msg = '') {
  * @param {string} [setTeam=''] - optional flag indicating set operation
  */
 export async function validateTeamOrder(link, setTeam = '') {
-    if (!link?.form) return;
+    if (!link?.form) {return;}
 
     const containerEl = document.querySelector(TEAM_ORDER_CONTAINER);
     const rubbersEl = document.querySelector(TEAM_ORDER_RUBBERS);
     const alertField = document.querySelector(ALERT_FIELD);
     const alertText = document.querySelector(ALERT_TEXT);
 
-    if (containerEl) containerEl.classList.add('is-loading');
-    if (rubbersEl) rubbersEl.style.display = 'none';
+    if (containerEl) {containerEl.classList.add('is-loading');}
+    if (rubbersEl) {rubbersEl.style.display = 'none';}
 
     resetValidationState(alertField, alertText);
 
@@ -230,13 +230,13 @@ export async function validateTeamOrder(link, setTeam = '') {
     } catch (err) {
         displayAlertError(err, alertField);
     } finally {
-        if (rubbersEl) rubbersEl.style.display = '';
-        if (containerEl) containerEl.classList.remove('is-loading');
+        if (rubbersEl) {rubbersEl.style.display = '';}
+        if (containerEl) {containerEl.classList.remove('is-loading');}
     }
 }
 
 function handleTeamOrderChange(e) {
-  if (!e?.target || typeof e.target.closest !== 'function') return;
+  if (!e?.target || typeof e.target.closest !== 'function') {return;}
   const select = e.target.closest(`${SELECT_CLUB}, ${SELECT_EVENT}`);
   if (select) {
     return showTeamOrderPlayers(e);
@@ -244,7 +244,7 @@ function handleTeamOrderChange(e) {
 }
 
 function handleTeamOrderClick(e) {
-  if (!e?.target || typeof e.target.closest !== 'function') return;
+  if (!e?.target || typeof e.target.closest !== 'function') {return;}
 
   const resetScoreBtn = e.target.closest('#resetMatchScore');
   if (resetScoreBtn) {

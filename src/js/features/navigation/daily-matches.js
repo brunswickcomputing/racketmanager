@@ -5,7 +5,7 @@
 import { navigationHelper } from './navigation-helper.js';
 
 function handleDailyMatchesChange(e) {
-    if (!e.target?.matches?.('#racketmanager_daily_matches #match_date')) return;
+    if (!e.target?.matches?.('#racketmanager_daily_matches #match_date')) {return;}
 
     const matchDate = document.querySelector('#match_date')?.value || '';
 

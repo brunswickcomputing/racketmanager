@@ -27,11 +27,11 @@ export function getImportOption(option) {
 
     showIds.forEach((id) => {
         const el = document.getElementById(id);
-        if (el) el.style.display = '';
+        if (el) {el.style.display = '';}
     });
     hideIds.forEach((id) => {
         const el = document.getElementById(id);
-        if (el) el.style.display = 'none';
+        if (el) {el.style.display = 'none';}
     });
 }
 
@@ -147,7 +147,7 @@ export function setNumMatchDays(root = document) {
     const homeAwayEl = context.querySelector('#homeAwayTrue');
     const maxTeamsEl = context.querySelector('#max_teams');
     const numMatchDaysEl = context.querySelector('#num_match_days');
-    if (!maxTeamsEl || !numMatchDaysEl) return;
+    if (!maxTeamsEl || !numMatchDaysEl) {return;}
 
     let maxTeams = Number.parseInt(maxTeamsEl.value, 10);
     const homeAway = homeAwayEl ? Boolean(homeAwayEl.checked) : false;
@@ -341,7 +341,7 @@ function renderAlertSuccess(alertEl, responseEl, message) {
 }
 
 function applyTournamentDateResults(data, dateOpenEl, dateCloseEl, dateWithdrawEl) {
-    if (!data) return;
+    if (!data) {return;}
     setDateFieldValue(dateOpenEl, data.date_open);
     setDateFieldValue(dateCloseEl, data.date_closing);
     setDateFieldValue(dateWithdrawEl, data.date_withdraw);
@@ -391,7 +391,7 @@ export async function setTournamentOpenDate() {
  * @returns {Promise<void>}
  */
 export async function sendFixtures(e, eventId) {
-    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    if (e && typeof e.preventDefault === 'function') {e.preventDefault();}
     const notify1 = document.getElementById('alert-season');
     const notify2 = document.getElementById('alert-season-response');
     resetAlert(notify1, notify2);
@@ -419,7 +419,7 @@ export async function sendFixtures(e, eventId) {
  * @returns {Promise<void>}
  */
 export async function notifyTournamentEntryOpen(e, tournamentId) {
-    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    if (e && typeof e.preventDefault === 'function') {e.preventDefault();}
     const notify1 = document.getElementById('alert-tournaments');
     const notify2 = document.getElementById('alert-tournaments-response');
     resetAlert(notify1, notify2);
@@ -448,7 +448,7 @@ export async function notifyTournamentEntryOpen(e, tournamentId) {
  * @returns {Promise<void>}
  */
 export async function notify_open(e, competitionId, season) {
-    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    if (e && typeof e.preventDefault === 'function') {e.preventDefault();}
     const notify1 = document.getElementById('alert-season');
     const notify2 = document.getElementById('alert-season-response');
     resetAlert(notify1, notify2);
@@ -477,7 +477,7 @@ export async function notify_open(e, competitionId, season) {
  * @returns {Promise<void>}
  */
 export async function emailConstitution(e, eventId) {
-    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    if (e && typeof e.preventDefault === 'function') {e.preventDefault();}
     const notify = document.getElementById('notifyMessage-constitution');
     if (notify) {
         notify.style.display = 'none';

@@ -8,7 +8,7 @@
  * @param {HTMLElement} elem - The clicked button element
  */
 export function switchTab(elem) {
-  if (!elem) return;
+  if (!elem) {return;}
   const selectedTab = (elem.dataset?.tabid || '').toLowerCase();
   const matches = document.querySelectorAll('.match');
   const matchGroups = document.querySelectorAll('.match-group');
@@ -40,7 +40,7 @@ export function switchTab(elem) {
 function handleSwitchTabClick(e) {
   const btn = e.target?.closest?.('[data-action="switch-tab"]');
   if (btn) {
-    if (typeof e.preventDefault === 'function') e.preventDefault();
+    if (typeof e.preventDefault === 'function') {e.preventDefault();}
     switchTab(btn);
   }
 }

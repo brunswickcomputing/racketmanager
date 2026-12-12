@@ -75,7 +75,7 @@ export async function submitResetPassword(btnOrEvent) {
     btnOrEvent?.preventDefault?.();
 
     const form = resolveResetForm(btnOrEvent);
-    if (!form?.id) return;
+    if (!form?.id) {return;}
 
     const loginAlert = document.querySelector(LOGIN_ALERT);
     const loginAlertText = document.querySelector(LOGIN_ALERT_TEXT);

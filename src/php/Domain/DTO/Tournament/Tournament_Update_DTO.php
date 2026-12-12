@@ -13,7 +13,7 @@ namespace Racketmanager\Domain\DTO\Tournament;
 /**
  * Pure, already-sanitised tournament attributes applied by Tournament::update_from_request().
  *
- * Built by the HTTP adapter (Infrastructure\Wordpress\Request\Tournament\Tournament_Request_DTO::to_update_dto())
+ * Built by the HTTP adapter (Application\Tournament\DTO\Tournament_Request_DTO::to_update_dto())
  * so that the Tournament aggregate never depends on request parsing.
  */
 readonly class Tournament_Update_DTO {

@@ -594,18 +594,18 @@ final class Layer_Rules_Test extends TestCase {
         ];
 
         $shared_dtos = [
-            'Racketmanager\Admin\DTO\Action_Result_DTO',
-            'Racketmanager\Admin\DTO\Admin_Message_Type',
             'Racketmanager\Admin\DTO\Tournament_Action_Result_DTO',
             'Racketmanager\Admin\DTO\Tournament_Contact_Action_Result_DTO',
-            'Racketmanager\Admin\DTO\Championship\Draw_Action_Request_DTO',
             'Racketmanager\Admin\DTO\Championship\Draw_Action_Response_DTO',
-            'Racketmanager\Admin\DTO\Overview\Tournament_Overview_Action_Request_DTO',
-            'Racketmanager\Admin\DTO\Tournament\Tournament_Draw_Data_DTO',
             'Racketmanager\Admin\DTO\Tournament\Tournament_Fixtures_Data_DTO',
         ];
 
         $forbidden_classes = [
+            'Racketmanager\Admin\DTO\Action_Result_DTO',
+            'Racketmanager\Admin\DTO\Admin_Message_Type',
+            'Racketmanager\Admin\DTO\Championship\Draw_Action_Request_DTO',
+            'Racketmanager\Admin\DTO\Overview\Tournament_Overview_Action_Request_DTO',
+            'Racketmanager\Admin\DTO\Tournament\Tournament_Draw_Data_DTO',
             'Racketmanager\Admin\DTO\Action_Result_DTO_Evil',
             'Racketmanager\Admin\DTO\Sub\Action_Result_DTO',
             'Racketmanager\Admin\DTO\Evil_DTO',

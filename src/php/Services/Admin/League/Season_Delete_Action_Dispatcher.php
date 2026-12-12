@@ -11,8 +11,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Services\Admin\League;
 
 use Racketmanager\Application\Admin\Ports\Season_Delete_Action_Dispatcher_Interface;
-use Racketmanager\Admin\DTO\Action_Result_DTO;
-use Racketmanager\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Competition_Not_Updated_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;

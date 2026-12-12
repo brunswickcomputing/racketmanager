@@ -187,8 +187,8 @@ Each ported feature cluster was translated into explicit DDD types and validated
      - `src/php/Application/Competition/Validators/Competition_Entry_Input_Validator.php`: competition entry validator.
      - `src/php/Application/Tournament/Commands/Withdraw_Tournament_Entry_Handler.php`: withdrawal command handler.
      - `src/php/Application/Competition/Commands/Submit_Club_Entry_Authorizer.php`: entry authorization checks.
-     - `src/php/Infrastructure/Wordpress/Request/Tournament/Tournament_Request_DTO.php`: tournament request parsing.
-     - `src/php/Infrastructure/Wordpress/Request/Competition/Cup_Entry_Request_DTO.php` & `League_Entry_Request_DTO.php`.
+     - `src/php/Application/Tournament/DTO/Tournament_Request_DTO.php`: tournament request DTO (raw-request parsing now in `Infrastructure/Wordpress/Request/Tournament/Tournament_Request_Factory.php`).
+     - `src/php/Application/Competition/DTO/Cup_Entry_Request_DTO.php` & `League_Entry_Request_DTO.php`.
    - *Test Coverage*:
      - `tests/Unit/Domain/Event/Event_Eligibility_Policy_Test.php`
      - `tests/Unit/Domain/Tournament/Tournament_Test.php`

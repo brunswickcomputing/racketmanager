@@ -9,11 +9,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Admin\Controllers;
 
+use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Factory;
 use Racketmanager\Admin\Presenters\Admin_Error_Bag_Mapper;
 use Racketmanager\Admin\Presenters\Admin_Plan_Presenter;
 use Racketmanager\Admin\View_Models\Tournament_Plan_Page_View_Model;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Finals_Config_Request_DTO;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Finals_Request_DTO;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
@@ -109,7 +108,7 @@ readonly final class Tournament_Plan_Admin_Controller {
     private function handle_save_tournament_plan( array $query, array $post, ?int $tournament_id ): array {
         $this->action_guard->assert_allowed( 'racketmanager_nonce', 'racketmanager_tournament-planner', 'edit_teams' );
 
-        $request              = new Tournament_Finals_Request_DTO( $post );
+        $request              = Tournament_Request_Factory::finals( $post );
         $tournament_id_posted = isset( $post['tournamentId'] ) ? intval( $post['tournamentId'] ) : $tournament_id;
 
         try {
@@ -209,7 +208,7 @@ readonly final class Tournament_Plan_Admin_Controller {
             );
         }
 
-        $config = new Tournament_Finals_Config_Request_DTO( $post );
+        $config = Tournament_Request_Factory::finals_config( $post );
 
         try {
             $response = $this->tournament_service->set_finals_config_for_tournament( $tournament_id_posted, $config );

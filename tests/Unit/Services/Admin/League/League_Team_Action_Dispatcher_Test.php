@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Team;
-use Racketmanager\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;

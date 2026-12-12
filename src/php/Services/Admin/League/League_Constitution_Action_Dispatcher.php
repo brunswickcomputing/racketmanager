@@ -21,8 +21,8 @@ use Racketmanager\Application\Admin\Commands\Add_Constitution_Teams_Command;
 use Racketmanager\Application\Admin\Commands\Generate_Constitution_Matches_Command;
 
 
-use Racketmanager\Admin\DTO\Action_Result_DTO;
-use Racketmanager\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;

@@ -4,10 +4,10 @@ declare( strict_types=1 );
 namespace Racketmanager\Services\Admin;
 
 use InvalidArgumentException;
-use Racketmanager\Admin\DTO\Action_Result_DTO;
-use Racketmanager\Admin\DTO\Admin_Message_Type;
-use Racketmanager\Admin\DTO\Championship\Draw_Action_Request_DTO;
-use Racketmanager\Admin\DTO\Overview\Tournament_Overview_Action_Request_DTO;
+use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Application\Tournament\DTO\Draw_Action_Request_DTO;
+use Racketmanager\Application\Admin\DTO\Overview\Tournament_Overview_Action_Request_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Fixture\Fixture_Time_Parser;

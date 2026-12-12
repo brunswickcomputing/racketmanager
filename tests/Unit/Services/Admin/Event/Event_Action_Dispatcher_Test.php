@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\Event;
-use Racketmanager\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;

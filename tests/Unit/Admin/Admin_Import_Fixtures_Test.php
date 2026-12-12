@@ -7,7 +7,7 @@ use Racketmanager\Application\Fixture\Ports\Fixture_Service_Interface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\League;
-use Racketmanager\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;

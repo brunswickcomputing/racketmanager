@@ -205,7 +205,7 @@ Add each rule in Appendix B as a ratchet and commit its baseline. P1 total: most
 | P1-4 | Remove the `?? $vars[...]` fallbacks. | — | — | DEL-5 (Done) |
 | P1-5 | Stop writing `$GLOBALS`; inject `$wpdb` into repositories. | — | — | DEL-2, INF-3 (Done; strict `wpdb` injection with no fallback, guarded by `repositories.require_wpdb_injection` (Repositories and Infrastructure/Migration), `repositories.no_wpdb_connection_fallback` and `all.no_globals_rendering_state`; AJAX callback seams and event/league global reads removed) |
 | P1-6 | Admin controllers and presenters type-hint Application ports, not `Services\*` classes. | L | Medium | APP-5 (done: Admin and Presentation depend on ports; `admin.no_concrete_services` and `presentation.no_concrete_services` are strict at zero) |
-| P1-7 | Move request DTOs and `Action_Result_DTO` to where Application may depend on them, or map them at the boundary. | M | Medium | APP-3 |
+| P1-7 | ~~Move request DTOs and `Action_Result_DTO` to where Application may depend on them, or map them at the boundary.~~ **Done (2026-12-11):** `Action_Result_DTO`, `Admin_Message_Type`, the Draw/Overview/Draw-data DTOs and the 12 Competition/Fixture/Tournament request DTOs now live in `Application/<Context>/DTO` as pure DTOs; WordPress sanitising moved to Infrastructure factories (`Competition_Entry_Request_Factory`, `Tournament_Request_Factory`, Fixture factory). `application.no_outer_layer_imports` baseline cut from 60 to 13. Remaining (APP-4/APP-8 ports, P2-2): `Option_Service` (Auth_Service, 4 email handlers), `Request_Context` (Get_Competition/Get_Tournament handlers), `Response` (Json_Response_Factory_Interface), `Wp_Scheduler` (Competition_Season_Handler), root `RacketManager` (4 email handlers). | M | Medium | APP-3 |
 | P1-8 | Run PHPCS, PHPStan (with a baseline) and ESLint in CI, alongside the existing SonarQube Cloud scan. | M | Medium | QA-2 |
 | P1-9 | Refresh `docs/architecture.md` and the stale comments in the architecture tests. | XS | Low | QA-3 |
 
@@ -318,7 +318,7 @@ Jest ratchet debt (`tests/js/architecture/baseline.json`): `templates.no_inline_
 | Proposed id | What it forbids | Roadmap | Closes | Baseline (historical snapshot, 2026-12-09) |
 |---|---|---|---|---|
 | `templates.no_unresolved_function_calls` (strict) | A bare function call in a template that is not a PHP, WordPress or declared plugin function | P0-7 | DEF-1, DEF-2 | strict (0) |
-| `application.no_outer_layer_imports` | `Infrastructure\*`, `Admin\*`, `Rest\*`, `Public\*` and the root `RacketManager` class in `Application/` | P1 | APP-3 | 60 |
+| `application.no_outer_layer_imports` | `Infrastructure\*`, `Admin\*`, `Rest\*`, `Public\*` and the root `RacketManager` class in `Application/` | P1 | APP-3 | 13 (was 60; P1-7 done) |
 | `application.no_wordpress_functions` | WordPress runtime calls in `Application/` (translation, options, hooks, scheduling, URLs) | P1 | APP-4 | 725 |
 | `application.no_wordpress_classes` | `WP_Error`, `WP_User`, `WP_Post`, `WP_Query` core classes in `Application/` | P1 | APP-8 | 50 |
 | `infrastructure.superglobals_only_in_request` (strict) | Superglobals in `Infrastructure/` outside `Wordpress/Request/` | P1 | INF-2 | 43 |

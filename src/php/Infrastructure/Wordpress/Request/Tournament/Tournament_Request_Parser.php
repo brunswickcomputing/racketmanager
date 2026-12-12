@@ -97,7 +97,7 @@ final class Tournament_Request_Parser {
      * @return Submit_Tournament_Entry_Command
      */
     public static function submit_tournament_entry( array $post ): Submit_Tournament_Entry_Command {
-        $dto = new Tournament_Entry_Request_DTO( $post );
+        $dto = Tournament_Request_Factory::entry( $post );
 
         return new Submit_Tournament_Entry_Command(
             tournament_id: $dto->tournament_id > 0 ? $dto->tournament_id : null,
@@ -124,7 +124,7 @@ final class Tournament_Request_Parser {
      * @return Submit_Tournament_Partner_Command
      */
     public static function submit_tournament_partner( array $post ): Submit_Tournament_Partner_Command {
-        $dto = new Tournament_Partner_Request_DTO( $post );
+        $dto = Tournament_Request_Factory::partner( $post );
 
         return new Submit_Tournament_Partner_Command(
             player_id: $dto->player_id,

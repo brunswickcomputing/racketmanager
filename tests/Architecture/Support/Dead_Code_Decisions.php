@@ -115,7 +115,7 @@ final class Dead_Code_Decisions {
      */
     public static function retained_groups(): array {
         return [
-            'Racketmanager\\Admin\\DTO\\Action_Result_DTO' => [
+            'Racketmanager\\Application\\Admin\\DTO\\Action_Result_DTO' => [
                 'category' => 'VIEW_MODEL_OR_DTO',
                 'evidence' => 'VERIFIED_VIEW_MODEL',
                 'reason'   => 'Action_Result_DTO::$entity_id is part of the admin PRG payload contract. In-tree templates currently read message/redirect fields; tests construct the DTO with entity_id. Removing it would shrink the command-result shape used by championship/finance dispatchers.',
@@ -899,7 +899,7 @@ final class Dead_Code_Decisions {
                     'validate_field_errors',
                 ],
             ],
-            'Racketmanager\\Infrastructure\\Wordpress\\Request\\Fixture\\Team_Result_Update_Request' => [
+            'Racketmanager\\Application\\Fixture\\DTO\\Team_Result_Update_Request' => [
                 'category' => 'VIEW_MODEL_OR_DTO',
                 'evidence' => 'VERIFIED_VIEW_MODEL',
                 'reason'   => 'Team_Result_Update_Request::$match_comments is optional POST commentary. Named request tests; result adapters currently persist comments via other DTO fields.',

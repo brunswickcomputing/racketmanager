@@ -9,9 +9,9 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Admin\Controllers;
 
+use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Factory;
 use Racketmanager\Admin\Presenters\Admin_Error_Bag_Mapper;
 use Racketmanager\Admin\View_Models\Tournament_Setup_Page_View_Model;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Championship_Rounds_Request_DTO;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
@@ -169,7 +169,7 @@ readonly final class Tournament_Setup_Admin_Controller {
             }
         }
 
-        $request = new Championship_Rounds_Request_DTO( $post );
+        $request = Tournament_Request_Factory::championship_rounds( $post );
 
         try {
             $response = $this->tournament_service->set_round_dates_for_tournament( $tournament_id, $request );

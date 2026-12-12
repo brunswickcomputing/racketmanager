@@ -10,7 +10,7 @@ use Racketmanager\Admin\Controllers\Cup_Matches_Admin_Controller;
 use Racketmanager\Admin\View_Models\Tournament_Fixtures_Page_View_Model;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\League;
-use Racketmanager\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Tournament\Championship;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
@@ -118,7 +118,7 @@ final class Cup_Matches_Admin_Controller_Test extends TestCase {
         $draw_handler = $this->createMock( Draw_Action_Handler_Interface::class );
         $draw_handler->expects( self::once() )
             ->method( 'manage_fixtures_in_league' )
-            ->willReturn( new \Racketmanager\Admin\DTO\Action_Result_DTO(
+            ->willReturn( new \Racketmanager\Application\Admin\DTO\Action_Result_DTO(
                 message: 'Matches saved',
                 message_type: Admin_Message_Type::SUCCESS,
                 tab_override: 'fixtures'

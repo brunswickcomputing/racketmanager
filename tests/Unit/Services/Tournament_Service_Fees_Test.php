@@ -3,12 +3,13 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Services;
 
+use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Factory;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_DTO;
+use Racketmanager\Application\Tournament\DTO\Tournament_Request_DTO;
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Charge_Repository;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
@@ -54,7 +55,7 @@ final class Tournament_Service_Fees_Test extends TestCase {
             $this->createMock( Option_Service::class )
         );
 
-        $request = new Tournament_Request_DTO(
+        $request = Tournament_Request_Factory::tournament(
             array(
                 'competition_id' => '10',
                 'season'         => '2026',

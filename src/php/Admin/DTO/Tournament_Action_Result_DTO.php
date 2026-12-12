@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Admin\DTO;
 
+use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
+
 /**
  * Represents the outcome of an admin tournament action.
  */

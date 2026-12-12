@@ -21,7 +21,7 @@ use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Date_Update_Request;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Option_Request;
-use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Result_Update_Request;
+use Racketmanager\Application\Fixture\DTO\Fixture_Result_Update_Request;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Switch_Teams_Request;
 use Racketmanager\Presentation\Presenters\Fixture_Presenter;
 use Racketmanager\Presentation\View_Models\Team_Match_Row_View_Model;

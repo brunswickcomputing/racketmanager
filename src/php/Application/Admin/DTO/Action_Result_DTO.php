@@ -1,7 +1,7 @@
 <?php
 declare( strict_types=1 );
 
-namespace Racketmanager\Admin\DTO;
+namespace Racketmanager\Application\Admin\DTO;
 
 /**
  * Carries the outcome data produced by an admin action.

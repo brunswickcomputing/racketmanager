@@ -15,12 +15,12 @@ use Racketmanager\Application\Tournament\Commands\Submit_Tournament_Partner_Comm
 use Racketmanager\Application\Tournament\Commands\Submit_Tournament_Partner_Handler;
 use Racketmanager\Application\Tournament\Commands\Withdraw_Tournament_Entry_Command;
 use Racketmanager\Application\Tournament\Commands\Withdraw_Tournament_Entry_Handler;
-use Racketmanager\Admin\DTO\Action_Result_DTO;
-use Racketmanager\Admin\DTO\Admin_Message_Type;
-use Racketmanager\Admin\DTO\Championship\Draw_Action_Request_DTO;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Entry_Request_DTO;
+use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Application\Tournament\DTO\Draw_Action_Request_DTO;
+use Racketmanager\Application\Tournament\DTO\Tournament_Entry_Request_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Entry_Response_DTO;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Partner_Request_DTO;
+use Racketmanager\Application\Tournament\DTO\Tournament_Partner_Request_DTO;
 use Racketmanager\Exceptions\Stripe_API_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Handler_Interface;

@@ -45,7 +45,7 @@ final class Competition_Request_Parser {
      * @return Submit_Cup_Entry_Command
      */
     public static function submit_cup_entry( array $post, ?int $user_id = null, bool $is_admin = false ): Submit_Cup_Entry_Command {
-        $dto = new Cup_Entry_Request_DTO( $post, user_id: $user_id, is_admin: $is_admin );
+        $dto = Competition_Entry_Request_Factory::cup( $post, user_id: $user_id, is_admin: $is_admin );
 
         return new Submit_Cup_Entry_Command(
             competition_id: $dto->competition_id,
@@ -68,7 +68,7 @@ final class Competition_Request_Parser {
      * @return Submit_League_Entry_Command
      */
     public static function submit_league_entry( array $post, ?int $user_id = null, bool $is_admin = false ): Submit_League_Entry_Command {
-        $dto = new League_Entry_Request_DTO( $post, user_id: $user_id, is_admin: $is_admin );
+        $dto = Competition_Entry_Request_Factory::league( $post, user_id: $user_id, is_admin: $is_admin );
 
         return new Submit_League_Entry_Command(
             competition_id: $dto->competition_id,

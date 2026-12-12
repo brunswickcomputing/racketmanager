@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Services;
 
+use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Factory;
 use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use PHPUnit\Framework\TestCase;
@@ -24,12 +25,10 @@ use Racketmanager\Domain\Competition\Season_Collection;
 use Racketmanager\Domain\DTO\League\League_Player_Entry_DTO;
 use Racketmanager\Domain\Enums\Team_Profile;
 use Racketmanager\Domain\Team\Team;
-use Racketmanager\Infrastructure\Wordpress\Request\Competition\Cup_Entry_Request_DTO;
-use Racketmanager\Infrastructure\Wordpress\Request\Competition\League_Entry_Request_DTO;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Entry_Request_DTO;
+use Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Entry_Request_Factory;
+use Racketmanager\Application\Tournament\DTO\Tournament_Entry_Request_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Entry_Response_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Invoice_Details_DTO;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Partner_Request_DTO;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Accepted_Event;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Submitted_Event;
@@ -354,7 +353,7 @@ class Competition_Entry_Service_Test extends TestCase {
             ],
             $overrides
         );
-        return new Tournament_Entry_Request_DTO( $data );
+        return Tournament_Request_Factory::entry( $data );
     }
 
     public function test_request_league_entry_rejects_event_outside_season_allowlist(): void {
@@ -362,7 +361,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
         $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ), $this->create_mock_team( 102, 'Club Team 2' ) );
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $this->create_league_entry_data() ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $this->create_league_entry_data() ) );
 
         $this->assert_league_entry_error( $result, 'event', 'One or more selected events are not available for this season' );
     }
@@ -372,7 +371,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
         $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ), $this->create_mock_team( 102, 'Club Team 2' ) );
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $this->create_league_entry_data() ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $this->create_league_entry_data() ) );
 
         $this->assert_league_entry_error( $result, 'event', 'One or more selected events are not available for this season' );
     }
@@ -382,7 +381,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
         $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ), $this->create_mock_team( 102, 'Club Team 2' ) );
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $this->create_league_entry_data() ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $this->create_league_entry_data() ) );
 
         $this->assertTrue( $result );
     }
@@ -392,7 +391,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
         $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ), $this->create_mock_team( 102, 'Club Team 2' ) );
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $this->create_league_entry_data() ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $this->create_league_entry_data() ) );
 
         $this->assertTrue( $result );
     }
@@ -402,7 +401,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
         $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ), $this->create_mock_team( 102, 'Club Team 2' ) );
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $this->create_league_entry_data() ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $this->create_league_entry_data() ) );
 
         $this->assertTrue( $result );
     }
@@ -411,7 +410,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->create_competition( [], [ 'entry_events' => null ] );
         $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
 
-        $request = new League_Entry_Request_DTO( $this->create_league_entry_data( [ 'event' => [ '10abc' ] ] ) );
+        $request = Competition_Entry_Request_Factory::league( $this->create_league_entry_data( [ 'event' => [ '10abc' ] ] ) );
         $result  = $this->service->request_league_entry( $request );
 
         $this->assert_league_entry_error( $result, 'event', 'One or more selected events are not available for this season' );
@@ -422,7 +421,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $competition->set_is_open( true );
         $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
 
-        $request = new Cup_Entry_Request_DTO(
+        $request = Competition_Entry_Request_Factory::cup(
             [
                 'competitionId' => '1',
                 'season'        => '2026',
@@ -442,7 +441,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->create_competition( [], [ 'entry_events' => null ] );
         $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
 
-        $request = new Cup_Entry_Request_DTO(
+        $request = Competition_Entry_Request_Factory::cup(
             [
                 'competitionId' => '1',
                 'season'        => '2026',
@@ -482,7 +481,7 @@ class Competition_Entry_Service_Test extends TestCase {
             ]
         );
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assert_league_entry_error(
             $result,
@@ -499,7 +498,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->league_team_repository->expects( $this->never() )->method( 'find_teams_to_withdraw_from_league' );
         $this->competition_service->expects( $this->never() )->method( 'set_court_availability' );
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $this->create_single_team_league_entry_data() ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $this->create_single_team_league_entry_data() ) );
 
         $this->assert_league_entry_error( $result, 'teamEvent-10-101', 'Team does not belong to this club and event' );
     }
@@ -530,7 +529,7 @@ class Competition_Entry_Service_Test extends TestCase {
             'event_teams'  => [ 10 => '101,102' ],
             'missed_teams' => [ 10 => [ '102' ] ],
         ] );
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post ) );
 
         $this->assertTrue( $result );
     }
@@ -556,7 +555,7 @@ class Competition_Entry_Service_Test extends TestCase {
             'event_teams'  => [ 10 => '101,102' ],
             'missed_teams' => [ 10 => [ '102' ] ],
         ] );
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post ) );
 
         $this->assertTrue( $result );
     }
@@ -575,7 +574,7 @@ class Competition_Entry_Service_Test extends TestCase {
             ->willReturn( [ $active_row ] );
         $this->league_team_repository->expects( $this->atLeastOnce() )->method( 'save' );
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $this->create_single_team_league_entry_data() ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $this->create_single_team_league_entry_data() ) );
 
         $this->assertTrue( $result );
     }
@@ -592,7 +591,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1', 1, 'XD' ) );
         $this->setup_match_secretary_and_notifications();
 
-        $request = new Cup_Entry_Request_DTO(
+        $request = Competition_Entry_Request_Factory::cup(
             [
                 'competitionId' => '1',
                 'season'        => '2026',
@@ -622,7 +621,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->setup_mock_teams( $this->create_mock_team( 101, 'Other Club Team 1', 42, 'XD' ) );
         $this->league_team_repository->expects( $this->never() )->method( 'save' );
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $this->create_single_team_league_entry_data() ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $this->create_single_team_league_entry_data() ) );
 
         $this->assert_league_entry_error( $result, 'teamEvent-10-101', 'Team does not belong to this club and event' );
     }
@@ -640,7 +639,7 @@ class Competition_Entry_Service_Test extends TestCase {
             ]
         );
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assert_league_entry_error(
             $result,
@@ -657,7 +656,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->competition_service->method( 'get_event_by_id' )->willReturn( $event );
         $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ) );
 
-        $request = new Cup_Entry_Request_DTO(
+        $request = Competition_Entry_Request_Factory::cup(
             [
                 'competitionId' => '1',
                 'season'        => '2026',
@@ -694,7 +693,7 @@ class Competition_Entry_Service_Test extends TestCase {
             ]
         );
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assert_league_entry_error(
             $result,
@@ -716,7 +715,7 @@ class Competition_Entry_Service_Test extends TestCase {
             ]
         );
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assert_league_entry_error( $result, 'matchtime-10-102', 'Match overlap' );
     }
@@ -736,7 +735,7 @@ class Competition_Entry_Service_Test extends TestCase {
             ]
         );
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assert_league_entry_error(
             $result,
@@ -769,7 +768,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->competition_service->expects( $this->once() )->method( 'set_court_availability' );
         $this->setup_match_secretary_and_notifications();
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assertTrue( $result );
     }
@@ -791,7 +790,7 @@ class Competition_Entry_Service_Test extends TestCase {
             ]
         );
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assertInstanceOf( WP_Error::class, $result );
         $this->assertSame( [ 'event' ], $result->get_error_codes() );
@@ -811,7 +810,7 @@ class Competition_Entry_Service_Test extends TestCase {
             ]
         );
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         // Must still detect that persisted team 101 is Team 1 and fail the weekend check
         $this->assert_league_entry_error( $result, 'matchday-10-101' );
@@ -839,7 +838,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->competition_service->expects( $this->once() )->method( 'set_court_availability' )->with( 1, 1, 4 );
         $this->setup_match_secretary_and_notifications();
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assertTrue( $result );
     }
@@ -850,7 +849,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->team_repository->method( 'find_by_id' )->willReturn( null );
 
         $post_data = $this->create_single_team_league_entry_data( 999, 'Forged Team 1' );
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assert_league_entry_error( $result, 'teamEvent-10-999', 'Team not found' );
     }
@@ -862,7 +861,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ) );
 
         $post_data = $this->create_single_team_league_entry_data( 101, 'Club Team 1', [ 'clubId' => '999' ] );
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assert_league_entry_error( $result, 'club', 'Club not found' );
         $this->assertSame( [ 'club' ], $result->get_error_codes() );
@@ -907,7 +906,7 @@ class Competition_Entry_Service_Test extends TestCase {
             'matchtime'            => [ 10 => [ 102 => '19:00:00' ], 20 => [ 101 => '14:00:00' ] ],
         ];
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assertInstanceOf( WP_Error::class, $result );
         $this->assertSame( [ 'matchday-20-101' ], $result->get_error_codes() );
@@ -949,7 +948,7 @@ class Competition_Entry_Service_Test extends TestCase {
             'matchtime'            => [ 10 => [ 102 => '14:00:00' ], 20 => [ 101 => '19:00:00' ] ],
         ];
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assertInstanceOf( WP_Error::class, $result );
         $this->assertSame( [ 'event' ], $result->get_error_codes() );
@@ -1004,7 +1003,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->competition_service->expects( $this->once() )->method( 'set_court_availability' )->with( 1, 1, 4 );
         $this->setup_match_secretary_and_notifications();
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assertTrue( $result );
     }
@@ -1051,7 +1050,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->competition_service->expects( $this->once() )->method( 'set_court_availability' )->with( 1, 1, 8 );
         $this->setup_match_secretary_and_notifications();
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assertTrue( $result );
     }
@@ -1078,7 +1077,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->league_team_repository->expects( $this->never() )->method( 'save' );
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assert_league_entry_error(
             $result,
@@ -1107,7 +1106,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->competition_service->expects( $this->once() )->method( 'set_court_availability' )->with( 1, 1, 4 );
         $this->setup_match_secretary_and_notifications();
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assertTrue( $result );
     }
@@ -1152,7 +1151,7 @@ class Competition_Entry_Service_Test extends TestCase {
             'matchtime'          => [ 10 => [ 101 => '19:00:00' ], 20 => [ 201 => '19:00:00' ] ],
         ];
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assert_league_entry_error(
             $result,
@@ -1222,7 +1221,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->competition_service->expects( $this->once() )->method( 'set_court_availability' )->with( 1, 1, 2 );
         $this->setup_match_secretary_and_notifications();
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assertTrue( $result );
     }
@@ -1255,7 +1254,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->competition_service->expects( $this->once() )->method( 'set_court_availability' );
         $this->setup_match_secretary_and_notifications();
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assertTrue( $result );
     }
@@ -1285,7 +1284,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->competition_service->expects( $this->once() )->method( 'set_court_availability' )->with( 1, 1, 4 );
         $this->setup_match_secretary_and_notifications();
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assertTrue( $result );
     }
@@ -1314,7 +1313,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->competition_service->expects( $this->once() )->method( 'set_court_availability' )->with( 1, 1, 4 );
         $this->setup_match_secretary_and_notifications();
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assertTrue( $result );
     }
@@ -1347,7 +1346,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->competition_service->expects( $this->once() )->method( 'set_court_availability' )->with( 1, 1, 4 );
         $this->setup_match_secretary_and_notifications();
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assertTrue( $result );
         $this->assertSame( Team_Profile::ACTIVE, $pending_league_team->get_profile_enum() );
@@ -1382,7 +1381,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->competition_service->expects( $this->once() )->method( 'set_court_availability' )->with( 1, 1, 4 );
         $this->setup_match_secretary_and_notifications();
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assertTrue( $result );
     }
@@ -1429,7 +1428,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->competition_service->expects( $this->once() )->method( 'set_court_availability' )->with( 1, 1, 4 );
         $this->setup_match_secretary_and_notifications();
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assertTrue( $result );
     }
@@ -1471,7 +1470,7 @@ class Competition_Entry_Service_Test extends TestCase {
                 }
             );
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
 
         $this->assertInstanceOf( WP_Error::class, $result );
         $codes = $result->get_error_codes();
@@ -1519,7 +1518,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->league_team_repository->expects( $this->atLeastOnce() )
             ->method( 'save' );
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
         $this->assertTrue( $result );
     }
 
@@ -1554,7 +1553,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->league_team_repository->expects( $this->atLeastOnce() )
             ->method( 'save' );
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
         $this->assertTrue( $result );
     }
 
@@ -1583,7 +1582,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->league_team_repository->expects( $this->never() )->method( 'save' );
         $this->competition_service->expects( $this->never() )->method( 'set_court_availability' );
 
-        $result = $this->service->request_league_entry( new League_Entry_Request_DTO( $post_data ) );
+        $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post_data ) );
         $this->assertInstanceOf( WP_Error::class, $result );
         $this->assertContains( 'teamEvent-10-102', $result->get_error_codes() );
     }
@@ -4376,7 +4375,7 @@ class Competition_Entry_Service_Test extends TestCase {
                 }
             );
 
-        $partner_request = new Tournament_Partner_Request_DTO(
+        $partner_request = Tournament_Request_Factory::partner(
             [
                 'playerId'     => 10,
                 'partnerId'    => 20,
@@ -4406,7 +4405,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $partner = $this->create_tournament_player( 20, 'M', 1992 );
         $this->player_service->method( 'get_player' )->willReturn( $partner );
 
-        $partner_request = new Tournament_Partner_Request_DTO(
+        $partner_request = Tournament_Request_Factory::partner(
             [
                 'playerId'     => 10,
                 'partnerId'    => 20,

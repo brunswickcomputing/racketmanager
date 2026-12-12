@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Racketmanager\Tests\Unit\Domain\Tournament;
 
+use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Factory;
 use Error;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -16,7 +17,7 @@ use Racketmanager\Domain\DTO\Tournament\Tournament_Update_DTO;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Domain\Tournament\Tournament_Factory;
 use Racketmanager\Domain\Value_Objects\Date_Range;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_DTO;
+use Racketmanager\Application\Tournament\DTO\Tournament_Request_DTO;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Services\Competition_Service;
@@ -87,7 +88,7 @@ final class Tournament_Test extends TestCase {
             'grade'            => 'A',
             'num_entries'      => 32,
         ];
-        $request = new Tournament_Request_DTO( $request_data )->to_update_dto();
+        $request = Tournament_Request_Factory::tournament( $request_data )->to_update_dto();
         $this->assertInstanceOf( Tournament_Update_DTO::class, $request );
 
         $tournament->update_from_request( $request );

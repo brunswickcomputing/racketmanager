@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Tournament\Commands;
 
-use Racketmanager\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Handler_Interface;
 
 /**

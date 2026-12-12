@@ -9,10 +9,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Tournament;
 
+use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Factory;
 use Racketmanager\Application\Admin\Ports\Tournament_Action_Dispatcher_Interface;
-use Racketmanager\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Admin\DTO\Tournament_Action_Result_DTO;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_DTO;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Updated_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
@@ -48,7 +48,7 @@ class Tournament_Action_Dispatcher implements Tournament_Action_Dispatcher_Inter
     private function handle_add( array $post ): Tournament_Action_Result_DTO {
         $this->action_guard->assert_allowed( 'racketmanager_nonce', 'racketmanager_add-tournament', 'edit_teams' );
 
-        $request  = new Tournament_Request_DTO( $post );
+        $request  = Tournament_Request_Factory::tournament( $post );
         $response = $this->tournament_service->add_tournament( $request );
 
         if ( is_wp_error( $response ) ) {
@@ -71,7 +71,7 @@ class Tournament_Action_Dispatcher implements Tournament_Action_Dispatcher_Inter
     private function handle_edit( ?int $tournament_id, array $post ): Tournament_Action_Result_DTO {
         $this->action_guard->assert_allowed( 'racketmanager_nonce', 'racketmanager_manage-tournament', 'edit_teams' );
 
-        $request = new Tournament_Request_DTO( $post );
+        $request = Tournament_Request_Factory::tournament( $post );
 
         try {
             $response = $this->tournament_service->update_tournament( $request );

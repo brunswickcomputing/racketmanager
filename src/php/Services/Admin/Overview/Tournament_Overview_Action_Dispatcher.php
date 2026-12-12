@@ -12,8 +12,8 @@ namespace Racketmanager\Services\Admin\Overview;
 use Racketmanager\Application\Admin\Ports\Tournament_Overview_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Admin\Ports\Tournament_Overview_Action_Handler_Interface;
-use Racketmanager\Admin\DTO\Action_Result_DTO;
-use Racketmanager\Admin\DTO\Overview\Tournament_Overview_Action_Request_DTO;
+use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Overview\Tournament_Overview_Action_Request_DTO;
 
 /**
  * Dispatches tournament overview actions to the corresponding handler.

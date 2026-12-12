@@ -12,7 +12,7 @@ namespace Tests\Unit\Services\Admin\Result;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Admin\Commands\Results_Checker_Handler;
-use Racketmanager\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\DTO\Result\Results_Checker_Data;
 use Racketmanager\Domain\Result\Results_Checker;
 use Racketmanager\Exceptions\Invalid_Status_Exception;

@@ -12,8 +12,8 @@ namespace Racketmanager\Services\Admin\League;
 
 use Racketmanager\Application\Admin\Ports\Event_Setup_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Validation\Match_Date_Round_Validator;
-use Racketmanager\Admin\DTO\Action_Result_DTO;
-use Racketmanager\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;

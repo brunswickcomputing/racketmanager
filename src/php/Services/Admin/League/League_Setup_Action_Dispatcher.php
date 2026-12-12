@@ -17,8 +17,8 @@ use Racketmanager\Application\Admin\Commands\Set_League_Match_Dates_Command;
 use Racketmanager\Application\Admin\Commands\Calculate_League_Ratings_Command;
 
 
-use Racketmanager\Admin\DTO\Action_Result_DTO;
-use Racketmanager\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;

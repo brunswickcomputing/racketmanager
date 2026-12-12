@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Competition\Commands;
 
-use Racketmanager\Infrastructure\Wordpress\Request\Competition\Cup_Entry_Request_DTO;
+use Racketmanager\Application\Competition\DTO\Cup_Entry_Request_DTO;
 
 /**
  * Represents an immutable command for submitting a club's cup entry.

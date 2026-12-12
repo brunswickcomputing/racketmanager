@@ -5,8 +5,8 @@ namespace Racketmanager\Application\Competition\Ports;
 
 use Racketmanager\Domain\DTO\Tournament\Tournament_Entry_Response_DTO;
 use Racketmanager\Domain\Tournament\Tournament_Entry;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Entry_Request_DTO;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Partner_Request_DTO;
+use Racketmanager\Application\Tournament\DTO\Tournament_Entry_Request_DTO;
+use Racketmanager\Application\Tournament\DTO\Tournament_Partner_Request_DTO;
 use WP_Error;
 
 /**

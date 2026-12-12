@@ -15,7 +15,7 @@ interface League_Constitution_Action_Dispatcher_Interface {
      * @param array<string, mixed> $post Dispatch context.
      * @param object|null          $event Dispatch context.
      *
-     * @return \Racketmanager\Admin\DTO\Action_Result_DTO
+     * @return \Racketmanager\Application\Admin\DTO\Action_Result_DTO
      *
      * @todo P1-7 Move transport DTOs to the Application boundary and restore precise native types.
      */

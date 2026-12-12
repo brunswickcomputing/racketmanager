@@ -3,10 +3,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Tournament;
 
+use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Factory;
 use Racketmanager\Application\Admin\Ports\Tournament_Information_Action_Dispatcher_Interface;
-use Racketmanager\Admin\DTO\Action_Result_DTO;
-use Racketmanager\Admin\DTO\Admin_Message_Type;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Information_Request_DTO;
+use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Exceptions\Invalid_Argument_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
@@ -55,7 +55,7 @@ final readonly class Tournament_Information_Action_Dispatcher implements Tournam
             $this->action_guard->assert_allowed( 'racketmanager_nonce', 'racketmanager_tournament-information', 'edit_teams' );
 
             try {
-                $tournament_information = new Tournament_Information_Request_DTO( $post );
+                $tournament_information = Tournament_Request_Factory::information( $post );
                 $response               = $this->tournament_service->set_tournament_information( $tournament_id, $tournament_information );
 
                 if ( is_WP_Error( $response ) ) {

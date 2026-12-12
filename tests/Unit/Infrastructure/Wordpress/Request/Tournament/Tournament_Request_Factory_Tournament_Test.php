@@ -3,13 +3,14 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Request\Tournament;
 
+use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Factory;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_DTO;
+use Racketmanager\Application\Tournament\DTO\Tournament_Request_DTO;
 
-final class Tournament_Request_DTO_Test extends TestCase {
+final class Tournament_Request_Factory_Tournament_Test extends TestCase {
 
     public function test_entry_events_absent_when_set_flag_not_submitted(): void {
-        $dto = new Tournament_Request_DTO(
+        $dto = Tournament_Request_Factory::tournament(
             [
                 'tournament_id'   => '10',
                 'tournamentName'  => 'Summer Open',
@@ -22,7 +23,7 @@ final class Tournament_Request_DTO_Test extends TestCase {
     }
 
     public function test_entry_events_empty_when_set_flag_submitted_without_events(): void {
-        $dto = new Tournament_Request_DTO(
+        $dto = Tournament_Request_Factory::tournament(
             [
                 'tournament_id'               => '10',
                 'tournamentName'              => 'Summer Open',
@@ -36,7 +37,7 @@ final class Tournament_Request_DTO_Test extends TestCase {
     }
 
     public function test_entry_events_parsed_as_unique_integers_when_events_submitted(): void {
-        $dto = new Tournament_Request_DTO(
+        $dto = Tournament_Request_Factory::tournament(
             [
                 'tournament_id'               => '10',
                 'tournamentName'              => 'Summer Open',

@@ -17,7 +17,7 @@ use Racketmanager\Application\Fixture\DTOs\Fixture_Switch_Teams_Read_Model;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Date_Update_Request;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Details_DTO;
-use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Result_Update_Request;
+use Racketmanager\Application\Fixture\DTO\Fixture_Result_Update_Request;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Status_Update_Request;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Switch_Teams_Request;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Update_Response;

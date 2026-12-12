@@ -4,8 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Admin\Commands;
 
 use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Admin\DTO\Action_Result_DTO;
-use Racketmanager\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;

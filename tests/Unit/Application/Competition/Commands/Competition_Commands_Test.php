@@ -16,8 +16,8 @@ use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Request_Parser;
-use Racketmanager\Infrastructure\Wordpress\Request\Competition\Cup_Entry_Request_DTO;
-use Racketmanager\Infrastructure\Wordpress\Request\Competition\League_Entry_Request_DTO;
+use Racketmanager\Application\Competition\DTO\Cup_Entry_Request_DTO;
+use Racketmanager\Application\Competition\DTO\League_Entry_Request_DTO;
 use WP_Error;
 
 require_once dirname( __DIR__, 4 ) . '/wp-stubs.php';

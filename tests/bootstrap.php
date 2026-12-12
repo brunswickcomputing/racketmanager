@@ -11,16 +11,16 @@ require_once __DIR__ . '/wp-stubs.php';
 // Fallback (and also a supplement) for when:
 // - composer hasn't been run in this plugin folder, OR
 // - an autoloader exists but doesn't include this plugin's src/php PSR-4 mapping.
-if ( ! enum_exists( 'Racketmanager\\Admin\\DTO\\Admin_Message_Type' ) ) {
-    require_once __DIR__ . '/../src/php/Admin/DTO/Admin_Message_Type.php';
+if ( ! enum_exists( 'Racketmanager\\Application\\Admin\\DTO\\Admin_Message_Type' ) ) {
+    require_once __DIR__ . '/../src/php/Application/Admin/DTO/Admin_Message_Type.php';
 }
 
-if ( ! class_exists( 'Racketmanager\\Admin\\DTO\\Action_Result_DTO' ) ) {
-    require_once __DIR__ . '/../src/php/Admin/DTO/Action_Result_DTO.php';
+if ( ! class_exists( 'Racketmanager\\Application\\Admin\\DTO\\Action_Result_DTO' ) ) {
+    require_once __DIR__ . '/../src/php/Application/Admin/DTO/Action_Result_DTO.php';
 }
 
-if ( ! class_exists( 'Racketmanager\\Admin\\DTO\\Championship\\Draw_Action_Request_DTO' ) ) {
-    require_once __DIR__ . '/../src/php/Admin/DTO/Championship/Draw_Action_Request_DTO.php';
+if ( ! class_exists( 'Racketmanager\\Application\\Tournament\\DTO\\Draw_Action_Request_DTO' ) ) {
+    require_once __DIR__ . '/../src/php/Application/Tournament/DTO/Draw_Action_Request_DTO.php';
 }
 
 if ( ! class_exists( 'Racketmanager\\Admin\\DTO\\Championship\\Draw_Action_Response_DTO' ) ) {

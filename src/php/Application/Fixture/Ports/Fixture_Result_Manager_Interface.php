@@ -9,9 +9,9 @@ use Racketmanager\Domain\DTO\Fixture\Fixture_Update_Response;
 use Racketmanager\Domain\DTO\Fixture\Team_Result_Response;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Result\Result;
-use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Result_Update_Request;
-use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Team_Result_Confirmation_Request;
-use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Team_Result_Update_Request;
+use Racketmanager\Application\Fixture\DTO\Fixture_Result_Update_Request;
+use Racketmanager\Application\Fixture\DTO\Team_Result_Confirmation_Request;
+use Racketmanager\Application\Fixture\DTO\Team_Result_Update_Request;
 
 /**
  * Port interface for managing fixture results and state transitions.

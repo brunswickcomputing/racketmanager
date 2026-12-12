@@ -13,14 +13,12 @@ use Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Query;
 use Racketmanager\Exceptions\Fixture_Update_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Date_Update_Request;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Reset_Request;
-use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Result_Update_Request;
+use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Result_Request_Factory;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Status_Options_Request;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Switch_Teams_Request;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Option_Request;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Rubber_Status_Options_Request;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Status_Update_Request;
-use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Team_Result_Confirmation_Request;
-use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Team_Result_Update_Request;
 use Racketmanager\Domain\Fixture\Fixture_Time_Parser;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Exceptions\Database_Operation_Exception;
@@ -136,7 +134,7 @@ readonly class Fixture_Ajax_Adapter {
         }
 
         try {
-            $request    = Fixture_Result_Update_Request::from_post( $post );
+            $request    = Fixture_Result_Request_Factory::fixture_result_update( $post );
             $fixture_id = $request->fixture_id;
 
             $fixture_repository = $this->fixture_repository();
@@ -622,7 +620,7 @@ readonly class Fixture_Ajax_Adapter {
                 throw new Fixture_Update_Exception();
             }
 
-            $request = Team_Result_Update_Request::from_post( $post );
+            $request = Fixture_Result_Request_Factory::team_result_update( $post );
 
             $fixture_repository = $this->fixture_repository();
             $fixture            = $fixture_repository->find_by_id( $request->match_id );
@@ -640,7 +638,7 @@ readonly class Fixture_Ajax_Adapter {
                     $result_response = $result_manager->handle_team_result_update( $fixture, $request );
                     break;
                 case 'confirm':
-                    $request         = Team_Result_Confirmation_Request::from_post( $post );
+                    $request         = Fixture_Result_Request_Factory::team_result_confirmation( $post );
                     $result_response = $result_manager->handle_team_result_confirmation( $fixture, $request );
                     break;
                 default:

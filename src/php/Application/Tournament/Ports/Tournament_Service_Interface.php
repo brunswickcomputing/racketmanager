@@ -5,18 +5,18 @@ namespace Racketmanager\Application\Tournament\Ports;
 
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
-use Racketmanager\Admin\DTO\Tournament\Tournament_Draw_Data_DTO;
+use Racketmanager\Application\Tournament\DTO\Tournament_Draw_Data_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Details_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Event_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Overview_DTO;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Player_Event_Details_DTO;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Tournament\Tournament;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Championship_Rounds_Request_DTO;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Finals_Config_Request_DTO;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Finals_Request_DTO;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Information_Request_DTO;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_DTO;
+use Racketmanager\Application\Tournament\DTO\Championship_Rounds_Request_DTO;
+use Racketmanager\Application\Tournament\DTO\Tournament_Finals_Config_Request_DTO;
+use Racketmanager\Application\Tournament\DTO\Tournament_Finals_Request_DTO;
+use Racketmanager\Application\Tournament\DTO\Tournament_Information_Request_DTO;
+use Racketmanager\Application\Tournament\DTO\Tournament_Request_DTO;
 use stdClass;
 use WP_Error;
 

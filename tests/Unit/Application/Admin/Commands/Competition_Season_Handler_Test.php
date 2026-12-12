@@ -5,7 +5,7 @@ namespace Racketmanager\Tests\Unit\Application\Admin\Commands;
 
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Application\Admin\Commands\Add_Competition_Season_Command;
 use Racketmanager\Application\Admin\Commands\Competition_Season_Handler;
 use Racketmanager\Application\Admin\Commands\Edit_Competition_Season_Command;

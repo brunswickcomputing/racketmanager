@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Services;
 
+use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Factory;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\Competition;
@@ -13,7 +14,7 @@ use Racketmanager\Domain\Competition\Season_Collection;
 use Racketmanager\Domain\Competition\Competition_Settings;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Championship_Rounds_Request_DTO;
+use Racketmanager\Application\Tournament\DTO\Championship_Rounds_Request_DTO;
 use Racketmanager\RacketManager;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
@@ -468,7 +469,7 @@ class Competition_Service_Test extends TestCase {
         $this->competition_repository->method( 'find_by_id' )->willReturn( $competition );
         $this->competition_repository->expects( $this->once() )->method( 'save' )->with( $competition )->willReturn( true );
 
-        $request = new Championship_Rounds_Request_DTO(
+        $request = Tournament_Request_Factory::championship_rounds(
             [
                 'season' => '2026',
                 'rounds' => [

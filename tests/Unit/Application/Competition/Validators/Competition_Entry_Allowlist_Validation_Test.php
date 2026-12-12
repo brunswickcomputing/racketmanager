@@ -56,7 +56,7 @@ final class Competition_Entry_Allowlist_Validation_Test extends TestCase {
             'event'     => [ '10abc', '-3', '0', 'abc', [ 'nested' ] ],
             'teamEvent' => [ '10abc' => [ 101 ] ],
         ];
-        $dto = new \Racketmanager\Infrastructure\Wordpress\Request\Competition\League_Entry_Request_DTO( $data );
+        $dto = \Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Entry_Request_Factory::league( $data );
         $validator = ( new Competition_Entry_Input_Validator() )->events_allowed( $dto->events_entered, [ 10, 20 ] );
 
         $this->assertSame( [ '10abc', -3, 0, 'abc', 'invalid_event' ], array_keys( $dto->events_entered ) );
@@ -68,7 +68,7 @@ final class Competition_Entry_Allowlist_Validation_Test extends TestCase {
         $data = [
             'event' => [ '10abc', '-3', '0', 'abc', [ 'nested' ] ],
         ];
-        $dto = new \Racketmanager\Infrastructure\Wordpress\Request\Competition\Cup_Entry_Request_DTO( $data );
+        $dto = \Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Entry_Request_Factory::cup( $data );
         $validator = ( new Competition_Entry_Input_Validator() )->events_allowed( $dto->events_entered, [ 10, 20 ] );
 
         $this->assertSame( [ '10abc', -3, 0, 'abc', 'invalid_event' ], array_keys( $dto->events_entered ) );

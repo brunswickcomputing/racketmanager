@@ -6,10 +6,10 @@ declare( strict_types=1 );
  * NOTE: Controller is responsible for capability and nonce validation.
  *
  * @package RacketManager
- * @subpackage Admin/DTO/Championship
+ * @subpackage Application/Tournament/DTO
  */
 
-namespace Racketmanager\Admin\DTO\Championship;
+namespace Racketmanager\Application\Tournament\DTO;
 
 /**
  * Carries draw action request data for a tournament.

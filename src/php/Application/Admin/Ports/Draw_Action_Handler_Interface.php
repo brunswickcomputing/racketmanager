@@ -11,8 +11,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Admin\Ports;
 
-use Racketmanager\Admin\DTO\Action_Result_DTO;
-use Racketmanager\Admin\DTO\Championship\Draw_Action_Request_DTO;
+use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Application\Tournament\DTO\Draw_Action_Request_DTO;
 
 interface Draw_Action_Handler_Interface {
     /**

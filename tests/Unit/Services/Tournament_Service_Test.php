@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Services;
 
+use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Factory;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -17,8 +18,8 @@ use Racketmanager\Exceptions\Invalid_Argument_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Finals_Config_Request_DTO;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_DTO;
+use Racketmanager\Application\Tournament\DTO\Tournament_Finals_Config_Request_DTO;
+use Racketmanager\Application\Tournament\DTO\Tournament_Request_DTO;
 use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Charge_Repository;
@@ -69,7 +70,7 @@ class Tournament_Service_Test extends TestCase {
         $repository->expects( self::never() )->method( 'save_with_charge' );
 
         $result = $this->make_tournament_service( $repository )->add_tournament(
-            new Tournament_Request_DTO(
+            Tournament_Request_Factory::tournament(
                 [
                     'tournamentName' => 'Tournament Test',
                     'competition_id' => 1,
@@ -96,7 +97,7 @@ class Tournament_Service_Test extends TestCase {
         $repository->expects( self::never() )->method( 'save_with_charge' );
 
         $result = $this->make_tournament_service( $repository )->add_tournament(
-            new Tournament_Request_DTO(
+            Tournament_Request_Factory::tournament(
                 [
                     'tournamentName' => 'Tournament Test',
                     'competition_id' => 1,
@@ -123,7 +124,7 @@ class Tournament_Service_Test extends TestCase {
         $repository->expects( self::never() )->method( 'save_with_charge' );
 
         $result = $this->make_tournament_service( $repository )->add_tournament(
-            new Tournament_Request_DTO(
+            Tournament_Request_Factory::tournament(
                 [
                     'tournamentName' => 'Tournament Test',
                     'competition_id' => 1,
@@ -365,7 +366,7 @@ class Tournament_Service_Test extends TestCase {
         $tournament_repository->method( 'find_by_id' )->willReturn( $this->createStub( Tournament::class ) );
         $service = $this->get_mocked_service( $tournament_repository );
 
-        $result = $service->set_finals_config_for_tournament( 3, new Tournament_Finals_Config_Request_DTO( [] ) );
+        $result = $service->set_finals_config_for_tournament( 3, Tournament_Request_Factory::finals_config( [] ) );
 
         self::assertInstanceOf( \WP_Error::class, $result );
         self::assertSame( [ 'start_time', 'numCourtsAvailable', 'timeIncrement' ], $result->get_error_codes() );
@@ -533,7 +534,7 @@ class Tournament_Service_Test extends TestCase {
             $data['tournament_entry_events']     = $entry_events;
         }
 
-        return new Tournament_Request_DTO( $data );
+        return Tournament_Request_Factory::tournament( $data );
     }
 
     public function test_get_unavailable_entry_events_resolves_submitted_ids_once_and_rejects_foreign_and_out_of_season(): void {

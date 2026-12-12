@@ -3,10 +3,11 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Request\Tournament;
 
+use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Factory;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Partner_Request_DTO;
+use Racketmanager\Application\Tournament\DTO\Tournament_Partner_Request_DTO;
 
-class Tournament_Partner_Request_DTO_Test extends TestCase {
+class Tournament_Request_Factory_Partner_Test extends TestCase {
 
     public function test_construct_with_camel_case_payload(): void {
         $data = [
@@ -18,7 +19,7 @@ class Tournament_Partner_Request_DTO_Test extends TestCase {
             'modal'        => 'partner-modal',
         ];
 
-        $dto = new Tournament_Partner_Request_DTO( $data );
+        $dto = Tournament_Request_Factory::partner( $data );
 
         $this->assertSame( 8, $dto->tournament_id );
         $this->assertSame( 3, $dto->player_id );
@@ -36,7 +37,7 @@ class Tournament_Partner_Request_DTO_Test extends TestCase {
             'event_id'      => '9',
         ];
 
-        $dto = new Tournament_Partner_Request_DTO( $data );
+        $dto = Tournament_Request_Factory::partner( $data );
 
         $this->assertSame( 12, $dto->tournament_id );
         $this->assertSame( 6, $dto->player_id );
@@ -49,7 +50,7 @@ class Tournament_Partner_Request_DTO_Test extends TestCase {
             'tournament' => '25',
         ];
 
-        $dto = new Tournament_Partner_Request_DTO( $data );
+        $dto = Tournament_Request_Factory::partner( $data );
 
         $this->assertSame( 25, $dto->tournament_id );
     }
@@ -67,7 +68,7 @@ class Tournament_Partner_Request_DTO_Test extends TestCase {
             'event_id'      => '40',
         ];
 
-        $dto = new Tournament_Partner_Request_DTO( $data );
+        $dto = Tournament_Request_Factory::partner( $data );
 
         $this->assertSame( 8, $dto->tournament_id );
         $this->assertSame( 3, $dto->player_id );
@@ -87,7 +88,7 @@ class Tournament_Partner_Request_DTO_Test extends TestCase {
             'event_id'     => '5',
         ];
 
-        $dto = new Tournament_Partner_Request_DTO( $data );
+        $dto = Tournament_Request_Factory::partner( $data );
 
         $this->assertSame( 17, $dto->tournament_id );
         $this->assertSame( 8, $dto->player_id );
@@ -100,12 +101,12 @@ class Tournament_Partner_Request_DTO_Test extends TestCase {
             'tournament_id' => '',
             'tournament'    => '33',
         ];
-        $legacy_dto = new Tournament_Partner_Request_DTO( $legacy_data );
+        $legacy_dto = Tournament_Request_Factory::partner( $legacy_data );
         $this->assertSame( 33, $legacy_dto->tournament_id );
     }
 
     public function test_empty_payload_defaults_to_null(): void {
-        $dto = new Tournament_Partner_Request_DTO( [] );
+        $dto = Tournament_Request_Factory::partner( [] );
 
         $this->assertNull( $dto->tournament_id );
         $this->assertNull( $dto->player_id );

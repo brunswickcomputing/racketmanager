@@ -3,10 +3,11 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Request\Tournament;
 
+use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Factory;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Entry_Request_DTO;
+use Racketmanager\Application\Tournament\DTO\Tournament_Entry_Request_DTO;
 
-class Tournament_Entry_Request_DTO_Test extends TestCase {
+class Tournament_Request_Factory_Entry_Test extends TestCase {
 
     public function test_construct_with_camel_case_form_payload(): void {
         $data = [
@@ -29,7 +30,7 @@ class Tournament_Entry_Request_DTO_Test extends TestCase {
             'partnerId'        => [ 102 => '45' ],
         ];
 
-        $dto = new Tournament_Entry_Request_DTO( $data );
+        $dto = Tournament_Request_Factory::entry( $data );
 
         $this->assertSame( 8, $dto->tournament_id );
         $this->assertSame( 3, $dto->player_id );
@@ -60,7 +61,7 @@ class Tournament_Entry_Request_DTO_Test extends TestCase {
             'club_id'       => '4',
         ];
 
-        $dto = new Tournament_Entry_Request_DTO( $data );
+        $dto = Tournament_Request_Factory::entry( $data );
 
         $this->assertSame( 15, $dto->tournament_id );
         $this->assertSame( 7, $dto->player_id );
@@ -72,7 +73,7 @@ class Tournament_Entry_Request_DTO_Test extends TestCase {
             'tournament' => '22',
         ];
 
-        $dto = new Tournament_Entry_Request_DTO( $data );
+        $dto = Tournament_Request_Factory::entry( $data );
 
         $this->assertSame( 22, $dto->tournament_id );
     }
@@ -85,7 +86,7 @@ class Tournament_Entry_Request_DTO_Test extends TestCase {
             'tournament'    => '555',
         ];
 
-        $dto = new Tournament_Entry_Request_DTO( $data );
+        $dto = Tournament_Request_Factory::entry( $data );
 
         $this->assertSame( 8, $dto->tournament_id );
     }
@@ -96,7 +97,7 @@ class Tournament_Entry_Request_DTO_Test extends TestCase {
             'tournament_id' => '',
             'tournamentId'  => '8',
         ];
-        $dto1 = new Tournament_Entry_Request_DTO( $data1 );
+        $dto1 = Tournament_Request_Factory::entry( $data1 );
         $this->assertSame( 8, $dto1->tournament_id );
 
         // Empty string in tournament_id and tournamentId should fallback to tournament
@@ -105,7 +106,7 @@ class Tournament_Entry_Request_DTO_Test extends TestCase {
             'tournamentId'  => '',
             'tournament'    => '14',
         ];
-        $dto2 = new Tournament_Entry_Request_DTO( $data2 );
+        $dto2 = Tournament_Request_Factory::entry( $data2 );
         $this->assertSame( 14, $dto2->tournament_id );
 
         // Empty string in playerId should fallback to player_id
@@ -113,7 +114,7 @@ class Tournament_Entry_Request_DTO_Test extends TestCase {
             'playerId'  => '',
             'player_id' => '9',
         ];
-        $dto3 = new Tournament_Entry_Request_DTO( $data3 );
+        $dto3 = Tournament_Request_Factory::entry( $data3 );
         $this->assertSame( 9, $dto3->player_id );
 
         // Empty string in clubId should fallback to club_id
@@ -121,12 +122,12 @@ class Tournament_Entry_Request_DTO_Test extends TestCase {
             'clubId'  => '',
             'club_id' => '11',
         ];
-        $dto4 = new Tournament_Entry_Request_DTO( $data4 );
+        $dto4 = Tournament_Request_Factory::entry( $data4 );
         $this->assertSame( 11, $dto4->club_id );
     }
 
     public function test_empty_payload_defaults_to_zero(): void {
-        $dto = new Tournament_Entry_Request_DTO( [] );
+        $dto = Tournament_Request_Factory::entry( [] );
 
         $this->assertSame( 0, $dto->tournament_id );
         $this->assertSame( 0, $dto->player_id );

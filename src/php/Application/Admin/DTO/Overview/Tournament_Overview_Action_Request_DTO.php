@@ -1,7 +1,7 @@
 <?php
 declare( strict_types=1 );
 
-namespace Racketmanager\Admin\DTO\Overview;
+namespace Racketmanager\Application\Admin\DTO\Overview;
 
 /**
  * Carries a read-only request payload for tournament overview actions.

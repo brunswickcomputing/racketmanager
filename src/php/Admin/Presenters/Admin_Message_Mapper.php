@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Admin\Presenters;
 
-use Racketmanager\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 
 /**
  * Maps admin message types to legacy bridge severity values.

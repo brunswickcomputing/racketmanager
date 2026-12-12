@@ -6,6 +6,7 @@ $vendorDir = dirname(__DIR__);
 $baseDir = dirname($vendorDir);
 
 return array(
+    'SzepeViktor\\PHPStan\\WordPress\\' => array($vendorDir . '/szepeviktor/phpstan-wordpress/src'),
     'Stripe\\' => array($vendorDir . '/stripe/stripe-php/lib'),
     'Racketmanager\\Tests\\' => array($baseDir . '/tests'),
     'Racketmanager\\' => array($baseDir . '/src/php'),

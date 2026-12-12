@@ -19,7 +19,7 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Tournament\Championship_Rating;
 use Racketmanager\Exceptions\Plugin_Exception;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Championship_Rounds_Request_DTO;
+use Racketmanager\Application\Tournament\DTO\Championship_Rounds_Request_DTO;
 use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 use Racketmanager\Domain\DTO\Competition\Competition_Overview_DTO;
 use Racketmanager\Domain\Competition\Event;

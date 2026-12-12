@@ -15,7 +15,7 @@ interface Draw_Action_Dispatcher_Interface {
      *
      * @return \Racketmanager\Admin\DTO\Championship\Draw_Action_Response_DTO
      *
-     * @phpstan-param \Racketmanager\Admin\DTO\Championship\Draw_Action_Request_DTO $dto
+     * @phpstan-param \Racketmanager\Application\Tournament\DTO\Draw_Action_Request_DTO $dto
      * @todo P1-7 Move transport DTOs to the Application boundary and restore precise native types.
      */
     public function handle( object $dto ): object;

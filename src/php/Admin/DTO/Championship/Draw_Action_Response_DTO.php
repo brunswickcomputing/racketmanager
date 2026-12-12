@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Admin\DTO\Championship;
 
-use Racketmanager\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 
 /**
  * Carries the optional admin response data produced by a draw action.

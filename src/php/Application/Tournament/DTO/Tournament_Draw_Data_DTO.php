@@ -1,7 +1,7 @@
 <?php
 declare( strict_types=1 );
 
-namespace Racketmanager\Admin\DTO\Tournament;
+namespace Racketmanager\Application\Tournament\DTO;
 
 use Racketmanager\Domain\Tournament\Tournament;
 

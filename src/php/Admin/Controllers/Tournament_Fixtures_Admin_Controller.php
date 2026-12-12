@@ -5,7 +5,7 @@ namespace Racketmanager\Admin\Controllers;
 
 use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Admin\View_Models\Tournament_Fixtures_Page_View_Model;
-use Racketmanager\Admin\DTO\Championship\Draw_Action_Request_DTO;
+use Racketmanager\Application\Tournament\DTO\Draw_Action_Request_DTO;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;

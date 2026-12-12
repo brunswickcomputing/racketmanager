@@ -12,9 +12,10 @@ use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Application\Admin\Ports\Tournament_Action_Dispatcher_Interface;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
 use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Overview_Query_Interface;
 use RuntimeException;
 use stdClass;
 use Throwable;
@@ -37,9 +38,10 @@ final readonly class Tournament_Admin_Controller {
     /**
      * Initialises the controller with required services, dispatcher, and action guard dependencies.
      *
-     * @param Tournament_Service_Interface           $tournament_service Tournament service dependency.
+     * @param Tournament_Overview_Query_Interface    $tournament_overview Tournament overview port.
      * @param Club_Service_Interface                 $club_service Club service dependency.
-     * @param Competition_Service_Interface          $competition_service Competition service dependency.
+     * @param Competition_Event_Query_Interface      $competition_event Competition event port.
+     * @param Competition_Finder_Interface           $competition_finder Competition finder port.
      * @param Season_Service_Interface               $season_service Season service dependency.
      * @param Tournament_Action_Dispatcher_Interface $dispatcher Tournament action dispatcher dependency.
      * @param Action_Guard_Interface                 $action_guard Action guard dependency used to authorize actions.
@@ -48,9 +50,10 @@ final readonly class Tournament_Admin_Controller {
      * @return void
      */
     public function __construct(
-        private Tournament_Service_Interface $tournament_service,
+        private Tournament_Overview_Query_Interface $tournament_overview,
         private Club_Service_Interface $club_service,
-        private Competition_Service_Interface $competition_service,
+        private Competition_Event_Query_Interface $competition_event,
+        private Competition_Finder_Interface $competition_finder,
         private Season_Service_Interface $season_service,
         private Tournament_Action_Dispatcher_Interface $dispatcher,
         private Action_Guard_Interface $action_guard,
@@ -222,7 +225,7 @@ final readonly class Tournament_Admin_Controller {
         object $fees
     ): Tournament_Modify_Page_View_Model {
         $clubs        = $this->club_service->get_clubs( array( 'type' => 'affiliated' ) );
-        $competitions = $this->competition_service->get_tournament_competitions();
+        $competitions = $this->competition_finder->get_tournament_competitions();
         $seasons      = $this->season_service->get_all_seasons();
 
         $form_title  = empty( $edit ) ? __( 'Add Tournament', 'racketmanager' ) : __( 'Edit Tournament', 'racketmanager' );
@@ -235,7 +238,7 @@ final readonly class Tournament_Admin_Controller {
 
         if ( ! empty( $competition_id ) && ! empty( $season ) ) {
             try {
-                $available_events = $this->competition_service->get_events_for_competition( $competition_id, $season );
+                $available_events = $this->competition_event->get_events_for_competition( $competition_id, $season );
             } catch ( Throwable ) {
                 $available_events = array();
             }
@@ -286,7 +289,7 @@ final readonly class Tournament_Admin_Controller {
         }
 
         try {
-            $response   = $this->tournament_service->get_tournament_and_fees( $tournament_id );
+            $response   = $this->tournament_overview->get_tournament_and_fees( $tournament_id );
             $tournament = $this->ensure_object( $response['tournament'] ?? null );
             $fees       = $this->ensure_object( $response['fees'] ?? null );
 

@@ -4,8 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Presentation\Presenters\Fixture;
 
 use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
+use Racketmanager\Services\Competition_Service;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -214,7 +214,7 @@ final class Fixture_Presentation_Adapter_Extraction_Test extends TestCase {
     }
 
     public function test_factory_resolve_event_and_competition(): void {
-        $comp_service = $this->createMock( Competition_Service_Interface::class );
+        $comp_service = $this->createMock( Competition_Service::class );
 
         // --- resolve_event ---
         // Null league

@@ -3,8 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\League\Queries;
 
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Reader_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_League_Query_Interface;
 use Racketmanager\Application\League\DTOs\League_Archive_Result;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
@@ -17,15 +17,15 @@ readonly class Get_League_Archive_Handler {
     /**
      * Constructor.
      *
-     * @param League_Service_Interface       $league_service league service.
-     * @param Competition_Service_Interface  $competition_service competition service.
-     * @param Event_Query_Service_Interface  $event_query_service event query service.
-     * @param League_Query_Service_Interface $league_query_service league query service.
+     * @param League_Service_Interface            $league_service league service.
+     * @param Competition_Event_Reader_Interface  $competition_service competition service.
+     * @param Event_Season_League_Query_Interface $event_query_service event query service.
+     * @param League_Query_Service_Interface      $league_query_service league query service.
      */
     public function __construct(
         private League_Service_Interface $league_service,
-        private Competition_Service_Interface $competition_service,
-        private Event_Query_Service_Interface $event_query_service,
+        private Competition_Event_Reader_Interface $competition_service,
+        private Event_Season_League_Query_Interface $event_query_service,
         private League_Query_Service_Interface $league_query_service,
     ) {}
 

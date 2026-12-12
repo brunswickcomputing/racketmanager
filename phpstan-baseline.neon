@@ -601,12 +601,6 @@ parameters:
 			path: src/php/Application/Competition/Queries/Get_Competition_Entry_Handler.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>year_of_birth" in empty\(\) is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: src/php/Application/Competition/Queries/Get_Competition_Entry_Handler.php
-
-		-
 			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\Competition and ''get_type'' will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
@@ -677,12 +671,6 @@ parameters:
 			identifier: nullCoalesce.variable
 			count: 1
 			path: src/php/Application/Competition/Queries/Get_Competition_Winners_Handler.php
-
-		-
-			message: '#^PHPDoc tag @implements has invalid value \(Competition_Config_Validator_Interface\)\: Unexpected token "\\n ", expected ''\<'' at offset 838 on line 16$#'
-			identifier: phpDoc.parseError
-			count: 1
-			path: src/php/Application/Competition/Validators/Competition_Config_Input_Validator.php
 
 		-
 			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Player\\Player and ''get_fullname'' will always evaluate to true\.$#'
@@ -3175,12 +3163,6 @@ parameters:
 			path: src/php/Services/Competition_Entry_Service.php
 
 		-
-			message: '#^Binary operation "\-" between string and 1 results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: src/php/Services/Competition_Service.php
-
-		-
 			message: '#^Method Racketmanager\\Domain\\Club\\Ports\\Club_Repository_Interface\:\:find_clubs_by_competition_and_season\(\) invoked with 2 parameters, 3 required\.$#'
 			identifier: arguments.count
 			count: 1
@@ -3195,24 +3177,6 @@ parameters:
 		-
 			message: '#^Strict comparison using \!\=\= between null and mixed will always evaluate to true\.$#'
 			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: src/php/Services/Competition_Service.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between 12 and string will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: src/php/Services/Competition_Service.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between 14 and string will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: src/php/Services/Competition_Service.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between 16 and string will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
 			count: 1
 			path: src/php/Services/Competition_Service.php
 

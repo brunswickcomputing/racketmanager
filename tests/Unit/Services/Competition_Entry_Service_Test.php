@@ -4,8 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Services;
 
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Factory;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Reader_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Removal_Interface;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -122,7 +122,7 @@ class Competition_Entry_Service_Test extends TestCase {
         );
         $this->event_repository = $this->createMock( Event_Repository_Interface::class );
         $this->event_repository->method( 'find_by_competition_id' )->willReturnCallback(
-            fn( int $cid ) => ! empty( $this->events_to_return ) ? $this->events_to_return : [ $this->create_event( 10 ) ]
+            fn( int $cid ) => ! empty( $this->events_to_return ) ? $this->events_to_return : [ $this->create_event( 10 ) ] // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
         );
         $this->league_repository = $this->createStub( League_Repository::class );
         $this->league_repository->method( 'find_by_id' )->willReturnCallback(
@@ -152,9 +152,11 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->finance_service = $this->createMock( Finance_Service::class );
 
         $container = new Simple_Container();
-        $container->set( Competition_Service_Interface::class, $this->competition_service );
+        $container->set( Competition_Service::class, $this->competition_service );
+        $container->set( Competition_Event_Reader_Interface::class, $this->competition_service );
+        $container->set( Competition_Event_Removal_Interface::class, $this->competition_service );
         $container->set( Event_Repository_Interface::class, $this->event_repository );
-        $container->set( Player_Service_Interface::class, $this->player_service );
+        $container->set( Player_Service::class, $this->player_service );
         $this->validator_players = [];
         $player_repository       = $this->createStub( Player_Repository_Interface::class );
         $this->player_repository = $player_repository;
@@ -171,7 +173,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $club->set_shortcode( 'TC' );
         $this->club_to_return = $club;
         $this->club_repository->method( 'find_by_id' )->willReturnCallback( fn() => $this->club_to_return );
-        $this->club_service->method( 'get_club' )->willReturnCallback( fn( $cid = null ) => ! empty( $cid ) ? $this->club_to_return : throw new Club_Not_Found_Exception( Club_Message_Lookup::club_not_found( (int) $cid ) ) );
+        $this->club_service->method( 'get_club' )->willReturnCallback( fn( $cid = null ) => ! empty( $cid ) ? $this->club_to_return : throw new Club_Not_Found_Exception( Club_Message_Lookup::club_not_found( (int) $cid ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
 
         $this->tournament_entry_repository = $this->createMock( Tournament_Entry_Repository::class );
         $this->fixture_repository          = $this->createMock( Fixture_Repository_Interface::class );
@@ -525,10 +527,14 @@ class Competition_Entry_Service_Test extends TestCase {
             ->willReturn( [ $active_row ] );
         $this->league_team_repository->expects( $this->atLeastOnce() )->method( 'save' );
 
-        $post = $this->create_single_team_league_entry_data( 101, 'Club Team 1', [
-            'event_teams'  => [ 10 => '101,102' ],
-            'missed_teams' => [ 10 => [ '102' ] ],
-        ] );
+        $post = $this->create_single_team_league_entry_data(
+            101,
+            'Club Team 1',
+            [
+                'event_teams'  => [ 10 => '101,102' ],
+                'missed_teams' => [ 10 => [ '102' ] ],
+            ]
+        );
         $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post ) );
 
         $this->assertTrue( $result );
@@ -551,10 +557,14 @@ class Competition_Entry_Service_Test extends TestCase {
             ->willReturn( [ $active_row ] );
         $this->league_team_repository->expects( $this->atLeastOnce() )->method( 'save' );
 
-        $post = $this->create_single_team_league_entry_data( 101, 'Club Team 1', [
-            'event_teams'  => [ 10 => '101,102' ],
-            'missed_teams' => [ 10 => [ '102' ] ],
-        ] );
+        $post = $this->create_single_team_league_entry_data(
+            101,
+            'Club Team 1',
+            [
+                'event_teams'  => [ 10 => '101,102' ],
+                'missed_teams' => [ 10 => [ '102' ] ],
+            ]
+        );
         $result = $this->service->request_league_entry( Competition_Entry_Request_Factory::league( $post ) );
 
         $this->assertTrue( $result );
@@ -1229,7 +1239,7 @@ class Competition_Entry_Service_Test extends TestCase {
     public function test_friday_is_weekday_boundary_less_than_five(): void {
         $this->create_competition();
         $event = $this->create_event( 10 );
-        $event->apply_settings( [ 'match_days_allowed' => [ '4' => '1', '5' => '1' ] ] ); // Friday (4) and Saturday (5)
+        $event->apply_settings( [ 'match_days_allowed' => [ '4' => '1', '5' => '1' ] ] ); // Friday and Saturday are allowed match days.
         $this->competition_service->method( 'get_event_by_id' )->willReturn( $event );
 
         $this->setup_mock_teams(
@@ -1494,10 +1504,14 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->setup_match_secretary_and_notifications();
 
         // Team 102 is being withdrawn, team 101 is entered (hierarchy respected)
-        $post_data = $this->create_single_team_league_entry_data( 101, 'Club Team 1', [
-            'event_teams'  => [ 10 => '101,102' ],
-            'missed_teams' => [ 10 => [ '102' ] ],
-        ] );
+        $post_data = $this->create_single_team_league_entry_data(
+            101,
+            'Club Team 1',
+            [
+                'event_teams'  => [ 10 => '101,102' ],
+                'missed_teams' => [ 10 => [ '102' ] ],
+            ]
+        );
 
         $withdrawn_row = $this->createMock( League_Team::class );
         $withdrawn_row->method( 'get_profile_enum' )->willReturn( Team_Profile::ACTIVE );
@@ -1530,11 +1544,15 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->setup_match_secretary_and_notifications();
 
         // Event 10 has entered team 101; Event 20 is completely withdrawn (missed_event_ids)
-        $post_data = $this->create_single_team_league_entry_data( 101, 'Club Team 1', [
-            'competition_events' => '10,20',
-            'event'              => [ 10 ],
-            'missed_events'      => [ '20' ],
-        ] );
+        $post_data = $this->create_single_team_league_entry_data(
+            101,
+            'Club Team 1',
+            [
+                'competition_events' => '10,20',
+                'event'              => [ 10 ],
+                'missed_events'      => [ '20' ],
+            ]
+        );
 
         $event20_team = $this->createMock( League_Team::class );
         $event20_team->expects( $this->once() )->method( 'set_entered_state' )->with( Team_Profile::WITHDRAWN );
@@ -1565,10 +1583,14 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->setup_mock_teams( $team101, $team102 );
 
         // Hierarchy violation: withdrawing Team 1 (101) while Team 2 (102) remains entered
-        $post_data = $this->create_single_team_league_entry_data( 102, 'Club Team 2', [
-            'event_teams'  => [ 10 => '101,102' ],
-            'missed_teams' => [ 10 => [ '101' ] ],
-        ] );
+        $post_data = $this->create_single_team_league_entry_data(
+            102,
+            'Club Team 2',
+            [
+                'event_teams'  => [ 10 => '101,102' ],
+                'missed_teams' => [ 10 => [ '101' ] ],
+            ]
+        );
 
         $active_row = $this->createMock( League_Team::class );
         $active_row->method( 'get_profile_enum' )->willReturn( Team_Profile::ACTIVE );
@@ -1699,7 +1721,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $event_senior = $this->create_tournament_event( 11, 'SS', 40, 0 ); // Senior Singles 40+
 
         $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( [ $event_open, $event_senior ] );
-        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback( fn( $id ) => (int) $id === 10 ? $event_open : $event_senior );
+        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback( fn( $id ) => 10 === (int) $id ? $event_open : $event_senior );
         $this->tournament_service->method( 'get_fees' )->willReturn( (object) [ 'event' => 10.0, 'competition' => 5.0 ] );
         $this->finance_service->method( 'get_tournament_paid_total_for_player' )->willReturn( 25.0 );
         $this->league_team_repository->method( 'player_already_entered_league' )->willReturn( null );
@@ -1748,7 +1770,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $event_men = $this->create_tournament_event( 11, 'MS' );   // Men Singles
 
         $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( [ $event_women, $event_men ] );
-        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback( fn( $id ) => (int) $id === 10 ? $event_women : $event_men );
+        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback( fn( $id ) => 10 === (int) $id ? $event_women : $event_men );
 
         // 1. Male entering Women Singles -> rejected
         $male_player = $this->create_tournament_player( 40, 'M', 1990 );
@@ -1794,7 +1816,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( [ $event1 ] );
 
         $player = $this->create_tournament_player( 50, 'M', 1990 );
-        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => (int) $pid === 50 ? $player : null );
+        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => 50 === (int) $pid ? $player : null );
 
         // Submits foreign event ID 999
         $dto = $this->create_tournament_entry_request(
@@ -2057,7 +2079,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->tournament_service->method( 'get_fees' )->willReturn( (object) [ 'event' => 10.0, 'competition' => 5.0 ] );
         $this->finance_service->method( 'get_tournament_paid_total_for_player' )->willReturn( 15.0 );
         $this->league_team_repository->method( 'player_already_entered_league' )->willReturnCallback(
-            function( $pid, $lid, $season ) use ( $teams ) {
+            function ( $pid, $lid, $season ) use ( $teams ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
                 $val = $teams[ $pid . ':' . $lid ] ?? null;
                 if ( null === $val || $val instanceof League_Player_Entry_DTO ) {
                     return $val;
@@ -2626,7 +2648,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $player = $this->create_tournament_player( 10, 'M', 1990 );
         $this->player_service->method( 'get_player' )->willReturnCallback(
             function ( $pid ) use ( $player ) {
-                if ( (int) $pid === 10 ) {
+                if ( 10 === (int) $pid ) {
                       return $player;
                 }
                 throw new Player_Not_Found_Exception( 'Partner 999 not found' );
@@ -2657,10 +2679,10 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $player = $this->create_tournament_player( 10, 'M', 1990 );
         $partner = $this->create_tournament_player( 20, 'M', 1990 );
-        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => (int) $pid === 10 ? $player : ( (int) $pid === 20 ? $partner : null ) );
+        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => 10 === (int) $pid ? $player : ( 20 === (int) $pid ? $partner : null ) );
 
         $partner_team = new League_Player_Entry_DTO( 101, 501 );
-        $this->league_team_repository->method( 'player_already_entered_league' )->willReturnCallback( fn( $pid ) => (int) $pid === 20 ? $partner_team : null );
+        $this->league_team_repository->method( 'player_already_entered_league' )->willReturnCallback( fn( $pid ) => 20 === (int) $pid ? $partner_team : null );
 
         $dto = $this->create_tournament_entry_request(
             [
@@ -2684,7 +2706,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $player = $this->create_tournament_player( 10, 'M', 2008 ); // age 18 in 2026 (eligible)
         $partner = $this->create_tournament_player( 20, 'M', 2007 ); // age 19 in 2026 (too old)
-        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => (int) $pid === 10 ? $player : ( (int) $pid === 20 ? $partner : null ) );
+        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => 10 === (int) $pid ? $player : ( 20 === (int) $pid ? $partner : null ) );
         $this->league_team_repository->method( 'player_already_entered_league' )->willReturn( null );
 
         $dto = $this->create_tournament_entry_request(
@@ -2709,7 +2731,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $player = $this->create_tournament_player( 10, 'M', 1975 ); // age 51 in 2026 (eligible)
         $partner = $this->create_tournament_player( 20, 'M', 0 ); // missing birth year
-        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => (int) $pid === 10 ? $player : ( (int) $pid === 20 ? $partner : null ) );
+        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => 10 === (int) $pid ? $player : ( 20 === (int) $pid ? $partner : null ) );
         $this->league_team_repository->method( 'player_already_entered_league' )->willReturn( null );
 
         $dto = $this->create_tournament_entry_request(
@@ -2734,7 +2756,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $player = $this->create_tournament_player( 10, 'F', 1990 );
         $partner = $this->create_tournament_player( 20, 'M', 1990 ); // Male partner in WD
-        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => (int) $pid === 10 ? $player : ( (int) $pid === 20 ? $partner : null ) );
+        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => 10 === (int) $pid ? $player : ( 20 === (int) $pid ? $partner : null ) );
         $this->league_team_repository->method( 'player_already_entered_league' )->willReturn( null );
 
         $dto = $this->create_tournament_entry_request(
@@ -2760,7 +2782,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $player = $this->create_tournament_player( 10, 'M', 1990 );
         $partner = $this->create_tournament_player( 20, 'F', 1990 ); // Female partner in MD
-        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => (int) $pid === 10 ? $player : ( (int) $pid === 20 ? $partner : null ) );
+        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => 10 === (int) $pid ? $player : ( 20 === (int) $pid ? $partner : null ) );
         $this->league_team_repository->method( 'player_already_entered_league' )->willReturn( null );
 
         $dto = $this->create_tournament_entry_request(
@@ -3030,7 +3052,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $player = $this->create_tournament_player( 10, 'M', 1990 );
         $partner = $this->create_tournament_player( 20, 'M', 1990 );
-        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => (int) $pid === 10 ? $player : ( (int) $pid === 20 ? $partner : null ) );
+        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => 10 === (int) $pid ? $player : ( 20 === (int) $pid ? $partner : null ) );
         $this->league_team_repository->method( 'player_already_entered_league' )->willReturn( null );
         $this->team_repository->expects( $this->once() )->method( 'find_team_by_players' )->with( [ 10, 20 ] )->willReturn( 401 );
 
@@ -3077,10 +3099,10 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $player = $this->create_tournament_player( 10, 'M', 1990 );
         $new_partner = $this->create_tournament_player( 30, 'M', 1990 );
-        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => (int) $pid === 10 ? $player : ( (int) $pid === 30 ? $new_partner : null ) );
+        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => 10 === (int) $pid ? $player : ( 30 === (int) $pid ? $new_partner : null ) );
 
         $old_player_team = new League_Player_Entry_DTO( 200, 800 );
-        $this->league_team_repository->method( 'player_already_entered_league' )->willReturnCallback( fn( $pid ) => (int) $pid === 10 ? $old_player_team : null );
+        $this->league_team_repository->method( 'player_already_entered_league' )->willReturnCallback( fn( $pid ) => 10 === (int) $pid ? $old_player_team : null );
 
         $this->team_repository->expects( $this->once() )->method( 'find_team_by_players' )->with( [ 10, 30 ] )->willReturn( null );
 
@@ -3137,10 +3159,10 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $player = $this->create_tournament_player( 10, 'M', 1990 );
         $new_partner = $this->create_tournament_player( 30, 'M', 1990 );
-        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => (int) $pid === 10 ? $player : ( (int) $pid === 30 ? $new_partner : null ) );
+        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => 10 === (int) $pid ? $player : ( 30 === (int) $pid ? $new_partner : null ) );
 
         $old_player_team = new League_Player_Entry_DTO( 200, 800 );
-        $this->league_team_repository->method( 'player_already_entered_league' )->willReturnCallback( fn( $pid ) => (int) $pid === 10 ? $old_player_team : null );
+        $this->league_team_repository->method( 'player_already_entered_league' )->willReturnCallback( fn( $pid ) => 10 === (int) $pid ? $old_player_team : null );
 
         $this->team_repository->expects( $this->once() )->method( 'find_team_by_players' )->with( [ 10, 30 ] )->willReturn( 450 );
 
@@ -3188,7 +3210,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $player = $this->create_tournament_player( 10, 'M', 1990 );
         $partner = $this->create_tournament_player( 20, 'M', 1990 );
-        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => (int) $pid === 10 ? $player : ( (int) $pid === 20 ? $partner : null ) );
+        $this->player_service->method( 'get_player' )->willReturnCallback( fn( $pid ) => 10 === (int) $pid ? $player : ( 20 === (int) $pid ? $partner : null ) );
 
         $existing_team = new League_Player_Entry_DTO( 200, 800 );
         $this->league_team_repository->method( 'player_already_entered_league' )->willReturn( $existing_team );
@@ -3267,7 +3289,7 @@ class Competition_Entry_Service_Test extends TestCase {
         // Existing entry with partner 20 (team 200, league_team 800)
         $existing_league_team = new League_Player_Entry_DTO( 200, 800 );
         $this->league_team_repository->method( 'player_already_entered_league' )->willReturnCallback(
-            fn( $pid, $lid, $season ) => (int) $pid === 10 ? $existing_league_team : null
+            fn( $pid, $lid, $season ) => 10 === (int) $pid ? $existing_league_team : null // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
         );
 
         $this->team_repository->expects( $this->once() )
@@ -3392,8 +3414,8 @@ class Competition_Entry_Service_Test extends TestCase {
         $old_player_team = new League_Player_Entry_DTO( 200, 800 );
         $this->league_team_repository->method( 'player_already_entered_league' )
             ->willReturnCallback(
-                function ( $pid, $lid, $season ) use ( $old_player_team ) {
-                    if ( (int) $pid === 10 && (int) $lid === 200 ) {
+                function ( $pid, $lid, $season ) use ( $old_player_team ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
+                    if ( 10 === (int) $pid && 200 === (int) $lid ) {
                           return $old_player_team;
                     }
                     return null;
@@ -4221,10 +4243,10 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->event_repository->method( 'query_leagues' )
             ->willReturnCallback(
                 function ( $event_id ) {
-                    if ( (int) $event_id === 15 ) {
+                    if ( 15 === (int) $event_id ) {
                           return [ (object) [ 'id' => 2050 ] ];
                     }
-                    if ( (int) $event_id === 16 ) {
+                    if ( 16 === (int) $event_id ) {
                         return [ (object) [ 'id' => 3050 ] ];
                     }
                     return [];
@@ -4234,20 +4256,20 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->tournament_service->method( 'get_events_for_tournament' )
             ->willReturn( [ $singles_event, $doubles_event ] );
         $this->competition_service->method( 'get_event_by_id' )
-            ->willReturnCallback( fn( $id ) => (int) $id === 15 ? $singles_event : ( (int) $id === 16 ? $doubles_event : null ) );
+            ->willReturnCallback( fn( $id ) => 15 === (int) $id ? $singles_event : ( 16 === (int) $id ? $doubles_event : null ) );
 
         $player = $this->create_tournament_player( 10, 'M', 1990 );
         $partner = $this->create_tournament_player( 20, 'M', 1992 );
         $this->player_service->method( 'get_player' )
-            ->willReturnCallback( fn( $pid ) => (int) $pid === 10 ? $player : ( (int) $pid === 20 ? $partner : null ) );
+            ->willReturnCallback( fn( $pid ) => 10 === (int) $pid ? $player : ( 20 === (int) $pid ? $partner : null ) );
 
         // Player 10 and Partner 20 are already entered in doubles event 16 (league 3050, team 999, league_team 888)
         // Player 10 is NOT yet entered in singles event 15 (league 2050)
         $existing_doubles_team = new League_Player_Entry_DTO( 999, 888 );
         $this->league_team_repository->method( 'player_already_entered_league' )
             ->willReturnCallback(
-                function ( $pid, $lid, $season ) use ( $existing_doubles_team ) {
-                    if ( (int) $lid === 3050 && in_array( (int) $pid, [ 10, 20 ], true ) ) {
+                function ( $pid, $lid, $season ) use ( $existing_doubles_team ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
+                    if ( 3050 === (int) $lid && in_array( (int) $pid, [ 10, 20 ], true ) ) {
                           return $existing_doubles_team;
                     }
                     return null;
@@ -4257,7 +4279,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->team_repository->method( 'find_team_by_players' )
             ->willReturnCallback(
                 function ( array $players ) {
-                    if ( count( $players ) === 1 && (int) $players[0] === 10 ) {
+                    if ( 1 === count( $players ) && 10 === (int) $players[0] ) {
                           return 500; // existing single-player team
                     }
                     if ( count( $players ) === 2 ) {
@@ -4368,7 +4390,7 @@ class Competition_Entry_Service_Test extends TestCase {
                 function ( $pid, $lid, $season ) use ( $partner_team ) {
                     $this->assertSame( 3050, $lid );
                     $this->assertSame( 2026, $season );
-                    if ( $pid === 20 ) {
+                    if ( 20 === $pid ) {
                           return $partner_team;
                     }
                     return null;
@@ -4598,9 +4620,9 @@ class Competition_Entry_Service_Test extends TestCase {
         $warnings           = [];
         $shortcodes->method( 'load_template' )->willReturnCallback(
             function ( string $template, array $args, string $subdir = '' ) use ( $shortcode_renderer, &$warnings ): string {
-                set_error_handler(
+                set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
                     static function ( int $errno, string $errstr, string $errfile, int $errline ) use ( &$warnings ): bool {
-                        if ( ! ( error_reporting() & $errno ) ) {
+                        if ( ! ( error_reporting() & $errno ) ) { // phpcs:ignore WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_error_reporting, WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_error_reporting
                             return false;
                         }
                         $warnings[] = [ 'errno' => $errno, 'errstr' => $errstr, 'errfile' => $errfile, 'errline' => $errline ];
@@ -4837,9 +4859,9 @@ class Competition_Entry_Service_Test extends TestCase {
         $warnings           = [];
         $shortcodes->method( 'load_template' )->willReturnCallback(
             function ( string $template, array $args, string $subdir = '' ) use ( $shortcode_renderer, &$warnings ): string {
-                set_error_handler(
+                set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
                     static function ( int $errno, string $errstr, string $errfile, int $errline ) use ( &$warnings ): bool {
-                        if ( ! ( error_reporting() & $errno ) ) {
+                        if ( ! ( error_reporting() & $errno ) ) { // phpcs:ignore WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_error_reporting, WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_error_reporting
                             return false;
                         }
                         $warnings[] = [ 'errno' => $errno, 'errstr' => $errstr, 'errfile' => $errfile, 'errline' => $errline ];
@@ -5801,7 +5823,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->league_team_repository->method( 'find_player_teams_by_player_for_events' )
             ->willReturnCallback(
-                static function ( int $player_id, array $event_ids ) {
+                static function ( int $player_id, array $event_ids ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
                     // Partner 60 has no remaining events
                     return [];
                 }
@@ -5880,7 +5902,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $result = $this->service->request_tournament_entry( $dto );
 
         if ( $result instanceof \WP_Error ) {
-            self::fail( 'Unexpected WP_Error: ' . $result->get_error_message() . ' details: ' . json_encode( $result->get_error_data() ) );
+            self::fail( 'Unexpected WP_Error: ' . $result->get_error_message() . ' details: ' . json_encode( $result->get_error_data() ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode
         }
 
         self::assertInstanceOf( Tournament_Entry_Response_DTO::class, $result );
@@ -5958,11 +5980,11 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->tournament_service->method( 'get_fees' )->willReturn( (object) [ 'event' => 10.0, 'competition' => 5.0 ] );
 
         $player = $this->create_tournament_player( 10, 'M', 1990 );
-        $partnerA = $this->create_tournament_player( 60, 'M', 1990, 'partnerA@test.local' );
+        $partner_a = $this->create_tournament_player( 60, 'M', 1990, 'partnerA@test.local' );
         $this->player_service->method( 'get_player' )->willReturnCallback(
             static fn( int $id ) => match ( $id ) {
                 10 => $player,
-                60 => $partnerA,
+                60 => $partner_a,
                 default => null,
             }
         );
@@ -6003,7 +6025,7 @@ class Competition_Entry_Service_Test extends TestCase {
             );
         $this->league_team_repository->method( 'save' )->willReturn( $save_succeeds );
 
-        $partnerA_entry = Tournament_Entry::from_array(
+        $partner_a_entry = Tournament_Entry::from_array(
             [
                 'id'            => 102,
                 'tournament_id' => 1,
@@ -6014,7 +6036,7 @@ class Competition_Entry_Service_Test extends TestCase {
         );
         $this->tournament_entry_repository->method( 'find_by_tournament_and_player' )
             ->willReturnCallback(
-                static fn( int $t_id, int $p_id ) => 60 === $p_id ? $partnerA_entry : null
+                static fn( int $t_id, int $p_id ) => 60 === $p_id ? $partner_a_entry : null
             );
         $this->tournament_entry_repository->method( 'save' )->willReturn( 1 );
 
@@ -6048,7 +6070,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         if ( ! $save_succeeds ) {
             self::assertSame( [], $dispatched_events, 'No partner event when the withdrawn league team save fails' );
-            self::assertSame( Tournament_Entry::STATUS_CONFIRMED, $partnerA_entry->get_status() );
+            self::assertSame( Tournament_Entry::STATUS_CONFIRMED, $partner_a_entry->get_status() );
             return;
         }
 
@@ -6058,7 +6080,7 @@ class Competition_Entry_Service_Test extends TestCase {
         self::assertSame( [ $event10->get_name(), $event20->get_name() ], $dispatched_events[0]->event_names );
         self::assertSame( 0.0, $dispatched_events[0]->refund_amount );
         self::assertSame( [], $dispatched_events[0]->remaining_events );
-        self::assertSame( Tournament_Entry::STATUS_WITHDRAWN, $partnerA_entry->get_status() );
+        self::assertSame( Tournament_Entry::STATUS_WITHDRAWN, $partner_a_entry->get_status() );
     }
 
     public function test_tournament_entry_partner_retains_entry_with_recalculated_fee_when_other_events_remain(): void {
@@ -6155,7 +6177,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->finance_service->method( 'add_player_invoice_for_tournament' )
             ->willReturnCallback(
-                static function ( Tournament $t, Tournament_Invoice_Details_DTO $details ) {
+                static function ( Tournament $t, Tournament_Invoice_Details_DTO $details ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
                     $inv = new \Racketmanager\Domain\Finance\Invoice();
                     $inv->set_id( 920 );
                     return $inv;
@@ -6277,10 +6299,12 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->finance_service->method( 'get_tournament_paid_total_for_player' )
             ->willReturnCallback( static fn( $player_id ) => 60 === (int) $player_id ? $paid_total : 0.0 );
         $this->finance_service->method( 'get_invoices_by_criteria' )
-            ->willReturnCallback( static function ( array $criteria ) use ( $prior_invoices ): array {
-                self::assertSame( [ 'billable' => 60, 'type' => 'player', 'competition' => 1, 'season' => 2026 ], $criteria );
-                return $prior_invoices;
-            } );
+            ->willReturnCallback(
+                static function ( array $criteria ) use ( $prior_invoices ): array {
+                    self::assertSame( [ 'billable' => 60, 'type' => 'player', 'competition' => 1, 'season' => 2026 ], $criteria );
+                    return $prior_invoices;
+                }
+            );
         $invoice_details = [];
         $finance_calls = [];
         $this->finance_service->method( 'add_player_invoice_for_tournament' )
@@ -6398,7 +6422,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $raw->name           = 'Tournament Event ' . $id;
         $raw->type           = $type;
         $raw->num_rubbers    = 1;
-        $raw->seasons        = json_encode( [ [ 'name' => $season ] ] );
+        $raw->seasons        = json_encode( [ [ 'name' => $season ] ] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode
         $raw->competition_id = 1;
         $raw->settings       = array(
             'age_limit'          => $age_limit,
@@ -6417,7 +6441,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $event10 = $this->create_hydrated_tournament_event( 10, 'MS' );
         $event11 = $this->create_hydrated_tournament_event( 11, 'MS' );
         $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( [ $event10, $event11 ] );
-        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback( fn( $id ) => (int) $id === 10 ? $event10 : $event11 );
+        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback( fn( $id ) => 10 === (int) $id ? $event10 : $event11 );
 
         $player = $this->create_tournament_player( 70, 'M', 1990 );
         $this->player_service->method( 'get_player' )->willReturn( $player );
@@ -6427,7 +6451,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $disallowed_team->method( 'get_profile_enum' )->willReturn( Team_Profile::ACTIVE );
         $this->league_team_repository->method( 'find_player_teams_by_player_for_events' )
             ->willReturnCallback(
-                function ( $player_id, array $event_ids, $season ) use ( $disallowed_team ): array {
+                function ( $player_id, array $event_ids, $season ) use ( $disallowed_team ): array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
                     if ( in_array( 11, $event_ids, true ) ) {
                         return [ $disallowed_team ];
                     }
@@ -6478,7 +6502,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $event10 = $this->create_hydrated_tournament_event( 10, 'MS' );
         $event11 = $this->create_hydrated_tournament_event( 11, 'MS' );
         $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( [ $event10, $event11 ] );
-        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback( fn( $id ) => (int) $id === 10 ? $event10 : $event11 );
+        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback( fn( $id ) => 10 === (int) $id ? $event10 : $event11 );
 
         $player = $this->create_tournament_player( 70, 'M', 1990 );
         $this->player_service->method( 'get_player' )->willReturn( $player );
@@ -6487,13 +6511,13 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $player_team10 = new League_Player_Entry_DTO( 170, 501 );
         $this->league_team_repository->method( 'player_already_entered_league' )
-            ->willReturnCallback( fn( $pid, $lid, $season ) => (int) $lid === 1010 ? $player_team10 : null );
+            ->willReturnCallback( fn( $pid, $lid, $season ) => 1010 === (int) $lid ? $player_team10 : null ); // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
 
         $team11 = $this->createMock( League_Team::class );
         $team11->method( 'get_profile_enum' )->willReturn( Team_Profile::ACTIVE );
         $this->league_team_repository->method( 'find_player_teams_by_player_for_events' )
             ->willReturnCallback(
-                static fn( $pid, array $event_ids, $season ): array => $has_active_team && in_array( 11, $event_ids, true ) ? [ $team11 ] : []
+                static fn( $pid, array $event_ids, $season ): array => $has_active_team && in_array( 11, $event_ids, true ) ? [ $team11 ] : [] // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
             );
 
         if ( $has_active_team ) {
@@ -6560,7 +6584,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $event10 = $this->create_hydrated_tournament_event( 10, 'MS' );
         $event11 = $this->create_hydrated_tournament_event( 11, 'MS' );
         $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( [ $event10, $event11 ] );
-        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback( fn( $id ) => (int) $id === 10 ? $event10 : $event11 );
+        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback( fn( $id ) => 10 === (int) $id ? $event10 : $event11 );
 
         $player = $this->create_tournament_player( 70, 'M', 1990 );
         $this->player_service->method( 'get_player' )->willReturn( $player );
@@ -6572,7 +6596,7 @@ class Competition_Entry_Service_Test extends TestCase {
         // Player already entered in event 10, and has an existing team in event 11
         $player_team10 = new League_Player_Entry_DTO( 170, 501 );
         $this->league_team_repository->method( 'player_already_entered_league' )
-            ->willReturnCallback( fn( $pid, $lid, $season ) => (int) $lid === 1010 ? $player_team10 : null );
+            ->willReturnCallback( fn( $pid, $lid, $season ) => 1010 === (int) $lid ? $player_team10 : null ); // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
 
         $team11_to_withdraw = $this->createMock( League_Team::class );
         $team11_to_withdraw->method( 'get_league_id' )->willReturn( 1011 );
@@ -6581,7 +6605,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->league_team_repository->method( 'find_player_teams_by_player_for_events' )
             ->willReturnCallback(
-                function ( $pid, array $event_ids, $season ) use ( $team11_to_withdraw ): array {
+                function ( $pid, array $event_ids, $season ) use ( $team11_to_withdraw ): array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
                     if ( in_array( 11, $event_ids, true ) ) {
                         return [ $team11_to_withdraw ];
                     }
@@ -6618,14 +6642,14 @@ class Competition_Entry_Service_Test extends TestCase {
         $event10 = $this->create_hydrated_tournament_event( 10, 'MS' );
         $event11 = $this->create_hydrated_tournament_event( 11, 'MS' );
         $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( [ $event10, $event11 ] );
-        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback( fn( $id ) => (int) $id === 10 ? $event10 : $event11 );
+        $this->competition_service->method( 'get_event_by_id' )->willReturnCallback( fn( $id ) => 10 === (int) $id ? $event10 : $event11 );
 
         $player = $this->create_tournament_player( 70, 'M', 1990 );
         $this->player_service->method( 'get_player' )->willReturn( $player );
 
         $player_team10 = new League_Player_Entry_DTO( 170, 501 );
         $this->league_team_repository->method( 'player_already_entered_league' )
-            ->willReturnCallback( fn( $pid, $lid, $season ) => (int) $lid === 1010 ? $player_team10 : null );
+            ->willReturnCallback( fn( $pid, $lid, $season ) => 1010 === (int) $lid ? $player_team10 : null ); // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
 
         $team11 = $this->createMock( League_Team::class );
         $this->league_team_repository->expects( $this->once() )

@@ -12,7 +12,14 @@ namespace Racketmanager\Services;
 
 use Exception;
 use Racketmanager\Application\Player\Player_Message_Lookup;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
+use Racketmanager\Application\Player\Ports\Player_Lookup_Interface;
+use Racketmanager\Application\Player\Ports\Player_Directory_Interface;
+use Racketmanager\Application\Player\Ports\Player_Competition_Roster_Interface;
+use Racketmanager\Application\Player\Ports\Player_Error_Reader_Interface;
+use Racketmanager\Application\Player\Ports\Player_Club_Association_Interface;
+use Racketmanager\Application\Player\Ports\Player_Rating_Scheduler_Interface;
+use Racketmanager\Application\Player\Ports\Player_Registration_Interface;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Enums\Club_Role;
 use Racketmanager\Domain\Player\Player;
@@ -44,7 +51,15 @@ use WP_Error;
 /**
  * Class to implement the Player Management Service
  */
-class Player_Service implements Player_Service_Interface {
+class Player_Service implements
+    Player_Reader_Interface,
+    Player_Lookup_Interface,
+    Player_Directory_Interface,
+    Player_Competition_Roster_Interface,
+    Player_Error_Reader_Interface,
+    Player_Club_Association_Interface,
+    Player_Rating_Scheduler_Interface,
+    Player_Registration_Interface {
     private Player_Repository_Interface $player_repository;
     private ?RacketManager $racketmanager;
     private ?Player_Error_Repository_Interface $player_error_repository;
@@ -173,10 +188,10 @@ class Player_Service implements Player_Service_Interface {
      */
     public function add_player( object $player ): Player {
         if ( $this->player_repository->find_by_email( $player->email ) ) {
-            throw new Duplicate_Email_Exception( __( 'A player with this email address already exists', 'racketmanager' ) );
+            throw new Duplicate_Email_Exception( esc_html( __( 'A player with this email address already exists', 'racketmanager' ) ) );
         }
         if ( $this->player_repository->find_by_btm( $player->btm ) ) {
-            throw new Duplicate_Btm_Exception( __( 'A player with the LTA Tennis number already exists', 'racketmanager' ) );
+            throw new Duplicate_Btm_Exception( esc_html( __( 'A player with the LTA Tennis number already exists', 'racketmanager' ) ) );
         }
         $display_name    = $player->firstname . ' ' . $player->surname;
         $user_registered = gmdate( 'Y-m-d H:i:s' );
@@ -210,7 +225,7 @@ class Player_Service implements Player_Service_Interface {
     /**
      * Get all players
      *
-     * @param array $args
+     * @param array $args Args.
      *
      * @return array
      */
@@ -221,9 +236,10 @@ class Player_Service implements Player_Service_Interface {
     /**
      * Get player by ID
      *
-     * @param int|null $player_id
+     * @param int|null $player_id Player id.
      *
      * @return Player
+     * @throws Player_Not_Found_Exception When player not found.
      */
     public function get_player( ?int $player_id ): Player {
         $player = $this->player_repository->find( $player_id );
@@ -236,7 +252,7 @@ class Player_Service implements Player_Service_Interface {
     /**
      * Get player by LTA tennis number
      *
-     * @param string $btm
+     * @param string $btm Btm.
      *
      * @return Player|null
      */
@@ -247,7 +263,7 @@ class Player_Service implements Player_Service_Interface {
     /**
      * Get a player by name
      *
-     * @param string $name
+     * @param string $name Name.
      *
      * @return Player|null
      */
@@ -258,15 +274,15 @@ class Player_Service implements Player_Service_Interface {
     /**
      * Delete player
      *
-     * @param $player_id
+     * @param int $player_id Player id.
      *
      * @return bool
-     * @throws Player_Not_Found_Exception|Exception
+     * @throws Player_Not_Found_Exception When the player is not found.
      */
-    public function delete_player( $player_id ): bool {
+    public function delete_player( int $player_id ): bool {
         $player = $this->player_repository->find( $player_id );
         if ( ! $player ) {
-            throw new Player_Not_Found_Exception( sprintf( 'Player ID %s not found.', 'racketmanager' ), $player_id );
+            throw new Player_Not_Found_Exception( sprintf( 'Player ID %s not found.', 'racketmanager' ), $player_id ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         wp_cache_flush_group( 'players' );
         if ( $this->player_repository->has_club_associations( $player_id ) ) {
@@ -286,8 +302,8 @@ class Player_Service implements Player_Service_Interface {
     /**
      * Save opt-in for player
      *
-     * @param int    $player_id
-     * @param string $opt_in
+     * @param int    $player_id Player id.
+     * @param string $opt_in Opt in.
      *
      * @return bool
      */
@@ -298,8 +314,8 @@ class Player_Service implements Player_Service_Interface {
     /**
      * Amend player details
      *
-     * @param int|null   $player_id
-     * @param array|null $request
+     * @param int|null   $player_id Player id.
+     * @param array|null $request Request.
      *
      * @return Player|WP_Error
      * @throws Player_Not_Found_Exception When the player is not found.
@@ -408,13 +424,13 @@ class Player_Service implements Player_Service_Interface {
     /**
      * Handle tournament entry personal information
      *
-     * @param int         $player_id
-     * @param int|null    $btm
-     * @param string|null $contactno
-     * @param string|null $contactemail
+     * @param int         $player_id Player id.
+     * @param int|null    $btm Btm.
+     * @param string|null $contactno Contactno.
+     * @param string|null $contactemail Contactemail.
      *
      * @return bool
-     * @throws Exception
+     * @throws Exception When the operation fails.
      */
     public function handle_tournament_entry_personal_information( int $player_id, ?int $btm, ?string $contactno, ?string $contactemail ): bool {
         $player = $this->player_repository->find( $player_id );
@@ -430,11 +446,11 @@ class Player_Service implements Player_Service_Interface {
     /**
      * Update player BTM
      *
-     * @param int $player_id
-     * @param int $btm
+     * @param int $player_id Player id.
+     * @param int $btm Btm.
      *
      * @return bool
-     * @throws Exception
+     * @throws Exception When the operation fails.
      */
     public function update_btm( int $player_id, int $btm ): bool {
         $player = $this->player_repository->find( $player_id );
@@ -442,10 +458,7 @@ class Player_Service implements Player_Service_Interface {
             return false;
         }
         if ( intval( $player->btm ) !== $btm ) {
-            // implement this later
-            // if ( empty( $player->btm ) ) {
-            // $this->check_results_warning( 'btm' );
-            // }
+            // Implement this later (check results warning for btm).
             $player->set_btm( (string) $btm );
             $updates['btm'] = true;
             $this->player_repository->update( $player, $updates );
@@ -459,12 +472,12 @@ class Player_Service implements Player_Service_Interface {
     /**
      * Update player contact details
      *
-     * @param int    $player_id
-     * @param string $contact_no
-     * @param string $contact_email
+     * @param int    $player_id Player id.
+     * @param string $contact_no Contact no.
+     * @param string $contact_email Contact email.
      *
      * @return Player|bool
-     * @throws Exception
+     * @throws Exception When the operation fails.
      */
     public function update_contact_details( int $player_id, string $contact_no, string $contact_email ): Player|bool {
         $player = $this->player_repository->find( $player_id );
@@ -490,13 +503,14 @@ class Player_Service implements Player_Service_Interface {
     /**
      * Schedule player ratings for a club
      *
-     * @param int|null $club_id
+     * @param int|null $club_id Club id.
      *
      * @return void
+     * @throws Club_Not_Found_Exception When club not found.
      */
     public function schedule_player_ratings( ?int $club_id = null ): void {
         if ( ! $club_id ) {
-            throw new Club_Not_Found_Exception( __( 'Club Id not provided', 'racketmanager' ) );
+            throw new Club_Not_Found_Exception( esc_html( __( 'Club Id not provided', 'racketmanager' ) ) );
         }
         $schedule_name   = 'rm_calculate_player_ratings';
         $schedule_args[] = $club_id;
@@ -546,7 +560,7 @@ class Player_Service implements Player_Service_Interface {
             // Sync all players who have a BTM number (our proxy for a "player" user).
             $player_ids = get_users(
                 array(
-                    'meta_key' => Player_Repository_Interface::META_KEY_BTM,
+                    'meta_key' => Player_Repository_Interface::META_KEY_BTM, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
                     'fields'   => 'ID',
                 )
             );
@@ -563,7 +577,7 @@ class Player_Service implements Player_Service_Interface {
                 $this->wtn_api_client->prepare_env();
                 $this->get_wtn_for_players( $wtn_list, $club_id );
             } catch ( LTA_System_Not_Available_Exception $e ) {
-                error_log( $e->getMessage() );
+                error_log( $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             }
         }
     }
@@ -571,12 +585,12 @@ class Player_Service implements Player_Service_Interface {
     /**
      * Get the latest WTN for a list of players
      *
-     * @param $players
-     * @param int|null $club_id
+     * @param array    $players Players.
+     * @param int|null $club_id Club id.
      *
      * @return void
      */
-    private function get_wtn_for_players( $players, ?int $club_id = null ): void {
+    private function get_wtn_for_players( array $players, ?int $club_id = null ): void {
         $error_count = 0;
         $btm_missing = 0;
         foreach ( $players as $player ) {
@@ -618,9 +632,13 @@ class Player_Service implements Player_Service_Interface {
     /**
      * Get the latest WTN for a player
      *
-     * @param int|null $player_id
+     * @param int|null $player_id Player id.
      *
      * @return void
+     * @throws Player_Not_Found_Exception When player not found.
+     * @throws LTA_Tennis_Number_Not_Found_Exception When lta tennis number not found.
+     * @throws WTN_Error_Exception When wtn error.
+     * @throws LTA_System_Not_Available_Exception When lta system not available.
      */
     public function get_latest_wtn( ?int $player_id ): void {
         $player = $this->player_repository->find( $player_id );
@@ -628,7 +646,7 @@ class Player_Service implements Player_Service_Interface {
             throw new Player_Not_Found_Exception( esc_html( Player_Message_Lookup::player_not_found( $player_id ) ) );
         }
         if ( empty( $player->get_btm() ) ) {
-            throw new LTA_Tennis_Number_Not_Found_Exception( sprintf( __( 'LTA Tennis number not found for %s', 'racketmanager' ), $player->display_name ) );
+            throw new LTA_Tennis_Number_Not_Found_Exception( sprintf( __( 'LTA Tennis number not found for %s', 'racketmanager' ), $player->display_name ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped, WordPress.WP.I18n.MissingTranslatorsComment
         }
         try {
             $this->wtn_api_client->prepare_env();
@@ -649,14 +667,14 @@ class Player_Service implements Player_Service_Interface {
                 throw new WTN_Error_Exception( $message );
             }
         } catch ( LTA_System_Not_Available_Exception $e ) {
-            throw new LTA_System_Not_Available_Exception( $e->getMessage() );
+            throw new LTA_System_Not_Available_Exception( $e->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
     }
 
     /**
      * Get player errors
      *
-     * @param $status
+     * @param string|null $status Status.
      *
      * @return array
      */
@@ -667,7 +685,7 @@ class Player_Service implements Player_Service_Interface {
     /**
      * Remove player error
      *
-     * @param $id
+     * @param int $id Error id.
      *
      * @return void
      */
@@ -678,9 +696,10 @@ class Player_Service implements Player_Service_Interface {
     /**
      * Get titles for player
      *
-     * @param int|null $player_id
+     * @param int|null $player_id Player id.
      *
      * @return array
+     * @throws Player_Not_Found_Exception When player not found.
      */
     public function get_titles_for_player( ?int $player_id ): array {
         $player = $this->player_repository->find( $player_id );
@@ -693,9 +712,11 @@ class Player_Service implements Player_Service_Interface {
     /**
      * Get match secretary details for a club
      *
-     * @param int $club_id
+     * @param int $club_id Club id.
      *
      * @return Player
+     * @throws Role_Assignment_Not_Found_Exception When role assignment not found.
+     * @throws Player_Not_Found_Exception When player not found.
      */
     public function get_match_secretary_details( int $club_id ): Player {
         $roles             = $this->club_role_repository->search(
@@ -712,13 +733,13 @@ class Player_Service implements Player_Service_Interface {
             }
         }
         if ( ! $secretary_user_id ) {
-            // No user assigned to the role, or the role doesn't exist
-            throw new Role_Assignment_Not_Found_Exception( __( 'No active match secretary assigned for Club %s', 'racketmanager' ), $club_id );
+            // No user assigned to the role, or the role does not exist.
+            throw new Role_Assignment_Not_Found_Exception( __( 'No active match secretary assigned for Club %s', 'racketmanager' ), $club_id ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped, WordPress.WP.I18n.MissingTranslatorsComment
         }
         $secretary_player = $this->player_repository->find( $secretary_user_id );
 
         if ( ! $secretary_player ) {
-            throw new Player_Not_Found_Exception( __( 'Match Secretary user ID %s found in roles table, but not in users table', 'racketmanager' ), $club_id );
+            throw new Player_Not_Found_Exception( __( 'Match Secretary user ID %s found in roles table, but not in users table', 'racketmanager' ), $club_id ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped, WordPress.WP.I18n.MissingTranslatorsComment
         }
         return $secretary_player;
     }
@@ -726,14 +747,15 @@ class Player_Service implements Player_Service_Interface {
     /**
      * Finds all unique Club entities where the player has any association (registered, captain, or secretary).
      *
-     * @param int      $player_id
-     * @param string   $type
-     * @param int|null $club_id
+     * @param int      $player_id Player id.
+     * @param string   $type Type.
+     * @param int|null $club_id Club id.
      *
      * @return Club[] Array of Club domain objects.
+     * @throws Player_Not_Found_Exception When player not found.
      */
     public function find_all_associated_clubs( int $player_id, string $type, ?int $club_id ): array {
-        // Ensure the player exists first
+        // Ensure the player exists first.
         if ( ! $this->player_repository->find( $player_id ) ) {
             throw new Player_Not_Found_Exception( esc_html( Player_Message_Lookup::player_not_found( $player_id ) ) );
         }
@@ -771,8 +793,8 @@ class Player_Service implements Player_Service_Interface {
     /**
      * Retrieves a unique list of active player names for a competition/season.
      *
-     * @param int|null    $competition_id
-     * @param string|null $season
+     * @param int|null    $competition_id Competition id.
+     * @param string|null $season Season.
      *
      * @return array
      */
@@ -783,6 +805,13 @@ class Player_Service implements Player_Service_Interface {
         );
     }
 
+    /**
+     * Get players for a team.
+     *
+     * @param int|null $team_id Team id.
+     *
+     * @return array
+     */
     public function get_players_for_team( ?int $team_id ): array {
         return $this->player_repository->find_by_team( $team_id );
     }

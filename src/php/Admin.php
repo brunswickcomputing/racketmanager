@@ -18,7 +18,7 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
 use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
 use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Rating_Scheduler_Interface;
 use Racketmanager\Services\Container\Simple_Container;
 use Throwable;
 use WP_Error;
@@ -120,9 +120,9 @@ class Admin {
     /**
      * Player service instance.
      *
-     * @var Player_Service_Interface|null
+     * @var Player_Rating_Scheduler_Interface|null
      */
-    private ?Player_Service_Interface $player_service;
+    private ?Player_Rating_Scheduler_Interface $player_service;
 
     /**
      * Admin match report handler.
@@ -141,13 +141,13 @@ class Admin {
     /**
      * Constructor
      *
-     * @param RacketManager|null            $racketmanager Plugin runtime instance.
-     * @param Admin_Page_Router|null        $admin_router Admin router coordinator.
-     * @param Asset_Manager|null            $asset_manager Asset manager instance.
-     * @param Admin_Ajax_Controller|null    $ajax_admin Admin ajax controller instance.
-     * @param Ajax_Registry|null            $ajax_registry Ajax registry instance.
-     * @param Player_Service_Interface|null $player_service Player service instance.
-     * @param Admin_Match_Report|null       $match_report Admin match report handler.
+     * @param RacketManager|null                     $racketmanager Plugin runtime instance.
+     * @param Admin_Page_Router|null                 $admin_router Admin router coordinator.
+     * @param Asset_Manager|null                     $asset_manager Asset manager instance.
+     * @param Admin_Ajax_Controller|null             $ajax_admin Admin ajax controller instance.
+     * @param Ajax_Registry|null                     $ajax_registry Ajax registry instance.
+     * @param Player_Rating_Scheduler_Interface|null $player_service Player service instance.
+     * @param Admin_Match_Report|null                $match_report Admin match report handler.
      *
      * @throws Throwable If controller resolution, request processing, or view rendering fails.
      */
@@ -157,7 +157,7 @@ class Admin {
         ?Asset_Manager $asset_manager = null,
         ?Admin_Ajax_Controller $ajax_admin = null,
         ?Ajax_Registry $ajax_registry = null,
-        ?Player_Service_Interface $player_service = null,
+        ?Player_Rating_Scheduler_Interface $player_service = null,
         ?Admin_Match_Report $match_report = null,
     ) {
         self::$instance = $this;

@@ -17,7 +17,7 @@ use Racketmanager\Admin\View_Models\Index_Page_View_Model;
 use Racketmanager\Application\Admin\Ports\Index_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Common\Age_Group_Lookup;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
 
 /**
  * Class Index_Admin_Controller
@@ -27,12 +27,12 @@ use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 final readonly class Index_Admin_Controller {
 
     /**
-     * @param Competition_Service_Interface     $competition_service     Competition query service.
+     * @param Competition_Finder_Interface      $competition_finder Competition finder port.
      * @param Index_Action_Dispatcher_Interface $index_action_dispatcher Dispatcher for competition mutations.
      * @param Action_Guard_Interface            $action_guard            Security guard service.
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Finder_Interface $competition_finder,
         private Index_Action_Dispatcher_Interface $index_action_dispatcher,
         private Action_Guard_Interface $action_guard,
     ) {
@@ -75,7 +75,7 @@ final readonly class Index_Admin_Controller {
         $age_group        = isset( $flash_data['age_group'] ) ? strval( $flash_data['age_group'] ) : null;
 
         $age_group_select = isset( $query['age_group'] ) ? sanitize_text_field( wp_unslash( strval( $query['age_group'] ) ) ) : '';
-        $competitions     = $this->competition_service->find_competitions_with_summary( $age_group_select, null );
+        $competitions     = $this->competition_finder->find_competitions_with_summary( $age_group_select, null );
         $age_groups       = Age_Group_Lookup::all();
         $page_name        = isset( $query['page'] ) ? sanitize_text_field( wp_unslash( strval( $query['page'] ) ) ) : 'racketmanager';
 

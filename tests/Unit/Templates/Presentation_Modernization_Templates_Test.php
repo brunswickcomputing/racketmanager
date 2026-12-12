@@ -204,7 +204,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $presenter          = new Tournament_Presenter();
 
         $handler = new Get_Competition_Payment_Handler(
-            tournament_service: $tournament_service,
+            tournament_lookup: $tournament_service,
             player_service: $player_service,
             finance_service: $finance_service,
             entry_service: $comp_entry_service
@@ -261,7 +261,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $finance_service_zero->method( 'get_charge' )->willReturn( $charge );
         $finance_service_zero->method( 'get_invoices_by_criteria' )->willReturn( [] );
         $handler_zero = new Get_Competition_Payment_Handler(
-            tournament_service: $tournament_service,
+            tournament_lookup: $tournament_service,
             player_service: $player_service,
             finance_service: $finance_service_zero,
             entry_service: $comp_entry_service
@@ -287,7 +287,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
             ]
         );
         $handler_neg = new Get_Competition_Payment_Handler(
-            tournament_service: $tournament_service,
+            tournament_lookup: $tournament_service,
             player_service: $player_service,
             finance_service: $finance_service_neg,
             entry_service: $comp_entry_service
@@ -334,7 +334,8 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $competition_service->method( 'resolve_competition_event' )->willReturn( $event_domain );
 
         $handler = new Get_Tournament_Events_Handler(
-            tournament_service: $tournament_service
+            tournament_event: $tournament_service,
+            tournament_lookup: $tournament_service
         );
         $adapter = new Tournament_Shortcode_Adapter(
             tournament_presenter: $presenter,
@@ -433,7 +434,9 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $presenter          = new Tournament_Presenter();
 
         $handler = new Get_Tournament_Draws_Handler(
-            tournament_service: $tournament_service
+            tournament_draw: $tournament_service,
+            tournament_event: $tournament_service,
+            tournament_lookup: $tournament_service
         );
         $adapter = new Tournament_Shortcode_Adapter( tournament_presenter: $presenter, player_presenter: new Player_Presenter(), request: new Wp_Http_Request() );
 
@@ -479,7 +482,8 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $player_presenter   = new Player_Presenter();
 
         $handler = new Get_Tournament_Players_Handler(
-            tournament_service: $tournament_service
+            tournament_lookup: $tournament_service,
+            tournament_player: $tournament_service
         );
         $adapter = new Tournament_Shortcode_Adapter(
             tournament_presenter: $presenter,
@@ -588,7 +592,10 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $handler = new Get_Competition_Entry_Handler(
             club_entry_selection: $club_entry_selection,
             competition_service: $comp_service,
-            tournament_service: $tourn_service,
+            tournament_event: $tourn_service,
+            tournament_lookup: $tourn_service,
+            tournament_overview: $tourn_service,
+            tournament_player: $tourn_service,
             player_service: $player_service,
             club_service: $club_service,
             team_service: $team_service,
@@ -699,7 +706,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $presenter          = new Tournament_Presenter();
 
         $handler = new Get_Competition_Payment_Handler(
-            tournament_service: $tournament_service,
+            tournament_lookup: $tournament_service,
             player_service: $player_service,
             finance_service: $finance_service,
             entry_service: $comp_entry_service
@@ -850,7 +857,10 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $handler = new Get_Competition_Entry_Handler(
             club_entry_selection: $club_entry_selection,
             competition_service: $comp_service,
-            tournament_service: $tournament_service,
+            tournament_event: $tournament_service,
+            tournament_lookup: $tournament_service,
+            tournament_overview: $tournament_service,
+            tournament_player: $tournament_service,
             player_service: $player_service,
             club_service: $club_service,
             team_service: $team_service,
@@ -1045,7 +1055,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
             ]
         );
 
-        $handler = new Get_Competition_Events_Handler( $service, $this->competition_season_service() );
+        $handler = new Get_Competition_Events_Handler( $service, $service, $this->competition_season_service() );
         $vm      = $this->adapter()->present_events( $handler->handle( new Get_Competition_Events_Query( competition_id: 5 ) ) );
 
         $this->assertSame( 'events', $vm->template );
@@ -1076,7 +1086,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
             ]
         );
 
-        $handler = new Get_Competition_Teams_Handler( $service, $this->competition_season_service() );
+        $handler = new Get_Competition_Teams_Handler( $service, $service, $this->competition_season_service() );
         $vm      = $this->adapter()->present_teams( $handler->handle( new Get_Competition_Teams_Query( competition_id: 5 ) ) );
 
         $this->assertSame( 'teams', $vm->template );
@@ -1118,7 +1128,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $stats = $this->createStub( Player_Stats_Service::class );
         $stats->method( 'populate_players_stats' )->willReturnArgument( 0 );
 
-        $handler = new Get_Competition_Clubs_Handler( $service, $club_service, $stats, $this->competition_season_service() );
+        $handler = new Get_Competition_Clubs_Handler( $service, $service, $service, $club_service, $stats, $this->competition_season_service() );
 
         // List.
         $list_vm = $this->adapter()->present_clubs( $handler->handle( new Get_Competition_Clubs_Query( competition_id: 5 ) ) );
@@ -1573,7 +1583,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $stats = $this->createStub( Player_Stats_Service::class );
         $stats->method( 'populate_players_stats' )->willReturnArgument( 0 );
 
-        $handler = new Get_Competition_Clubs_Handler( $service, $club_service, $stats, $this->competition_season_service() );
+        $handler = new Get_Competition_Clubs_Handler( $service, $service, $service, $club_service, $stats, $this->competition_season_service() );
         $vm      = $this->adapter()->present_clubs( $handler->handle( new Get_Competition_Clubs_Query( competition_id: 9, club_identifier: 'westcliff-tc' ) ) );
 
         $this->assertFalse( $vm->is_error() );
@@ -1888,7 +1898,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $stats = $this->createStub( Player_Stats_Service::class );
         $stats->method( 'populate_players_stats' )->willReturnArgument( 0 );
 
-        $handler = new Get_Competition_Clubs_Handler( $service, $club_service, $stats, $this->competition_season_service() );
+        $handler = new Get_Competition_Clubs_Handler( $service, $service, $service, $club_service, $stats, $this->competition_season_service() );
         $vm      = $this->adapter()->present_clubs( $handler->handle( new Get_Competition_Clubs_Query( competition_id: 5, club_identifier: 'westcliff-tc' ) ) );
 
         $this->assertFalse( $vm->is_error() );

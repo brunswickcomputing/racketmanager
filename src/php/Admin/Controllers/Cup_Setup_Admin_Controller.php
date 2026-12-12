@@ -21,25 +21,35 @@ use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Cup_Setup_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Domain\Shared\Date_Util;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 
+/**
+ * Cup Setup Admin Controller.
+ */
 final readonly class Cup_Setup_Admin_Controller {
 
+    /**
+     * Construct.
+     *
+     * @param Competition_Lookup_Interface          $competition_lookup Competition lookup.
+     * @param Action_Guard_Interface                $action_guard Action guard.
+     * @param Cup_Setup_Action_Dispatcher_Interface $cup_setup_dispatcher Cup setup dispatcher.
+     */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Lookup_Interface $competition_lookup,
         private Action_Guard_Interface $action_guard,
         private Cup_Setup_Action_Dispatcher_Interface $cup_setup_dispatcher,
     ) {
     }
 
     /**
-     * @param array<string, mixed> $query Query parameters
-     * @param array<string, mixed> $post  Posted form data
+     * @param array<string, mixed> $query Query parameters.
+     * @param array<string, mixed> $post  Posted form data.
      *
      * @return array{view_model?: Setup_Page_View_Model, redirect?: string, message?: string, message_type?: bool|string, flash_data?: array<string, mixed>}
      *
-     * @throws Competition_Not_Found_Exception
-     * @throws Season_Not_Found_Exception
+     * @throws Competition_Not_Found_Exception When the operation fails.
+     * @throws Season_Not_Found_Exception When the operation fails.
      */
     public function setup_page( array $query, array $post ): array {
         $this->action_guard->assert_capability( 'edit_matches' );
@@ -68,22 +78,22 @@ final readonly class Cup_Setup_Admin_Controller {
 
         $competition_id = isset( $query['competition_id'] ) ? intval( $query['competition_id'] ) : null;
         if ( ! $competition_id ) {
-            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) );
+            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
-        $competition = $this->competition_service->get_by_id( $competition_id );
+        $competition = $this->competition_lookup->get_by_id( $competition_id );
         if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) );
+            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         $season = isset( $query['season'] ) ? intval( $query['season'] ) : null;
         if ( ! $season ) {
-            throw new Season_Not_Found_Exception( __( 'Season is required', 'racketmanager' ) );
+            throw new Season_Not_Found_Exception( __( 'Season is required', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         $season_data = $competition->get_season_by_name( (string) $season );
         if ( ! $season_data ) {
-            throw new Season_Not_Found_Exception( __( 'Season not found', 'racketmanager' ) );
+            throw new Season_Not_Found_Exception( __( 'Season not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         $match_dates = $season_data['match_dates'] ?? array();

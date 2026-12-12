@@ -4,10 +4,10 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Competition\Queries;
 
 use Racketmanager\Application\Competition\DTOs\Competitions_List_Result;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
 use Racketmanager\Application\Player\Ports\Player_Query_Service_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Finder_Interface;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use function __;
@@ -23,17 +23,17 @@ readonly class Get_Competitions_Handler {
     /**
      * Initialises the service with required competition, tournament, player, and player query services.
      *
-     * @param Competition_Service_Interface  $competition_service Competition service dependency.
-     * @param Tournament_Service_Interface   $tournament_service Tournament service dependency.
-     * @param Player_Service_Interface       $player_service Player service dependency.
+     * @param Competition_Finder_Interface   $competition_finder Competition finder port.
+     * @param Tournament_Finder_Interface    $tournament_finder Tournament finder port.
+     * @param Player_Reader_Interface        $player_service Player service dependency.
      * @param Player_Query_Service_Interface $player_query_service Player query service dependency.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
-        private Tournament_Service_Interface $tournament_service,
-        private Player_Service_Interface $player_service,
+        private Competition_Finder_Interface $competition_finder,
+        private Tournament_Finder_Interface $tournament_finder,
+        private Player_Reader_Interface $player_service,
         private Player_Query_Service_Interface $player_query_service
     ) {}
 
@@ -70,15 +70,15 @@ readonly class Get_Competitions_Handler {
         $user_competitions = [];
         if ( 'tournament' === $type ) {
             $args['orderby'] = [ 'date_end' => 'DESC' ];
-            $competitions    = $this->tournament_service->get_tournaments( $args );
+            $competitions    = $this->tournament_finder->get_tournaments( $args );
             foreach ( $competitions as $competition ) {
                 $competition->set_type( $type );
             }
             if ( $player ) {
-                $user_competitions = $this->tournament_service->get_tournaments_for_player( $player->get_id() );
+                $user_competitions = $this->tournament_finder->get_tournaments_for_player( $player->get_id() );
             }
         } else {
-            $competitions      = $this->competition_service->get_by_criteria( $args );
+            $competitions      = $this->competition_finder->get_by_criteria( $args );
             $user_competitions = $player ? $this->player_query_service->get_competitions( $player, $args ) : [];
         }
 

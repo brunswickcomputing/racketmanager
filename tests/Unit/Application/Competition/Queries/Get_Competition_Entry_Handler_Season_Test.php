@@ -3,19 +3,22 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Application\Competition\Queries;
 
+use Racketmanager\Application\Tournament\Ports\Tournament_Player_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Overview_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Event_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Club_Team_Query_Interface;
 use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Entry_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Entry_Query;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\Event;
@@ -63,10 +66,9 @@ class Get_Competition_Entry_Handler_Season_Test extends TestCase {
     }
 
     private function build_handler( Competition $competition ): Get_Competition_Entry_Handler {
-        $comp_service = $this->createStub( Competition_Service_Interface::class );
+        $comp_service = $this->createStub( Competition_Event_Lookup_Interface::class );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
         $event = $this->make_event();
-        $comp_service->method( 'get_events_for_competition' )->willReturn( [ $event ] );
         $comp_service->method( 'get_entry_events' )->willReturn( [ $event ] );
 
         $club = Club_Test_Factory::create( id: 10, name: 'Crowstone TC', shortcode: 'crowstone' );
@@ -79,14 +81,17 @@ class Get_Competition_Entry_Handler_Season_Test extends TestCase {
         $team_service = $this->createStub( Team_Service_Interface::class );
         $team_service->method( 'get_teams_for_club' )->willReturn( [] );
 
-        $event_query = $this->createStub( Event_Query_Service_Interface::class );
+        $event_query = $this->createStub( Event_Club_Team_Query_Interface::class );
         $event_query->method( 'get_teams' )->willReturn( [] );
 
         return new Get_Competition_Entry_Handler(
             club_entry_selection: $selection,
             competition_service: $comp_service,
-            tournament_service: $this->createStub( Tournament_Service_Interface::class ),
-            player_service: $this->createStub( Player_Service_Interface::class ),
+            tournament_event: $this->createStubForIntersectionOfInterfaces( array( Tournament_Event_Query_Interface::class, Tournament_Lookup_Interface::class, Tournament_Overview_Query_Interface::class, Tournament_Player_Query_Interface::class ) ),
+            tournament_lookup: $this->createStubForIntersectionOfInterfaces( array( Tournament_Event_Query_Interface::class, Tournament_Lookup_Interface::class, Tournament_Overview_Query_Interface::class, Tournament_Player_Query_Interface::class ) ),
+            tournament_overview: $this->createStubForIntersectionOfInterfaces( array( Tournament_Event_Query_Interface::class, Tournament_Lookup_Interface::class, Tournament_Overview_Query_Interface::class, Tournament_Player_Query_Interface::class ) ),
+            tournament_player: $this->createStubForIntersectionOfInterfaces( array( Tournament_Event_Query_Interface::class, Tournament_Lookup_Interface::class, Tournament_Overview_Query_Interface::class, Tournament_Player_Query_Interface::class ) ),
+            player_service: $this->createStub( Player_Reader_Interface::class ),
             club_service: $club_service,
             team_service: $team_service,
             registration_service: $this->createStub( Registration_Service_Interface::class ),

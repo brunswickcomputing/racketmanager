@@ -3,11 +3,11 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Event\Queries;
 
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_Player_Query_Interface;
 use Racketmanager\Application\Event\DTOs\Event_Players_Result;
 use Racketmanager\Application\Player\Ports\Player_Query_Service_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Player\Player_Index_Util;
@@ -29,20 +29,20 @@ readonly class Get_Event_Players_Handler {
     /**
      * Initialises the service with competition, player, statistics, and event query dependencies.
      *
-     * @param Competition_Service_Interface  $competition_service Competition service dependency.
-     * @param Player_Service_Interface       $player_service Player service dependency.
-     * @param Player_Query_Service_Interface $player_query_service Player query service dependency.
-     * @param Player_Stats_Service_Interface $player_stats_service Player statistics service dependency.
-     * @param Event_Query_Service_Interface  $event_query_service Event query service dependency.
+     * @param Competition_Event_Lookup_Interface  $competition_service Competition service dependency.
+     * @param Player_Reader_Interface             $player_service Player service dependency.
+     * @param Player_Query_Service_Interface      $player_query_service Player query service dependency.
+     * @param Player_Stats_Service_Interface      $player_stats_service Player statistics service dependency.
+     * @param Event_Season_Player_Query_Interface $event_query_service Event query service dependency.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
-        private Player_Service_Interface $player_service,
+        private Competition_Event_Lookup_Interface $competition_service,
+        private Player_Reader_Interface $player_service,
         private Player_Query_Service_Interface $player_query_service,
         private Player_Stats_Service_Interface $player_stats_service,
-        private Event_Query_Service_Interface $event_query_service
+        private Event_Season_Player_Query_Interface $event_query_service
     ) {}
 
     /**

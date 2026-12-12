@@ -3,9 +3,9 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Application\Competition\Validators;
 
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\Competition\Validators\Competition_Config_Input_Validator;
 use Racketmanager\Domain\Competition\Competition;
 use WP_Error;
@@ -370,7 +370,7 @@ final class Competition_Config_Input_Validator_Test extends TestCase {
     }
 
     public function test_competition_lookup_validation(): void {
-        $service = $this->createStub( Competition_Service_Interface::class );
+        $service = $this->createStub( Competition_Lookup_Interface::class );
         $comp = new Competition( name: 'League', type: 'league', age_group: 'open', id: 5 );
         $service->method( 'get_by_id' )->willReturnCallback( static fn( int $id ): ?Competition => 5 === $id ? $comp : null );
 

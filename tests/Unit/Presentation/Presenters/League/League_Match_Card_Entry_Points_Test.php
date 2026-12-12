@@ -4,10 +4,10 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Presentation\Presenters\League;
 
 use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
+use Racketmanager\Services\Competition_Service;
 use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Clubs_Handler;
@@ -163,7 +163,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         $event_repository = $this->createStub( Event_Repository_Interface::class );
         $event_repository->method( 'query_leagues' )->willReturn( $leagues );
         $event_repository->method( 'query_matches' )->willReturnCallback(
-            static fn( int $event_id, array $args = [] ): array => array_map(
+            static fn( int $event_id, array $args = [] ): array => array_map( // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
                 static fn( Fixture $fixture ): int => (int) $fixture->id,
                 $fixtures
             )
@@ -605,7 +605,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         };
         $event_stub->set_competition( $competition );
 
-        $comp_service = $this->createStub( Competition_Service_Interface::class );
+        $comp_service = $this->createStub( Competition_Service::class );
         $comp_service->method( 'get_event_by_id' )->willReturn( $event_stub );
 
         $team_service = $this->createStub( Team_Service_Interface::class );
@@ -670,7 +670,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         $fixture->set_league( (object) [ 'id' => 3, 'title' => 'Mens Singles Division' ] );
 
         $team = Team_Factory::from_array( [ 'id' => 10, 'title' => 'Team Federer' ] );
-        $competition_service = $this->createStub( Competition_Service_Interface::class );
+        $competition_service = $this->createStub( Competition_Service::class );
         $competition_service->method( 'get_event_by_id' )->willReturn( $event );
         $team_service = $this->createStub( Team_Service_Interface::class );
         $team_service->method( 'get_team_by_id' )->willReturn( $team );
@@ -730,7 +730,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
             ]
         );
 
-        $competition_service = $this->createStub( Competition_Service_Interface::class );
+        $competition_service = $this->createStub( Competition_Service::class );
         $competition_service->method( 'get_event_by_id' )->willReturn( $event );
         $handler = new Get_Event_Matches_Handler(
             $competition_service,
@@ -766,7 +766,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         [ $fixture, $detail ] = $this->build_played_fixture( $league, $event, $competition );
         $fixture->set_league( $league );
 
-        $comp_service = $this->createStub( Competition_Service_Interface::class );
+        $comp_service = $this->createStub( Competition_Service::class );
         $team_service = $this->createStub( Team_Service_Interface::class );
         $renderer     = new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
         $presenter    = new Tournament_Presenter( 'd/m/Y', $this->detail_service_expecting( $fixture, $detail, true ), team_match_row_presenter: $this->create_team_match_row_presenter() );
@@ -829,7 +829,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         [ $fixture, $detail ] = $this->build_played_fixture( $league, $event, $competition );
         $fixture->set_league( $league );
 
-        $comp_service = $this->createStub( Competition_Service_Interface::class );
+        $comp_service = $this->createStub( Competition_Service::class );
         $comp_service->method( 'get_event_by_id' )->willReturn( $event );
 
         $presenter = new Tournament_Presenter( 'd/m/Y', $this->detail_service_expecting( $fixture, $detail, true ), team_match_row_presenter: $this->create_team_match_row_presenter() );
@@ -856,7 +856,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         [ $fixture, $detail ] = $this->build_played_fixture( $league, $event, $competition );
         $fixture->set_league( $league );
 
-        $comp_service = $this->createStub( Competition_Service_Interface::class );
+        $comp_service = $this->createStub( Competition_Service::class );
         $comp_service->method( 'get_event_by_id' )->willReturn( $event );
 
         $handler = new Get_Event_Draw_Handler( $comp_service, null, $this->createStub( Fixture_Detail_Service_Interface::class ), $this->event_query_service_with_fixtures( [], [ $league ] ), $this->league_query_service_with_matches( [ $fixture ] ) );
@@ -879,7 +879,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         // Event_Query_Service::get_club() groups the matches/results returned by the event repository by date.
         $fixture->set_date( '2026-06-01 10:00:00' );
 
-        $comp_service = $this->createStub( Competition_Service_Interface::class );
+        $comp_service = $this->createStub( Competition_Service::class );
         $comp_service->method( 'get_event_by_id' )->willReturn( $event );
 
         $club = Club_Test_Factory::create( id: 5, name: 'Leigh', shortcode: 'Leigh Club', address: '' );
@@ -924,7 +924,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
 
         $club = Club_Test_Factory::create( id: 5, name: 'Leigh', shortcode: 'Leigh Club', address: '' );
 
-        $comp_service = $this->createStub( Competition_Service_Interface::class );
+        $comp_service = $this->createStub( Competition_Service::class );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
         $comp_service->method( 'get_matches_for_competition' )->willReturn( [ $fixture ] );
         $comp_service->method( 'get_teams_by_query' )->willReturn( [] );
@@ -943,7 +943,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
             ->willReturn( $detail );
 
         $presenter = new Tournament_Presenter( 'd/m/Y', $detail_service, team_match_row_presenter: $this->create_team_match_row_presenter() );
-        $handler   = new Get_Competition_Clubs_Handler( $comp_service, $club_service, $stats, $this->competition_season_service() );
+        $handler   = new Get_Competition_Clubs_Handler( $comp_service, $comp_service, $comp_service, $club_service, $stats, $this->competition_season_service() );
         $vm        = new Competition_Shortcode_Adapter(
             competition_shortcode_presenter: $this->competition_presenter(),
             tournament_presenter: $presenter,

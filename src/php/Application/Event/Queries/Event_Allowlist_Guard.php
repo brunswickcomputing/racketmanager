@@ -3,25 +3,28 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Event\Queries;
 
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 
+/**
+ * Event Allowlist Guard.
+ */
 final class Event_Allowlist_Guard {
 
     /**
      * Check if an event is permitted for viewing in its parent competition for the specified season.
      *
-     * @param object|Event $event Event instance.
-     * @param int|string|null $season Season identifier (or null to use the event's current season).
-     * @param Competition_Service_Interface|null $competition_service Competition service.
+     * @param object|Event                            $event Event instance.
+     * @param int|string|null                         $season Season identifier (or null to use the event's current season).
+     * @param Competition_Event_Lookup_Interface|null $competition_service Competition service.
      * @return bool True if allowed; false if restricted or competition invalid/missing.
      */
     public static function is_event_allowed(
         object $event,
         int|string|null $season = null,
-        ?Competition_Service_Interface $competition_service = null
+        ?Competition_Event_Lookup_Interface $competition_service = null
     ): bool {
         $season_name = null !== $season && '' !== $season ? (string) $season : null;
         if ( empty( $season_name ) && isset( $event->current_season['name'] ) ) {

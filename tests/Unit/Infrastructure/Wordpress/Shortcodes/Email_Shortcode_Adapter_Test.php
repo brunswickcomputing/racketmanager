@@ -76,11 +76,13 @@ class Email_Shortcode_Adapter_Test extends TestCase {
         $fixture = Fixture_Factory::from_object( (object) [ 'id' => 101, 'league_id' => 1 ] );
         $this->fixture_repository->method( 'find_by_id' )->willReturn( $fixture );
 
-        $this->presenter->method( 'present_match_notification' )->willReturn( [
-            'match'        => $fixture,
-            'template'     => 'custom',
-            'organisation' => 'Test League',
-        ] );
+        $this->presenter->method( 'present_match_notification' )->willReturn(
+            [
+                'match'        => $fixture,
+                'template'     => 'custom',
+                'organisation' => 'Test League',
+            ]
+        );
 
         $this->template_renderer->expects( $this->once() )
             ->method( 'render' )
@@ -102,11 +104,13 @@ class Email_Shortcode_Adapter_Test extends TestCase {
         $fixture = Fixture_Factory::from_object( (object) [ 'id' => 202, 'league_id' => 1 ] );
         $this->fixture_repository->method( 'find_by_id' )->willReturn( $fixture );
 
-        $this->presenter->method( 'present_result_notification' )->willReturn( [
-            'match'        => $fixture,
-            'organisation' => 'Test League',
-            'action_url'   => 'https://example.com/admin',
-        ] );
+        $this->presenter->method( 'present_result_notification' )->willReturn(
+            [
+                'match'        => $fixture,
+                'organisation' => 'Test League',
+                'action_url'   => 'https://example.com/admin',
+            ]
+        );
 
         $this->template_renderer->expects( $this->once() )
             ->method( 'render' )
@@ -121,10 +125,12 @@ class Email_Shortcode_Adapter_Test extends TestCase {
         $fixture = Fixture_Factory::from_object( (object) [ 'id' => 303, 'league_id' => 1 ] );
         $this->fixture_repository->method( 'find_by_id' )->willReturn( $fixture );
 
-        $this->presenter->method( 'present_captain_result_notification' )->willReturn( [
-            'match'        => $fixture,
-            'organisation' => 'Test League',
-        ] );
+        $this->presenter->method( 'present_captain_result_notification' )->willReturn(
+            [
+                'match'        => $fixture,
+                'organisation' => 'Test League',
+            ]
+        );
 
         $this->template_renderer->expects( $this->once() )
             ->method( 'render' )
@@ -149,11 +155,13 @@ class Email_Shortcode_Adapter_Test extends TestCase {
             ],
         ];
 
-        $this->presenter->method( 'present_result_outstanding_notification' )->willReturn( [
-            'match'        => $match_obj,
-            'organisation' => 'Test League',
-            'template'     => 'tournament',
-        ] );
+        $this->presenter->method( 'present_result_outstanding_notification' )->willReturn(
+            [
+                'match'        => $match_obj,
+                'organisation' => 'Test League',
+                'template'     => 'tournament',
+            ]
+        );
 
         $this->template_renderer->expects( $this->once() )
             ->method( 'render' )
@@ -165,21 +173,25 @@ class Email_Shortcode_Adapter_Test extends TestCase {
     }
 
     public function test_show_club_player_notification_renders_template(): void {
-        $this->presenter->method( 'present_club_player_notification' )->willReturn( [
-            'club'         => 'leigh-tennis-club',
-            'player'       => 'john-doe',
-            'organisation' => 'Test League',
-        ] );
+        $this->presenter->method( 'present_club_player_notification' )->willReturn(
+            [
+                'club'         => 'leigh-tennis-club',
+                'player'       => 'john-doe',
+                'organisation' => 'Test League',
+            ]
+        );
 
         $this->template_renderer->expects( $this->once() )
             ->method( 'render' )
             ->with( 'club-player-notification', $this->isArray(), 'email' )
             ->willReturn( 'rendered_club_player_html' );
 
-        $output = $this->adapter->show_club_player_notification( [
-            'club'   => 'leigh-tennis-club',
-            'player' => 'john-doe',
-        ] );
+        $output = $this->adapter->show_club_player_notification(
+            [
+                'club'   => 'leigh-tennis-club',
+                'player' => 'john-doe',
+            ]
+        );
         $this->assertSame( 'rendered_club_player_html', $output );
     }
 
@@ -187,11 +199,13 @@ class Email_Shortcode_Adapter_Test extends TestCase {
         $fixture = Fixture_Factory::from_object( (object) [ 'id' => 505, 'league_id' => 1 ] );
         $this->fixture_repository->method( 'find_by_id' )->willReturn( $fixture );
 
-        $this->presenter->method( 'present_match_date_change_notification' )->willReturn( [
-            'match'        => $fixture,
-            'organisation' => 'Test League',
-            'delay'        => true,
-        ] );
+        $this->presenter->method( 'present_match_date_change_notification' )->willReturn(
+            [
+                'match'        => $fixture,
+                'organisation' => 'Test League',
+                'delay'        => true,
+            ]
+        );
 
         $this->template_renderer->expects( $this->once() )
             ->method( 'render' )
@@ -222,12 +236,14 @@ class Email_Shortcode_Adapter_Test extends TestCase {
         $this->assertStringContainsString( 'League not supplied', $this->adapter->show_team_withdrawn( [ 'team' => 10 ] ) );
         $this->assertStringContainsString( 'Season not supplied', $this->adapter->show_team_withdrawn( [ 'team' => 10, 'league' => 20 ] ) );
 
-        $this->presenter->method( 'present_team_withdrawn_email' )->willReturn( [
-            'team'         => $team,
-            'league'       => $league,
-            'season'       => '2026',
-            'organisation' => 'Test League',
-        ] );
+        $this->presenter->method( 'present_team_withdrawn_email' )->willReturn(
+            [
+                'team'         => $team,
+                'league'       => $league,
+                'season'       => '2026',
+                'organisation' => 'Test League',
+            ]
+        );
 
         $this->template_renderer->expects( $this->once() )
             ->method( 'render' )
@@ -289,9 +305,11 @@ class Email_Shortcode_Adapter_Test extends TestCase {
         $set_season_calls = [];
         $league_query_service->expects( $this->exactly( 2 ) )
             ->method( 'set_season' )
-            ->willReturnCallback( static function ( object $league, false|string $season = false, bool $force = false ) use ( &$set_season_calls ): void {
-                $set_season_calls[] = [ $league, $season, $force ];
-            } );
+            ->willReturnCallback(
+                static function ( object $league, false|string $season = false, bool $force = false ) use ( &$set_season_calls ): void {
+                    $set_season_calls[] = [ $league, $season, $force ];
+                }
+            );
 
         $raw_team   = (object) [ 'id' => 7, 'title' => 'Raw Team' ];
         $raw_league = (object) [ 'id' => 5, 'title' => 'Raw League', 'event_id' => 30 ];
@@ -345,10 +363,12 @@ class Email_Shortcode_Adapter_Test extends TestCase {
     }
 
     public function test_show_withdrawn_team_match_renders_template(): void {
-        $this->presenter->method( 'present_withdrawn_team_match' )->willReturn( [
-            'event'        => 'Division 1',
-            'organisation' => 'Test League',
-        ] );
+        $this->presenter->method( 'present_withdrawn_team_match' )->willReturn(
+            [
+                'event'        => 'Division 1',
+                'organisation' => 'Test League',
+            ]
+        );
 
         $this->template_renderer->expects( $this->once() )
             ->method( 'render' )
@@ -372,10 +392,12 @@ class Email_Shortcode_Adapter_Test extends TestCase {
         );
         $this->event_query_service->expects( $this->once() )->method( 'get_leagues' )->with( $event )->willReturn( [] );
 
-        $this->presenter->method( 'present_event_constitution' )->willReturn( [
-            'event'        => $event,
-            'organisation' => 'Test League',
-        ] );
+        $this->presenter->method( 'present_event_constitution' )->willReturn(
+            [
+                'event'        => $event,
+                'organisation' => 'Test League',
+            ]
+        );
 
         $this->template_renderer->expects( $this->once() )
             ->method( 'render' )
@@ -451,7 +473,7 @@ class Email_Shortcode_Adapter_Test extends TestCase {
     }
 
     public function test_adapter_has_no_legacy_cycle_or_service_locator(): void {
-        $adapter = (string) file_get_contents( RACKETMANAGER_PATH . 'src/php/Infrastructure/Wordpress/Shortcodes/Email_Shortcode_Adapter.php' );
+        $adapter = (string) file_get_contents( RACKETMANAGER_PATH . 'src/php/Infrastructure/Wordpress/Shortcodes/Email_Shortcode_Adapter.php' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 
         $this->assertStringNotContainsString( 'Racketmanager\\Public\\', $adapter );
         $this->assertStringNotContainsString( 'legacy_handler', $adapter );

@@ -3,9 +3,9 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Application\Event\Queries;
 
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_Fixture_Query_Interface;
 use Racketmanager\Application\Event\Queries\Get_Event_Draw_Handler;
 use Racketmanager\Application\Event\Queries\Get_Event_Matches_Handler;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
@@ -40,7 +40,7 @@ final class Event_Query_Handler_Delegation_Test extends TestCase {
 		$league = $this->league_with_finals();
 		$event  = $this->createStub( Event::class );
 
-		$event_query = $this->createStub( Event_Query_Service_Interface::class );
+		$event_query = $this->createStub( Event_Season_Fixture_Query_Interface::class );
 		$event_query->method( 'get_leagues' )->willReturn( [ $league ] );
 
 		$league_service = $this->createStub( League_Service::class );
@@ -62,7 +62,7 @@ final class Event_Query_Handler_Delegation_Test extends TestCase {
 			->willReturn( [ (object) [ 'id' => 88 ] ] );
 
 		$handler = new Get_Event_Matches_Handler(
-			$this->createStub( Competition_Service_Interface::class ),
+			$this->createStub( Competition_Event_Lookup_Interface::class ),
 			$league_service,
 			$event_query,
 			$league_query
@@ -79,7 +79,7 @@ final class Event_Query_Handler_Delegation_Test extends TestCase {
 		$league = $this->league_with_finals();
 		$event  = $this->createStub( Event::class );
 
-		$event_query = $this->createStub( Event_Query_Service_Interface::class );
+		$event_query = $this->createStub( Event_Season_Fixture_Query_Interface::class );
 		$event_query->method( 'get_leagues' )->willReturn( [ $league ] );
 
 		$league_service = $this->createStub( League_Service::class );
@@ -101,7 +101,7 @@ final class Event_Query_Handler_Delegation_Test extends TestCase {
 			->willReturn( [] );
 
 		$handler = new Get_Event_Draw_Handler(
-			$this->createStub( Competition_Service_Interface::class ),
+			$this->createStub( Competition_Event_Lookup_Interface::class ),
 			$league_service,
 			$this->createStub( Fixture_Detail_Service_Interface::class ),
 			$event_query,

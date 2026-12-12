@@ -5,7 +5,7 @@ namespace Racketmanager\Tests\Unit\Services\Validator;
 
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Application\Competition\Ports\Competition_Config_Validator_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Season_Config_Validator_Interface;
 use Racketmanager\Application\Competition\Validators\Competition_Config_Input_Validator;
 use Racketmanager\Application\Ports\Competition_Config_Validator_Factory_Interface;
 use Racketmanager\Services\Competition_Service;
@@ -26,7 +26,7 @@ final class Competition_Config_Validator_Factory_Test extends TestCase {
         $factory = new Competition_Config_Validator_Factory();
         $validator = $factory->create();
 
-        $this->assertInstanceOf( Competition_Config_Validator_Interface::class, $validator );
+        $this->assertInstanceOf( Competition_Season_Config_Validator_Interface::class, $validator );
         $this->assertInstanceOf( Competition_Config_Input_Validator::class, $validator );
     }
 

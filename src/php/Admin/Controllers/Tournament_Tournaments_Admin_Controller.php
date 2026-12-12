@@ -12,16 +12,27 @@ namespace Racketmanager\Admin\Controllers;
 use Racketmanager\Admin\View_Models\Tournament_Tournaments_Page_View_Model;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
 use Racketmanager\Application\Common\Age_Group_Lookup;
 use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Listing_Interface;
 
-readonly final class Tournament_Tournaments_Admin_Controller {
+/**
+ * Tournament Tournaments Admin Controller.
+ */
+final readonly class Tournament_Tournaments_Admin_Controller {
 
+    /**
+     * Construct.
+     *
+     * @param Tournament_Listing_Interface $tournament_service Tournament service.
+     * @param Competition_Finder_Interface $competition_finder Competition finder.
+     * @param Season_Service_Interface     $season_service Season service.
+     * @param Action_Guard_Interface       $action_guard Action guard.
+     */
     public function __construct(
-        private Tournament_Service_Interface $tournament_service,
-        private Competition_Service_Interface $competition_service,
+        private Tournament_Listing_Interface $tournament_service,
+        private Competition_Finder_Interface $competition_finder,
         private Season_Service_Interface $season_service,
         private Action_Guard_Interface $action_guard,
     ) {
@@ -30,11 +41,11 @@ readonly final class Tournament_Tournaments_Admin_Controller {
     /**
      * Controller for admin.php?page=racketmanager-tournaments (default list view)
      *
-     * @param array $query Query parameters
-     * @param array $post  Posted form data
+     * @param array $query Query parameters.
+     * @param array $post  Posted form data.
      * @return array{view_model:Tournament_Tournaments_Page_View_Model, message?:string, message_type?:bool|string}
      *
-     * @throws Invalid_Status_Exception
+     * @throws Invalid_Status_Exception When the operation fails.
      */
     public function tournaments_page( array $query, array $post ): array {
         $this->action_guard->assert_capability( 'edit_leagues' );
@@ -58,7 +69,7 @@ readonly final class Tournament_Tournaments_Admin_Controller {
             competition_select: $filters['competition_select'],
             age_group_select: $filters['age_group_select'],
             seasons: $this->season_service->get_all_seasons(),
-            competitions: $this->competition_service->get_tournament_competitions(),
+            competitions: $this->competition_finder->get_tournament_competitions(),
             age_groups: Age_Group_Lookup::all(),
         );
 
@@ -77,10 +88,10 @@ readonly final class Tournament_Tournaments_Admin_Controller {
     /**
      * POST: bulk delete tournaments.
      *
-     * @param array $post
+     * @param array $post Post.
      * @return array{message:string|null, message_type:bool|string}
      *
-     * @throws Invalid_Status_Exception
+     * @throws Invalid_Status_Exception When the operation fails.
      */
     private function handle_bulk_delete( array $post ): array {
         if ( ! ( isset( $post['doTournamentDel'], $post['action'] ) && 'delete' === strval( $post['action'] ) ) ) {
@@ -106,7 +117,7 @@ readonly final class Tournament_Tournaments_Admin_Controller {
     /**
      * Resolve filter values from query string.
      *
-     * @param array $query
+     * @param array $query Query.
      * @return array{age_group_select:string, season_select:string, competition_select:string|int}
      */
     private function resolve_filters( array $query ): array {

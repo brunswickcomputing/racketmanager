@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Player\Commands;
 
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Registration_Interface;
 use Racketmanager\Domain\Player\Player;
 use WP_Error;
 
@@ -14,12 +14,12 @@ readonly class Update_Player_Handler {
     /**
      * Initialises the service with the player service dependency.
      *
-     * @param Player_Service_Interface $player_service Player service instance.
+     * @param Player_Registration_Interface $player_service Player service instance.
      *
      * @return void
      */
     public function __construct(
-        private Player_Service_Interface $player_service
+        private Player_Registration_Interface $player_service
     ) {
     }
 

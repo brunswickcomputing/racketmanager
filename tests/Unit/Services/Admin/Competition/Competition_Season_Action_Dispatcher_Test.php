@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Services\Admin\Competition;
 
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Removal_Interface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Admin\Commands\Competition_Season_Handler;
@@ -37,7 +37,8 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
         $container                    = new \Racketmanager\Services\Container\Simple_Container();
         $existence_service            = $this->createStub( Competition_Service::class );
         $existence_service->method( 'get_by_id' )->willReturn( $this->createStub( Competition::class ) );
-        $container->set( Competition_Service_Interface::class, fn() => $existence_service );
+        $container->set( Competition_Service::class, fn() => $existence_service );
+        $container->set( Competition_Event_Removal_Interface::class, fn() => $existence_service );
         $racketmanager            = $this->createStub( \Racketmanager\RacketManager::class );
         $racketmanager->container = $container;
         $GLOBALS['racketmanager'] = $racketmanager;
@@ -293,10 +294,12 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
         $dispatcher = $this->create_dispatcher( $competition_service, $finance_service, $guard );
         $result     = $dispatcher->handle(
             array( 'competition_id' => '1' ),
-            $this->create_season_payload( array(
-                'feeClub' => '25.50',
-                'feeTeam' => '10',
-            ) )
+            $this->create_season_payload(
+                array(
+                    'feeClub' => '25.50',
+                    'feeTeam' => '10',
+                )
+            )
         );
 
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
@@ -316,11 +319,13 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
         $dispatcher = $this->create_dispatcher( $competition_service, $finance_service, $guard );
         $result     = $dispatcher->handle(
             array( 'competition_id' => '1' ),
-            $this->create_season_payload( array(
-                'feeClub'     => '25.50',
-                'feeTeam'     => '10',
-                'feeLeadTime' => '14',
-            ) )
+            $this->create_season_payload(
+                array(
+                    'feeClub'     => '25.50',
+                    'feeTeam'     => '10',
+                    'feeLeadTime' => '14',
+                )
+            )
         );
 
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
@@ -331,23 +336,25 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
         $finance_service     = $this->createMock( Finance_Service::class );
         $guard               = $this->createStub( Action_Guard_Interface::class );
 
-        $competition = $this->create_competition_mock( season_data: array(
-            'name'           => '2025',
-            'grade'          => 'B',
-            'date_open'      => '2025-01-01',
-            'date_end'       => '2025-06-30',
-            'date_closing'   => '2025-01-15',
-            'date_start'     => '2025-02-01',
-            'max_teams'      => 10,
-            'teams_per_club' => 2,
-            'teams_prom_relg'=> 2,
-            'lowest_promotion'=> 1,
-            'num_match_days' => 10,
-            'round_length'   => 7,
-            'home_away_diff' => 0,
-            'filler_weeks'   => 0,
-            'match_dates'    => array(),
-        ) );
+        $competition = $this->create_competition_mock(
+            season_data: array(
+                'name'           => '2025',
+                'grade'          => 'B',
+                'date_open'      => '2025-01-01',
+                'date_end'       => '2025-06-30',
+                'date_closing'   => '2025-01-15',
+                'date_start'     => '2025-02-01',
+                'max_teams'      => 10,
+                'teams_per_club' => 2,
+                'teams_prom_relg' => 2,
+                'lowest_promotion' => 1,
+                'num_match_days' => 10,
+                'round_length'   => 7,
+                'home_away_diff' => 0,
+                'filler_weeks'   => 0,
+                'match_dates'    => array(),
+            )
+        );
         $competition->expects( self::never() )->method( 'update_season' );
         $competition_service->expects( self::once() )
             ->method( 'update_season' )
@@ -365,9 +372,12 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
         $dispatcher = $this->create_dispatcher( $competition_service, $finance_service, $guard );
         $result = $dispatcher->handle(
             array( 'competition_id' => '1' ),
-            $this->create_season_payload( array(
-                'grade' => 'A', // Changed grade triggers updates
-            ), 'editSeason' )
+            $this->create_season_payload(
+                array(
+                    'grade' => 'A', // Changed grade triggers updates
+                ),
+                'editSeason'
+            )
         );
 
         self::assertSame( 'Season updated', $result->message );
@@ -380,26 +390,28 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
         $finance_service     = $this->createMock( Finance_Service::class );
         $guard               = $this->createStub( Action_Guard_Interface::class );
 
-        $competition = $this->create_competition_mock( season_data: array(
-            'name'           => '2025',
-            'grade'          => 'A',
-            'date_open'      => '2025-01-01',
-            'date_end'       => '2025-06-30',
-            'date_closing'   => '2025-01-15',
-            'date_start'     => '2025-02-01',
-            'max_teams'      => 10,
-            'teams_per_club' => 2,
-            'teams_prom_relg'=> 2,
-            'lowest_promotion'=> 1,
-            'num_match_days' => 10,
-            'round_length'   => 7,
-            'home_away_diff' => 1,
-            'filler_weeks'   => 1,
-            'competition_code' => 'C1',
-            'fixed_match_dates' => true,
-            'home_away'      => true,
-            'match_dates'    => array(),
-        ) );
+        $competition = $this->create_competition_mock(
+            season_data: array(
+                'name'           => '2025',
+                'grade'          => 'A',
+                'date_open'      => '2025-01-01',
+                'date_end'       => '2025-06-30',
+                'date_closing'   => '2025-01-15',
+                'date_start'     => '2025-02-01',
+                'max_teams'      => 10,
+                'teams_per_club' => 2,
+                'teams_prom_relg' => 2,
+                'lowest_promotion' => 1,
+                'num_match_days' => 10,
+                'round_length'   => 7,
+                'home_away_diff' => 1,
+                'filler_weeks'   => 1,
+                'competition_code' => 'C1',
+                'fixed_match_dates' => true,
+                'home_away'      => true,
+                'match_dates'    => array(),
+            )
+        );
         $competition->expects( self::never() )->method( 'update_season' );
         $competition_service->expects( self::never() )->method( 'update_season' );
 
@@ -411,13 +423,16 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
         $dispatcher = $this->create_dispatcher( $competition_service, $finance_service, $guard );
         $result = $dispatcher->handle(
             array( 'competition_id' => '1' ),
-            $this->create_season_payload( array(
-                'home_away_diff'   => '1',
-                'filler_weeks'     => '1',
-                'competition_code' => 'C1',
-                'fixedMatchDates'  => 'true',
-                'homeAway'         => 'true',
-            ), 'editSeason' )
+            $this->create_season_payload(
+                array(
+                    'home_away_diff'   => '1',
+                    'filler_weeks'     => '1',
+                    'competition_code' => 'C1',
+                    'fixedMatchDates'  => 'true',
+                    'homeAway'         => 'true',
+                ),
+                'editSeason'
+            )
         );
 
         self::assertSame( 'No updates', $result->message );
@@ -471,21 +486,21 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
         self::assertIsArray( $result->flash_data );
         self::assertArrayHasKey( 'form_data', $result->flash_data );
-        $formData = $result->flash_data['form_data'];
+        $form_data = $result->flash_data['form_data'];
 
-        self::assertArrayNotHasKey( 'racketmanager_nonce', $formData );
-        self::assertArrayNotHasKey( '_wpnonce', $formData );
-        self::assertArrayNotHasKey( 'user_password', $formData );
-        self::assertArrayNotHasKey( 'unknown_param', $formData );
-        self::assertArrayNotHasKey( 'addSeason', $formData );
+        self::assertArrayNotHasKey( 'racketmanager_nonce', $form_data );
+        self::assertArrayNotHasKey( '_wpnonce', $form_data );
+        self::assertArrayNotHasKey( 'user_password', $form_data );
+        self::assertArrayNotHasKey( 'unknown_param', $form_data );
+        self::assertArrayNotHasKey( 'addSeason', $form_data );
 
-        self::assertSame( '2026', $formData['season'] );
-        self::assertSame( 'B', $formData['grade'] );
-        self::assertSame( '12', $formData['venue'] );
-        self::assertSame( 'true', $formData['homeAway'] );
-        self::assertSame( 'true', $formData['fixedMatchDates'] );
-        self::assertSame( '50.00', $formData['feeClub'] );
-        self::assertSame( '20.00', $formData['feeTeam'] );
+        self::assertSame( '2026', $form_data['season'] );
+        self::assertSame( 'B', $form_data['grade'] );
+        self::assertSame( '12', $form_data['venue'] );
+        self::assertSame( 'true', $form_data['homeAway'] );
+        self::assertSame( 'true', $form_data['fixedMatchDates'] );
+        self::assertSame( '50.00', $form_data['feeClub'] );
+        self::assertSame( '20.00', $form_data['feeTeam'] );
         self::assertSame(
             array(
                 '1'      => '2026-06-01',
@@ -493,7 +508,7 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
                     'final' => '2026-07-01',
                 ),
             ),
-            $formData['match_dates']
+            $form_data['match_dates']
         );
     }
 

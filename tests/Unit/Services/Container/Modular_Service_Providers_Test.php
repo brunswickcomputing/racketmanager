@@ -50,7 +50,6 @@ use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Error_Repository_Interface;
 use Racketmanager\Application\Player\Ports\Player_Query_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use Racketmanager\Services\Validator\Player_Validation_Service;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Player_Presenter_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
@@ -66,12 +65,12 @@ use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
 use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Services\Competition_Service;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Application\League\Ports\Standings_Service_Interface;
 use Racketmanager\Services\Competition\Knockout_Progression_Service;
 use Racketmanager\Application\League\Ports\Promotion_Relegation_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Domain\Tournament\Ports\Tournament_Entry_Repository_Interface;
 use Racketmanager\Admin\Controllers\Competition_Config_Admin_Controller;
 use Racketmanager\Admin\Controllers\Competition_Season_Modify_Admin_Controller;
@@ -130,7 +129,7 @@ use Racketmanager\Application\League\Ports\League_Schedule_Service_Interface;
 use Racketmanager\Application\League\Queries\Get_League_Players_Handler;
 use Racketmanager\Domain\Competition\Scheduling\Competition_Scheduler;
 use Racketmanager\Services\Competition\Competition_Schedule_Service;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Services\Admin\League\League_Schedule_Service;
 use Racketmanager\Application\Fixture\Services\Fixture_Details_Assembler;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Handler;
@@ -250,9 +249,9 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertTrue( $container->has( Player_Stats_Service_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Services\Player_Stats_Service::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface::class ) );
-        $this->assertTrue( $container->has( Player_Service_Interface::class ) );
+        $this->assertTrue( $container->has( \Racketmanager\Application\Player\Ports\Player_Directory_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Services\Player_Service::class ) );
-        $this->assertTrue( $container->has( \Racketmanager\Application\Player\Ports\Player_Service_Interface::class ) );
+        $this->assertTrue( $container->has( \Racketmanager\Application\Player\Ports\Player_Reader_Interface::class ) );
         $this->assertTrue( $container->has( Player_Validation_Service::class ) );
         $this->assertFalse( $container->has( Player_Presenter_Interface::class ) );
     }
@@ -333,14 +332,14 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertTrue( $container->has( League_Repository_Interface::class ) );
         $this->assertTrue( $container->has( League_Team_Repository_Interface::class ) );
         $this->assertTrue( $container->has( Tournament_Repository_Interface::class ) );
-        $this->assertTrue( $container->has( Competition_Service_Interface::class ) );
+        $this->assertTrue( $container->has( Competition_Service::class ) );
         $this->assertTrue( $container->has( League_Service_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Services\League_Service::class ) );
         $this->assertTrue( $container->has( Standings_Service_Interface::class ) );
         $this->assertTrue( $container->has( Knockout_Progression_Service::class ) );
         $this->assertTrue( $container->has( Promotion_Relegation_Service_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Services\Competition\Promotion_Relegation_Service::class ) );
-        $this->assertTrue( $container->has( Tournament_Service_Interface::class ) );
+        $this->assertTrue( $container->has( Tournament_Service::class ) );
         $this->assertTrue( $container->has( Tournament_Entry_Repository_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Domain\Tournament\Ports\Tournament_Entry_Repository_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Audit_Listener::class ) );
@@ -755,7 +754,7 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertSame( $scheduler, ( new \ReflectionProperty( $service, 'scheduler' ) )->getValue( $service ) );
         $this->assertSame( $container->get( Fixture_Service_Interface::class ), ( new \ReflectionProperty( $service, 'fixture_service' ) )->getValue( $service ) );
         $this->assertSame( $container->get( League_Query_Service_Interface::class ), ( new \ReflectionProperty( $service, 'league_query_service' ) )->getValue( $service ) );
-        $this->assertSame( $container->get( Event_Query_Service_Interface::class ), ( new \ReflectionProperty( $service, 'event_query_service' ) )->getValue( $service ) );
+        $this->assertSame( $container->get( \Racketmanager\Services\Competition\Event_Query_Service::class ), ( new \ReflectionProperty( $service, 'event_query_service' ) )->getValue( $service ) );
     }
 
     public function test_admin_provider_wires_league_schedule_service_to_competition_schedule_service(): void {
@@ -798,7 +797,7 @@ class Modular_Service_Providers_Test extends TestCase {
             ( new \ReflectionProperty( $rest_adapter, 'team_repository' ) )->getValue( $rest_adapter )
         );
         $this->assertSame(
-            $container->get( Competition_Service_Interface::class ),
+            $container->get( Competition_Service::class ),
             ( new \ReflectionProperty( $rest_adapter, 'competition_service' ) )->getValue( $rest_adapter )
         );
 
@@ -822,7 +821,7 @@ class Modular_Service_Providers_Test extends TestCase {
 
         $this->assertInstanceOf(
             \Racketmanager\Services\Player_Service::class,
-            $container->get( \Racketmanager\Application\Player\Ports\Player_Service_Interface::class )
+            $container->get( \Racketmanager\Application\Player\Ports\Player_Reader_Interface::class )
         );
         $this->assertInstanceOf(
             \Racketmanager\Services\Player_Stats_Service::class,

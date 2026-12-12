@@ -7,7 +7,7 @@ use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
@@ -339,7 +339,7 @@ class Fixture_Presentation_Adapter {
      * Create presentation adapter from fixture and services.
      *
      * @param Fixture                                   $fixture             Fixture domain entity.
-     * @param Competition_Service_Interface             $competition_service Competition service.
+     * @param Competition_Event_Lookup_Interface        $competition_service Competition service.
      * @param Team_Service_Interface                    $team_service        Team service.
      * @param Fixture_Link_Service_Interface|null       $link_service        Fixture link service.
      * @param Fixture_Permission_Service_Interface|null $permission_service  Fixture permission service.
@@ -350,7 +350,7 @@ class Fixture_Presentation_Adapter {
      */
     public static function from_fixture(
         Fixture $fixture,
-        Competition_Service_Interface $competition_service,
+        Competition_Event_Lookup_Interface $competition_service,
         Team_Service_Interface $team_service,
         ?Fixture_Link_Service_Interface $link_service = null,
         ?Fixture_Permission_Service_Interface $permission_service = null,

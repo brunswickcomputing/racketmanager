@@ -18,26 +18,34 @@ use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Match_Reader_Interface;
 
+/**
+ * League matches admin page controller.
+ */
 final readonly class League_Matches_Admin_Controller {
-
+    /**
+     * Constructor.
+     *
+     * @param Event_Repository_Interface   $event_repository Event repository.
+     * @param Event_Match_Reader_Interface $event_query_service Event query service.
+     * @param Action_Guard_Interface       $action_guard Action guard.
+     */
     public function __construct(
         private Event_Repository_Interface $event_repository,
-        private Event_Query_Service_Interface $event_query_service,
+        private Event_Match_Reader_Interface $event_query_service,
         private Action_Guard_Interface $action_guard,
     ) {
     }
 
     /**
-     * @param array<string, mixed> $query Query parameters
-     * @param array<string, mixed> $post  Posted form data
+     * @param array<string, mixed> $query Query parameters.
+     * @param array<string, mixed> $post  Posted form data.
      *
      * @return array{view_model:League_Matches_Page_View_Model}
      *
-     * @throws Invalid_Status_Exception
-     * @throws Event_Not_Found_Exception
-     * @throws Season_Not_Found_Exception
+     * @throws Event_Not_Found_Exception When the event is missing.
+     * @throws Season_Not_Found_Exception When the season is missing.
      */
     public function matches_page( array $query, array $post ): array {
         unset( $post );
@@ -46,17 +54,17 @@ final readonly class League_Matches_Admin_Controller {
 
         $event_id = isset( $query['event_id'] ) ? intval( $query['event_id'] ) : 0;
         if ( ! $event_id ) {
-            throw new Event_Not_Found_Exception( __( 'Event not found', 'racketmanager' ) );
+            throw new Event_Not_Found_Exception( esc_html( __( 'Event not found', 'racketmanager' ) ) );
         }
 
         $event = $this->event_repository->find_by_id( $event_id );
         if ( ! $event instanceof Event ) {
-            throw new Event_Not_Found_Exception( __( 'Event not found', 'racketmanager' ) );
+            throw new Event_Not_Found_Exception( esc_html( __( 'Event not found', 'racketmanager' ) ) );
         }
 
         $seasons = $event->get_seasons();
         if ( empty( $seasons ) ) {
-            throw new Season_Not_Found_Exception( __( 'You need to add at least one season for the competition', 'racketmanager' ) );
+            throw new Season_Not_Found_Exception( esc_html( __( 'You need to add at least one season for the competition', 'racketmanager' ) ) );
         }
 
         $season = isset( $query['season'] ) && '' !== $query['season'] ? intval( $query['season'] ) : null;
@@ -71,7 +79,7 @@ final readonly class League_Matches_Admin_Controller {
             $seasons
         );
         if ( ! in_array( (string) $season, $season_names, true ) ) {
-            throw new Season_Not_Found_Exception( __( 'Season not found', 'racketmanager' ) );
+            throw new Season_Not_Found_Exception( esc_html( __( 'Season not found', 'racketmanager' ) ) );
         }
 
         $matches = $this->event_query_service->get_matches(

@@ -16,7 +16,9 @@ use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\Cup_Plan_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Participant_Query_Interface;
 use Throwable;
 
 /**
@@ -31,17 +33,21 @@ final readonly class Cup_Plan_Admin_Controller {
     /**
      * Creates an admin plan controller with the required services and collaborators.
      *
-     * @param Competition_Service_Interface        $competition_service Handles competition-related operations.
-     * @param Club_Repository_Interface            $club_repository Provides access to club data.
-     * @param Admin_Plan_Presenter                 $admin_plan_presenter Builds presentation data for the admin plan view.
-     * @param Cup_Plan_Action_Dispatcher_Interface $cup_plan_action_dispatcher Dispatches cup plan actions.
-     * @param Action_Guard_Interface               $action_guard Validates whether protected actions may be performed.
-     * @param Http_Request_Interface               $request Request source used to detect HTTP method.
+     * @param Competition_Event_Query_Interface       $competition_event Competition event port.
+     * @param Competition_Lookup_Interface            $competition_lookup Competition lookup port.
+     * @param Competition_Participant_Query_Interface $competition_participant Competition participant port.
+     * @param Club_Repository_Interface               $club_repository Provides access to club data.
+     * @param Admin_Plan_Presenter                    $admin_plan_presenter Builds presentation data for the admin plan view.
+     * @param Cup_Plan_Action_Dispatcher_Interface    $cup_plan_action_dispatcher Dispatches cup plan actions.
+     * @param Action_Guard_Interface                  $action_guard Validates whether protected actions may be performed.
+     * @param Http_Request_Interface                  $request Request source used to detect HTTP method.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Event_Query_Interface $competition_event,
+        private Competition_Lookup_Interface $competition_lookup,
+        private Competition_Participant_Query_Interface $competition_participant,
         private Club_Repository_Interface $club_repository,
         private Admin_Plan_Presenter $admin_plan_presenter,
         private Cup_Plan_Action_Dispatcher_Interface $cup_plan_action_dispatcher,
@@ -192,13 +198,13 @@ final readonly class Cup_Plan_Admin_Controller {
         $err_msgs = ! empty( $flash_data['err_msgs'] ) && is_array( $flash_data['err_msgs'] ) ? $flash_data['err_msgs'] : array();
         $errors   = Admin_Error_Bag_Mapper::from_arrays( $err_flds, $err_msgs );
 
-        $competition        = $this->competition_service->get_competition_by_season( $competition_id, $season );
-        $competition_events = $this->competition_service->get_events_for_competition( $competition_id, $season );
+        $competition        = $this->competition_lookup->get_competition_by_season( $competition_id, $season );
+        $competition_events = $this->competition_event->get_events_for_competition( $competition_id, $season );
         $num_events         = count( $competition_events );
 
         $cup_season = $this->resolve_cup_season( $competition, $season, $flash_data );
 
-        $final_matches = $this->competition_service->get_matches_for_competition(
+        $final_matches = $this->competition_participant->get_matches_for_competition(
             $competition,
             array(
                 'season' => $season,

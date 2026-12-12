@@ -36,7 +36,7 @@ final class Competition_Action_Dispatcher_Test extends TestCase {
             $competition_service,
             $guard,
             $repo,
-            $commands ?? new Competition_Handler( $competition_service, $repo )
+            $commands ?? new Competition_Handler( $competition_service, $competition_service, $repo )
         );
     }
 
@@ -204,20 +204,20 @@ final class Competition_Action_Dispatcher_Test extends TestCase {
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
         self::assertIsArray( $result->flash_data );
         self::assertArrayHasKey( 'form_data', $result->flash_data );
-        $formData = $result->flash_data['form_data'];
+        $form_data = $result->flash_data['form_data'];
 
-        self::assertArrayNotHasKey( 'racketmanager_nonce', $formData );
-        self::assertArrayNotHasKey( '_wpnonce', $formData );
-        self::assertArrayNotHasKey( 'user_password', $formData );
-        self::assertArrayNotHasKey( 'random_injected_param', $formData );
-        self::assertArrayNotHasKey( 'updateCompetitionConfig', $formData );
+        self::assertArrayNotHasKey( 'racketmanager_nonce', $form_data );
+        self::assertArrayNotHasKey( '_wpnonce', $form_data );
+        self::assertArrayNotHasKey( 'user_password', $form_data );
+        self::assertArrayNotHasKey( 'random_injected_param', $form_data );
+        self::assertArrayNotHasKey( 'updateCompetitionConfig', $form_data );
 
-        self::assertSame( 'Premier League', $formData['competition_title'] );
-        self::assertSame( 'tennis', $formData['sport'] );
-        self::assertSame( 'A', $formData['grade'] );
-        self::assertSame( '16', $formData['max_teams'] );
-        self::assertSame( '18:00', $formData['min_start_time_weekday'] );
-        self::assertSame( '21:00', $formData['max_start_time_weekday'] );
+        self::assertSame( 'Premier League', $form_data['competition_title'] );
+        self::assertSame( 'tennis', $form_data['sport'] );
+        self::assertSame( 'A', $form_data['grade'] );
+        self::assertSame( '16', $form_data['max_teams'] );
+        self::assertSame( '18:00', $form_data['min_start_time_weekday'] );
+        self::assertSame( '21:00', $form_data['max_start_time_weekday'] );
         self::assertSame(
             array(
                 'rule1'  => '1',
@@ -225,7 +225,7 @@ final class Competition_Action_Dispatcher_Test extends TestCase {
                     'sub_key' => 'sub_value',
                 ),
             ),
-            $formData['rules']
+            $form_data['rules']
         );
     }
 
@@ -290,12 +290,14 @@ final class Competition_Action_Dispatcher_Test extends TestCase {
         $competition_service = $this->createMock( Competition_Service::class );
         $guard               = $this->createMock( Action_Guard_Interface::class );
 
-        $event = Event::from_object( (object) array(
-            'id'             => 5,
-            'name'           => 'Men Singles',
-            'type'           => 'singles',
-            'competition_id' => 1,
-        ) );
+        $event = Event::from_object(
+            (object) array(
+                'id'             => 5,
+                'name'           => 'Men Singles',
+                'type'           => 'singles',
+                'competition_id' => 1,
+            )
+        );
         $repository = $this->createMock( Event_Repository_Interface::class );
         $repository->expects( self::once() )->method( 'find_by_id' )->with( 5 )->willReturn( $event );
         $competition_service->expects( self::once() )->method( 'delete_event' )->with( $event );
@@ -344,7 +346,8 @@ final class Competition_Action_Dispatcher_Test extends TestCase {
         $repository->method( 'find_by_id' )->willReturn( $event );
 
         $result = $this->create_dispatcher( $competition_service, $this->createStub( Action_Guard_Interface::class ), $repository )->handle(
-            array(), array( 'doActionEvent' => '1', 'action' => 'delete', 'event' => array( 58 ) )
+            array(),
+            array( 'doActionEvent' => '1', 'action' => 'delete', 'event' => array( 58 ) )
         );
 
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
@@ -357,7 +360,7 @@ final class Competition_Action_Dispatcher_Test extends TestCase {
         parent::setUp();
         $this->backup_globals();
 
-        $GLOBALS['wpdb'] = new class() {
+        $GLOBALS['wpdb'] = new class() { // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
             public string $racketmanager_events = 'events';
             public string $racketmanager = 'leagues';
 

@@ -9,7 +9,7 @@ use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Presentation\View_Models\Order_Of_Play_Match_View_Model;
 use Racketmanager\Presentation\View_Models\Order_Of_Play_View_Model;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use function count;
 use function floor;
@@ -31,7 +31,7 @@ final readonly class Order_Of_Play_Presenter {
      * Creates an instance with its required fixture, competition, and team dependencies.
      *
      * @param Fixture_Repository_Interface  $fixture_repository Repository used to access fixture data.
-     * @param Competition_Service_Interface $competition_service Service used to access competition data.
+     * @param Competition_Lookup_Interface  $competition_lookup Competition lookup port.
      * @param Team_Service_Interface        $team_service Service used to access team data.
      * @param Option_Gateway_Interface|null $option_gateway Optional gateway used to access persisted options.
      *
@@ -39,7 +39,7 @@ final readonly class Order_Of_Play_Presenter {
      */
     public function __construct(
         private Fixture_Repository_Interface $fixture_repository,
-        private Competition_Service_Interface $competition_service,
+        private Competition_Lookup_Interface $competition_lookup,
         private Team_Service_Interface $team_service,
         private ?Option_Gateway_Interface $option_gateway = null,
     ) {
@@ -76,7 +76,7 @@ final readonly class Order_Of_Play_Presenter {
                     continue;
                 }
 
-                $league   = $match->get_league_id() ? $this->competition_service->find_league_by_id( (int) $match->get_league_id() ) : null;
+                $league   = $match->get_league_id() ? $this->competition_lookup->find_league_by_id( (int) $match->get_league_id() ) : null;
                 $home_val = $match->get_home_team();
                 $away_val = $match->get_away_team();
                 if ( ! empty( $home_val ) ) {

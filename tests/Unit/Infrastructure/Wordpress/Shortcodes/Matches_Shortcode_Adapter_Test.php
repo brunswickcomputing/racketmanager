@@ -4,8 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Shortcodes;
 
 use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
+use Racketmanager\Services\Competition_Service;
 use Racketmanager\Application\Fixture\Ports\Fixture_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
@@ -66,7 +66,7 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
         parent::setUp();
         $this->backup_globals();
         global $wp;
-        $wp                    = (object) [ 'query_vars' => [] ];
+        $wp                    = (object) [ 'query_vars' => [] ]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
         $GLOBALS['query_vars'] = [];
     }
 
@@ -102,7 +102,7 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
     }
 
     public function test_daily_matches_adapter_supplies_form_target(): void {
-        $GLOBALS['wp_query'] = (object) [ 'post' => (object) [ 'ID' => 87 ] ];
+        $GLOBALS['wp_query'] = (object) [ 'post' => (object) [ 'ID' => 87 ] ]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
         $output = $this->build_adapter( [] )->show_daily_matches( [ 'match_date' => '2026-10-12' ] );
 
@@ -389,11 +389,13 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
         $service = $this->createMock( Fixture_Detail_Service_Interface::class );
         $service->expects( $this->once() )->method( 'get_fixture_with_details' )
             ->with( 42, false, 9 )
-            ->willReturnCallback( function () use ( $fixture, $rubber, $dto ) {
-                $fixture->set_rubbers( [ $rubber ] );
+            ->willReturnCallback(
+                function () use ( $fixture, $rubber, $dto ) {
+                    $fixture->set_rubbers( [ $rubber ] );
 
-                return $dto;
-            } );
+                    return $dto;
+                }
+            );
         $adapter = $this->build_native_adapter( $service, $players, $renderer, $rubbers );
         $output  = $adapter->show_match_detail( [ 'id' => 42, 'player' => '9' ] );
 
@@ -449,7 +451,7 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
     // ---------------------------------------------------------------------
 
     public function test_adapter_has_no_legacy_cycle_or_service_locator(): void {
-        $adapter = (string) file_get_contents( RACKETMANAGER_PATH . 'src/php/Infrastructure/Wordpress/Shortcodes/Matches_Shortcode_Adapter.php' );
+        $adapter = (string) file_get_contents( RACKETMANAGER_PATH . 'src/php/Infrastructure/Wordpress/Shortcodes/Matches_Shortcode_Adapter.php' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 
         $this->assertStringNotContainsString( 'Racketmanager\\Public\\', $adapter );
         $this->assertStringNotContainsString( 'match_handler', $adapter );
@@ -464,12 +466,14 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
         $this->get_matches_calls = [];
         $calls                   = &$this->get_matches_calls;
 
-        $container = $this->create_test_container( [
-            '1' => [ 'name' => 'Red Club 1st Team', 'type' => 'T' ],
-            '2' => [ 'name' => 'Blue Club 2nd Team', 'type' => 'T' ],
-            '3' => [ 'name' => 'Green Team', 'type' => 'T' ],
-            '4' => [ 'name' => 'Yellow Team', 'type' => 'T' ],
-        ] );
+        $container = $this->create_test_container(
+            [
+                '1' => [ 'name' => 'Red Club 1st Team', 'type' => 'T' ],
+                '2' => [ 'name' => 'Blue Club 2nd Team', 'type' => 'T' ],
+                '3' => [ 'name' => 'Green Team', 'type' => 'T' ],
+                '4' => [ 'name' => 'Yellow Team', 'type' => 'T' ],
+            ]
+        );
 
         $this->configure_league_repository( $container, 10, 'Division 2' );
 
@@ -480,22 +484,26 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
             $container->set( Fixture_Permission_Service_Interface::class, fn() => $permission_service );
         }
 
-        $competition_service = $container->get( Competition_Service_Interface::class );
+        $competition_service = $container->get( Competition_Service::class );
         $team_service        = $container->get( Team_Service_Interface::class );
         $tournament_presenter = new Tournament_Presenter( team_match_row_presenter: $this->create_team_match_row_presenter( $can_update ) );
         $container->set( Tournament_Presenter::class, fn() => $tournament_presenter );
 
         $fixture_repository = $this->createStub( Fixture_Repository_Interface::class );
-        $fixture_repository->method( 'find_all' )->willReturnCallback( static function ( array $args ) use ( &$calls, $fixtures ) {
-            $calls[] = $args;
-            return $fixtures;
-        } );
+        $fixture_repository->method( 'find_all' )->willReturnCallback(
+            static function ( array $args ) use ( &$calls, $fixtures ) {
+                $calls[] = $args;
+                return $fixtures;
+            }
+        );
         $container->set( Fixture_Repository_Interface::class, fn() => $fixture_repository );
 
         $fixture_service = $this->createStub( Fixture_Service::class );
-        $fixture_service->method( 'get_matches' )->willReturnCallback( static function ( array $args ) use ( $fixture_repository ) {
-            return $fixture_repository->find_all( $args );
-        } );
+        $fixture_service->method( 'get_matches' )->willReturnCallback(
+            static function ( array $args ) use ( $fixture_repository ) {
+                return $fixture_repository->find_all( $args );
+            }
+        );
         $container->set( Fixture_Service_Interface::class, fn() => $fixture_service );
 
         $app = $this->createStub( RacketManager::class );

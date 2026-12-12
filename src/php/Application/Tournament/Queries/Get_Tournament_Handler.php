@@ -5,7 +5,8 @@ namespace Racketmanager\Application\Tournament\Queries;
 
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Application\Tournament\DTOs\Tournament_Result;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Finder_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Infrastructure\Wordpress\Request\Request_Context;
@@ -24,14 +25,16 @@ readonly class Get_Tournament_Handler {
     /**
      * Initialises the tournament-related dependencies.
      *
-     * @param Tournament_Service_Interface       $tournament_service Service used to access tournament data.
+     * @param Tournament_Finder_Interface        $tournament_finder Tournament finder port.
+     * @param Tournament_Lookup_Interface        $tournament_lookup Tournament lookup port.
      * @param Get_Latest_Tournament_Handler|null $latest_tournament_handler Optional handler for retrieving the latest tournament.
      * @param Query_Vars_Interface|null          $query_vars Optional query variables provider.
      *
      * @return void
      */
     public function __construct(
-        private Tournament_Service_Interface $tournament_service,
+        private Tournament_Finder_Interface $tournament_finder,
+        private Tournament_Lookup_Interface $tournament_lookup,
         private ?Get_Latest_Tournament_Handler $latest_tournament_handler = null,
         private ?Query_Vars_Interface $query_vars = null
     ) {}
@@ -53,7 +56,7 @@ readonly class Get_Tournament_Handler {
                 $latest_result = $this->latest_tournament_handler->handle( new Get_Latest_Tournament_Query() );
                 return Tournament_Result::redirect( $latest_result->redirect_url );
             }
-            $active_tournament = $this->tournament_service->get_active_tournament();
+            $active_tournament = $this->tournament_lookup->get_active_tournament();
             if ( $active_tournament ) {
                 $new_url = '/tournament/' . Seo_Slug::encode( $active_tournament->get_name() ) . '/';
             } else {
@@ -63,7 +66,7 @@ readonly class Get_Tournament_Handler {
         }
 
         try {
-            $tournament_details = $this->tournament_service->get_tournament_with_details( $tournament );
+            $tournament_details = $this->tournament_lookup->get_tournament_with_details( $tournament );
         } catch ( Tournament_Not_Found_Exception $e ) {
             return Tournament_Result::error( $e->getMessage() );
         }
@@ -79,7 +82,7 @@ readonly class Get_Tournament_Handler {
                 'competition_id' => 'DESC',
             ],
         ];
-        $tournaments     = $this->tournament_service->get_tournaments( $tournament_args );
+        $tournaments     = $this->tournament_finder->get_tournaments( $tournament_args );
 
         $this->query_vars?->set( 'season', $tournament_details->tournament->get_season() );
 

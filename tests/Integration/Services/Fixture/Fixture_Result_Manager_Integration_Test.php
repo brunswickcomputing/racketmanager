@@ -4,9 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Integration\Services\Fixture;
 
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Removal_Interface;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Racketmanager\Domain\Competition\Event;
@@ -111,9 +110,9 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
         $player_service = $this->createMock( Player_Service::class );
         $container = new Simple_Container();
         $container->set( Registration_Service_Interface::class, $reg_service );
-        $container->set( Competition_Service_Interface::class, $comp_service );
+        $container->set( Competition_Event_Removal_Interface::class, $comp_service );
         $container->set( Club_Service_Interface::class, $club_service );
-        $container->set( Player_Service_Interface::class, $player_service );
+        $container->set( Player_Service::class, $player_service );
         $racketmanager_instance = new class($container) {
             public $container;
             public $result_warnings = [];
@@ -162,7 +161,7 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
             }
         );
         $this->permission_service->method( 'can_player_enter_result' )->willReturnCallback(
-            function ( $is_update_allowed, $match_players ) {
+            function ( $is_update_allowed, $match_players ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
                 if ( empty( $is_update_allowed->user_can_update ) ) {
                     return Result_Entry_Permission::denied(
                         $is_update_allowed->message ?? __( 'Result entry not permitted', 'racketmanager' ),
@@ -559,7 +558,7 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
 
         $request = Result_Test_Factory::create_fixture_update_request(
             fixture_id: 123,
-            sets: [ '1' => ['player1' => 6, 'player2' => 0 ] ],
+            sets: [ '1' => [ 'player1' => 6, 'player2' => 0 ] ],
             match_status: 'completed',
             confirmed: 'P'
         );

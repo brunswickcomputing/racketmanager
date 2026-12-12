@@ -24,13 +24,28 @@ use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 
+/**
+ * Cup Draw Admin Controller.
+ */
 final readonly class Cup_Draw_Admin_Controller {
 
+    /**
+     * Construct.
+     *
+     * @param Competition_Lookup_Interface        $competition_lookup Competition lookup.
+     * @param League_Repository_Interface         $league_repository League repository.
+     * @param League_Query_Service_Interface      $league_query_service League query service.
+     * @param Fixture_Detail_Service_Interface    $fixture_detail_service Fixture detail service.
+     * @param Admin_Championship_Finals_Presenter $finals_presenter Finals presenter.
+     * @param Draw_Action_Dispatcher_Interface    $draw_action_dispatcher Draw action dispatcher.
+     * @param Action_Guard_Interface              $action_guard Action guard.
+     * @param Http_Request_Interface              $request Request.
+     */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Lookup_Interface $competition_lookup,
         private League_Repository_Interface $league_repository,
         private League_Query_Service_Interface $league_query_service,
         private Fixture_Detail_Service_Interface $fixture_detail_service,
@@ -42,14 +57,13 @@ final readonly class Cup_Draw_Admin_Controller {
     }
 
     /**
-     * @param array<string, mixed> $query Query parameters
-     * @param array<string, mixed> $post  Posted form data
+     * @param array<string, mixed> $query Query parameters.
+     * @param array<string, mixed> $post  Posted form data.
      *
      * @return array{view_model?:Cup_Draw_Page_View_Model, redirect?:string, message?:string, message_type?:bool|string}
      *
-     * @throws Invalid_Status_Exception
-     * @throws Competition_Not_Found_Exception
-     * @throws League_Not_Found_Exception
+     * @throws Competition_Not_Found_Exception When the operation fails.
+     * @throws League_Not_Found_Exception When the operation fails.
      */
     public function draw_page( array $query, array $post ): array {
         $this->action_guard->assert_capability( 'edit_matches' );
@@ -98,21 +112,21 @@ final readonly class Cup_Draw_Admin_Controller {
         $tab            = isset( $query['tab'] ) ? sanitize_text_field( wp_unslash( strval( $query['tab'] ) ) ) : 'finalResults';
 
         if ( ! $competition_id ) {
-            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) );
+            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
-        $competition = $this->competition_service->get_by_id( $competition_id );
+        $competition = $this->competition_lookup->get_by_id( $competition_id );
         if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) );
+            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         if ( ! $league_id ) {
-            throw new League_Not_Found_Exception( __( 'League not found', 'racketmanager' ) );
+            throw new League_Not_Found_Exception( __( 'League not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         $league = $this->league_repository->find_by_id( (int) $league_id );
         if ( ! $league instanceof League ) {
-            throw new League_Not_Found_Exception( __( 'League not found', 'racketmanager' ) );
+            throw new League_Not_Found_Exception( __( 'League not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         $finals = $this->finals_presenter->present_league_finals(

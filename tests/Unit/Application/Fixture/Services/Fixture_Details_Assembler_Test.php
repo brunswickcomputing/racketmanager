@@ -42,7 +42,7 @@ class Fixture_Details_Assembler_Test extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
-        
+
         $this->permission_service = $this->createStub( Fixture_Permission_Service_Interface::class );
         $this->player_repository = $this->createStub( Player_Repository_Interface::class );
         $this->league_team_repository = $this->createStub( League_Team_Repository_Interface::class );
@@ -70,41 +70,41 @@ class Fixture_Details_Assembler_Test extends TestCase {
     }
 
     public function test_enrich_sets_is_knockout_true_when_final_is_present() {
-        $fixture = $this->createStub(Fixture::class);
-        $fixture->method('get_id')->willReturn(123);
-        $fixture->method('get_final')->willReturn('final');
-        $fixture->method('get_league_id')->willReturn(null);
-        $fixture->method('get_season')->willReturn('2025');
+        $fixture = $this->createStub( Fixture::class );
+        $fixture->method( 'get_id' )->willReturn( 123 );
+        $fixture->method( 'get_final' )->willReturn( 'final' );
+        $fixture->method( 'get_league_id' )->willReturn( null );
+        $fixture->method( 'get_season' )->willReturn( '2025' );
 
-        $this->permission_service->method('is_update_allowed')->willReturn((object)['user_can_update' => true]);
-        
-        $dto = new Fixture_Details_DTO($fixture);
-        $result = $this->service->enrich($dto);
+        $this->permission_service->method( 'is_update_allowed' )->willReturn( (object) [ 'user_can_update' => true ] );
 
-        $this->assertTrue($result->enriched_data['is_knockout']);
-        $this->assertTrue($result->is_update_allowed->user_can_update);
+        $dto = new Fixture_Details_DTO( $fixture );
+        $result = $this->service->enrich( $dto );
+
+        $this->assertTrue( $result->enriched_data['is_knockout'] );
+        $this->assertTrue( $result->is_update_allowed->user_can_update );
     }
 
     public function test_enrich_sets_is_knockout_false_when_final_is_empty() {
-        $fixture = $this->createStub(Fixture::class);
-        $fixture->method('get_id')->willReturn(123);
-        $fixture->method('get_final')->willReturn(null);
-        $fixture->method('get_league_id')->willReturn(null);
-        $fixture->method('get_season')->willReturn('2025');
-        
-        $dto = new Fixture_Details_DTO($fixture);
-        $result = $this->service->enrich($dto);
+        $fixture = $this->createStub( Fixture::class );
+        $fixture->method( 'get_id' )->willReturn( 123 );
+        $fixture->method( 'get_final' )->willReturn( null );
+        $fixture->method( 'get_league_id' )->willReturn( null );
+        $fixture->method( 'get_season' )->willReturn( '2025' );
 
-        $this->assertFalse($result->enriched_data['is_knockout']);
+        $dto = new Fixture_Details_DTO( $fixture );
+        $result = $this->service->enrich( $dto );
+
+        $this->assertFalse( $result->enriched_data['is_knockout'] );
     }
 
     public function test_enrich_resolves_captain_and_contact_details() {
         $fixture = $this->createStub( Fixture::class );
-        $fixture->method('get_id')->willReturn(123);
-        $fixture->method('get_league_id')->willReturn(10);
-        $fixture->method('get_season')->willReturn('2025');
-        $fixture->method('get_home_team')->willReturn('1');
-        $fixture->method('get_away_team')->willReturn('2');
+        $fixture->method( 'get_id' )->willReturn( 123 );
+        $fixture->method( 'get_league_id' )->willReturn( 10 );
+        $fixture->method( 'get_season' )->willReturn( '2025' );
+        $fixture->method( 'get_home_team' )->willReturn( '1' );
+        $fixture->method( 'get_away_team' )->willReturn( '2' );
 
         $league_team_home = \Racketmanager\Domain\Competition\League_Team::from_array(
             [
@@ -122,88 +122,104 @@ class Fixture_Details_Assembler_Test extends TestCase {
             ]
         );
 
-        $this->league_team_repository->method('find_by_team_league_and_season')->willReturnCallback(function($team_id, $league_id, $season) use ($league_team_home, $league_team_away) {
-            if ($team_id === 1) return $league_team_home;
-            if ($team_id === 2) return $league_team_away;
-            return null;
-        });
+        $this->league_team_repository->method( 'find_by_team_league_and_season' )->willReturnCallback(
+            function ( $team_id, $league_id, $season ) use ( $league_team_home, $league_team_away ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
+                if ( 1 === $team_id ) {
+                    return $league_team_home;
+                }
+                if ( 2 === $team_id ) {
+                    return $league_team_away;
+                }
+                return null;
+            }
+        );
 
-        $home_player = $this->createStub(\Racketmanager\Domain\Player\Player::class);
-        $home_player->method('get_fullname')->willReturn('Home Captain');
-        $home_player->method('get_contactno')->willReturn('0777111');
-        $home_player->method('get_email')->willReturn('home@capt.com');
+        $home_player = $this->createStub( \Racketmanager\Domain\Player\Player::class );
+        $home_player->method( 'get_fullname' )->willReturn( 'Home Captain' );
+        $home_player->method( 'get_contactno' )->willReturn( '0777111' );
+        $home_player->method( 'get_email' )->willReturn( 'home@capt.com' );
 
-        $away_player = $this->createStub(\Racketmanager\Domain\Player\Player::class);
-        $away_player->method('get_fullname')->willReturn('Away Captain');
-        $away_player->method('get_contactno')->willReturn('0777222');
-        $away_player->method('get_email')->willReturn('away@capt.com');
+        $away_player = $this->createStub( \Racketmanager\Domain\Player\Player::class );
+        $away_player->method( 'get_fullname' )->willReturn( 'Away Captain' );
+        $away_player->method( 'get_contactno' )->willReturn( '0777222' );
+        $away_player->method( 'get_email' )->willReturn( 'away@capt.com' );
 
-        $this->player_repository->method('find')->willReturnCallback(function($id) use ($home_player, $away_player) {
-            if ($id === 50) return $home_player;
-            if ($id === 60) return $away_player;
-            return null;
-        });
+        $this->player_repository->method( 'find' )->willReturnCallback(
+            function ( $id ) use ( $home_player, $away_player ) {
+                if ( 50 === $id ) {
+                    return $home_player;
+                }
+                if ( 60 === $id ) {
+                    return $away_player;
+                }
+                return null;
+            }
+        );
 
-        $dto = new Fixture_Details_DTO($fixture);
-        $result = $this->service->enrich($dto);
+        $dto = new Fixture_Details_DTO( $fixture );
+        $result = $this->service->enrich( $dto );
 
-        $this->assertEquals('Home Captain', $result->home_captain_name);
-        $this->assertEquals('0777111', $result->home_captain_contactno);
-        $this->assertEquals('home@capt.com', $result->home_captain_email);
-        $this->assertEquals('Away Captain', $result->away_captain_name);
-        $this->assertEquals('0777222', $result->away_captain_contactno);
-        $this->assertEquals('away@capt.com', $result->away_captain_email);
+        $this->assertEquals( 'Home Captain', $result->home_captain_name );
+        $this->assertEquals( '0777111', $result->home_captain_contactno );
+        $this->assertEquals( 'home@capt.com', $result->home_captain_email );
+        $this->assertEquals( 'Away Captain', $result->away_captain_name );
+        $this->assertEquals( '0777222', $result->away_captain_contactno );
+        $this->assertEquals( 'away@capt.com', $result->away_captain_email );
     }
 
     public function test_get_team_details_resolves_match_secretary() {
         $fixture = $this->createStub( Fixture::class );
-        $fixture->method('get_id')->willReturn(123);
-        $fixture->method('get_league_id')->willReturn(10);
-        $fixture->method('get_season')->willReturn('2025');
-        $fixture->method('get_home_team')->willReturn('1');
-        $fixture->method('get_away_team')->willReturn('2');
+        $fixture->method( 'get_id' )->willReturn( 123 );
+        $fixture->method( 'get_league_id' )->willReturn( 10 );
+        $fixture->method( 'get_season' )->willReturn( '2025' );
+        $fixture->method( 'get_home_team' )->willReturn( '1' );
+        $fixture->method( 'get_away_team' )->willReturn( '2' );
 
-        $team = $this->createStub(\Racketmanager\Domain\Team\Team::class);
-        $team->method('get_club_id')->willReturn(5);
-        $team->method('get_name')->willReturn('Home Team');
-        $this->team_repository->method('find_by_id')->willReturn($team);
+        $team = $this->createStub( \Racketmanager\Domain\Team\Team::class );
+        $team->method( 'get_club_id' )->willReturn( 5 );
+        $team->method( 'get_name' )->willReturn( 'Home Team' );
+        $this->team_repository->method( 'find_by_id' )->willReturn( $team );
 
-        $club = $this->createStub(\Racketmanager\Domain\Club\Club::class);
-        $club->method('get_id')->willReturn(5);
-        $this->club_repository->method('find_by_id')->willReturn($club);
+        $club = $this->createStub( \Racketmanager\Domain\Club\Club::class );
+        $club->method( 'get_id' )->willReturn( 5 );
+        $this->club_repository->method( 'find_by_id' )->willReturn( $club );
 
-        $role = $this->createStub(\Racketmanager\Domain\Club\Club_Role::class);
-        $role->method('get_user_id')->willReturn(100);
-        $this->club_role_repository->method('search')->willReturn([$role]);
+        $role = $this->createStub( \Racketmanager\Domain\Club\Club_Role::class );
+        $role->method( 'get_user_id' )->willReturn( 100 );
+        $this->club_role_repository->method( 'search' )->willReturn( [ $role ] );
 
-        $secretary = $this->createStub(\Racketmanager\Domain\Player\Player::class);
-        $secretary->method('get_fullname')->willReturn('John Sec');
-        $this->player_repository->method('find')->willReturnCallback(function($id) use ($secretary) {
-            if ($id === 100) return $secretary;
-            return null;
-        });
+        $secretary = $this->createStub( \Racketmanager\Domain\Player\Player::class );
+        $secretary->method( 'get_fullname' )->willReturn( 'John Sec' );
+        $this->player_repository->method( 'find' )->willReturnCallback(
+            function ( $id ) use ( $secretary ) {
+                if ( 100 === $id ) {
+                    return $secretary;
+                }
+                return null;
+            }
+        );
 
-        $dto = new Fixture_Details_DTO($fixture);
-        $result = $this->service->enrich($dto);
+        $dto = new Fixture_Details_DTO( $fixture );
+        $result = $this->service->enrich( $dto );
 
-        $this->assertNotNull($result->home_team);
-        $this->assertNotNull($result->home_team->match_secretary);
-        $this->assertEquals('John Sec', $result->home_team->match_secretary->get_fullname());
+        $this->assertNotNull( $result->home_team );
+        $this->assertNotNull( $result->home_team->match_secretary );
+        $this->assertEquals( 'John Sec', $result->home_team->match_secretary->get_fullname() );
     }
 
     public function test_enrich_resolves_fixture_link() {
         $fixture = $this->createStub( Fixture::class );
-        $fixture->method('get_id')->willReturn(123);
-        $fixture->method('get_league_id')->willReturn(10);
-        $fixture->method('get_season')->willReturn('2025');
+        $fixture->method( 'get_id' )->willReturn( 123 );
+        $fixture->method( 'get_league_id' )->willReturn( 10 );
+        $fixture->method( 'get_season' )->willReturn( '2025' );
 
         $league = $this->createStub( League::class );
-        
+
         $league_repo = $this->createStub( League_Repository_Interface::class );
-        $league_repo->method('find_by_id')->willReturn($league);
+        $league_repo->method( 'find_by_id' )->willReturn( $league );
 
         $link_service = $this->createStub( Fixture_Link_Service_Interface::class );
-        $link_service->method('get_fixture_link')->willReturn('https://example.com/match/123');
+        $link_service->method( 'get_fixture_link' )->willReturn( 'https://example.com/match/123' );
 
         $this->service = new Fixture_Details_Assembler(
             $league_repo,
@@ -219,11 +235,11 @@ class Fixture_Details_Assembler_Test extends TestCase {
             $this->club_role_repository
         );
 
-        $dto = new Fixture_Details_DTO($fixture);
-        $result = $this->service->enrich($dto);
+        $dto = new Fixture_Details_DTO( $fixture );
+        $result = $this->service->enrich( $dto );
 
-        $this->assertEquals('https://example.com/match/123', $result->fixture_link);
-        $this->assertEquals('https://example.com/match/123', $result->link);
+        $this->assertEquals( 'https://example.com/match/123', $result->fixture_link );
+        $this->assertEquals( 'https://example.com/match/123', $result->link );
     }
 
     public function test_enrich_populates_club_players_filtered_by_gender(): void {
@@ -287,33 +303,39 @@ class Fixture_Details_Assembler_Test extends TestCase {
         $home_team->method( 'get_club_id' )->willReturn( 100 );
         $away_team = $this->createStub( \Racketmanager\Domain\Team\Team::class );
         $away_team->method( 'get_club_id' )->willReturn( 200 );
-        $this->team_repository->method( 'find_by_id' )->willReturnMap( [
-            [ 10, $home_team ],
-            [ 20, $away_team ],
-        ] );
+        $this->team_repository->method( 'find_by_id' )->willReturnMap(
+            [
+                [ 10, $home_team ],
+                [ 20, $away_team ],
+            ]
+        );
 
         $player_m = Player_Factory::from_object( (object) [ 'display_name' => 'Male Player', 'ID' => 1001, 'year_of_birth' => null ] );
         $player_f = Player_Factory::from_object( (object) [ 'display_name' => 'Female Player', 'ID' => 2001, 'year_of_birth' => null ] );
 
-        $this->player_repository->method( 'find_club_players_with_details' )->willReturnCallback( function( $club_id, $status, $gender ) {
-            if ( $gender === 'm' ) {
-                return [ (object) [ 'registration_id' => 5001, 'user_id' => 1001 ] ];
+        $this->player_repository->method( 'find_club_players_with_details' )->willReturnCallback(
+            function ( $club_id, $status, $gender ) {
+                if ( 'm' === $gender ) {
+                      return [ (object) [ 'registration_id' => 5001, 'user_id' => 1001 ] ];
+                }
+                if ( 'f' === $gender ) {
+                    return [ (object) [ 'registration_id' => 6001, 'user_id' => 2001 ] ];
+                }
+                return [];
             }
-            if ( $gender === 'f' ) {
-                return [ (object) [ 'registration_id' => 6001, 'user_id' => 2001 ] ];
-            }
-            return [];
-        } );
+        );
 
-        $this->player_repository->method( 'find' )->willReturnCallback( function( $id ) use ( $player_m, $player_f ) {
-            if ( $id === 1001 ) {
-                return $player_m;
+        $this->player_repository->method( 'find' )->willReturnCallback(
+            function ( $id ) use ( $player_m, $player_f ) {
+                if ( 1001 === $id ) {
+                      return $player_m;
+                }
+                if ( 2001 === $id ) {
+                    return $player_f;
+                }
+                return null;
             }
-            if ( $id === 2001 ) {
-                return $player_f;
-            }
-            return null;
-        } );
+        );
 
         // Test men-only event types (MD, MS, BD, BS)
         foreach ( $event_types_men_only as $type ) {
@@ -380,15 +402,17 @@ class Fixture_Details_Assembler_Test extends TestCase {
         $away_approver = $this->createStub( \Racketmanager\Domain\Player\Player::class );
         $away_approver->method( 'get_fullname' )->willReturn( 'Bob Away Approver' );
 
-        $this->player_repository->method( 'find' )->willReturnCallback( function( $id ) use ( $home_approver, $away_approver ) {
-            if ( $id === 101 ) {
-                return $home_approver;
+        $this->player_repository->method( 'find' )->willReturnCallback(
+            function ( $id ) use ( $home_approver, $away_approver ) {
+                if ( 101 === $id ) {
+                      return $home_approver;
+                }
+                if ( 102 === $id ) {
+                    return $away_approver;
+                }
+                return null;
             }
-            if ( $id === 102 ) {
-                return $away_approver;
-            }
-            return null;
-        } );
+        );
 
         $dto = new Fixture_Details_DTO( $fixture );
         $result = $this->service->enrich( $dto );
@@ -422,15 +446,17 @@ class Fixture_Details_Assembler_Test extends TestCase {
         $away_team->method( 'get_name' )->willReturn( 'Away Team' );
         $away_team->method( 'get_club_id' )->willReturn( 20 );
 
-        $this->team_repository->method( 'find_by_id' )->willReturnCallback( function( $id ) use ( $home_team, $away_team ) {
-            if ( 1 === $id ) {
-                return $home_team;
+        $this->team_repository->method( 'find_by_id' )->willReturnCallback(
+            function ( $id ) use ( $home_team, $away_team ) {
+                if ( 1 === $id ) {
+                      return $home_team;
+                }
+                if ( 2 === $id ) {
+                    return $away_team;
+                }
+                return null; // ID 0 or missing (e.g. 999) returns null
             }
-            if ( 2 === $id ) {
-                return $away_team;
-            }
-            return null; // ID 0 or missing (e.g. 999) returns null
-        } );
+        );
 
         // Scenario 1: Home resolves, away is not found -> "Home Team vs Unknown"
         $fixture_home_only = $this->createStub( Fixture::class );
@@ -488,29 +514,35 @@ class Fixture_Details_Assembler_Test extends TestCase {
         $team_away->method( 'get_name' )->willReturn( 'Away Active Team' );
         $team_away->method( 'get_club_id' )->willReturn( 60 );
 
-        $this->team_repository->method( 'find_by_id' )->willReturnCallback( function( $id ) use ( $team_home, $team_away ) {
-            if ( $id === 5 ) {
-                return $team_home;
+        $this->team_repository->method( 'find_by_id' )->willReturnCallback(
+            function ( $id ) use ( $team_home, $team_away ) {
+                if ( 5 === $id ) {
+                      return $team_home;
+                }
+                if ( 6 === $id ) {
+                    return $team_away;
+                }
+                return null;
             }
-            if ( $id === 6 ) {
-                return $team_away;
-            }
-            return null;
-        } );
+        );
 
-        $league_team_home = \Racketmanager\Domain\Competition\League_Team::from_array( [
-            'status' => 'withdrawn',
-        ] );
-        $league_team_away = \Racketmanager\Domain\Competition\League_Team::from_array( [
-            'status' => 'active',
-        ] );
+        $league_team_home = \Racketmanager\Domain\Competition\League_Team::from_array(
+            [
+                'status' => 'withdrawn',
+            ]
+        );
+        $league_team_away = \Racketmanager\Domain\Competition\League_Team::from_array(
+            [
+                'status' => 'active',
+            ]
+        );
 
         $this->league_team_repository->method( 'find_by_team_league_and_season' )->willReturnCallback(
-            function( $team_id, $league_id, $season ) use ( $league_team_home, $league_team_away ) {
-                if ( $team_id === 5 ) {
+            function ( $team_id, $league_id, $season ) use ( $league_team_home, $league_team_away ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
+                if ( 5 === $team_id ) {
                     return $league_team_home;
                 }
-                if ( $team_id === 6 ) {
+                if ( 6 === $team_id ) {
                     return $league_team_away;
                 }
                 return null;
@@ -556,7 +588,7 @@ class Fixture_Details_Assembler_Test extends TestCase {
 
         // 2. When team_repository->find_by_id() explicitly returns null for a missing team ID
         $team_repo_missing = $this->createStub( Team_Repository_Interface::class );
-        $team_repo_missing->method( 'find_by_id' )->willReturnCallback( fn( $id ) => null );
+        $team_repo_missing->method( 'find_by_id' )->willReturnCallback( fn( $id ) => null ); // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
 
         $service_with_missing_repo = new Fixture_Details_Assembler(
             $this->league_repository,
@@ -580,17 +612,21 @@ class Fixture_Details_Assembler_Test extends TestCase {
      * Helper to create a domain-accurate Club_Player_DTO.
      */
     private function create_club_player_dto( int $registration_id, int $user_id, string $name, ?string $gender = 'm' ): Club_Player_DTO {
-        $player = Player_Factory::from_object( (object) [
-            'ID'           => $user_id,
-            'display_name' => $name,
-            'gender'       => $gender,
-        ] );
+        $player = Player_Factory::from_object(
+            (object) [
+                'ID'           => $user_id,
+                'display_name' => $name,
+                'gender'       => $gender,
+            ]
+        );
         $club = new Club();
-        $reg  = Club_Player::from_array( [
-            'id'        => $registration_id,
-            'player_id' => $user_id,
-            'club_id'   => 1,
-        ] );
+        $reg  = Club_Player::from_array(
+            [
+                'id'        => $registration_id,
+                'player_id' => $user_id,
+                'club_id'   => 1,
+            ]
+        );
         return new Club_Player_DTO( $player, $club, $reg );
     }
 
@@ -678,26 +714,30 @@ class Fixture_Details_Assembler_Test extends TestCase {
 
         // Rubbers with assigned players
         $rubber1 = new Rubber();
-        $rubber1->set_players( [
-            'home' => [
-                1 => $this->create_club_player_dto( 310, 31, 'Aaron Adams', 'm' ),
-                2 => $this->create_club_player_dto( 320, 32, 'Alice Cooper', 'f' ),
-            ],
-            'away' => [
-                1 => $this->create_club_player_dto( 410, 41, 'Adam Ant', 'm' ),
-                2 => $this->create_club_player_dto( 420, 42, 'Abby Gale', 'f' ),
-            ],
-        ] );
+        $rubber1->set_players(
+            [
+                'home' => [
+                    1 => $this->create_club_player_dto( 310, 31, 'Aaron Adams', 'm' ),
+                    2 => $this->create_club_player_dto( 320, 32, 'Alice Cooper', 'f' ),
+                ],
+                'away' => [
+                    1 => $this->create_club_player_dto( 410, 41, 'Adam Ant', 'm' ),
+                    2 => $this->create_club_player_dto( 420, 42, 'Abby Gale', 'f' ),
+                ],
+            ]
+        );
 
         $rubber2 = new Rubber();
-        $rubber2->set_players( [
-            'home' => [
-                1 => $this->create_club_player_dto( 330, 33, 'David Davies', 'm' ),
-            ],
-            'away' => [
-                1 => $this->create_club_player_dto( 430, 43, 'Daniel Day', 'm' ),
-            ],
-        ] );
+        $rubber2->set_players(
+            [
+                'home' => [
+                    1 => $this->create_club_player_dto( 330, 33, 'David Davies', 'm' ),
+                ],
+                'away' => [
+                    1 => $this->create_club_player_dto( 430, 43, 'Daniel Day', 'm' ),
+                ],
+            ]
+        );
 
         $this->rubber_repository->method( 'find_by_fixture_id' )->willReturn( [ $rubber1, $rubber2 ] );
 
@@ -762,16 +802,18 @@ class Fixture_Details_Assembler_Test extends TestCase {
 
         // Pre-populate home and away club players with an existing player
         // Existing player has registration_id = 500, but user_id = 100
-        $existing_player = Player_Factory::from_object( (object) [
-            'ID'           => 100,
-            'display_name' => 'Existing Home Player',
-            'gender'       => 'm',
-        ] );
+        $existing_player = Player_Factory::from_object(
+            (object) [
+                'ID'           => 100,
+                'display_name' => 'Existing Home Player',
+                'gender'       => 'm',
+            ]
+        );
         $existing_player->set_id( 500 );
         $dto->club_players['home']['m'] = [ $existing_player ];
         $dto->club_players['away']['m'] = [];
 
-        // Configure player_repository->find()
+        // Return matching players from the repository during this test.
         $this->player_repository->method( 'find' )->willReturnCallback(
             function ( $id ) {
                 return Player_Factory::from_object(
@@ -927,12 +969,14 @@ class Fixture_Details_Assembler_Test extends TestCase {
 
         $rubber = new Rubber();
         // home has a null entry (unassigned slot) and a valid player; away is omitted entirely
-        $rubber->set_players( [
-            'home' => [
-                1 => null,
-                2 => $valid_player_dto,
-            ],
-        ] );
+        $rubber->set_players(
+            [
+                'home' => [
+                    1 => null,
+                    2 => $valid_player_dto,
+                ],
+            ]
+        );
 
         $dto->rubbers = [ $rubber ];
         $method->invoke( $this->service, $dto, [ 'home', 'away' ] );
@@ -1037,22 +1081,26 @@ class Fixture_Details_Assembler_Test extends TestCase {
         // Case A: Home side assigned player in Rubber 1 matches existing active club player (reg 310, user 31).
         // Case B: Away side assigned player (reg 410, user 41) is assigned in BOTH Rubber 1 and Rubber 2.
         $rubber1 = new Rubber();
-        $rubber1->set_players( [
-            'home' => [
-                1 => $this->create_club_player_dto( 310, 31, 'Home Club Player', 'm' ),
-            ],
-            'away' => [
-                1 => $this->create_club_player_dto( 410, 41, 'Away Assigned Player', 'm' ),
-            ],
-        ] );
+        $rubber1->set_players(
+            [
+                'home' => [
+                    1 => $this->create_club_player_dto( 310, 31, 'Home Club Player', 'm' ),
+                ],
+                'away' => [
+                    1 => $this->create_club_player_dto( 410, 41, 'Away Assigned Player', 'm' ),
+                ],
+            ]
+        );
 
         $rubber2 = new Rubber();
-        $rubber2->set_players( [
-            'home' => [],
-            'away' => [
-                1 => $this->create_club_player_dto( 410, 41, 'Away Assigned Player', 'm' ),
-            ],
-        ] );
+        $rubber2->set_players(
+            [
+                'home' => [],
+                'away' => [
+                    1 => $this->create_club_player_dto( 410, 41, 'Away Assigned Player', 'm' ),
+                ],
+            ]
+        );
 
         $this->rubber_repository->method( 'find_by_fixture_id' )->willReturn( [ $rubber1, $rubber2 ] );
 

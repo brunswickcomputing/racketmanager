@@ -338,11 +338,13 @@ final class Tournament_Commands_Test extends TestCase {
     }
 
     public function test_generate_bracket_without_tournament_id_for_cup_league(): void {
-        $command = Tournament_Request_Parser::generate_tournament_bracket( [
-            'league' => '3',
-            'season' => '2026',
-            'rounds' => [ [ 'round' => 1, 'key' => 'Final', 'match_date' => '2026-07-20', 'num_matches' => 1 ] ],
-        ] );
+        $command = Tournament_Request_Parser::generate_tournament_bracket(
+            [
+                'league' => '3',
+                'season' => '2026',
+                'rounds' => [ [ 'round' => 1, 'key' => 'Final', 'match_date' => '2026-07-20', 'num_matches' => 1 ] ],
+            ]
+        );
         $this->assertSame( 0, $command->to_draw_action_dto()->tournament_id );
         $this->assertSame( 3, $command->to_draw_action_dto()->league_id );
         $this->assertSame( 0, ( new Generate_Tournament_Bracket_Command( league_id: 10, season: '2026' ) )->to_draw_action_dto()->tournament_id );

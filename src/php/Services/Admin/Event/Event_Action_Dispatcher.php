@@ -20,7 +20,7 @@ use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Primary_League_Interface;
 use Racketmanager\Application\Competition\Validators\Competition_Config_Input_Validator;
 use Racketmanager\Services\Competition\Competition_Season_Service;
 use Racketmanager\Services\Competition_Service;
@@ -30,21 +30,30 @@ use stdClass;
 /**
  * Handles event configuration mutations (add event config, update event config).
  */
-readonly final class Event_Action_Dispatcher implements Event_Action_Dispatcher_Interface {
-
+final readonly class Event_Action_Dispatcher implements Event_Action_Dispatcher_Interface {
+    /**
+     * Constructor.
+     *
+     * @param Competition_Service            $competition_service        Competition service.
+     * @param Competition_Season_Service     $competition_season_service Competition season service.
+     * @param Action_Guard_Interface         $action_guard               Action guard.
+     * @param Event_Repository_Interface     $event_repository           Event repository.
+     * @param League_Service                 $league_service             League service.
+     * @param Event_Primary_League_Interface $event_query_service        Event query service.
+     */
     public function __construct(
         private Competition_Service $competition_service,
         private Competition_Season_Service $competition_season_service,
         private Action_Guard_Interface $action_guard,
         private Event_Repository_Interface $event_repository,
         private League_Service $league_service,
-        private Event_Query_Service_Interface $event_query_service,
+        private Event_Primary_League_Interface $event_query_service,
     ) {
     }
 
     /**
-     * @param array<string, mixed> $query Typically $_GET
-     * @param array<string, mixed> $post  Typically $_POST
+     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $post  Typically $_POST.
      */
     public function handle( array $query, array $post ): Action_Result_DTO {
         if ( isset( $post['addEventConfig'] ) ) {
@@ -59,8 +68,8 @@ readonly final class Event_Action_Dispatcher implements Event_Action_Dispatcher_
     }
 
     /**
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
+     * @param array<string, mixed> $query Query parameters.
+     * @param array<string, mixed> $post  Posted form data.
      */
     private function handle_add_event_config( array $query, array $post ): Action_Result_DTO {
         try {
@@ -207,8 +216,8 @@ readonly final class Event_Action_Dispatcher implements Event_Action_Dispatcher_
     }
 
     /**
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
+     * @param array<string, mixed> $query Query parameters.
+     * @param array<string, mixed> $post  Posted form data.
      */
     private function handle_update_event_config( array $query, array $post ): Action_Result_DTO {
         try {
@@ -346,7 +355,7 @@ readonly final class Event_Action_Dispatcher implements Event_Action_Dispatcher_
     /**
      * Recursively sanitize input values
      *
-     * @param mixed $value
+     * @param mixed $value Value to sanitize.
      * @return mixed
      */
     private function sanitize_recursive( mixed $value ): mixed {
@@ -365,7 +374,7 @@ readonly final class Event_Action_Dispatcher implements Event_Action_Dispatcher_
     }
 
     /**
-     * @param array<string, mixed> $post
+     * @param array<string, mixed> $post Posted form data.
      * @return array<string, mixed>
      */
     private function sanitize_form_data( array $post ): array {
@@ -401,10 +410,10 @@ readonly final class Event_Action_Dispatcher implements Event_Action_Dispatcher_
      *
      * @param object $config Configuration object.
      * @param object $competition Competition entity.
-     * @param bool   $new Whether this is a new event.
+     * @param bool   $is_new Whether this is a new event.
      * @return object
      */
-    private function handle_config_update( object $config, object $competition, bool $new = false ): object {
+    private function handle_config_update( object $config, object $competition, bool $is_new = false ): object {
         $validator = new Competition_Config_Input_Validator();
         $validator = $validator->name( $config->name );
         $validator = $validator->type( $config->type );
@@ -418,11 +427,11 @@ readonly final class Event_Action_Dispatcher implements Event_Action_Dispatcher_
         if ( empty( $competition->is_tournament ) ) {
             $validator = $validator->offset( $config->offset );
         }
-        if ( ! empty( $competition->is_championship ) && ! $new ) {
+        if ( ! empty( $competition->is_championship ) && ! $is_new ) {
             $validator = $validator->primary_league( $config->primary_league );
         }
 
-        if ( $new && ! empty( $config->name ) ) {
+        if ( $is_new && ! empty( $config->name ) ) {
             $comp_id = ( method_exists( $competition, 'get_id' ) ? $competition->get_id() : null ) ?: ( $competition->id ?? null );
             if ( $comp_id ) {
                 $events    = $this->competition_service->get_events_for_competition( (int) $comp_id );

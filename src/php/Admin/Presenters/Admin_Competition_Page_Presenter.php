@@ -15,7 +15,8 @@ use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Mode
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Overview_Query_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
 
@@ -30,15 +31,17 @@ final readonly class Admin_Competition_Page_Presenter {
     /**
      * Initialises the service with required dependencies.
      *
-     * @param Competition_Service_Interface $competition_service Competition service dependency.
-     * @param Club_Service_Interface        $club_service Club service dependency.
-     * @param Season_Service_Interface      $season_service Season service dependency.
-     * @param Finance_Service_Interface     $finance_service Finance service dependency.
+     * @param Competition_Event_Query_Interface    $competition_event Competition event port.
+     * @param Competition_Overview_Query_Interface $competition_overview Competition overview port.
+     * @param Club_Service_Interface               $club_service Club service dependency.
+     * @param Season_Service_Interface             $season_service Season service dependency.
+     * @param Finance_Service_Interface            $finance_service Finance service dependency.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Event_Query_Interface $competition_event,
+        private Competition_Overview_Query_Interface $competition_overview,
         private Club_Service_Interface $club_service,
         private Season_Service_Interface $season_service,
         private Finance_Service_Interface $finance_service,
@@ -150,9 +153,9 @@ final readonly class Admin_Competition_Page_Presenter {
         return new Tournament_Competition_Config_Page_View_Model(
             competition: $competition,
             tournament: $tournament,
-            rules_options: $this->competition_service->get_rules_options( $competition->get_type() ),
+            rules_options: $this->competition_overview->get_rules_options( $competition->get_type() ),
             clubs: is_array( $clubs ) ? $clubs : array(),
-            events: $this->competition_service->get_events_for_competition( (int) $competition->get_id() ) ?? array(),
+            events: $this->competition_event->get_events_for_competition( (int) $competition->get_id() ) ?? array(),
             tab: $tab,
             errors: $this->errors( $flash_data ),
             config: $config,
@@ -248,7 +251,7 @@ final readonly class Admin_Competition_Page_Presenter {
             }
         }
 
-        $available_events = $this->competition_service->get_events_for_competition(
+        $available_events = $this->competition_event->get_events_for_competition(
             (int) $competition->get_id(),
             null !== $season && '' !== $season ? $season : null
         );
@@ -256,7 +259,7 @@ final readonly class Admin_Competition_Page_Presenter {
             $current_season->entry_events = array_values( array_map( 'intval', $current_season->entry_events ) );
         }
 
-        $clubs = $this->club_service->get_clubs();
+        $clubs        = $this->club_service->get_clubs();
         $page_message = isset( $flash_data['message'] ) && is_scalar( $flash_data['message'] )
             ? (string) $flash_data['message']
             : null;

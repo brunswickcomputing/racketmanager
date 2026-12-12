@@ -4,7 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Admin\Commands;
 
 use InvalidArgumentException;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Config_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Removal_Interface;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
@@ -12,13 +13,31 @@ use Racketmanager\Exceptions\Competition_Not_Updated_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use RuntimeException;
 
+/**
+ * Competition Handler.
+ */
 final readonly class Competition_Handler {
+    /**
+     * Construct.
+     *
+     * @param Competition_Event_Removal_Interface $competition_service Competition service.
+     * @param Competition_Config_Interface        $competition_config Competition config.
+     * @param Event_Repository_Interface          $event_repository Event repository.
+     */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Event_Removal_Interface $competition_service,
+        private Competition_Config_Interface $competition_config,
         private Event_Repository_Interface $event_repository,
     ) {
     }
 
+    /**
+     * Handle update competition config.
+     *
+     * @param Update_Competition_Config_Command $command Command.
+     *
+     * @return Action_Result_DTO
+     */
     public function handle_update_competition_config( Update_Competition_Config_Command $command ): Action_Result_DTO {
         $competition_id        = $command->competition_id;
         $competition_id_passed = $command->competition_id_passed;
@@ -33,7 +52,7 @@ final readonly class Competition_Handler {
         $config = $command->config;
 
         try {
-            $updates = $this->competition_service->amend_details( $competition_id, $config );
+            $updates = $this->competition_config->amend_details( $competition_id, $config );
             if ( is_wp_error( $updates ) ) {
                 $err_flds = $updates->get_error_codes();
                 $err_msgs = $updates->get_error_messages();
@@ -76,6 +95,13 @@ final readonly class Competition_Handler {
         }
     }
 
+    /**
+     * Handle delete events.
+     *
+     * @param Delete_Competition_Events_Command $command Command.
+     *
+     * @return Action_Result_DTO
+     */
     public function handle_delete_events( Delete_Competition_Events_Command $command ): Action_Result_DTO {
         $events = $command->event;
         if ( empty( $events ) ) {

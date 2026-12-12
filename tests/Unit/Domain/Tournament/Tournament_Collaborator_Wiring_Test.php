@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Domain\Tournament;
 
 use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Services\Competition_Service;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\Competition;
@@ -141,13 +141,15 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 		$this->assertSame( 22, $tournament->competition_id );
 
 		// Stale cached payload simulation with legacy properties via DTO
-		$dto_stale = Tournament_Hydration_DTO::from_object( (object) [
-			'id'             => 101,
-			'name'           => 'Winter Classic',
-			'date_display'   => '2026-12-20',
-			'option_gateway' => 'dummy',
-			'site_url'       => 'http://example.com',
-		] );
+		$dto_stale = Tournament_Hydration_DTO::from_object(
+            (object) [
+                'id'             => 101,
+                'name'           => 'Winter Classic',
+                'date_display'   => '2026-12-20',
+                'option_gateway' => 'dummy',
+                'site_url'       => 'http://example.com',
+            ]
+        );
 		$tournament_stale = Tournament_Factory::create_from_dto( $dto_stale );
 		$this->assertSame( 101, $tournament_stale->id );
 		$this->assertSame( 'Winter Classic', $tournament_stale->name );
@@ -181,7 +183,7 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 	public function test_production_container_bootstrap_registers_tournament_repository_with_lazy_collaborators(): void {
 		$wpdb = $this->createStub( wpdb::class );
 		$wpdb->prefix = 'wp_';
-		$GLOBALS['wpdb'] = $wpdb;
+		$GLOBALS['wpdb'] = $wpdb; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
 		$app = $this->createStub( RacketManager::class );
 		$app->method( 'get_options' )->willReturn( [] );
@@ -190,7 +192,7 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 
 		$container = Container_Bootstrap::boot( $app );
 		$this->assertTrue( $container->has( Tournament_Repository_Interface::class ) );
-		$this->assertTrue( $container->has( Competition_Service_Interface::class ) );
+		$this->assertTrue( $container->has( Competition_Service::class ) );
 		$this->assertTrue( $container->has( Option_Gateway_Interface::class ) );
 
 		$repo = $container->get( Tournament_Repository_Interface::class );
@@ -217,7 +219,7 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 				$this->calls[] = "set_query_var:$key:$val";
 			}
 		};
-		$GLOBALS['wp'] = $wp_spy;
+		$GLOBALS['wp'] = $wp_spy; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
 		$competition = Competition_Test_Factory::create( 12, 'Tournament', Competition_Type::TOURNAMENT );
 
@@ -230,14 +232,16 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 		$wpdb = $this->createStub( wpdb::class );
 		$wpdb->prefix = 'wp_';
 		$wpdb->method( 'prepare' )->willReturn( '1=1' );
-		$wpdb->method( 'get_row' )->willReturn( (object) [
-			'id'             => 55,
-			'name'           => 'Summer Cup',
-			'competition_id' => 12,
-			'season'         => '2026',
-			'date_end'       => '2026-08-20',
-			'date_closing'   => '2026-08-01',
-		] );
+		$wpdb->method( 'get_row' )->willReturn(
+            (object) [
+                'id'             => 55,
+                'name'           => 'Summer Cup',
+                'competition_id' => 12,
+                'season'         => '2026',
+                'date_end'       => '2026-08-20',
+                'date_closing'   => '2026-08-01',
+            ]
+        );
 
         $repo = new Tournament_Repository(
             db: $wpdb,
@@ -271,13 +275,15 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 		$wpdb = $this->createStub( wpdb::class );
 		$wpdb->prefix = 'wp_';
 		$wpdb->method( 'prepare' )->willReturn( '1=1' );
-		$wpdb->method( 'get_row' )->willReturn( (object) [
-			'id'             => 77,
-			'name'           => 'Winter Trophy',
-			'competition_id' => 12,
-			'season'         => '2026',
-			'date_end'       => '2026-12-15',
-		] );
+		$wpdb->method( 'get_row' )->willReturn(
+            (object) [
+                'id'             => 77,
+                'name'           => 'Winter Trophy',
+                'competition_id' => 12,
+                'season'         => '2026',
+                'date_end'       => '2026-12-15',
+            ]
+        );
 
 		$repo = new Tournament_Repository(
 			db: $wpdb,

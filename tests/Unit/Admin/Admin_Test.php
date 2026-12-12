@@ -4,7 +4,6 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Admin;
 
 use Racketmanager\Admin\Admin_Match_Report;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use LogicException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
@@ -22,7 +21,7 @@ use Racketmanager\RacketManager;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Container\Simple_Container;
-use Racketmanager\Services\Player_Service;
+use Racketmanager\Application\Player\Ports\Player_Rating_Scheduler_Interface;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use Racketmanager\Tests\Support\Test_Lifecycle_Resetter;
@@ -1419,7 +1418,7 @@ final class Admin_Test extends TestCase {
     }
 
     public function test_schedule_player_ratings_delegates_to_injected_player_service(): void {
-        $player_service = $this->createMock( Player_Service_Interface::class );
+        $player_service = $this->createMock( Player_Rating_Scheduler_Interface::class );
         $player_service->expects( self::once() )
             ->method( 'schedule_global_player_ratings' )
             ->willReturn( true );

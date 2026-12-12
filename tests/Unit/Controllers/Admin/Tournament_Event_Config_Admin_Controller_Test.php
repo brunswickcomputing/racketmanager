@@ -4,7 +4,8 @@ declare(strict_types=1);
 namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Reader_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Removal_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -19,7 +20,7 @@ use Racketmanager\Tests\Helpers\League_Test_Factory;
 use Racketmanager\Domain\Competition\Season_Collection;
 use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Primary_League_Interface;
 use Racketmanager\Services\Admin\Event\Event_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition\Competition_Season_Service;
@@ -62,9 +63,13 @@ final class Tournament_Event_Config_Admin_Controller_Test extends TestCase {
         $this->event_repository           = $this->createMock( Event_Repository_Interface::class );
         $this->league_service             = $this->createMock( League_Service::class );
         $this->competition_season_service = $this->createMock( Competition_Season_Service::class );
-        $this->event_query_service        = $this->createMock( Event_Query_Service_Interface::class );
+        $this->event_query_service        = $this->createMock( Event_Primary_League_Interface::class );
 
-        $this->container->set( Competition_Service_Interface::class, $this->competition_service );
+        $this->container->set( Competition_Service::class, $this->competition_service );
+
+        $this->container->set( Competition_Event_Reader_Interface::class, $this->competition_service );
+
+        $this->container->set( Competition_Event_Removal_Interface::class, $this->competition_service );
         $this->container->set( Event_Repository_Interface::class, $this->event_repository );
         $this->container->set( League_Service_Interface::class, $this->league_service );
 

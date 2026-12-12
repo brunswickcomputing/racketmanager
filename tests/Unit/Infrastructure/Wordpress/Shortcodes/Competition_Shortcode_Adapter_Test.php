@@ -64,7 +64,7 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
         parent::setUp();
         $this->backup_globals();
         global $wp;
-        $wp = (object) [ 'query_vars' => [] ];
+        $wp = (object) [ 'query_vars' => [] ]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
     }
 
     protected function tearDown(): void {
@@ -203,15 +203,17 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
     public function test_show_competition_overview_renders_overview(): void {
         $competition = Competition_Test_Factory::create( id: 2, name: 'Premier League', seasons: Competition_Test_Factory::season_list() );
 
-        $dto = new Competition_Overview_DTO( (object) [
-            'id'          => 2,
-            'name'        => 'Premier League',
-            'settings'    => '{}',
-            'num_events'  => 1,
-            'num_teams'   => 6,
-            'num_clubs'   => 4,
-            'num_players' => 24,
-        ] );
+        $dto = new Competition_Overview_DTO(
+            (object) [
+                'id'          => 2,
+                'name'        => 'Premier League',
+                'settings'    => '{}',
+                'num_events'  => 1,
+                'num_teams'   => 6,
+                'num_clubs'   => 4,
+                'num_players' => 24,
+            ]
+        );
 
         $comp_service = $this->createStub( Competition_Service::class );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
@@ -220,7 +222,7 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
         $renderer          = new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
         $template_renderer = $this->create_template_renderer( $renderer );
         $view_presenter    = new Shortcode_View_Presenter( $template_renderer );
-        $overview_handler  = new Get_Competition_Overview_Handler( $comp_service, $this->competition_season_service() );
+        $overview_handler  = new Get_Competition_Overview_Handler( $comp_service, $comp_service, $this->competition_season_service() );
 
         $adapter = $this->create_competition_adapter(
             competition_service: $comp_service,
@@ -243,7 +245,7 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
         $renderer          = new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
         $template_renderer = $this->create_template_renderer( $renderer );
         $view_presenter    = new Shortcode_View_Presenter( $template_renderer );
-        $events_handler    = new Get_Competition_Events_Handler( $comp_service, $this->competition_season_service() );
+        $events_handler    = new Get_Competition_Events_Handler( $comp_service, $comp_service, $this->competition_season_service() );
 
         $adapter = $this->create_competition_adapter(
             competition_service: $comp_service,
@@ -266,7 +268,7 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
         $renderer          = new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
         $template_renderer = $this->create_template_renderer( $renderer );
         $view_presenter    = new Shortcode_View_Presenter( $template_renderer );
-        $teams_handler     = new Get_Competition_Teams_Handler( $comp_service, $this->competition_season_service() );
+        $teams_handler     = new Get_Competition_Teams_Handler( $comp_service, $comp_service, $this->competition_season_service() );
 
         $adapter = $this->create_competition_adapter(
             competition_service: $comp_service,
@@ -290,7 +292,7 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
         $renderer          = new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
         $template_renderer = $this->create_template_renderer( $renderer );
         $view_presenter    = new Shortcode_View_Presenter( $template_renderer );
-        $clubs_handler     = new Get_Competition_Clubs_Handler( $comp_service, $club_service, $this->createStub( Player_Stats_Service::class ), $this->competition_season_service() );
+        $clubs_handler     = new Get_Competition_Clubs_Handler( $comp_service, $comp_service, $comp_service, $club_service, $this->createStub( Player_Stats_Service::class ), $this->competition_season_service() );
 
         $adapter = $this->create_competition_adapter(
             competition_service: $comp_service,
@@ -309,10 +311,12 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
 
         $fixture_repository = $this->createStub( Fixture_Repository_Interface::class );
         $relation_loader    = new Fixture_Relation_Loader( $this->createStub( League_Repository_Interface::class ) );
-        $GLOBALS['racketmanager'] = $this->create_app_with_services( [
-            'fixture_repository'      => $fixture_repository,
-            'fixture_relation_loader' => $relation_loader,
-        ] );
+        $GLOBALS['racketmanager'] = $this->create_app_with_services(
+            [
+                'fixture_repository'      => $fixture_repository,
+                'fixture_relation_loader' => $relation_loader,
+            ]
+        );
 
         $comp_service = $this->createStub( Competition_Service::class );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
@@ -325,7 +329,7 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
         $renderer          = new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
         $template_renderer = $this->create_template_renderer( $renderer );
         $view_presenter    = new Shortcode_View_Presenter( $template_renderer );
-        $clubs_handler     = new Get_Competition_Clubs_Handler( $comp_service, $club_service, $this->createStub( Player_Stats_Service::class ), $this->competition_season_service() );
+        $clubs_handler     = new Get_Competition_Clubs_Handler( $comp_service, $comp_service, $comp_service, $club_service, $this->createStub( Player_Stats_Service::class ), $this->competition_season_service() );
 
         $adapter = $this->create_competition_adapter(
             competition_service: $comp_service,
@@ -357,7 +361,7 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
         $club         = Club_Test_Factory::create( id: 10, name: 'Westcliff Club', shortcode: 'WST' );
         $club_service->method( 'get_club_by_shortcode' )->willReturn( $club );
 
-        $handler = new Get_Competition_Clubs_Handler( $comp_service, $club_service, $stats, $this->competition_season_service() );
+        $handler = new Get_Competition_Clubs_Handler( $comp_service, $comp_service, $comp_service, $club_service, $stats, $this->competition_season_service() );
         $result  = $handler->handle( new \Racketmanager\Application\Competition\Queries\Get_Competition_Clubs_Query( competition_id: 5, club_identifier: 'WST', season: 2026 ) );
 
         $this->assertFalse( $result->is_error() );
@@ -409,7 +413,8 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
             $player_service,
             $this->createStub( Player_Query_Service::class ),
             $this->createStub( Player_Stats_Service::class ),
-            $this->competition_season_service() );
+            $this->competition_season_service()
+        );
 
         $adapter = $this->create_competition_adapter(
             competition_service: $comp_service,
@@ -433,7 +438,7 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
         $renderer          = new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
         $template_renderer = $this->create_template_renderer( $renderer );
         $view_presenter    = new Shortcode_View_Presenter( $template_renderer );
-        $winners_handler   = new Get_Competition_Winners_Handler( $comp_service, $this->competition_season_service() );
+        $winners_handler   = new Get_Competition_Winners_Handler( $comp_service, $comp_service, $this->competition_season_service() );
 
         $adapter = $this->create_competition_adapter(
             competition_service: $comp_service,
@@ -455,8 +460,8 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
         $renderer = $this->create_template_renderer();
         $adapter  = $this->create_competition_adapter(
             template_renderer: $renderer,
-            winners_handler: new Get_Competition_Winners_Handler( $service, $this->competition_season_service() ),
-            overview_handler: new Get_Competition_Overview_Handler( $service, $this->competition_season_service() ),
+            winners_handler: new Get_Competition_Winners_Handler( $service, $service, $this->competition_season_service() ),
+            overview_handler: new Get_Competition_Overview_Handler( $service, $service, $this->competition_season_service() ),
             view_presenter: new Shortcode_View_Presenter( $renderer )
         );
 
@@ -491,7 +496,7 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
         $adapter = $this->create_competition_adapter(
             competition_service: $comp_service,
             template_renderer: $template_renderer,
-            dropdown_handler: new Get_Competition_Dropdown_Handler( $comp_service ),
+            dropdown_handler: new Get_Competition_Dropdown_Handler( $comp_service, $comp_service ),
             view_presenter: new Shortcode_View_Presenter( $template_renderer )
         );
 
@@ -521,13 +526,15 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
 
         $comp_service   = $this->createStub( Competition_Service::class );
         $player_service = $this->createStub( Player_Service::class );
-        $player         = Player_Test_Factory::create_sparse( [
-            'id'           => 42,
-            'display_name' => 'Jane Doe',
-            'firstname'    => 'Jane',
-            'surname'      => 'Doe',
-            'user_login'   => 'jdoe',
-        ] );
+        $player         = Player_Test_Factory::create_sparse(
+            [
+                'id'           => 42,
+                'display_name' => 'Jane Doe',
+                'firstname'    => 'Jane',
+                'surname'      => 'Doe',
+                'user_login'   => 'jdoe',
+            ]
+        );
         $player_query_service = $this->createStub( Player_Query_Service::class );
         $player_query_service->method( 'get_matches' )->willReturn( [] );
         $player_query_service->method( 'get_competitions' )->willReturn( [] );

@@ -9,7 +9,10 @@ use Racketmanager\Admin\View_Models\Tournament_Overview_Page_View_Model;
 use Racketmanager\Application\Admin\DTO\Overview\Tournament_Overview_Action_Request_DTO;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Tournament_Overview_Action_Dispatcher_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Draw_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Overview_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Player_Query_Interface;
 
 /**
  * Builds the tournament overview admin page response.
@@ -22,14 +25,20 @@ final readonly class Tournament_Overview_Admin_Controller {
     /**
      * Initialises the instance with the services required to handle tournament overview actions.
      *
-     * @param Tournament_Service_Interface                    $tournament_service Provides tournament-related operations.
+     * @param Tournament_Draw_Query_Interface                 $tournament_draw Tournament draw port.
+     * @param Tournament_Lookup_Interface                     $tournament_lookup Tournament lookup port.
+     * @param Tournament_Overview_Query_Interface             $tournament_overview Tournament overview port.
+     * @param Tournament_Player_Query_Interface               $tournament_player Tournament player port.
      * @param Tournament_Overview_Action_Dispatcher_Interface $dispatcher Dispatches overview actions.
      * @param Admin_Entry_Link_Presenter                      $entry_link_presenter Builds admin entry links.
      *
      * @return void
      */
     public function __construct(
-        private Tournament_Service_Interface $tournament_service,
+        private Tournament_Draw_Query_Interface $tournament_draw,
+        private Tournament_Lookup_Interface $tournament_lookup,
+        private Tournament_Overview_Query_Interface $tournament_overview,
+        private Tournament_Player_Query_Interface $tournament_player,
         private Tournament_Overview_Action_Dispatcher_Interface $dispatcher,
         private Admin_Entry_Link_Presenter $entry_link_presenter,
     ) {
@@ -51,8 +60,8 @@ final readonly class Tournament_Overview_Admin_Controller {
         $tournament_id = isset( $query['tournament'] ) ? intval( $query['tournament'] ) : null;
 
         try {
-            $tournament = $this->tournament_service->get_tournament( $tournament_id );
-            $overview   = $this->tournament_service->get_tournament_overview( $tournament_id );
+            $tournament = $this->tournament_lookup->get_tournament( $tournament_id );
+            $overview   = $this->tournament_overview->get_tournament_overview( $tournament_id );
         } catch ( Tournament_Not_Found_Exception $e ) {
             throw new Tournament_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
@@ -62,10 +71,10 @@ final readonly class Tournament_Overview_Admin_Controller {
         $message       = $action_result->message;
         $message_type  = Admin_Message_Mapper::to_legacy( $action_result->message_type );
 
-        $events = $this->tournament_service->get_leagues_by_event_for_tournament( $tournament_id );
+        $events = $this->tournament_draw->get_leagues_by_event_for_tournament( $tournament_id );
         $tab    = 'overview';
 
-        $categorized_entries = $this->tournament_service->get_categorized_players_for_tournament( $tournament_id );
+        $categorized_entries = $this->tournament_player->get_categorized_players_for_tournament( $tournament_id );
         $player_entry_urls   = $this->entry_link_presenter->player_entry_urls( $tournament, $categorized_entries );
 
         $vm = new Tournament_Overview_Page_View_Model(

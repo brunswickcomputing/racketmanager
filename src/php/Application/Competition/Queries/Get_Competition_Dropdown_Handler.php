@@ -4,7 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Competition\Queries;
 
 use Racketmanager\Application\Competition\DTOs\Competition_Dropdown_Result;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 
 /**
@@ -16,11 +17,12 @@ readonly class Get_Competition_Dropdown_Handler {
     /**
      * Initialises the instance with the competition service dependency.
      *
-     * @param Competition_Service_Interface $competition_service Competition service used by this instance.
+     * @param Competition_Lookup_Interface      $competition_lookup Competition lookup.
+     * @param Competition_Event_Query_Interface $competition_event Competition event query.
      *
      * @return void
      */
-    public function __construct( private Competition_Service_Interface $competition_service ) {}
+    public function __construct( private Competition_Lookup_Interface $competition_lookup, private Competition_Event_Query_Interface $competition_event ) {}
 
     /**
      * Handles a request for competition dropdown data.
@@ -31,10 +33,10 @@ readonly class Get_Competition_Dropdown_Handler {
      */
     public function handle( Get_Competition_Dropdown_Query $query ): Competition_Dropdown_Result {
         try {
-            $events = $this->competition_service->get_events_for_competition( $query->competition_id );
+            $events = $this->competition_event->get_events_for_competition( $query->competition_id );
             if ( null !== $query->season && '' !== $query->season ) {
-                $competition = $this->competition_service->get_by_id( $query->competition_id );
-                $events      = $this->competition_service->get_frontend_events( $competition, $query->season );
+                $competition = $this->competition_lookup->get_by_id( $query->competition_id );
+                $events      = $this->competition_event->get_frontend_events( $competition, $query->season );
             }
         } catch ( Competition_Not_Found_Exception $e ) {
             return Competition_Dropdown_Result::error( $e->getMessage() );

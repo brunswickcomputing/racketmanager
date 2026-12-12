@@ -3,16 +3,20 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Helpers;
 
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Finder_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Overview_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Event_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Draw_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Player_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Fixture_Query_Interface;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
@@ -24,11 +28,35 @@ use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Repositories\League_Repository;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Entry_Service;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Reader_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Removal_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Rating_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Overview_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Participant_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Config_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Season_Command_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_League_Setup_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Scheduled_Tasks_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Plan_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Setup_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Listing_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Finance_Service;
 use Racketmanager\Services\Fixture\Fixture_Detail_Service;
 use Racketmanager\Services\Fixture_Service;
+use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
+use Racketmanager\Application\Player\Ports\Player_Lookup_Interface;
+use Racketmanager\Application\Player\Ports\Player_Directory_Interface;
+use Racketmanager\Application\Player\Ports\Player_Competition_Roster_Interface;
+use Racketmanager\Application\Player\Ports\Player_Error_Reader_Interface;
+use Racketmanager\Application\Player\Ports\Player_Club_Association_Interface;
+use Racketmanager\Application\Player\Ports\Player_Rating_Scheduler_Interface;
+use Racketmanager\Application\Player\Ports\Player_Registration_Interface;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Registration_Service;
 use Racketmanager\Services\Team_Service;
@@ -56,13 +84,46 @@ trait Creates_Test_Container {
             static fn( $id ) => $team_dtos[ (int) $id ] ?? null
         );
 
-        $container->set( Competition_Service_Interface::class, fn() => $this->createStub( Competition_Service::class ) );
+        $default_competition_service = $this->createStub( Competition_Service::class );
+        $container->set( Competition_Service::class, fn() => $default_competition_service );
+        $container->set( Competition_Event_Reader_Interface::class, fn() => $default_competition_service );
+        $container->set( Competition_Event_Removal_Interface::class, fn() => $default_competition_service );
+        $container->set( Competition_Rating_Interface::class, fn() => $default_competition_service );
+        $container->set( Competition_Event_Lookup_Interface::class, fn() => $default_competition_service );
+        $container->set( Competition_Lookup_Interface::class, fn() => $default_competition_service );
+        $container->set( Competition_Finder_Interface::class, fn() => $default_competition_service );
+        $container->set( Competition_Event_Query_Interface::class, fn() => $default_competition_service );
+        $container->set( Competition_Overview_Query_Interface::class, fn() => $default_competition_service );
+        $container->set( Competition_Participant_Query_Interface::class, fn() => $default_competition_service );
+        $container->set( Competition_Config_Interface::class, fn() => $default_competition_service );
+        $container->set( Competition_Season_Command_Interface::class, fn() => $default_competition_service );
+        $container->set( Competition_League_Setup_Interface::class, fn() => $default_competition_service );
         $container->set( Club_Service_Interface::class, fn() => $this->createStub( Club_Service::class ) );
         $container->set( Finance_Service_Interface::class, fn() => $this->createStub( Finance_Service::class ) );
-        $container->set( Player_Service_Interface::class, fn() => $this->createStub( Player_Service::class ) );
+        $player_service = $this->createStub( Player_Service::class );
+        $container->set( Player_Service::class, fn() => $player_service );
+        $container->set( Player_Reader_Interface::class, fn() => $player_service );
+        $container->set( Player_Lookup_Interface::class, fn() => $player_service );
+        $container->set( Player_Directory_Interface::class, fn() => $player_service );
+        $container->set( Player_Competition_Roster_Interface::class, fn() => $player_service );
+        $container->set( Player_Error_Reader_Interface::class, fn() => $player_service );
+        $container->set( Player_Club_Association_Interface::class, fn() => $player_service );
+        $container->set( Player_Rating_Scheduler_Interface::class, fn() => $player_service );
+        $container->set( Player_Registration_Interface::class, fn() => $player_service );
         $container->set( Registration_Service_Interface::class, fn() => $this->createStub( Registration_Service::class ) );
         $container->set( Team_Service_Interface::class, fn() => $team_service );
-        $container->set( Tournament_Service_Interface::class, fn() => $this->createStub( Tournament_Service::class ) );
+        $default_tournament_service = $this->createStub( Tournament_Service::class );
+        $container->set( Tournament_Lookup_Interface::class, fn() => $default_tournament_service );
+        $container->set( Tournament_Finder_Interface::class, fn() => $default_tournament_service );
+        $container->set( Tournament_Overview_Query_Interface::class, fn() => $default_tournament_service );
+        $container->set( Tournament_Event_Query_Interface::class, fn() => $default_tournament_service );
+        $container->set( Tournament_Draw_Query_Interface::class, fn() => $default_tournament_service );
+        $container->set( Tournament_Player_Query_Interface::class, fn() => $default_tournament_service );
+        $container->set( Tournament_Fixture_Query_Interface::class, fn() => $default_tournament_service );
+        $container->set( Tournament_Scheduled_Tasks_Interface::class, fn() => $default_tournament_service );
+        $container->set( Tournament_Plan_Interface::class, fn() => $default_tournament_service );
+        $container->set( Tournament_Setup_Interface::class, fn() => $default_tournament_service );
+        $container->set( Tournament_Listing_Interface::class, fn() => $default_tournament_service );
         $container->set( Competition_Entry_Service_Interface::class, fn() => $this->createStub( Competition_Entry_Service::class ) );
         $container->set( Fixture_Service_Interface::class, fn() => $this->createStub( Fixture_Service::class ) );
         $container->set( Fixture_Detail_Service_Interface::class, fn() => $this->createStub( Fixture_Detail_Service::class ) );
@@ -78,7 +139,7 @@ trait Creates_Test_Container {
         string $title,
         Competition_Type $type = Competition_Type::LEAGUE,
     ): void {
-        $comp_service = $this->createStub( Competition_Service_Interface::class );
+        $comp_service = $this->createStub( Competition_Service::class );
         $league_mock  = $this->createStub( League::class );
         $event_mock   = new Event();
 
@@ -91,7 +152,19 @@ trait Creates_Test_Container {
 
         $comp_service->method( 'find_league_by_id' )->willReturn( $league_mock );
 
-        $container->set( Competition_Service_Interface::class, fn() => $comp_service );
+        $container->set( Competition_Service::class, fn() => $comp_service );
+        $container->set( Competition_Event_Reader_Interface::class, fn() => $comp_service );
+        $container->set( Competition_Event_Removal_Interface::class, fn() => $comp_service );
+        $container->set( Competition_Rating_Interface::class, fn() => $comp_service );
+        $container->set( Competition_Event_Lookup_Interface::class, fn() => $comp_service );
+        $container->set( Competition_Lookup_Interface::class, fn() => $comp_service );
+        $container->set( Competition_Finder_Interface::class, fn() => $comp_service );
+        $container->set( Competition_Event_Query_Interface::class, fn() => $comp_service );
+        $container->set( Competition_Overview_Query_Interface::class, fn() => $comp_service );
+        $container->set( Competition_Participant_Query_Interface::class, fn() => $comp_service );
+        $container->set( Competition_Config_Interface::class, fn() => $comp_service );
+        $container->set( Competition_Season_Command_Interface::class, fn() => $comp_service );
+        $container->set( Competition_League_Setup_Interface::class, fn() => $comp_service );
     }
 
     protected function create_container_with_services( array $services = [] ): Simple_Container {

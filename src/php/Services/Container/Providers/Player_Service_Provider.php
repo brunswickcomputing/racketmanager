@@ -3,7 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Container\Providers;
 
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Finder_Interface;
+use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\General\Queries\Get_Alert_Handler;
 use Racketmanager\Application\General\Queries\Get_Player_Handler;
@@ -13,12 +14,18 @@ use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Application\Player\Commands\Create_Player_Handler;
 use Racketmanager\Application\Player\Commands\Update_Player_Handler;
 use Racketmanager\Application\Player\Ports\Player_Query_Service_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
+use Racketmanager\Application\Player\Ports\Player_Lookup_Interface;
+use Racketmanager\Application\Player\Ports\Player_Directory_Interface;
+use Racketmanager\Application\Player\Ports\Player_Competition_Roster_Interface;
+use Racketmanager\Application\Player\Ports\Player_Error_Reader_Interface;
+use Racketmanager\Application\Player\Ports\Player_Club_Association_Interface;
+use Racketmanager\Application\Player\Ports\Player_Rating_Scheduler_Interface;
+use Racketmanager\Application\Player\Ports\Player_Registration_Interface;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Player\Queries\Get_Player_Details_Handler;
 use Racketmanager\Application\Player\Queries\Search_Players_Handler;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 use Racketmanager\Domain\Ports\Rating_Gateway_Interface;
 use Racketmanager\RacketManager;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
@@ -90,7 +97,7 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
                 $c->get( Fixture_Repository_Interface::class ),
                 $c->get( Event_Repository_Interface::class ),
                 $c->get( Rubber_Repository_Interface::class ),
-                fn() => $c->get( Event_Query_Service_Interface::class ),
+                fn() => $c->get( Event_Query_Service::class ),
                 fn() => $c->get( League_Query_Service_Interface::class ),
                 $c->get( Fixture_Relation_Loader::class ),
                 fn() => $c->get( Fixture_Relation_Lookup::class )
@@ -114,8 +121,8 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
         );
 
         $container->set(
-            Player_Service_Interface::class,
-            fn( Simple_Container $c ): Player_Service_Interface => new Player_Service(
+            Player_Service::class,
+            fn( Simple_Container $c ): Player_Service => new Player_Service(
                 $app,
                 $c->get( Player_Repository_Interface::class ),
                 $c->get( Player_Error_Repository_Interface::class ),
@@ -128,7 +135,14 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
                 $c->get( Player_Details_Validator::class )
             )
         );
-        $container->alias( Player_Service::class, Player_Service_Interface::class );
+        $container->alias( Player_Reader_Interface::class, Player_Service::class );
+        $container->alias( Player_Lookup_Interface::class, Player_Service::class );
+        $container->alias( Player_Directory_Interface::class, Player_Service::class );
+        $container->alias( Player_Competition_Roster_Interface::class, Player_Service::class );
+        $container->alias( Player_Error_Reader_Interface::class, Player_Service::class );
+        $container->alias( Player_Club_Association_Interface::class, Player_Service::class );
+        $container->alias( Player_Rating_Scheduler_Interface::class, Player_Service::class );
+        $container->alias( Player_Registration_Interface::class, Player_Service::class );
 
         $container->set(
             Player_Validation_Service::class,
@@ -155,9 +169,9 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
             fn( Simple_Container $c ): Get_Player_Handler => new Get_Player_Handler(
                 $c->get( Player_Query_Service_Interface::class ),
                 $c->get( Player_Stats_Service_Interface::class ),
-                $c->get( Player_Service_Interface::class ),
+                $c->get( Player_Lookup_Interface::class ),
                 $c->get( Registration_Service_Interface::class ),
-                $c->get( Tournament_Service_Interface::class )
+                $c->get( Tournament_Finder_Interface::class )
             )
         );
 
@@ -172,14 +186,14 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
         $container->set(
             Update_Player_Handler::class,
             fn( Simple_Container $c ): Update_Player_Handler => new Update_Player_Handler(
-                $c->get( Player_Service_Interface::class )
+                $c->get( Player_Registration_Interface::class )
             )
         );
 
         $container->set(
             Create_Player_Handler::class,
             fn( Simple_Container $c ): Create_Player_Handler => new Create_Player_Handler(
-                $c->get( Player_Service_Interface::class )
+                $c->get( Player_Registration_Interface::class )
             )
         );
 

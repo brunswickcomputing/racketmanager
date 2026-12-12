@@ -3,8 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Application\Event\Queries;
 
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\Event\Queries\Event_Allowlist_Guard;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
@@ -26,8 +26,8 @@ final class Event_Allowlist_Guard_Test extends TestCase {
         return Competition_Test_Factory::create( id: 10, name: 'Comp', seasons: [ '2026' => $season ] );
     }
 
-    private function service_returning( Competition $competition, ?Event $resolved ): Competition_Service_Interface {
-        $service = $this->createStub( Competition_Service_Interface::class );
+    private function service_returning( Competition $competition, ?Event $resolved ): Competition_Event_Lookup_Interface {
+        $service = $this->createStub( Competition_Event_Lookup_Interface::class );
         $service->method( 'get_by_id' )->willReturn( $competition );
         $service->method( 'resolve_competition_event' )->willReturn( $resolved );
 

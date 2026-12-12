@@ -10,7 +10,8 @@ use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\League_Schedule_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Throwable;
 
 /**
@@ -23,7 +24,8 @@ final readonly class League_Schedule_Admin_Controller {
     /**
      * Initialises the league schedule handler with its required services.
      *
-     * @param Competition_Service_Interface               $competition_service Provides competition-related operations.
+     * @param Competition_Event_Query_Interface           $competition_event Competition event port.
+     * @param Competition_Lookup_Interface                $competition_lookup Competition lookup port.
      * @param Event_Repository_Interface                  $event_repository Retrieves and persists event data.
      * @param Admin_League_Schedule_Presenter             $admin_league_schedule_presenter Formats league schedule data for the admin interface.
      * @param League_Schedule_Action_Dispatcher_Interface $league_schedule_dispatcher Dispatches league schedule actions.
@@ -33,7 +35,8 @@ final readonly class League_Schedule_Admin_Controller {
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Event_Query_Interface $competition_event,
+        private Competition_Lookup_Interface $competition_lookup,
         private Event_Repository_Interface $event_repository,
         private Admin_League_Schedule_Presenter $admin_league_schedule_presenter,
         private League_Schedule_Action_Dispatcher_Interface $league_schedule_dispatcher,
@@ -59,7 +62,7 @@ final readonly class League_Schedule_Admin_Controller {
         $this->action_guard->assert_capability( 'edit_leagues' );
 
         $competition_id = $this->resolve_competition_id( $query, $post );
-        $competition    = $this->competition_service->get_competition( $competition_id );
+        $competition    = $this->competition_lookup->get_competition( $competition_id );
 
         if ( $this->is_post_request() && isset( $post['scheduleAction'] ) ) {
             return $this->handle_schedule_action( $query, $post );
@@ -166,7 +169,7 @@ final readonly class League_Schedule_Admin_Controller {
      * @throws Throwable If loading events, resolving event IDs, reading event data, or counting matches fails.
      */
     private function build_events_data( int $competition_id, string $season ): array {
-        $raw_events  = $this->competition_service->get_events_for_competition( $competition_id );
+        $raw_events  = $this->competition_event->get_events_for_competition( $competition_id );
         $events_data = array();
 
         foreach ( ( $raw_events ) as $event_item ) {

@@ -11,7 +11,9 @@ use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\League_Contact_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Overview_Query_Interface;
 
 /**
  * Coordinates the league overview administration workflow.
@@ -26,7 +28,9 @@ final readonly class League_Overview_Admin_Controller {
     /**
      * Initialises the service with required competition, guard, presentation, and dispatch dependencies.
      *
-     * @param Competition_Service_Interface              $competition_service Competition service dependency.
+     * @param Competition_Event_Query_Interface          $competition_event Competition event port.
+     * @param Competition_Lookup_Interface               $competition_lookup Competition lookup port.
+     * @param Competition_Overview_Query_Interface       $competition_overview Competition overview port.
      * @param Action_Guard_Interface                     $action_guard Action guard dependency.
      * @param Admin_Entry_Link_Presenter                 $entry_link_presenter Admin entry link presenter dependency.
      * @param League_Contact_Action_Dispatcher_Interface $league_contact_dispatcher League contact action dispatcher dependency.
@@ -34,7 +38,9 @@ final readonly class League_Overview_Admin_Controller {
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Event_Query_Interface $competition_event,
+        private Competition_Lookup_Interface $competition_lookup,
+        private Competition_Overview_Query_Interface $competition_overview,
         private Action_Guard_Interface $action_guard,
         private Admin_Entry_Link_Presenter $entry_link_presenter,
         private League_Contact_Action_Dispatcher_Interface $league_contact_dispatcher,
@@ -73,7 +79,7 @@ final readonly class League_Overview_Admin_Controller {
         }
 
         try {
-            $competition = $this->competition_service->get_competition( $competition_id );
+            $competition = $this->competition_lookup->get_competition( $competition_id );
         } catch ( Competition_Not_Found_Exception $e ) {
             throw new Competition_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
@@ -85,8 +91,8 @@ final readonly class League_Overview_Admin_Controller {
             throw new Season_Not_Found_Exception( esc_html( Competition_Message_Lookup::season_not_found() ) );
         }
 
-        $competition_overview = $this->competition_service->get_competition_overview( $competition_id, (int) $season );
-        $competition_events   = $this->competition_service->get_events_with_details_for_competition( $competition_id, (string) $season );
+        $competition_overview = $this->competition_overview->get_competition_overview( $competition_id, (int) $season );
+        $competition_events   = $this->competition_event->get_events_with_details_for_competition( $competition_id, (string) $season );
         $tab                  = 'overview';
 
         try {
@@ -102,7 +108,7 @@ final readonly class League_Overview_Admin_Controller {
             $current_season->is_active = false;
         }
         $current_season->is_open = false;
-        $current_season->entries = $this->competition_service->get_clubs_for_competition( $competition_id, (int) $season );
+        $current_season->entries = $this->competition_overview->get_clubs_for_competition( $competition_id, (int) $season );
 
         $entry_urls = $this->entry_link_presenter->club_entry_urls(
             $competition,

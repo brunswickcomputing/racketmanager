@@ -72,15 +72,17 @@ class Shortcodes_Competition_Integration_Test extends TestCase {
             current_season: $season
         );
 
-        $overview_dto = new Competition_Overview_DTO( (object) [
-            'id'          => 10,
-            'name'        => 'Integration Premier League',
-            'settings'    => '{}',
-            'num_events'  => 2,
-            'num_teams'   => 8,
-            'num_clubs'   => 4,
-            'num_players' => 32,
-        ] );
+        $overview_dto = new Competition_Overview_DTO(
+            (object) [
+                'id'          => 10,
+                'name'        => 'Integration Premier League',
+                'settings'    => '{}',
+                'num_events'  => 2,
+                'num_teams'   => 8,
+                'num_clubs'   => 4,
+                'num_players' => 32,
+            ]
+        );
 
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
         $comp_service->method( 'get_by_criteria' )->willReturn( [ $competition ] );
@@ -100,17 +102,18 @@ class Shortcodes_Competition_Integration_Test extends TestCase {
         $presenter         = new Competition_Shortcode_Presenter( $renderer, new Club_Presenter(), new Player_Presenter() );
         $view_presenter    = new Shortcode_View_Presenter( $template_renderer );
 
-        $overview_handler = new Get_Competition_Overview_Handler( $comp_service, $this->competition_season_service() );
-        $events_handler   = new Get_Competition_Events_Handler( $comp_service, $this->competition_season_service() );
-        $teams_handler    = new Get_Competition_Teams_Handler( $comp_service, $this->competition_season_service() );
-        $clubs_handler    = new Get_Competition_Clubs_Handler( $comp_service, $club_service, new \Racketmanager\Services\Player_Stats_Service( new \Racketmanager\Services\Player_Query_Service( new \Racketmanager\Repositories\Player_Statistics_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create() ) ) ), $this->competition_season_service() );
+        $overview_handler = new Get_Competition_Overview_Handler( $comp_service, $comp_service, $this->competition_season_service() );
+        $events_handler   = new Get_Competition_Events_Handler( $comp_service, $comp_service, $this->competition_season_service() );
+        $teams_handler    = new Get_Competition_Teams_Handler( $comp_service, $comp_service, $this->competition_season_service() );
+        $clubs_handler    = new Get_Competition_Clubs_Handler( $comp_service, $comp_service, $comp_service, $club_service, new \Racketmanager\Services\Player_Stats_Service( new \Racketmanager\Services\Player_Query_Service( new \Racketmanager\Repositories\Player_Statistics_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create() ) ) ), $this->competition_season_service() );
         $players_handler  = new Get_Competition_Players_Handler(
             $comp_service,
             $player_service,
             new \Racketmanager\Services\Player_Query_Service( new \Racketmanager\Repositories\Player_Statistics_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create() ) ),
             new \Racketmanager\Services\Player_Stats_Service( new \Racketmanager\Services\Player_Query_Service( new \Racketmanager\Repositories\Player_Statistics_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create() ) ) ),
-            $this->competition_season_service() );
-        $winners_handler  = new Get_Competition_Winners_Handler( $comp_service, $this->competition_season_service() );
+            $this->competition_season_service()
+        );
+        $winners_handler  = new Get_Competition_Winners_Handler( $comp_service, $comp_service, $this->competition_season_service() );
 
         $this->adapter = new Competition_Shortcode_Adapter(
             competition_shortcode_presenter: $presenter,
@@ -133,7 +136,7 @@ class Shortcodes_Competition_Integration_Test extends TestCase {
             clubs_handler: $clubs_handler,
             players_handler: $players_handler,
             winners_handler: $winners_handler,
-            dropdown_handler: new Get_Competition_Dropdown_Handler( $comp_service ),
+            dropdown_handler: new Get_Competition_Dropdown_Handler( $comp_service, $comp_service ),
             competitions_handler: new Get_Competitions_Handler(
                 $comp_service,
                 $tournament_svc,

@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Application\Admin\Commands;
 
+use Racketmanager\Application\Competition\Ports\Competition_Config_Interface;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -27,7 +28,7 @@ use Racketmanager\Application\Admin\Commands\Edit_Club_Admin_Command;
 use Racketmanager\Application\Admin\Commands\Edit_Club_Team_Command;
 use Racketmanager\Application\Admin\Commands\Update_Competition_Config_Command;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Removal_Interface;
 use Racketmanager\Application\Ports\Competition_Config_Validator_Factory_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Domain\Club\Club;
@@ -109,13 +110,13 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
     }
 
     #[DataProvider( 'invalid_commands_provider' )]
-    public function test_commands_reject_invalid_ids( string $class, array $arguments ): void {
+    public function test_commands_reject_invalid_ids( string $class, array $arguments ): void { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.classFound
         $this->expectException( InvalidArgumentException::class );
         self::assertInstanceOf( $class, new $class( ...$arguments ) );
     }
 
     public function test_update_competition_config_command_validates_and_handles(): void {
-        $competition_service = $this->createMock( Competition_Service_Interface::class );
+        $competition_service = $this->createMockForIntersectionOfInterfaces( array( Competition_Config_Interface::class, Competition_Event_Removal_Interface::class ) );
         $event_repository    = $this->createStub( Event_Repository_Interface::class );
 
         $config = (object) [ 'name' => 'Premier League' ];
@@ -124,7 +125,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
             ->with( 10, $config )
             ->willReturn( 1 );
 
-        $handler = new Competition_Handler( $competition_service, $event_repository );
+        $handler = new Competition_Handler( $competition_service, $competition_service, $event_repository );
         $command = new Update_Competition_Config_Command(
             competition_id: 10,
             competition_id_passed: 10,
@@ -138,10 +139,10 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
     }
 
     public function test_update_competition_config_command_mismatched_id(): void {
-        $competition_service = $this->createMock( Competition_Service_Interface::class );
+        $competition_service = $this->createMockForIntersectionOfInterfaces( array( Competition_Config_Interface::class, Competition_Event_Removal_Interface::class ) );
         $event_repository    = $this->createStub( Event_Repository_Interface::class );
 
-        $handler = new Competition_Handler( $competition_service, $event_repository );
+        $handler = new Competition_Handler( $competition_service, $competition_service, $event_repository );
         $command = new Update_Competition_Config_Command(
             competition_id: 10,
             competition_id_passed: 20,
@@ -155,7 +156,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
     }
 
     public function test_delete_competition_events_success(): void {
-        $competition_service = $this->createMock( Competition_Service_Interface::class );
+        $competition_service = $this->createMockForIntersectionOfInterfaces( array( Competition_Config_Interface::class, Competition_Event_Removal_Interface::class ) );
         $event_repository    = $this->createMock( Event_Repository_Interface::class );
 
         $event = new Event();
@@ -170,7 +171,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
             ->method( 'delete_event' )
             ->with( $event );
 
-        $handler = new Competition_Handler( $competition_service, $event_repository );
+        $handler = new Competition_Handler( $competition_service, $competition_service, $event_repository );
         $command = new Delete_Competition_Events_Command( event: [ '5' ] );
 
         $result = $handler->handle_delete_events( $command );
@@ -186,7 +187,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         $player_service    = $this->createStub( Player_Service::class );
         $player_repository = $this->createStub( Player_Repository_Interface::class );
         $player_repository->method( 'find' )->willReturnCallback(
-            fn( int|string $id, string $field = 'id' ) => isset( $GLOBALS['wp_stubs_players']['id'][ (int) $id ] )
+            fn( int|string $id, string $field = 'id' ) => isset( $GLOBALS['wp_stubs_players']['id'][ (int) $id ] ) // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
                 ? new Player( new Player_Hydration_DTO( id: (int) $id, display_name: $GLOBALS['wp_stubs_players']['id'][ (int) $id ]->display_name ) )
                 : null
         );
@@ -256,7 +257,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         $player_service    = $this->createStub( Player_Service::class );
         $player_repository = $this->createStub( Player_Repository_Interface::class );
         $player_repository->method( 'find' )->willReturnCallback(
-            fn( int|string $id, string $field = 'id' ) => isset( $GLOBALS['wp_stubs_players']['id'][ (int) $id ] )
+            fn( int|string $id, string $field = 'id' ) => isset( $GLOBALS['wp_stubs_players']['id'][ (int) $id ] ) // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
                 ? new Player( new Player_Hydration_DTO( id: (int) $id, display_name: $GLOBALS['wp_stubs_players']['id'][ (int) $id ]->display_name ) )
                 : null
         );
@@ -355,7 +356,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         $event_repo   = $this->createStub( Event_Repository_Interface::class );
         $guard        = $this->createStub( Action_Guard_Interface::class );
 
-        $dispatcher = new Competition_Action_Dispatcher( $comp_service, $guard, $event_repo, new Competition_Handler( $comp_service, $event_repo ) );
+        $dispatcher = new Competition_Action_Dispatcher( $comp_service, $guard, $event_repo, new Competition_Handler( $comp_service, $comp_service, $event_repo ) );
 
         $result = $dispatcher->handle(
             [],
@@ -371,14 +372,14 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
     }
 
     public function test_competition_handler_delete_events_when_none_found(): void {
-        $comp_service = $this->createStub( Competition_Service_Interface::class );
+        $comp_service = $this->createStubForIntersectionOfInterfaces( array( Competition_Config_Interface::class, Competition_Event_Removal_Interface::class ) );
         $event_repo   = $this->createMock( Event_Repository_Interface::class );
         $event_repo->expects( self::once() )
             ->method( 'find_by_id' )
             ->with( 999 )
             ->willReturn( null );
 
-        $handler = new Competition_Handler( $comp_service, $event_repo );
+        $handler = new Competition_Handler( $comp_service, $comp_service, $event_repo );
         $result  = $handler->handle_delete_events( new Delete_Competition_Events_Command( event: [ '999' ] ) );
 
         self::assertSame( Admin_Message_Type::WARNING, $result->message_type );
@@ -440,7 +441,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         );
         $this->stub_competition_lookup( $comp_service, $competition );
         $comp_service->method( 'get_events_for_competition' )->willReturnCallback(
-            static fn( $competition_id, $season = null ): array => null === $season
+            static fn( $competition_id, $season = null ): array => null === $season // phpcs:ignore WordPress.CodeAnalysis.AssignmentInTernaryCondition.FoundInTernaryCondition
                 ? [ (object) [ 'id' => 101 ], (object) [ 'id' => 102 ] ]
                 : []
         );
@@ -480,7 +481,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         );
         $this->stub_competition_lookup( $comp_service, $competition );
         $comp_service->method( 'get_events_for_competition' )->willReturnCallback(
-            static fn( $competition_id, $season = null ): array => null === $season
+            static fn( $competition_id, $season = null ): array => null === $season // phpcs:ignore WordPress.CodeAnalysis.AssignmentInTernaryCondition.FoundInTernaryCondition
                 ? [ (object) [ 'id' => 101 ] ]
                 : []
         );
@@ -932,7 +933,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
     public function test_container_resolves_all_admin_handlers_and_dispatchers(): void {
         $wpdb_mock = $this->createStub( wpdb::class );
         $wpdb_mock->prefix = 'wp_';
-        $GLOBALS['wpdb'] = $wpdb_mock;
+        $GLOBALS['wpdb'] = $wpdb_mock; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
         $app_mock = $this->createStub( RacketManager::class );
         $app_mock->method( 'get_options' )->willReturn( [] );

@@ -12,7 +12,7 @@ use Racketmanager\Application\Competition\Commands\Submit_League_Entry_Handler;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
 use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Club_Association_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Request_Parser;
@@ -41,7 +41,7 @@ final class Competition_Commands_Test extends TestCase {
         $service = $this->createMock( Competition_Entry_Service_Interface::class );
         $service->expects( $this->never() )->method( 'request_league_entry' );
         $service->expects( $this->never() )->method( 'request_cup_entry' );
-        $players = $this->createStub( Player_Service_Interface::class );
+        $players = $this->createStub( Player_Club_Association_Interface::class );
         $players->method( 'find_all_associated_clubs' )->willReturn( [] );
         $authorizer = $this->authorizer( $players );
 
@@ -59,7 +59,7 @@ final class Competition_Commands_Test extends TestCase {
         $service = $this->createMock( Competition_Entry_Service_Interface::class );
         $service->expects( $this->never() )->method( 'request_league_entry' );
         $service->expects( $this->never() )->method( 'request_cup_entry' );
-        $players = $this->createStub( Player_Service_Interface::class );
+        $players = $this->createStub( Player_Club_Association_Interface::class );
         $clubs = $this->createMock( Club_Service_Interface::class );
         $clubs->expects( $this->exactly( 2 ) )->method( 'get_clubs' )
             ->with( [ 'type' => 'affiliated', 'club' => 99, 'count' => true ] )->willReturn( 0 );
@@ -79,7 +79,7 @@ final class Competition_Commands_Test extends TestCase {
         $service = $this->createMock( Competition_Entry_Service_Interface::class );
         $service->expects( $this->never() )->method( 'request_league_entry' );
         $service->expects( $this->never() )->method( 'request_cup_entry' );
-        $players = $this->createStub( Player_Service_Interface::class );
+        $players = $this->createStub( Player_Club_Association_Interface::class );
         $players->method( 'find_all_associated_clubs' )->willThrowException( new Player_Not_Found_Exception( 'Player not found' ) );
         $authorizer = $this->authorizer( $players );
 
@@ -93,7 +93,7 @@ final class Competition_Commands_Test extends TestCase {
         }
     }
 
-    private function authorizer( Player_Service_Interface $players, ?Club_Service_Interface $clubs = null ): Submit_Club_Entry_Authorizer {
+    private function authorizer( Player_Club_Association_Interface $players, ?Club_Service_Interface $clubs = null ): Submit_Club_Entry_Authorizer {
         $settings = $this->createStub( Settings_Service_Interface::class );
         $settings->method( 'get_field' )->willReturn( 'secretary' );
         return new Submit_Club_Entry_Authorizer(
@@ -103,7 +103,7 @@ final class Competition_Commands_Test extends TestCase {
     }
 
     public function test_match_secretary_and_admin_may_submit_their_own_club_entries(): void {
-        $players = $this->createMock( Player_Service_Interface::class );
+        $players = $this->createMock( Player_Club_Association_Interface::class );
         $players->expects( $this->once() )->method( 'find_all_associated_clubs' )
             ->with( 7, 'secretary', 45 )->willReturn( [ (object) [ 'id' => 45 ] ] );
         $clubs = $this->createMock( Club_Service_Interface::class );
@@ -114,12 +114,16 @@ final class Competition_Commands_Test extends TestCase {
         $service->expects( $this->once() )->method( 'request_league_entry' )->willReturn( true );
         $service->expects( $this->once() )->method( 'request_cup_entry' )->willReturn( true );
 
-        $this->assertTrue( ( new Submit_League_Entry_Handler( $service, $authorizer ) )->handle(
-            new Submit_League_Entry_Command( 1, '2026', 45, null, true, user_id: 7 )
-        ) );
-        $this->assertTrue( ( new Submit_Cup_Entry_Handler( $service, $authorizer ) )->handle(
-            new Submit_Cup_Entry_Command( 1, '2026', 45, true, null, user_id: 9, is_admin: true )
-        ) );
+        $this->assertTrue(
+            ( new Submit_League_Entry_Handler( $service, $authorizer ) )->handle(
+                new Submit_League_Entry_Command( 1, '2026', 45, null, true, user_id: 7 )
+            )
+        );
+        $this->assertTrue(
+            ( new Submit_Cup_Entry_Handler( $service, $authorizer ) )->handle(
+                new Submit_Cup_Entry_Command( 1, '2026', 45, true, null, user_id: 9, is_admin: true )
+            )
+        );
     }
 
     public function test_submit_cup_entry_command_from_post_and_to_request_dto(): void {
@@ -177,9 +181,11 @@ final class Competition_Commands_Test extends TestCase {
     }
 
     public function test_submit_cup_entry_command_unslashes_tagged_comment_input(): void {
-        $command = Competition_Request_Parser::submit_cup_entry( [
-            'commentDetails' => addslashes( "<b>Cup's entry</b>" ),
-        ] );
+        $command = Competition_Request_Parser::submit_cup_entry(
+            [
+                'commentDetails' => addslashes( "<b>Cup's entry</b>" ),
+            ]
+        );
 
         $this->assertSame( "<b>Cup's entry</b>", $command->comments );
     }
@@ -218,7 +224,7 @@ final class Competition_Commands_Test extends TestCase {
             ->with( $this->isInstanceOf( Cup_Entry_Request_DTO::class ) )
             ->willReturn( true );
 
-        $players = $this->createStub( Player_Service_Interface::class );
+        $players = $this->createStub( Player_Club_Association_Interface::class );
         $players->method( 'find_all_associated_clubs' )->willReturn( [ (object) [ 'id' => 2 ] ] );
         $handler = new Submit_Cup_Entry_Handler( $service, $this->authorizer( $players ) );
         $command = new Submit_Cup_Entry_Command(
@@ -241,7 +247,7 @@ final class Competition_Commands_Test extends TestCase {
             ->method( 'request_cup_entry' )
             ->willReturn( $error );
 
-        $players = $this->createStub( Player_Service_Interface::class );
+        $players = $this->createStub( Player_Club_Association_Interface::class );
         $players->method( 'find_all_associated_clubs' )->willReturn( [ (object) [ 'id' => 2 ] ] );
         $handler = new Submit_Cup_Entry_Handler( $service, $this->authorizer( $players ) );
         $command = new Submit_Cup_Entry_Command(
@@ -351,9 +357,11 @@ final class Competition_Commands_Test extends TestCase {
     }
 
     public function test_submit_league_entry_command_unslashes_and_strips_tagged_comment_input(): void {
-        $command = Competition_Request_Parser::submit_league_entry( [
-            'commentDetails' => addslashes( "<b>League's entry</b>" ),
-        ] );
+        $command = Competition_Request_Parser::submit_league_entry(
+            [
+                'commentDetails' => addslashes( "<b>League's entry</b>" ),
+            ]
+        );
 
         $this->assertSame( "League's entry", $command->comments );
     }
@@ -365,7 +373,7 @@ final class Competition_Commands_Test extends TestCase {
             ->with( $this->isInstanceOf( League_Entry_Request_DTO::class ) )
             ->willReturn( true );
 
-        $players = $this->createStub( Player_Service_Interface::class );
+        $players = $this->createStub( Player_Club_Association_Interface::class );
         $players->method( 'find_all_associated_clubs' )->willReturn( [ (object) [ 'id' => 20 ] ] );
         $handler = new Submit_League_Entry_Handler( $service, $this->authorizer( $players ) );
         $command = new Submit_League_Entry_Command(

@@ -23,16 +23,36 @@ use Racketmanager\Application\Admin\Ports\League_Contact_Action_Dispatcher_Inter
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Application\Admin\Ports\Tournament_Contact_Action_Dispatcher_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Overview_Query_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Overview_Query_Interface;
 
+/**
+ * Contact Admin Controller.
+ */
 final readonly class Contact_Admin_Controller {
 
+    /**
+     * Construct.
+     *
+     * @param Tournament_Lookup_Interface                    $tournament_lookup Tournament lookup.
+     * @param Tournament_Overview_Query_Interface            $tournament_overview Tournament overview.
+     * @param League_Service_Interface                       $league_service League service.
+     * @param Competition_Lookup_Interface                   $competition_lookup Competition lookup.
+     * @param Competition_Overview_Query_Interface           $competition_overview Competition overview.
+     * @param Tournament_Contact_Action_Dispatcher_Interface $tournament_dispatcher Tournament dispatcher.
+     * @param League_Contact_Action_Dispatcher_Interface     $league_dispatcher League dispatcher.
+     * @param Action_Guard_Interface                         $action_guard Action guard.
+     * @param Http_Request_Interface                         $request Request.
+     */
     public function __construct(
-        private Tournament_Service_Interface $tournament_service,
+        private Tournament_Lookup_Interface $tournament_lookup,
+        private Tournament_Overview_Query_Interface $tournament_overview,
         private League_Service_Interface $league_service,
-        private Competition_Service_Interface $competition_service,
+        private Competition_Lookup_Interface $competition_lookup,
+        private Competition_Overview_Query_Interface $competition_overview,
         private Tournament_Contact_Action_Dispatcher_Interface $tournament_dispatcher,
         private League_Contact_Action_Dispatcher_Interface $league_dispatcher,
         private Action_Guard_Interface $action_guard,
@@ -41,14 +61,14 @@ final readonly class Contact_Admin_Controller {
     }
 
     /**
-     * @param array<string, mixed> $query   Query parameters
-     * @param array<string, mixed> $post    Posted form data
+     * @param array<string, mixed> $query   Query parameters.
+     * @param array<string, mixed> $post    Posted form data.
      * @param Admin_Page_Context   $context Context factory (tournament, league, cup).
      *
      * @return array{view_model?:Contact_Page_View_Model, redirect?:string, message?:string, message_type?:bool|string}
      *
-     * @throws Invalid_Status_Exception
-     * @throws Tournament_Not_Found_Exception
+     * @throws Invalid_Status_Exception When the operation fails.
+     * @throws Tournament_Not_Found_Exception When the operation fails.
      */
     public function contact_page( array $query, array $post, Admin_Page_Context $context ): array {
         $this->action_guard->assert_capability( 'edit_teams' );
@@ -58,7 +78,7 @@ final readonly class Contact_Admin_Controller {
         if ( 'tournament' === $context->target_type || 'racketmanager-tournaments' === $context->page ) {
             $tournament_id = $this->extract_tournament_id( $query, $post );
             if ( ! $tournament_id ) {
-                throw new Tournament_Not_Found_Exception( __( 'Tournament not found', 'racketmanager' ) );
+                throw new Tournament_Not_Found_Exception( __( 'Tournament not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             }
 
             if ( $is_post ) {
@@ -73,7 +93,7 @@ final readonly class Contact_Admin_Controller {
         if ( isset( $query['league_id'] ) || isset( $post['league_id'] ) ) {
             $league_id = intval( $query['league_id'] ?? $post['league_id'] );
             if ( ! $league_id ) {
-                throw new Invalid_Status_Exception( __( 'League not found', 'racketmanager' ) );
+                throw new Invalid_Status_Exception( __( 'League not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             }
 
             if ( $is_post ) {
@@ -88,7 +108,7 @@ final readonly class Contact_Admin_Controller {
         if ( isset( $query['competition_id'] ) || isset( $post['competition_id'] ) ) {
             $competition_id = intval( $query['competition_id'] ?? $post['competition_id'] );
             if ( ! $competition_id ) {
-                throw new Invalid_Status_Exception( __( 'Competition not found', 'racketmanager' ) );
+                throw new Invalid_Status_Exception( __( 'Competition not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             }
 
             if ( $is_post ) {
@@ -100,9 +120,17 @@ final readonly class Contact_Admin_Controller {
             );
         }
 
-        throw new Invalid_Status_Exception( __( 'League not found', 'racketmanager' ) );
+        throw new Invalid_Status_Exception( __( 'League not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
     }
 
+    /**
+     * Extract tournament id.
+     *
+     * @param array $query Query.
+     * @param array $post Post.
+     *
+     * @return ?int
+     */
     private function extract_tournament_id( array $query, array $post ): ?int {
         if ( isset( $query['tournament'] ) ) {
             return intval( $query['tournament'] );
@@ -119,6 +147,16 @@ final readonly class Contact_Admin_Controller {
         return null;
     }
 
+    /**
+     * Handle tournament post.
+     *
+     * @param int                $tournament_id Tournament id.
+     * @param array              $query Query.
+     * @param array              $post Post.
+     * @param Admin_Page_Context $context Context.
+     *
+     * @return array
+     */
     private function handle_tournament_post( int $tournament_id, array $query, array $post, Admin_Page_Context $context ): array {
         $action_result = $this->tournament_dispatcher->handle( $tournament_id, $post );
 
@@ -129,7 +167,7 @@ final readonly class Contact_Admin_Controller {
         }
 
         if ( $this->is_send_intent( $action_result->intent ) ) {
-            $season = isset( $post['season'] ) ? sanitize_text_field( wp_unslash( strval( $post['season'] ) ) ) : null;
+            $season   = isset( $post['season'] ) ? sanitize_text_field( wp_unslash( strval( $post['season'] ) ) ) : null;
             $redirect = Admin_Redirect_Url_Builder::contact_view( $query, $post, $context, $tournament_id, 'tournament_id', $season );
 
             $result = array( 'redirect' => $redirect );
@@ -147,11 +185,28 @@ final readonly class Contact_Admin_Controller {
         );
     }
 
+    /**
+     * Is send intent.
+     *
+     * @param string $intent Intent.
+     *
+     * @return bool
+     */
     private function is_send_intent( string $intent ): bool {
         return Tournament_Contact_Action_Result_DTO::INTENT_SEND === $intent
             || Tournament_Contact_Action_Result_DTO::INTENT_SEND_ACTIVE === $intent;
     }
 
+    /**
+     * Handle league post.
+     *
+     * @param int                $league_id League id.
+     * @param array              $query Query.
+     * @param array              $post Post.
+     * @param Admin_Page_Context $context Context.
+     *
+     * @return array
+     */
     private function handle_league_post( int $league_id, array $query, array $post, Admin_Page_Context $context ): array {
         if ( isset( $post['contactTeamPreview'] ) ) {
             $this->action_guard->assert_allowed( 'racketmanager_nonce', 'racketmanager_contact-teams', 'edit_teams' );
@@ -181,6 +236,16 @@ final readonly class Contact_Admin_Controller {
         );
     }
 
+    /**
+     * Handle competition post.
+     *
+     * @param int                $competition_id Competition id.
+     * @param array              $query Query.
+     * @param array              $post Post.
+     * @param Admin_Page_Context $context Context.
+     *
+     * @return array
+     */
     private function handle_competition_post( int $competition_id, array $query, array $post, Admin_Page_Context $context ): array {
         if ( isset( $post['contactTeamPreview'] ) ) {
             $this->action_guard->assert_allowed( 'racketmanager_nonce', 'racketmanager_contact-teams', 'edit_teams' );
@@ -211,12 +276,15 @@ final readonly class Contact_Admin_Controller {
     }
 
     /**
-     * @throws Tournament_Not_Found_Exception
+     * @param ?int   $tournament_id Tournament id.
+     * @param array  $source Source.
+     * @param string $tab Tab.
+     * @throws Tournament_Not_Found_Exception When the operation fails.
      */
     private function build_tournament_view_model( ?int $tournament_id, array $source, string $tab ): Contact_Page_View_Model {
-        $tournament = $this->tournament_service->get_tournament( $tournament_id );
+        $tournament = $this->tournament_lookup->get_tournament( $tournament_id );
         if ( ! $tournament ) {
-            throw new Tournament_Not_Found_Exception( __( 'Tournament not found', 'racketmanager' ) );
+            throw new Tournament_Not_Found_Exception( __( 'Tournament not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         $request = new Tournament_Contact_Request_DTO( $source );
 
@@ -225,7 +293,7 @@ final readonly class Contact_Admin_Controller {
 
         $email_message = '';
         if ( 'preview' === $tab ) {
-            $email_message = $this->tournament_service->get_contact_preview(
+            $email_message = $this->tournament_overview->get_contact_preview(
                 $tournament_id,
                 strval( $season ?? '' ),
                 $request->email_title,
@@ -250,12 +318,15 @@ final readonly class Contact_Admin_Controller {
     }
 
     /**
-     * @throws Invalid_Status_Exception
+     * @param int    $league_id League id.
+     * @param array  $source Source.
+     * @param string $tab Tab.
+     * @throws Invalid_Status_Exception When the operation fails.
      */
     private function build_league_view_model( int $league_id, array $source, string $tab ): Contact_Page_View_Model {
         $league = $this->league_service->get_league( $league_id );
         if ( ! $league instanceof League ) {
-            throw new Invalid_Status_Exception( __( 'League not found', 'racketmanager' ) );
+            throw new Invalid_Status_Exception( __( 'League not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         $request = new Tournament_Contact_Request_DTO( $source );
 
@@ -289,12 +360,15 @@ final readonly class Contact_Admin_Controller {
     }
 
     /**
-     * @throws Invalid_Status_Exception
+     * @param int    $competition_id Competition id.
+     * @param array  $source Source.
+     * @param string $tab Tab.
+     * @throws Invalid_Status_Exception When the operation fails.
      */
     private function build_competition_view_model( int $competition_id, array $source, string $tab ): Contact_Page_View_Model {
-        $competition = $this->competition_service->get_competition( $competition_id );
+        $competition = $this->competition_lookup->get_competition( $competition_id );
         if ( ! $competition instanceof Competition ) {
-            throw new Invalid_Status_Exception( __( 'Competition not found', 'racketmanager' ) );
+            throw new Invalid_Status_Exception( __( 'Competition not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         $request = new Tournament_Contact_Request_DTO( $source );
 
@@ -303,7 +377,7 @@ final readonly class Contact_Admin_Controller {
 
         $email_message = '';
         if ( 'preview' === $tab ) {
-            $email_message = $this->competition_service->get_contact_preview(
+            $email_message = $this->competition_overview->get_contact_preview(
                 $competition,
                 strval( $season ?? '' ),
                 $request->email_title,

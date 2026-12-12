@@ -5,10 +5,10 @@ namespace Racketmanager\Application\General\Queries;
 
 use Racketmanager\Application\General\DTOs\Player_Result;
 use Racketmanager\Application\Player\Ports\Player_Query_Service_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Lookup_Interface;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Finder_Interface;
 
 /**
  * Handles retrieval of a player and related profile data.
@@ -24,18 +24,18 @@ readonly class Get_Player_Handler {
      *
      * @param Player_Query_Service_Interface      $player_query_service Service used to query player data.
      * @param Player_Stats_Service_Interface      $player_stats_service Service used to retrieve or manage player statistics.
-     * @param Player_Service_Interface            $player_service Service used to manage player operations.
+     * @param Player_Lookup_Interface             $player_service Service used to manage player operations.
      * @param Registration_Service_Interface|null $registration_service Optional service used to manage registrations.
-     * @param Tournament_Service_Interface|null   $tournament_service Optional service used to manage tournaments.
+     * @param Tournament_Finder_Interface|null    $tournament_service Optional service used to manage tournaments.
      *
      * @return void
      */
     public function __construct(
         private Player_Query_Service_Interface $player_query_service,
         private Player_Stats_Service_Interface $player_stats_service,
-        private Player_Service_Interface $player_service,
+        private Player_Lookup_Interface $player_service,
         private ?Registration_Service_Interface $registration_service = null,
-        private ?Tournament_Service_Interface $tournament_service = null
+        private ?Tournament_Finder_Interface $tournament_service = null
     ) {}
 
     /**

@@ -4,8 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Event\Queries;
 
 use BackedEnum;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_Selector_Interface;
 use Racketmanager\Application\Event\DTOs\Event_Page_Result;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Domain\Shared\Seo_Slug;
@@ -21,14 +21,14 @@ readonly class Get_Event_Handler {
     /**
      * Initialises the service with competition and event query dependencies.
      *
-     * @param Competition_Service_Interface $competition_service Competition service dependency.
-     * @param Event_Query_Service_Interface $event_query_service Event query service dependency.
+     * @param Competition_Event_Lookup_Interface $competition_service Competition service dependency.
+     * @param Event_Season_Selector_Interface    $event_query_service Event query service dependency.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
-        private Event_Query_Service_Interface $event_query_service
+        private Competition_Event_Lookup_Interface $competition_service,
+        private Event_Season_Selector_Interface $event_query_service
     ) {}
 
     /**

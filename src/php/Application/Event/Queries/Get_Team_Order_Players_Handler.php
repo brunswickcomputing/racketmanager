@@ -4,8 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Event\Queries;
 
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_Team_Order_Query_Interface;
 use Racketmanager\Application\Event\DTOs\Team_Order_Players_Result;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
@@ -19,18 +19,18 @@ readonly class Get_Team_Order_Players_Handler {
     /**
      * Initialises the instance with the required service dependencies.
      *
-     * @param Competition_Service_Interface  $competition_service Competition service.
-     * @param Club_Service_Interface         $club_service Club service.
-     * @param Registration_Service_Interface $registration_service Registration service.
-     * @param Settings_Service_Interface     $settings_service Settings service.
-     * @param Event_Query_Service_Interface  $event_query_service Event query service.
+     * @param Competition_Event_Lookup_Interface      $competition_service Competition service.
+     * @param Club_Service_Interface                  $club_service Club service.
+     * @param Registration_Service_Interface          $registration_service Registration service.
+     * @param Settings_Service_Interface              $settings_service Settings service.
+     * @param Event_Season_Team_Order_Query_Interface $event_query_service Event query service.
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Event_Lookup_Interface $competition_service,
         private Club_Service_Interface $club_service,
         private Registration_Service_Interface $registration_service,
         private Settings_Service_Interface $settings_service,
-        private Event_Query_Service_Interface $event_query_service
+        private Event_Season_Team_Order_Query_Interface $event_query_service
     ) {}
 
     /**

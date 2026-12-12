@@ -18,7 +18,7 @@ use Racketmanager\Application\Admin\Ports\Draw_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 
 /**
  * Handles the WordPress admin cup matches screen.
@@ -32,7 +32,7 @@ final readonly class Cup_Matches_Admin_Controller {
     /**
      * Initialises the service with required competition, league, draw action, and guard dependencies.
      *
-     * @param Competition_Service_Interface    $competition_service Service for competition-related operations.
+     * @param Competition_Lookup_Interface     $competition_lookup Competition lookup port.
      * @param League_Repository_Interface      $league_repository Repository for league persistence operations.
      * @param League_Query_Service_Interface   $league_query_service Service for querying league data.
      * @param Draw_Action_Dispatcher_Interface $draw_action_dispatcher Dispatcher for draw-related actions.
@@ -42,7 +42,7 @@ final readonly class Cup_Matches_Admin_Controller {
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Lookup_Interface $competition_lookup,
         private League_Repository_Interface $league_repository,
         private League_Query_Service_Interface $league_query_service,
         private Draw_Action_Dispatcher_Interface $draw_action_dispatcher,
@@ -112,7 +112,7 @@ final readonly class Cup_Matches_Admin_Controller {
         }
 
         try {
-            $competition = $this->competition_service->get_competition( $competition_id );
+            $competition = $this->competition_lookup->get_competition( $competition_id );
         } catch ( Competition_Not_Found_Exception $e ) {
             throw new Competition_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }

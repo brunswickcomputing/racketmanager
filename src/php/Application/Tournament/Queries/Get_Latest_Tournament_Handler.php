@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Tournament\Queries;
 
 use Racketmanager\Application\Tournament\DTOs\Latest_Tournament_Result;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Domain\Shared\Seo_Slug;
 
 /**
@@ -20,12 +20,12 @@ class Get_Latest_Tournament_Handler {
     /**
      * Initialises the service with the tournament service dependency.
      *
-     * @param Tournament_Service_Interface $tournament_service Service used to manage tournament operations.
+     * @param Tournament_Lookup_Interface $tournament_lookup Tournament lookup port.
      *
      * @return void
      */
     public function __construct(
-        private readonly Tournament_Service_Interface $tournament_service
+        private readonly Tournament_Lookup_Interface $tournament_lookup
     ) {}
 
     /**
@@ -37,7 +37,7 @@ class Get_Latest_Tournament_Handler {
      */
     public function handle( Get_Latest_Tournament_Query $query ): Latest_Tournament_Result {
         $age_group         = $query->age_group;
-        $active_tournament = $this->tournament_service->get_active_tournament( $age_group );
+        $active_tournament = $this->tournament_lookup->get_active_tournament( $age_group );
 
         if ( $active_tournament ) {
             $new_url = '/tournament/' . Seo_Slug::encode( $active_tournament->get_name() ) . '/';

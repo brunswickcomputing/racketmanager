@@ -1,15 +1,15 @@
 <?php
 declare( strict_types=1 );
 
-namespace Racketmanager\Public {
+namespace Racketmanager\Public { // phpcs:ignore Universal.Namespaces.DisallowCurlyBraceSyntax.Forbidden
     if ( ! function_exists( 'Racketmanager\Public\shortcode_atts' ) ) {
-        function shortcode_atts( array $pairs, array $atts, string $shortcode = '' ): array {
+        function shortcode_atts( array $pairs, array $atts, string $shortcode = '' ): array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
             return array_merge( $pairs, $atts );
         }
     }
 }
 
-namespace Racketmanager\Services\Fixture {
+namespace Racketmanager\Services\Fixture { // phpcs:ignore Universal.Namespaces.OneDeclarationPerFile.MultipleFound, Universal.Namespaces.DisallowCurlyBraceSyntax.Forbidden
     if ( ! function_exists( 'Racketmanager\Services\Fixture\home_url' ) ) {
         function home_url( string $path = '' ): string {
             return 'https://example.com' . $path;
@@ -17,9 +17,10 @@ namespace Racketmanager\Services\Fixture {
     }
 }
 
-namespace Racketmanager\Tests\Integration\Public {
+namespace Racketmanager\Tests\Integration\Public { // phpcs:ignore Universal.Namespaces.OneDeclarationPerFile.MultipleFound, Universal.Namespaces.DisallowCurlyBraceSyntax.Forbidden
     use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
-    use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+        use Racketmanager\Application\Competition\Ports\Competition_Event_Reader_Interface;
+    use Racketmanager\Application\Competition\Ports\Competition_Event_Removal_Interface;
     use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
     use Racketmanager\Application\Club\Ports\Team_Service_Interface;
     use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -65,7 +66,9 @@ namespace Racketmanager\Tests\Integration\Public {
     use Racketmanager\Tests\Helpers\League_Test_Factory;
 
     #[AllowMockObjectsWithoutExpectations]
+    // phpcs:ignore Universal.Files.SeparateFunctionsFromOO.Mixed
     class Shortcodes_Match_Integration_Test extends TestCase {
+ // phpcs:ignore Universal.Files.SeparateFunctionsFromOO.Mixed
         use Creates_Test_Container;
 
         private $plugin;
@@ -87,10 +90,12 @@ namespace Racketmanager\Tests\Integration\Public {
 
         protected function setUp(): void {
             $this->plugin            = $this->createMock( RacketManager::class );
-            $this->container         = $this->create_test_container( [
-                '1' => [ 'name' => 'Home Team', 'type' => 'T' ],
-                '2' => [ 'name' => 'Away Team', 'type' => 'T' ],
-            ] );
+            $this->container         = $this->create_test_container(
+                [
+                    '1' => [ 'name' => 'Home Team', 'type' => 'T' ],
+                    '2' => [ 'name' => 'Away Team', 'type' => 'T' ],
+                ]
+            );
             $this->plugin->container = $this->container;
 
             $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
@@ -125,17 +130,21 @@ namespace Racketmanager\Tests\Integration\Public {
 
             $this->container->set( Fixture_Detail_Service_Interface::class, $detail_service );
             $this->container->set( Fixture_Repository_Interface::class, $fixture_repo );
-            $this->container->set( Competition_Service_Interface::class, $competition_service );
+            $this->container->set( Competition_Service::class, $competition_service );
+            $this->container->set( Competition_Event_Reader_Interface::class, $competition_service );
+            $this->container->set( Competition_Event_Removal_Interface::class, $competition_service );
             $this->container->set( Registration_Service_Interface::class, $registration_service );
 
-            $fixture = Fixture_Factory::from_object( (object) [
-                'id'        => 123,
-                'league_id' => 10,
-                'home_team' => '1',
-                'away_team' => '2',
-                'date'      => '2026-04-11 03:30',
-                'season'    => '2026'
-            ] );
+            $fixture = Fixture_Factory::from_object(
+                (object) [
+                    'id'        => 123,
+                    'league_id' => 10,
+                    'home_team' => '1',
+                    'away_team' => '2',
+                    'date'      => '2026-04-11 03:30',
+                    'season'    => '2026',
+                ]
+            );
             $fixture_repo->method( 'find_by_id' )->willReturn( $fixture );
 
             $league = $this->createMock( League::class );
@@ -157,11 +166,13 @@ namespace Racketmanager\Tests\Integration\Public {
             $competition_service->method( 'get_by_id' )->willReturn( $competition );
 
             $renderer = $this->createStub( View_Renderer_Interface::class );
-            $renderer->method( 'render_to_string' )->willReturnCallback( function ( string $path, $vm, array $vars ): string {
-                $this->rendered = [ 'path' => $path, 'vars' => $vars ];
+            $renderer->method( 'render_to_string' )->willReturnCallback(
+                function ( string $path, $vm, array $vars ): string {
+                    $this->rendered = [ 'path' => $path, 'vars' => $vars ];
 
-                return 'header_html';
-            } );
+                    return 'header_html';
+                }
+            );
             $this->shortcode = new Matches_Shortcode_Adapter(
                 $this->createStub( Get_Daily_Matches_Handler::class ),
                 $this->createStub( Get_Latest_Results_Handler::class ),

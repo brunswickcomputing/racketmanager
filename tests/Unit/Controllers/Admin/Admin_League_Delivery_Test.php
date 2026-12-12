@@ -3,11 +3,12 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Reader_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Removal_Interface;
 use Racketmanager\Services\Season_Service;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
@@ -46,7 +47,16 @@ final class Admin_League_Delivery_Test extends TestCase {
         $this->competition_service = $this->createStub( Competition_Service::class );
         $this->season_service      = $this->createStub( \Racketmanager\Services\Season_Service::class );
         $this->season_service->method( 'get_all_seasons' )->willReturn( array( '2026' ) );
-        $this->container->set( Competition_Service_Interface::class, $this->competition_service );
+        $this->container->set( Competition_Service::class, $this->competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class, $this->competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface::class, $this->competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Finder_Interface::class, $this->competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface::class, $this->competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Overview_Query_Interface::class, $this->competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Participant_Query_Interface::class, $this->competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Config_Interface::class, $this->competition_service );
+        $this->container->set( Competition_Event_Reader_Interface::class, $this->competition_service );
+        $this->container->set( Competition_Event_Removal_Interface::class, $this->competition_service );
         $this->container->set( Season_Service::class, $this->season_service );
 
         $plugin                   = $this->createStub( RacketManager::class );
@@ -71,12 +81,15 @@ final class Admin_League_Delivery_Test extends TestCase {
         $_GET = array( 'league_id' => '42', 'season' => '2026', 'final' => 'semi', 'mode' => 'edit' );
         $_POST = array();
         $competition = Competition_Test_Factory::create( id: 1, type: Competition_Type::CUP );
-        $event = \Racketmanager\Domain\Competition\Event::from_object( (object) array(
-            'id' => 93,
-            'name' => 'Event',
-            'type' => 'singles',
-            'seasons' => array( '2026' => array( 'name' => '2026' ) ),
-        ), $competition );
+        $event = \Racketmanager\Domain\Competition\Event::from_object(
+            (object) array(
+                'id' => 93,
+                'name' => 'Event',
+                'type' => 'singles',
+                'seasons' => array( '2026' => array( 'name' => '2026' ) ),
+            ),
+            $competition
+        );
         $league = \Racketmanager\Domain\Competition\League::from_object( (object) array( 'id' => 42, 'title' => 'Finals' ), $event );
         $league->set_mode( 'championship' );
         $league->set_num_teams_total( 8 );
@@ -87,11 +100,14 @@ final class Admin_League_Delivery_Test extends TestCase {
         $repository->expects( self::once() )->method( 'query_matches' )
             ->with( 42, self::callback( static fn( array $args ): bool => 'semi' === $args['final'] ), false )
             ->willReturn( array() );
-        $this->container->set( League_Query_Service_Interface::class, new \Racketmanager\Services\Competition\League_Query_Service(
-            $repository,
-            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
-            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class )
-        ) );
+        $this->container->set(
+            League_Query_Service_Interface::class,
+            new \Racketmanager\Services\Competition\League_Query_Service(
+                $repository,
+                $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
+                $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class )
+            )
+        );
         $this->rebuild_screen();
         ob_start();
         try {
@@ -140,7 +156,16 @@ final class Admin_League_Delivery_Test extends TestCase {
         );
 
         $competition_service = $this->createMock( Competition_Service::class );
-        $this->container->set( Competition_Service_Interface::class, $competition_service );
+        $this->container->set( Competition_Service::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Finder_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Overview_Query_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Participant_Query_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Config_Interface::class, $competition_service );
+        $this->container->set( Competition_Event_Reader_Interface::class, $competition_service );
+        $this->container->set( Competition_Event_Removal_Interface::class, $competition_service );
         $screen = $this->container->get( Admin_League::class );
 
         $competition_service->expects( self::once() )
@@ -161,7 +186,7 @@ final class Admin_League_Delivery_Test extends TestCase {
             ->willReturn( $entries );
 
         $warnings = array();
-        set_error_handler(
+        set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
             static function ( int $severity, string $message ) use ( &$warnings ): bool {
                 $warnings[] = $message;
                 return true;
@@ -209,11 +234,14 @@ final class Admin_League_Delivery_Test extends TestCase {
         $league_repository = $this->createStub( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
         $league_repository->method( 'query_matches' )->willReturn( 30 );
         $this->container->set( League_Repository_Interface::class, fn() => $league_repository );
-        $this->container->set( League_Query_Service_Interface::class, new \Racketmanager\Services\Competition\League_Query_Service(
-            $league_repository,
-            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
-            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class )
-        ) );
+        $this->container->set(
+            League_Query_Service_Interface::class,
+            new \Racketmanager\Services\Competition\League_Query_Service(
+                $league_repository,
+                $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
+                $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class )
+            )
+        );
 
         $event                  = new \Racketmanager\Domain\Competition\Event();
         $event->set_id( 10 );
@@ -222,7 +250,7 @@ final class Admin_League_Delivery_Test extends TestCase {
         $event->set_is_championship( false );
         $event->set_current_season( array( 'name' => '2026' ) );
         $this->container->set(
-            Event_Query_Service_Interface::class,
+            Event_Query_Service::class,
             $this->event_query_service( $this->event_repository_with_results( array( 'query_leagues' => array( $league_champ, $league_std ) ) ) )
         );
 
@@ -230,7 +258,7 @@ final class Admin_League_Delivery_Test extends TestCase {
         $this->rebuild_screen();
 
         $warnings = array();
-        set_error_handler(
+        set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
             static function ( int $severity, string $message ) use ( &$warnings ): bool {
                 $warnings[] = $message;
                 return true;
@@ -307,13 +335,16 @@ final class Admin_League_Delivery_Test extends TestCase {
         $league_repository->method( 'find_by_id' )->willReturn( $league1 );
         $league_repository->method( 'query_league_teams' )->willReturn( 6 );
         $this->container->set( League_Repository_Interface::class, fn() => $league_repository );
-        $this->container->set( League_Query_Service_Interface::class, new \Racketmanager\Services\Competition\League_Query_Service(
-            $league_repository,
-            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
-            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class )
-        ) );
         $this->container->set(
-            Event_Query_Service_Interface::class,
+            League_Query_Service_Interface::class,
+            new \Racketmanager\Services\Competition\League_Query_Service(
+                $league_repository,
+                $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
+                $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class )
+            )
+        );
+        $this->container->set(
+            Event_Query_Service::class,
             $this->event_query_service( $event_repository, null, null, $league_repository )
         );
 
@@ -321,7 +352,7 @@ final class Admin_League_Delivery_Test extends TestCase {
         $this->rebuild_screen();
 
         $warnings = array();
-        set_error_handler(
+        set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
             static function ( int $severity, string $message ) use ( &$warnings ): bool {
                 $warnings[] = $message;
                 return true;
@@ -377,11 +408,13 @@ final class Admin_League_Delivery_Test extends TestCase {
         $flash_store = $this->createMock( \Racketmanager\Admin\Flash\Admin_Flash_Message_Store::class );
         $flash_store->expects( self::once() )
             ->method( 'pop' )
-            ->willReturn( array(
-                'message'      => 'Schedule generated',
-                'message_type' => false,
-                'flash_data'   => array( 'schedule_report' => $report_data ),
-            ) );
+            ->willReturn(
+                array(
+                    'message'      => 'Schedule generated',
+                    'message_type' => false,
+                    'flash_data'   => array( 'schedule_report' => $report_data ),
+                )
+            );
 
         $container = $this->create_admin_delivery_container(
             services: array(
@@ -470,7 +503,16 @@ final class Admin_League_Delivery_Test extends TestCase {
 
         $competition_service = $this->createStub( Competition_Service::class );
         $competition_service->method( 'get_by_id' )->willReturn( $competition );
-        $this->container->set( Competition_Service_Interface::class, $competition_service );
+        $this->container->set( Competition_Service::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Finder_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Overview_Query_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Participant_Query_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Config_Interface::class, $competition_service );
+        $this->container->set( Competition_Event_Reader_Interface::class, $competition_service );
+        $this->container->set( Competition_Event_Removal_Interface::class, $competition_service );
 
         $this->rebuild_screen();
 
@@ -494,7 +536,16 @@ final class Admin_League_Delivery_Test extends TestCase {
 
         $competition_service = $this->createStub( Competition_Service::class );
         $competition_service->method( 'get_by_id' )->willReturn( $competition );
-        $this->container->set( Competition_Service_Interface::class, $competition_service );
+        $this->container->set( Competition_Service::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Finder_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Overview_Query_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Participant_Query_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Config_Interface::class, $competition_service );
+        $this->container->set( Competition_Event_Reader_Interface::class, $competition_service );
+        $this->container->set( Competition_Event_Removal_Interface::class, $competition_service );
 
         $this->rebuild_screen();
 
@@ -548,7 +599,16 @@ final class Admin_League_Delivery_Test extends TestCase {
         $competition_service = $this->createStub( Competition_Service::class );
         $competition_service->method( 'get_by_id' )->willReturn( $competition );
         $competition_service->method( 'get_event_by_id' )->willReturn( $event );
-        $this->container->set( Competition_Service_Interface::class, $competition_service );
+        $this->container->set( Competition_Service::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Finder_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Overview_Query_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Participant_Query_Interface::class, $competition_service );
+        $this->container->set( \Racketmanager\Application\Competition\Ports\Competition_Config_Interface::class, $competition_service );
+        $this->container->set( Competition_Event_Reader_Interface::class, $competition_service );
+        $this->container->set( Competition_Event_Removal_Interface::class, $competition_service );
 
         $this->rebuild_screen();
 

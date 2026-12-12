@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Admin\Commands;
 
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_League_Setup_Interface;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Shared\Date_Util;
@@ -21,13 +21,13 @@ final readonly class League_Setup_Handler {
     /**
      * Initialises the service with required competition and event dependencies.
      *
-     * @param Competition_Service_Interface $competition_service Service used to manage competition-related operations.
-     * @param Event_Repository_Interface    $event_repository Repository used to access event data.
+     * @param Competition_League_Setup_Interface $competition_service Service used to manage competition-related operations.
+     * @param Event_Repository_Interface         $event_repository Repository used to access event data.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_League_Setup_Interface $competition_service,
         private Event_Repository_Interface $event_repository
     ) {
     }

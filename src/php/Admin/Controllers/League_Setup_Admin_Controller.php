@@ -9,7 +9,7 @@ use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\League_Setup_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 
 /**
  * Handles requests for the league setup administration screen.
@@ -21,14 +21,14 @@ final readonly class League_Setup_Admin_Controller {
     /**
      * Initialises the service with dependencies required to guard actions and dispatch league setup actions.
      *
-     * @param Competition_Service_Interface            $competition_service Service used to access and manage competition data.
+     * @param Competition_Lookup_Interface             $competition_lookup Competition lookup port.
      * @param Action_Guard_Interface                   $action_guard Guard used to validate whether actions are allowed.
      * @param League_Setup_Action_Dispatcher_Interface $league_setup_dispatcher Dispatcher used to handle league setup actions.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Lookup_Interface $competition_lookup,
         private Action_Guard_Interface $action_guard,
         private League_Setup_Action_Dispatcher_Interface $league_setup_dispatcher,
     ) {
@@ -74,7 +74,7 @@ final readonly class League_Setup_Admin_Controller {
             throw new Competition_Not_Found_Exception( esc_html__( 'Competition not found', 'racketmanager' ) );
         }
 
-        $competition = $this->competition_service->get_competition( $competition_id );
+        $competition = $this->competition_lookup->get_competition( $competition_id );
 
         $season = isset( $query['season'] ) ? intval( $query['season'] ) : null;
         if ( ! $season ) {

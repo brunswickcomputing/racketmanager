@@ -60,7 +60,9 @@ final class Contact_Admin_Controller_Test extends TestCase {
 
         $this->controller = new Contact_Admin_Controller(
             $this->tournament_service,
+            $this->tournament_service,
             $this->league_service,
+            $this->competition_service,
             $this->competition_service,
             $this->tournament_dispatcher,
             $this->league_dispatcher,

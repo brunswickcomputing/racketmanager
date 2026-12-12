@@ -3,7 +3,6 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Services\Container;
 
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
@@ -51,7 +50,7 @@ final class Container_Resolution_Regression_Test extends TestCase {
 
         $wpdb_mock = $this->createStub( wpdb::class );
         $wpdb_mock->prefix = 'wp_';
-        $GLOBALS['wpdb'] = $wpdb_mock;
+        $GLOBALS['wpdb'] = $wpdb_mock; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
         $this->app = $this->createStub( RacketManager::class );
         $this->app->method( 'get_options' )->willReturn( [] );
@@ -70,7 +69,7 @@ final class Container_Resolution_Regression_Test extends TestCase {
         $player_details_validator = $container->get( Player_Details_Validator::class );
         $this->assertInstanceOf( Player_Details_Validator::class, $player_details_validator );
 
-        $player_service = $container->get( Player_Service_Interface::class );
+        $player_service = $container->get( Player_Service::class );
         $this->assertInstanceOf( Player_Service::class, $player_service );
 
         $registration_service = $container->get( Registration_Service_Interface::class );

@@ -37,7 +37,7 @@ During the lifecycle of a league or team competition, the administrative handler
 - **Trigger:** Scheduled when a competition is configured for team entry (`$competition->is_team_entry`).
 - **Schedule Timing:** Scheduled as a single event at `23:59:00` on the season closing date (`$season->date_closing`). If no closing date is defined, it runs in the current UTC hour (`mktime($hour, 0, 0, $month, $day, $year)`).
 - **Arguments:** `[ $competition_id, (int) $season->name ]`
-- **Handler:** `Competition_Service_Interface::calculate_team_ratings`
+- **Handler:** `Competition_Rating_Interface::calculate_team_ratings`
 - **Operational Utility:** Computes aggregate team ratings across registered player rosters at the close of entries. Performing objective, algorithmic rating calculations guarantees competitive balance and fair division placement across the league.
 
 #### `rm_send_invoices`
@@ -71,14 +71,14 @@ Tournaments operate on compact, high-stakes timelines with strict registration w
 - **Trigger:** Configured when tournament entries close.
 - **Schedule Timing:** Scheduled as a single event at `00:00:01` exactly 1 day after tournament closing date (`Date_Util::amend_date($tournament->get_closing_date(), 1)`).
 - **Arguments:** `[ $tournament_id ]`
-- **Handler:** `Tournament_Service_Interface::calculate_player_team_rating_for_tournament`
+- **Handler:** `Tournament_Scheduled_Tasks_Interface::calculate_player_team_rating_for_tournament`
 - **Operational Utility:** Ingests latest player ratings and computes seedings across singles and doubles events once the entrant roster is finalized, ensuring objective bracket generation and preventing seeding disputes.
 
 #### `rm_notify_tournament_finalists`
 - **Trigger:** Configured when a tournament defines an end/finals date (`$tournament->get_end_date()`).
 - **Schedule Timing:** Scheduled as a single event at `00:00:01` exactly 5 days before the tournament end date (`Date_Util::amend_date($tournament->get_end_date(), 5, '-')`).
 - **Arguments:** `[ $tournament_id ]`
-- **Handler:** `Tournament_Service_Interface::notify_finalists_for_tournament`
+- **Handler:** `Tournament_Scheduled_Tasks_Interface::notify_finalists_for_tournament`
 - **Operational Utility:** Sends schedule details, court allocations, and match briefings to finalists and officials. Providing timely operational clarity maximizes attendance and spectator coordination for tournament finals.
 
 ---
@@ -118,12 +118,12 @@ Active league and cup competitions require continuous match result reporting and
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `rm_notify_team_entry_open` | Single: `00:00:01` on open date | `[ $comp_id, $season ]` | `Competition_Season_Handler` | `Competition_Entry_Service_Interface` | Clubs: Timely notification of registration opening |
 | `rm_notify_team_entry_reminder` | Single: `00:00:01` 7 days prior to close | `[ $comp_id, $season ]` | `Competition_Season_Handler` | `Competition_Entry_Service_Interface` | Clubs: Deadline reminder to prevent missed entries |
-| `rm_calculate_team_ratings` | Single: `23:59:00` on close date | `[ $comp_id, $season ]` | `Competition_Season_Handler` | `Competition_Service_Interface` | Competition: Objective ratings calculation for division seeding |
+| `rm_calculate_team_ratings` | Single: `23:59:00` on close date | `[ $comp_id, $season ]` | `Competition_Season_Handler` | `Competition_Rating_Interface` | Competition: Objective ratings calculation for division seeding |
 | `rm_send_invoices` | Single: `00:00:01` on charge date | `[ $charge_id ]` | `Competition_Season_Handler` | `Finance_Service_Interface` | Treasury: Automated invoice dispatch and prompt revenue collection |
 | `rm_notify_tournament_entry_open` | Single: `00:00:01` on open date | `[ $tournament_id ]` | `Tournament_Service` | `Competition_Entry_Service_Interface` | Players: Registration open notification |
 | `rm_notify_tournament_entry_reminder` | Single: `00:00:01` 7 days prior to close | `[ $tournament_id ]` | `Tournament_Service` | `Competition_Entry_Service_Interface` | Players: Closing reminder to avoid under-subscribed draws |
-| `rm_calculate_tournament_ratings` | Single: `00:00:01` 1 day after close | `[ $tournament_id ]` | `Tournament_Service` | `Tournament_Service_Interface` | Tournament: Accurate seedings based on final entrant list |
-| `rm_notify_tournament_finalists` | Single: `00:00:01` 5 days before finals | `[ $tournament_id ]` | `Tournament_Service` | `Tournament_Service_Interface` | Finalists: Match schedule and event logistics advance notice |
+| `rm_calculate_tournament_ratings` | Single: `00:00:01` 1 day after close | `[ $tournament_id ]` | `Tournament_Service` | `Tournament_Scheduled_Tasks_Interface` | Tournament: Accurate seedings based on final entrant list |
+| `rm_notify_tournament_finalists` | Single: `00:00:01` 5 days before finals | `[ $tournament_id ]` | `Tournament_Service` | `Tournament_Scheduled_Tasks_Interface` | Finalists: Match schedule and event logistics advance notice |
 | `rm_resultPending` | Daily recurring at `19:00` | `[ $competition_type ]` | `Options_Action_Dispatcher` via `Wp_Scheduler` | `Pending_Result_Orchestrator_Interface` | League: Daily chasing of missing match scores |
 | `rm_confirmationPending` | Daily recurring at `19:00` | `[ $competition_type ]` | `Options_Action_Dispatcher` via `Wp_Scheduler` | `Pending_Result_Orchestrator_Interface` | League: Chasing score verification and auto-confirming on timeout |
 | `racketmanager_report_fixture_result` | Immediate single event on finalization | `[ $fixture_id, $competition_type ]` | `Schedule_Fixture_Report_Listener` | `Result_Reporting_Service_Interface` | External Bodies: Asynchronous match result reporting (e.g. LTA) |

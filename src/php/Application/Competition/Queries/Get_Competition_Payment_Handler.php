@@ -6,9 +6,9 @@ namespace Racketmanager\Application\Competition\Queries;
 use Racketmanager\Application\Competition\DTOs\Competition_Payment_Result;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
 use Racketmanager\Application\Finance\DTOs\Stripe_Settings;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Exceptions\Charge_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
@@ -21,14 +21,14 @@ readonly class Get_Competition_Payment_Handler {
     /**
      * Constructor.
      *
-     * @param Tournament_Service_Interface        $tournament_service Tournament service.
-     * @param Player_Service_Interface            $player_service Player service.
+     * @param Tournament_Lookup_Interface         $tournament_lookup Tournament lookup port.
+     * @param Player_Reader_Interface             $player_service Player service.
      * @param Finance_Service_Interface           $finance_service Finance service.
      * @param Competition_Entry_Service_Interface $entry_service Competition entry service.
      */
     public function __construct(
-        private Tournament_Service_Interface $tournament_service,
-        private Player_Service_Interface $player_service,
+        private Tournament_Lookup_Interface $tournament_lookup,
+        private Player_Reader_Interface $player_service,
         private Finance_Service_Interface $finance_service,
         private Competition_Entry_Service_Interface $entry_service
     ) {}
@@ -46,7 +46,7 @@ readonly class Get_Competition_Payment_Handler {
         }
 
         try {
-            $tournament = $this->tournament_service->get_tournament_by_name( $query->tournament_name );
+            $tournament = $this->tournament_lookup->get_tournament_by_name( $query->tournament_name );
             $player     = $this->player_service->get_player( $query->player_id );
             $entry      = $this->entry_service->get_tournament_entry_by_tournament_and_player( (int) $tournament->id, (int) $player->id );
 

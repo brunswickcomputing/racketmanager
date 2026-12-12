@@ -395,7 +395,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         $dummy_objects = [];
 
         foreach ( array_unique( array_column( Shortcode_Registrar::SHORTCODE_DEFINITIONS, 1 ) ) as $service_class ) {
-            $obj = new class {
+            $obj = new class() {
                 public function __call( string $name, array $args ) {
                     return '';
                 }
@@ -404,7 +404,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             $container->set( $service_class, fn() => $obj );
         }
 
-        $GLOBALS['shortcode_tags']           = [];
+        $GLOBALS['shortcode_tags']           = []; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
         $GLOBALS['wp_stubs_added_shortcodes'] = [];
         $GLOBALS['wp_stubs_added_actions']   = [];
 
@@ -425,7 +425,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         $init_actions = $GLOBALS['wp_stubs_added_actions']['init'];
         $has_login_translation = false;
         foreach ( $init_actions as $action ) {
-            if ( is_array( $action['callback'] ) && $action['callback'][0] === $dummy_objects[ Login_Shortcode_Adapter::class ] && $action['callback'][1] === 'load_translations' ) {
+            if ( is_array( $action['callback'] ) && $action['callback'][0] === $dummy_objects[ Login_Shortcode_Adapter::class ] && 'load_translations' === $action['callback'][1] ) {
                 $has_login_translation = true;
                 break;
             }
@@ -460,7 +460,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         $this->assertSame( $fixture_adapter, $adapter_property->getValue( $fixture_controller ) );
     }
 
-    private function create_adapter_with_mock_handler( string $var, string $method_name, string $legacy_method, string $dummy_output ): object {
+    private function create_adapter_with_mock_handler( string $var, string $method_name, string $legacy_method, string $dummy_output ): object { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.varFound
         $racketmanager = $this->createStub( RacketManager::class );
         $racketmanager->container = new Simple_Container();
 
@@ -496,7 +496,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
                 return $this->matches_adapter_forwarding( $method_name, $dummy_output );
 
             default:
-                throw new \InvalidArgumentException( "Unknown adapter variable: {$var}" );
+                throw new \InvalidArgumentException( "Unknown adapter variable: {$var}" ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
     }
 
@@ -517,7 +517,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             'render_password_lost_form'       => Get_Password_Lost_Form_Handler::class,
             'render_password_reset_form'      => Get_Password_Reset_Form_Handler::class,
             'generate_member_account_form'    => Get_Member_Account_Form_Handler::class,
-            default => throw new \InvalidArgumentException( "Unknown login method: {$method_name}" ),
+            default => throw new \InvalidArgumentException( "Unknown login method: {$method_name}" ), // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         };
         $result = match ( $class ) {
             Get_Login_Form_Handler::class          => new Login_Form_Result(),
@@ -537,7 +537,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         $class = match ( $method_name ) {
             'show_messages' => Get_Messages_Handler::class,
             'show_message'  => Get_Message_Handler::class,
-            default => throw new \InvalidArgumentException( "Unknown message method: {$method_name}" ),
+            default => throw new \InvalidArgumentException( "Unknown message method: {$method_name}" ), // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         };
         $result = match ( $class ) {
             Get_Messages_Handler::class => new Messages_List_Result(),
@@ -550,8 +550,8 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
 
         return new Message_Shortcode_Adapter(
             $view_presenter,
-            $class === Get_Messages_Handler::class ? $handler : $this->createStub( Get_Messages_Handler::class ),
-            $class === Get_Message_Handler::class ? $handler : $this->createStub( Get_Message_Handler::class ),
+            Get_Messages_Handler::class === $class ? $handler : $this->createStub( Get_Messages_Handler::class ),
+            Get_Message_Handler::class === $class ? $handler : $this->createStub( Get_Message_Handler::class ),
             new \Racketmanager\Presentation\Presenters\Message_Presenter(),
             new Wp_Http_Request()
         );
@@ -586,7 +586,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             'show_player_search'  => Get_Player_Search_Handler::class,
             'show_team_order'     => Get_Team_Order_Handler::class,
             'show_alert'          => Get_Alert_Handler::class,
-            default => throw new \InvalidArgumentException( "Unknown general method: {$method_name}" ),
+            default => throw new \InvalidArgumentException( "Unknown general method: {$method_name}" ), // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         };
         $result = match ( $class ) {
             Get_Players_Handler::class        => new Players_Result(),
@@ -686,17 +686,18 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             competition_entry_service: $overrides['competition_entry_service'] ?? $this->createStub( Competition_Entry_Service::class ),
             template_renderer: $renderer,
             get_competition_handler: $overrides['get_competition_handler'] ?? $this->createStub( Get_Competition_Handler::class ),
-            overview_handler: $overrides['overview_handler'] ?? new \Racketmanager\Application\Competition\Queries\Get_Competition_Overview_Handler( $comp_service, $this->createStub( \Racketmanager\Services\Competition\Competition_Season_Service::class ) ),
-            events_handler: $overrides['events_handler'] ?? new \Racketmanager\Application\Competition\Queries\Get_Competition_Events_Handler( $comp_service, $this->competition_season_service() ),
-            teams_handler: $overrides['teams_handler'] ?? new \Racketmanager\Application\Competition\Queries\Get_Competition_Teams_Handler( $comp_service, $this->competition_season_service() ),
-            clubs_handler: $overrides['clubs_handler'] ?? new \Racketmanager\Application\Competition\Queries\Get_Competition_Clubs_Handler( $comp_service, $club_service, $this->createStub( Player_Stats_Service::class ), $this->competition_season_service() ),
+            overview_handler: $overrides['overview_handler'] ?? new \Racketmanager\Application\Competition\Queries\Get_Competition_Overview_Handler( $comp_service, $comp_service, $this->createStub( \Racketmanager\Services\Competition\Competition_Season_Service::class ) ),
+            events_handler: $overrides['events_handler'] ?? new \Racketmanager\Application\Competition\Queries\Get_Competition_Events_Handler( $comp_service, $comp_service, $this->competition_season_service() ),
+            teams_handler: $overrides['teams_handler'] ?? new \Racketmanager\Application\Competition\Queries\Get_Competition_Teams_Handler( $comp_service, $comp_service, $this->competition_season_service() ),
+            clubs_handler: $overrides['clubs_handler'] ?? new \Racketmanager\Application\Competition\Queries\Get_Competition_Clubs_Handler( $comp_service, $comp_service, $comp_service, $club_service, $this->createStub( Player_Stats_Service::class ), $this->competition_season_service() ),
             players_handler: $overrides['players_handler'] ?? new \Racketmanager\Application\Competition\Queries\Get_Competition_Players_Handler(
                 $comp_service,
                 $player_service,
                 $this->createStub( Player_Query_Service::class ),
                 $this->createStub( Player_Stats_Service::class ),
-                $this->competition_season_service() ),
-            winners_handler: $overrides['winners_handler'] ?? new \Racketmanager\Application\Competition\Queries\Get_Competition_Winners_Handler( $comp_service, $this->competition_season_service() ),
+                $this->competition_season_service()
+            ),
+            winners_handler: $overrides['winners_handler'] ?? new \Racketmanager\Application\Competition\Queries\Get_Competition_Winners_Handler( $comp_service, $comp_service, $this->competition_season_service() ),
             view_presenter: $view_presenter,
             racketmanager: $overrides['racketmanager'] ?? $this->racketmanager
         );
@@ -709,10 +710,12 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             $presenter = $this->createMock( Competition_Shortcode_Presenter::class );
             $presenter->expects( $this->once() )->method( 'render' )->willReturn( $dummy_output );
 
-            return $this->competition_adapter( [
-                'get_competition_handler'         => $handler,
-                'competition_shortcode_presenter' => $presenter,
-            ] );
+            return $this->competition_adapter(
+                [
+                    'get_competition_handler'         => $handler,
+                    'competition_shortcode_presenter' => $presenter,
+                ]
+            );
         }
 
         $renderer = $this->createStub( Shortcode_Template_Renderer::class );
@@ -726,10 +729,12 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         $comp_service->method( 'get_events_for_competition' )->willReturn( [] );
         $comp_service->method( 'get_winners_for_competition' )->willReturn( [] );
 
-        return $this->competition_adapter( [
-            'template_renderer'   => $renderer,
-            'competition_service' => $comp_service,
-        ] );
+        return $this->competition_adapter(
+            [
+                'template_renderer'   => $renderer,
+                'competition_service' => $comp_service,
+            ]
+        );
     }
 
     private function matches_adapter( array $overrides = [] ): Matches_Shortcode_Adapter {
@@ -809,10 +814,12 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             $presenter = $this->createMock( League_Standings_Presenter::class );
             $presenter->expects( $this->once() )->method( 'render' )->willReturn( $dummy_output );
 
-            return $this->league_adapter( [
-                'get_league_standings_handler' => $handler,
-                'league_standings_presenter'   => $presenter,
-            ] );
+            return $this->league_adapter(
+                [
+                    'get_league_standings_handler' => $handler,
+                    'league_standings_presenter'   => $presenter,
+                ]
+            );
         }
 
         $map = [
@@ -834,10 +841,12 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         $presenter = $this->createMock( Shortcode_View_Presenter::class );
         $presenter->expects( $this->once() )->method( 'render' )->willReturn( $dummy_output );
 
-        return $this->league_adapter( [
-            $key             => $handler,
-            'view_presenter' => $presenter,
-        ] );
+        return $this->league_adapter(
+            [
+                $key             => $handler,
+                'view_presenter' => $presenter,
+            ]
+        );
     }
 
     private function email_adapter( array $overrides = [] ): Email_Shortcode_Adapter {
@@ -862,10 +871,12 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         $renderer = $this->createMock( Shortcode_Template_Renderer::class );
         $renderer->expects( $this->once() )->method( 'render' )->willReturn( $dummy_output );
 
-        return $this->email_adapter( [
-            'fixture_repository' => $fixture_repo,
-            'template_renderer'  => $renderer,
-        ] );
+        return $this->email_adapter(
+            [
+                'fixture_repository' => $fixture_repo,
+                'template_renderer'  => $renderer,
+            ]
+        );
     }
 
     private function event_adapter( array $overrides = [] ): Event_Shortcode_Adapter {
@@ -911,10 +922,12 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         $presenter = $this->createMock( Shortcode_View_Presenter::class );
         $presenter->expects( $this->once() )->method( 'render' )->willReturn( $dummy_output );
 
-        return $this->event_adapter( [
-            $key             => $handler,
-            'view_presenter' => $presenter,
-        ] );
+        return $this->event_adapter(
+            [
+                $key             => $handler,
+                'view_presenter' => $presenter,
+            ]
+        );
     }
 
     private function tournament_adapter( array $overrides = [] ): Tournament_Shortcode_Adapter {
@@ -971,10 +984,12 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             $this->createStub( \Racketmanager\Application\Ports\Option_Gateway_Interface::class )
         );
 
-        return $this->tournament_adapter( [
-            $key                      => $handler,
-            'view_presenter'          => $presenter,
-            'order_of_play_presenter' => $order_of_play_presenter,
-        ] );
+        return $this->tournament_adapter(
+            [
+                $key                      => $handler,
+                'view_presenter'          => $presenter,
+                'order_of_play_presenter' => $order_of_play_presenter,
+            ]
+        );
     }
 }

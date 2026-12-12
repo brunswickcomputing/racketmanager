@@ -24,12 +24,24 @@ use Racketmanager\Application\Admin\Ports\Cup_Setup_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 
+/**
+ * Cup Setup Event Admin Controller.
+ */
 final readonly class Cup_Setup_Event_Admin_Controller {
 
+    /**
+     * Construct.
+     *
+     * @param Competition_Lookup_Interface          $competition_lookup Competition lookup.
+     * @param League_Repository_Interface           $league_repository League repository.
+     * @param League_Query_Service_Interface        $league_query_service League query service.
+     * @param Action_Guard_Interface                $action_guard Action guard.
+     * @param Cup_Setup_Action_Dispatcher_Interface $cup_setup_dispatcher Cup setup dispatcher.
+     */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Lookup_Interface $competition_lookup,
         private League_Repository_Interface $league_repository,
         private League_Query_Service_Interface $league_query_service,
         private Action_Guard_Interface $action_guard,
@@ -38,14 +50,14 @@ final readonly class Cup_Setup_Event_Admin_Controller {
     }
 
     /**
-     * @param array<string, mixed> $query Query parameters
-     * @param array<string, mixed> $post  Posted form data
+     * @param array<string, mixed> $query Query parameters.
+     * @param array<string, mixed> $post  Posted form data.
      *
      * @return array{view_model?: Setup_Page_View_Model, redirect?: string, message?: string, message_type?: bool|string, flash_data?: array<string, mixed>}
      *
-     * @throws Competition_Not_Found_Exception
-     * @throws League_Not_Found_Exception
-     * @throws Season_Not_Found_Exception
+     * @throws Competition_Not_Found_Exception When the operation fails.
+     * @throws League_Not_Found_Exception When the operation fails.
+     * @throws Season_Not_Found_Exception When the operation fails.
      */
     public function setup_event_page( array $query, array $post ): array {
         $this->action_guard->assert_capability( 'edit_matches' );
@@ -74,32 +86,32 @@ final readonly class Cup_Setup_Event_Admin_Controller {
 
         $league_id = isset( $query['league'] ) ? intval( $query['league'] ) : ( isset( $query['league_id'] ) ? intval( $query['league_id'] ) : ( isset( $post['league_id'] ) ? intval( $post['league_id'] ) : null ) );
         if ( ! $league_id ) {
-            throw new League_Not_Found_Exception( __( 'League not found', 'racketmanager' ) );
+            throw new League_Not_Found_Exception( __( 'League not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         $league = $this->league_repository->find_by_id( (int) $league_id );
         if ( ! $league ) {
-            throw new League_Not_Found_Exception( __( 'League not found', 'racketmanager' ) );
+            throw new League_Not_Found_Exception( __( 'League not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         $competition_id = isset( $query['competition_id'] ) ? intval( $query['competition_id'] ) : ( isset( $league->event?->competition?->id ) ? (int) $league->event->competition->id : null );
         if ( ! $competition_id ) {
-            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) );
+            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
-        $competition = $this->competition_service->get_by_id( $competition_id );
+        $competition = $this->competition_lookup->get_by_id( $competition_id );
         if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) );
+            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         $season = isset( $query['season'] ) ? intval( $query['season'] ) : null;
         if ( ! $season ) {
-            throw new Season_Not_Found_Exception( __( 'Season is required', 'racketmanager' ) );
+            throw new Season_Not_Found_Exception( __( 'Season is required', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         $competition_season = $competition->get_season_by_name( (string) $season );
         if ( ! $competition_season ) {
-            throw new Season_Not_Found_Exception( __( 'Season not found', 'racketmanager' ) );
+            throw new Season_Not_Found_Exception( __( 'Season not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         $match_count = (int) $this->league_query_service->get_matches(

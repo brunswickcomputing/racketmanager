@@ -3,15 +3,16 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Application\Admin\Commands;
 
+use Racketmanager\Application\Competition\Ports\Competition_Season_Command_Interface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Application\Admin\Commands\Add_Competition_Season_Command;
 use Racketmanager\Application\Admin\Commands\Competition_Season_Handler;
 use Racketmanager\Application\Admin\Commands\Edit_Competition_Season_Command;
-use Racketmanager\Application\Competition\Ports\Competition_Config_Validator_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Season_Config_Validator_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\Ports\Competition_Config_Validator_Factory_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Domain\Competition\Competition;
@@ -25,23 +26,23 @@ require_once __DIR__ . '/../../../../wp-stubs.php';
 final class Competition_Season_Handler_Test extends TestCase {
     use Manages_Wordpress_Globals;
 
-    private Competition_Service_Interface $competition_service;
+    private Competition_Season_Command_Interface&MockObject $competition_service;
     private Finance_Service_Interface $finance_service;
     private Competition_Season_Service_Interface $season_service;
     private Event_Repository_Interface $event_repository;
     private Competition_Config_Validator_Factory_Interface $validator_factory;
-    private Competition_Config_Validator_Interface $validator;
+    private Competition_Season_Config_Validator_Interface $validator;
 
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
 
-        $this->competition_service = $this->createMock( Competition_Service_Interface::class );
+        $this->competition_service = $this->createMock( Competition_Season_Command_Interface::class );
         $this->finance_service     = $this->createMock( Finance_Service_Interface::class );
         $this->season_service      = $this->createMock( Competition_Season_Service_Interface::class );
         $this->event_repository    = $this->createMock( Event_Repository_Interface::class );
         $this->validator_factory   = $this->createMock( Competition_Config_Validator_Factory_Interface::class );
-        $this->validator           = $this->createMock( Competition_Config_Validator_Interface::class );
+        $this->validator           = $this->createMock( Competition_Season_Config_Validator_Interface::class );
 
         $this->validator_factory->method( 'create' )->willReturn( $this->validator );
     }
@@ -193,7 +194,7 @@ final class Competition_Season_Handler_Test extends TestCase {
             ->with( 1 )
             ->willReturn( $competition );
 
-        $dates_validator = $this->createMock( Competition_Config_Validator_Interface::class );
+        $dates_validator = $this->createMock( Competition_Season_Config_Validator_Interface::class );
         $dates_validator->method( 'season' )->willReturnSelf();
         $dates_validator->method( 'grade' )->willReturnSelf();
         $dates_validator->method( 'date' )->willReturnSelf();
@@ -294,7 +295,7 @@ final class Competition_Season_Handler_Test extends TestCase {
         $this->season_service->expects( self::once() )
             ->method( 'cascade_season_to_events' );
 
-        $dates_validator = $this->createMock( Competition_Config_Validator_Interface::class );
+        $dates_validator = $this->createMock( Competition_Season_Config_Validator_Interface::class );
         $dates_validator->method( 'season' )->willReturnSelf();
         $dates_validator->method( 'grade' )->willReturnSelf();
         $dates_validator->method( 'date' )->willReturnSelf();
@@ -489,7 +490,7 @@ final class Competition_Season_Handler_Test extends TestCase {
             ->with( 1 )
             ->willReturn( $competition );
 
-        $dates_validator = $this->createMock( Competition_Config_Validator_Interface::class );
+        $dates_validator = $this->createMock( Competition_Season_Config_Validator_Interface::class );
         $dates_validator->method( 'season' )->willReturnSelf();
         $dates_validator->method( 'grade' )->willReturnSelf();
         $dates_validator->method( 'date' )->willReturnSelf();
@@ -615,7 +616,7 @@ final class Competition_Season_Handler_Test extends TestCase {
             ->method( 'update_season' )
             ->willReturn( true );
 
-        $dates_validator = $this->createMock( Competition_Config_Validator_Interface::class );
+        $dates_validator = $this->createMock( Competition_Season_Config_Validator_Interface::class );
         $dates_validator->method( 'season' )->willReturnSelf();
         $dates_validator->method( 'grade' )->willReturnSelf();
         $dates_validator->method( 'date' )->willReturnSelf();
@@ -724,7 +725,7 @@ final class Competition_Season_Handler_Test extends TestCase {
             ->with( 1 )
             ->willReturn( $competition );
 
-        $dates_validator = $this->createMock( Competition_Config_Validator_Interface::class );
+        $dates_validator = $this->createMock( Competition_Season_Config_Validator_Interface::class );
         $dates_validator->method( 'season' )->willReturnSelf();
         $dates_validator->method( 'grade' )->willReturnSelf();
         $dates_validator->method( 'date' )->willReturnSelf();

@@ -5,8 +5,8 @@ namespace Racketmanager\Application\Competition\Validators;
 
 use Racketmanager\Application\Common\Age_Group_Lookup;
 use Racketmanager\Application\Common\Competition_Type_Lookup;
-use Racketmanager\Application\Competition\Ports\Competition_Config_Validator_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Season_Config_Validator_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Racketmanager\Domain\Competition\Competition_Config_Policy;
 use stdClass;
 use Throwable;
@@ -25,10 +25,8 @@ use Throwable;
  *
  * An optional competition service may be supplied for validations that require access
  * to competition data or related domain services.
- *
- * @implements Competition_Config_Validator_Interface
  */
-final class Competition_Config_Input_Validator implements Competition_Config_Validator_Interface {
+final class Competition_Config_Input_Validator implements Competition_Season_Config_Validator_Interface {
 
     public private(set) bool $error     = false;
     public private(set) array $err_flds = [];
@@ -39,12 +37,12 @@ final class Competition_Config_Input_Validator implements Competition_Config_Val
     /**
      * Initialises the instance with an optional competition service.
      *
-     * @param Competition_Service_Interface|null $competition_service Competition service used by the instance, or null if unavailable.
+     * @param Competition_Lookup_Interface|null $competition_service Competition service used by the instance, or null if unavailable.
      *
      * @return void
      */
     public function __construct(
-        private readonly ?Competition_Service_Interface $competition_service = null,
+        private readonly ?Competition_Lookup_Interface $competition_service = null,
     ) {
     }
 

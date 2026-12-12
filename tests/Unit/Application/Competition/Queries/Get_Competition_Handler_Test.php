@@ -3,38 +3,42 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Application\Competition\Queries;
 
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Competition\DTOs\Competition_Page_Result;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Query;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Services\Club_Service;
-use Racketmanager\Services\Player_Service;
+use Racketmanager\Application\Player\Ports\Player_Club_Association_Interface;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\Creates_Competition_Season_Service;
 
 final class Get_Competition_Handler_Test extends TestCase {
     use Creates_Competition_Season_Service;
+
     public function test_handle_when_competition_open_and_logged_in_as_admin(): void {
         $competition = Competition_Test_Factory::create(
             name: 'Summer League',
-            seasons: Competition_Test_Factory::season_list( '2026', [
-                'date_open'    => '2020-01-01',
-                'date_closing' => '2099-01-01',
-            ] )
+            seasons: Competition_Test_Factory::season_list(
+                '2026',
+                [
+                    'date_open'    => '2020-01-01',
+                    'date_closing' => '2099-01-01',
+                ]
+            )
         );
 
-        $comp_service = $this->createStub( Competition_Service_Interface::class );
+        $comp_service = $this->createStub( Competition_Lookup_Interface::class );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
 
         $club_service = $this->createStub( Club_Service::class );
         $club_service->method( 'get_clubs' )->willReturn( [ (object) [ 'shortcode' => 'WTC' ] ] );
 
-        $player_service = $this->createStub( Player_Service::class );
+        $player_service = $this->createStub( Player_Club_Association_Interface::class );
 
         $security = $this->createStub( Security_Service_Interface::class );
         $security->method( 'is_user_logged_in' )->willReturn( true );
@@ -65,18 +69,21 @@ final class Get_Competition_Handler_Test extends TestCase {
         $competition = Competition_Test_Factory::create(
             name: 'Autumn League',
             type: Competition_Type::LEAGUE,
-            seasons: Competition_Test_Factory::season_list( '2026', [
-                'date_open'    => '2020-01-01',
-                'date_closing' => '2099-01-01',
-            ] )
+            seasons: Competition_Test_Factory::season_list(
+                '2026',
+                [
+                    'date_open'    => '2020-01-01',
+                    'date_closing' => '2099-01-01',
+                ]
+            )
         );
 
-        $comp_service = $this->createStub( Competition_Service_Interface::class );
+        $comp_service = $this->createStub( Competition_Lookup_Interface::class );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
 
         $club_service = $this->createStub( Club_Service::class );
 
-        $player_service = $this->createStub( Player_Service::class );
+        $player_service = $this->createStub( Player_Club_Association_Interface::class );
         $player_service->method( 'find_all_associated_clubs' )
             ->willReturn( [ (object) [ 'shortcode' => 'LTC' ] ] );
 
@@ -85,11 +92,13 @@ final class Get_Competition_Handler_Test extends TestCase {
         $security->method( 'get_current_user_id' )->willReturn( 20 );
         $security->method( 'current_user_can' )->willReturn( false );
 
-        $settings = new Settings_Service( [
-            'league' => [
-                'entry_level' => 'club',
-            ],
-        ] );
+        $settings = new Settings_Service(
+            [
+                'league' => [
+                    'entry_level' => 'club',
+                ],
+            ]
+        );
 
         $handler = new Get_Competition_Handler(
             $comp_service,

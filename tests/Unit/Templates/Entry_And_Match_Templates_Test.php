@@ -90,10 +90,12 @@ class Entry_And_Match_Templates_Test extends TestCase {
     }
 
     private function render_and_capture_warnings( callable $render_callback, array &$warnings ): string {
-        set_error_handler( function ( $errno, $errstr, $errfile, $errline ) use ( &$warnings ) {
-            $warnings[] = "$errstr on $errfile:$errline";
-            return true;
-        } );
+        set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+            function ( $errno, $errstr, $errfile, $errline ) use ( &$warnings ) {
+                $warnings[] = "$errstr on $errfile:$errline";
+                return true;
+            }
+        );
 
         try {
             return (string) $render_callback();
@@ -138,7 +140,10 @@ class Entry_And_Match_Templates_Test extends TestCase {
         $handler = new Get_Competition_Entry_Handler(
             club_entry_selection: $club_entry_selection,
             competition_service: $comp_service,
-            tournament_service: $tournament_service,
+            tournament_event: $tournament_service,
+            tournament_lookup: $tournament_service,
+            tournament_overview: $tournament_service,
+            tournament_player: $tournament_service,
             player_service: $player_service,
             club_service: $club_service,
             team_service: $team_service,
@@ -148,7 +153,7 @@ class Entry_And_Match_Templates_Test extends TestCase {
             event_query_service: $this->event_query_service()
         );
 
-        $event = new class extends Event {
+        $event = new class() extends Event {
             public function __construct() {
                 $this->set_id( 101 );
                 $this->set_name( 'Men Premier' );
@@ -182,7 +187,7 @@ class Entry_And_Match_Templates_Test extends TestCase {
         );
         $competition->set_is_open( true );
 
-        $club = new class extends Club {
+        $club = new class() extends Club {
             public function __construct() {
                 $this->set_id( 5 );
                 $this->set_name( 'Leigh Tennis Club' );
@@ -264,7 +269,10 @@ class Entry_And_Match_Templates_Test extends TestCase {
         $handler = new Get_Competition_Entry_Handler(
             club_entry_selection: $club_entry_selection,
             competition_service: $comp_service,
-            tournament_service: $tournament_service,
+            tournament_event: $tournament_service,
+            tournament_lookup: $tournament_service,
+            tournament_overview: $tournament_service,
+            tournament_player: $tournament_service,
             player_service: $player_service,
             club_service: $club_service,
             team_service: $team_service,
@@ -274,7 +282,7 @@ class Entry_And_Match_Templates_Test extends TestCase {
             event_query_service: $this->event_query_service()
         );
 
-        $event = new class extends Event {
+        $event = new class() extends Event {
             public function __construct() {
                 $this->set_id( 201 );
                 $this->set_name( 'Men Cup Event' );
@@ -304,7 +312,7 @@ class Entry_And_Match_Templates_Test extends TestCase {
         );
         $competition->set_is_open( true );
 
-        $club = new class extends Club {
+        $club = new class() extends Club {
             public function __construct() {
                 $this->set_id( 5 );
                 $this->set_name( 'Leigh Tennis Club' );
@@ -381,7 +389,10 @@ class Entry_And_Match_Templates_Test extends TestCase {
         $handler = new Get_Competition_Entry_Handler(
             club_entry_selection: $club_entry_selection,
             competition_service: $comp_service,
-            tournament_service: $tournament_service,
+            tournament_event: $tournament_service,
+            tournament_lookup: $tournament_service,
+            tournament_overview: $tournament_service,
+            tournament_player: $tournament_service,
             player_service: $player_service,
             club_service: $club_service,
             team_service: $team_service,
@@ -415,7 +426,7 @@ class Entry_And_Match_Templates_Test extends TestCase {
         $competition->set_is_open( true );
 
         $events = [
-            new class extends Event {
+            new class() extends Event {
                 public ?string $gender = 'M';
                 public ?bool $is_singles = true;
                 public function __construct() {
@@ -431,39 +442,45 @@ class Entry_And_Match_Templates_Test extends TestCase {
             },
         ];
 
-        $tournament = Tournament::from_object( (object) [
-            'id'             => 1,
-            'competition_id' => 8,
-            'name'           => 'Summer Open',
-            'season'         => '2026',
-            'date_open'    => $date_open,
-            'date_start'   => $date_start,
-            'date_end'     => $date_end,
-            'date_closing' => $date_closing,
-            'fees'         => (object) [
-                'competition' => 5,
-                'event'       => 10,
-            ],
-        ] );
+        $tournament = Tournament::from_object(
+            (object) [
+                'id'             => 1,
+                'competition_id' => 8,
+                'name'           => 'Summer Open',
+                'season'         => '2026',
+                'date_open'    => $date_open,
+                'date_start'   => $date_start,
+                'date_end'     => $date_end,
+                'date_closing' => $date_closing,
+                'fees'         => (object) [
+                    'competition' => 5,
+                    'event'       => 10,
+                ],
+            ]
+        );
 
-        $player = Player_Test_Factory::create_sparse( [
-            'id'            => 42,
-            'firstname'     => 'Roger',
-            'surname'       => 'Federer',
-            'display_name'  => 'Roger Federer',
-            'gender'        => 'M',
-            'year_of_birth' => 1986,
-            'age'           => 40,
-            'contactno'     => '07123456789',
-            'user_email'    => 'roger@example.com',
-            'btm'           => '12345678',
-        ] );
+        $player = Player_Test_Factory::create_sparse(
+            [
+                'id'            => 42,
+                'firstname'     => 'Roger',
+                'surname'       => 'Federer',
+                'display_name'  => 'Roger Federer',
+                'gender'        => 'M',
+                'year_of_birth' => 1986,
+                'age'           => 40,
+                'contactno'     => '07123456789',
+                'user_email'    => 'roger@example.com',
+                'btm'           => '12345678',
+            ]
+        );
 
         $tournament_service->method( 'get_tournament_by_name' )->willReturn( $tournament );
-        $tournament_service->method( 'get_fees' )->willReturn( (object) [
-            'competition' => 5,
-            'event'       => 10,
-        ] );
+        $tournament_service->method( 'get_fees' )->willReturn(
+            (object) [
+                'competition' => 5,
+                'event'       => 10,
+            ]
+        );
         $tournament_service->method( 'get_events_for_tournament' )->willReturn( $events );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
         $player_service->method( 'get_player' )->willReturn( $player );
@@ -474,14 +491,18 @@ class Entry_And_Match_Templates_Test extends TestCase {
             new Club_Player()
         );
         $registration_service->method( 'get_clubs_for_player' )->willReturn( [ $club_dto ] );
-        $comp_entry_service->method( 'get_tournament_entry_by_tournament_and_player' )->willReturn( Tournament_Entry::from_object( (object) [
-            'id'            => 10,
-            'tournament_id' => 1,
-            'player_id'     => 42,
-            'status'        => 1,
-            'fee'           => 15,
-            'club_id'       => 1,
-        ] ) );
+        $comp_entry_service->method( 'get_tournament_entry_by_tournament_and_player' )->willReturn(
+            Tournament_Entry::from_object(
+                (object) [
+                    'id'            => 10,
+                    'tournament_id' => 1,
+                    'player_id'     => 42,
+                    'status'        => 1,
+                    'fee'           => 15,
+                    'club_id'       => 1,
+                ]
+            )
+        );
 
         $query = new Get_Competition_Entry_Query(
             tournament_name: 'Summer Open',
@@ -535,13 +556,15 @@ class Entry_And_Match_Templates_Test extends TestCase {
         $league_query = $this->createStub( League_Query_Service::class );
         $league_query->method( 'get_league_teams' )->willReturn( [ $team1, $team2 ] );
         $league_query->method( 'set_num_teams' )->willReturn( new \Racketmanager\Application\League\DTOs\League_View_State() );
-        $league_query->method( 'get_team_dtls' )->willReturn( (object) [
-            'captain'              => 'John Smith',
-            'captain_contactno'    => '01234567890',
-            'captain_contactemail' => 'john@test.local',
-            'match_day'            => 'Wednesday',
-            'match_time'           => '19:00:00',
-        ] );
+        $league_query->method( 'get_team_dtls' )->willReturn(
+            (object) [
+                'captain'              => 'John Smith',
+                'captain_contactno'    => '01234567890',
+                'captain_contactemail' => 'john@test.local',
+                'match_day'            => 'Wednesday',
+                'match_time'           => '19:00:00',
+            ]
+        );
 
         $handler = new Get_League_Teams_Handler(
             $league_service,
@@ -559,12 +582,12 @@ class Entry_And_Match_Templates_Test extends TestCase {
             template_renderer: $this->template_renderer
         );
 
-        $league = new class extends League {
+        $league = new class() extends League {
             public function __construct() {
                 $this->set_id( 10 );
                 $this->set_name( 'Premier Division' );
                 $this->set_current_season( [ 'name' => '2026' ] );
-                $event = new class extends Event {
+                $event = new class() extends Event {
                     public function __construct() {
                         $this->set_id( 20 );
                         $this->set_name( 'Men Premier' );
@@ -654,8 +677,8 @@ class Entry_And_Match_Templates_Test extends TestCase {
     }
 
     public function test_email_competition_entry_open_renders_with_correct_punctuation_and_dates(): void {
-        $option_gateway = new class implements \Racketmanager\Application\Ports\Option_Gateway_Interface {
-            public function get_option( string $option, mixed $default = false ): mixed {
+        $option_gateway = new class() implements \Racketmanager\Application\Ports\Option_Gateway_Interface {
+            public function get_option( string $option, mixed $default = false ): mixed { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound
                 return 'date_format' === $option ? 'd/m/Y' : $default;
             }
             public function update_option( string $option, mixed $value, mixed $autoload = null ): bool {
@@ -707,8 +730,8 @@ class Entry_And_Match_Templates_Test extends TestCase {
     }
 
     public function test_player_clubs_template_renders_with_presenter_formatted_dates_and_zero_warnings(): void {
-        $option_gateway = new class implements \Racketmanager\Application\Ports\Option_Gateway_Interface {
-            public function get_option( string $option, mixed $default = false ): mixed {
+        $option_gateway = new class() implements \Racketmanager\Application\Ports\Option_Gateway_Interface {
+            public function get_option( string $option, mixed $default = false ): mixed { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound
                 return 'd/m/Y';
             }
             public function update_option( string $option, mixed $value, mixed $autoload = null ): bool {
@@ -772,8 +795,8 @@ class Entry_And_Match_Templates_Test extends TestCase {
     }
 
     public function test_player_clubs_template_renders_with_missing_dates_and_zero_warnings(): void {
-        $option_gateway = new class implements \Racketmanager\Application\Ports\Option_Gateway_Interface {
-            public function get_option( string $option, mixed $default = false ): mixed {
+        $option_gateway = new class() implements \Racketmanager\Application\Ports\Option_Gateway_Interface {
+            public function get_option( string $option, mixed $default = false ): mixed { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound
                 return 'd/m/Y';
             }
             public function update_option( string $option, mixed $value, mixed $autoload = null ): bool {
@@ -814,8 +837,8 @@ class Entry_And_Match_Templates_Test extends TestCase {
         $player_service = $this->createStub( Player_Service::class );
         $player_service->method( 'get_player' )->willReturn( $player );
 
-        $option_gateway = new class implements \Racketmanager\Application\Ports\Option_Gateway_Interface {
-            public function get_option( string $option, mixed $default = false ): mixed {
+        $option_gateway = new class() implements \Racketmanager\Application\Ports\Option_Gateway_Interface {
+            public function get_option( string $option, mixed $default = false ): mixed { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound
                 return 'd/m/Y';
             }
             public function update_option( string $option, mixed $value, mixed $autoload = null ): bool {
@@ -829,26 +852,28 @@ class Entry_And_Match_Templates_Test extends TestCase {
         $player_presenter = new Player_Presenter( option_gateway: $option_gateway );
 
         $reg_service = $this->createStub( Registration_Service::class );
-        $reg_service->method( 'get_clubs_for_player' )->willReturnCallback( function ( $id, $status = 'active' ) {
-            if ( 'removed' === $status ) {
+        $reg_service->method( 'get_clubs_for_player' )->willReturnCallback(
+            function ( $id, $status = 'active' ) {
+                if ( 'removed' === $status ) {
+                      return [
+                          (object) [
+                              'club_name'         => 'Old Club',
+                              'club_display_name' => 'Old Club Display',
+                              'approval_date'     => '2024-03-01',
+                              'removal_date'      => '2025-04-15',
+                          ],
+                      ];
+                }
                 return [
                     (object) [
-                        'club_name'         => 'Old Club',
-                        'club_display_name' => 'Old Club Display',
-                        'approval_date'     => '2024-03-01',
-                        'removal_date'      => '2025-04-15',
+                        'club_name'         => 'Current Club',
+                        'club_display_name' => 'Current Club Display',
+                        'approval_date'     => '2026-02-14',
+                        'removal_date'      => null,
                     ],
                 ];
             }
-            return [
-                (object) [
-                    'club_name'         => 'Current Club',
-                    'club_display_name' => 'Current Club Display',
-                    'approval_date'     => '2026-02-14',
-                    'removal_date'      => null,
-                ],
-            ];
-        } );
+        );
 
         $handler = new Get_Memberships_Handler( $player_service, $reg_service );
         $result  = $handler->handle( new Get_Memberships_Query( is_logged_in: true, user_id: 42 ) );
@@ -876,8 +901,8 @@ class Entry_And_Match_Templates_Test extends TestCase {
     }
 
     public function test_player_clubs_template_renders_with_real_club_player_dto_datetimes(): void {
-        $option_gateway = new class implements \Racketmanager\Application\Ports\Option_Gateway_Interface {
-            public function get_option( string $option, mixed $default = false ): mixed {
+        $option_gateway = new class() implements \Racketmanager\Application\Ports\Option_Gateway_Interface {
+            public function get_option( string $option, mixed $default = false ): mixed { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound
                 return 'd/m/Y';
             }
             public function update_option( string $option, mixed $value, mixed $autoload = null ): bool {
@@ -898,14 +923,16 @@ class Entry_And_Match_Templates_Test extends TestCase {
             shortcode: 'Westcliff Hardcourt',
         );
 
-        $reg_active = Club_Player::from_object( (object) [
-            'id'             => 101,
-            'player_id'      => 42,
-            'club_id'        => 10,
-            'requested_date' => '2026-01-05 08:30:00',
-            'created_date'   => '2026-01-10 14:15:00',
-            'removed_date'   => null,
-        ] );
+        $reg_active = Club_Player::from_object(
+            (object) [
+                'id'             => 101,
+                'player_id'      => 42,
+                'club_id'        => 10,
+                'requested_date' => '2026-01-05 08:30:00',
+                'created_date'   => '2026-01-10 14:15:00',
+                'removed_date'   => null,
+            ]
+        );
 
         $dto_active = new Club_Player_DTO( $player, $club_active, $reg_active );
 
@@ -915,14 +942,16 @@ class Entry_And_Match_Templates_Test extends TestCase {
             shortcode: 'Leigh TC',
         );
 
-        $reg_archive = Club_Player::from_object( (object) [
-            'id'             => 102,
-            'player_id'      => 42,
-            'club_id'        => 20,
-            'requested_date' => '2024-05-01 10:00:00',
-            'created_date'   => '2024-05-15 11:20:00',
-            'removed_date'   => '2025-11-30 17:45:00',
-        ] );
+        $reg_archive = Club_Player::from_object(
+            (object) [
+                'id'             => 102,
+                'player_id'      => 42,
+                'club_id'        => 20,
+                'requested_date' => '2024-05-01 10:00:00',
+                'created_date'   => '2024-05-15 11:20:00',
+                'removed_date'   => '2025-11-30 17:45:00',
+            ]
+        );
 
         $dto_archive = new Club_Player_DTO( $player, $club_archive, $reg_archive );
 
@@ -1089,7 +1118,7 @@ class Entry_And_Match_Templates_Test extends TestCase {
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('entry_phase_messaging_matrix_provider')]
+    #[\PHPUnit\Framework\Attributes\DataProvider( 'entry_phase_messaging_matrix_provider' )]
     public function test_entry_templates_render_correct_phase_status_alert_across_all_phases(
         string $template,
         string $phase_flag,
@@ -1129,7 +1158,7 @@ class Entry_And_Match_Templates_Test extends TestCase {
             'season'      => '2027',
             'match_days'  => [],
             'mens_teams'  => [],
-            'ladies_teams'=> [],
+            'ladies_teams' => [],
             'mixed_teams' => [],
         ];
 
@@ -1170,7 +1199,10 @@ class Entry_And_Match_Templates_Test extends TestCase {
         $handler = new Get_Competition_Entry_Handler(
             club_entry_selection: $club_entry_selection,
             competition_service: $comp_service,
-            tournament_service: $tournament_service,
+            tournament_event: $tournament_service,
+            tournament_lookup: $tournament_service,
+            tournament_overview: $tournament_service,
+            tournament_player: $tournament_service,
             player_service: $player_service,
             club_service: $club_service,
             team_service: $team_service,
@@ -1180,7 +1212,7 @@ class Entry_And_Match_Templates_Test extends TestCase {
             event_query_service: $this->event_query_service()
         );
 
-        $event = new class extends Event {
+        $event = new class() extends Event {
             public function __construct() {
                 $this->set_id( 101 );
                 $this->set_name( 'Men Division 1' );

@@ -16,21 +16,21 @@ use Racketmanager\Application\League\Ports\League_Team_Admin_Service_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Services\Tournament_Service;
 
 require_once __DIR__ . '/../../../wp-stubs.php';
 
 #[AllowMockObjectsWithoutExpectations]
 final class Teams_Admin_Controller_Test extends TestCase {
 
-    private Tournament_Service_Interface $tournament_service;
+    private Tournament_Service $tournament_service;
     private League_Service_Interface $league_service;
     private League_Team_Admin_Service_Interface $team_admin_service;
     private Action_Guard_Interface $guard;
     private Teams_Admin_Controller $controller;
 
     protected function setUp(): void {
-        $this->tournament_service = $this->createMock( Tournament_Service_Interface::class );
+        $this->tournament_service = $this->createMock( Tournament_Service::class );
         $this->league_service     = $this->createMock( League_Service_Interface::class );
         $this->team_admin_service = $this->createMock( League_Team_Admin_Service_Interface::class );
         $this->guard              = $this->createMock( Action_Guard_Interface::class );

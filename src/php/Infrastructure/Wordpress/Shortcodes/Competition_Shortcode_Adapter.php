@@ -142,7 +142,10 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
         $this->entry_handler      = $entry_handler ?? ( $entry_services_available ? new Get_Competition_Entry_Handler(
             club_entry_selection: $selection_service,
             competition_service: $competition_service,
-            tournament_service: $tournament_service,
+            tournament_event: $tournament_service,
+            tournament_lookup: $tournament_service,
+            tournament_overview: $tournament_service,
+            tournament_player: $tournament_service,
             player_service: $player_service,
             club_service: $club_service,
             team_service: $team_service,

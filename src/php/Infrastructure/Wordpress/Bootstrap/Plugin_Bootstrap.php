@@ -12,9 +12,9 @@ namespace Racketmanager\Infrastructure\Wordpress\Bootstrap;
 
 use Racketmanager\Admin;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Rating_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Scheduled_Tasks_Interface;
 use Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface;
 use Racketmanager\Infrastructure\Events\Wordpress_Async_Domain_Event_Queue;
 use Racketmanager\Public_Api;
@@ -69,13 +69,13 @@ final class Plugin_Bootstrap {
      * Format: [ hook, service id, method, priority, accepted_args ].
      */
     public const array SERVICE_TASK_HOOKS = [
-        [ 'rm_calculate_tournament_ratings', Tournament_Service_Interface::class, 'calculate_player_team_rating_for_tournament', 1, 1 ],
-        [ 'rm_calculate_team_ratings', Competition_Service_Interface::class, 'calculate_team_ratings', 10, 3 ],
+        [ 'rm_calculate_tournament_ratings', Tournament_Scheduled_Tasks_Interface::class, 'calculate_player_team_rating_for_tournament', 1, 1 ],
+        [ 'rm_calculate_team_ratings', Competition_Rating_Interface::class, 'calculate_team_ratings', 10, 3 ],
         [ 'rm_notify_team_entry_open', Competition_Entry_Service_Interface::class, 'notify_team_entry_open', 10, 2 ],
         [ 'rm_notify_team_entry_reminder', Competition_Entry_Service_Interface::class, 'notify_team_entry_reminder', 10, 2 ],
         [ 'rm_notify_tournament_entry_open', Competition_Entry_Service_Interface::class, 'notify_tournament_entry_open', 10, 1 ],
         [ 'rm_notify_tournament_entry_reminder', Competition_Entry_Service_Interface::class, 'notify_tournament_entry_open_reminder', 10, 1 ],
-        [ 'rm_notify_tournament_finalists', Tournament_Service_Interface::class, 'notify_finalists_for_tournament', 10, 1 ],
+        [ 'rm_notify_tournament_finalists', Tournament_Scheduled_Tasks_Interface::class, 'notify_finalists_for_tournament', 10, 1 ],
         [ 'rm_send_invoices', Finance_Service_Interface::class, 'send_invoices_for_charge', 10, 1 ],
         [ Wordpress_Async_Domain_Event_Queue::ACTION_HOOK, Async_Domain_Event_Queue_Interface::class, 'process_async_event', 10, 1 ],
     ];

@@ -78,8 +78,10 @@ class Request_State_Presentation_Test extends TestCase {
             new Player_Presenter()
         );
         $vm = new Matches_List_View_Model(
-            template: 'matches-daily', match_date: '2026-10-12',
-            post_id: 87, form_action: 'https://example.test/daily-filter/'
+            template: 'matches-daily',
+            match_date: '2026-10-12',
+            post_id: 87,
+            form_action: 'https://example.test/daily-filter/'
         );
 
         $html = $presenter->render( $vm );
@@ -91,7 +93,7 @@ class Request_State_Presentation_Test extends TestCase {
     #[DataProvider( 'login_actions' )]
     public function test_login_tab_comes_from_query_not_get( string $action, string $tab ): void {
         $options = $this->createStub( Option_Gateway_Interface::class );
-        $options->method( 'get_option' )->willReturnCallback( static fn( $key, $default = null ) => 'users_can_register' === $key ? true : $default );
+        $options->method( 'get_option' )->willReturnCallback( static fn( $key, $default = null ) => 'users_can_register' === $key ? true : $default ); // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound, WordPress.CodeAnalysis.AssignmentInTernaryCondition.FoundInTernaryCondition
         $handler = new Get_Login_Form_Handler( $options, new Settings_Service( [] ) );
         $result = $handler->handle( new Get_Login_Form_Query( action: $action ) );
         $_GET['action'] = 'register' === $action ? 'login' : 'register';
@@ -132,7 +134,7 @@ class Request_State_Presentation_Test extends TestCase {
         $service = $this->createStub( Tournament_Service::class );
         $service->method( 'get_tournament_with_details' )->willReturn( new Tournament_Details_DTO( $tournament, $competition, $this->createStub( Club::class ) ) );
         $service->method( 'get_tournaments' )->willReturn( [ $tournament ] );
-        $handler = new Get_Tournament_Handler( $service );
+        $handler = new Get_Tournament_Handler( $service, $service );
         $adapter = new Tournament_Shortcode_Adapter( tournament_presenter: new Tournament_Presenter(), player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(), request: new Wp_Http_Request() );
         $result = $adapter->present_tournament( $handler->handle( new Get_Tournament_Query( tournament: 'Summer Open', post_id: 73 ) ) );
 
@@ -202,7 +204,10 @@ class Request_State_Presentation_Test extends TestCase {
         $matches = $this->createStub( Tournament_Presenter::class );
         $matches->method( 'present_match_list' )->willReturn( [ new Team_Match_Row_View_Model( home_name: 'Westcliff 1', away_name: 'Leigh 1' ) ] );
         $handler = new Get_League_Teams_Handler(
-            $leagues, $teams, $stats, $league_query
+            $leagues,
+            $teams,
+            $stats,
+            $league_query
         );
         $team_presenter = new Team_Details_Presenter( $this->createStub( Option_Gateway_Interface::class ), new Settings_Service( [] ) );
         $adapter = $this->create_league_adapter(

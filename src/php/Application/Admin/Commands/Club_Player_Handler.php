@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Admin\Commands;
 
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Rating_Scheduler_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
@@ -23,14 +23,14 @@ final readonly class Club_Player_Handler {
     /**
      * Initialises the service with registration and player service dependencies.
      *
-     * @param Registration_Service_Interface $registration_service Registration service dependency.
-     * @param Player_Service_Interface       $player_service Player service dependency.
+     * @param Registration_Service_Interface    $registration_service Registration service dependency.
+     * @param Player_Rating_Scheduler_Interface $player_service Player service dependency.
      *
      * @return void
      */
     public function __construct(
         private Registration_Service_Interface $registration_service,
-        private Player_Service_Interface $player_service,
+        private Player_Rating_Scheduler_Interface $player_service,
     ) {
     }
 

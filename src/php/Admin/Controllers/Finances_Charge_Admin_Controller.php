@@ -18,16 +18,29 @@ use Racketmanager\Exceptions\Charge_Not_Found_Exception;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
 use Racketmanager\Application\Admin\Ports\Finance_Charge_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
 use stdClass;
 
+/**
+ * Finances Charge Admin Controller.
+ */
 final readonly class Finances_Charge_Admin_Controller {
 
+    /**
+     * Construct.
+     *
+     * @param Finance_Service_Interface                  $finance_service Finance service.
+     * @param Competition_Finder_Interface               $competition_finder Competition finder.
+     * @param Season_Service_Interface                   $season_service Season service.
+     * @param Finance_Charge_Action_Dispatcher_Interface $finance_charge_dispatcher Finance charge dispatcher.
+     * @param Action_Guard_Interface                     $action_guard Action guard.
+     * @param Invoice_Presenter                          $invoice_presenter Invoice presenter.
+     */
     public function __construct(
         private Finance_Service_Interface $finance_service,
-        private Competition_Service_Interface $competition_service,
+        private Competition_Finder_Interface $competition_finder,
         private Season_Service_Interface $season_service,
         private Finance_Charge_Action_Dispatcher_Interface $finance_charge_dispatcher,
         private Action_Guard_Interface $action_guard,
@@ -36,12 +49,12 @@ final readonly class Finances_Charge_Admin_Controller {
     }
 
     /**
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
-     * @param array<string, mixed> $flash_data
+     * @param array<string, mixed> $query Query.
+     * @param array<string, mixed> $post Post.
+     * @param array<string, mixed> $flash_data Flash data.
      *
      * @return array{view_model?: Finances_Charge_Page_View_Model, redirect?: string, message?: string, message_type?: bool|string, flash_data?: array<string, mixed>}
-     * @throws Charge_Not_Found_Exception
+     * @throws Charge_Not_Found_Exception When the operation fails.
      */
     public function charge_page( array $query, array $post, array $flash_data = array() ): array {
         if ( isset( $post['generateInvoices'] ) || isset( $post['saveCharge'] ) ) {
@@ -120,7 +133,7 @@ final readonly class Finances_Charge_Admin_Controller {
             $club_charges = array();
         }
 
-        $competitions          = $this->competition_service->get_all();
+        $competitions          = $this->competition_finder->get_all();
         $racketmanager_seasons = $this->season_service->get_all_seasons();
 
         $currency_code = $this->finance_service->get_currency()->value;

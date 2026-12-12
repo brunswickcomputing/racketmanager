@@ -5,7 +5,24 @@ namespace Racketmanager\Services\Competition;
 
 use Closure;
 use LogicException;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_Selector_Interface;
+use Racketmanager\Application\Competition\Ports\Event_League_Reader_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Match_Reader_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Team_Reader_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Player_Reader_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Club_Reader_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Constitution_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Primary_League_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_League_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_Match_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_Fixture_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_Player_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_Team_Roster_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_Club_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_Team_Order_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Club_Team_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Event_League_Club_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Constitution_Query_Interface;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
@@ -30,7 +47,25 @@ use stdClass;
  * Supplies explicit repository arguments to Event data methods, giving callers
  * outside the domain a single dependency without storing collaborators on Event.
  */
-class Event_Query_Service implements Event_Query_Service_Interface {
+class Event_Query_Service implements
+    Event_Season_Selector_Interface,
+    Event_League_Reader_Interface,
+    Event_Match_Reader_Interface,
+    Event_Team_Reader_Interface,
+    Event_Player_Reader_Interface,
+    Event_Club_Reader_Interface,
+    Event_Constitution_Interface,
+    Event_Primary_League_Interface,
+    Event_Season_League_Query_Interface,
+    Event_Season_Match_Query_Interface,
+    Event_Season_Fixture_Query_Interface,
+    Event_Season_Player_Query_Interface,
+    Event_Season_Team_Roster_Query_Interface,
+    Event_Season_Club_Query_Interface,
+    Event_Season_Team_Order_Query_Interface,
+    Event_Club_Team_Query_Interface,
+    Event_League_Club_Query_Interface,
+    Event_Constitution_Query_Interface {
     private Event_Repository_Interface $event_repository;
     private Fixture_Repository_Interface|Closure|null $fixture_repository;
     private Rubber_Repository_Interface|Closure|null $rubber_repository;

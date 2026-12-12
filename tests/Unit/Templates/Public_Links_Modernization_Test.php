@@ -95,10 +95,12 @@ final class Public_Links_Modernization_Test extends TestCase {
     }
 
     private function render_and_capture_warnings( callable $render_callback, array &$warnings ): string {
-        set_error_handler( function ( $errno, $errstr, $errfile, $errline ) use ( &$warnings ) {
-            $warnings[] = "$errstr on $errfile:$errline";
-            return true;
-        } );
+        set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+            function ( $errno, $errstr, $errfile, $errline ) use ( &$warnings ) {
+                $warnings[] = "$errstr on $errfile:$errline";
+                return true;
+            }
+        );
 
         try {
             return (string) $render_callback();
@@ -126,7 +128,7 @@ final class Public_Links_Modernization_Test extends TestCase {
         $event->leagues = [ $league1, $league2 ];
 
         $email_presenter = new Email_Shortcode_Presenter(
-            tournament_service: $this->createStub( Tournament_Service::class ),
+            tournament_lookup: $this->createStub( Tournament_Service::class ),
             competition_service: $this->createStub( Competition_Service::class ),
             team_service: $this->createStub( Team_Service::class ),
             fixture_link_service: $this->createStub( \Racketmanager\Services\Fixture\Fixture_Link_Service::class ),
@@ -141,9 +143,12 @@ final class Public_Links_Modernization_Test extends TestCase {
         $this->assertSame( 'https://tennis.example.com/league/women-division-1/2024/', $vars['league_urls'][102] );
 
         $warnings = [];
-        $html     = $this->render_and_capture_warnings( function () use ( $vars ) {
-            return $this->view_renderer->render_to_string( 'event/constitution', [], $vars );
-        }, $warnings );
+        $html     = $this->render_and_capture_warnings(
+            function () use ( $vars ) {
+                return $this->view_renderer->render_to_string( 'event/constitution', [], $vars );
+            },
+            $warnings
+        );
 
         $this->assertEmpty( $warnings );
         $this->assertStringContainsString( 'https://tennis.example.com/league/men-division-1/2024/', $html );
@@ -184,9 +189,12 @@ final class Public_Links_Modernization_Test extends TestCase {
         $this->assertSame( 'https://tennis.example.com/league/group-a/round-2024-r1/', $vars['league_urls'][201] );
 
         $warnings = [];
-        $html     = $this->render_and_capture_warnings( function () use ( $vars ) {
-            return $this->view_renderer->render_to_string( 'event/constitution', [], $vars );
-        }, $warnings );
+        $html     = $this->render_and_capture_warnings(
+            function () use ( $vars ) {
+                return $this->view_renderer->render_to_string( 'event/constitution', [], $vars );
+            },
+            $warnings
+        );
 
         $this->assertEmpty( $warnings );
         $this->assertStringContainsString( 'https://tennis.example.com/league/group-a/round-2024-r1/', $html );
@@ -257,9 +265,12 @@ final class Public_Links_Modernization_Test extends TestCase {
         );
 
         $warnings = [];
-        $html     = $this->render_and_capture_warnings( function () use ( $presenter, $vm ) {
-            return $presenter->render( $vm );
-        }, $warnings );
+        $html     = $this->render_and_capture_warnings(
+            function () use ( $presenter, $vm ) {
+                return $presenter->render( $vm );
+            },
+            $warnings
+        );
 
         $this->assertEmpty( $warnings );
         $this->assertStringContainsString( '/custom/league/division-one/2024/team/club-a-1/', $html );
@@ -278,9 +289,12 @@ final class Public_Links_Modernization_Test extends TestCase {
         );
 
         $warnings_last5 = [];
-        $html_last5     = $this->render_and_capture_warnings( function () use ( $presenter, $vm_last5 ) {
-            return $presenter->render( $vm_last5 );
-        }, $warnings_last5 );
+        $html_last5     = $this->render_and_capture_warnings(
+            function () use ( $presenter, $vm_last5 ) {
+                return $presenter->render( $vm_last5 );
+            },
+            $warnings_last5
+        );
 
         $this->assertEmpty( $warnings_last5 );
         $this->assertStringContainsString( '/custom/league/division-one/2024/team/club-a-1/', $html_last5 );
@@ -296,9 +310,12 @@ final class Public_Links_Modernization_Test extends TestCase {
         );
 
         $warnings_unsupplied = [];
-        $html_unsupplied     = $this->render_and_capture_warnings( function () use ( $presenter, $vm_unsupplied ) {
-            return $presenter->render( $vm_unsupplied );
-        }, $warnings_unsupplied );
+        $html_unsupplied     = $this->render_and_capture_warnings(
+            function () use ( $presenter, $vm_unsupplied ) {
+                return $presenter->render( $vm_unsupplied );
+            },
+            $warnings_unsupplied
+        );
 
         $this->assertEmpty( $warnings_unsupplied );
         $this->assertStringContainsString( '/league/division-one/2024/team/club-a-1/', $html_unsupplied );
@@ -339,11 +356,18 @@ final class Public_Links_Modernization_Test extends TestCase {
         );
 
         $warnings = [];
-        $html     = $this->render_and_capture_warnings( function () use ( $presented_titles ) {
-            return $this->view_renderer->render_to_string( 'player/titles', [], [
-                'titles' => $presented_titles,
-            ] );
-        }, $warnings );
+        $html     = $this->render_and_capture_warnings(
+            function () use ( $presented_titles ) {
+                return $this->view_renderer->render_to_string(
+                    'player/titles',
+                    [],
+                    [
+                        'titles' => $presented_titles,
+                    ]
+                );
+            },
+            $warnings
+        );
 
         $this->assertEmpty( $warnings );
         $this->assertStringContainsString( '/tournament/annual-open-tournament/', $html );
@@ -378,15 +402,22 @@ final class Public_Links_Modernization_Test extends TestCase {
         ];
 
         $warnings = [];
-        $html     = $this->render_and_capture_warnings( function () use ( $club, $event, $player_stat, $player_links ) {
-            return $this->view_renderer->render_to_string( 'club/event', [], [
-                'club'           => $club,
-                'event'          => $event,
-                'current_season' => $event->current_season,
-                'player_stats'   => [ $player_stat ],
-                'player_links'   => $player_links,
-            ] );
-        }, $warnings );
+        $html     = $this->render_and_capture_warnings(
+            function () use ( $club, $event, $player_stat, $player_links ) {
+                return $this->view_renderer->render_to_string(
+                    'club/event',
+                    [],
+                    [
+                        'club'           => $club,
+                        'event'          => $event,
+                        'current_season' => $event->current_season,
+                        'player_stats'   => [ $player_stat ],
+                        'player_links'   => $player_links,
+                    ]
+                );
+            },
+            $warnings
+        );
 
         $this->assertEmpty( $warnings );
         $this->assertStringContainsString( '/leagues/mens-singles-league/2024/player/john-smith/', $html );
@@ -402,16 +433,18 @@ final class Public_Links_Modernization_Test extends TestCase {
         $tournament_presenter  = new Tournament_Presenter();
 
         $club_selection = $this->createStub( Club_Entry_Selection_Service::class );
-        $club_selection->method( 'available_clubs' )->willReturn( [
-            (object) [
-                'id'        => 10,
-                'shortcode' => 'WHC',
-            ],
-            (object) [
-                'id'        => 20,
-                'shortcode' => 'LTC',
-            ],
-        ] );
+        $club_selection->method( 'available_clubs' )->willReturn(
+            [
+                (object) [
+                    'id'        => 10,
+                    'shortcode' => 'WHC',
+                ],
+                (object) [
+                    'id'        => 20,
+                    'shortcode' => 'LTC',
+                ],
+            ]
+        );
 
         $competition_service = $this->createStub( Competition_Service::class );
         $competition = Competition_Test_Factory::create(
@@ -432,7 +465,10 @@ final class Public_Links_Modernization_Test extends TestCase {
         $handler = new Get_Competition_Entry_Handler(
             club_entry_selection: $club_selection,
             competition_service: $competition_service,
-            tournament_service: $this->createStub( Tournament_Service::class ),
+            tournament_event: $this->createStub( Tournament_Service::class ),
+            tournament_lookup: $this->createStub( Tournament_Service::class ),
+            tournament_overview: $this->createStub( Tournament_Service::class ),
+            tournament_player: $this->createStub( Tournament_Service::class ),
             player_service: $this->createStub( Player_Service::class ),
             club_service: $this->createStub( Club_Service::class ),
             team_service: $this->createStub( Team_Service::class ),
@@ -463,9 +499,12 @@ final class Public_Links_Modernization_Test extends TestCase {
 
         $warnings = [];
         $view_presenter = new \Racketmanager\Presentation\Presenters\Shortcode_View_Presenter( $this->template_renderer );
-        $html     = $this->render_and_capture_warnings( function () use ( $view_presenter, $vm ) {
-            return $view_presenter->render( $vm );
-        }, $warnings );
+        $html     = $this->render_and_capture_warnings(
+            function () use ( $view_presenter, $vm ) {
+                return $view_presenter->render( $vm );
+            },
+            $warnings
+        );
 
         $this->assertEmpty( $warnings );
         $this->assertStringContainsString( 'href="whc/"', $html );
@@ -566,13 +605,20 @@ final class Public_Links_Modernization_Test extends TestCase {
         ];
 
         $warnings = [];
-        $html     = $this->render_and_capture_warnings( function () use ( $fixture1, $fixture2, $match_tooltips ) {
-            return $this->view_renderer->render_to_string( 'league/last-5', [], [
-                'matches'        => [ $fixture1, $fixture2 ],
-                'team_id'        => 1,
-                'match_tooltips' => $match_tooltips,
-            ] );
-        }, $warnings );
+        $html     = $this->render_and_capture_warnings(
+            function () use ( $fixture1, $fixture2, $match_tooltips ) {
+                return $this->view_renderer->render_to_string(
+                    'league/last-5',
+                    [],
+                    [
+                        'matches'        => [ $fixture1, $fixture2 ],
+                        'team_id'        => 1,
+                        'match_tooltips' => $match_tooltips,
+                    ]
+                );
+            },
+            $warnings
+        );
 
         $this->assertEmpty( $warnings );
         $this->assertStringContainsString( 'match__status winner', $html );
@@ -650,12 +696,19 @@ final class Public_Links_Modernization_Test extends TestCase {
         $this->assertSame( '/league/division-1/2026/team/westcliff-2/', $player_links[102]['team_link'] );
 
         $warnings = [];
-        $html     = $this->render_and_capture_warnings( function () use ( $league, $player_links ) {
-            return $this->view_renderer->render_to_string( 'league/players-tennis', [], [
-                'league'       => $league,
-                'player_links' => $player_links,
-            ] );
-        }, $warnings );
+        $html     = $this->render_and_capture_warnings(
+            function () use ( $league, $player_links ) {
+                return $this->view_renderer->render_to_string(
+                    'league/players-tennis',
+                    [],
+                    [
+                        'league'       => $league,
+                        'player_links' => $player_links,
+                    ]
+                );
+            },
+            $warnings
+        );
 
         $this->assertEmpty( $warnings );
         $this->assertStringContainsString( 'href="/league/division-1/2026/player/alice-smith/"', $html );
@@ -701,12 +754,19 @@ final class Public_Links_Modernization_Test extends TestCase {
         $player_vm        = $player_presenter->present_player( $player );
 
         $warnings = [];
-        $html     = $this->render_and_capture_warnings( function () use ( $league, $player_vm ) {
-            return $this->view_renderer->render_to_string( 'league/players-tennis', [], [
-                'league'    => $league,
-                'player_vm' => $player_vm,
-            ] );
-        }, $warnings );
+        $html     = $this->render_and_capture_warnings(
+            function () use ( $league, $player_vm ) {
+                return $this->view_renderer->render_to_string(
+                    'league/players-tennis',
+                    [],
+                    [
+                        'league'    => $league,
+                        'player_vm' => $player_vm,
+                    ]
+                );
+            },
+            $warnings
+        );
 
         $this->assertEmpty( $warnings );
         $this->assertStringContainsString( 'Alice Smith', $html );
@@ -738,12 +798,19 @@ final class Public_Links_Modernization_Test extends TestCase {
         $this->assertSame( '28 Jun 2026', $dates_vm->date_end_display );
 
         $warnings = [];
-        $html     = $this->render_and_capture_warnings( function () use ( $tournament, $dates_vm ) {
-            return $this->view_renderer->render_to_string( 'tournament/overview', [], [
-                'tournament'       => $tournament,
-                'tournament_dates' => $dates_vm,
-            ] );
-        }, $warnings );
+        $html     = $this->render_and_capture_warnings(
+            function () use ( $tournament, $dates_vm ) {
+                return $this->view_renderer->render_to_string(
+                    'tournament/overview',
+                    [],
+                    [
+                        'tournament'       => $tournament,
+                        'tournament_dates' => $dates_vm,
+                    ]
+                );
+            },
+            $warnings
+        );
 
         $this->assertEmpty( $warnings );
         $this->assertStringContainsString( 'Leigh LTC', $html );
@@ -782,12 +849,19 @@ final class Public_Links_Modernization_Test extends TestCase {
         $this->assertSame( 'TBC', $dates_vm->date_end_display );
 
         $warnings = [];
-        $html     = $this->render_and_capture_warnings( function () use ( $tournament, $dates_vm ) {
-            return $this->view_renderer->render_to_string( 'tournament/overview', [], [
-                'tournament'       => $tournament,
-                'tournament_dates' => $dates_vm,
-            ] );
-        }, $warnings );
+        $html     = $this->render_and_capture_warnings(
+            function () use ( $tournament, $dates_vm ) {
+                return $this->view_renderer->render_to_string(
+                    'tournament/overview',
+                    [],
+                    [
+                        'tournament'       => $tournament,
+                        'tournament_dates' => $dates_vm,
+                    ]
+                );
+            },
+            $warnings
+        );
 
         $this->assertEmpty( $warnings );
         $this->assertStringContainsString( 'N/A', $html );
@@ -843,9 +917,11 @@ final class Public_Links_Modernization_Test extends TestCase {
         $league_service->method( 'get_league' )->willReturn( $league );
 
         $league_repo = $this->createStub( League_Repository_Interface::class );
-        $league_repo->method( 'get_player_team' )->willReturnCallback( function( $league_id, $args ) use ( $team1, $team2 ) {
-            return ( 101 === (int) ( $args['player'] ?? 0 ) ) ? $team1 : $team2;
-        } );
+        $league_repo->method( 'get_player_team' )->willReturnCallback(
+            function ( $league_id, $args ) use ( $team1, $team2 ) {
+                return ( 101 === (int) ( $args['player'] ?? 0 ) ) ? $team1 : $team2;
+            }
+        );
         $player_service   = $this->createStub( Player_Service::class );
         $player_presenter = new Player_Presenter();
         $query_service    = $this->createStub( Player_Query_Service::class );
@@ -872,9 +948,12 @@ final class Public_Links_Modernization_Test extends TestCase {
         $this->assertSame( 'players-tennis', $vm->template );
 
         $warnings = [];
-        $html     = $this->render_and_capture_warnings( function () use ( $vm ) {
-            return $this->view_renderer->render_to_string( 'league/' . $vm->template, [], $vm->vars );
-        }, $warnings );
+        $html     = $this->render_and_capture_warnings(
+            function () use ( $vm ) {
+                return $this->view_renderer->render_to_string( 'league/' . $vm->template, [], $vm->vars );
+            },
+            $warnings
+        );
 
         $this->assertEmpty( $warnings );
         $this->assertStringContainsString( 'href="/league/division-1/2026/player/alice-smith/"', $html );
@@ -939,9 +1018,12 @@ final class Public_Links_Modernization_Test extends TestCase {
         $this->assertSame( 'players-tennis', $vm->template );
 
         $warnings = [];
-        $html     = $this->render_and_capture_warnings( function () use ( $vm ) {
-            return $this->view_renderer->render_to_string( 'league/' . $vm->template, [], $vm->vars );
-        }, $warnings );
+        $html     = $this->render_and_capture_warnings(
+            function () use ( $vm ) {
+                return $this->view_renderer->render_to_string( 'league/' . $vm->template, [], $vm->vars );
+            },
+            $warnings
+        );
 
         $this->assertEmpty( $warnings );
         $this->assertStringContainsString( 'Alice Smith', $html );
@@ -949,19 +1031,21 @@ final class Public_Links_Modernization_Test extends TestCase {
     }
 
     public function test_get_tournament_overview_handler_to_real_renderer_success(): void {
-        $overview = new \Racketmanager\Domain\DTO\Tournament\Tournament_Overview_DTO( [
-            'id'              => 25,
-            'name'            => 'Summer Tournament 2026',
-            'venue_name'      => 'Leigh LTC',
-            'num_events'      => 8,
-            'num_entries'     => 64,
-            'phase'           => 'open',
-            'date_open'       => '2026-03-23',
-            'date_closing'    => '2026-06-01',
-            'date_withdrawal' => '2026-06-05',
-            'date_start'      => '2026-06-15',
-            'date_end'        => '2026-06-28',
-        ] );
+        $overview = new \Racketmanager\Domain\DTO\Tournament\Tournament_Overview_DTO(
+            [
+                'id'              => 25,
+                'name'            => 'Summer Tournament 2026',
+                'venue_name'      => 'Leigh LTC',
+                'num_events'      => 8,
+                'num_entries'     => 64,
+                'phase'           => 'open',
+                'date_open'       => '2026-03-23',
+                'date_closing'    => '2026-06-01',
+                'date_withdrawal' => '2026-06-05',
+                'date_start'      => '2026-06-15',
+                'date_end'        => '2026-06-28',
+            ]
+        );
 
         $tournament_service = $this->createStub( Tournament_Service::class );
         $tournament_service->method( 'get_tournament_overview' )->willReturn( $overview );
@@ -976,9 +1060,12 @@ final class Public_Links_Modernization_Test extends TestCase {
         $this->assertArrayHasKey( 'tournament_dates', $vm->vars );
 
         $warnings = [];
-        $html     = $this->render_and_capture_warnings( function () use ( $vm ) {
-            return $this->view_renderer->render_to_string( 'tournament/' . $vm->template, [], $vm->vars );
-        }, $warnings );
+        $html     = $this->render_and_capture_warnings(
+            function () use ( $vm ) {
+                return $this->view_renderer->render_to_string( 'tournament/' . $vm->template, [], $vm->vars );
+            },
+            $warnings
+        );
 
         $this->assertEmpty( $warnings );
         $this->assertStringContainsString( 'Leigh LTC', $html );
@@ -990,19 +1077,21 @@ final class Public_Links_Modernization_Test extends TestCase {
     }
 
     public function test_get_tournament_overview_handler_to_real_renderer_zero_closing_date(): void {
-        $overview = new \Racketmanager\Domain\DTO\Tournament\Tournament_Overview_DTO( [
-            'id'              => 26,
-            'name'            => 'Tournament T3',
-            'venue_name'      => 'Westcliff Hard',
-            'num_events'      => 4,
-            'num_entries'     => 16,
-            'phase'           => 'open',
-            'date_open'       => '2026-03-23',
-            'date_closing'    => '0000-00-00',
-            'date_withdrawal' => '0000-00-00',
-            'date_start'      => '2026-06-15',
-            'date_end'        => '2026-06-28',
-        ] );
+        $overview = new \Racketmanager\Domain\DTO\Tournament\Tournament_Overview_DTO(
+            [
+                'id'              => 26,
+                'name'            => 'Tournament T3',
+                'venue_name'      => 'Westcliff Hard',
+                'num_events'      => 4,
+                'num_entries'     => 16,
+                'phase'           => 'open',
+                'date_open'       => '2026-03-23',
+                'date_closing'    => '0000-00-00',
+                'date_withdrawal' => '0000-00-00',
+                'date_start'      => '2026-06-15',
+                'date_end'        => '2026-06-28',
+            ]
+        );
 
         $tournament_service = $this->createStub( Tournament_Service::class );
         $tournament_service->method( 'get_tournament_overview' )->willReturn( $overview );
@@ -1017,9 +1106,12 @@ final class Public_Links_Modernization_Test extends TestCase {
         $this->assertSame( 'N/A', $vm->vars['tournament_dates']->date_withdrawal_display );
 
         $warnings = [];
-        $html     = $this->render_and_capture_warnings( function () use ( $vm ) {
-            return $this->view_renderer->render_to_string( 'tournament/' . $vm->template, [], $vm->vars );
-        }, $warnings );
+        $html     = $this->render_and_capture_warnings(
+            function () use ( $vm ) {
+                return $this->view_renderer->render_to_string( 'tournament/' . $vm->template, [], $vm->vars );
+            },
+            $warnings
+        );
 
         $this->assertEmpty( $warnings );
         $this->assertStringContainsString( 'Westcliff Hard', $html );
@@ -1037,7 +1129,7 @@ final class Public_Links_Modernization_Test extends TestCase {
 
         $primary_league = (object) [
             'id'           => 10,
-            'championship' => new class {
+            'championship' => new class() {
                 public int $num_rounds = 2;
                 public function get_finals( false|int|string $round = false ): ?array {
                     $finals = [
@@ -1082,16 +1174,23 @@ final class Public_Links_Modernization_Test extends TestCase {
         ];
 
         $warnings = [];
-        $html     = $this->render_and_capture_warnings( function () use ( $club, $event, $player_stat, $primary_league ) {
-            return $this->view_renderer->render_to_string( 'club/event', [], [
-                'club'           => $club,
-                'event'          => $event,
-                'current_season' => $event->current_season,
-                'player_stats'   => [ $player_stat ],
-                'player_links'   => [ 'Bob Builder' => '/player/bob-builder/' ],
-                'primary_league' => $primary_league,
-            ] );
-        }, $warnings );
+        $html     = $this->render_and_capture_warnings(
+            function () use ( $club, $event, $player_stat, $primary_league ) {
+                return $this->view_renderer->render_to_string(
+                    'club/event',
+                    [],
+                    [
+                        'club'           => $club,
+                        'event'          => $event,
+                        'current_season' => $event->current_season,
+                        'player_stats'   => [ $player_stat ],
+                        'player_links'   => [ 'Bob Builder' => '/player/bob-builder/' ],
+                        'primary_league' => $primary_league,
+                    ]
+                );
+            },
+            $warnings
+        );
 
         $this->assertEmpty( $warnings );
         $this->assertStringContainsString( 'Player Matches', $html );

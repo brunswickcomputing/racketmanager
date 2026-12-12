@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Finance\Validators;
 
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Racketmanager\Application\Finance\Ports\Finance_Validator_Interface;
 use stdClass;
 use Throwable;
@@ -46,10 +46,10 @@ final class Finance_Input_Validator implements Finance_Validator_Interface {
     /**
      * Constructor.
      *
-     * @param Competition_Service_Interface|null $competition_service Competition service port.
+     * @param Competition_Lookup_Interface|null $competition_service Competition service port.
      */
     public function __construct(
-        private readonly ?Competition_Service_Interface $competition_service = null,
+        private readonly ?Competition_Lookup_Interface $competition_service = null,
     ) {
     }
 

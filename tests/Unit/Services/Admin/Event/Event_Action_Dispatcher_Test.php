@@ -12,7 +12,7 @@ use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Primary_League_Interface;
 use Racketmanager\Services\Admin\Event\Event_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition\Competition_Season_Service;
@@ -31,6 +31,7 @@ final class Event_Action_Dispatcher_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
+        // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
         $GLOBALS['wpdb']              = new class( 'test', 'test', 'test', 'localhost' ) extends \wpdb {
             public $insert_id = 5;
             public $racketmanager_events = 'events';
@@ -129,7 +130,7 @@ final class Event_Action_Dispatcher_Test extends TestCase {
         ?Event_Repository_Interface $event_repository = null,
         ?League_Service $league_service = null,
         ?Competition_Season_Service $competition_season_service = null,
-        ?Event_Query_Service_Interface $event_query_service = null
+        ?Event_Primary_League_Interface $event_query_service = null
     ): Event_Action_Dispatcher {
         return new Event_Action_Dispatcher(
             $competition_service,
@@ -137,7 +138,7 @@ final class Event_Action_Dispatcher_Test extends TestCase {
             $guard,
             $event_repository ?? $this->make_event_repository(),
             $league_service ?? $this->createStub( League_Service::class ),
-            $event_query_service ?? $this->createStub( Event_Query_Service_Interface::class )
+            $event_query_service ?? $this->createStub( Event_Primary_League_Interface::class )
         );
     }
 
@@ -251,19 +252,19 @@ final class Event_Action_Dispatcher_Test extends TestCase {
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
         self::assertIsArray( $result->flash_data );
         self::assertArrayHasKey( 'form_data', $result->flash_data );
-        $formData = $result->flash_data['form_data'];
+        $formData = $result->flash_data['form_data']; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 
-        self::assertArrayNotHasKey( 'racketmanager_nonce', $formData );
-        self::assertArrayNotHasKey( '_wpnonce', $formData );
-        self::assertArrayNotHasKey( 'user_password', $formData );
-        self::assertArrayNotHasKey( 'unknown_param', $formData );
-        self::assertArrayNotHasKey( 'addEventConfig', $formData );
+        self::assertArrayNotHasKey( 'racketmanager_nonce', $formData ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+        self::assertArrayNotHasKey( '_wpnonce', $formData ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+        self::assertArrayNotHasKey( 'user_password', $formData ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+        self::assertArrayNotHasKey( 'unknown_param', $formData ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+        self::assertArrayNotHasKey( 'addEventConfig', $formData ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
 
-        self::assertSame( 'Singles Championship', $formData['event_name'] );
-        self::assertSame( 'MD', $formData['type'] );
-        self::assertSame( 'open', $formData['age_limit'] );
-        self::assertSame( 'sets', $formData['scoring'] );
-        self::assertSame( '3', $formData['num_sets'] );
+        self::assertSame( 'Singles Championship', $formData['event_name'] ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+        self::assertSame( 'MD', $formData['type'] ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+        self::assertSame( 'open', $formData['age_limit'] ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+        self::assertSame( 'sets', $formData['scoring'] ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
+        self::assertSame( '3', $formData['num_sets'] ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
         self::assertSame(
             array(
                 '1'      => '1',
@@ -271,7 +272,7 @@ final class Event_Action_Dispatcher_Test extends TestCase {
                     'day' => '2',
                 ),
             ),
-            $formData['match_days_allowed']
+            $formData['match_days_allowed'] // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase
         );
     }
 
@@ -381,10 +382,12 @@ final class Event_Action_Dispatcher_Test extends TestCase {
         $dispatcher = $this->make_dispatcher( $competition_service, $guard, event_repository: $event_repository, league_service: $league_service );
         $result = $dispatcher->handle(
             array( 'competition_id' => '1' ),
-            $this->create_event_payload( array(
-                'event_name' => 'Men Singles',
-                'type'       => 'singles',
-            ) )
+            $this->create_event_payload(
+                array(
+                    'event_name' => 'Men Singles',
+                    'type'       => 'singles',
+                )
+            )
         );
 
         self::assertSame( 'Event added', $result->message );
@@ -444,9 +447,12 @@ final class Event_Action_Dispatcher_Test extends TestCase {
         $dispatcher = $this->make_dispatcher( $competition_service, $guard );
         $result = $dispatcher->handle(
             array( 'competition_id' => '1', 'event_id' => '10' ),
-            $this->create_event_payload( array(
-                'event_id' => '10',
-            ), 'updateEventConfig' )
+            $this->create_event_payload(
+                array(
+                    'event_id' => '10',
+                ),
+                'updateEventConfig'
+            )
         );
 
         self::assertSame( 'Event config updated', $result->message );
@@ -476,9 +482,12 @@ final class Event_Action_Dispatcher_Test extends TestCase {
         $dispatcher = $this->make_dispatcher( $competition_service, $guard );
         $result = $dispatcher->handle(
             array( 'competition_id' => '1', 'event_id' => '10' ),
-            $this->create_event_payload( array(
-                'event_id' => '10',
-            ), 'updateEventConfig' )
+            $this->create_event_payload(
+                array(
+                    'event_id' => '10',
+                ),
+                'updateEventConfig'
+            )
         );
 
         self::assertSame( 'No updates', $result->message );
@@ -520,7 +529,7 @@ final class Event_Action_Dispatcher_Test extends TestCase {
             ->with( 1 )
             ->willReturn( $competition );
 
-        $event_query_service = $this->createMock( Event_Query_Service_Interface::class );
+        $event_query_service = $this->createMock( Event_Primary_League_Interface::class );
         $event_query_service->expects( self::once() )
             ->method( 'get_primary_league_id' )
             ->with( $event )
@@ -598,7 +607,7 @@ final class Event_Action_Dispatcher_Test extends TestCase {
             ->with( 1 )
             ->willReturn( $competition );
 
-        $event_query_service = $this->createMock( Event_Query_Service_Interface::class );
+        $event_query_service = $this->createMock( Event_Primary_League_Interface::class );
         $event_query_service->expects( self::never() )->method( 'get_primary_league_id' );
 
         $event_repository = $this->make_event_repository();
@@ -656,7 +665,7 @@ final class Event_Action_Dispatcher_Test extends TestCase {
             ->with( 1 )
             ->willReturn( $competition );
 
-        $event_query_service = $this->createMock( Event_Query_Service_Interface::class );
+        $event_query_service = $this->createMock( Event_Primary_League_Interface::class );
         $event_query_service->expects( self::once() )
             ->method( 'get_primary_league_id' )
             ->with( $event )
@@ -767,10 +776,12 @@ final class Event_Action_Dispatcher_Test extends TestCase {
         $dispatcher = $this->make_dispatcher( $competition_service, $guard, event_repository: $event_repository, league_service: $league_service );
         $result     = $dispatcher->handle(
             array( 'competition_id' => '1' ),
-            $this->create_event_payload( array(
-                'event_name' => 'Test Event',
-                'type'       => 'singles',
-            ) )
+            $this->create_event_payload(
+                array(
+                    'event_name' => 'Test Event',
+                    'type'       => 'singles',
+                )
+            )
         );
 
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );

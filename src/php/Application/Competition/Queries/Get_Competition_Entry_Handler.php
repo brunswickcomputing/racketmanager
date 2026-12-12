@@ -3,17 +3,21 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Competition\Queries;
 
+use Racketmanager\Domain\Player\Player_Age;
 use BackedEnum;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Competition\DTOs\Competition_Entry_Result;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Club_Team_Query_Interface;
+use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Event_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Overview_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Player_Query_Interface;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
@@ -57,29 +61,35 @@ final readonly class Get_Competition_Entry_Handler {
      * Initialises the service with required dependencies.
      *
      * @param Club_Entry_Selection_Service        $club_entry_selection Service for club entry selection operations.
-     * @param Competition_Service_Interface       $competition_service Service for competition operations.
-     * @param Tournament_Service_Interface        $tournament_service Service for tournament operations.
-     * @param Player_Service_Interface            $player_service Service for player operations.
+     * @param Competition_Event_Lookup_Interface  $competition_service Service for competition operations.
+     * @param Tournament_Event_Query_Interface    $tournament_event Tournament event port.
+     * @param Tournament_Lookup_Interface         $tournament_lookup Tournament lookup port.
+     * @param Tournament_Overview_Query_Interface $tournament_overview Tournament overview port.
+     * @param Tournament_Player_Query_Interface   $tournament_player Tournament player port.
+     * @param Player_Reader_Interface             $player_service Service for player operations.
      * @param Club_Service_Interface              $club_service Service for club operations.
      * @param Team_Service_Interface              $team_service Service for team operations.
      * @param Registration_Service_Interface      $registration_service Service for registration operations.
      * @param Competition_Entry_Service_Interface $competition_entry_service Service for competition entry operations.
      * @param Finance_Service_Interface           $finance_service Service for finance operations.
-     * @param Event_Query_Service_Interface       $event_query_service Service for event query operations.
+     * @param Event_Club_Team_Query_Interface     $event_query_service Service for event query operations.
      *
      * @return void
      */
     public function __construct(
         private Club_Entry_Selection_Service $club_entry_selection,
-        private Competition_Service_Interface $competition_service,
-        private Tournament_Service_Interface $tournament_service,
-        private Player_Service_Interface $player_service,
+        private Competition_Event_Lookup_Interface $competition_service,
+        private Tournament_Event_Query_Interface $tournament_event,
+        private Tournament_Lookup_Interface $tournament_lookup,
+        private Tournament_Overview_Query_Interface $tournament_overview,
+        private Tournament_Player_Query_Interface $tournament_player,
+        private Player_Reader_Interface $player_service,
         private Club_Service_Interface $club_service,
         private Team_Service_Interface $team_service,
         private Registration_Service_Interface $registration_service,
         private Competition_Entry_Service_Interface $competition_entry_service,
         private Finance_Service_Interface $finance_service,
-        private Event_Query_Service_Interface $event_query_service
+        private Event_Club_Team_Query_Interface $event_query_service
     ) {
     }
 
@@ -116,7 +126,7 @@ final readonly class Get_Competition_Entry_Handler {
      */
     private function resolve_tournament( ?string $tournament_name ): Competition_Entry_Result|Tournament|null {
         try {
-            return $this->tournament_service->get_tournament_by_name( (string) $tournament_name );
+            return $this->tournament_lookup->get_tournament_by_name( (string) $tournament_name );
         } catch ( Tournament_Not_Found_Exception $e ) {
             return Competition_Entry_Result::error( $e->getMessage() );
         }
@@ -672,11 +682,11 @@ final readonly class Get_Competition_Entry_Handler {
      * @return int Player's age or 0 if player or birth year is missing.
      */
     private function calculate_player_age( ?Player $player, string $tournament_end_date ): int {
-        if ( empty( $player?->year_of_birth ) ) {
-            return 0;
+        $year_of_birth = $player?->year_of_birth;
+        if ( empty( $year_of_birth ) ) {
+            $year_of_birth = null;
         }
-
-        return (int) substr( $tournament_end_date, 0, 4 ) - (int) $player->year_of_birth;
+        return Player_Age::calculate( $year_of_birth, $tournament_end_date );
     }
 
     /**
@@ -725,7 +735,7 @@ final readonly class Get_Competition_Entry_Handler {
         $player_entries = [];
 
         foreach ( $events as $event ) {
-            $entry_details = $this->tournament_service->get_player_entry_for_event( $event->get_id(), $player_id, $season );
+            $entry_details = $this->tournament_player->get_player_entry_for_event( $event->get_id(), $player_id, $season );
             if ( ! $entry_details ) {
                 continue;
             }
@@ -764,10 +774,10 @@ final readonly class Get_Competition_Entry_Handler {
         $season        = $tournament->get_season();
         $player_age    = $this->calculate_player_age( $player, $tournament->date_end );
 
-        $tournament->set_fees( $this->tournament_service->get_fees( $tournament_id ) );
+        $tournament->set_fees( $this->tournament_overview->get_fees( $tournament_id ) );
         $tournament->set_payments( $this->finance_service->get_tournament_paid_total_for_player( $player_id, $tournament_id ) );
 
-        $raw_events     = $this->tournament_service->get_events_for_tournament( $tournament_id );
+        $raw_events     = $this->tournament_event->get_events_for_tournament( $tournament_id );
         $allowed_events = array_values(
             array_filter(
                 $raw_events,

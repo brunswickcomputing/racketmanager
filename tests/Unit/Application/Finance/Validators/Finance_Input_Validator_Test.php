@@ -3,8 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Application\Finance\Validators;
 
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\Finance\Validators\Finance_Input_Validator;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
@@ -54,7 +54,7 @@ final class Finance_Input_Validator_Test extends TestCase {
 
     public function test_competition_lookup_uses_numeric_or_normalized_name_and_reports_legacy_errors(): void {
         $competition = Competition_Test_Factory::create();
-        $service     = $this->createMock( Competition_Service_Interface::class );
+        $service     = $this->createMock( Competition_Lookup_Interface::class );
         $service->expects( self::once() )
             ->method( 'get_by_id' )
             ->with( 12 )
@@ -64,7 +64,7 @@ final class Finance_Input_Validator_Test extends TestCase {
         $valid->competition( '12' );
         self::assertFalse( $valid->has_errors() );
 
-        $missing_service = $this->createMock( Competition_Service_Interface::class );
+        $missing_service = $this->createMock( Competition_Lookup_Interface::class );
         $missing_service->expects( self::once() )
             ->method( 'get_competition' )
             ->with( 'Summer League', 'name' )
@@ -82,7 +82,7 @@ final class Finance_Input_Validator_Test extends TestCase {
     }
 
     public function test_exists_false_rejects_an_existing_competition(): void {
-        $service = $this->createMock( Competition_Service_Interface::class );
+        $service = $this->createMock( Competition_Lookup_Interface::class );
         $service->expects( self::once() )
             ->method( 'get_by_id' )
             ->with( 3 )

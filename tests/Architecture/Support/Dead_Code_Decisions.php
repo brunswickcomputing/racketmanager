@@ -150,21 +150,12 @@ final class Dead_Code_Decisions {
                     'start_finals',
                 ],
             ],
-            'Racketmanager\\Application\\Competition\\Ports\\Competition_Service_Interface' => [
+            'Racketmanager\\Application\\Competition\\Ports\\Competition_Event_Query_Interface' => [
                 'category' => 'PORT_INTERFACE_CONTRACT',
                 'evidence' => 'VERIFIED_PORT_CONTRACT',
-                'reason'   => 'get_events_by_query() is declared on Competition_Service_Interface and implemented by Competition_Service. Named in-repo consumer: Competition_Service_Test. No production name-call found; removing it would break the port even if current controllers query events through Event_Query_Service.',
+                'reason'   => 'get_events_by_query() is declared on Competition_Event_Query_Interface and implemented by Competition_Service. Named in-repo consumer: Competition_Service_Test. No production name-call found; removing it would break the port even if current controllers query events through Event_Query_Service.',
                 'members'  => [
                     'get_events_by_query',
-                ],
-            ],
-            'Racketmanager\\Application\\Competition\\Ports\\Event_Query_Service_Interface' => [
-                'category' => 'PORT_INTERFACE_CONTRACT',
-                'evidence' => 'VERIFIED_PORT_CONTRACT',
-                'reason'   => 'has_leagues()/set_num_leagues() are Event_Query_Service_Interface members implemented by Event_Query_Service. Named consumers: Event_Mutation_Test, Event_Purity_Test, Event_Season_Persistence_Test. Production league counts currently go through Event::set_league_count/repository count_leagues.',
-                'members'  => [
-                    'has_leagues',
-                    'set_num_leagues',
                 ],
             ],
             'Racketmanager\\Application\\Fixture\\DTOs\\Fixture_Detail_Read_Model' => [
@@ -534,6 +525,8 @@ final class Dead_Code_Decisions {
                 'evidence' => 'UNVERIFIED_DOMAIN_API',
                 'reason'   => 'Fixture aggregate score/status/group accessors and mutators (including set_group and reset_result, a business reset of match state, not a test seam). Production writes go through Fixture_Hydration_DTO and Fixture_Result_Manager; Fixture_*_Test files are named consumers.',
                 'members'  => [
+                    'set_away_points',
+                    'set_home_points',
                     'get_away_points_tie',
                     'get_away_team_id',
                     'get_home_points_tie',
@@ -570,6 +563,8 @@ final class Dead_Code_Decisions {
                 'evidence' => 'UNVERIFIED_DOMAIN_API',
                 'reason'   => 'Rubber aggregate accessors. Rubber_Hydration_DTO is the production write path; Rubber_Test / Rubber_Factory_Test are named consumers.',
                 'members'  => [
+                    'set_away_points',
+                    'set_home_points',
                     'set_match_id',
                     'set_rubber_number',
                 ],
@@ -1052,9 +1047,9 @@ final class Dead_Code_Decisions {
                 ],
             ],
             'Racketmanager\\Services\\Competition\\Event_Query_Service' => [
-                'category' => 'PORT_INTERFACE_CONTRACT',
-                'evidence' => 'VERIFIED_PORT_CONTRACT',
-                'reason'   => 'Implements Event_Query_Service_Interface::has_leagues/set_num_leagues. Named consumers: Event_Mutation_Test, Event_Purity_Test, Event_Season_Persistence_Test. Production league counts currently use repository count_leagues.',
+                'category' => 'TEST_ONLY_HELPER',
+                'evidence' => 'NAMED_TEST_CONSUMER',
+                'reason'   => 'Public Event_Query_Service::has_leagues/set_num_leagues are on no port and have no production caller; only tests call them. Named consumers: Event_Mutation_Test, Event_Purity_Test, Event_Season_Persistence_Test. Risk if removed: those three tests lose coverage of the league count helpers. Production league counts currently use repository count_leagues.',
                 'members'  => [
                     'has_leagues',
                     'set_num_leagues',
@@ -1063,7 +1058,7 @@ final class Dead_Code_Decisions {
             'Racketmanager\\Services\\Competition_Service' => [
                 'category' => 'PORT_INTERFACE_CONTRACT',
                 'evidence' => 'VERIFIED_PORT_CONTRACT',
-                'reason'   => 'Implements Competition_Service_Interface::get_events_by_query. Named consumer: Competition_Service_Test. Production event lists currently use Event_Query_Service.',
+                'reason'   => 'Implements Competition_Event_Query_Interface::get_events_by_query. Named consumer: Competition_Service_Test. Production event lists currently use Event_Query_Service.',
                 'members'  => [
                     'get_events_by_query',
                 ],

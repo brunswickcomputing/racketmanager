@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Fixture;
 
+use Racketmanager\Domain\Fixture\Player_Cap_Update_Policy;
 use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Update_Authorizer_Interface;
@@ -20,6 +21,16 @@ use stdClass;
  */
 class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface, Fixture_Permission_Service_Interface {
 
+    /**
+     *   Construct.
+     *
+     * @param Fixture_Repository_Interface $fixture_repository Parameter value.
+     * @param League_Repository_Interface  $league_repository Parameter value.
+     * @param Team_Repository_Interface    $team_repository Parameter value.
+     * @param Club_Repository_Interface    $club_repository Parameter value.
+     * @param Registration_Service         $registration_service Parameter value.
+     * @param array                        $options Parameter value.
+     */
     public function __construct(
         private readonly Fixture_Repository_Interface $fixture_repository,
         private readonly League_Repository_Interface $league_repository,
@@ -33,7 +44,7 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
     /**
      * Check whether match update allowed
      *
-     * @param int|Fixture $fixture_id
+     * @param int|Fixture $fixture_id parameter value.
      *
      * @return object
      */
@@ -50,6 +61,8 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Get fixture entity from ID or instance.
+     *
+     * @param int|Fixture|null $fixture_id Parameter value.
      */
     private function get_fixture_entity( int|Fixture|null $fixture_id ): ?Fixture {
         if ( $fixture_id instanceof Fixture ) {
@@ -61,6 +74,9 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Validate prerequisites and evaluate permissions.
+     *
+     * @param Fixture $fixture Parameter value.
+     * @param object  $context Parameter value.
      */
     private function validate_and_evaluate_permissions( Fixture $fixture, object $context ): object {
         if ( ! is_user_logged_in() || ! get_current_user_id() ) {
@@ -76,6 +92,13 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Build a standard permission response object.
+     *
+     * @param bool   $can_update Parameter value.
+     * @param string $type Parameter value.
+     * @param string $team Parameter value.
+     * @param string $message Parameter value.
+     * @param bool   $approval Parameter value.
+     * @param bool   $update Parameter value.
      */
     private function build_permission_response( bool $can_update, string $type = '', string $team = '', string $message = '', bool $approval = false, bool $update = false ): object {
         return (object) [
@@ -90,6 +113,8 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Prepare context for permission evaluation.
+     *
+     * @param Fixture $fixture Parameter value.
      */
     private function prepare_permission_context( Fixture $fixture ): object {
         $home_team = $this->team_repository->find_by_id( (int) $fixture->get_home_team() );
@@ -106,6 +131,9 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Main permission evaluation logic.
+     *
+     * @param Fixture $fixture Parameter value.
+     * @param object  $context Parameter value.
      */
     private function evaluate_permissions( Fixture $fixture, object $context ): object {
         if ( $this->current_user_can( 'manage_racketmanager' ) ) {
@@ -121,6 +149,8 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Wrapper for current_user_can to allow mocking.
+     *
+     * @param string $capability Parameter value.
      */
     protected function current_user_can( string $capability ): bool {
         return current_user_can( $capability );
@@ -135,14 +165,17 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Evaluate permissions for non-admin users.
+     *
+     * @param Fixture $fixture Parameter value.
+     * @param object  $context Parameter value.
      */
     private function evaluate_non_admin_permissions( Fixture $fixture, object $context ): object {
         $user_role = $this->identify_user_role( $fixture, $context );
         if ( ! $user_role->type ) {
-            $comp_type = $context->league->get_competition_type();
-            $options = $this->get_options();
+            $comp_type  = $context->league->get_competition_type();
+            $options    = $this->get_options();
             $capability = $options[ $comp_type ]['matchCapability'] ?? 'none';
-            $entry     = $options[ $comp_type ]['resultEntry'] ?? 'home';
+            $entry      = $options[ $comp_type ]['resultEntry'] ?? 'home';
 
             if ( 'player' === $capability ) {
                 return $this->evaluate_regular_player_permissions( $fixture, $context, $entry );
@@ -156,6 +189,9 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Identify the user's role in the context of the fixture.
+     *
+     * @param Fixture $fixture Parameter value.
+     * @param object  $context Parameter value.
      */
     private function identify_user_role( Fixture $fixture, object $context ): object {
         $sec_role = $this->identify_secretary_role( $context );
@@ -168,56 +204,89 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Identify if the user is a match secretary for either club.
+     *
+     * @param object $context Parameter value.
      */
     private function identify_secretary_role( object $context ): object {
         $home_club = $this->club_repository->find_by_id( $context->home_team->get_club_id() );
         $away_club = $this->club_repository->find_by_id( $context->away_team->get_club_id() );
 
         if ( isset( $home_club->match_secretary->id ) && intval( $home_club->match_secretary->id ) === $context->userid ) {
-            return (object) [ 'type' => 'matchsecretary', 'team' => 'home' ];
+            return (object) [
+                'type' => 'matchsecretary',
+                'team' => 'home',
+            ];
         }
 
         if ( isset( $away_club->match_secretary->id ) && intval( $away_club->match_secretary->id ) === $context->userid ) {
-            return (object) [ 'type' => 'matchsecretary', 'team' => 'away' ];
+            return (object) [
+                'type' => 'matchsecretary',
+                'team' => 'away',
+            ];
         }
 
-        return (object) [ 'type' => '', 'team' => '' ];
+        return (object) [
+            'type' => '',
+            'team' => '',
+        ];
     }
 
     /**
      * Identify if the user is a captain for either team.
+     *
+     * @param Fixture $fixture Parameter value.
+     * @param object  $context Parameter value.
      */
     private function identify_captain_role( Fixture $fixture, object $context ): object {
         $current_user_id = $this->get_current_user_id();
 
         if ( $fixture->get_home_approver() && intval( $fixture->get_home_approver() ) === $current_user_id ) {
-            return (object) [ 'type' => 'captain', 'team' => 'home' ];
+            return (object) [
+                'type' => 'captain',
+                'team' => 'home',
+            ];
         }
 
         if ( $fixture->get_away_approver() && intval( $fixture->get_away_approver() ) === $current_user_id ) {
-            return (object) [ 'type' => 'captain', 'team' => 'away' ];
+            return (object) [
+                'type' => 'captain',
+                'team' => 'away',
+            ];
         }
 
-        // Check if the user is a captain of either team in the team repository
+        // Check if the user is a captain of either team in the team repository.
         if ( ! empty( $context->home_team ) && $this->team_repository->find_captain( (int) $context->home_team->get_club_id(), $current_user_id ) ) {
-            return (object) [ 'type' => 'captain', 'team' => 'home' ];
+            return (object) [
+                'type' => 'captain',
+                'team' => 'home',
+            ];
         }
 
         if ( ! empty( $context->away_team ) && $this->team_repository->find_captain( (int) $context->away_team->get_club_id(), $current_user_id ) ) {
-            return (object) [ 'type' => 'captain', 'team' => 'away' ];
+            return (object) [
+                'type' => 'captain',
+                'team' => 'away',
+            ];
         }
 
-        return (object) [ 'type' => '', 'team' => '' ];
+        return (object) [
+            'type' => '',
+            'team' => '',
+        ];
     }
 
     /**
      * Evaluate permissions based on identified role and competition settings.
+     *
+     * @param Fixture $fixture Parameter value.
+     * @param object  $context Parameter value.
+     * @param object  $user_role Parameter value.
      */
     private function evaluate_role_permissions( Fixture $fixture, object $context, object $user_role ): object {
-        $comp_type = $context->league->get_competition_type();
-        $options = $this->get_options();
+        $comp_type  = $context->league->get_competition_type();
+        $options    = $this->get_options();
         $capability = $options[ $comp_type ]['matchCapability'] ?? 'none';
-        $entry     = $options[ $comp_type ]['resultEntry'] ?? 'home';
+        $entry      = $options[ $comp_type ]['resultEntry'] ?? 'home';
 
         return $this->dispatch_role_evaluation( $fixture, $context, $user_role, $capability, $entry );
     }
@@ -231,6 +300,12 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Dispatch permission evaluation based on capability setting.
+     *
+     * @param Fixture $fixture Parameter value.
+     * @param object  $context Parameter value.
+     * @param object  $user_role Parameter value.
+     * @param string  $capability Parameter value.
+     * @param string  $entry Parameter value.
      */
     private function dispatch_role_evaluation( Fixture $fixture, object $context, object $user_role, string $capability, string $entry ): object {
         if ( 'none' === $capability ) {
@@ -246,6 +321,12 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Evaluate role permissions when capability is 'player' or other.
+     *
+     * @param Fixture $fixture Parameter value.
+     * @param object  $context Parameter value.
+     * @param object  $user_role Parameter value.
+     * @param string  $capability Parameter value.
+     * @param string  $entry Parameter value.
      */
     private function evaluate_player_capability_role_permissions( Fixture $fixture, object $context, object $user_role, string $capability, string $entry ): object {
         if ( 'player' === $capability ) {
@@ -257,11 +338,15 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Evaluate permissions for 'captain' match capability.
+     *
+     * @param Fixture $fixture Parameter value.
+     * @param object  $user_role Parameter value.
+     * @param string  $entry Parameter value.
      */
     private function evaluate_captain_permissions( Fixture $fixture, object $user_role, string $entry ): object {
         if ( 'home' === $user_role->team ) {
             $can_update = 'P' === $fixture->get_confirmed() && empty( $fixture->get_winner_id() );
-            $message = ! $can_update ? 'matchAlreadyConfirmed' : '';
+            $message    = ! $can_update ? 'matchAlreadyConfirmed' : '';
             return $this->build_permission_response( $can_update, $user_role->type, 'home', $message, false, $can_update );
         }
 
@@ -270,6 +355,10 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Evaluate permissions for away captain.
+     *
+     * @param Fixture $fixture Parameter value.
+     * @param object  $user_role Parameter value.
+     * @param string  $entry Parameter value.
      */
     private function evaluate_away_captain_permissions( Fixture $fixture, object $user_role, string $entry ): object {
         if ( 'away' === $user_role->team ) {
@@ -281,16 +370,20 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Evaluate entry-specific permissions for away captain.
+     *
+     * @param Fixture $fixture Parameter value.
+     * @param object  $user_role Parameter value.
+     * @param string  $entry Parameter value.
      */
     private function evaluate_away_captain_entry_permissions( Fixture $fixture, object $user_role, string $entry ): object {
         if ( 'home' === $entry ) {
             $can_update = 'P' === $fixture->get_confirmed() && empty( $fixture->get_winner_id() );
-            $message = ! $can_update ? 'notHomeCaptain' : '';
+            $message    = ! $can_update ? 'notHomeCaptain' : '';
             return $this->build_permission_response( $can_update, $user_role->type, 'away', $message, $can_update );
         }
         if ( 'either' === $entry ) {
             $can_update = 'P' === $fixture->get_confirmed() || empty( $fixture->get_winner_id() );
-            $message = ! $can_update ? 'matchAlreadyConfirmed' : '';
+            $message    = ! $can_update ? 'matchAlreadyConfirmed' : '';
             return $this->build_permission_response( $can_update, $user_role->type, 'away', $message );
         }
         return $this->build_permission_response( false, $user_role->type, $user_role->team );
@@ -298,58 +391,44 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Evaluate permissions when 'player' match capability is active.
+     *
+     * @param Fixture $fixture Parameter value.
+     * @param object  $context Parameter value.
+     * @param object  $user_role Parameter value.
+     * @param string  $entry Parameter value.
      */
     private function evaluate_player_capability_permissions( Fixture $fixture, object $context, object $user_role, string $entry ): object {
-        // If the user is captain/secretary, they have broad permissions under 'player' capability
+        // If the user is captain/secretary, they have broad permissions under 'player' capability.
         if ( 'either' === $entry || 'home' === $user_role->team || ( 'away' === $user_role->team && 'home' === $entry ) ) {
             if ( 'P' === $fixture->get_confirmed() ) {
                 $update = $this->determine_player_cap_update_mode( $fixture, $user_role->team );
-                return $this->build_permission_response( true, $user_role->type, $user_role->team, '', $update === 'approval', $update === 'update' );
+                return $this->build_permission_response( true, $user_role->type, $user_role->team, '', 'approval' === $update, 'update' === $update );
             }
             if ( empty( $fixture->get_winner_id() ) ) {
                 return $this->build_permission_response( true, $user_role->type, $user_role->team );
             }
         }
 
-        // Check if the user is a regular player
+        // Check if the user is a regular player.
         return $this->evaluate_regular_player_permissions( $fixture, $context, $entry );
     }
 
     /**
      * Determine update mode (update vs approval) for player capability.
+     *
+     * @param Fixture $fixture Parameter value.
+     * @param string  $user_team Parameter value.
      */
     private function determine_player_cap_update_mode( Fixture $fixture, string $user_team ): string {
-        if ( 'home' === $user_team ) {
-            return $this->evaluate_home_player_cap_update_mode( $fixture );
-        }
-        if ( 'away' === $user_team ) {
-            return $this->evaluate_away_player_cap_update_mode( $fixture );
-        }
-        return '';
-    }
-
-    /**
-     * Evaluate update mode for home team player.
-     */
-    private function evaluate_home_player_cap_update_mode( Fixture $fixture ): string {
-        if ( ! empty( $fixture->get_away_approver() ) ) {
-            return empty( $fixture->get_home_approver() ) ? 'approval' : '';
-        }
-        return '';
-    }
-
-    /**
-     * Evaluate update mode for away team player.
-     */
-    private function evaluate_away_player_cap_update_mode( Fixture $fixture ): string {
-        if ( ! empty( $fixture->get_home_approver() ) ) {
-            return empty( $fixture->get_away_approver() ) ? 'approval' : '';
-        }
-        return '';
+        return Player_Cap_Update_Policy::mode( $user_team, $fixture->get_home_approver(), $fixture->get_away_approver() );
     }
 
     /**
      * Evaluate permissions for a regular player (not captain/secretary).
+     *
+     * @param Fixture $fixture Parameter value.
+     * @param object  $context Parameter value.
+     * @param string  $entry Parameter value.
      */
     private function evaluate_regular_player_permissions( Fixture $fixture, object $context, string $entry ): object {
         $player_team = $this->identify_player_team( $context );
@@ -362,6 +441,11 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Dispatch regular player permission evaluation based on the entry rule.
+     *
+     * @param Fixture $fixture Parameter value.
+     * @param object  $context Parameter value.
+     * @param string  $entry Parameter value.
+     * @param string  $player_team Parameter value.
      */
     private function dispatch_regular_player_permissions( Fixture $fixture, object $context, string $entry, string $player_team ): object {
         if ( 'home' === $entry ) {
@@ -377,6 +461,8 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Identify which team(s) the current user plays for.
+     *
+     * @param object $context Parameter value.
      */
     private function identify_player_team( object $context ): string {
         $home_player = $this->registration_service->is_player_active_in_club( $context->home_team->get_club_id(), $context->userid );
@@ -387,6 +473,9 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Derive team reference from player activity status.
+     *
+     * @param bool $home_player Parameter value.
+     * @param bool $away_player Parameter value.
      */
     private function derive_player_team_ref( bool $home_player, bool $away_player ): string {
         if ( $home_player && $away_player ) {
@@ -402,6 +491,9 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Evaluate player permissions for 'home' entry rule.
+     *
+     * @param Fixture $fixture Parameter value.
+     * @param string  $player_team Parameter value.
      */
     private function evaluate_player_home_entry_permissions( Fixture $fixture, string $player_team ): object {
         if ( empty( $fixture->get_winner_id() ) ) {
@@ -419,6 +511,10 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Evaluate player permissions for 'either' entry rule.
+     *
+     * @param Fixture $fixture Parameter value.
+     * @param int     $userid Parameter value.
+     * @param string  $player_team Parameter value.
      */
     private function evaluate_player_either_entry_permissions( Fixture $fixture, int $userid, string $player_team ): object {
         if ( 'P' === $fixture->get_confirmed() ) {
@@ -434,6 +530,10 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Evaluate player permissions for 'either' entry rule when a result is pending.
+     *
+     * @param Fixture $fixture Parameter value.
+     * @param int     $userid Parameter value.
+     * @param string  $player_team Parameter value.
      */
     private function evaluate_player_either_pending_permissions( Fixture $fixture, int $userid, string $player_team ): object {
         $is_home = ( 'home' === $player_team || 'both' === $player_team );
@@ -455,6 +555,10 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Evaluate player permissions for 'either' entry rule when a result is pending for the home side.
+     *
+     * @param Fixture $fixture Parameter value.
+     * @param int     $userid Parameter value.
+     * @param string  $player_team Parameter value.
      */
     private function evaluate_player_either_home_pending_permissions( Fixture $fixture, int $userid, string $player_team ): object {
         if ( empty( $fixture->get_home_approver() ) ) {
@@ -470,6 +574,10 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
 
     /**
      * Evaluate player permissions for 'either' entry rule when a result is pending for the away side.
+     *
+     * @param Fixture $fixture Parameter value.
+     * @param int     $userid Parameter value.
+     * @param string  $player_team Parameter value.
      */
     private function evaluate_player_either_away_pending_permissions( Fixture $fixture, int $userid, string $player_team ): object {
         if ( empty( $fixture->get_away_approver() ) ) {
@@ -516,8 +624,8 @@ class Fixture_Permission_Service implements Fixture_Update_Authorizer_Interface,
     /**
      * Check if any of the player's registrations match a player in the match.
      *
-     * @param array $registrations
-     * @param array $match_players
+     * @param array $registrations parameter value.
+     * @param array $match_players parameter value.
      *
      * @return bool
      */

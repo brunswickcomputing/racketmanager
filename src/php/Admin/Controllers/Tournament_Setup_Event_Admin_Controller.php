@@ -23,12 +23,28 @@ use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Draw_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 
-readonly final class Tournament_Setup_Event_Admin_Controller {
+/**
+ * Tournament Setup Event Admin Controller.
+ */
+final readonly class Tournament_Setup_Event_Admin_Controller {
 
+    /**
+     * Construct.
+     *
+     * @param Tournament_Draw_Query_Interface  $tournament_draw Tournament draw.
+     * @param Tournament_Lookup_Interface      $tournament_lookup Tournament lookup.
+     * @param League_Service_Interface         $league_service League service.
+     * @param Draw_Action_Dispatcher_Interface $draw_action_dispatcher Draw action dispatcher.
+     * @param Action_Guard_Interface           $action_guard Action guard.
+     * @param League_Query_Service_Interface   $league_query_service League query service.
+     * @param Http_Request_Interface           $request Request.
+     */
     public function __construct(
-        private Tournament_Service_Interface $tournament_service,
+        private Tournament_Draw_Query_Interface $tournament_draw,
+        private Tournament_Lookup_Interface $tournament_lookup,
         private League_Service_Interface $league_service,
         private Draw_Action_Dispatcher_Interface $draw_action_dispatcher,
         private Action_Guard_Interface $action_guard,
@@ -38,12 +54,12 @@ readonly final class Tournament_Setup_Event_Admin_Controller {
     }
 
     /**
-     * @param array $query Query parameters
-     * @param array $post  Posted form data
+     * @param array $query Query parameters.
+     * @param array $post  Posted form data.
      * @return array{view_model?:Tournament_Setup_Page_View_Model, redirect?:string, message?:string, message_type?:bool|string}
      *
-     * @throws Invalid_Status_Exception
-     * @throws Tournament_Not_Found_Exception
+     * @throws Invalid_Status_Exception When the operation fails.
+     * @throws Tournament_Not_Found_Exception When the operation fails.
      */
     public function setup_event_page( array $query, array $post ): array {
         $this->action_guard->assert_capability( 'edit_matches' );
@@ -58,15 +74,20 @@ readonly final class Tournament_Setup_Event_Admin_Controller {
         return $this->handle_get_request( $tournament_id, $league_id, $query );
     }
 
+    /**
+     * Is post request.
+     *
+     * @return bool
+     */
     private function is_post_request(): bool {
         return $this->request->is_post();
     }
 
     /**
-     * @param int|null $tournament_id
-     * @param int|null $league_id
-     * @param array    $query
-     * @param array    $post
+     * @param int|null $tournament_id Tournament id.
+     * @param int|null $league_id League id.
+     * @param array    $query Query.
+     * @param array    $post Post.
      * @return array{redirect:string, message?:string, message_type?:bool|string}
      */
     private function handle_post_request( ?int $tournament_id, ?int $league_id, array $query, array $post ): array {
@@ -105,24 +126,24 @@ readonly final class Tournament_Setup_Event_Admin_Controller {
     }
 
     /**
-     * @param int|null $tournament_id
-     * @param int|null $league_id
-     * @param array    $query
+     * @param int|null $tournament_id Tournament id.
+     * @param int|null $league_id League id.
+     * @param array    $query Query.
      * @return array{view_model:Tournament_Setup_Page_View_Model}
      *
-     * @throws Invalid_Status_Exception
-     * @throws Tournament_Not_Found_Exception
+     * @throws Invalid_Status_Exception When the operation fails.
      */
     private function handle_get_request( ?int $tournament_id, ?int $league_id, array $query ): array {
-        $tournament = $this->tournament_service->get_tournament( $tournament_id );
+        $tournament = $this->tournament_lookup->get_tournament( $tournament_id );
         $season     = isset( $query['season'] ) ? sanitize_text_field( wp_unslash( strval( $query['season'] ) ) ) : $tournament->get_season();
 
         $league = $this->league_service->get_league( $league_id );
         if ( ! $league ) {
-            throw new Invalid_Status_Exception( __( 'League not found', 'racketmanager' ) );
+            throw new Invalid_Status_Exception( __( 'League not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
-        $match_count = $this->league_query_service->get_matches( $league,
+        $match_count = $this->league_query_service->get_matches(
+            $league,
             array(
                 'count' => true,
                 'final' => 'all',
@@ -136,7 +157,7 @@ readonly final class Tournament_Setup_Event_Admin_Controller {
             : $event_dtls['match_dates'];
 
         if ( empty( $match_dates ) ) {
-            $match_dates = $this->tournament_service->calculate_default_match_dates( $tournament, $league->event->competition );
+            $match_dates = $this->tournament_draw->calculate_default_match_dates( $tournament, $league->event->competition );
         }
 
         $vm = new Tournament_Setup_Page_View_Model(

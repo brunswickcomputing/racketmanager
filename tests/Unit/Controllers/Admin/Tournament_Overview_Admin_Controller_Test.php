@@ -20,8 +20,7 @@ use stdClass;
 require_once __DIR__ . '/../../../wp-stubs.php';
 
 #[AllowMockObjectsWithoutExpectations]
-final
-class Tournament_Overview_Admin_Controller_Test extends TestCase {
+final class Tournament_Overview_Admin_Controller_Test extends TestCase {
 
     public function test_overview_page_returns_view_model(): void {
         global $racketmanager;
@@ -29,7 +28,8 @@ class Tournament_Overview_Admin_Controller_Test extends TestCase {
             $racketmanager = new class() {
                 public $site_url = 'http://example.com';
                 public $date_format = 'Y-m-d';
-                public function get_options() { return []; }
+                public function get_options() {
+                    return []; }
             };
         }
         $tournament_id = 123;
@@ -48,7 +48,7 @@ class Tournament_Overview_Admin_Controller_Test extends TestCase {
         $tournament_obj->venue = 1;
         $tournament_obj->num_entries = 0;
         $tournament = Tournament::from_object( $tournament_obj );
-        
+
         $overview = new Tournament_Overview_DTO( [ 'id' => $tournament_id, 'name' => 'Test Tournament' ] );
         $events = [];
         $categorized_entries = [
@@ -101,6 +101,9 @@ class Tournament_Overview_Admin_Controller_Test extends TestCase {
 
         $controller = new Tournament_Overview_Admin_Controller(
             $tournament_service,
+            $tournament_service,
+            $tournament_service,
+            $tournament_service,
             $dispatcher,
             new Admin_Entry_Link_Presenter()
         );
@@ -129,15 +132,24 @@ class Tournament_Overview_Admin_Controller_Test extends TestCase {
         $tournament_service->method( 'get_tournament' )->willReturn( $tournament );
         $tournament_service->method( 'get_tournament_overview' )->willReturn( new Tournament_Overview_DTO( [ 'id' => 123, 'name' => 'Test' ] ) );
         $tournament_service->method( 'get_leagues_by_event_for_tournament' )->willReturn( [] );
-        $tournament_service->method( 'get_categorized_players_for_tournament' )->willReturn( [
-            'confirmed' => [], 'unpaid' => [], 'refund' => [], 'pending' => [], 'withdrawn' => []
-        ] );
+        $tournament_service->method( 'get_categorized_players_for_tournament' )->willReturn(
+            [
+                'confirmed' => [],
+                'unpaid' => [],
+                'refund' => [],
+                'pending' => [],
+                'withdrawn' => [],
+            ]
+        );
 
         $dispatcher->expects( self::once() )
             ->method( 'handle' )
             ->willReturn( new Action_Result_DTO( 'Email sent', Admin_Message_Type::SUCCESS ) );
 
         $controller = new Tournament_Overview_Admin_Controller(
+            $tournament_service,
+            $tournament_service,
+            $tournament_service,
             $tournament_service,
             $dispatcher,
             new Admin_Entry_Link_Presenter()

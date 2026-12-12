@@ -5,6 +5,7 @@ namespace Racketmanager\Tests\Unit\Services\Result;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\League;
+use Racketmanager\Domain\DTO\Fixture\Fixture_Update_Response;
 use Racketmanager\Domain\DTO\Result\Results_Checker_Data;
 use Racketmanager\Domain\Enums\Results_Checker_Status;
 use Racketmanager\Domain\Fixture\Fixture;
@@ -136,6 +137,63 @@ final class Results_Checker_Manager_Test extends TestCase {
 
         $manager->handle( $checker );
         $this->assertTrue( $checker->is_handled() );
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider( 'fractional_penalty_scenarios' )]
+    public function test_handle_fractional_penalty_preserves_checker_flow( string $rule_key, ?int $player_id ): void {
+        $result_manager     = $this->createMock( Fixture_Result_Manager::class );
+        $league_repository  = $this->createStub( League_Repository_Interface::class );
+        $fixture_repository = $this->createStub( Fixture_Repository_Interface::class );
+        $manager            = new Results_Checker_Manager(
+            $this->repository,
+            $result_manager,
+            $league_repository,
+            $fixture_repository
+        );
+        $checker = new Results_Checker( new Results_Checker_Data( id: 8, league_id: 7, match_id: 30, player_id: $player_id ) );
+        $league  = $this->createStub( League::class );
+        $league->method( 'get_point_rule' )->willReturn( array( $rule_key => 0.5 ) );
+        $fixture = new Fixture();
+        $fixture->set_id( 30 );
+        $fixture->set_home_points( '5.0' );
+        $fixture->set_away_points( '3.0' );
+        $fixture->set_status( 1 );
+
+        $league_repository->method( 'find_by_id' )->willReturn( $league );
+        $fixture_repository->method( 'find_by_id' )->willReturn( $fixture );
+        $result_manager->expects( $this->once() )
+            ->method( 'apply_penalty' )
+            ->with( $fixture, 'home', 0 )
+            ->willReturnCallback(
+                static function ( Fixture $match, string $team_ref, int $points ): Fixture_Update_Response {
+                    $match->apply_penalty( $team_ref, $points );
+                    return new Fixture_Update_Response( array() );
+                }
+            );
+        $result_manager->expects( $this->once() )->method( 'update_result' );
+
+        $notification = $this->createMock( Notification_Service::class );
+        $notification->expects( $this->once() )
+            ->method( 'send_result_error_notification' )
+            ->with( $checker, $fixture, 0.5 );
+        $manager->set_notification_service( $notification );
+
+        $this->repository->expects( $this->once() )
+            ->method( 'save' )
+            ->with( $this->callback( static fn( Results_Checker $saved ): bool => $saved->is_handled() ) );
+
+        $manager->handle( $checker );
+
+        $this->assertTrue( $checker->is_handled() );
+        $this->assertSame( '5.0', $fixture->get_home_points() );
+        $this->assertSame( '3.0', $fixture->get_away_points() );
+    }
+
+    public static function fractional_penalty_scenarios(): array {
+        return array(
+            'late result' => array( 'result_late', null ),
+            'player error' => array( 'player_error', 99 ),
+        );
     }
 
     public function test_handle_player_error_applies_penalty_and_comments(): void {

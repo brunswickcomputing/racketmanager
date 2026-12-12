@@ -18,7 +18,7 @@ use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Application\Admin\Ports\Season_Delete_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 
 /**
  * Handles the admin competition seasons screen workflow.
@@ -30,13 +30,13 @@ final readonly class Competition_Seasons_Admin_Controller {
     /**
      * Creates a season administration controller with its required services.
      *
-     * @param Competition_Service_Interface             $competition_service Service used to access competition data.
+     * @param Competition_Lookup_Interface              $competition_lookup Competition lookup port.
      * @param Season_Delete_Action_Dispatcher_Interface $dispatcher Dispatcher used to run season delete actions.
      * @param Action_Guard_Interface                    $action_guard Guard used to authorize or validate the action.
      * @param Http_Request_Interface                    $request Request source used to detect HTTP method.
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Lookup_Interface $competition_lookup,
         private Season_Delete_Action_Dispatcher_Interface $dispatcher,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
@@ -65,7 +65,7 @@ final readonly class Competition_Seasons_Admin_Controller {
         }
 
         try {
-            $competition = $this->competition_service->get_by_id( $competition_id );
+            $competition = $this->competition_lookup->get_by_id( $competition_id );
         } catch ( Competition_Not_Found_Exception ) {
             throw new Invalid_Status_Exception( esc_html__( 'Competition not found', 'racketmanager' ) );
         }

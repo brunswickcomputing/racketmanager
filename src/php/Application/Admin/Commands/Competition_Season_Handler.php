@@ -4,9 +4,9 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Admin\Commands;
 
 use Exception;
-use Racketmanager\Application\Competition\Ports\Competition_Config_Validator_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Season_Config_Validator_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Season_Command_Interface;
 use Racketmanager\Application\Ports\Competition_Config_Validator_Factory_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Domain\Competition\Competition;
@@ -30,7 +30,7 @@ final readonly class Competition_Season_Handler {
     /**
      * Creates a service instance with its competition, finance, season, event, and validator dependencies.
      *
-     * @param Competition_Service_Interface                  $competition_service Competition service used to manage competition data.
+     * @param Competition_Season_Command_Interface           $competition_service Competition service used to manage competition data.
      * @param Finance_Service_Interface                      $finance_service Finance service used to handle competition-related financial operations.
      * @param Competition_Season_Service_Interface           $competition_season_service Season service used to manage competition season data.
      * @param Event_Repository_Interface                     $event_repository Event repository used to access event records.
@@ -39,7 +39,7 @@ final readonly class Competition_Season_Handler {
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Season_Command_Interface $competition_service,
         private Finance_Service_Interface $finance_service,
         private Competition_Season_Service_Interface $competition_season_service,
         private Event_Repository_Interface $event_repository,
@@ -50,9 +50,9 @@ final readonly class Competition_Season_Handler {
     /**
      * Creates a competition configuration validator instance.
      *
-     * @return Competition_Config_Validator_Interface Validator used to validate competition configuration data.
+     * @return Competition_Season_Config_Validator_Interface Validator used to validate competition configuration data.
      */
-    private function get_validator(): Competition_Config_Validator_Interface {
+    private function get_validator(): Competition_Season_Config_Validator_Interface {
         return $this->validator_factory->create();
     }
 

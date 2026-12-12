@@ -19,8 +19,8 @@ use Racketmanager\Application\Admin\Ports\Event_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use stdClass;
 
 /**
@@ -31,16 +31,16 @@ final readonly class Tournament_Event_Config_Admin_Controller {
     /**
      * Constructor.
      *
-     * @param Tournament_Service_Interface      $tournament_service      Tournament service.
-     * @param Competition_Service_Interface     $competition_service     Competition service.
-     * @param Action_Guard_Interface            $action_guard            Security guard.
-     * @param Event_Repository_Interface        $event_repository        Event repository.
-     * @param Event_Action_Dispatcher_Interface $event_action_dispatcher Event action dispatcher.
-     * @param Http_Request_Interface            $request                 HTTP request source.
+     * @param Tournament_Lookup_Interface        $tournament_lookup Tournament lookup port.
+     * @param Competition_Event_Lookup_Interface $competition_service     Competition service.
+     * @param Action_Guard_Interface             $action_guard            Security guard.
+     * @param Event_Repository_Interface         $event_repository        Event repository.
+     * @param Event_Action_Dispatcher_Interface  $event_action_dispatcher Event action dispatcher.
+     * @param Http_Request_Interface             $request                 HTTP request source.
      */
     public function __construct(
-        private Tournament_Service_Interface $tournament_service,
-        private Competition_Service_Interface $competition_service,
+        private Tournament_Lookup_Interface $tournament_lookup,
+        private Competition_Event_Lookup_Interface $competition_service,
         private Action_Guard_Interface $action_guard,
         private Event_Repository_Interface $event_repository,
         private Event_Action_Dispatcher_Interface $event_action_dispatcher,
@@ -110,7 +110,7 @@ final readonly class Tournament_Event_Config_Admin_Controller {
             $competition    = $this->competition_service->get_by_id( $competition_id );
 
             $tournament_id = isset( $query['tournament'] ) ? intval( $query['tournament'] ) : null;
-            $tournament    = $tournament_id ? $this->tournament_service->get_tournament( $tournament_id ) : null;
+            $tournament    = $tournament_id ? $this->tournament_lookup->get_tournament( $tournament_id ) : null;
 
             $event_id              = isset( $query['event_id'] ) ? intval( $query['event_id'] ) : null;
             [ $event, $new_event ] = $this->resolve_event( $event_id );

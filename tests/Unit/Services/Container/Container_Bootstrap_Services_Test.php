@@ -44,7 +44,6 @@ use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Query_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
@@ -130,6 +129,7 @@ use wpdb;
 
 class Container_Bootstrap_Services_Test extends TestCase {
     use Manages_Wordpress_Globals;
+
     private Simple_Container $container;
 
     protected function setUp(): void {
@@ -138,7 +138,7 @@ class Container_Bootstrap_Services_Test extends TestCase {
 
         $wpdb_mock = $this->createStub( wpdb::class );
         $wpdb_mock->prefix = 'wp_';
-        $GLOBALS['wpdb'] = $wpdb_mock;
+        $GLOBALS['wpdb'] = $wpdb_mock; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
         $app_mock = $this->createStub( RacketManager::class );
         $app_mock->method( 'get_options' )->willReturn( [] );
@@ -271,8 +271,8 @@ class Container_Bootstrap_Services_Test extends TestCase {
         $this->assertTrue( $this->container->has( Finance_Service_Interface::class ) );
         $this->assertInstanceOf( Finance_Service::class, $this->container->get( Finance_Service_Interface::class ) );
 
-        $this->assertTrue( $this->container->has( Tournament_Service_Interface::class ) );
-        $this->assertInstanceOf( Tournament_Service::class, $this->container->get( Tournament_Service_Interface::class ) );
+        $this->assertTrue( $this->container->has( Tournament_Service::class ) );
+        $this->assertInstanceOf( Tournament_Service::class, $this->container->get( Tournament_Service::class ) );
 
         $this->assertTrue( $this->container->has( Competition_Entry_Service_Interface::class ) );
         $this->assertInstanceOf( Competition_Entry_Service::class, $this->container->get( Competition_Entry_Service_Interface::class ) );
@@ -408,15 +408,15 @@ class Container_Bootstrap_Services_Test extends TestCase {
             Get_Tournament_Match_Handler::class,
             Get_Order_Of_Play_Handler::class,
             Get_Latest_Tournament_Handler::class,
-            Get_Tournament_Withdrawal_Handler::class
+            Get_Tournament_Withdrawal_Handler::class,
         ];
 
-        foreach ($handlers as $handler_id) {
-            $this->assertTrue($this->container->has($handler_id), "Handler $handler_id not found in container");
-            $this->assertIsObject($this->container->get($handler_id), "Handler $handler_id is not an object");
+        foreach ( $handlers as $handler_id ) {
+            $this->assertTrue( $this->container->has( $handler_id ), "Handler $handler_id not found in container" );
+            $this->assertIsObject( $this->container->get( $handler_id ), "Handler $handler_id is not an object" );
         }
 
-        $this->assertInstanceOf(\Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter::class, $this->container->get(Tournament_Shortcode_Adapter::class));
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter::class, $this->container->get( Tournament_Shortcode_Adapter::class ) );
     }
 
     public function test_container_resolves_login_shortcode_components(): void {
@@ -459,21 +459,27 @@ class Container_Bootstrap_Services_Test extends TestCase {
         $search_handler->expects( $this->once() )
             ->method( 'handle' )
             ->with( $this->callback( fn( $query ) => 'Nadal' === $query->search_string ) )
-            ->willReturn( new \Racketmanager\Application\General\DTOs\Player_Search_Result(
-                players: [ 'Nadal' ],
-                template: 'custom'
-            ) );
+            ->willReturn(
+                new \Racketmanager\Application\General\DTOs\Player_Search_Result(
+                    players: [ 'Nadal' ],
+                    template: 'custom'
+                )
+            );
 
         $security_service = $this->createStub( \Racketmanager\Application\Ports\Security_Service_Interface::class );
         $security_service->method( 'verify_nonce' )->willReturn( true );
         $view_presenter = $this->createMock( \Racketmanager\Presentation\Presenters\Shortcode_View_Presenter::class );
         $view_presenter->expects( $this->once() )
             ->method( 'render' )
-            ->with( $this->callback( function( \Racketmanager\Presentation\View_Models\Shortcode_View_Model $vm ) {
-                return $vm->template === 'players-list-custom'
-                    && $vm->vars === [ 'players' => [ 'Nadal' ] ]
-                    && false === $vm->template_type;
-            } ) )
+            ->with(
+                $this->callback(
+                    function ( \Racketmanager\Presentation\View_Models\Shortcode_View_Model $vm ) {
+                        return 'players-list-custom' === $vm->template
+                        && [ 'players' => [ 'Nadal' ] ] === $vm->vars
+                        && false === $vm->template_type;
+                    }
+                )
+            )
             ->willReturn( '<ul class="players"><li>Nadal</li></ul>' );
 
         $this->container->set( Search_Players_Handler::class, $search_handler );
@@ -481,10 +487,12 @@ class Container_Bootstrap_Services_Test extends TestCase {
         $this->container->set( Shortcode_View_Presenter_Interface::class, $view_presenter );
 
         $adapter  = $this->container->get( Frontend_Ajax_Adapter::class );
-        $response = $adapter->search_players( [
-            'security'      => 'valid',
-            'search_string' => 'Nadal',
-        ] );
+        $response = $adapter->search_players(
+            [
+                'security'      => 'valid',
+                'search_string' => 'Nadal',
+            ]
+        );
 
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertSame( '<ul class="players"><li>Nadal</li></ul>', $response->get_content() );
@@ -867,7 +875,9 @@ class Container_Bootstrap_Services_Test extends TestCase {
     }
 }
 
+// phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound
 final class Bootstrap_Autowire_Test_Consumer {
+ // phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound
     public function __construct(
         public \Racketmanager\Domain\Club\Ports\Club_Repository_Interface $club_repo,
         public \Racketmanager\Domain\Player\Ports\Player_Repository_Interface $player_repo,

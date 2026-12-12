@@ -17,7 +17,7 @@ use Racketmanager\Admin\View_Models\Import_Page_View_Model;
 use Racketmanager\Application\Admin\Ports\Import_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
 
 /**
  * Class Import_Admin_Controller
@@ -28,13 +28,13 @@ final readonly class Import_Admin_Controller {
 
     /**
      * @param Club_Service_Interface             $club_service              Clubs query service.
-     * @param Competition_Service_Interface      $competition_service       Competitions query service.
+     * @param Competition_Finder_Interface       $competition_finder Competition finder port.
      * @param Import_Action_Dispatcher_Interface $import_action_dispatcher Dispatcher for import mutations.
      * @param Action_Guard_Interface             $action_guard              Security guard service.
      */
     public function __construct(
         private Club_Service_Interface $club_service,
-        private Competition_Service_Interface $competition_service,
+        private Competition_Finder_Interface $competition_finder,
         private Import_Action_Dispatcher_Interface $import_action_dispatcher,
         private Action_Guard_Interface $action_guard,
     ) {
@@ -79,7 +79,7 @@ final readonly class Import_Admin_Controller {
                 'type' => 'affiliated',
             )
         );
-        $competitions = $this->competition_service->get_all();
+        $competitions = $this->competition_finder->get_all();
 
         return array(
             'view_model' => new Import_Page_View_Model(

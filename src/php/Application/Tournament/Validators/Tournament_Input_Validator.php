@@ -3,7 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Tournament\Validators;
 
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Validator_Interface;
 use Racketmanager\Domain\Value_Objects\Date_Range;
 use stdClass;
@@ -41,12 +42,14 @@ final class Tournament_Input_Validator implements Tournament_Validator_Interface
     /**
      * Initialises the instance with an optional competition service dependency.
      *
-     * @param Competition_Service_Interface|null $competition_service Optional competition service.
+     * @param Competition_Lookup_Interface|null      $competition_lookup Optional competition lookup.
+     * @param Competition_Event_Query_Interface|null $competition_event Optional competition event query.
      *
      * @return void
      */
     public function __construct(
-        private readonly ?Competition_Service_Interface $competition_service = null,
+        private readonly ?Competition_Lookup_Interface $competition_lookup = null,
+        private readonly ?Competition_Event_Query_Interface $competition_event = null,
     ) {
     }
 
@@ -105,11 +108,11 @@ final class Tournament_Input_Validator implements Tournament_Validator_Interface
             return $this;
         }
 
-        if ( $this->competition_service ) {
+        if ( $this->competition_lookup ) {
             try {
                 $comp = is_numeric( $competition )
-                    ? $this->competition_service->get_by_id( (int) $competition )
-                    : $this->competition_service->get_competition( str_replace( '-', ' ', (string) $competition ), 'name' );
+                    ? $this->competition_lookup->get_by_id( (int) $competition )
+                    : $this->competition_lookup->get_competition( str_replace( '-', ' ', (string) $competition ), 'name' );
             } catch ( Throwable ) {
                 $comp = null;
             }
@@ -194,13 +197,13 @@ final class Tournament_Input_Validator implements Tournament_Validator_Interface
             return $this;
         }
 
-        if ( empty( $this->competition_service ) || empty( $competition ) || empty( $season ) ) {
+        if ( empty( $this->competition_event ) || empty( $competition ) || empty( $season ) ) {
             $this->add_error( 'tournament_entry_events', __( 'Unable to validate entry events for this competition and season', 'racketmanager' ) );
             return $this;
         }
 
         try {
-            $available_events = $this->competition_service->get_events_for_competition( $competition, $season );
+            $available_events = $this->competition_event->get_events_for_competition( $competition, $season );
         } catch ( Throwable ) {
             $this->add_error( 'tournament_entry_events', __( 'Unable to validate entry events for this competition and season', 'racketmanager' ) );
             return $this;

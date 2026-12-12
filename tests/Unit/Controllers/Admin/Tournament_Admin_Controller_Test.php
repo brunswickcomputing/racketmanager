@@ -24,8 +24,7 @@ use WP_Error;
 require_once __DIR__ . '/../../../wp-stubs.php';
 
 #[AllowMockObjectsWithoutExpectations]
-final
-class Tournament_Admin_Controller_Test extends TestCase {
+final class Tournament_Admin_Controller_Test extends TestCase {
 
     private bool $had_request_method = false;
 
@@ -34,7 +33,7 @@ class Tournament_Admin_Controller_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->had_request_method     = isset( $_SERVER['REQUEST_METHOD'] );
-        $this->original_request_method = $_SERVER['REQUEST_METHOD'] ?? null;
+        $this->original_request_method = $_SERVER['REQUEST_METHOD'] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
     }
 
     protected function tearDown(): void {
@@ -64,6 +63,7 @@ class Tournament_Admin_Controller_Test extends TestCase {
             $tournament_service,
             $club_service,
             $competition_service,
+            $competition_service,
             $season_service,
             $dispatcher,
             $guard,
@@ -92,10 +92,12 @@ class Tournament_Admin_Controller_Test extends TestCase {
         $tournament_service->expects( self::once() )
             ->method( 'get_tournament_and_fees' )
             ->with( $tournament_id )
-            ->willReturn( [
-                'tournament' => new stdClass(),
-                'fees' => new stdClass(),
-            ] );
+            ->willReturn(
+                [
+                    'tournament' => new stdClass(),
+                    'fees' => new stdClass(),
+                ]
+            );
 
         $club_service->method( 'get_clubs' )->willReturn( [] );
         $competition_service->method( 'get_tournament_competitions' )->willReturn( [] );
@@ -104,6 +106,7 @@ class Tournament_Admin_Controller_Test extends TestCase {
         $controller = new Tournament_Admin_Controller(
             $tournament_service,
             $club_service,
+            $competition_service,
             $competition_service,
             $season_service,
             $dispatcher,
@@ -145,6 +148,7 @@ class Tournament_Admin_Controller_Test extends TestCase {
         $controller = new Tournament_Admin_Controller(
             $tournament_service,
             $club_service,
+            $competition_service,
             $competition_service,
             $season_service,
             $dispatcher,
@@ -192,6 +196,7 @@ class Tournament_Admin_Controller_Test extends TestCase {
         $controller = new Tournament_Admin_Controller(
             $tournament_service,
             $club_service,
+            $competition_service,
             $competition_service,
             $season_service,
             $dispatcher,
@@ -241,6 +246,7 @@ class Tournament_Admin_Controller_Test extends TestCase {
         $controller = new Tournament_Admin_Controller(
             $tournament_service,
             $club_service,
+            $competition_service,
             $competition_service,
             $season_service,
             $dispatcher,
@@ -300,6 +306,7 @@ class Tournament_Admin_Controller_Test extends TestCase {
         $controller = new Tournament_Admin_Controller(
             $tournament_service,
             $club_service,
+            $competition_service,
             $competition_service,
             $season_service,
             $dispatcher,
@@ -366,6 +373,7 @@ class Tournament_Admin_Controller_Test extends TestCase {
             $tournament_service,
             $club_service,
             $competition_service,
+            $competition_service,
             $season_service,
             $dispatcher,
             $guard,
@@ -395,17 +403,21 @@ class Tournament_Admin_Controller_Test extends TestCase {
         $tournament->set_id( $tournament_id );
         $tournament->set_competition_id( 10 );
         $tournament->set_season( '2026' );
-        $tournament->set_information( (object) array(
-            'entry_events' => array( 101, 103 ),
-        ) );
+        $tournament->set_information(
+            (object) array(
+                'entry_events' => array( 101, 103 ),
+            )
+        );
 
         $tournament_service->expects( self::once() )
             ->method( 'get_tournament_and_fees' )
             ->with( $tournament_id )
-            ->willReturn( array(
-                'tournament' => $tournament,
-                'fees'       => new stdClass(),
-            ) );
+            ->willReturn(
+                array(
+                    'tournament' => $tournament,
+                    'fees'       => new stdClass(),
+                )
+            );
 
         $event1 = (object) array( 'id' => 101, 'name' => 'Men\'s Singles' );
         $event2 = (object) array( 'id' => 102, 'name' => 'Ladies\' Singles' );
@@ -423,6 +435,7 @@ class Tournament_Admin_Controller_Test extends TestCase {
         $controller = new Tournament_Admin_Controller(
             $tournament_service,
             $club_service,
+            $competition_service,
             $competition_service,
             $season_service,
             $dispatcher,
@@ -455,10 +468,12 @@ class Tournament_Admin_Controller_Test extends TestCase {
         $tournament->set_season( '2026' );
         $tournament->set_information( (object) array( 'entry_events' => array( 101 ) ) );
 
-        $tournament_service->method( 'get_tournament_and_fees' )->willReturn( array(
-            'tournament' => $tournament,
-            'fees'       => new stdClass(),
-        ) );
+        $tournament_service->method( 'get_tournament_and_fees' )->willReturn(
+            array(
+                'tournament' => $tournament,
+                'fees'       => new stdClass(),
+            )
+        );
         $competition_service->expects( self::once() )->method( 'get_events_for_competition' )
             ->with( 999, '2026' )
             ->willThrowException( new RuntimeException( 'Competition not found' ) );
@@ -469,6 +484,7 @@ class Tournament_Admin_Controller_Test extends TestCase {
         $controller = new Tournament_Admin_Controller(
             $tournament_service,
             $club_service,
+            $competition_service,
             $competition_service,
             $season_service,
             $dispatcher,
@@ -516,6 +532,7 @@ class Tournament_Admin_Controller_Test extends TestCase {
         $controller = new Tournament_Admin_Controller(
             $tournament_service,
             $club_service,
+            $competition_service,
             $competition_service,
             $season_service,
             $dispatcher,

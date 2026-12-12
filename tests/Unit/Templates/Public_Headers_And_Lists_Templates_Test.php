@@ -38,6 +38,7 @@ use Racketmanager\Tests\Helpers\Creates_Competition_Season_Service;
 
 class Public_Headers_And_Lists_Templates_Test extends TestCase {
     use Creates_Competition_Season_Service;
+
     private string $templates_dir;
 
     protected function setUp(): void {
@@ -288,8 +289,8 @@ class Public_Headers_And_Lists_Templates_Test extends TestCase {
         );
 
         $handler = new Get_Competitions_Handler(
-            competition_service: $comp_service,
-            tournament_service: $tourn_service,
+            competition_finder: $comp_service,
+            tournament_finder: $tourn_service,
             player_service: $player_service,
             player_query_service: $player_query_service
         );
@@ -307,11 +308,13 @@ class Public_Headers_And_Lists_Templates_Test extends TestCase {
         $this->assertNotEmpty( $vm->vars['competition_items'] );
         $this->assertInstanceOf( Competition_List_Item_View_Model::class, $vm->vars['competition_items'][0] );
 
-        $presenter = new Shortcode_View_Presenter( new Shortcode_Template_Renderer(
-            new Php_View_Renderer( $this->templates_dir ),
-            new Club_Presenter(),
-            new Player_Presenter()
-        ) );
+        $presenter = new Shortcode_View_Presenter(
+            new Shortcode_Template_Renderer(
+                new Php_View_Renderer( $this->templates_dir ),
+                new Club_Presenter(),
+                new Player_Presenter()
+            )
+        );
         $output    = $presenter->render( $vm );
 
         $this->assertStringContainsString( 'Summer League 2026', $output );
@@ -371,7 +374,7 @@ class Public_Headers_And_Lists_Templates_Test extends TestCase {
             'num_teams'   => 16,
             'num_clubs'   => 8,
             'num_players' => 48,
-            'settings'    => json_encode( [ 'grade' => 'Grade 4' ] ),
+            'settings'    => json_encode( [ 'grade' => 'Grade 4' ] ), // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode
         ];
         $overview = new Competition_Overview_DTO( $overview_data );
 
@@ -384,7 +387,7 @@ class Public_Headers_And_Lists_Templates_Test extends TestCase {
             new Club_Presenter(),
             new Player_Presenter()
         );
-        $handler = new Get_Competition_Overview_Handler( $comp_service, $this->competition_season_service( [ 130 => 'Thorpe Bay Lawn Tennis Club' ] ) );
+        $handler = new Get_Competition_Overview_Handler( $comp_service, $comp_service, $this->competition_season_service( [ 130 => 'Thorpe Bay Lawn Tennis Club' ] ) );
         $query   = new Get_Competition_Overview_Query( competition_id: 10, season: 2026 );
         $vm      = ( new Competition_Shortcode_Adapter(
             competition_shortcode_presenter: $competition_presenter,
@@ -397,11 +400,13 @@ class Public_Headers_And_Lists_Templates_Test extends TestCase {
         $this->assertArrayHasKey( 'overview_vm', $vm->vars );
         $this->assertInstanceOf( Competition_Overview_View_Model::class, $vm->vars['overview_vm'] );
 
-        $presenter = new Shortcode_View_Presenter( new Shortcode_Template_Renderer(
-            new Php_View_Renderer( $this->templates_dir ),
-            new Club_Presenter(),
-            new Player_Presenter()
-        ) );
+        $presenter = new Shortcode_View_Presenter(
+            new Shortcode_Template_Renderer(
+                new Php_View_Renderer( $this->templates_dir ),
+                new Club_Presenter(),
+                new Player_Presenter()
+            )
+        );
         $output    = $presenter->render( $vm );
 
         $this->assertStringContainsString( 'Thorpe Bay Lawn Tennis Club', $output );

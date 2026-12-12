@@ -70,6 +70,7 @@ final class Tournament_Setup_Event_Admin_Controller_Test extends TestCase {
 
         $controller = new Tournament_Setup_Event_Admin_Controller(
             $tournament_service,
+            $tournament_service,
             $league_service,
             $dispatcher,
             $guard,
@@ -111,16 +112,21 @@ final class Tournament_Setup_Event_Admin_Controller_Test extends TestCase {
         $dispatcher = $this->createMock( Draw_Action_Dispatcher::class );
         $dispatcher->expects( self::once() )
             ->method( 'handle' )
-            ->with( self::callback( function( Draw_Action_Request_DTO $dto ) {
-                return $dto->tournament_id === 10
-                    && $dto->league_id === 20
-                    && $dto->season === '2026'
-                    && isset( $dto->post['action'] )
-                    && $dto->post['action'] === 'save';
-            } ) )
+            ->with(
+                self::callback(
+                    function ( Draw_Action_Request_DTO $dto ) {
+                        return 10 === $dto->tournament_id
+                        && 20 === $dto->league_id
+                        && '2026' === $dto->season
+                        && isset( $dto->post['action'] )
+                        && 'save' === $dto->post['action'];
+                    }
+                )
+            )
             ->willReturn( new Draw_Action_Response_DTO( 'Fixtures saved successfully', Admin_Message_Type::SUCCESS, 'fixtures' ) );
 
         $controller = new Tournament_Setup_Event_Admin_Controller(
+            $tournament_service,
             $tournament_service,
             $league_service,
             $dispatcher,
@@ -136,7 +142,7 @@ final class Tournament_Setup_Event_Admin_Controller_Test extends TestCase {
                 'tournament' => '10',
                 'league'     => '20',
             ],
-            ['season' => '2026', 'action' => 'save']
+            [ 'season' => '2026', 'action' => 'save' ]
         );
 
         self::assertArrayHasKey( 'redirect', $result );

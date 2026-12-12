@@ -4,16 +4,31 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Tournament\Queries;
 
 use Racketmanager\Application\Tournament\DTOs\Tournament_Withdrawal_Result;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Player_Query_Interface;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use function __;
 
+/**
+ * Get Tournament Withdrawal Handler.
+ */
 class Get_Tournament_Withdrawal_Handler {
+    /**
+     * Construct.
+     *
+     * @param Tournament_Player_Query_Interface $tournament_player Tournament player.
+     */
     public function __construct(
-        private readonly Tournament_Service_Interface $tournament_service
+        private readonly Tournament_Player_Query_Interface $tournament_player
     ) {}
 
+    /**
+     * Handle.
+     *
+     * @param Get_Tournament_Withdrawal_Query $query Query.
+     *
+     * @return Tournament_Withdrawal_Result
+     */
     public function handle( Get_Tournament_Withdrawal_Query $query ): Tournament_Withdrawal_Result {
         $tournament_id = is_numeric( $query->tournament_id ) ? (int) $query->tournament_id : null;
         $player_id     = is_numeric( $query->player_id ) ? (int) $query->player_id : null;
@@ -25,8 +40,8 @@ class Get_Tournament_Withdrawal_Handler {
         }
 
         try {
-            $tournament_entries = $this->tournament_service->get_tournament_event_entry_details_for_player( $player_id, $tournament_id );
-        } catch ( Tournament_Not_Found_Exception|Player_Not_Found_Exception $e ) {
+            $tournament_entries = $this->tournament_player->get_tournament_event_entry_details_for_player( $player_id, $tournament_id );
+        } catch ( Tournament_Not_Found_Exception | Player_Not_Found_Exception $e ) {
             return Tournament_Withdrawal_Result::error( $e->getMessage(), 'modal' );
         }
 

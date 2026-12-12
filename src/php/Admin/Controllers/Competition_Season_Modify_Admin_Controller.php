@@ -10,7 +10,7 @@ use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Admin_Message_Service_Interface;
 use Racketmanager\Application\Admin\Ports\Competition_Season_Action_Dispatcher_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Throwable;
 
 /**
@@ -23,7 +23,7 @@ final readonly class Competition_Season_Modify_Admin_Controller {
     /**
      * Initialises the competition administration controller with its required services.
      *
-     * @param Competition_Service_Interface                  $competition_service Competition domain service.
+     * @param Competition_Lookup_Interface                   $competition_lookup Competition lookup port.
      * @param Competition_Season_Action_Dispatcher_Interface $competition_season_action_dispatcher Dispatcher for competition season actions.
      * @param Action_Guard_Interface                         $action_guard Guard for authorizing or validating actions.
      * @param Admin_Competition_Page_Presenter               $pages Presenter for competition administration pages.
@@ -32,7 +32,7 @@ final readonly class Competition_Season_Modify_Admin_Controller {
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Lookup_Interface $competition_lookup,
         private Competition_Season_Action_Dispatcher_Interface $competition_season_action_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Admin_Competition_Page_Presenter $pages,
@@ -83,7 +83,7 @@ final readonly class Competition_Season_Modify_Admin_Controller {
             throw new Competition_Not_Found_Exception( esc_html__( 'Competition not found', 'racketmanager' ) );
         }
 
-        $competition = $this->competition_service->get_by_id( $competition_id );
+        $competition = $this->competition_lookup->get_by_id( $competition_id );
         if ( ! $competition ) {
             throw new Competition_Not_Found_Exception( esc_html__( 'Competition not found', 'racketmanager' ) );
         }

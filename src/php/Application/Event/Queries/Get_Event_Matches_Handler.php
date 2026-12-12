@@ -3,8 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Event\Queries;
 
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_Fixture_Query_Interface;
 use Racketmanager\Application\Event\DTOs\Event_Matches_Result;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
@@ -26,17 +26,17 @@ readonly class Get_Event_Matches_Handler {
     /**
      * Initialises the service with the dependencies required to handle competition, league, and event queries.
      *
-     * @param Competition_Service_Interface  $competition_service Service for competition-related operations.
-     * @param League_Service_Interface|null  $league_service Optional service for league-related operations.
-     * @param Event_Query_Service_Interface  $event_query_service Service for event query operations.
-     * @param League_Query_Service_Interface $league_query_service Service for league query operations.
+     * @param Competition_Event_Lookup_Interface   $competition_service Service for competition-related operations.
+     * @param League_Service_Interface|null        $league_service Optional service for league-related operations.
+     * @param Event_Season_Fixture_Query_Interface $event_query_service Service for event query operations.
+     * @param League_Query_Service_Interface       $league_query_service Service for league query operations.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Event_Lookup_Interface $competition_service,
         private ?League_Service_Interface $league_service,
-        private Event_Query_Service_Interface $event_query_service,
+        private Event_Season_Fixture_Query_Interface $event_query_service,
         private League_Query_Service_Interface $league_query_service
     ) {}
 

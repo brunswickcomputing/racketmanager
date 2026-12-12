@@ -17,7 +17,7 @@ use Racketmanager\Admin\View_Models\Error_Bag;
 use Racketmanager\Application\Admin\Ports\Index_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Common\Age_Group_Lookup;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
 
 /**
  * Coordinates the tournament competitions administration screen.
@@ -33,14 +33,14 @@ final readonly class Tournament_Competitions_Admin_Controller {
     /**
      * Initialises the service with required competition handling, action guarding, and index action dispatching dependencies.
      *
-     * @param Competition_Service_Interface     $competition_service Service used to manage competition-related operations.
+     * @param Competition_Finder_Interface      $competition_finder Competition finder port.
      * @param Action_Guard_Interface            $action_guard Guard used to validate or restrict actions.
      * @param Index_Action_Dispatcher_Interface $index_action_dispatcher Dispatcher used to handle index actions.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Finder_Interface $competition_finder,
         private Action_Guard_Interface $action_guard,
         private Index_Action_Dispatcher_Interface $index_action_dispatcher,
     ) {
@@ -77,7 +77,7 @@ final readonly class Tournament_Competitions_Admin_Controller {
         $competition_type = 'tournament';
         $page_title       = ucfirst( $competition_type ) . ' ' . __( 'Competitions', 'racketmanager' );
         $age_group_select = isset( $query['age_group'] ) ? sanitize_text_field( wp_unslash( strval( $query['age_group'] ) ) ) : '';
-        $competitions     = $this->competition_service->find_competitions_with_summary( $age_group_select, $competition_type );
+        $competitions     = $this->competition_finder->find_competitions_with_summary( $age_group_select, $competition_type );
         $age_groups       = Age_Group_Lookup::all();
         $page_name        = isset( $query['page'] ) ? sanitize_text_field( wp_unslash( strval( $query['page'] ) ) ) : 'racketmanager-tournaments';
 

@@ -19,7 +19,7 @@ use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\League_Event_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Event_League_Reader_Interface;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 
@@ -35,7 +35,7 @@ final readonly class League_Event_Admin_Controller {
     /**
      * @param Event_Repository_Interface               $event_repository Repository used to retrieve event data.
      * @param League_Service_Interface                 $league_service Service used to retrieve and manage league data.
-     * @param Event_Query_Service_Interface            $event_query_service Service used to build event query data.
+     * @param Event_League_Reader_Interface            $event_query_service Service used to build event query data.
      * @param League_Query_Service_Interface           $league_query_service Service used to build league query data.
      * @param Action_Guard_Interface                   $action_guard Guard used to enforce required permissions.
      * @param League_Event_Action_Dispatcher_Interface $league_event_dispatcher Dispatcher used to handle league event actions.
@@ -45,7 +45,7 @@ final readonly class League_Event_Admin_Controller {
     public function __construct(
         private Event_Repository_Interface $event_repository,
         private League_Service_Interface $league_service,
-        private Event_Query_Service_Interface $event_query_service,
+        private Event_League_Reader_Interface $event_query_service,
         private League_Query_Service_Interface $league_query_service,
         private Action_Guard_Interface $action_guard,
         private League_Event_Action_Dispatcher_Interface $league_event_dispatcher,

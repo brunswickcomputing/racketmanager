@@ -44,6 +44,7 @@ final class Results_Checker_Tab_Handler_Test extends TestCase {
             $this->repository,
             $this->presenter,
             $this->competition_service,
+            $this->competition_service,
             $this->season_service,
             $this->dispatcher
         );

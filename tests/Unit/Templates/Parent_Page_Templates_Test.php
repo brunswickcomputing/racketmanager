@@ -61,7 +61,7 @@ class Parent_Page_Templates_Test extends TestCase {
         $GLOBALS['query_vars']       = [];
         unset( $GLOBALS['wp_query'] );
         global $wp;
-        $wp                          = (object) [ 'query_vars' => [] ];
+        $wp                          = (object) [ 'query_vars' => [] ]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
         $this->templates_dir         = dirname( __DIR__, 3 ) . '/templates/';
         $this->renderer              = new Php_View_Renderer( $this->templates_dir );
         $this->competition_presenter = new Competition_Shortcode_Presenter(
@@ -115,11 +115,13 @@ class Parent_Page_Templates_Test extends TestCase {
         );
         $competition->set_is_cup( false );
 
-        $club = Club::from_object( (object) [
-            'id'        => 1,
-            'name'      => 'Central Club',
-            'shortcode' => 'Central Club',
-        ] );
+        $club = Club::from_object(
+            (object) [
+                'id'        => 1,
+                'name'      => 'Central Club',
+                'shortcode' => 'Central Club',
+            ]
+        );
 
         $comp_service = $this->createStub( Competition_Service::class );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
@@ -191,11 +193,13 @@ class Parent_Page_Templates_Test extends TestCase {
         );
         $competition->set_is_cup( true );
 
-        $club = Club::from_object( (object) [
-            'id'        => 2,
-            'name'      => 'Memorial Ground',
-            'shortcode' => 'Memorial Ground',
-        ] );
+        $club = Club::from_object(
+            (object) [
+                'id'        => 2,
+                'name'      => 'Memorial Ground',
+                'shortcode' => 'Memorial Ground',
+            ]
+        );
 
         $comp_service = $this->createStub( Competition_Service::class );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
@@ -460,7 +464,7 @@ class Parent_Page_Templates_Test extends TestCase {
         $tournament_service->method( 'get_tournament_with_details' )->willReturn( $details );
         $tournament_service->method( 'get_tournaments' )->willReturn( [ $details ] );
 
-        $handler = new Get_Tournament_Handler( $tournament_service );
+        $handler = new Get_Tournament_Handler( $tournament_service, $tournament_service );
         $query   = new Get_Tournament_Query(
             tournament: 'County Open 2026',
             tab: 'draws'
@@ -517,7 +521,7 @@ class Parent_Page_Templates_Test extends TestCase {
         $tournament_service->method( 'get_tournament_with_details' )->willReturn( $details );
         $tournament_service->method( 'get_tournaments' )->willReturn( [ $details ] );
 
-        $handler = new Get_Tournament_Handler( $tournament_service );
+        $handler = new Get_Tournament_Handler( $tournament_service, $tournament_service );
         $adapter = new Tournament_Shortcode_Adapter( tournament_presenter: $this->tournament_presenter, player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(), request: new Wp_Http_Request() );
 
         // 1. With match_day -> tab forced to matches

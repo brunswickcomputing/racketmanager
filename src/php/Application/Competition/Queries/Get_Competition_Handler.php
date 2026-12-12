@@ -6,8 +6,8 @@ namespace Racketmanager\Application\Competition\Queries;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Competition\DTOs\Competition_Page_Result;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
+use Racketmanager\Application\Player\Ports\Player_Club_Association_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
@@ -23,17 +23,17 @@ readonly class Get_Competition_Handler {
     /**
      * Constructor.
      *
-     * @param Competition_Service_Interface        $competition_service Competition service.
+     * @param Competition_Lookup_Interface         $competition_lookup Competition lookup port.
      * @param Club_Service_Interface               $club_service Club service.
-     * @param Player_Service_Interface             $player_service Player service.
+     * @param Player_Club_Association_Interface    $player_service Player service.
      * @param Security_Service_Interface           $security_service Security service.
      * @param Settings_Service_Interface           $settings_service Settings service.
      * @param Competition_Season_Service_Interface $competition_season_service Competition season service.
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Lookup_Interface $competition_lookup,
         private Club_Service_Interface $club_service,
-        private Player_Service_Interface $player_service,
+        private Player_Club_Association_Interface $player_service,
         private Security_Service_Interface $security_service,
         private Settings_Service_Interface $settings_service,
         private Competition_Season_Service_Interface $competition_season_service
@@ -59,7 +59,7 @@ readonly class Get_Competition_Handler {
         }
 
         try {
-            $competition = $this->competition_service->get_by_id( $comp_id );
+            $competition = $this->competition_lookup->get_by_id( $comp_id );
         } catch ( Competition_Not_Found_Exception $e ) {
             return Competition_Page_Result::error(
                 $e->getMessage()

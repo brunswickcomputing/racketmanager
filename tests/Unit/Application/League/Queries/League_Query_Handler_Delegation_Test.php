@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Application\League\Queries;
 
+use Racketmanager\Application\Competition\Ports\Competition_Event_Reader_Interface;
 use ArrayIterator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -29,8 +30,7 @@ use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use Racketmanager\Tests\Helpers\Player_Test_Factory;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_League_Query_Interface;
 use Racketmanager\Application\League\DTOs\League_View_State;
 use Racketmanager\Domain\Tournament\Championship;
 use Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway;
@@ -889,10 +889,10 @@ class League_Query_Handler_Delegation_Test extends TestCase {
 		$event->method( 'get_seasons' )->willReturn( [ '2026' ] );
 
 		$league_service = $this->league_service( $league );
-		$comp_service   = $this->createStub( Competition_Service_Interface::class );
+		$comp_service   = $this->createStub( Competition_Event_Reader_Interface::class );
 		$comp_service->method( 'get_event_by_id' )->willReturn( $event );
 
-		$event_query = $this->createStub( Event_Query_Service_Interface::class );
+		$event_query = $this->createStub( Event_Season_League_Query_Interface::class );
 		$event_query->method( 'get_leagues' )->willReturn( [ $league ] );
 
 		$league_query = $this->createStub( League_Query_Service::class );
@@ -949,10 +949,10 @@ class League_Query_Handler_Delegation_Test extends TestCase {
 		$event->method( 'get_seasons' )->willReturn( [] );
 
 		$league_service = $this->league_service( $league );
-		$comp_service   = $this->createStub( Competition_Service_Interface::class );
+		$comp_service   = $this->createStub( Competition_Event_Reader_Interface::class );
 		$comp_service->method( 'get_event_by_id' )->willReturn( $event );
 
-		$event_query = $this->createStub( Event_Query_Service_Interface::class );
+		$event_query = $this->createStub( Event_Season_League_Query_Interface::class );
 		$event_query->method( 'get_leagues' )->willReturn( [ $league ] );
 
 		$league_query = $this->createStub( League_Query_Service::class );
@@ -994,7 +994,7 @@ class League_Query_Handler_Delegation_Test extends TestCase {
 					'key'         => 'final',
 					'name'        => 'Final',
 					'num_matches' => 1,
- 				'round'       => 1,
+                    'round'       => 1,
 				],
 			]
 		);

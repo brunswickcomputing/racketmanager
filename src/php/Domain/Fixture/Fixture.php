@@ -1058,6 +1058,46 @@ class Fixture implements Records_Events_Interface {
     }
 
     /**
+     * Deduct penalty points from one team's points.
+     *
+     * @param string $team_ref 'home' or 'away'.
+     * @param int    $penalty  points to deduct (zero or greater).
+     *
+     * @return array{home: float, away: float} resulting points.
+     * @throws \InvalidArgumentException When the team is unknown or the penalty is negative.
+     */
+    public function apply_penalty( string $team_ref, int $penalty ): array {
+        if ( ! in_array( $team_ref, array( 'home', 'away' ), true ) ) {
+            throw new \InvalidArgumentException( 'Penalty team must be home or away: ' . $team_ref ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+        }
+        if ( $penalty < 0 ) {
+            throw new \InvalidArgumentException( 'Penalty cannot be negative.' );
+        }
+        if ( 0 === $penalty ) {
+            return array(
+                'home' => (float) $this->home_points,
+                'away' => (float) $this->away_points,
+            );
+        }
+        $home_points = (float) $this->home_points;
+        $away_points = (float) $this->away_points;
+
+        if ( 'home' === $team_ref ) {
+            $home_points -= $penalty;
+        } else {
+            $away_points -= $penalty;
+        }
+
+        $this->home_points = (string) $home_points;
+        $this->away_points = (string) $away_points;
+
+        return array(
+            'home' => $home_points,
+            'away' => $away_points,
+        );
+    }
+
+    /**
      * Gets the winner ID.
      *
      * @return int|null

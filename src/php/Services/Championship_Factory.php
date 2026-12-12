@@ -13,15 +13,19 @@ namespace Racketmanager\Services;
 
 use Closure;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
+use Racketmanager\Domain\Competition\Seeding_Policy;
 use Racketmanager\Domain\Tournament\Championship;
 use Racketmanager\Domain\Tournament\Championship_Settings;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition_Request;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Competition\League_Query_Service;
 
+/**
+ * Builds championship domain objects from leagues and settings.
+ */
 final class Championship_Factory {
     /**
-     * @param League_Repository_Interface|null   $league_repository    league repository.
+     * @param League_Repository_Interface|null  $league_repository    league repository.
      * @param League_Query_Service|Closure|null $league_query_service league query service, or a lazy resolver
      *                                                                (used by League_Repository to avoid a cycle).
      *                                                                When null (or when the resolver does not yield a
@@ -49,17 +53,17 @@ final class Championship_Factory {
     /**
      * Create a championship domain object from league and settings.
      *
-     * @param object $league league object.
+     * @param object                $league league object.
      * @param Championship_Settings $settings settings object.
-     * @param string|null $requested_final requested final key.
+     * @param string|null           $requested_final requested final key.
      *
      * @return Championship
      */
     public function create( object $league, Championship_Settings $settings, ?string $requested_final = null ): Championship {
-        $league_id       = (int) $league->id;
-        $is_consolation  = $this->is_consolation( $league );
-        $num_groups      = $settings->num_groups();
-        $num_teams       = (int) $league->num_teams_total;
+        $league_id      = (int) $league->id;
+        $is_consolation = $this->is_consolation( $league );
+        $num_groups     = $settings->num_groups();
+        $num_teams      = (int) $league->num_teams_total;
 
         if ( $settings->has_groups() ) {
             $num_advance           = $settings->num_advance;
@@ -78,9 +82,9 @@ final class Championship_Factory {
             $num_teams_first_round = $progression['num_teams_first_round'];
         }
 
-        $num_seeds           = $this->calculate_num_seeds( (int) $league->num_teams_total, $is_consolation );
-        $keys_by_round       = array();
-        $finals_by_key       = array();
+        $num_seeds            = Seeding_Policy::num_seeds( (int) $league->num_teams_total, $is_consolation );
+        $keys_by_round        = array();
+        $finals_by_key        = array();
         $final_teams_by_round = array();
 
         $round_team_count = 2;
@@ -147,7 +151,7 @@ final class Championship_Factory {
             } elseif ( $settings->has_groups() ) {
                 foreach ( $settings->groups as $group ) {
                     for ( $a = 1; $a <= $num_advance; $a++ ) {
-                        $team_id = $a . '_' . $group;
+                        $team_id                                  = $a . '_' . $group;
                         $final_teams_by_round[ $key ][ $team_id ] = (object) array(
                             'id'    => $team_id,
                             /* translators: %1$d: team rank %2$s: group */
@@ -158,7 +162,7 @@ final class Championship_Factory {
                 }
             } else {
                 for ( $a = 1; $a <= $num_teams_first_round; $a++ ) {
-                    $team_id = $a . '_';
+                    $team_id                                  = $a . '_';
                     $final_teams_by_round[ $key ][ $team_id ] = (object) array(
                         'id'    => $team_id,
                         /* translators: %d: rank number */
@@ -181,7 +185,7 @@ final class Championship_Factory {
             $keys_by_round,
             $finals_by_key,
             $final_teams_by_round,
-            $this->determine_current_final( $keys_by_round, $requested_final )
+            Seeding_Policy::current_final( $keys_by_round, $requested_final, Competition_Request::final_round() )
         );
     }
 
@@ -201,7 +205,7 @@ final class Championship_Factory {
      * Build progression data for consolation draw.
      *
      * @param object $league league object.
-     * @param int $num_teams number of teams.
+     * @param int    $num_teams number of teams.
      *
      * @return array{num_teams: int, num_advance: int, num_rounds: int, num_teams_first_round: int}
      */
@@ -273,7 +277,7 @@ final class Championship_Factory {
      * Build progression data for standard draw.
      *
      * @param object $league league object.
-     * @param int $num_teams number of teams.
+     * @param int    $num_teams number of teams.
      *
      * @return array{num_teams: int, num_advance: int, num_rounds: int, num_teams_first_round: int}
      */
@@ -281,7 +285,7 @@ final class Championship_Factory {
         $num_match_days = is_array( $league->current_season )
             ? ( $league->current_season['num_match_days'] ?? 0 )
             : ( $league->current_season->num_match_days ?? 0 );
-        $num_advance = (int) pow( 2, (int) $num_match_days );
+        $num_advance    = (int) pow( 2, (int) $num_match_days );
 
         $competition = $league->event->competition ?? null;
         $is_active   = $competition->is_active ?? false;
@@ -309,46 +313,5 @@ final class Championship_Factory {
             'num_rounds'            => $num_rounds,
             'num_teams_first_round' => $num_teams_first_round,
         );
-    }
-
-    /**
-     * Calculate seed count.
-     *
-     * @param int $num_teams team count.
-     * @param bool $is_consolation consolation flag.
-     *
-     * @return int
-     */
-    private function calculate_num_seeds( int $num_teams, bool $is_consolation ): int {
-        return match ( true ) {
-            $is_consolation => 0,
-            $num_teams <= 10 => 2,
-            $num_teams <= 20 => 4,
-            $num_teams <= 40 => 8,
-            $num_teams <= 80 => 16,
-            $num_teams <= 132 => 32,
-            default => 0,
-        };
-    }
-
-    /**
-     * Determine current final from request or default.
-     *
-     * @param array $keys_by_round keys by round.
-     * @param string|null $requested_final requested final key.
-     *
-     * @return string
-     */
-    private function determine_current_final( array $keys_by_round, ?string $requested_final = null ): string {
-        if ( null !== $requested_final && '' !== $requested_final ) {
-            return $requested_final;
-        }
-
-        $final_round = Competition_Request::final_round();
-        if ( null !== $final_round && '' !== $final_round ) {
-            return $final_round;
-        }
-
-        return isset( $keys_by_round[1] ) ? (string) $keys_by_round[1] : '';
     }
 }

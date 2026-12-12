@@ -3,9 +3,16 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Integration\Public;
 
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Reader_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Removal_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Finder_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Overview_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Event_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Draw_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Player_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Fixture_Query_Interface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -75,10 +82,18 @@ class Shortcodes_Email_Integration_Test extends TestCase {
         $tournament_service = $this->createMock( Tournament_Service::class );
 
         $container->set( Fixture_Repository_Interface::class, $this->fixture_repo );
-        $container->set( Competition_Repository_Interface::class, $this->createMock( Competition_Repository_Interface::class ) );
-        $container->set( Competition_Service_Interface::class, $comp_service );
+        $container->set( Competition_Repository_Interface::class, $this->createMock( Competition_Service::class ) );
+        $container->set( Competition_Service::class, $comp_service );
+        $container->set( Competition_Event_Reader_Interface::class, $comp_service );
+        $container->set( Competition_Event_Removal_Interface::class, $comp_service );
         $container->set( Team_Service_Interface::class, $team_service );
-        $container->set( Tournament_Service_Interface::class, $tournament_service );
+        $container->set( Tournament_Lookup_Interface::class, $tournament_service );
+        $container->set( Tournament_Finder_Interface::class, $tournament_service );
+        $container->set( Tournament_Overview_Query_Interface::class, $tournament_service );
+        $container->set( Tournament_Event_Query_Interface::class, $tournament_service );
+        $container->set( Tournament_Draw_Query_Interface::class, $tournament_service );
+        $container->set( Tournament_Player_Query_Interface::class, $tournament_service );
+        $container->set( Tournament_Fixture_Query_Interface::class, $tournament_service );
 
         $fixture = Fixture_Factory::from_object(
             (object) [

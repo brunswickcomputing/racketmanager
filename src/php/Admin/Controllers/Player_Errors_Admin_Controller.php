@@ -17,12 +17,22 @@ use Racketmanager\Admin\View_Models\Player_Errors_Page_View_Model;
 use Racketmanager\Application\Admin\Ports\Player_Error_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Error_Reader_Interface;
 
+/**
+ * Player errors admin page controller.
+ */
 final readonly class Player_Errors_Admin_Controller {
-
+    /**
+     * Constructor.
+     *
+     * @param Player_Error_Reader_Interface            $player_service Player service.
+     * @param Player_Error_Action_Dispatcher_Interface $player_error_action_dispatcher Player error action dispatcher.
+     * @param Action_Guard_Interface                   $action_guard Action guard.
+     * @param Http_Request_Interface                   $request Request.
+     */
     public function __construct(
-        private Player_Service_Interface $player_service,
+        private Player_Error_Reader_Interface $player_service,
         private Player_Error_Action_Dispatcher_Interface $player_error_action_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
@@ -30,9 +40,9 @@ final readonly class Player_Errors_Admin_Controller {
     }
 
     /**
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
-     * @param array<string, mixed> $flash_data
+     * @param array<string, mixed> $query Query parameters.
+     * @param array<string, mixed> $post Posted form data.
+     * @param array<string, mixed> $flash_data Flash data.
      *
      * @return array{view_model?:Player_Errors_Page_View_Model, redirect?:string, message?:string, message_type?:bool|string, flash_data?:array<string, mixed>}
      */

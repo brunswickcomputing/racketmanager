@@ -5,7 +5,8 @@ namespace Racketmanager\Application\Competition\Queries;
 
 use Racketmanager\Application\Competition\DTOs\Competition_Winners_Result;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Overview_Query_Interface;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
@@ -16,11 +17,26 @@ use function __;
  * Handler for resolving [competition-winners] shortcode data into a view model.
  */
 class Get_Competition_Winners_Handler {
+    /**
+     * Construct.
+     *
+     * @param Competition_Lookup_Interface         $competition_lookup Competition lookup.
+     * @param Competition_Overview_Query_Interface $competition_overview Competition overview.
+     * @param Competition_Season_Service_Interface $competition_season_service Competition season service.
+     */
     public function __construct(
-        private readonly Competition_Service_Interface $competition_service,
+        private readonly Competition_Lookup_Interface $competition_lookup,
+        private readonly Competition_Overview_Query_Interface $competition_overview,
         private readonly Competition_Season_Service_Interface $competition_season_service
     ) {}
 
+    /**
+     * Handle.
+     *
+     * @param Get_Competition_Winners_Query $query Query.
+     *
+     * @return Competition_Winners_Result
+     */
     public function handle( Get_Competition_Winners_Query $query ): Competition_Winners_Result {
         $comp_id = $query->competition_id ?? $query->competition_name;
         if ( null === $comp_id || '' === $comp_id ) {
@@ -32,7 +48,7 @@ class Get_Competition_Winners_Handler {
         }
 
         try {
-            $competition = $this->competition_service->get_by_id( $comp_id );
+            $competition = $this->competition_lookup->get_by_id( $comp_id );
         } catch ( Competition_Not_Found_Exception $e ) {
             return Competition_Winners_Result::error( $e->getMessage() );
         }
@@ -50,8 +66,8 @@ class Get_Competition_Winners_Handler {
         }
 
         try {
-            $winners = $this->competition_service->get_winners_for_competition( (int) $competition->get_id(), $season_int );
-        } catch ( Season_Not_Found_Exception|Competition_Not_Found_Exception $e ) {
+            $winners = $this->competition_overview->get_winners_for_competition( (int) $competition->get_id(), $season_int );
+        } catch ( Season_Not_Found_Exception | Competition_Not_Found_Exception $e ) {
             return Competition_Winners_Result::error( $e->getMessage() );
         }
 

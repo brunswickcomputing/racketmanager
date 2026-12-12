@@ -299,6 +299,7 @@ final class Admin_Templates_Render_Test extends TestCase {
 
         $presenter = new \Racketmanager\Admin\Presenters\Admin_Competition_Page_Presenter(
             $comp_service,
+            $comp_service,
             $club_service,
             $season_service,
             $finance_service
@@ -626,7 +627,7 @@ final class Admin_Templates_Render_Test extends TestCase {
     }
 
     private function render_and_capture_warnings( callable $render_callback, array &$warnings ): string {
-        set_error_handler(
+        set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
             function ( $errno, $errstr, $errfile, $errline ) use ( &$warnings ) {
                 $warnings[] = "$errstr on $errfile:$errline";
                 return true;
@@ -1412,7 +1413,7 @@ final class Admin_Templates_Render_Test extends TestCase {
             $warnings
         );
 
-        self::assertEmpty( $warnings, print_r( $warnings, true ) );
+        self::assertEmpty( $warnings, print_r( $warnings, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r
         self::assertStringContainsString( 'value="O\'Brien Championship"', $html );
         self::assertStringContainsString( 'invalid-feedback">Name is required</div>', $html );
         self::assertStringContainsString( 'tournament_entry_events_set', $html );
@@ -1451,7 +1452,7 @@ final class Admin_Templates_Render_Test extends TestCase {
             fn() => $this->renderer->render_to_string( 'admin/tournament-edit', $empty_selection_vm ),
             $warnings
         );
-        self::assertEmpty( $warnings, print_r( $warnings, true ) );
+        self::assertEmpty( $warnings, print_r( $warnings, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r
         self::assertDoesNotMatchRegularExpression( '/name="tournament_entry_events\[\]"[^>]*checked="checked"/', $empty_selection_html );
 
         $view_only_vm = new Tournament_Modify_Page_View_Model(
@@ -1470,7 +1471,7 @@ final class Admin_Templates_Render_Test extends TestCase {
             fn() => $this->renderer->render_to_string( 'admin/tournament-edit', $view_only_vm ),
             $warnings
         );
-        self::assertEmpty( $warnings, print_r( $warnings, true ) );
+        self::assertEmpty( $warnings, print_r( $warnings, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r
         self::assertStringNotContainsString( 'tournament_entry_events_set', $view_only_html );
         self::assertStringNotContainsString( 'name="tournament_entry_events[]"', $view_only_html );
 
@@ -1537,7 +1538,7 @@ final class Admin_Templates_Render_Test extends TestCase {
             $warnings
         );
 
-        self::assertEmpty( $warnings, print_r( $warnings, true ) );
+        self::assertEmpty( $warnings, print_r( $warnings, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r
         self::assertStringContainsString( 'Final Round', $html_event );
         self::assertStringContainsString( 'value="2026-06-20"', $html_event );
         self::assertStringNotContainsString( 'value="2026-06-01"', $html_event );
@@ -1591,7 +1592,7 @@ final class Admin_Templates_Render_Test extends TestCase {
     }
 
     public function test_render_admin_competition_overview_renders_data_action_and_no_inline_script(): void {
-        $competition = new class {
+        $competition = new class() {
             public int $id = 7;
             public bool $is_complete = false;
             public function get_type(): string {
@@ -1639,7 +1640,7 @@ final class Admin_Templates_Render_Test extends TestCase {
             if ( 'php' !== $file->getExtension() ) {
                 continue;
             }
-            $content = (string) file_get_contents( $file->getPathname() );
+            $content = (string) file_get_contents( $file->getPathname() ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
             if ( preg_match_all( $regex, $content, $matches, PREG_OFFSET_CAPTURE ) ) {
                 $relative_path = str_replace( dirname( __DIR__, 4 ) . '/', '', $file->getPathname() );
                 foreach ( $matches[0] as $match ) {

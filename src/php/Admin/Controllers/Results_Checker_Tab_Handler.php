@@ -16,7 +16,8 @@ use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Presentation\Presenters\Results_Checker_Presenter;
 use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\Results_Checker_Action_Dispatcher_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
 use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
 
 /**
@@ -29,14 +30,16 @@ final readonly class Results_Checker_Tab_Handler {
     /**
      * @param Results_Checker_Repository_Interface        $results_checker_repository        Results checker repository.
      * @param Results_Checker_Presenter                   $results_checker_presenter         Results checker presenter.
-     * @param Competition_Service_Interface               $competition_service               Competition service.
+     * @param Competition_Event_Query_Interface           $competition_event Competition event port.
+     * @param Competition_Finder_Interface                $competition_finder Competition finder port.
      * @param Season_Service_Interface                    $season_service                    Season service.
      * @param Results_Checker_Action_Dispatcher_Interface $results_checker_action_dispatcher Dispatcher for results checker actions.
      */
     public function __construct(
         private Results_Checker_Repository_Interface $results_checker_repository,
         private Results_Checker_Presenter $results_checker_presenter,
-        private Competition_Service_Interface $competition_service,
+        private Competition_Event_Query_Interface $competition_event,
+        private Competition_Finder_Interface $competition_finder,
         private Season_Service_Interface $season_service,
         private Results_Checker_Action_Dispatcher_Interface $results_checker_action_dispatcher,
     ) {
@@ -89,7 +92,7 @@ final readonly class Results_Checker_Tab_Handler {
 
         $results_checkers = $this->results_checker_presenter->present_collection( $raw_checkers, $results_check_filter );
 
-        $competitions = $this->competition_service->get_league_competitions();
+        $competitions = $this->competition_finder->get_league_competitions();
 
         $seasons = $this->season_service->get_all_seasons();
 
@@ -100,7 +103,7 @@ final readonly class Results_Checker_Tab_Handler {
                 continue;
             }
             try {
-                $competition_events = $this->competition_service->get_events_for_competition( $competition_id );
+                $competition_events = $this->competition_event->get_events_for_competition( $competition_id );
             } catch ( Competition_Not_Found_Exception ) {
                 continue;
             }

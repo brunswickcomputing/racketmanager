@@ -149,18 +149,24 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
             $player_search_handler = $this->createStub( Get_Player_Search_Handler::class );
             $alert_handler         = $this->createStub( Get_Alert_Handler::class );
             $view_presenter        = $this->createStub( Shortcode_View_Presenter::class );
-            $view_presenter->method( 'render' )->willReturnCallback( function ( Shortcode_View_Model $vm ) {
-                if ( isset( $vm->vars['msg'] ) ) {
-                    return '<div class="alert alert-' . ( $vm->vars['class'] ?? 'danger' ) . '">' . $vm->vars['msg'] . '</div>';
+            $view_presenter->method( 'render' )->willReturnCallback(
+                function ( Shortcode_View_Model $vm ) {
+                    if ( isset( $vm->vars['msg'] ) ) {
+                          return '<div class="alert alert-' . ( $vm->vars['class'] ?? 'danger' ) . '">' . $vm->vars['msg'] . '</div>';
+                    }
+                    return '<div>Player search for: ' . ( is_array( $vm->vars['players'] ?? null ) ? implode( ', ', $vm->vars['players'] ) : ( $vm->vars['players'] ?? '' ) ) . '</div>';
                 }
-                return '<div>Player search for: ' . ( is_array( $vm->vars['players'] ?? null ) ? implode( ', ', $vm->vars['players'] ) : ( $vm->vars['players'] ?? '' ) ) . '</div>';
-            } );
-            $player_search_handler->method( 'handle' )->willReturnCallback( function ( Get_Player_Search_Query $q ) {
-                return new Player_Search_Result( players: [ $q->search ], search: $q->search );
-            } );
-            $alert_handler->method( 'handle' )->willReturnCallback( function ( Get_Alert_Query $q ) {
-                return new Alert_Result( msg: $q->msg, type: $q->type );
-            } );
+            );
+            $player_search_handler->method( 'handle' )->willReturnCallback(
+                function ( Get_Player_Search_Query $q ) {
+                    return new Player_Search_Result( players: [ $q->search ], search: $q->search );
+                }
+            );
+            $alert_handler->method( 'handle' )->willReturnCallback(
+                function ( Get_Alert_Query $q ) {
+                    return new Alert_Result( msg: $q->msg, type: $q->type );
+                }
+            );
         }
         $search_players_handler ??= new Search_Players_Handler(
             player_search_handler: $player_search_handler,
@@ -189,7 +195,7 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
     }
 
     private function entry_authorizer(): Submit_Club_Entry_Authorizer {
-        $players = $this->createStub( \Racketmanager\Application\Player\Ports\Player_Service_Interface::class );
+        $players = $this->createStub( \Racketmanager\Application\Player\Ports\Player_Club_Association_Interface::class );
         $players->method( 'find_all_associated_clubs' )->willReturnCallback( static fn( int $user_id, string $type, ?int $club_id ): array => [ (object) [ 'id' => $club_id ] ] );
         $settings = $this->createStub( Settings_Service_Interface::class );
         $settings->method( 'get_field' )->willReturn( 'secretary' );
@@ -296,10 +302,12 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
     public function test_search_players_returns_raw_string(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
-        $response = $this->adapter->search_players( [
-            'security'      => 'valid',
-            'search_string' => 'John',
-        ] );
+        $response = $this->adapter->search_players(
+            [
+                'security'      => 'valid',
+                'search_string' => 'John',
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertIsString( $response->get_content() );
         $this->assertStringContainsString( 'Player search for: John', (string) $response->get_content() );
@@ -307,18 +315,22 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
     public function test_search_players_missing_string_returns_alert(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
-        $response = $this->adapter->search_players( [
-            'security' => 'valid',
-        ] );
+        $response = $this->adapter->search_players(
+            [
+                'security' => 'valid',
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertStringContainsString( 'Search string not supplied', (string) $response->get_content() );
     }
 
     public function test_search_players_nonce_failure_returns_200_html(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( false );
-        $response = $this->adapter->search_players( [
-            'security' => 'invalid',
-        ] );
+        $response = $this->adapter->search_players(
+            [
+                'security' => 'invalid',
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertStringContainsString( 'alert-danger', (string) $response->get_content() );
     }
@@ -330,50 +342,60 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $this->competition_service->expects( $this->once() )->method( 'get_by_id' )->with( 1 )->willReturn( $comp );
 
         $this->adapter  = $this->make_adapter();
-        $response       = $this->adapter->tab_data( [
-            'security' => 'valid',
-            'target'   => 'competition',
-            'targetId' => 1,
-            'tab'      => 'events',
-        ] );
+        $response       = $this->adapter->tab_data(
+            [
+                'security' => 'valid',
+                'target'   => 'competition',
+                'targetId' => 1,
+                'tab'      => 'events',
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
     }
 
     public function test_tab_data_nonce_failure_returns_200_plain_text(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( false );
-        $response = $this->adapter->tab_data( [
-            'security' => 'invalid',
-        ] );
+        $response = $this->adapter->tab_data(
+            [
+                'security' => 'invalid',
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertIsString( $response->get_content() );
     }
 
     public function test_tab_data_invalid_target(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
-        $response = $this->adapter->tab_data( [
-            'security' => 'valid',
-            'target'   => 'unknown',
-            'targetId' => 1,
-        ] );
+        $response = $this->adapter->tab_data(
+            [
+                'security' => 'valid',
+                'target'   => 'unknown',
+                'targetId' => 1,
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
     }
 
     public function test_show_team_order_players_success(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
-        $response = $this->adapter->show_team_order_players( [
-            'security' => 'valid',
-            'teamId'   => 1,
-            'eventId'  => 2,
-        ] );
+        $response = $this->adapter->show_team_order_players(
+            [
+                'security' => 'valid',
+                'teamId'   => 1,
+                'eventId'  => 2,
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertStringContainsString( 'team-order-players', (string) $response->get_content() );
     }
 
     public function test_validate_team_order_missing_event_id_returns_404(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
-        $response = $this->adapter->validate_team_order( [
-            'security' => 'valid',
-        ] );
+        $response = $this->adapter->validate_team_order(
+            [
+                'security' => 'valid',
+            ]
+        );
         $this->assertSame( 404, $response->get_status_code() );
         $validator = $response->get_content();
         $this->assertTrue( $validator->error );
@@ -390,10 +412,12 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $this->competition_service = $competition_service;
         $this->adapter             = $this->make_adapter();
 
-        $response = $this->adapter->validate_team_order( [
-            'security' => 'valid',
-            'eventId'  => 999,
-        ] );
+        $response = $this->adapter->validate_team_order(
+            [
+                'security' => 'valid',
+                'eventId'  => 999,
+            ]
+        );
         $this->assertSame( 404, $response->get_status_code() );
         $validator = $response->get_content();
         $this->assertTrue( $validator->error );
@@ -405,12 +429,14 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $this->setup_event_for_team_order();
         $this->adapter = $this->make_adapter();
 
-        $response = $this->adapter->validate_team_order( [
-            'security'   => 'valid',
-            'eventId'    => 10,
-            'rubber_num' => [ 1 ],
-            'players'    => [ 1 => [ 'p1' => 0 ] ],
-        ] );
+        $response = $this->adapter->validate_team_order(
+            [
+                'security'   => 'valid',
+                'eventId'    => 10,
+                'rubber_num' => [ 1 ],
+                'players'    => [ 1 => [ 'p1' => 0 ] ],
+            ]
+        );
         $this->assertSame( 400, $response->get_status_code() );
         $validator = $response->get_content();
         $this->assertTrue( $validator->error );
@@ -428,12 +454,14 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $this->registration_service = $reg_service;
         $this->adapter              = $this->make_adapter();
 
-        $response = $this->adapter->validate_team_order( [
-            'security'   => 'valid',
-            'eventId'    => 10,
-            'rubber_num' => [ 1 ],
-            'players'    => [ 1 => [ 'p1' => 404 ] ],
-        ] );
+        $response = $this->adapter->validate_team_order(
+            [
+                'security'   => 'valid',
+                'eventId'    => 10,
+                'rubber_num' => [ 1 ],
+                'players'    => [ 1 => [ 'p1' => 404 ] ],
+            ]
+        );
         $this->assertSame( 400, $response->get_status_code() );
         $validator = $response->get_content();
         $this->assertTrue( $validator->error );
@@ -453,15 +481,17 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $this->registration_service = $reg_service;
         $this->adapter              = $this->make_adapter();
 
-        $response = $this->adapter->validate_team_order( [
-            'security'   => 'valid',
-            'eventId'    => 10,
-            'rubber_num' => [ 1, 2 ],
-            'players'    => [
-                1 => [ 'p1' => 100 ],
-                2 => [ 'p1' => 100 ],
-            ],
-        ] );
+        $response = $this->adapter->validate_team_order(
+            [
+                'security'   => 'valid',
+                'eventId'    => 10,
+                'rubber_num' => [ 1, 2 ],
+                'players'    => [
+                    1 => [ 'p1' => 100 ],
+                    2 => [ 'p1' => 100 ],
+                ],
+            ]
+        );
         $this->assertSame( 400, $response->get_status_code() );
         $validator = $response->get_content();
         $this->assertTrue( $validator->error );
@@ -471,20 +501,24 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
     public function test_validate_team_order_wtn_calculation_with_default_40_9(): void {
         $this->setup_event_for_team_order();
-        $this->registration_service = $this->create_registration_service_for_players( [
-            101 => $this->create_player_dto( '15.2' ),
-            102 => $this->create_player_dto(), // Missing WTN, should default to 40.9
-        ] );
+        $this->registration_service = $this->create_registration_service_for_players(
+            [
+                101 => $this->create_player_dto( '15.2' ),
+                102 => $this->create_player_dto(), // Missing WTN, should default to 40.9
+            ]
+        );
         $this->adapter = $this->make_adapter();
 
-        $response = $this->adapter->validate_team_order( [
-            'security'   => 'valid',
-            'eventId'    => 10,
-            'rubber_num' => [ 1 ],
-            'players'    => [
-                1 => [ 'p1' => 101, 'p2' => 102 ],
-            ],
-        ] );
+        $response = $this->adapter->validate_team_order(
+            [
+                'security'   => 'valid',
+                'eventId'    => 10,
+                'rubber_num' => [ 1 ],
+                'players'    => [
+                    1 => [ 'p1' => 101, 'p2' => 102 ],
+                ],
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $content = $response->get_content();
         $this->assertTrue( $content->valid );
@@ -495,23 +529,27 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
     public function test_validate_team_order_valid_wtn_ordering_assigns_winner_status(): void {
         $this->setup_event_for_team_order();
         // Rubber 1 (WTN 20.0) <= Rubber 2 (WTN 30.0) => Valid Order
-        $this->registration_service = $this->create_registration_service_for_players( [
-            1 => $this->create_player_dto( '10.0' ),
-            2 => $this->create_player_dto( 10.0 ),
-            3 => $this->create_player_dto( 15.0 ),
-            4 => $this->create_player_dto( '15.0' ),
-        ] );
+        $this->registration_service = $this->create_registration_service_for_players(
+            [
+                1 => $this->create_player_dto( '10.0' ),
+                2 => $this->create_player_dto( 10.0 ),
+                3 => $this->create_player_dto( 15.0 ),
+                4 => $this->create_player_dto( '15.0' ),
+            ]
+        );
         $this->adapter = $this->make_adapter();
 
-        $response = $this->adapter->validate_team_order( [
-            'security'   => 'valid',
-            'eventId'    => 10,
-            'rubber_num' => [ 1, 2 ],
-            'players'    => [
-                1 => [ 'p1' => 1, 'p2' => 2 ],
-                2 => [ 'p1' => 3, 'p2' => 4 ],
-            ],
-        ] );
+        $response = $this->adapter->validate_team_order(
+            [
+                'security'   => 'valid',
+                'eventId'    => 10,
+                'rubber_num' => [ 1, 2 ],
+                'players'    => [
+                    1 => [ 'p1' => 1, 'p2' => 2 ],
+                    2 => [ 'p1' => 3, 'p2' => 4 ],
+                ],
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $content = $response->get_content();
         $this->assertTrue( $content->valid );
@@ -529,26 +567,30 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         // Rubber 1: 10 + 10 = 20.0
         // Rubber 2: 15 + 15 = 30.0
         // Rubber 3: 20 + 20 = 40.0
-        $this->registration_service = $this->create_registration_service_for_players( [
-            1 => $this->create_player_dto( '10.0' ),
-            2 => $this->create_player_dto( 10.0 ),
-            3 => $this->create_player_dto( 15.0 ),
-            4 => $this->create_player_dto( '15.0' ),
-            5 => $this->create_player_dto( 20.0 ),
-            6 => $this->create_player_dto( 20.0 ),
-        ] );
+        $this->registration_service = $this->create_registration_service_for_players(
+            [
+                1 => $this->create_player_dto( '10.0' ),
+                2 => $this->create_player_dto( 10.0 ),
+                3 => $this->create_player_dto( 15.0 ),
+                4 => $this->create_player_dto( '15.0' ),
+                5 => $this->create_player_dto( 20.0 ),
+                6 => $this->create_player_dto( 20.0 ),
+            ]
+        );
         $this->adapter = $this->make_adapter();
 
-        $response = $this->adapter->validate_team_order( [
-            'security'   => 'valid',
-            'eventId'    => 10,
-            'rubber_num' => [ 1, 2, 3 ],
-            'players'    => [
-                1 => [ 'p1' => 1, 'p2' => 2 ],
-                2 => [ 'p1' => 3, 'p2' => 4 ],
-                3 => [ 'p1' => 5, 'p2' => 6 ],
-            ],
-        ] );
+        $response = $this->adapter->validate_team_order(
+            [
+                'security'   => 'valid',
+                'eventId'    => 10,
+                'rubber_num' => [ 1, 2, 3 ],
+                'players'    => [
+                    1 => [ 'p1' => 1, 'p2' => 2 ],
+                    2 => [ 'p1' => 3, 'p2' => 4 ],
+                    3 => [ 'p1' => 5, 'p2' => 6 ],
+                ],
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $content = $response->get_content();
         $this->assertTrue( $content->valid );
@@ -564,23 +606,27 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
     public function test_validate_team_order_invalid_wtn_ordering_assigns_loser_status(): void {
         $this->setup_event_for_team_order();
         // Rubber 1 (WTN 35.0) > Rubber 2 (WTN 20.0) => Invalid Order
-        $this->registration_service = $this->create_registration_service_for_players( [
-            1 => $this->create_player_dto( '20.0' ),
-            2 => $this->create_player_dto( 15.0 ),
-            3 => $this->create_player_dto( 10.0 ),
-            4 => $this->create_player_dto( '10.0' ),
-        ] );
+        $this->registration_service = $this->create_registration_service_for_players(
+            [
+                1 => $this->create_player_dto( '20.0' ),
+                2 => $this->create_player_dto( 15.0 ),
+                3 => $this->create_player_dto( 10.0 ),
+                4 => $this->create_player_dto( '10.0' ),
+            ]
+        );
         $this->adapter = $this->make_adapter();
 
-        $response = $this->adapter->validate_team_order( [
-            'security'   => 'valid',
-            'eventId'    => 10,
-            'rubber_num' => [ 1, 2 ],
-            'players'    => [
-                1 => [ 'p1' => 1, 'p2' => 2 ],
-                2 => [ 'p1' => 3, 'p2' => 4 ],
-            ],
-        ] );
+        $response = $this->adapter->validate_team_order(
+            [
+                'security'   => 'valid',
+                'eventId'    => 10,
+                'rubber_num' => [ 1, 2 ],
+                'players'    => [
+                    1 => [ 'p1' => 1, 'p2' => 2 ],
+                    2 => [ 'p1' => 3, 'p2' => 4 ],
+                ],
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $content = $response->get_content();
         $this->assertFalse( $content->valid );
@@ -595,10 +641,12 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
     public function test_validate_team_order_set_team_home_opponent_persists_players(): void {
         $this->setup_event_for_team_order();
-        $this->registration_service = $this->create_registration_service_for_players( [
-            1 => $this->create_player_dto( '10.0' ),
-            2 => $this->create_player_dto( 10.0 ),
-        ] );
+        $this->registration_service = $this->create_registration_service_for_players(
+            [
+                1 => $this->create_player_dto( '10.0' ),
+                2 => $this->create_player_dto( 10.0 ),
+            ]
+        );
 
         $rubber1_players_called = null;
         $match = Fixture_Factory::from_array( [ 'id' => 555, 'home_team' => '100', 'away_team' => '200' ] );
@@ -613,17 +661,19 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
         $this->adapter = $this->make_adapter();
 
-        $response = $this->adapter->validate_team_order( [
-            'security'   => 'valid',
-            'eventId'    => 10,
-            'teamId'     => 100,
-            'matchId'    => 555,
-            'setTeam'    => '1',
-            'rubber_num' => [ 1 ],
-            'players'    => [
-                1 => [ 'p1' => 1, 'p2' => 2 ],
-            ],
-        ] );
+        $response = $this->adapter->validate_team_order(
+            [
+                'security'   => 'valid',
+                'eventId'    => 10,
+                'teamId'     => 100,
+                'matchId'    => 555,
+                'setTeam'    => '1',
+                'rubber_num' => [ 1 ],
+                'players'    => [
+                    1 => [ 'p1' => 1, 'p2' => 2 ],
+                ],
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $content = $response->get_content();
         $this->assertTrue( $content->valid );
@@ -633,10 +683,12 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
     public function test_validate_team_order_set_team_away_opponent_persists_players(): void {
         $this->setup_event_for_team_order();
-        $this->registration_service = $this->create_registration_service_for_players( [
-            1 => $this->create_player_dto( '10.0' ),
-            2 => $this->create_player_dto( 10.0 ),
-        ] );
+        $this->registration_service = $this->create_registration_service_for_players(
+            [
+                1 => $this->create_player_dto( '10.0' ),
+                2 => $this->create_player_dto( 10.0 ),
+            ]
+        );
 
         $rubber1_players_called = null;
         $match = Fixture_Factory::from_array( [ 'id' => 555, 'home_team' => '100', 'away_team' => '200' ] );
@@ -651,17 +703,19 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
         $this->adapter = $this->make_adapter();
 
-        $response = $this->adapter->validate_team_order( [
-            'security'   => 'valid',
-            'eventId'    => 10,
-            'teamId'     => 200,
-            'matchId'    => 555,
-            'setTeam'    => '1',
-            'rubber_num' => [ 1 ],
-            'players'    => [
-                1 => [ 'p1' => 1, 'p2' => 2 ],
-            ],
-        ] );
+        $response = $this->adapter->validate_team_order(
+            [
+                'security'   => 'valid',
+                'eventId'    => 10,
+                'teamId'     => 200,
+                'matchId'    => 555,
+                'setTeam'    => '1',
+                'rubber_num' => [ 1 ],
+                'players'    => [
+                    1 => [ 'p1' => 1, 'p2' => 2 ],
+                ],
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $content = $response->get_content();
         $this->assertTrue( $content->valid );
@@ -671,18 +725,22 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
     public function test_validate_team_order_set_team_denies_and_makes_no_writes_when_fixture_result_is_confirmed(): void {
         $this->setup_event_for_team_order();
-        $this->registration_service = $this->create_registration_service_for_players( [
-            1 => $this->create_player_dto( '10.0' ),
-            2 => $this->create_player_dto( 10.0 ),
-        ] );
+        $this->registration_service = $this->create_registration_service_for_players(
+            [
+                1 => $this->create_player_dto( '10.0' ),
+                2 => $this->create_player_dto( 10.0 ),
+            ]
+        );
 
         $rubber1_players_called = null;
-        $match = Fixture_Factory::from_array( [
-            'id'        => 555,
-            'home_team' => '100',
-            'away_team' => '200',
-            'confirmed' => 'Y',
-        ] );
+        $match = Fixture_Factory::from_array(
+            [
+                'id'        => 555,
+                'home_team' => '100',
+                'away_team' => '200',
+                'confirmed' => 'Y',
+            ]
+        );
         $rubber = $this->create_rubber_with_recorder( 1, $rubber1_players_called, 1, 555 );
         $this->rubber_repository = $this->createMock( Rubber_Repository_Interface::class );
         $this->rubber_repository->expects( $this->once() )->method( 'find_by_fixture_id' )->with( 555 )->willReturn( [ $rubber ] );
@@ -695,17 +753,19 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
         $this->adapter = $this->make_adapter();
 
-        $response = $this->adapter->validate_team_order( [
-            'security'   => 'valid',
-            'eventId'    => 10,
-            'teamId'     => 100,
-            'matchId'    => 555,
-            'setTeam'    => '1',
-            'rubber_num' => [ 1 ],
-            'players'    => [
-                1 => [ 'p1' => 1, 'p2' => 2 ],
-            ],
-        ] );
+        $response = $this->adapter->validate_team_order(
+            [
+                'security'   => 'valid',
+                'eventId'    => 10,
+                'teamId'     => 100,
+                'matchId'    => 555,
+                'setTeam'    => '1',
+                'rubber_num' => [ 1 ],
+                'players'    => [
+                    1 => [ 'p1' => 1, 'p2' => 2 ],
+                ],
+            ]
+        );
         $this->assertSame( 422, $response->get_status_code() );
         $data = $response->get_content();
         $this->assertTrue( $data->error );
@@ -715,18 +775,22 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
     public function test_validate_team_order_set_team_denies_and_makes_no_writes_when_fixture_result_is_entered(): void {
         $this->setup_event_for_team_order();
-        $this->registration_service = $this->create_registration_service_for_players( [
-            1 => $this->create_player_dto( '10.0' ),
-            2 => $this->create_player_dto( 10.0 ),
-        ] );
+        $this->registration_service = $this->create_registration_service_for_players(
+            [
+                1 => $this->create_player_dto( '10.0' ),
+                2 => $this->create_player_dto( 10.0 ),
+            ]
+        );
 
         $rubber1_players_called = null;
-        $match = Fixture_Factory::from_array( [
-            'id'                  => 555,
-            'home_team'           => '100',
-            'away_team'           => '200',
-            'date_result_entered' => '2026-05-01 10:00:00',
-        ] );
+        $match = Fixture_Factory::from_array(
+            [
+                'id'                  => 555,
+                'home_team'           => '100',
+                'away_team'           => '200',
+                'date_result_entered' => '2026-05-01 10:00:00',
+            ]
+        );
         $rubber = $this->create_rubber_with_recorder( 1, $rubber1_players_called, 1, 555 );
         $this->rubber_repository = $this->createMock( Rubber_Repository_Interface::class );
         $this->rubber_repository->expects( $this->once() )->method( 'find_by_fixture_id' )->with( 555 )->willReturn( [ $rubber ] );
@@ -739,17 +803,19 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
         $this->adapter = $this->make_adapter();
 
-        $response = $this->adapter->validate_team_order( [
-            'security'   => 'valid',
-            'eventId'    => 10,
-            'teamId'     => 100,
-            'matchId'    => 555,
-            'setTeam'    => '1',
-            'rubber_num' => [ 1 ],
-            'players'    => [
-                1 => [ 'p1' => 1, 'p2' => 2 ],
-            ],
-        ] );
+        $response = $this->adapter->validate_team_order(
+            [
+                'security'   => 'valid',
+                'eventId'    => 10,
+                'teamId'     => 100,
+                'matchId'    => 555,
+                'setTeam'    => '1',
+                'rubber_num' => [ 1 ],
+                'players'    => [
+                    1 => [ 'p1' => 1, 'p2' => 2 ],
+                ],
+            ]
+        );
         $this->assertSame( 422, $response->get_status_code() );
         $data = $response->get_content();
         $this->assertTrue( $data->error );
@@ -759,10 +825,12 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
     public function test_validate_team_order_set_team_returns_error_response_when_save_with_rubbers_fails(): void {
         $this->setup_event_for_team_order();
-        $this->registration_service = $this->create_registration_service_for_players( [
-            1 => $this->create_player_dto( '10.0' ),
-            2 => $this->create_player_dto( 10.0 ),
-        ] );
+        $this->registration_service = $this->create_registration_service_for_players(
+            [
+                1 => $this->create_player_dto( '10.0' ),
+                2 => $this->create_player_dto( 10.0 ),
+            ]
+        );
 
         $rubber1_players_called = null;
         $match = Fixture_Factory::from_array( [ 'id' => 555, 'home_team' => '100', 'away_team' => '200' ] );
@@ -777,17 +845,19 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
         $this->adapter = $this->make_adapter();
 
-        $response = $this->adapter->validate_team_order( [
-            'security'   => 'valid',
-            'eventId'    => 10,
-            'teamId'     => 100,
-            'matchId'    => 555,
-            'setTeam'    => '1',
-            'rubber_num' => [ 1 ],
-            'players'    => [
-                1 => [ 'p1' => 1, 'p2' => 2 ],
-            ],
-        ] );
+        $response = $this->adapter->validate_team_order(
+            [
+                'security'   => 'valid',
+                'eventId'    => 10,
+                'teamId'     => 100,
+                'matchId'    => 555,
+                'setTeam'    => '1',
+                'rubber_num' => [ 1 ],
+                'players'    => [
+                    1 => [ 'p1' => 1, 'p2' => 2 ],
+                ],
+            ]
+        );
         $this->assertSame( 500, $response->get_status_code() );
         $data = $response->get_content();
         $this->assertTrue( $data->error );
@@ -796,10 +866,12 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
     public function test_validate_team_order_set_team_returns_error_response_when_save_with_rubbers_throws_database_operation_exception(): void {
         $this->setup_event_for_team_order();
-        $this->registration_service = $this->create_registration_service_for_players( [
-            1 => $this->create_player_dto( '10.0' ),
-            2 => $this->create_player_dto( 10.0 ),
-        ] );
+        $this->registration_service = $this->create_registration_service_for_players(
+            [
+                1 => $this->create_player_dto( '10.0' ),
+                2 => $this->create_player_dto( 10.0 ),
+            ]
+        );
 
         $rubber1_players_called = null;
         $match = Fixture_Factory::from_array( [ 'id' => 555, 'home_team' => '100', 'away_team' => '200' ] );
@@ -815,17 +887,19 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
         $this->adapter = $this->make_adapter();
 
-        $response = $this->adapter->validate_team_order( [
-            'security'   => 'valid',
-            'eventId'    => 10,
-            'teamId'     => 100,
-            'matchId'    => 555,
-            'setTeam'    => '1',
-            'rubber_num' => [ 1 ],
-            'players'    => [
-                1 => [ 'p1' => 1, 'p2' => 2 ],
-            ],
-        ] );
+        $response = $this->adapter->validate_team_order(
+            [
+                'security'   => 'valid',
+                'eventId'    => 10,
+                'teamId'     => 100,
+                'matchId'    => 555,
+                'setTeam'    => '1',
+                'rubber_num' => [ 1 ],
+                'players'    => [
+                    1 => [ 'p1' => 1, 'p2' => 2 ],
+                ],
+            ]
+        );
         $this->assertSame( 500, $response->get_status_code() );
         $data = $response->get_content();
         $this->assertTrue( $data->error );
@@ -834,10 +908,12 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
     public function test_validate_team_order_set_team_no_matching_opponent_returns_unable_to_set_team(): void {
         $this->setup_event_for_team_order();
-        $this->registration_service = $this->create_registration_service_for_players( [
-            1 => $this->create_player_dto( '10.0' ),
-            2 => $this->create_player_dto( 10.0 ),
-        ] );
+        $this->registration_service = $this->create_registration_service_for_players(
+            [
+                1 => $this->create_player_dto( '10.0' ),
+                2 => $this->create_player_dto( 10.0 ),
+            ]
+        );
 
         $match = Fixture_Factory::from_array(
             [
@@ -850,17 +926,19 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $this->setup_fixture_repo_for_match( 555, $match );
         $this->adapter = $this->make_adapter();
 
-        $response = $this->adapter->validate_team_order( [
-            'security'   => 'valid',
-            'eventId'    => 10,
-            'teamId'     => 300,
-            'matchId'    => 555,
-            'setTeam'    => '1',
-            'rubber_num' => [ 1 ],
-            'players'    => [
-                1 => [ 'p1' => 1, 'p2' => 2 ],
-            ],
-        ] );
+        $response = $this->adapter->validate_team_order(
+            [
+                'security'   => 'valid',
+                'eventId'    => 10,
+                'teamId'     => 300,
+                'matchId'    => 555,
+                'setTeam'    => '1',
+                'rubber_num' => [ 1 ],
+                'players'    => [
+                    1 => [ 'p1' => 1, 'p2' => 2 ],
+                ],
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $content = $response->get_content();
         $this->assertTrue( $content->valid );
@@ -874,28 +952,32 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $player_repo->expects( $this->once() )
             ->method( 'find_registered_player_autocomplete' )
             ->with( 'Smith', 'name', 'M', null, 100 )
-            ->willReturn( [
+            ->willReturn(
                 [
-                    'id'         => 10,
-                    'playerId'   => 1,
-                    'name'       => 'John Smith',
-                    'user_email' => 'john@example.com',
-                    'club_id'    => 100,
-                    'club'       => 'Club A',
-                    'btm'        => '111',
-                    'contactno'  => '01234',
-                ],
-            ] );
+                    [
+                        'id'         => 10,
+                        'playerId'   => 1,
+                        'name'       => 'John Smith',
+                        'user_email' => 'john@example.com',
+                        'club_id'    => 100,
+                        'club'       => 'Club A',
+                        'btm'        => '111',
+                        'contactno'  => '01234',
+                    ],
+                ]
+            );
 
         $handler       = new Get_Player_Details_Handler( $player_repo );
         $this->adapter = $this->make_adapter( $handler );
 
-        $response = $this->adapter->get_player_details( [
-            'security' => 'valid',
-            'type'     => 'name',
-            'name'     => 'Smith',
-            'gender'   => 'M',
-        ] );
+        $response = $this->adapter->get_player_details(
+            [
+                'security' => 'valid',
+                'type'     => 'name',
+                'name'     => 'Smith',
+                'gender'   => 'M',
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $decoded = json_decode( (string) $response->get_content(), true );
         $this->assertIsArray( $decoded );
@@ -917,28 +999,32 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $player_repo->expects( $this->once() )
             ->method( 'find_registered_player_autocomplete' )
             ->with( 'Jane', 'name', 'F', null, 100 )
-            ->willReturn( [
+            ->willReturn(
                 [
-                    'id'         => 20,
-                    'playerId'   => 2,
-                    'name'       => 'Jane Doe',
-                    'user_email' => 'jane@example.com',
-                    'club_id'    => 101,
-                    'club'       => 'Club B',
-                    'btm'        => '222',
-                    'contactno'  => '',
-                ],
-            ] );
+                    [
+                        'id'         => 20,
+                        'playerId'   => 2,
+                        'name'       => 'Jane Doe',
+                        'user_email' => 'jane@example.com',
+                        'club_id'    => 101,
+                        'club'       => 'Club B',
+                        'btm'        => '222',
+                        'contactno'  => '',
+                    ],
+                ]
+            );
 
         $handler       = new Get_Player_Details_Handler( $player_repo );
         $this->adapter = $this->make_adapter( $handler );
 
-        $response = $this->adapter->get_player_details( [
-            'security'      => 'valid',
-            'type'          => 'name',
-            'name'          => 'Jane',
-            'partnerGender' => 'F',
-        ] );
+        $response = $this->adapter->get_player_details(
+            [
+                'security'      => 'valid',
+                'type'          => 'name',
+                'name'          => 'Jane',
+                'partnerGender' => 'F',
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $decoded = json_decode( (string) $response->get_content(), true );
         $this->assertSame( 'Jane Doe', $decoded[0]['value'] );
@@ -949,10 +1035,12 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
         $this->adapter = $this->make_adapter();
 
-        $response = $this->adapter->get_player_details( [
-            'security' => 'valid',
-            'type'     => 'registered',
-        ] );
+        $response = $this->adapter->get_player_details(
+            [
+                'security' => 'valid',
+                'type'     => 'registered',
+            ]
+        );
 
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertSame( '[]', (string) $response->get_content() );
@@ -965,27 +1053,31 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $player_repo->expects( $this->once() )
             ->method( 'find_registered_player_autocomplete' )
             ->with( '999888', 'btm', null, null, 100 )
-            ->willReturn( [
+            ->willReturn(
                 [
-                    'id'         => 55,
-                    'playerId'   => 10,
-                    'name'       => 'Roger Federer',
-                    'user_email' => 'roger@example.com',
-                    'club_id'    => 105,
-                    'club'       => 'Basel Club',
-                    'btm'        => '999888',
-                    'contactno'  => '0123456789',
-                ],
-            ] );
+                    [
+                        'id'         => 55,
+                        'playerId'   => 10,
+                        'name'       => 'Roger Federer',
+                        'user_email' => 'roger@example.com',
+                        'club_id'    => 105,
+                        'club'       => 'Basel Club',
+                        'btm'        => '999888',
+                        'contactno'  => '0123456789',
+                    ],
+                ]
+            );
 
         $handler       = new Get_Player_Details_Handler( $player_repo );
         $this->adapter = $this->make_adapter( $handler );
 
-        $response = $this->adapter->get_player_details( [
-            'security' => 'valid',
-            'type'     => 'btm',
-            'name'     => '999888',
-        ] );
+        $response = $this->adapter->get_player_details(
+            [
+                'security' => 'valid',
+                'type'     => 'btm',
+                'name'     => '999888',
+            ]
+        );
 
         $this->assertSame( 200, $response->get_status_code() );
         $decoded = json_decode( (string) $response->get_content(), true );
@@ -1017,11 +1109,13 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
             ->willReturn( $team_info );
 
         $this->adapter  = $this->make_adapter();
-        $response       = $this->adapter->get_team_event_info( [
-            'security' => 'valid',
-            'eventId'  => 10,
-            'teamId'   => 20,
-        ] );
+        $response       = $this->adapter->get_team_event_info(
+            [
+                'security' => 'valid',
+                'eventId'  => 10,
+                'teamId'   => 20,
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $content = $response->get_content();
         $this->assertSame( $team_info, $content->info );
@@ -1035,11 +1129,13 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
     public function test_update_team_direct_input_validation_failure(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
-        $response = $this->adapter->update_team( [
-            'racketmanager_nonce' => 'valid',
-            'event_id'            => 1,
-            'team_id'             => 2,
-        ] );
+        $response = $this->adapter->update_team(
+            [
+                'racketmanager_nonce' => 'valid',
+                'event_id'            => 1,
+                'team_id'             => 2,
+            ]
+        );
         $this->assertSame( 404, $response->get_status_code() );
         $data = $response->get_content();
         $this->assertTrue( $data->error );
@@ -1059,16 +1155,18 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $this->team_service = $team_service;
         $this->adapter      = $this->make_adapter();
 
-        $response = $this->adapter->update_team( [
-            'racketmanager_nonce'      => 'valid',
-            'event_id'                 => 10,
-            'team_id'                  => 20,
-            'captainId-10-20'          => 5,
-            'contactno-10-20'          => '07700900111',
-            'contactemail-10-20'       => 'capt@example.com',
-            'matchday-10-20'           => 1,
-            'matchtime-10-20'          => '19:00',
-        ] );
+        $response = $this->adapter->update_team(
+            [
+                'racketmanager_nonce'      => 'valid',
+                'event_id'                 => 10,
+                'team_id'                  => 20,
+                'captainId-10-20'          => 5,
+                'contactno-10-20'          => '07700900111',
+                'contactemail-10-20'       => 'capt@example.com',
+                'matchday-10-20'           => 1,
+                'matchtime-10-20'          => '19:00',
+            ]
+        );
 
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertSame( 'Team successfully updated', $response->get_content() );
@@ -1087,11 +1185,16 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $player_service = $this->createMock( Player_Service::class );
         $player_service->expects( $this->once() )
             ->method( 'amend_player_details' )
-            ->with( 1, $this->callback( function ( array $data ) {
-                return ( $data['playerId'] ?? null ) === 1
-                    && ( $data['firstname'] ?? null ) === 'John'
-                    && ( $data['surname'] ?? null ) === 'Doe';
-            } ) )
+            ->with(
+                1,
+                $this->callback(
+                    function ( array $data ) {
+                        return ( $data['playerId'] ?? null ) === 1
+                        && ( $data['firstname'] ?? null ) === 'John'
+                        && ( $data['surname'] ?? null ) === 'Doe';
+                    }
+                )
+            )
             ->willReturn( $this->createStub( Player::class ) );
 
         $this->player_service = $player_service;
@@ -1169,11 +1272,15 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $view_presenter = $this->createMock( Shortcode_View_Presenter::class );
         $view_presenter->expects( $this->once() )
             ->method( 'render' )
-            ->with( $this->callback( function ( Shortcode_View_Model $vm ) {
-                return $vm->template === 'players-list'
-                    && $vm->vars === [ 'players' => [ 'Federer' ] ]
-                    && false === $vm->template_type;
-            } ) )
+            ->with(
+                $this->callback(
+                    function ( Shortcode_View_Model $vm ) {
+                        return $vm->template === 'players-list' // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && $vm->vars === [ 'players' => [ 'Federer' ] ] // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && false === $vm->template_type;
+                    }
+                )
+            )
             ->willReturn( '<div class="players">Federer Results</div>' );
 
         $adapter = new Frontend_Ajax_Adapter(
@@ -1209,11 +1316,15 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $view_presenter = $this->createMock( Shortcode_View_Presenter::class );
         $view_presenter->expects( $this->once() )
             ->method( 'render' )
-            ->with( $this->callback( function ( Shortcode_View_Model $vm ) {
-                return $vm->template === 'alert-custom'
-                    && $vm->vars === [ 'msg' => 'No players found', 'class' => 'warning' ]
-                    && false === $vm->template_type;
-            } ) )
+            ->with(
+                $this->callback(
+                    function ( Shortcode_View_Model $vm ) {
+                        return $vm->template === 'alert-custom' // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && $vm->vars === [ 'msg' => 'No players found', 'class' => 'warning' ] // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && false === $vm->template_type;
+                    }
+                )
+            )
             ->willReturn( '<div class="alert alert-warning">No players found</div>' );
 
         $adapter  = $this->make_adapter( view_presenter: $view_presenter, search_players_handler: $search_handler );
@@ -1331,21 +1442,23 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $player_repo->expects( $this->once() )
             ->method( 'find_registered_player_autocomplete' )
             ->with( 'jo', 'name', 'M', null, 100 )
-            ->willReturn( [
+            ->willReturn(
                 [
-                    'id'                  => 50,
-                    'playerId'            => 5,
-                    'name'                => 'Jo Bloggs',
-                    'user_email'          => 'jo@example.com',
-                    'club_id'             => 100,
-                    'club'                => 'Club Jo',
-                    'btm'                 => '999',
-                    'contactno'           => '07700',
-                    'user_pass'           => '$P$secret',
-                    'user_activation_key' => 'activation-secret',
-                    'year_of_birth'       => '1990',
-                ],
-            ] );
+                    [
+                        'id'                  => 50,
+                        'playerId'            => 5,
+                        'name'                => 'Jo Bloggs',
+                        'user_email'          => 'jo@example.com',
+                        'club_id'             => 100,
+                        'club'                => 'Club Jo',
+                        'btm'                 => '999',
+                        'contactno'           => '07700',
+                        'user_pass'           => '$P$secret',
+                        'user_activation_key' => 'activation-secret',
+                        'year_of_birth'       => '1990',
+                    ],
+                ]
+            );
 
         $player_service = $this->createMock( Player_Service::class );
         $player_service->expects( $this->never() )->method( 'get_all_players' );
@@ -1358,12 +1471,14 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
             new Get_Player_Details_Handler( $player_repo )
         );
 
-        $response = $this->adapter->get_player_details( [
-            'security'      => 'valid',
-            'type'          => 'name',
-            'name'          => 'jo',
-            'partnerGender' => 'M',
-        ] );
+        $response = $this->adapter->get_player_details(
+            [
+                'security'      => 'valid',
+                'type'          => 'name',
+                'name'          => 'jo',
+                'partnerGender' => 'M',
+            ]
+        );
 
         $this->assertSame( 200, $response->get_status_code() );
         $content = $response->get_content();
@@ -1402,11 +1517,13 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
             new Get_Player_Details_Handler( $player_repo )
         );
 
-        $response = $this->adapter->get_player_details( [
-            'security' => 'valid',
-            'type'     => 'name',
-            'name'     => '',
-        ] );
+        $response = $this->adapter->get_player_details(
+            [
+                'security' => 'valid',
+                'type'     => 'name',
+                'name'     => '',
+            ]
+        );
 
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertSame( '[]', $response->get_content() );
@@ -1461,19 +1578,23 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $entry_service = $this->createMock( Competition_Entry_Service::class );
         $entry_service->expects( $this->once() )
             ->method( 'request_cup_entry' )
-            ->with( $this->callback( function ( Cup_Entry_Request_DTO $dto ) {
-                return $dto->competition_id === 5
-                    && $dto->season === '2026'
-                    && $dto->club_id === 12
-                    && $dto->user_id === 7
-                    && $dto->is_admin === false
-                    && $dto->comments === 'Entering cup'
-                    && $dto->acceptance === true
-                    && isset( $dto->events_entered[101] )
-                    && $dto->events_entered[101]->team_id === 201
-                    && $dto->events_entered[101]->captain_id === 301
-                    && $dto->events_entered[101]->email === 'alice@example.com';
-            } ) )
+            ->with(
+                $this->callback(
+                    function ( Cup_Entry_Request_DTO $dto ) {
+                        return $dto->competition_id === 5 // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && $dto->season === '2026' // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && $dto->club_id === 12 // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && $dto->user_id === 7 // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && $dto->is_admin === false // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && $dto->comments === 'Entering cup' // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && $dto->acceptance === true // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && isset( $dto->events_entered[101] )
+                        && $dto->events_entered[101]->team_id === 201 // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && $dto->events_entered[101]->captain_id === 301 // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && $dto->events_entered[101]->email === 'alice@example.com'; // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                    }
+                )
+            )
             ->willReturn( true );
 
         $this->competition_entry_service = $entry_service;
@@ -1530,19 +1651,23 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $entry_service = $this->createMock( Competition_Entry_Service::class );
         $entry_service->expects( $this->once() )
             ->method( 'request_league_entry' )
-            ->with( $this->callback( function ( League_Entry_Request_DTO $dto ) {
-                return $dto->competition_id === 6
-                    && $dto->season === '2026'
-                    && $dto->club_id === 14
-                    && $dto->user_id === 7
-                    && $dto->is_admin === false
-                    && $dto->num_courts_available === 4
-                    && $dto->comments === 'League comments'
-                    && $dto->acceptance === true
-                    && isset( $dto->events_entered[201][501] )
-                    && $dto->events_entered[201][501]->team_name === 'Men A'
-                    && $dto->events_entered[201][501]->email === 'bob@example.com';
-            } ) )
+            ->with(
+                $this->callback(
+                    function ( League_Entry_Request_DTO $dto ) {
+                        return $dto->competition_id === 6 // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && $dto->season === '2026' // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && $dto->club_id === 14 // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && $dto->user_id === 7 // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && $dto->is_admin === false // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && $dto->num_courts_available === 4 // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && $dto->comments === 'League comments' // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && $dto->acceptance === true // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && isset( $dto->events_entered[201][501] )
+                        && $dto->events_entered[201][501]->team_name === 'Men A' // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                        && $dto->events_entered[201][501]->email === 'bob@example.com'; // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                    }
+                )
+            )
             ->willReturn( true );
 
         $this->competition_entry_service = $entry_service;
@@ -1571,22 +1696,26 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
     public function test_show_team_edit_modal_direct_input(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
-        $response = $this->adapter->show_team_edit_modal( [
-            'security' => 'valid',
-            'teamId'   => 1,
-            'eventId'  => 2,
-        ] );
+        $response = $this->adapter->show_team_edit_modal(
+            [
+                'security' => 'valid',
+                'teamId'   => 1,
+                'eventId'  => 2,
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertStringContainsString( 'team-edit', (string) $response->get_content() );
     }
 
     public function test_get_event_team_match_dropdown_direct_input(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
-        $response = $this->adapter->get_event_team_match_dropdown( [
-            'security' => 'valid',
-            'eventId'  => 2,
-            'teamId'   => 1,
-        ] );
+        $response = $this->adapter->get_event_team_match_dropdown(
+            [
+                'security' => 'valid',
+                'eventId'  => 2,
+                'teamId'   => 1,
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertStringContainsString( 'event-team-matches', (string) $response->get_content() );
     }

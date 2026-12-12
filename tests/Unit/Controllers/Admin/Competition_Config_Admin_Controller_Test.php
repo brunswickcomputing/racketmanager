@@ -43,13 +43,14 @@ final class Competition_Config_Admin_Controller_Test extends TestCase {
             $this->competition_service,
             $this->guard,
             $event_repository,
-            new \Racketmanager\Application\Admin\Commands\Competition_Handler( $this->competition_service, $event_repository )
+            new \Racketmanager\Application\Admin\Commands\Competition_Handler( $this->competition_service, $this->competition_service, $event_repository )
         );
 
         $club_service    = $this->createMock( Club_Service::class );
         $season_service  = $this->createMock( Season_Service::class );
         $finance_service = $this->createMock( Finance_Service::class );
         $this->pages     = new Admin_Competition_Page_Presenter(
+            $this->competition_service,
             $this->competition_service,
             $club_service,
             $season_service,

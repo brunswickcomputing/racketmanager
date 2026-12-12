@@ -44,12 +44,12 @@ class Recording_Wpdb extends \wpdb {
 		return $this->get_var_return;
 	}
 
-	public function get_results( $query, $output = "OBJECT" ) {
+	public function get_results( $query, $output = 'OBJECT' ) {
 		$this->record( 'get_results', $query );
 		return $this->get_results_return;
 	}
 
-	public function get_row( $query, $output = "OBJECT" ) {
+	public function get_row( $query, $output = 'OBJECT' ) {
 		$this->record( 'get_row', $query );
 		return $this->get_row_return;
 	}

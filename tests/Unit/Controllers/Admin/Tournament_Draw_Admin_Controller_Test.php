@@ -34,8 +34,7 @@ use ReflectionObject;
 require_once __DIR__ . '/../../../wp-stubs.php';
 
 #[AllowMockObjectsWithoutExpectations]
-final
-class Tournament_Draw_Admin_Controller_Test extends TestCase {
+final class Tournament_Draw_Admin_Controller_Test extends TestCase {
 
     private function create_draw_action_dispatcher(
         Draw_Action_Handler_Interface $handler,
@@ -66,15 +65,17 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
 
         $tournament_service = $this->createMock( Tournament_Service::class );
         $tournament_service->method( 'get_tournament' )->willReturn( $tournament );
-        $tournament_service->method( 'get_draw_data' )->willReturn( new Tournament_Draw_Data_DTO(
-            tournament: $tournament,
-            league: $league,
-            tab: 'finals',
-            season: '2024',
-            matches: array(),
-            teams: array(),
-            finals: $raw_finals,
-        ) );
+        $tournament_service->method( 'get_draw_data' )->willReturn(
+            new Tournament_Draw_Data_DTO(
+                tournament: $tournament,
+                league: $league,
+                tab: 'finals',
+                season: '2024',
+                matches: array(),
+                teams: array(),
+                finals: $raw_finals,
+            )
+        );
 
         $league_service = $this->createMock( League_Service::class );
         $league_service->method( 'get_league' )->willReturn( $league );
@@ -92,7 +93,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             }
         };
 
-        $controller = new Tournament_Draw_Admin_Controller( $tournament_service, $league_service, $dispatcher, $guard, $presenter, new Wp_Http_Request() );
+        $controller = new Tournament_Draw_Admin_Controller( $tournament_service, $tournament_service, $league_service, $dispatcher, $guard, $presenter, new Wp_Http_Request() );
         $result     = $controller->draw_page( array( 'tournament' => 1, 'league' => 10 ), array() );
 
         self::assertSame( array( 'presented-final' ), $result['view_model']->finals );
@@ -131,15 +132,17 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
 
         $tournament_service->expects( self::once() )
                            ->method( 'get_draw_data' )
-                           ->willReturn( new Tournament_Draw_Data_DTO(
-                               tournament: $tournament,
-                               league: $league,
-                               tab: 'fixtures',
-                               season: '2024',
-                               matches: array(),
-                               teams: array(),
-                               finals: array(),
-                           ) );
+                        ->willReturn(
+                            new Tournament_Draw_Data_DTO(
+                                tournament: $tournament,
+                                league: $league,
+                                tab: 'fixtures',
+                                season: '2024',
+                                matches: array(),
+                                teams: array(),
+                                finals: array(),
+                            )
+                        );
 
         $league_service = $this->createMock( League_Service::class );
         $league_service->expects( self::once() )
@@ -158,6 +161,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
         );
 
         $controller = new Tournament_Draw_Admin_Controller(
+            $tournament_service,
             $tournament_service,
             $league_service,
             $dispatcher,
@@ -207,7 +211,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
         return $tournament;
     }
 
-    private function set_property( object $object, string $property_name, mixed $value ): void {
+    private function set_property( object $object, string $property_name, mixed $value ): void { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.objectFound
         $reflection = new ReflectionObject( $object );
         while ( false !== $reflection ) {
             if ( $reflection->hasProperty( $property_name ) ) {
@@ -221,7 +225,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
         self::fail( sprintf( 'Property "%s" not found on %s', $property_name, $object::class ) );
     }
 
-    private function has_property( object $object, string $property_name ): bool {
+    private function has_property( object $object, string $property_name ): bool { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.objectFound
         $reflection = new ReflectionObject( $object );
         while ( false !== $reflection ) {
             if ( $reflection->hasProperty( $property_name ) ) {
@@ -245,12 +249,14 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
         $tournament_service = $this->createMock( Tournament_Service::class );
         $tournament_service->method( 'get_tournament' )->willReturn( $tournament );
         $tournament_service->method( 'get_draw_data' )
-                           ->willReturn( new Tournament_Draw_Data_DTO(
-                               tournament: $tournament,
-                               league: $league,
-                               tab: 'finalResults',
-                               season: '2025'
-                           ) );
+                        ->willReturn(
+                            new Tournament_Draw_Data_DTO(
+                                tournament: $tournament,
+                                league: $league,
+                                tab: 'finalResults',
+                                season: '2025'
+                            )
+                        );
 
         $league_service = $this->createMock( League_Service::class );
         $league_service->method( 'get_league' )->willReturn( $league );
@@ -267,6 +273,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
         $dispatcher = $this->create_draw_action_dispatcher( $handler, $guard );
 
         $controller = new Tournament_Draw_Admin_Controller(
+            $tournament_service,
             $tournament_service,
             $league_service,
             $dispatcher,
@@ -336,13 +343,15 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
 
         $tournament_service->expects( self::once() )
                            ->method( 'get_draw_data' )
-                           ->willReturn( new Tournament_Draw_Data_DTO(
-                               tournament: $tournament,
-                               league: $league,
-                               tab: 'finalResults',
-                               season: '2024',
-                               matches: $mock_matches
-                           ) );
+                        ->willReturn(
+                            new Tournament_Draw_Data_DTO(
+                                tournament: $tournament,
+                                league: $league,
+                                tab: 'finalResults',
+                                season: '2024',
+                                matches: $mock_matches
+                            )
+                        );
 
         $guard      = $this->createMock( Action_Guard_Interface::class );
         $dispatcher = $this->create_draw_action_dispatcher(
@@ -351,6 +360,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
         );
 
         $controller = new Tournament_Draw_Admin_Controller(
+            $tournament_service,
             $tournament_service,
             $league_service,
             $dispatcher,
@@ -385,6 +395,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
 
         $controller = new Tournament_Draw_Admin_Controller(
             $tournament_service,
+            $tournament_service,
             $league_service,
             $dispatcher,
             $guard,
@@ -413,6 +424,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
 
         $controller = new Tournament_Draw_Admin_Controller(
             $tournament_service,
+            $tournament_service,
             $league_service,
             $dispatcher,
             $guard,
@@ -440,25 +452,29 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
         $tournament_service = $this->createMock( Tournament_Service::class );
         $tournament_service->method( 'get_tournament' )->willReturn( $tournament );
         $tournament_service->method( 'get_draw_data' )
-                           ->willReturnCallback( function( $t, $l ) use ( $tournament ) {
-                               return new Tournament_Draw_Data_DTO(
-                                   tournament: $tournament,
-                                   league: $l,
-                                   tab: 'draw',
-                                   season: '2024'
-                               );
-                           } );
+                        ->willReturnCallback(
+                            function ( $t, $l ) use ( $tournament ) {
+                                return new Tournament_Draw_Data_DTO(
+                                    tournament: $tournament,
+                                    league: $l,
+                                    tab: 'draw',
+                                    season: '2024'
+                                );
+                            }
+                        );
 
         $league_service = $this->createMock( League_Service::class );
         $league_service->method( 'get_league' )
-                       ->willReturnCallback( function( $id ) use ( $league1, $league2, $league3 ) {
-                           return match ( (int) $id ) {
-                               10 => $league1,
-                               20 => $league2,
-                               30 => $league3,
-                               default => null,
-                           };
-                       } );
+                    ->willReturnCallback(
+                        function ( $id ) use ( $league1, $league2, $league3 ) {
+                            return match ( (int) $id ) {
+                                10 => $league1,
+                                20 => $league2,
+                                30 => $league3,
+                                default => null,
+                            };
+                        }
+                    );
 
         $guard      = $this->createMock( Action_Guard_Interface::class );
         $dispatcher = $this->create_draw_action_dispatcher(
@@ -468,6 +484,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
 
         $controller = new Tournament_Draw_Admin_Controller(
             $tournament_service,
+            $tournament_service,
             $league_service,
             $dispatcher,
             $guard,
@@ -475,7 +492,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             new Wp_Http_Request()
         );
 
-        // 1. $query['league'] takes precedence even if $query['league_id'] and $post['league_id'] are present.
+        // 1. The league query value takes precedence over the league_id query and post values.
         $res1 = $controller->draw_page(
             array( 'tournament' => 1, 'league' => 10, 'league_id' => 20 ),
             array( 'league_id' => 30 )
@@ -489,7 +506,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
         );
         self::assertSame( '20', (string) $res2['view_model']->league->id );
 
-        // 3. $post['league_id'] is used when both $query['league'] and $query['league_id'] are absent.
+        // 3. Use the submitted league ID when neither query value is present.
         $res3 = $controller->draw_page(
             array( 'tournament' => 1 ),
             array( 'league_id' => 30 )
@@ -509,12 +526,14 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
         $tournament_service = $this->createMock( Tournament_Service::class );
         $tournament_service->method( 'get_tournament' )->willReturn( $tournament );
         $tournament_service->method( 'get_draw_data' )
-                           ->willReturn( new Tournament_Draw_Data_DTO(
-                               tournament: $tournament,
-                               league: $league,
-                               tab: 'draw',
-                               season: '2024'
-                           ) );
+                        ->willReturn(
+                            new Tournament_Draw_Data_DTO(
+                                tournament: $tournament,
+                                league: $league,
+                                tab: 'draw',
+                                season: '2024'
+                            )
+                        );
 
         $league_service = $this->createMock( League_Service::class );
         $league_service->method( 'get_league' )->willReturn( $league );
@@ -525,7 +544,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             $guard
         );
 
-        $controller = new Tournament_Draw_Admin_Controller( $tournament_service, $league_service, $dispatcher, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
+        $controller = new Tournament_Draw_Admin_Controller( $tournament_service, $tournament_service, $league_service, $dispatcher, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
 
         $result = $controller->draw_page( array( 'tournament' => 1, 'league' => 10 ), array() );
 
@@ -554,14 +573,16 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
         $dispatcher = $this->createMock( Draw_Action_Dispatcher::class );
         $dispatcher->method( 'handle' )->willReturn( new Draw_Action_Response_DTO( tab_override: 'overrideTab' ) );
 
-        $tournament_service->method( 'get_draw_data' )->willReturn( new Tournament_Draw_Data_DTO(
-            tournament: $tournament,
-            league: $league,
-            tab: 'overrideTab',
-            season: '2024'
-        ) );
+        $tournament_service->method( 'get_draw_data' )->willReturn(
+            new Tournament_Draw_Data_DTO(
+                tournament: $tournament,
+                league: $league,
+                tab: 'overrideTab',
+                season: '2024'
+            )
+        );
 
-        $controller = new Tournament_Draw_Admin_Controller( $tournament_service, $league_service, $dispatcher, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
+        $controller = new Tournament_Draw_Admin_Controller( $tournament_service, $tournament_service, $league_service, $dispatcher, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
 
         $result = $controller->draw_page( array( 'tournament' => 1, 'league' => 10, 'tab' => 'queryTab' ), array() );
         self::assertSame( 'overrideTab', $result['view_model']->tab );
@@ -572,14 +593,16 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
 
         $tournament_service2 = $this->createMock( Tournament_Service::class );
         $tournament_service2->method( 'get_tournament' )->willReturn( $tournament );
-        $tournament_service2->method( 'get_draw_data' )->willReturn( new Tournament_Draw_Data_DTO(
-            tournament: $tournament,
-            league: $league,
-            tab: 'queryTab',
-            season: '2024'
-        ) );
+        $tournament_service2->method( 'get_draw_data' )->willReturn(
+            new Tournament_Draw_Data_DTO(
+                tournament: $tournament,
+                league: $league,
+                tab: 'queryTab',
+                season: '2024'
+            )
+        );
 
-        $controller2 = new Tournament_Draw_Admin_Controller( $tournament_service2, $league_service, $dispatcher2, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
+        $controller2 = new Tournament_Draw_Admin_Controller( $tournament_service2, $tournament_service2, $league_service, $dispatcher2, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
 
         $result2 = $controller2->draw_page( array( 'tournament' => 1, 'league' => 10, 'tab' => 'queryTab' ), array() );
         self::assertSame( 'queryTab', $result2['view_model']->tab );
@@ -587,13 +610,15 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
         // 3. Test default
         $tournament_service3 = $this->createMock( Tournament_Service::class );
         $tournament_service3->method( 'get_tournament' )->willReturn( $tournament );
-        $tournament_service3->method( 'get_draw_data' )->willReturn( new Tournament_Draw_Data_DTO(
-            tournament: $tournament,
-            league: $league,
-            tab: 'finalResults',
-            season: '2024'
-        ) );
-        $controller3 = new Tournament_Draw_Admin_Controller( $tournament_service3, $league_service, $dispatcher2, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
+        $tournament_service3->method( 'get_draw_data' )->willReturn(
+            new Tournament_Draw_Data_DTO(
+                tournament: $tournament,
+                league: $league,
+                tab: 'finalResults',
+                season: '2024'
+            )
+        );
+        $controller3 = new Tournament_Draw_Admin_Controller( $tournament_service3, $tournament_service3, $league_service, $dispatcher2, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
 
         $result3 = $controller3->draw_page( array( 'tournament' => 1, 'league' => 10 ), array() );
         self::assertSame( 'finalResults', $result3['view_model']->tab );
@@ -620,41 +645,47 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             $guard
         );
 
-        $controller = new Tournament_Draw_Admin_Controller( $tournament_service, $league_service, $dispatcher, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
+        $controller = new Tournament_Draw_Admin_Controller( $tournament_service, $tournament_service, $league_service, $dispatcher, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
 
         // 1. POST season
-        $tournament_service->method( 'get_draw_data' )->willReturn( new Tournament_Draw_Data_DTO(
-            tournament: $tournament,
-            league: $league,
-            tab: 'draw',
-            season: '2026'
-        ) );
+        $tournament_service->method( 'get_draw_data' )->willReturn(
+            new Tournament_Draw_Data_DTO(
+                tournament: $tournament,
+                league: $league,
+                tab: 'draw',
+                season: '2026'
+            )
+        );
         $result = $controller->draw_page( array( 'tournament' => 1, 'league' => 10 ), array( 'season' => '2026' ) );
         self::assertSame( '2026', (string) $result['view_model']->season );
 
         // 2. Query season
         $tournament_service_q = $this->createMock( Tournament_Service::class );
         $tournament_service_q->method( 'get_tournament' )->willReturn( $tournament );
-        $tournament_service_q->method( 'get_draw_data' )->willReturn( new Tournament_Draw_Data_DTO(
-            tournament: $tournament,
-            league: $league,
-            tab: 'draw',
-            season: '2025'
-        ) );
-        $controller_q = new Tournament_Draw_Admin_Controller( $tournament_service_q, $league_service, $dispatcher, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
+        $tournament_service_q->method( 'get_draw_data' )->willReturn(
+            new Tournament_Draw_Data_DTO(
+                tournament: $tournament,
+                league: $league,
+                tab: 'draw',
+                season: '2025'
+            )
+        );
+        $controller_q = new Tournament_Draw_Admin_Controller( $tournament_service_q, $tournament_service_q, $league_service, $dispatcher, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
         $result2      = $controller_q->draw_page( array( 'tournament' => 1, 'league' => 10, 'season' => '2025' ), array() );
         self::assertSame( '2025', (string) $result2['view_model']->season );
 
         // 3. Fallback to tournament season
         $tournament_service_f = $this->createMock( Tournament_Service::class );
         $tournament_service_f->method( 'get_tournament' )->willReturn( $tournament );
-        $tournament_service_f->method( 'get_draw_data' )->willReturn( new Tournament_Draw_Data_DTO(
-            tournament: $tournament,
-            league: $league,
-            tab: 'draw',
-            season: '2024'
-        ) );
-        $controller_f = new Tournament_Draw_Admin_Controller( $tournament_service_f, $league_service, $dispatcher, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
+        $tournament_service_f->method( 'get_draw_data' )->willReturn(
+            new Tournament_Draw_Data_DTO(
+                tournament: $tournament,
+                league: $league,
+                tab: 'draw',
+                season: '2024'
+            )
+        );
+        $controller_f = new Tournament_Draw_Admin_Controller( $tournament_service_f, $tournament_service_f, $league_service, $dispatcher, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
         $result3      = $controller_f->draw_page( array( 'tournament' => 1, 'league' => 10 ), array() );
         self::assertSame( '2024', (string) $result3['view_model']->season );
     }
@@ -667,12 +698,14 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
 
         $tournament_service = $this->createMock( Tournament_Service::class );
         $tournament_service->method( 'get_tournament' )->willReturn( $tournament );
-        $tournament_service->method( 'get_draw_data' )->willReturn( new Tournament_Draw_Data_DTO(
-            tournament: $tournament,
-            league: $league,
-            tab: 'draw',
-            season: '2024'
-        ) );
+        $tournament_service->method( 'get_draw_data' )->willReturn(
+            new Tournament_Draw_Data_DTO(
+                tournament: $tournament,
+                league: $league,
+                tab: 'draw',
+                season: '2024'
+            )
+        );
 
         $league_service = $this->createMock( League_Service::class );
         $league_service->method( 'get_league' )->willReturn( $league );
@@ -683,7 +716,7 @@ class Tournament_Draw_Admin_Controller_Test extends TestCase {
             $guard
         );
 
-        $controller = new Tournament_Draw_Admin_Controller( $tournament_service, $league_service, $dispatcher, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
+        $controller = new Tournament_Draw_Admin_Controller( $tournament_service, $tournament_service, $league_service, $dispatcher, $guard, $this->passthrough_presenter(), new Wp_Http_Request() );
 
         $result = $controller->draw_page(
             array(

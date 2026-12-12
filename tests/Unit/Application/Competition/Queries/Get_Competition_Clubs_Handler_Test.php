@@ -3,10 +3,12 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Application\Competition\Queries;
 
+use Racketmanager\Application\Competition\Ports\Competition_Participant_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Overview_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Clubs_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Clubs_Query;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
@@ -25,7 +27,7 @@ use ReflectionMethod;
 final class Get_Competition_Clubs_Handler_Test extends TestCase {
     use Creates_Competition_Season_Service;
 
-    private Competition_Service_Interface&MockObject $competition_service;
+    private Competition_Lookup_Interface&Competition_Overview_Query_Interface&Competition_Participant_Query_Interface&MockObject $competition_service;
     private Club_Service_Interface&MockObject $club_service;
     private Player_Stats_Service_Interface&MockObject $player_stats_service;
     private Get_Competition_Clubs_Handler $handler;
@@ -33,11 +35,13 @@ final class Get_Competition_Clubs_Handler_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
 
-        $this->competition_service  = $this->createMock( Competition_Service_Interface::class );
+        $this->competition_service  = $this->createMockForIntersectionOfInterfaces( array( Competition_Lookup_Interface::class, Competition_Overview_Query_Interface::class, Competition_Participant_Query_Interface::class ) );
         $this->club_service         = $this->createMock( Club_Service_Interface::class );
         $this->player_stats_service = $this->createMock( Player_Stats_Service_Interface::class );
 
         $this->handler = new Get_Competition_Clubs_Handler(
+            $this->competition_service,
+            $this->competition_service,
             $this->competition_service,
             $this->club_service,
             $this->player_stats_service,

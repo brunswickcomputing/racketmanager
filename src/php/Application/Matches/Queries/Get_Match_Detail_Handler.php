@@ -5,7 +5,7 @@ namespace Racketmanager\Application\Matches\Queries;
 
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 use Racketmanager\Application\Matches\DTOs\Match_Detail_Result;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use function __;
 
@@ -18,13 +18,13 @@ readonly class Get_Match_Detail_Handler {
      * Initialises the service with fixture detail and player service dependencies.
      *
      * @param Fixture_Detail_Service_Interface $fixture_detail_service Fixture detail service dependency.
-     * @param Player_Service_Interface         $player_service Player service dependency.
+     * @param Player_Reader_Interface          $player_service Player service dependency.
      *
      * @return void
      */
     public function __construct(
         private Fixture_Detail_Service_Interface $fixture_detail_service,
-        private Player_Service_Interface $player_service
+        private Player_Reader_Interface $player_service
     ) {}
 
     /**

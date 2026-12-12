@@ -109,12 +109,12 @@ class Result_Reporting_Service_Integration_Test extends TestCase {
 		$home_team = $this->getMockBuilder( Team::class )
 			->disableOriginalConstructor()
 			->getMock();
-		$home_team->method( 'get_players' )->willReturn( [ (object)[ 'display_name' => 'Int Player 1', 'btm' => 'BTM1' ] ] );
+		$home_team->method( 'get_players' )->willReturn( [ (object) [ 'display_name' => 'Int Player 1', 'btm' => 'BTM1' ] ] );
 
 		$away_team = $this->getMockBuilder( Team::class )
 			->disableOriginalConstructor()
 			->getMock();
-		$away_team->method( 'get_players' )->willReturn( [ (object)[ 'display_name' => 'Int Player 2', 'btm' => 'BTM2' ] ] );
+		$away_team->method( 'get_players' )->willReturn( [ (object) [ 'display_name' => 'Int Player 2', 'btm' => 'BTM2' ] ] );
 
 		$league_repo = $this->createMock( League_Repository_Interface::class );
 		$league_repo->expects( $this->once() )->method( 'find_by_id' )->with( 101 )->willReturn( $league );
@@ -129,10 +129,12 @@ class Result_Reporting_Service_Integration_Test extends TestCase {
 		$rubber_repo->method( 'find_by_fixture_id' )->willReturn( [] );
 
 		$team_repo = $this->createStub( Team_Repository_Interface::class );
-		$team_repo->method( 'find_by_id' )->willReturnMap( [
-			[ 10, $home_team ],
-			[ 20, $away_team ],
-		] );
+		$team_repo->method( 'find_by_id' )->willReturnMap(
+            [
+                [ 10, $home_team ],
+                [ 20, $away_team ],
+            ]
+        );
 
 		$option_gateway = $this->createStub( Option_Gateway_Interface::class );
 		$option_gateway->method( 'get_option' )->willReturn( 'Integration Site' );

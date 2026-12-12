@@ -55,6 +55,31 @@ use Racketmanager\Services\Result\Result_Reporting_Service;
  */
 class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
 
+    /**
+     *   Construct.
+     *
+     * @param Result_Reporting_Service             $result_reporting_service Parameter value.
+     * @param Result_Service                       $result_service Parameter value.
+     * @param Knockout_Progression_Service         $progression_service Parameter value.
+     * @param Fixture_Finalization_Service         $finalization_service Parameter value.
+     * @param League_Service_Interface             $league_service Parameter value.
+     * @param Score_Validation_Service             $score_validator Parameter value.
+     * @param Settings_Service_Interface           $settings_service Parameter value.
+     * @param Registration_Service_Interface       $registration_service Parameter value.
+     * @param Player_Validation_Service            $player_validator Parameter value.
+     * @param Notification_Service                 $notification_service Parameter value.
+     * @param Team_Repository_Interface            $team_repository Parameter value.
+     * @param League_Team_Repository_Interface     $league_team_repository Parameter value.
+     * @param League_Repository_Interface          $league_repository Parameter value.
+     * @param Rubber_Repository_Interface          $rubber_repository Parameter value.
+     * @param Results_Checker_Repository_Interface $results_checker_repository Parameter value.
+     * @param Fixture_Repository_Interface         $fixture_repository Parameter value.
+     * @param Rubber_Result_Manager                $rubber_manager Parameter value.
+     * @param Fixture_Permission_Service_Interface $permission_service Parameter value.
+     * @param Standings_Service_Interface          $standings_service Parameter value.
+     * @param ?Fixture_Maintenance_Service         $fixture_maintenance_service Parameter value.
+     * @param Result_Calculator                    $result_calculator Parameter value.
+     */
     public function __construct(
         private readonly Result_Reporting_Service $result_reporting_service,
         private readonly Result_Service $result_service,
@@ -80,33 +105,54 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     ) {
     }
 
+    /**
+     * Get fixture maintenance service.
+     */
     public function get_fixture_maintenance_service(): ?Fixture_Maintenance_Service {
         return $this->fixture_maintenance_service;
     }
 
+    /**
+     * Set fixture maintenance service.
+     *
+     * @param Fixture_Maintenance_Service $fixture_maintenance_service Parameter value.
+     */
     public function set_fixture_maintenance_service( Fixture_Maintenance_Service $fixture_maintenance_service ): void {
         $this->fixture_maintenance_service = $fixture_maintenance_service;
     }
 
+    /**
+     * Ensure maintenance service.
+     *
+     * @throws \LogicException When an error occurs.
+     */
     private function ensure_maintenance_service(): void {
         if ( ! isset( $this->fixture_maintenance_service ) ) {
             throw new \LogicException( 'Fixture_Maintenance_Service has not been set.' );
         }
     }
 
+    /**
+     * Handle fixture result update.
+     *
+     * @param Fixture                       $fixture Parameter value.
+     * @param Fixture_Result_Update_Request $request Parameter value.
+     * @throws League_Not_Found_Exception When an error occurs.
+     * @throws Fixture_Validation_Exception When an error occurs.
+     */
     public function handle_fixture_result_update( Fixture $fixture, Fixture_Result_Update_Request $request ): Fixture_Update_Response {
         $league_id = $fixture->get_league_id();
-        $league = $league_id ? $this->league_service->get_league( $league_id ) : null;
+        $league    = $league_id ? $this->league_service->get_league( $league_id ) : null;
         if ( ! $league ) {
-            throw new League_Not_Found_Exception( Fixture_Message_Lookup::league_not_found_for_fixture( $fixture->get_id() ) );
+            throw new League_Not_Found_Exception( Fixture_Message_Lookup::league_not_found_for_fixture( $fixture->get_id() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         $is_update_allowed = $this->is_update_allowed( $fixture );
         $permission_check  = $this->permission_service->can_player_enter_result( $is_update_allowed, $request->sets );
         if ( $permission_check->is_denied() ) {
             throw new Fixture_Validation_Exception(
-                $permission_check->get_error_messages(),
-                $permission_check->get_error_fields()
+                $permission_check->get_error_messages(), // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+                $permission_check->get_error_fields() // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             );
         }
 
@@ -124,44 +170,44 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         // 1. Validate the match score using extracted logic
         $this->score_validator->validate( $scoring_context, $request->sets, $request->match_status, 'set_' );
 
-        if ($this->score_validator->get_error()) {
+        if ( $this->score_validator->get_error() ) {
             throw new Fixture_Validation_Exception(
-                $this->score_validator->get_err_msgs(),
-                $this->score_validator->get_err_flds()
+                $this->score_validator->get_err_msgs(), // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+                $this->score_validator->get_err_flds() // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             );
         }
 
         $status = Fixture_Status::COMPLETE->value;
         $custom = $fixture->get_custom() ?: [];
 
-        switch ($request->match_status) {
+        switch ( $request->match_status ) {
             case 'walkover_player1':
                 $custom['walkover'] = 'home';
-                $status = Fixture_Status::WALKOVER->value;
+                $status             = Fixture_Status::WALKOVER->value;
                 break;
             case 'walkover_player2':
                 $custom['walkover'] = 'away';
-                $status = Fixture_Status::WALKOVER->value;
+                $status             = Fixture_Status::WALKOVER->value;
                 break;
             case 'retired_player1':
                 $custom['retired'] = 'home';
-                $status = Fixture_Status::RETIRED->value;
+                $status            = Fixture_Status::RETIRED->value;
                 break;
             case 'retired_player2':
                 $custom['retired'] = 'away';
-                $status = Fixture_Status::RETIRED->value;
+                $status            = Fixture_Status::RETIRED->value;
                 break;
             case 'share':
                 $custom['share'] = 'true';
-                $status = Fixture_Status::SHARED->value;
+                $status          = Fixture_Status::SHARED->value;
                 break;
             case 'abandoned':
                 $custom['abandoned'] = 'true';
-                $status = Fixture_Status::ABANDONED->value;
+                $status              = Fixture_Status::ABANDONED->value;
                 break;
             case 'cancelled':
                 $custom['cancelled'] = 'true';
-                $status = Fixture_Status::CANCELLED->value;
+                $status              = Fixture_Status::CANCELLED->value;
                 break;
             default:
                 break;
@@ -175,10 +221,10 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
             'sets'   => $request->sets,
         ];
 
-        $result = Result_Factory::from_array($result_data, $fixture->get_home_team(), $fixture->get_away_team());
+        $result = Result_Factory::from_array( $result_data, $fixture->get_home_team(), $fixture->get_away_team() );
 
         if ( ! $fixture->get_date_result_entered() ) {
-            $fixture->set_date_result_entered( date( 'Y-m-d H:i:s' ) );
+            $fixture->set_date_result_entered( date( 'Y-m-d H:i:s' ) ); // phpcs:ignore WordPress.DateTime.RestrictedFunctions.date_date
         }
 
         $this->assign_approver_to_fixture( $fixture, $is_update_allowed->user_team );
@@ -187,18 +233,18 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
             return $this->confirm_result( $fixture, '', null, $result );
         }
 
-        return $this->update_result($fixture, $result, $request->confirmed);
+        return $this->update_result( $fixture, $result, $request->confirmed );
     }
 
     /**
      * Handle result update for a team fixture.
      *
-     * @param Fixture $fixture
-     * @param Team_Result_Update_Request $request
+     * @param Fixture                    $fixture parameter value.
+     * @param Team_Result_Update_Request $request parameter value.
      *
      * @return Team_Result_Response
-     * @throws Fixture_Validation_Exception
-     * @throws League_Not_Found_Exception
+     * @throws Fixture_Validation_Exception When an error occurs.
+     * @throws League_Not_Found_Exception When an error occurs.
      */
     public function handle_team_result_update( Fixture $fixture, Team_Result_Update_Request $request ): Team_Result_Response {
         $league = $this->get_league_for_fixture( $fixture );
@@ -235,12 +281,12 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
 
         $confirmed = null;
         if ( empty( $fixture->get_confirmed() ) ) {
-            $confirmed = 'P'; // Pending
+            $confirmed = 'P'; // Pending.
             $fixture->set_updated_by( $is_update_allowed->user_team );
         }
 
         if ( ! $fixture->get_date_result_entered() ) {
-            $fixture->set_date_result_entered( date( 'Y-m-d H:i:s' ) );
+            $fixture->set_date_result_entered( date( 'Y-m-d H:i:s' ) ); // phpcs:ignore WordPress.DateTime.RestrictedFunctions.date_date
         }
 
         $this->assign_approver_to_fixture( $fixture, $is_update_allowed->user_team );
@@ -271,8 +317,8 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Process all rubbers for a fixture update.
      *
-     * @param Fixture $fixture
-     * @param Team_Result_Update_Request $request
+     * @param Fixture                    $fixture parameter value.
+     * @param Team_Result_Update_Request $request parameter value.
      * @return array
      */
     private function process_rubbers( Fixture $fixture, Team_Result_Update_Request $request ): array {
@@ -285,7 +331,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         $rubber_error_fields = [];
         $has_error           = false;
 
-        // Reset player validator state per fixture request to avoid mutable leakage
+        // Reset player validator state per fixture request to avoid mutable leakage.
         $this->player_validator->reset_players_involved();
 
         foreach ( $request->rubber_ids as $ix => $rubber_id ) {
@@ -293,12 +339,12 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
                 $rubber_result = $this->process_rubber_update( $fixture, $request, (int) $ix, $is_withdrawn, $is_cancelled, $dummy_players );
 
                 $updated_rubbers[ (int) $request->rubber_ids[ $ix ] ] = [
-                    'id'          => $rubber_id,
-                    'players'     => $rubber_result->players,
-                    'homepoints'  => $rubber_result->home_points,
-                    'awaypoints'  => $rubber_result->away_points,
-                    'sets'        => $rubber_result->sets,
-                    'winner'      => $rubber_result->winner_id,
+                    'id'         => $rubber_id,
+                    'players'    => $rubber_result->players,
+                    'homepoints' => $rubber_result->home_points,
+                    'awaypoints' => $rubber_result->away_points,
+                    'sets'       => $rubber_result->sets,
+                    'winner'     => $rubber_result->winner_id,
                 ];
 
                 $processed_rubbers[] = (object) [
@@ -329,10 +375,10 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Finalize fixture result calculation.
      *
-     * @param Fixture $fixture
-     * @param League $league
-     * @param Team_Result_Update_Request $request
-     * @param array $processed_rubbers
+     * @param Fixture                    $fixture parameter value.
+     * @param League                     $league parameter value.
+     * @param Team_Result_Update_Request $request parameter value.
+     * @param array                      $processed_rubbers parameter value.
      *
      * @return Result
      */
@@ -373,7 +419,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
             winner_id: isset( $determined['winner_id'] ) && is_numeric( $determined['winner_id'] ) && 0 !== (int) $determined['winner_id'] ? (int) $determined['winner_id'] : null,
             loser_id: isset( $determined['loser_id'] ) && is_numeric( $determined['loser_id'] ) && 0 !== (int) $determined['loser_id'] ? (int) $determined['loser_id'] : null,
             status: Match_Status_Lookup::code( $request->match_status ),
-            sets: [], // Team fixture sets are in rubbers
+            sets: [], // Team fixture sets are in rubbers.
             custom: $custom
         );
     }
@@ -381,18 +427,20 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Build the team result response.
      *
-     * @param Fixture $fixture
-     * @param array $updated_rubbers
+     * @param Fixture $fixture parameter value.
+     * @param array   $updated_rubbers parameter value.
      * @return Team_Result_Response
      */
     private function build_team_result_response( Fixture $fixture, array $updated_rubbers ): Team_Result_Response {
-        $response = new Team_Result_Response( [
-            'msg'       => __( 'Result saved', 'racketmanager' ),
-            'rubbers'   => $updated_rubbers,
-            'status'    => 'success',
-            'winner_id' => $fixture->get_winner_id(),
-            'loser_id'  => $fixture->get_loser_id(),
-        ] );
+        $response = new Team_Result_Response(
+            [
+                'msg'       => __( 'Result saved', 'racketmanager' ),
+                'rubbers'   => $updated_rubbers,
+                'status'    => 'success',
+                'winner_id' => $fixture->get_winner_id(),
+                'loser_id'  => $fixture->get_loser_id(),
+            ]
+        );
 
         $warnings = $this->handle_player_warnings( $fixture );
         if ( ! empty( $warnings->msg ) ) {
@@ -407,7 +455,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Get dummy players for the home and away teams of a fixture.
      *
-     * @param Fixture $fixture
+     * @param Fixture $fixture parameter value.
      * @return array
      */
     private function get_dummy_players_for_fixture( Fixture $fixture ): array {
@@ -415,7 +463,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         $opponents     = [ 'home', 'away' ];
 
         foreach ( $opponents as $opponent ) {
-            $team_id = $opponent === 'home' ? (int) $fixture->get_home_team() : (int) $fixture->get_away_team();
+            $team_id = 'home' === $opponent ? (int) $fixture->get_home_team() : (int) $fixture->get_away_team();
             $team    = $this->team_repository->find_by_id( $team_id );
             if ( $team && $team->club_id && $this->registration_service ) {
                 $dummy_players[ $opponent ] = $this->registration_service->get_dummy_players( (int) $team->club_id );
@@ -427,7 +475,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Check if any team in the fixture is withdrawn.
      *
-     * @param Fixture $fixture
+     * @param Fixture $fixture parameter value.
      * @return bool
      */
     private function is_any_team_withdrawn( Fixture $fixture ): bool {
@@ -443,14 +491,14 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Process a single rubber update.
      *
-     * @param Fixture $fixture
-     * @param Team_Result_Update_Request $request
-     * @param int $ix
-     * @param bool $is_withdrawn
-     * @param bool $is_cancelled
-     * @param array $dummy_players
+     * @param Fixture                    $fixture parameter value.
+     * @param Team_Result_Update_Request $request parameter value.
+     * @param int                        $ix parameter value.
+     * @param bool                       $is_withdrawn parameter value.
+     * @param bool                       $is_cancelled parameter value.
+     * @param array                      $dummy_players parameter value.
      * @return object
-     * @throws Fixture_Validation_Exception
+     * @throws Fixture_Validation_Exception When an error occurs.
      */
     private function process_rubber_update( Fixture $fixture, Team_Result_Update_Request $request, int $ix, bool $is_withdrawn, bool $is_cancelled, array $dummy_players ): object {
         $rubber_id     = (int) $request->rubber_ids[ $ix ];
@@ -476,11 +524,11 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Handle result confirmation for a team fixture.
      *
-     * @param Fixture $fixture
-     * @param Team_Result_Confirmation_Request $request
+     * @param Fixture                          $fixture parameter value.
+     * @param Team_Result_Confirmation_Request $request parameter value.
      *
      * @return Team_Result_Response
-     * @throws League_Not_Found_Exception
+     * @throws League_Not_Found_Exception When an error occurs.
      */
     public function handle_team_result_confirmation( Fixture $fixture, Team_Result_Confirmation_Request $request ): Team_Result_Response {
         $validator = new Fixture_Result_Input_Validator();
@@ -489,9 +537,9 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
             return new Team_Result_Response( (array) $validator->get_details() );
         }
 
-        $league = $this->get_league_for_fixture( $fixture );
+        $league      = $this->get_league_for_fixture( $fixture );
         $actioned_by = $this->determine_actioned_by( $request );
-        
+
         $final_confirmed_status = $request->result_confirm;
         $update_standings       = false;
 
@@ -546,15 +594,15 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Get the league associated with a fixture.
      *
-     * @param Fixture $fixture
+     * @param Fixture $fixture parameter value.
      * @return League
-     * @throws League_Not_Found_Exception
+     * @throws League_Not_Found_Exception When an error occurs.
      */
     private function get_league_for_fixture( Fixture $fixture ): League {
         $league_id = $fixture->get_league_id();
         $league    = $league_id ? $this->league_service->get_league( $league_id ) : null;
         if ( ! $league ) {
-            throw new League_Not_Found_Exception( Fixture_Message_Lookup::league_not_found_for_fixture( $fixture->get_id() ) );
+            throw new League_Not_Found_Exception( Fixture_Message_Lookup::league_not_found_for_fixture( $fixture->get_id() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         return $league;
     }
@@ -562,7 +610,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Determine which team actioned the confirmation.
      *
-     * @param Team_Result_Confirmation_Request $request
+     * @param Team_Result_Confirmation_Request $request parameter value.
      * @return string
      */
     private function determine_actioned_by( Team_Result_Confirmation_Request $request ): string {
@@ -577,7 +625,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Create a Result object based on the current fixture data.
      *
-     * @param Fixture $fixture
+     * @param Fixture $fixture parameter value.
      * @return Result
      */
     private function create_result_from_fixture( Fixture $fixture ): Result {
@@ -593,10 +641,10 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Prepare the response after handling result confirmation.
      *
-     * @param Fixture $fixture
-     * @param string $requested_status
-     * @param string $final_status
-     * @param string $actioned_by
+     * @param Fixture $fixture parameter value.
+     * @param string  $requested_status parameter value.
+     * @param string  $final_status parameter value.
+     * @param string  $actioned_by parameter value.
      * @return Team_Result_Response
      */
     private function prepare_confirmation_response( Fixture $fixture, string $requested_status, string $final_status, string $actioned_by ): Team_Result_Response {
@@ -607,19 +655,21 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
             $match_msg = __( 'Result Challenged', 'racketmanager' );
         }
 
-        // Handle notifications (via notification service)
+        // Handle notifications (via notification service).
         $this->notification_service?->send_result_notification( $fixture, $final_status, $match_msg ?: '', $actioned_by ?: false );
 
-        $response = new Team_Result_Response( [
-            'msg'     => $match_msg,
-            'rubbers' => [],
-            'status'  => 'success',
-        ] );
+        $response = new Team_Result_Response(
+            [
+                'msg'     => $match_msg,
+                'rubbers' => [],
+                'status'  => 'success',
+            ]
+        );
 
         $warnings = $this->handle_player_warnings( $fixture );
         if ( ! empty( $warnings->msg ) ) {
-            $response->msg    .= $warnings->msg;
-            $response->status  = $warnings->status;
+            $response->msg   .= $warnings->msg;
+            $response->status = $warnings->status;
         }
         $response->warnings = $warnings->warnings;
 
@@ -629,7 +679,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Function to check and return any player warnings for a match
      *
-     * @param Fixture $fixture
+     * @param Fixture $fixture parameter value.
      * @return Player_Warnings_Response
      */
     private function handle_player_warnings( Fixture $fixture ): Player_Warnings_Response {
@@ -664,8 +714,8 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Build the warning message for player warnings.
      *
-     * @param bool $has_player_warnings
-     * @param array $match_warnings
+     * @param bool  $has_player_warnings parameter value.
+     * @param array $match_warnings parameter value.
      * @return string
      */
     private function build_player_warnings_message( bool $has_player_warnings, array $match_warnings ): string {
@@ -682,8 +732,8 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Get the player warning reference for a specific warning.
      *
-     * @param Fixture $fixture
-     * @param object $warning
+     * @param Fixture $fixture parameter value.
+     * @param object  $warning parameter value.
      * @return string|null
      */
     private function get_player_warning_reference( Fixture $fixture, object $warning ): ?string {
@@ -701,8 +751,8 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Update a fixture with a new result.
      *
-     * @param Fixture $fixture The fixture to update.
-     * @param Result $result The new result.
+     * @param Fixture     $fixture The fixture to update.
+     * @param Result      $result The new result.
      * @param string|null $confirmed Confirmation status ('Y', 'N', or null).
      * @return Fixture_Update_Response
      */
@@ -723,7 +773,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
 
         if ( 'Y' === $confirmed ) {
             $finalization_outcomes = $this->finalization_service->finalize( $fixture, $league, $result, true, $this->league_repository );
-            $outcomes = array_merge( $outcomes, $finalization_outcomes );
+            $outcomes              = array_merge( $outcomes, $finalization_outcomes );
         }
 
         return new Fixture_Update_Response( $outcomes );
@@ -731,6 +781,16 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
 
     /**
      * Update a batch of match results and refresh the league table.
+     *
+     * @param League       $league Parameter value.
+     * @param array        $matches Parameter value.
+     * @param array        $home_points Parameter value.
+     * @param array        $away_points Parameter value.
+     * @param array        $custom Parameter value.
+     * @param string       $season Parameter value.
+     * @param false|string $final_round Parameter value.
+     * @param string       $confirmed Parameter value.
+     * @throws Database_Operation_Exception When an error occurs.
      */
     public function update_match_results(
         League $league,
@@ -746,8 +806,8 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
             return 0;
         }
         $standings_service = $final_round ? null : $this->standings_service;
-        $num_matches      = 0;
-        $failed_exception = null;
+        $num_matches       = 0;
+        $failed_exception  = null;
         try {
             foreach ( $matches as $match_id ) {
                 $c           = $custom[ $match_id ] ?? array();
@@ -764,7 +824,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
                         'custom'      => $c,
                         'sets'        => $c['sets'] ?? ( $fixture_custom['sets'] ?? array() ),
                     ];
-                    $result = Result_Factory::from_array( $result_data, $fixture->get_home_team(), $fixture->get_away_team() );
+                    $result         = Result_Factory::from_array( $result_data, $fixture->get_home_team(), $fixture->get_away_team() );
 
                     try {
                         if ( 'Y' === $confirmed ) {
@@ -786,7 +846,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         }
 
         if ( $failed_exception ) {
-            throw new Database_Operation_Exception( $failed_exception->getMessage(), (int) $failed_exception->getCode(), $failed_exception, $num_matches );
+            throw new Database_Operation_Exception( $failed_exception->getMessage(), (int) $failed_exception->getCode(), $failed_exception, $num_matches ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         return $num_matches;
@@ -795,10 +855,10 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Reset the result of a fixture.
      *
-     * @param Fixture $fixture
+     * @param Fixture $fixture parameter value.
      *
      * @return Fixture_Reset_Response
-     * @throws League_Not_Found_Exception
+     * @throws League_Not_Found_Exception When an error occurs.
      */
     public function reset_result( Fixture $fixture ): Fixture_Reset_Response {
         $league_id = $fixture->get_league_id();
@@ -837,16 +897,15 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
             : Fixture_Reset_Status::SUCCESS_DIVISION_RESET;
 
         return new Fixture_Reset_Response( (int) $fixture->get_id(), $status );
-
     }
 
     /**
      * Apply confirmation status and comments to a fixture.
      *
-     * @param Fixture $fixture
-     * @param Fixture_Confirmation_Context $context
+     * @param Fixture                      $fixture parameter value.
+     * @param Fixture_Confirmation_Context $context parameter value.
      * @return Fixture_Update_Response
-     * @throws League_Not_Found_Exception
+     * @throws League_Not_Found_Exception When an error occurs.
      */
     private function apply_confirmation_to_fixture( Fixture $fixture, Fixture_Confirmation_Context $context ): Fixture_Update_Response {
         $fixture->confirm_result( $context->status, 'Y' === $context->status ? current_time( 'mysql' ) : null );
@@ -872,7 +931,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
 
         if ( $context->run_checks ) {
             $league_id = $fixture->get_league_id();
-            $league = $league_id ? $this->league_service->get_league( $league_id ) : null;
+            $league    = $league_id ? $this->league_service->get_league( $league_id ) : null;
             if ( $league ) {
                 $options = $this->settings_service->get_all_options();
                 $this->player_validator->run_fixture_checks( $fixture, $league, $this->rubber_repository->find_by_fixture_id( (int) $fixture->get_id() ), $options );
@@ -894,12 +953,12 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Confirm a fixture result.
      *
-     * @param Fixture $fixture
-     * @param string $actioned_by
-     * @param string|null $confirm_comments
+     * @param Fixture     $fixture parameter value.
+     * @param string      $actioned_by parameter value.
+     * @param string|null $confirm_comments parameter value.
      * @param Result|null $result Optional result to apply.
      * @return Fixture_Update_Response
-     * @throws League_Not_Found_Exception
+     * @throws League_Not_Found_Exception When an error occurs.
      */
     public function confirm_result( Fixture $fixture, string $actioned_by = '', ?string $confirm_comments = null, ?Result $result = null ): Fixture_Update_Response {
         if ( ! $result ) {
@@ -923,14 +982,13 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
                 run_checks: true
             )
         );
-
     }
 
     /**
      * Assign the current user as the approver for the fixture if not already set.
      *
-     * @param Fixture $fixture
-     * @param string $team 'home' or 'away'
+     * @param Fixture $fixture parameter value.
+     * @param string  $team 'home' or 'away'.
      */
     private function assign_approver_to_fixture( Fixture $fixture, string $team ): void {
         if ( 'home' !== $team && 'away' !== $team ) {
@@ -952,7 +1010,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Check if the current user is allowed to update a fixture.
      *
-     * @param Fixture $fixture
+     * @param Fixture $fixture parameter value.
      * @return object
      */
     public function is_update_allowed( Fixture $fixture ): object {
@@ -962,7 +1020,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Update aggregate result for a multi-leg tie.
      *
-     * @param Fixture $fixture
+     * @param Fixture $fixture parameter value.
      * @return Fixture_Update_Response
      */
     public function update_result_tie( Fixture $fixture ): Fixture_Update_Response {
@@ -981,7 +1039,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Validate if a tie update is possible.
      *
-     * @param Fixture $fixture
+     * @param Fixture $fixture parameter value.
      * @return Fixture|null
      */
     private function validate_tie_update( Fixture $fixture ): ?Fixture {
@@ -1000,28 +1058,18 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     /**
      * Apply penalty points to a team's result in a fixture.
      *
-     * @param Fixture $fixture
-     * @param string $team_ref 'home' or 'away'
-     * @param int $penalty
+     * @param Fixture $fixture parameter value.
+     * @param string  $team_ref 'home' or 'away'.
+     * @param int     $penalty parameter value.
      * @return Fixture_Update_Response
      */
     public function apply_penalty( Fixture $fixture, string $team_ref, int $penalty ): Fixture_Update_Response {
-        $home_points = (float) $fixture->get_home_points();
-        $away_points = (float) $fixture->get_away_points();
-
-        if ( 'home' === $team_ref ) {
-            $home_points -= $penalty;
-        } elseif ( 'away' === $team_ref ) {
-            $away_points -= $penalty;
-        }
-
-        $fixture->set_home_points( (string) $home_points );
-        $fixture->set_away_points( (string) $away_points );
+        $points = $fixture->apply_penalty( $team_ref, $penalty );
 
         $this->result_calculator->determine_and_apply_winner_and_loser(
             $fixture,
-            $home_points,
-            $away_points,
+            $points['home'],
+            $points['away'],
             $fixture->get_status(),
             $fixture->get_custom() ?? []
         );

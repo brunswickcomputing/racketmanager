@@ -7,7 +7,7 @@ use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
@@ -20,7 +20,7 @@ class Fixture_Presentation_Adapter_Factory {
      * Create adapter instance from fixture entity and associated services.
      *
      * @param Fixture                                   $fixture             Domain fixture entity.
-     * @param Competition_Service_Interface             $competition_service Competition service.
+     * @param Competition_Event_Lookup_Interface        $competition_service Competition service.
      * @param Team_Service_Interface                    $team_service        Team service.
      * @param Fixture_Link_Service_Interface|null       $link_service        Fixture link service.
      * @param Fixture_Permission_Service_Interface|null $permission_service  Fixture permission service.
@@ -31,7 +31,7 @@ class Fixture_Presentation_Adapter_Factory {
      */
     public static function create_from_fixture(
         Fixture $fixture,
-        Competition_Service_Interface $competition_service,
+        Competition_Event_Lookup_Interface $competition_service,
         Team_Service_Interface $team_service,
         ?Fixture_Link_Service_Interface $link_service = null,
         ?Fixture_Permission_Service_Interface $permission_service = null,
@@ -69,12 +69,12 @@ class Fixture_Presentation_Adapter_Factory {
     /**
      * Resolve league entity or fallback from fixture and competition service.
      *
-     * @param Fixture                       $fixture             Domain fixture entity.
-     * @param Competition_Service_Interface $competition_service Competition service.
+     * @param Fixture                            $fixture             Domain fixture entity.
+     * @param Competition_Event_Lookup_Interface $competition_service Competition service.
      *
      * @return object|null
      */
-    public static function resolve_league( Fixture $fixture, Competition_Service_Interface $competition_service ): ?object {
+    public static function resolve_league( Fixture $fixture, Competition_Event_Lookup_Interface $competition_service ): ?object {
         $league_id = (int) $fixture->get_league_id();
         if ( $league_id ) {
             return $competition_service->find_league_by_id( $league_id );
@@ -114,12 +114,12 @@ class Fixture_Presentation_Adapter_Factory {
     /**
      * Resolve event entity or fallback from league and competition service.
      *
-     * @param object|null                   $league              Resolved league entity or object.
-     * @param Competition_Service_Interface $competition_service Competition service.
+     * @param object|null                        $league              Resolved league entity or object.
+     * @param Competition_Event_Lookup_Interface $competition_service Competition service.
      *
      * @return object|null
      */
-    public static function resolve_event( ?object $league, Competition_Service_Interface $competition_service ): ?object {
+    public static function resolve_event( ?object $league, Competition_Event_Lookup_Interface $competition_service ): ?object {
         if ( ! $league ) {
             return null;
         }
@@ -134,12 +134,12 @@ class Fixture_Presentation_Adapter_Factory {
     /**
      * Resolve competition entity or fallback from event and competition service.
      *
-     * @param object|null                   $event               Resolved event entity or object.
-     * @param Competition_Service_Interface $competition_service Competition service.
+     * @param object|null                        $event               Resolved event entity or object.
+     * @param Competition_Event_Lookup_Interface $competition_service Competition service.
      *
      * @return object|null
      */
-    public static function resolve_competition( ?object $event, Competition_Service_Interface $competition_service ): ?object {
+    public static function resolve_competition( ?object $event, Competition_Event_Lookup_Interface $competition_service ): ?object {
         if ( ! $event ) {
             return null;
         }

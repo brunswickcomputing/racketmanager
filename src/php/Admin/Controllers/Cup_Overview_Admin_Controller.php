@@ -19,9 +19,11 @@ use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Event_League_Club_Query_Interface;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Overview_Query_Interface;
 
 /**
  * Handles the administration overview page for a cup competition season.
@@ -39,19 +41,23 @@ final readonly class Cup_Overview_Admin_Controller {
     /**
      * Initialises the service with required competition, club, event, league, presentation, and action guard dependencies.
      *
-     * @param Competition_Service_Interface  $competition_service Competition service dependency.
-     * @param Club_Service_Interface         $club_service Club service dependency.
-     * @param Event_Query_Service_Interface  $event_query_service Event query service dependency.
-     * @param League_Query_Service_Interface $league_query_service League query service dependency.
-     * @param Admin_Entry_Link_Presenter     $entry_link_presenter Admin entry link presenter dependency.
-     * @param Action_Guard_Interface         $action_guard Action guard dependency.
+     * @param Competition_Event_Query_Interface    $competition_event Competition event port.
+     * @param Competition_Lookup_Interface         $competition_lookup Competition lookup port.
+     * @param Competition_Overview_Query_Interface $competition_overview Competition overview port.
+     * @param Club_Service_Interface               $club_service Club service dependency.
+     * @param Event_League_Club_Query_Interface    $event_query_service Event query service dependency.
+     * @param League_Query_Service_Interface       $league_query_service League query service dependency.
+     * @param Admin_Entry_Link_Presenter           $entry_link_presenter Admin entry link presenter dependency.
+     * @param Action_Guard_Interface               $action_guard Action guard dependency.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Event_Query_Interface $competition_event,
+        private Competition_Lookup_Interface $competition_lookup,
+        private Competition_Overview_Query_Interface $competition_overview,
         private Club_Service_Interface $club_service,
-        private Event_Query_Service_Interface $event_query_service,
+        private Event_League_Club_Query_Interface $event_query_service,
         private League_Query_Service_Interface $league_query_service,
         private Admin_Entry_Link_Presenter $entry_link_presenter,
         private Action_Guard_Interface $action_guard,
@@ -80,12 +86,12 @@ final readonly class Cup_Overview_Admin_Controller {
         $competition_id = $this->extract_competition_id( $query );
         $season         = $this->extract_season( $query );
 
-        $competition        = $this->competition_service->get_competition_by_season( $competition_id, $season );
-        $competition_events = $this->competition_service->get_events_for_competition( $competition_id, $season );
+        $competition        = $this->competition_lookup->get_competition_by_season( $competition_id, $season );
+        $competition_events = $this->competition_event->get_events_for_competition( $competition_id, $season );
         $draw_sizes         = $this->populate_events_and_resolve_draw_sizes( $competition_events );
 
         $cup_season           = $this->prepare_cup_season( $competition, $competition_id, $season );
-        $competition_overview = $this->competition_service->get_competition_overview( $competition_id, $season );
+        $competition_overview = $this->competition_overview->get_competition_overview( $competition_id, $season );
         $entry_urls           = $this->entry_link_presenter->club_entry_urls( $competition, (string) $season, $cup_season->entries );
 
         $vm = new Cup_Overview_Page_View_Model(
@@ -228,7 +234,7 @@ final readonly class Cup_Overview_Admin_Controller {
         $cup_season->is_active  = isset( $cup_season->date_closing ) && $cup_season->date_closing <= gmdate( 'Y-m-d' );
         $cup_season->is_open    = false;
         $cup_season->venue_name = ! empty( $cup_season->venue ) ? $this->resolve_venue_name( (int) $cup_season->venue ) : null;
-        $cup_season->entries    = $this->competition_service->get_clubs_for_competition( $competition_id, $season );
+        $cup_season->entries    = $this->competition_overview->get_clubs_for_competition( $competition_id, $season );
 
         return $cup_season;
     }

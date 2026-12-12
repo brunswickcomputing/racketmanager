@@ -24,7 +24,7 @@ use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Application\Common\Match_Day_Lookup;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 
 /**
  * Coordinates the WordPress admin team-editing workflow for club, league, and tournament contexts.
@@ -38,7 +38,7 @@ final readonly class Club_Team_Admin_Controller {
     /**
      * Initialises the service with required tournament, league, team, club, query, and action guard dependencies.
      *
-     * @param Tournament_Service_Interface   $tournament_service Tournament service dependency.
+     * @param Tournament_Lookup_Interface    $tournament_lookup Tournament lookup port.
      * @param League_Service_Interface       $league_service League service dependency.
      * @param Team_Service_Interface         $team_service Team service dependency.
      * @param Club_Service_Interface         $club_service Club service dependency.
@@ -48,7 +48,7 @@ final readonly class Club_Team_Admin_Controller {
      * @return void
      */
     public function __construct(
-        private Tournament_Service_Interface $tournament_service,
+        private Tournament_Lookup_Interface $tournament_lookup,
         private League_Service_Interface $league_service,
         private Team_Service_Interface $team_service,
         private Club_Service_Interface $club_service,
@@ -180,7 +180,7 @@ final readonly class Club_Team_Admin_Controller {
             return null;
         }
 
-        return $this->tournament_service->get_tournament( $tournament_id );
+        return $this->tournament_lookup->get_tournament( $tournament_id );
     }
 
     /**

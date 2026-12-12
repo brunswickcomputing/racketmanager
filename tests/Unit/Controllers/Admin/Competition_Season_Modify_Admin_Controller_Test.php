@@ -61,6 +61,7 @@ final class Competition_Season_Modify_Admin_Controller_Test extends TestCase {
 
         $this->pages = new Admin_Competition_Page_Presenter(
             $this->competition_service,
+            $this->competition_service,
             $club_service,
             $season_service,
             $finance_service
@@ -364,7 +365,7 @@ final class Competition_Season_Modify_Admin_Controller_Test extends TestCase {
         $this->competition_service->method( 'get_competition' )->willReturn( $competition );
         $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
         $this->competition_service->method( 'get_events_for_competition' )->willReturnCallback(
-            static fn( $competition_id, $season = null ): array => null !== $season ? [ (object) [ 'id' => 10 ], (object) [ 'id' => 20 ] ] : []
+            static fn( $competition_id, $season = null ): array => null !== $season ? [ (object) [ 'id' => 10 ], (object) [ 'id' => 20 ] ] : [] // phpcs:ignore WordPress.CodeAnalysis.AssignmentInTernaryCondition.FoundInTernaryCondition
         );
 
         $updated_season = null;
@@ -422,7 +423,7 @@ final class Competition_Season_Modify_Admin_Controller_Test extends TestCase {
         $this->competition_service->method( 'get_competition' )->willReturn( $competition );
         $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
         $this->competition_service->method( 'get_events_for_competition' )->willReturnCallback(
-            static fn( $competition_id, $season = null ): array => null !== $season ? [ (object) [ 'id' => 10 ] ] : []
+            static fn( $competition_id, $season = null ): array => null !== $season ? [ (object) [ 'id' => 10 ] ] : [] // phpcs:ignore WordPress.CodeAnalysis.AssignmentInTernaryCondition.FoundInTernaryCondition
         );
 
         $updated_season = null;
@@ -537,7 +538,7 @@ final class Competition_Season_Modify_Admin_Controller_Test extends TestCase {
         $this->competition_service->method( 'get_competition' )->willReturn( $competition );
         $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
         $this->competition_service->method( 'get_events_for_competition' )->willReturnCallback(
-            static fn( $competition_id, $season = null ): array => null !== $season ? [ (object) [ 'id' => 10 ], (object) [ 'id' => 20 ] ] : []
+            static fn( $competition_id, $season = null ): array => null !== $season ? [ (object) [ 'id' => 10 ], (object) [ 'id' => 20 ] ] : [] // phpcs:ignore WordPress.CodeAnalysis.AssignmentInTernaryCondition.FoundInTernaryCondition
         );
 
         $updated_season = null;

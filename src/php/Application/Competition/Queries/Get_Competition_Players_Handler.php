@@ -5,9 +5,9 @@ namespace Racketmanager\Application\Competition\Queries;
 
 use Racketmanager\Application\Competition\DTOs\Competition_Players_Result;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Racketmanager\Application\Player\Ports\Player_Query_Service_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Competition_Roster_Interface;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
@@ -24,8 +24,8 @@ readonly class Get_Competition_Players_Handler {
     /**
      * Initialises the service with required competition, player, statistics, and season dependencies.
      *
-     * @param Competition_Service_Interface        $competition_service Competition service dependency.
-     * @param Player_Service_Interface             $player_service Player service dependency.
+     * @param Competition_Lookup_Interface         $competition_lookup Competition lookup port.
+     * @param Player_Competition_Roster_Interface  $player_service Player service dependency.
      * @param Player_Query_Service_Interface       $player_query_service Player query service dependency.
      * @param Player_Stats_Service_Interface       $player_stats_service Player statistics service dependency.
      * @param Competition_Season_Service_Interface $competition_season_service Competition season service dependency.
@@ -33,8 +33,8 @@ readonly class Get_Competition_Players_Handler {
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
-        private Player_Service_Interface $player_service,
+        private Competition_Lookup_Interface $competition_lookup,
+        private Player_Competition_Roster_Interface $player_service,
         private Player_Query_Service_Interface $player_query_service,
         private Player_Stats_Service_Interface $player_stats_service,
         private Competition_Season_Service_Interface $competition_season_service
@@ -58,7 +58,7 @@ readonly class Get_Competition_Players_Handler {
         }
 
         try {
-            $competition = $this->competition_service->get_by_id( $comp_id );
+            $competition = $this->competition_lookup->get_by_id( $comp_id );
         } catch ( Competition_Not_Found_Exception $e ) {
             return Competition_Players_Result::error( $e->getMessage() );
         }

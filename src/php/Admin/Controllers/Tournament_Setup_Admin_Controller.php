@@ -18,13 +18,23 @@ use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Setup_Interface;
 use Racketmanager\Admin\View_Models\Error_Bag;
 
-readonly final class Tournament_Setup_Admin_Controller {
+/**
+ * Tournament Setup Admin Controller.
+ */
+final readonly class Tournament_Setup_Admin_Controller {
 
+    /**
+     * Construct.
+     *
+     * @param Tournament_Setup_Interface $tournament_service Tournament service.
+     * @param Action_Guard_Interface     $action_guard Action guard.
+     * @param Http_Request_Interface     $request Request.
+     */
     public function __construct(
-        private Tournament_Service_Interface $tournament_service,
+        private Tournament_Setup_Interface $tournament_service,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
     ) {
@@ -38,8 +48,8 @@ readonly final class Tournament_Setup_Admin_Controller {
     }
 
     /**
-     * @param array $query
-     * @param array $post
+     * @param array $query Query.
+     * @param array $post Post.
      * @return int|null
      */
     private function resolve_tournament_id( array $query, array $post ): ?int {
@@ -57,13 +67,13 @@ readonly final class Tournament_Setup_Admin_Controller {
     /**
      * Controller for admin.php?page=racketmanager-tournaments&view=setup
      *
-     * @param array<string, mixed> $query Query parameters
-     * @param array<string, mixed> $post  Posted form data
+     * @param array<string, mixed> $query Query parameters.
+     * @param array<string, mixed> $post  Posted form data.
      *
      * @return array{view_model?:Tournament_Setup_Page_View_Model, message?:string, message_type?:bool|string, redirect?:string}
      *
-     * @throws Invalid_Status_Exception
-     * @throws Tournament_Not_Found_Exception
+     * @throws Invalid_Status_Exception When the operation fails.
+     * @throws Tournament_Not_Found_Exception When the operation fails.
      */
     public function setup_page( array $query, array $post ): array {
         $this->action_guard->assert_capability( 'edit_matches' );
@@ -83,12 +93,12 @@ readonly final class Tournament_Setup_Admin_Controller {
     /**
      * Handle GET rendering.
      *
-     * @param array<string, mixed> $query
-     * @param int|null             $tournament_id
+     * @param array<string, mixed> $query Query.
+     * @param int|null             $tournament_id Tournament id.
      *
      * @return array{view_model:Tournament_Setup_Page_View_Model, message?:string, message_type?:bool|string}
      *
-     * @throws Tournament_Not_Found_Exception
+     * @throws Tournament_Not_Found_Exception When the operation fails.
      */
     private function handle_get( array $query, ?int $tournament_id ): array {
         $message      = null;
@@ -119,14 +129,13 @@ readonly final class Tournament_Setup_Admin_Controller {
     /**
      * Handle POST actions for the setup page.
      *
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
-     * @param int|null             $tournament_id
+     * @param array<string, mixed> $query Query.
+     * @param array<string, mixed> $post Post.
+     * @param int|null             $tournament_id Tournament id.
      *
      * @return array{message?:string, message_type?:bool|string, redirect?:string, view_model?:Tournament_Setup_Page_View_Model}
      *
-     * @throws Invalid_Status_Exception
-     * @throws Tournament_Not_Found_Exception
+     * @throws Tournament_Not_Found_Exception When the operation fails.
      */
     private function handle_post_actions( array $query, array $post, ?int $tournament_id ): array {
         if ( isset( $post['action'] ) ) {
@@ -143,14 +152,13 @@ readonly final class Tournament_Setup_Admin_Controller {
     /**
      * POST: set round dates / add/replace fixtures.
      *
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
-     * @param int|null             $tournament_id
+     * @param array<string, mixed> $query Query.
+     * @param array<string, mixed> $post Post.
+     * @param int|null             $tournament_id Tournament id.
      *
      * @return array{message?:string, message_type?:bool|string, redirect?:string, view_model?:Tournament_Setup_Page_View_Model}
      *
-     * @throws Invalid_Status_Exception
-     * @throws Tournament_Not_Found_Exception
+     * @throws Tournament_Not_Found_Exception When the operation fails.
      */
     private function handle_round_dates_post( array $query, array $post, ?int $tournament_id ): array {
         $this->action_guard->assert_allowed( 'racketmanager_nonce', 'racketmanager_add_championship-fixtures', 'edit_matches' );
@@ -193,22 +201,21 @@ readonly final class Tournament_Setup_Admin_Controller {
             $redirect_url = add_query_arg( 'updated', 1, $redirect_url );
 
             return array( 'redirect' => $redirect_url );
-        } catch ( Tournament_Not_Found_Exception|Competition_Not_Found_Exception|Season_Not_Found_Exception $e ) {
-            throw new Tournament_Not_Found_Exception( $e->getMessage() );
+        } catch ( Tournament_Not_Found_Exception | Competition_Not_Found_Exception | Season_Not_Found_Exception $e ) {
+            throw new Tournament_Not_Found_Exception( $e->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
     }
 
     /**
      * POST: generate ratings.
      *
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
-     * @param int|null             $tournament_id
+     * @param array<string, mixed> $query Query.
+     * @param array<string, mixed> $post Post.
+     * @param int|null             $tournament_id Tournament id.
      *
      * @return array{redirect:string}
      *
-     * @throws Invalid_Status_Exception
-     * @throws Tournament_Not_Found_Exception
+     * @throws Tournament_Not_Found_Exception When the operation fails.
      */
     private function handle_generate_ratings_post( array $query, array $post, ?int $tournament_id ): array {
         $this->action_guard->assert_allowed( 'racketmanager_nonce', 'racketmanager_calculate_ratings', 'edit_matches' );
@@ -229,23 +236,25 @@ readonly final class Tournament_Setup_Admin_Controller {
                 'message_type' => $updates ? false : 'warning',
             );
         } catch ( Tournament_Not_Found_Exception $e ) {
-            throw new Tournament_Not_Found_Exception( $e->getMessage() );
+            throw new Tournament_Not_Found_Exception( $e->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
     }
 
     /**
      * Build view model for the setup page.
      *
-     * @param int|null $tournament_id
+     * @param int|null   $tournament_id Tournament id.
+     * @param ?Error_Bag $errors Errors.
+     * @param array      $rounds Rounds.
      * @return Tournament_Setup_Page_View_Model
      *
-     * @throws Tournament_Not_Found_Exception
+     * @throws Tournament_Not_Found_Exception When the operation fails.
      */
     private function build_view_model( ?int $tournament_id, ?Error_Bag $errors = null, array $rounds = array() ): Tournament_Setup_Page_View_Model {
         try {
             $tournament_details = $this->tournament_service->get_tournament_with_details( $tournament_id );
-        } catch ( Tournament_Not_Found_Exception|Competition_Not_Found_Exception $e ) {
-            throw new Tournament_Not_Found_Exception( $e->getMessage() );
+        } catch ( Tournament_Not_Found_Exception | Competition_Not_Found_Exception $e ) {
+            throw new Tournament_Not_Found_Exception( $e->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         $tournament  = $tournament_details->tournament;

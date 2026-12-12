@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Container\Providers;
 
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
+use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Finance\Commands\Set_Purchase_Order_Handler;
 use Racketmanager\Application\Finance\Commands\Update_Payment_Handler;
 use Racketmanager\Application\Finance\Listeners\Invoice_Issued_Listener;
@@ -27,7 +29,6 @@ use Racketmanager\Application\Message\Queries\Get_Message_Handler;
 use Racketmanager\Application\Message\Queries\Get_Messages_Handler;
 use Racketmanager\Application\Export\Ports\Data_Exporter_Interface;
 use Racketmanager\Application\Mail\Mailer_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Ports\Competition_Config_Validator_Factory_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
@@ -427,7 +428,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set(
             Competition_Config_Validator_Factory_Interface::class,
             fn( Simple_Container $c ): Competition_Config_Validator_Factory_Interface => new Competition_Config_Validator_Factory(
-                $c->get( Competition_Service::class )
+                $c->get( Competition_Lookup_Interface::class )
             )
         );
         $container->alias( Competition_Config_Validator_Factory::class, Competition_Config_Validator_Factory_Interface::class );
@@ -627,7 +628,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set(
             Get_Memberships_Handler::class,
             fn( Simple_Container $c ): Get_Memberships_Handler => new Get_Memberships_Handler(
-                $c->get( Player_Service_Interface::class ),
+                $c->get( Player_Reader_Interface::class ),
                 $c->get( Registration_Service_Interface::class )
             )
         );

@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Application\Tournament\Queries;
 
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Finder_Interface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
@@ -12,7 +14,6 @@ use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Details_DTO;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Infrastructure\Wordpress\Request\Request_Context;
-use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
@@ -33,7 +34,7 @@ final class Get_Tournament_Handler_Test extends TestCase {
         parent::tearDown();
     }
     public function test_handle_sets_season_query_var_via_interface(): void {
-        $tournament_service = $this->createMock( Tournament_Service::class );
+        $tournament_service = $this->createMockForIntersectionOfInterfaces( array( Tournament_Finder_Interface::class, Tournament_Lookup_Interface::class ) );
         $query_vars         = $this->createMock( Query_Vars_Interface::class );
 
         $tournament = $this->createMock( Tournament::class );
@@ -60,7 +61,8 @@ final class Get_Tournament_Handler_Test extends TestCase {
             ->with( 'season', '2026' );
 
         $handler = new Get_Tournament_Handler(
-            tournament_service: $tournament_service,
+            tournament_finder: $tournament_service,
+            tournament_lookup: $tournament_service,
             query_vars: $query_vars
         );
 
@@ -72,7 +74,7 @@ final class Get_Tournament_Handler_Test extends TestCase {
     }
 
     public function test_handle_gracefully_handles_null_query_vars(): void {
-        $tournament_service = $this->createMock( Tournament_Service::class );
+        $tournament_service = $this->createMockForIntersectionOfInterfaces( array( Tournament_Finder_Interface::class, Tournament_Lookup_Interface::class ) );
 
         $tournament = $this->createMock( Tournament::class );
         $tournament->method( 'get_season' )->willReturn( 2026 );
@@ -91,7 +93,8 @@ final class Get_Tournament_Handler_Test extends TestCase {
             ->willReturn( [] );
 
         $handler = new Get_Tournament_Handler(
-            tournament_service: $tournament_service,
+            tournament_finder: $tournament_service,
+            tournament_lookup: $tournament_service,
             query_vars: null
         );
 
@@ -102,7 +105,7 @@ final class Get_Tournament_Handler_Test extends TestCase {
     }
 
     public function test_handle_resolves_tab_from_query_vars_via_request_context(): void {
-        $tournament_service = $this->createMock( Tournament_Service::class );
+        $tournament_service = $this->createMockForIntersectionOfInterfaces( array( Tournament_Finder_Interface::class, Tournament_Lookup_Interface::class ) );
         $query_vars         = $this->createMock( Query_Vars_Interface::class );
 
         $tournament = $this->createMock( Tournament::class );
@@ -131,7 +134,8 @@ final class Get_Tournament_Handler_Test extends TestCase {
             );
 
         $handler = new Get_Tournament_Handler(
-            tournament_service: $tournament_service,
+            tournament_finder: $tournament_service,
+            tournament_lookup: $tournament_service,
             query_vars: $query_vars
         );
 
@@ -143,7 +147,7 @@ final class Get_Tournament_Handler_Test extends TestCase {
     }
 
     public function test_handle_defaults_tab_to_overview(): void {
-        $tournament_service = $this->createMock( Tournament_Service::class );
+        $tournament_service = $this->createMockForIntersectionOfInterfaces( array( Tournament_Finder_Interface::class, Tournament_Lookup_Interface::class ) );
 
         $tournament = $this->createMock( Tournament::class );
         $tournament->method( 'get_season' )->willReturn( 2026 );
@@ -162,7 +166,8 @@ final class Get_Tournament_Handler_Test extends TestCase {
             ->willReturn( [] );
 
         $handler = new Get_Tournament_Handler(
-            tournament_service: $tournament_service,
+            tournament_finder: $tournament_service,
+            tournament_lookup: $tournament_service,
             query_vars: null
         );
 

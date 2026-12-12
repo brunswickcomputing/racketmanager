@@ -42,18 +42,20 @@ final class Player_Test_Factory {
         ?string $gender = 'M',
         array $overrides = []
     ): Player {
-        return self::hydrate( array_merge(
-            [
-                'id'           => $id,
-                'email'        => $email,
-                'display_name' => $display_name,
-                'firstname'    => $firstname,
-                'surname'      => $surname,
-                'gender'       => $gender,
-                'btm'          => $btm,
-            ],
-            $overrides
-        ) );
+        return self::hydrate(
+            array_merge(
+                [
+                    'id'           => $id,
+                    'email'        => $email,
+                    'display_name' => $display_name,
+                    'firstname'    => $firstname,
+                    'surname'      => $surname,
+                    'gender'       => $gender,
+                    'btm'          => $btm,
+                ],
+                $overrides
+            )
+        );
     }
 
     /**
@@ -85,7 +87,7 @@ final class Player_Test_Factory {
             }
 
             if ( ! property_exists( Player::class, $key ) ) {
-                throw new InvalidArgumentException( sprintf( 'Unknown Player test property: %s', $key ) );
+                throw new InvalidArgumentException( sprintf( 'Unknown Player test property: %s', $key ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             }
 
             $property_overrides[ $key ] = $value;

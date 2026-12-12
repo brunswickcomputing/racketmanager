@@ -28,7 +28,7 @@ class Event_Repository_Cache_Test extends TestCase {
 
         $this->wpdb         = $this->createMock( wpdb::class );
         $this->wpdb->prefix = 'wp_';
-        $GLOBALS['wpdb']    = $this->wpdb;
+        $GLOBALS['wpdb']    = $this->wpdb; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
         $this->competition_repository = $this->createStub( Competition_Repository_Interface::class );
         $this->repository             = new Event_Repository( $this->wpdb, $this->competition_repository );
@@ -103,16 +103,18 @@ class Event_Repository_Cache_Test extends TestCase {
     }
 
     public function test_save_clears_cache_on_update(): void {
-        $event = Event::from_object( (object) array(
-            'id'             => 50,
-            'name'           => 'Updated Event',
-            'type'           => 'singles',
-            'num_sets'       => 3,
-            'num_rubbers'    => 2,
-            'competition_id' => 1,
-            'settings'       => array(),
-            'seasons'        => array(),
-        ) );
+        $event = Event::from_object(
+            (object) array(
+                'id'             => 50,
+                'name'           => 'Updated Event',
+                'type'           => 'singles',
+                'num_sets'       => 3,
+                'num_rubbers'    => 2,
+                'competition_id' => 1,
+                'settings'       => array(),
+                'seasons'        => array(),
+            )
+        );
 
         $this->wpdb->expects( $this->once() )
             ->method( 'update' )

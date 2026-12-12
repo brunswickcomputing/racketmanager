@@ -16,15 +16,28 @@ use Racketmanager\Admin\View_Models\Finances_Charges_Page_View_Model;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
 use Racketmanager\Application\Admin\Ports\Finance_Charge_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
 
+/**
+ * Finances Charges Admin Controller.
+ */
 final readonly class Finances_Charges_Admin_Controller {
 
+    /**
+     * Construct.
+     *
+     * @param Finance_Service_Interface                  $finance_service Finance service.
+     * @param Competition_Finder_Interface               $competition_finder Competition finder.
+     * @param Season_Service_Interface                   $season_service Season service.
+     * @param Finance_Charge_Action_Dispatcher_Interface $finance_charge_dispatcher Finance charge dispatcher.
+     * @param Action_Guard_Interface                     $action_guard Action guard.
+     * @param Invoice_Presenter                          $invoice_presenter Invoice presenter.
+     */
     public function __construct(
         private Finance_Service_Interface $finance_service,
-        private Competition_Service_Interface $competition_service,
+        private Competition_Finder_Interface $competition_finder,
         private Season_Service_Interface $season_service,
         private Finance_Charge_Action_Dispatcher_Interface $finance_charge_dispatcher,
         private Action_Guard_Interface $action_guard,
@@ -33,8 +46,8 @@ final readonly class Finances_Charges_Admin_Controller {
     }
 
     /**
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
+     * @param array<string, mixed> $query Query.
+     * @param array<string, mixed> $post Post.
      *
      * @return array{view_model?: Finances_Charges_Page_View_Model, redirect?: string, message?: string, message_type?: bool|string, flash_data?: array<string, mixed>}
      */
@@ -72,7 +85,7 @@ final readonly class Finances_Charges_Admin_Controller {
         }
 
         $finance_charges = $this->finance_service->get_charges_by_criteria( $args );
-        $competitions    = $this->competition_service->get_all();
+        $competitions    = $this->competition_finder->get_all();
         $seasons         = $this->season_service->get_all_seasons();
 
         $currency_code = $this->finance_service->get_currency()->value;

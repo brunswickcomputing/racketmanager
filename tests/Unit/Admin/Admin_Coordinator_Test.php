@@ -4,7 +4,6 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Admin;
 
 use Racketmanager\Admin\Admin_Match_Report;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
@@ -22,6 +21,7 @@ use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Container\Container_Bootstrap;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Player_Service;
+use Racketmanager\Application\Player\Ports\Player_Rating_Scheduler_Interface;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use Racketmanager\Tests\Support\Test_Lifecycle_Resetter;
 use ReflectionClass;
@@ -140,7 +140,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $container = new Simple_Container();
         $router    = $this->create_router( $container, $app );
         $container->set( Admin_Page_Router::class, fn() => $router );
-        $container->set( Admin::class, fn( Simple_Container $c ) => new Admin( $app, $router, new Asset_Manager( new Wp_Http_Request() ) ) );
+        $container->set( Admin::class, fn( Simple_Container $c ) => new Admin( $app, $router, new Asset_Manager( new Wp_Http_Request() ) ) ); // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
 
         $admin1 = Admin::get_instance( $container, $app );
         $admin2 = Admin::get_instance();
@@ -154,7 +154,7 @@ final class Admin_Coordinator_Test extends TestCase {
         // With a fresh container, get_instance creates and caches a fresh admin instance
         $container2 = new Simple_Container();
         $container2->set( Admin_Page_Router::class, fn() => $router );
-        $container2->set( Admin::class, fn( Simple_Container $c ) => new Admin( $app, $router, new Asset_Manager( new Wp_Http_Request() ) ) );
+        $container2->set( Admin::class, fn( Simple_Container $c ) => new Admin( $app, $router, new Asset_Manager( new Wp_Http_Request() ) ) ); // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
         $admin3 = Admin::get_instance( $container2, $app );
 
         self::assertInstanceOf( Admin::class, $admin3 );
@@ -177,7 +177,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $racketmanager->options = [ 'currency' => 'EUR', 'title' => 'Tennis' ];
         $gateway = $this->createStub( Option_Gateway_Interface::class );
         $gateway->method( 'get_option' )->willReturnCallback(
-            fn( string $key, mixed $default = false ) => 'racketmanager' === $key ? [ 'currency' => 'EUR', 'title' => 'Tennis' ] : $default
+            fn( string $key, mixed $default = false ) => 'racketmanager' === $key ? [ 'currency' => 'EUR', 'title' => 'Tennis' ] : $default // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound, WordPress.CodeAnalysis.AssignmentInTernaryCondition.FoundInTernaryCondition
         );
         $racketmanager->option_service = new Option_Service( $gateway );
 
@@ -199,7 +199,7 @@ final class Admin_Coordinator_Test extends TestCase {
     }
 
     public function test_schedule_player_ratings_delegates_to_player_service(): void {
-        $player_service = $this->createMock( Player_Service_Interface::class );
+        $player_service = $this->createMock( Player_Rating_Scheduler_Interface::class );
         $player_service->expects( self::once() )
             ->method( 'schedule_global_player_ratings' )
             ->willReturn( true );
@@ -376,7 +376,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $fixture_repository = $this->createMock( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class );
         $fixture_repository->expects( self::once() )->method( 'find_by_post' )->with( 5 )->willReturn( $fixture );
 
-        $GLOBALS['post'] = (object) array( 'ID' => 5 );
+        $GLOBALS['post'] = (object) array( 'ID' => 5 ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
         $admin = new Admin(
             null,
@@ -403,7 +403,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $league_repository = $this->createMock( League_Repository_Interface::class );
         $league_repository->method( 'find_names' )->willReturn( array( (object) array( 'id' => 42, 'name' => 'Division 1' ) ) );
 
-        $GLOBALS['post'] = (object) array( 'ID' => 5 );
+        $GLOBALS['post'] = (object) array( 'ID' => 5 ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
         $admin = new Admin(
             null,
@@ -427,7 +427,7 @@ final class Admin_Coordinator_Test extends TestCase {
     }
 
     public function test_add_meta_box_without_league_repository_renders_empty(): void {
-        $GLOBALS['post'] = (object) array( 'ID' => 5 );
+        $GLOBALS['post'] = (object) array( 'ID' => 5 ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
         $admin = new Admin(
             null,
@@ -600,8 +600,8 @@ final class Admin_Coordinator_Test extends TestCase {
         $container = Container_Bootstrap::boot( $app );
         $app->container = $container;
 
-        $player_service = $container->get( Player_Service_Interface::class );
-        self::assertInstanceOf( Player_Service_Interface::class, $player_service );
+        $player_service = $container->get( Player_Service::class );
+        self::assertInstanceOf( Player_Service::class, $player_service );
 
         $admin = $container->get( Admin::class );
         self::assertInstanceOf( Admin::class, $admin );

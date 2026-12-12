@@ -4,8 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Presentation\Presenters;
 
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
+use Racketmanager\Services\Tournament_Service;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Matches\Queries\Get_Match_Header_Handler;
@@ -94,7 +94,7 @@ class Match_Tournament_Real_Template_Test extends TestCase {
         $presenter = new Match_Shortcode_Presenter(
             $this->view_presenter(),
             new Fixture_Presenter( new Fixture_Link_Service(), $options, new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ) ),
-            $this->createStub( Player_Service_Interface::class )
+            $this->createStub( Player_Reader_Interface::class )
         );
 
         return $presenter->render_header( new Get_Match_Header_Handler( $service )->handle( new Get_Match_Header_Query( 201, $edit ) ) );
@@ -166,11 +166,11 @@ class Match_Tournament_Real_Template_Test extends TestCase {
         $tournament = new Tournament();
         $tournament->set_id( 9 );
         $tournament->set_name( 'Autumn Open' );
-        $service = $this->createStub( Tournament_Service_Interface::class );
+        $service = $this->createStub( Tournament_Service::class );
         $service->method( 'get_tournament' )->willReturn( $tournament );
         $service->method( 'get_fixture_dates_for_tournament' )->willReturn( $dates );
         $service->method( 'get_fixtures_by_date_for_tournament' )->willReturn( $groups );
-        $handler = new Get_Tournament_Matches_Handler( $service );
+        $handler = new Get_Tournament_Matches_Handler( $service, $service );
         $adapter = new Tournament_Shortcode_Adapter(
             tournament_presenter: new Tournament_Presenter(),
             player_presenter: new Player_Presenter(),
@@ -636,12 +636,12 @@ class Match_Tournament_Real_Template_Test extends TestCase {
                    ->method( 'is_event_allowed' )
                    ->willReturn( true );
 
-        $tournament_service = $this->createStub( Tournament_Service_Interface::class );
+        $tournament_service = $this->createStub( Tournament_Service::class );
         $tournament_service->method( 'get_tournament' )->willReturn( $tournament );
         $tournament_service->method( 'get_draw_details_for_tournament' )->willReturn( $event );
 
         $presenter = new Tournament_Presenter( 'd/m/Y' );
-        $handler   = new Get_Tournament_Draws_Handler( $tournament_service );
+        $handler   = new Get_Tournament_Draws_Handler( $tournament_service, $tournament_service, $tournament_service );
         $adapter   = new Tournament_Shortcode_Adapter(
             tournament_presenter: $presenter,
             player_presenter: new Player_Presenter(),
@@ -709,13 +709,13 @@ class Match_Tournament_Real_Template_Test extends TestCase {
                    ->method( 'is_event_allowed' )
                    ->willReturn( true );
 
-        $tournament_service = $this->createStub( Tournament_Service_Interface::class );
+        $tournament_service = $this->createStub( Tournament_Service::class );
         $tournament_service->method( 'get_tournament' )->willReturn( $tournament );
         $tournament_service->method( 'get_player_details_for_tournament' )->willReturn( $tournament_player );
 
         $presenter        = new Tournament_Presenter( 'd/m/Y' );
         $player_presenter = new Player_Presenter();
-        $handler          = new Get_Tournament_Players_Handler( $tournament_service );
+        $handler          = new Get_Tournament_Players_Handler( $tournament_service, $tournament_service );
         $adapter          = new Tournament_Shortcode_Adapter(
             tournament_presenter: $presenter,
             player_presenter: $player_presenter,

@@ -130,10 +130,12 @@ final class Entry_Tournament_Handler_Permissions_Test extends TestCase {
         $this->assertSame( $is_admin, $vm->vars['can_manage'] );
 
         $warnings = [];
-        set_error_handler( static function ( $errno, $errstr, $errfile, $errline ) use ( &$warnings ) {
-            $warnings[] = "$errstr on $errfile:$errline";
-            return true;
-        } );
+        set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+            static function ( $errno, $errstr, $errfile, $errline ) use ( &$warnings ) {
+                $warnings[] = "$errstr on $errfile:$errline";
+                return true;
+            }
+        );
         try {
             $html = $this->template_renderer->render( $vm->template, $vm->vars, $vm->template_type );
         } finally {
@@ -141,7 +143,7 @@ final class Entry_Tournament_Handler_Permissions_Test extends TestCase {
         }
 
         $this->assertSame( [], $warnings );
-        $this->assertSame( $expected_editable, 0 === preg_match( '/id="contactno"[^>]*\sreadonly/', $html ) );
+        $this->assertSame( $expected_editable, 0 === preg_match( '/id="contactno"[^>]*\sreadonly/', $html ) ); // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
         $this->assertSame( $expected_changes || $expected_withdrawal, str_contains( $html, 'id="entrySubmit"' ) );
         $this->assertSame( $expected_withdrawal, str_contains( $html, 'id="tournamentWithdraw"' ) );
         if ( null !== $expected_alert ) {
@@ -224,8 +226,8 @@ final class Entry_Tournament_Handler_Permissions_Test extends TestCase {
         $vm      = $this->present_entry( $handler, new Get_Competition_Entry_Query( tournament_name: 'Summer Open', user_id: $user_id, is_admin: $is_admin ) );
 
         $this->assertFalse( $vm->is_error() );
-        $this->assertSame( $expected_changes, $vm->vars['changes_allowed'], "Changes allowed mismatch" );
-        $this->assertSame( $expected_withdrawal, $vm->vars['withdrawal_allowed'], "Withdrawal allowed mismatch" );
+        $this->assertSame( $expected_changes, $vm->vars['changes_allowed'], 'Changes allowed mismatch' );
+        $this->assertSame( $expected_withdrawal, $vm->vars['withdrawal_allowed'], 'Withdrawal allowed mismatch' );
         $this->assertSame( $expected_confirm, $vm->vars['confirm_allowed'], "Confirm allowed mismatch for entry status: $entry_status, phase: $phase" );
     }
 
@@ -240,11 +242,13 @@ final class Entry_Tournament_Handler_Permissions_Test extends TestCase {
 
         $today        = new DateTimeImmutable( 'today', new DateTimeZone( 'UTC' ) );
         $date_open    = $today->modify( '-20 days' )->format( 'Y-m-d' );
-        $date_closing    = $today->modify( match ( $phase ) {
+        $date_closing    = $today->modify(
+            match ( $phase ) {
             'open'  => '+10 days',
             'close' => '-5 days',
             default => '-10 days',
-        } )->format( 'Y-m-d' );
+            }
+        )->format( 'Y-m-d' );
         $date_withdrawal = match ( $phase ) {
             'withdraw' => $today->modify( '-2 days' )->format( 'Y-m-d' ),
             'start'    => $today->modify( '-5 days' )->format( 'Y-m-d' ),
@@ -263,55 +267,66 @@ final class Entry_Tournament_Handler_Permissions_Test extends TestCase {
         );
         $competition->set_is_open( true );
 
-        $tournament = Tournament::from_object( (object) [
-            'id'             => 1,
-            'competition_id' => 8,
-            'name'           => 'Summer Open',
-            'season'         => '2026',
-            'date_open'      => $date_open,
-            'date_start'     => $date_start,
-            'date_end'       => $date_end,
-            'date_closing'   => $date_closing,
-            'date_withdrawal' => $date_withdrawal,
-            'fees'           => (object) [ 'competition' => 5, 'event' => 10 ],
-        ] );
+        $tournament = Tournament::from_object(
+            (object) [
+                'id'             => 1,
+                'competition_id' => 8,
+                'name'           => 'Summer Open',
+                'season'         => '2026',
+                'date_open'      => $date_open,
+                'date_start'     => $date_start,
+                'date_end'       => $date_end,
+                'date_closing'   => $date_closing,
+                'date_withdrawal' => $date_withdrawal,
+                'fees'           => (object) [ 'competition' => 5, 'event' => 10 ],
+            ]
+        );
         $this->assertSame( $phase, $tournament->current_phase, 'Fixture tournament phase must match the requested state' );
 
-        $player = Player_Test_Factory::create_sparse( [
-            'id'            => self::PLAYER_ID,
-            'firstname'     => 'Roger',
-            'surname'       => 'Federer',
-            'display_name'  => 'Roger Federer',
-            'gender'        => 'M',
-            'year_of_birth' => 1986,
-            'age'           => 40,
-            'contactno'     => '07123456789',
-            'user_email'    => 'roger@example.com',
-            'btm'           => '12345678',
-        ] );
+        $player = Player_Test_Factory::create_sparse(
+            [
+                'id'            => self::PLAYER_ID,
+                'firstname'     => 'Roger',
+                'surname'       => 'Federer',
+                'display_name'  => 'Roger Federer',
+                'gender'        => 'M',
+                'year_of_birth' => 1986,
+                'age'           => 40,
+                'contactno'     => '07123456789',
+                'user_email'    => 'roger@example.com',
+                'btm'           => '12345678',
+            ]
+        );
 
         $tournament_service->method( 'get_tournament_by_name' )->willReturn( $tournament );
         $tournament_service->method( 'get_fees' )->willReturn( (object) [ 'competition' => 5, 'event' => 10 ] );
         $tournament_service->method( 'get_events_for_tournament' )->willReturn( [] );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
         $player_service->method( 'get_player' )->willReturn( $player );
-        $registration_service->method( 'get_clubs_for_player' )->willReturn( [
-            new Club_Player_DTO( $player, Club_Test_Factory::create( id: 1, name: 'Leigh Tennis Club', shortcode: 'LTC' ), new Club_Player() ),
-        ] );
-        $tournament_entry = null === $entry_status ? null : Tournament_Entry::from_object( (object) [
-            'id'            => 10,
-            'tournament_id' => 1,
-            'player_id'     => self::PLAYER_ID,
-            'status'        => $entry_status,
-            'fee'           => 15,
-            'club_id'       => 1,
-        ] );
+        $registration_service->method( 'get_clubs_for_player' )->willReturn(
+            [
+                new Club_Player_DTO( $player, Club_Test_Factory::create( id: 1, name: 'Leigh Tennis Club', shortcode: 'LTC' ), new Club_Player() ),
+            ]
+        );
+        $tournament_entry = null === $entry_status ? null : Tournament_Entry::from_object(
+            (object) [
+                'id'            => 10,
+                'tournament_id' => 1,
+                'player_id'     => self::PLAYER_ID,
+                'status'        => $entry_status,
+                'fee'           => 15,
+                'club_id'       => 1,
+            ]
+        );
         $comp_entry_service->method( 'get_tournament_entry_by_tournament_and_player' )->willReturn( $tournament_entry );
 
         return new Get_Competition_Entry_Handler(
             club_entry_selection: new Club_Entry_Selection_Service( $club_service, $player_service ),
             competition_service: $comp_service,
-            tournament_service: $tournament_service,
+            tournament_event: $tournament_service,
+            tournament_lookup: $tournament_service,
+            tournament_overview: $tournament_service,
+            tournament_player: $tournament_service,
             player_service: $player_service,
             club_service: $club_service,
             team_service: $this->createStub( Team_Service::class ),

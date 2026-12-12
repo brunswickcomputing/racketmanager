@@ -3,6 +3,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Container\Providers;
 
+use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Team_Reader_Interface;
+use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Club\Ports\Club_Validator_Factory_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
@@ -12,11 +16,10 @@ use Racketmanager\Application\Club\Queries\Get_Club_Invoices_Handler;
 use Racketmanager\Application\Club\Queries\Get_Club_Players_Handler;
 use Racketmanager\Application\Club\Queries\Get_Club_Role_Modal_Handler;
 use Racketmanager\Application\Club\Queries\Get_Club_Roles_Handler;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Application\General\Queries\Get_Team_Order_Handler;
 use Racketmanager\Application\Mail\Mailer_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Services\Player_Service;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
@@ -102,7 +105,7 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
                 $c->get( Club_Role_Repository_Interface::class ),
                 $c->get( Player_Repository_Interface::class ),
                 $c->get( Team_Repository_Interface::class ),
-                $c->get( Player_Service_Interface::class ),
+                $c->get( Player_Service::class ),
                 $c->get( Option_Service::class )
             )
         );
@@ -115,7 +118,7 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
                 $c->get( Registration_Repository_Interface::class ),
                 $c->get( Player_Repository_Interface::class ),
                 $c->get( Club_Repository_Interface::class ),
-                $c->get( Player_Service_Interface::class ),
+                $c->get( Player_Service::class ),
                 $c->get( Mailer_Interface::class ),
                 $c->get( Clock_Interface::class ),
                 $c->get( Domain_Event_Dispatcher_Interface::class )
@@ -129,9 +132,9 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
                 $c->get( Team_Repository_Interface::class ),
                 $c->get( Club_Repository_Interface::class ),
                 $c->get( Event_Repository_Interface::class ),
-                $c->get( Player_Service_Interface::class ),
+                $c->get( Player_Service::class ),
                 $c->get( Fixture_Repository_Interface::class ),
-                $c->get( Event_Query_Service_Interface::class )
+                $c->get( Event_Query_Service::class )
             )
         );
         $container->alias( Team_Service::class, Team_Service_Interface::class );
@@ -162,7 +165,7 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
             Get_Club_Players_Handler::class,
             fn( Simple_Container $c ): Get_Club_Players_Handler => new Get_Club_Players_Handler(
                 $c->get( Club_Service_Interface::class ),
-                $c->get( Player_Service_Interface::class ),
+                $c->get( Player_Reader_Interface::class ),
                 $c->get( Registration_Service_Interface::class ),
                 $c->get( Option_Gateway_Interface::class )
             )
@@ -186,9 +189,10 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
             Get_Club_Competitions_Handler::class,
             fn( Simple_Container $c ): Get_Club_Competitions_Handler => new Get_Club_Competitions_Handler(
                 $c->get( Club_Service_Interface::class ),
-                $c->get( Competition_Service_Interface::class ),
+                $c->get( Competition_Event_Query_Interface::class ),
+                $c->get( Competition_Finder_Interface::class ),
                 $c->get( Competition_Repository_Interface::class ),
-                $c->get( Event_Query_Service_Interface::class )
+                $c->get( Event_Team_Reader_Interface::class )
             )
         );
 

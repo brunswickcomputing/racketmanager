@@ -34,7 +34,7 @@ readonly class Create_Player_Command {
     }
 
     /**
-     * Convert command to associative array for Player_Service_Interface::add_new_player.
+     * Convert command to associative array for Player_Registration_Interface::add_new_player.
      *
      * @return array<string, mixed>
      */

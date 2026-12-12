@@ -3,8 +3,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Application\Competition\Queries;
 
+use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Overview_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Events_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Events_Query;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Handler;
@@ -16,7 +18,7 @@ use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\DTO\Competition\Competition_Overview_DTO;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Services\Club_Service;
-use Racketmanager\Services\Player_Service;
+use Racketmanager\Application\Player\Ports\Player_Club_Association_Interface;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\Creates_Competition_Season_Service;
@@ -84,7 +86,7 @@ class Competition_Season_Boundary_Test extends TestCase {
 
     public function test_overview_handler_exposes_venue_name_to_view_model(): void {
         $competition  = $this->competition();
-        $comp_service = $this->createMock( Competition_Service_Interface::class );
+        $comp_service = $this->createMockForIntersectionOfInterfaces( array( Competition_Event_Query_Interface::class, Competition_Lookup_Interface::class, Competition_Overview_Query_Interface::class ) );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
         $comp_service->expects( $this->once() )
             ->method( 'get_competition_overview' )
@@ -92,6 +94,7 @@ class Competition_Season_Boundary_Test extends TestCase {
             ->willReturn( new Competition_Overview_DTO( $this->overview_row( [ 'num_events' => 3 ] ) ) );
 
         $handler = new Get_Competition_Overview_Handler(
+            $comp_service,
             $comp_service,
             $this->competition_season_service( [ 12 => 'Hadleigh', 130 => 'Thorpe Bay' ] )
         );
@@ -105,7 +108,7 @@ class Competition_Season_Boundary_Test extends TestCase {
     public function test_overview_handler_honours_request_season(): void {
         $_GET['season_7'] = '2016';
         $competition      = $this->competition();
-        $comp_service     = $this->createMock( Competition_Service_Interface::class );
+        $comp_service     = $this->createMockForIntersectionOfInterfaces( array( Competition_Lookup_Interface::class, Competition_Overview_Query_Interface::class ) );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
         $comp_service->expects( $this->once() )
             ->method( 'get_competition_overview' )
@@ -113,6 +116,7 @@ class Competition_Season_Boundary_Test extends TestCase {
             ->willReturn( new Competition_Overview_DTO( $this->overview_row() ) );
 
         $handler = new Get_Competition_Overview_Handler(
+            $comp_service,
             $comp_service,
             $this->competition_season_service( [ 12 => 'Hadleigh', 130 => 'Thorpe Bay' ] )
         );
@@ -161,7 +165,7 @@ class Competition_Season_Boundary_Test extends TestCase {
 
     private function events_handler_season( Get_Competition_Events_Query $query ): int {
         $captured     = null;
-        $comp_service = $this->createStub( Competition_Service_Interface::class );
+        $comp_service = $this->createStubForIntersectionOfInterfaces( array( Competition_Event_Query_Interface::class, Competition_Lookup_Interface::class, Competition_Overview_Query_Interface::class ) );
         $comp_service->method( 'get_by_id' )->willReturn( $this->competition() );
         $comp_service->method( 'get_events_with_details_for_competition' )->willReturnCallback(
             function ( int $id, ?int $season ) use ( &$captured ): array {
@@ -170,6 +174,7 @@ class Competition_Season_Boundary_Test extends TestCase {
             }
         );
         $handler = new Get_Competition_Events_Handler(
+            $comp_service,
             $comp_service,
             $this->competition_season_service( [ 12 => 'Hadleigh', 130 => 'Thorpe Bay' ] )
         );
@@ -186,7 +191,7 @@ class Competition_Season_Boundary_Test extends TestCase {
     }
 
     private function competition_handler( Competition $competition ): Get_Competition_Handler {
-        $comp_service = $this->createStub( Competition_Service_Interface::class );
+        $comp_service = $this->createStubForIntersectionOfInterfaces( array( Competition_Event_Query_Interface::class, Competition_Lookup_Interface::class, Competition_Overview_Query_Interface::class ) );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
 
         $club_service = $this->createMock( Club_Service::class );
@@ -195,7 +200,7 @@ class Competition_Season_Boundary_Test extends TestCase {
         return new Get_Competition_Handler(
             $comp_service,
             $club_service,
-            $this->createStub( Player_Service::class ),
+            $this->createStub( Player_Club_Association_Interface::class ),
             $this->createStub( Security_Service_Interface::class ),
             new Settings_Service( [] ),
             $this->competition_season_service( [ 12 => 'Hadleigh', 130 => 'Thorpe Bay' ] )

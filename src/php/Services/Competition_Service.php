@@ -10,9 +10,21 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
+use Racketmanager\Domain\Competition\League_Rating;
 use Closure;
 use Racketmanager\Application\Competition\Competition_Message_Lookup;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Overview_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Participant_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Reader_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Removal_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Rating_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Config_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Season_Command_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_League_Setup_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Factory;
 use Racketmanager\Domain\Competition\League;
@@ -48,7 +60,7 @@ use WP_Error;
 /**
  * Class to implement the Competition Management Service
  */
-class Competition_Service implements Competition_Service_Interface {
+class Competition_Service implements Competition_Lookup_Interface, Competition_Finder_Interface, Competition_Event_Query_Interface, Competition_Overview_Query_Interface, Competition_Participant_Query_Interface, Competition_Event_Reader_Interface, Competition_Event_Removal_Interface, Competition_Rating_Interface, Competition_Event_Lookup_Interface, Competition_Config_Interface, Competition_Season_Command_Interface, Competition_League_Setup_Interface {
     private Competition_Repository_Interface $competition_repository;
     private Event_Repository_Interface $event_repository;
     private League_Team_Repository_Interface $league_team_repository;
@@ -64,6 +76,18 @@ class Competition_Service implements Competition_Service_Interface {
 
     /**
      * Constructor
+     *
+     * @param RacketManager                    $plugin_instance Parameter value.
+     * @param Competition_Repository_Interface $competition_repository Parameter value.
+     * @param Club_Repository_Interface        $club_repository Parameter value.
+     * @param Event_Repository_Interface       $event_repository Parameter value.
+     * @param League_Repository_Interface      $league_repository Parameter value.
+     * @param League_Team_Repository_Interface $league_team_repository Parameter value.
+     * @param Season_Repository_Interface      $season_repository Parameter value.
+     * @param Team_Repository_Interface        $team_repository Parameter value.
+     * @param ?Fixture_Repository_Interface    $fixture_repository Parameter value.
+     * @param ?callable                        $league_service_factory Parameter value.
+     * @param ?Option_Service                  $option_service Parameter value.
      */
     public function __construct( RacketManager $plugin_instance, Competition_Repository_Interface $competition_repository, Club_Repository_Interface $club_repository, Event_Repository_Interface $event_repository, League_Repository_Interface $league_repository, League_Team_Repository_Interface $league_team_repository, Season_Repository_Interface $season_repository, Team_Repository_Interface $team_repository, ?Fixture_Repository_Interface $fixture_repository = null, ?callable $league_service_factory = null, ?Option_Service $option_service = null ) {
         $this->racketmanager          = $plugin_instance;
@@ -79,6 +103,11 @@ class Competition_Service implements Competition_Service_Interface {
         $this->option_service         = $option_service;
     }
 
+    /**
+     * Deletion league service.
+     *
+     * @throws Plugin_Exception When an error occurs.
+     */
     private function deletion_league_service(): League_Service {
         if ( null === $this->league_service_factory ) {
             throw new Plugin_Exception( 'League_Service is required for competition deletion.' );
@@ -86,6 +115,12 @@ class Competition_Service implements Competition_Service_Interface {
         return ( $this->league_service_factory )();
     }
 
+    /**
+     * Delete event.
+     *
+     * @param Event $event Parameter value.
+     * @throws Plugin_Exception When an error occurs.
+     */
     public function delete_event( Event $event ): void {
         $leagues        = $this->event_repository->query_leagues( $event->id );
         $league_service = $leagues ? $this->deletion_league_service() : null;
@@ -93,13 +128,20 @@ class Competition_Service implements Competition_Service_Interface {
             $league_service->delete_league( (int) $league->id );
         }
         if ( ! $this->event_repository->delete( $event->id ) ) {
-            throw new Plugin_Exception( 'Could not delete event ' . $event->id );
+            throw new Plugin_Exception( 'Could not delete event ' . $event->id ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         wp_cache_delete( $event->id, 'events' );
         wp_cache_delete( $event->name, 'events' );
         wp_cache_delete( md5( (string) $event->competition_id ), 'events' );
     }
 
+    /**
+     * Delete event season.
+     *
+     * @param Event      $event Parameter value.
+     * @param int|string $season Parameter value.
+     * @throws Plugin_Exception When an error occurs.
+     */
     public function delete_event_season( Event $event, int|string $season ): void {
         $seasons = $event->get_seasons();
         if ( ! isset( $seasons[ $season ] ) ) {
@@ -110,12 +152,12 @@ class Competition_Service implements Competition_Service_Interface {
         foreach ( $leagues as $league ) {
             $league_service->delete_season_fixtures( (int) $league->id, $season );
             if ( ! $this->event_repository->delete_league_teams_for_season( (int) $league->id, (string) $season ) ) {
-                throw new Plugin_Exception( 'Could not delete season teams for league ' . $league->id );
+                throw new Plugin_Exception( 'Could not delete season teams for league ' . $league->id ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             }
         }
         unset( $seasons[ $season ] );
         if ( ! $this->event_repository->update_seasons( $event->id, $seasons ) ) {
-            throw new Plugin_Exception( 'Could not update seasons for event ' . $event->id );
+            throw new Plugin_Exception( 'Could not update seasons for event ' . $event->id ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         $event->set_seasons( $seasons );
         wp_cache_set( $event->id, $event, 'events' );
@@ -132,28 +174,54 @@ class Competition_Service implements Competition_Service_Interface {
         return $this->league_repository->find_by_id( $league_id );
     }
 
+    /**
+     * Get league repository.
+     */
     public function get_league_repository(): League_Repository_Interface {
         return $this->league_repository;
     }
 
+    /**
+     * Get event repository.
+     */
     public function get_event_repository(): Event_Repository_Interface {
         return $this->event_repository;
     }
 
+    // phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.Missing
+    /**
+     * Get event by id.
+     *
+     * @param null|string|int $event_id Parameter value.
+     */
     public function get_event_by_id( null|string|int $event_id ): Event {
+    // phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.Missing
         $event = $this->event_repository->find_by_id( $event_id );
         if ( ! $event ) {
-            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::event_not_found( $event_id ) );
+            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::event_not_found( $event_id ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         return $event;
     }
 
+    /**
+     * Get leagues for event.
+     *
+     * @param ?int $event_id Parameter value.
+     * @param ?int $season Parameter value.
+     */
     public function get_leagues_for_event( ?int $event_id, ?int $season = null ): array {
         $event = $this->get_event_by_id( $event_id );
 
         return $this->league_repository->get_by_event_id( $event->get_id(), $season );
     }
 
+    /**
+     * Get teams for event.
+     *
+     * @param ?int $event_id Parameter value.
+     * @param ?int $season Parameter value.
+     * @param ?int $club_id Parameter value.
+     */
     public function get_teams_for_event( ?int $event_id, ?int $season = null, ?int $club_id = null ): array {
         $event = $this->get_event_by_id( $event_id );
 
@@ -199,6 +267,12 @@ class Competition_Service implements Competition_Service_Interface {
         return $competition;
     }
 
+    /**
+     * Get by id.
+     *
+     * @param null|string|int $competition_id Parameter value.
+     * @throws Competition_Not_Found_Exception When an error occurs.
+     */
     public function get_by_id( null|string|int $competition_id ): Competition {
         $competition = $this->competition_repository->find_by_id( $competition_id );
         if ( ! $competition ) {
@@ -207,24 +281,48 @@ class Competition_Service implements Competition_Service_Interface {
         return $competition;
     }
 
+    // phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
+    /**
+     * Get competition by season.
+     *
+     * @param null|int $competition_id Parameter value.
+     * @param ?int     $season Parameter value.
+     * @throws Competition_Not_Found_Exception When an error occurs.
+     * @throws Season_Not_Found_Exception When the season is not valid.
+     */
     public function get_competition_by_season( null|int $competition_id, ?int $season ): Competition {
         $competition = $this->competition_repository->find_by_id( $competition_id );
         if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) );
+            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         $this->is_season_valid_for_competition( $competition, $season );
 
         return $competition;
     }
+    // phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
 
+    /**
+     * Get all.
+     */
     public function get_all(): array {
         return $this->competition_repository->find_all();
     }
 
+    /**
+     * Get by criteria.
+     *
+     * @param array $criteria Parameter value.
+     */
     public function get_by_criteria( array $criteria ): array {
         return $this->competition_repository->find_by( $criteria );
     }
 
+    /**
+     * Get events for competition.
+     *
+     * @param null|int|string $competition_id Parameter value.
+     * @param null|int|string $season Parameter value.
+     */
     public function get_events_for_competition( null|int|string $competition_id, null|int|string $season = null ): array {
         $competition = $this->get_by_id( $competition_id );
         $events      = $this->event_repository->find_by_competition_id( $competition->get_id() );
@@ -290,48 +388,99 @@ class Competition_Service implements Competition_Service_Interface {
         return $competition->get_frontend_events( $season, $events );
     }
 
+    /**
+     * Get events with details for competition.
+     *
+     * @param mixed $competition_id Parameter value.
+     * @param mixed $season Parameter value.
+     * @param mixed $min_fixtures Parameter value.
+     */
     public function get_events_with_details_for_competition( $competition_id, $season, $min_fixtures = 1 ): array {
         $competition = $this->get_by_id( $competition_id );
 
         return $this->event_repository->find_events_by_competition_with_counts( $competition->get_id(), (int) $season, null === $min_fixtures ? null : (int) $min_fixtures );
     }
 
+    /**
+     * Get league competitions.
+     */
     public function get_league_competitions(): array {
         return $this->competition_repository->find_by( array( 'type' => 'league' ) );
     }
 
+    /**
+     * Get tournament competitions.
+     */
     public function get_tournament_competitions(): array {
         return $this->competition_repository->find_by( array( 'type' => 'tournament' ) );
     }
 
+    /**
+     * Find competitions with summary.
+     *
+     * @param ?string $age_group Parameter value.
+     * @param ?string $type Parameter value.
+     */
     public function find_competitions_with_summary( ?string $age_group = null, ?string $type = null ): array {
         return $this->competition_repository->find_competitions_with_summary( $age_group, $type );
     }
 
+    /**
+     * Get competition overview.
+     *
+     * @param ?int $competition_id Parameter value.
+     * @param ?int $season Parameter value.
+     * @param int  $min_fixtures Parameter value.
+     */
     public function get_competition_overview( ?int $competition_id, ?int $season, int $min_fixtures = 1 ): ?Competition_Overview_DTO {
         $competition = $this->get_by_id( $competition_id );
 
         return $this->competition_repository->get_competition_overview( $competition->get_id(), $season, $min_fixtures );
     }
 
+    /**
+     * Get teams for competition.
+     *
+     * @param ?int $competition_id Parameter value.
+     * @param ?int $season Parameter value.
+     * @param int  $min_fixtures Parameter value.
+     */
     public function get_teams_for_competition( ?int $competition_id, ?int $season, int $min_fixtures = 1 ): array {
         $competition = $this->get_by_id( $competition_id );
 
         return $this->team_repository->find_teams_by_competition_with_details( $competition->get_id(), $season, $min_fixtures );
     }
 
+    /**
+     * Get clubs for competition.
+     *
+     * @param ?int $competition_id Parameter value.
+     * @param ?int $season Parameter value.
+     */
     public function get_clubs_for_competition( ?int $competition_id, ?int $season = null ): array {
         $competition = $this->get_by_id( $competition_id );
 
         return $this->league_team_repository->get_clubs_by_competition_id( $competition->get_id(), $season );
     }
 
+    /**
+     * Get club details for competition.
+     *
+     * @param ?int $competition_id Parameter value.
+     * @param ?int $season Parameter value.
+     */
     public function get_club_details_for_competition( ?int $competition_id, ?int $season = null ): array {
         $competition = $this->get_by_id( $competition_id );
 
         return $this->club_repository->find_clubs_by_competition_and_season( $competition->get_id(), (string) $season );
     }
 
+    /**
+     * Get winners for competition.
+     *
+     * @param ?int $competition_id Parameter value.
+     * @param ?int $season Parameter value.
+     */
     public function get_winners_for_competition( ?int $competition_id, ?int $season ): array {
         $competition = $this->get_by_id( $competition_id );
         $this->is_season_valid_for_competition( $competition, $season );
@@ -374,21 +523,37 @@ class Competition_Service implements Competition_Service_Interface {
         return $return;
     }
 
+    /**
+     * Create.
+     *
+     * @param ?string $name Parameter value.
+     * @param ?string $type Parameter value.
+     * @param ?string $age_group Parameter value.
+     * @throws Duplicate_Competition_Exception When an error occurs.
+     */
     public function create( ?string $name, ?string $type, ?string $age_group ): Competition {
         $competition_check = $this->competition_repository->find_by( [ 'name' => $name ] );
         if ( $competition_check ) {
-            throw new Duplicate_Competition_Exception( __( 'Competition already exists', 'racketmanager' ) );
+            throw new Duplicate_Competition_Exception( __( 'Competition already exists', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
-        // One-liner creation using the Factory Pattern
+        // One-liner creation using the Factory Pattern.
         $competition = Competition::create( $name, $type, $age_group );
         $this->competition_repository->save( $competition );
         return $competition;
     }
 
+    /**
+     * Amend details.
+     *
+     * @param int      $competition_id Parameter value.
+     * @param stdClass $config Parameter value.
+     * @throws Competition_Not_Found_Exception When an error occurs.
+     * @throws Database_Operation_Exception When an error occurs.
+     */
     public function amend_details( int $competition_id, stdClass $config ): int|WP_Error {
         $competition = $this->competition_repository->find_by_id( $competition_id );
         if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) );
+            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         $competition_valid = $this->validate_config( $config, $competition->is_team_entry );
         if ( is_wp_error( $competition_valid ) ) {
@@ -400,15 +565,22 @@ class Competition_Service implements Competition_Service_Interface {
         $competition->set_settings( $settings );
         $result = $this->competition_repository->save( $competition );
         if ( false === $result ) {
-            throw new Database_Operation_Exception( Competition_Message_Lookup::competition_not_updated() );
+            throw new Database_Operation_Exception( Competition_Message_Lookup::competition_not_updated() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
-        return (int) $result; // Returns 1 if updated, 0 if no change
+        return (int) $result; // Returns 1 if updated, 0 if no change.
     }
 
+    /**
+     * Is season valid for competition.
+     *
+     * @param Competition $competition Parameter value.
+     * @param int         $season Parameter value.
+     * @throws Season_Not_Found_Exception When an error occurs.
+     */
     public function is_season_valid_for_competition( Competition $competition, int $season ): array {
         $current_season = $competition->get_season_by_name( (string) $season );
         if ( ! $current_season ) {
-            throw new Season_Not_Found_Exception( Competition_Message_Lookup::season_not_found( $season ) );
+            throw new Season_Not_Found_Exception( Competition_Message_Lookup::season_not_found( $season ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         return $current_season;
     }
@@ -416,18 +588,20 @@ class Competition_Service implements Competition_Service_Interface {
     /**
      * Set plan configuration
      *
-     * @param int|null    $competition_id
-     * @param int|null    $season
-     * @param string|null $start_time
-     * @param int|null    $num_courts
-     * @param string|null $time_increment
+     * @param int|null    $competition_id parameter value.
+     * @param int|null    $season parameter value.
+     * @param string|null $start_time parameter value.
+     * @param int|null    $num_courts parameter value.
+     * @param string|null $time_increment parameter value.
      *
      * @return int|WP_Error
+     * @throws Competition_Not_Found_Exception When an error occurs.
+     * @throws Database_Operation_Exception When an error occurs.
      */
     public function set_plan_config( ?int $competition_id, ?int $season, ?string $start_time, ?int $num_courts, ?string $time_increment ): int|WP_Error {
         $competition = $this->competition_repository->find_by_id( $competition_id );
         if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) );
+            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         $current_season = $this->is_season_valid_for_competition( $competition, $season );
         $seasons        = $competition->get_seasons();
@@ -450,7 +624,7 @@ class Competition_Service implements Competition_Service_Interface {
         $competition->set_seasons( $seasons );
         $result = $this->competition_repository->save( $competition );
         if ( false === $result ) {
-            throw new Database_Operation_Exception( Competition_Message_Lookup::competition_not_updated() );
+            throw new Database_Operation_Exception( Competition_Message_Lookup::competition_not_updated() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         return (int) $result;
     }
@@ -466,11 +640,13 @@ class Competition_Service implements Competition_Service_Interface {
      * @param array    $match_times match times.
      *
      * @return int
+     * @throws Competition_Not_Found_Exception When an error occurs.
+     * @throws Database_Operation_Exception When an error occurs.
      */
     public function save_plan( ?int $competition_id, ?int $season, array $courts, array $start_times, array $matches, array $match_times ): int {
         $competition = $this->competition_repository->find_by_id( $competition_id );
         if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) );
+            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         $current_season = $this->is_season_valid_for_competition( $competition, $season );
         $seasons        = $competition->get_seasons();
@@ -501,7 +677,7 @@ class Competition_Service implements Competition_Service_Interface {
         $competition->set_seasons( $seasons );
         $result = $this->competition_repository->save( $competition );
         if ( false === $result ) {
-            throw new Database_Operation_Exception( Competition_Message_Lookup::competition_not_updated() );
+            throw new Database_Operation_Exception( Competition_Message_Lookup::competition_not_updated() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         return (int) $result;
     }
@@ -509,16 +685,18 @@ class Competition_Service implements Competition_Service_Interface {
     /**
      * Reset the plan
      *
-     * @param int   $competition_id
-     * @param int   $season
-     * @param array $matches
+     * @param int   $competition_id parameter value.
+     * @param int   $season parameter value.
+     * @param array $matches parameter value.
      *
      * @return int
+     * @throws Competition_Not_Found_Exception When an error occurs.
+     * @throws Database_Operation_Exception When an error occurs.
      */
     public function reset_plan( int $competition_id, int $season, array $matches ): int {
         $competition = $this->competition_repository->find_by_id( $competition_id );
         if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) );
+            throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         $current_season = $this->is_season_valid_for_competition( $competition, $season );
         $seasons        = $competition->get_seasons();
@@ -559,7 +737,7 @@ class Competition_Service implements Competition_Service_Interface {
             $competition->set_seasons( $seasons );
             $result = $this->competition_repository->save( $competition );
             if ( false === $result ) {
-                throw new Database_Operation_Exception( Competition_Message_Lookup::competition_not_updated() );
+                throw new Database_Operation_Exception( Competition_Message_Lookup::competition_not_updated() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             }
         }
         return (int) $result;
@@ -568,8 +746,8 @@ class Competition_Service implements Competition_Service_Interface {
     /**
      * Extract match base date formatted as YYYY-MM-DD
      *
-     * @param Fixture      $match
-     * @param array|object $current_season
+     * @param Fixture      $match parameter value.
+     * @param array|object $current_season parameter value.
      *
      * @return string
      */
@@ -593,7 +771,14 @@ class Competition_Service implements Competition_Service_Interface {
         return gmdate( 'Y-m-d' );
     }
 
+    // phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.Missing
+    /**
+     * Remove.
+     *
+     * @param mixed $competition_id Parameter value.
+     */
     public function remove( $competition_id ): void {
+    // phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.Missing
         try {
             $competition = $this->get_by_id( $competition_id );
         } catch ( Competition_Not_Found_Exception ) {
@@ -613,8 +798,8 @@ class Competition_Service implements Competition_Service_Interface {
     /**
      * Validate competition config
      *
-     * @param stdClass $config
-     * @param bool     $is_team_entry
+     * @param stdClass $config parameter value.
+     * @param bool     $is_team_entry parameter value.
      *
      * @return true|WP_Error
      */
@@ -667,8 +852,8 @@ class Competition_Service implements Competition_Service_Interface {
     /**
      * Set competition config
      *
-     * @param stdClass $config
-     * @param bool     $is_team_entry
+     * @param stdClass $config parameter value.
+     * @param bool     $is_team_entry parameter value.
      *
      * @return array
      */
@@ -753,6 +938,7 @@ class Competition_Service implements Competition_Service_Interface {
     /**
      * Get rules options
      *
+     * @param string $type Parameter value.
      * @return array of rules options.
      */
     public function get_rules_options( string $type ): array {
@@ -767,6 +953,13 @@ class Competition_Service implements Competition_Service_Interface {
         return $rules_options;
     }
 
+    /**
+     * Set court availability.
+     *
+     * @param int $competition_id Parameter value.
+     * @param int $club_id Parameter value.
+     * @param int $num_courts_available Parameter value.
+     */
     public function set_court_availability( int $competition_id, int $club_id, int $num_courts_available ): void {
         $competition = $this->get_by_id( $competition_id );
         $competition->set_num_courts_available( $club_id, $num_courts_available );
@@ -776,10 +969,11 @@ class Competition_Service implements Competition_Service_Interface {
     /**
      * Delete seasons for a competition
      *
-     * @param ?int  $competition_id
-     * @param array $seasons
+     * @param ?int  $competition_id parameter value.
+     * @param array $seasons parameter value.
      *
      * @return void
+     * @throws Competition_Not_Updated_Exception When an error occurs.
      */
     public function delete_seasons( ?int $competition_id, array $seasons ): void {
 
@@ -809,10 +1003,16 @@ class Competition_Service implements Competition_Service_Interface {
             $competition->set_seasons( $seasons_data );
             $this->competition_repository->save( $competition );
         } else {
-            throw new Competition_Not_Updated_Exception( __( 'No seasons deleted', 'racketmanager' ) );
+            throw new Competition_Not_Updated_Exception( __( 'No seasons deleted', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
     }
 
+    /**
+     * Calculate team ratings.
+     *
+     * @param ?int $competition_id Parameter value.
+     * @param ?int $season Parameter value.
+     */
     public function calculate_team_ratings( ?int $competition_id, ?int $season ): void {
         $competition = $this->get_by_id( $competition_id );
         $this->is_season_valid_for_competition( $competition, $season );
@@ -831,45 +1031,17 @@ class Competition_Service implements Competition_Service_Interface {
             );
             if ( $league_standings ) {
                 foreach ( $league_standings as $league_standing ) {
-                    $points       = 0;
                     $league       = empty( $league_standing->id ) ? null : $this->league_repository->find_by_id( (int) $league_standing->id );
-                    $league_title = explode( ' ', $league->title ?? '' );
-                    $league_no    = end( $league_title );
-                    if ( ! $competition->is_league ) {
-                        $position = 0;
-                    } elseif ( is_numeric( $league_no ) ) {
-                        $teams_per_league = $competition->settings['max_teams'] ?? 10;
-                        $position         = ( $league_no * $teams_per_league ) + $league_standing->rank;
-                    } else {
-                        $position = $league_standing->rank;
-                    }
-                    if ( isset( $league->event->age_limit ) ) {
-                        if ( 'open' === $league->event->age_limit ) {
-                            $event_points = 1;
-                        } elseif ( $league->event->age_limit >= 30 ) {
-                            $event_points = 0.25;
-                        } elseif ( 16 === $league->event->age_limit ) {
-                            $event_points = 0.4;
-                        } elseif ( 14 === $league->event->age_limit ) {
-                            $event_points = 0.25;
-                        } elseif ( 12 === $league->event->age_limit ) {
-                            $event_points = 0.15;
-                        } else {
-                            $event_points = 1;
-                        }
-                    } else {
-                        $event_points = 1;
-                    }
-                    $position_points = array( 300, 240, 192, 180, 160, 140, 128, 120, 116, 112, 108, 104, 100, 96, 88, 80, 76, 72, 68, 64, 60, 65, 52, 48, 44, 40, 36, 32, 28, 24, 20 );
-                    $base_points     = $position_points[ $position - 1 ] ?? 0;
-                    if ( ! empty( $base_points ) ) {
-                        $points = ceil( $base_points * $event_points );
-                    }
-                    $base_points_won = 42;
-                    $points_div      = ( $league_no - 1 ) * ( $league->event->num_rubbers * 2 );
-                    $points_won      = ( $base_points_won - round( $points_div * $event_points ) ) * $league_standing->won_matches;
-                    $points         += $points_won;
-                    $team_points    += $points;
+                    $points       = League_Rating::points(
+                        (bool) $competition->is_league,
+                        (int) ( $competition->settings['max_teams'] ?? 10 ),
+                        (string) ( $league->title ?? '' ),
+                        $league_standing->rank,
+                        isset( $league->event->age_limit ) ? (string) $league->event->age_limit : null,
+                        $league->event->num_rubbers ?? null,
+                        $league_standing->won_matches
+                    );
+                    $team_points += $points;
                 }
             }
             if ( $competition->is_championship ) {
@@ -910,6 +1082,12 @@ class Competition_Service implements Competition_Service_Interface {
         }
     }
 
+    /**
+     * Set season for tournament competition.
+     *
+     * @param ?int     $competition_id Parameter value.
+     * @param stdClass $season Parameter value.
+     */
     public function set_season_for_tournament_competition( ?int $competition_id, stdClass $season ): void {
         $competition        = $this->get_by_id( $competition_id );
         $seasons            = $competition->get_seasons();
@@ -959,6 +1137,12 @@ class Competition_Service implements Competition_Service_Interface {
         }
     }
 
+    /**
+     * Remove season for competition.
+     *
+     * @param ?int    $competition_id Parameter value.
+     * @param ?string $season Parameter value.
+     */
     public function remove_season_for_competition( ?int $competition_id, ?string $season ): void {
         try {
             $competition = $this->get_by_id( $competition_id );
@@ -975,13 +1159,22 @@ class Competition_Service implements Competition_Service_Interface {
         $this->competition_repository->save( $competition );
     }
 
+    /**
+     * Set championship round dates for competition season.
+     *
+     * @param ?int                            $competition_id Parameter value.
+     * @param ?string                         $season Parameter value.
+     * @param Championship_Rounds_Request_DTO $request Parameter value.
+     * @throws Competition_Not_Found_Exception When an error occurs.
+     * @throws Season_Not_Found_Exception When an error occurs.
+     */
     public function set_championship_round_dates_for_competition_season( ?int $competition_id, ?string $season, Championship_Rounds_Request_DTO $request ): bool|WP_Error {
         try {
             $competition = $this->get_competition_by_season( $competition_id, '' === (string) $season ? null : (int) $season );
         } catch ( Competition_Not_Found_Exception $e ) {
-            throw new Competition_Not_Found_Exception( $e->getMessage() );
+            throw new Competition_Not_Found_Exception( $e->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         } catch ( Season_Not_Found_Exception $e ) {
-            throw new Season_Not_Found_Exception( $e->getMessage() );
+            throw new Season_Not_Found_Exception( $e->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         $rounds    = array();
         $errors    = new WP_Error();
@@ -1019,7 +1212,7 @@ class Competition_Service implements Competition_Service_Interface {
     /**
      * Save a competition entity.
      *
-     * @param Competition $competition
+     * @param Competition $competition parameter value.
      * @return bool|int
      */
     public function save( Competition $competition ): bool|int {
@@ -1153,6 +1346,16 @@ class Competition_Service implements Competition_Service_Interface {
         return true;
     }
 
+    /**
+     * Get contact preview.
+     *
+     * @param Competition $competition Parameter value.
+     * @param string      $season Parameter value.
+     * @param string      $email_title Parameter value.
+     * @param string      $email_intro Parameter value.
+     * @param array       $email_body Parameter value.
+     * @param string      $email_close Parameter value.
+     */
     public function get_contact_preview( Competition $competition, string $season, string $email_title, string $email_intro, array $email_body, string $email_close ): string {
         $email_subject = $this->racketmanager->site_name . ' - ' . $competition->name . ' ' . $season . ' - ' . __( 'Important Message', 'racketmanager' );
 

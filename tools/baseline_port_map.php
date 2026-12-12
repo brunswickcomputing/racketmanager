@@ -20,12 +20,12 @@ final class Racketmanager_Baseline_Port_Map {
 	 */
 	private const SERVICE_MAP = array(
 		'Competition_Service'                              => array(
-			'port'     => 'Racketmanager\\Application\\Competition\\Ports\\Competition_Service_Interface',
+			'port'     => 'Racketmanager\\Application\\Competition\\Ports\\Competition_Lookup_Interface',
 			'provider' => 'Racketmanager\\Services\\Container\\Providers\\Competition_Service_Provider',
 			'state'    => 'BOUND',
 		),
 		'Tournament_Service'                               => array(
-			'port'     => 'Racketmanager\\Application\\Tournament\\Ports\\Tournament_Service_Interface',
+			'port'     => 'Racketmanager\\Application\\Tournament\\Ports\\Tournament_Lookup_Interface',
 			'provider' => 'Racketmanager\\Services\\Container\\Providers\\Competition_Service_Provider',
 			'state'    => 'BOUND',
 		),
@@ -50,7 +50,7 @@ final class Racketmanager_Baseline_Port_Map {
 			'state'    => 'BOUND',
 		),
 		'Player_Service'                                   => array(
-			'port'     => 'Racketmanager\\Application\\Player\\Ports\\Player_Service_Interface',
+			'port'     => 'Racketmanager\\Application\\Player\\Ports\\Player_Reader_Interface',
 			'provider' => 'Racketmanager\\Services\\Container\\Providers\\Player_Service_Provider',
 			'state'    => 'BOUND',
 		),
@@ -75,7 +75,7 @@ final class Racketmanager_Baseline_Port_Map {
 			'state'    => 'BOUND',
 		),
 		'Competition\\Event_Query_Service'                 => array(
-			'port'     => 'Racketmanager\\Application\\Competition\\Ports\\Event_Query_Service_Interface',
+			'port'     => 'Racketmanager\\Application\\Competition\\Ports\\Event_League_Reader_Interface',
 			'provider' => 'Racketmanager\\Services\\Container\\Providers\\Competition_Service_Provider',
 			'state'    => 'BOUND',
 		),

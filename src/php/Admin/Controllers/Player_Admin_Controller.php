@@ -19,13 +19,24 @@ use Racketmanager\Application\Admin\Ports\Player_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use stdClass;
 
+/**
+ * Single player admin page controller.
+ */
 final readonly class Player_Admin_Controller {
-
+    /**
+     * Constructor.
+     *
+     * @param Player_Reader_Interface            $player_service Player service.
+     * @param Club_Service_Interface             $club_service Club service.
+     * @param Player_Action_Dispatcher_Interface $player_action_dispatcher Player action dispatcher.
+     * @param Action_Guard_Interface             $action_guard Action guard.
+     * @param Http_Request_Interface             $request Request.
+     */
     public function __construct(
-        private Player_Service_Interface $player_service,
+        private Player_Reader_Interface $player_service,
         private Club_Service_Interface $club_service,
         private Player_Action_Dispatcher_Interface $player_action_dispatcher,
         private Action_Guard_Interface $action_guard,
@@ -34,13 +45,13 @@ final readonly class Player_Admin_Controller {
     }
 
     /**
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
-     * @param array<string, mixed> $flash_data
+     * @param array<string, mixed> $query Query parameters.
+     * @param array<string, mixed> $post Posted form data.
+     * @param array<string, mixed> $flash_data Flash data.
      *
      * @return array{view_model?:Player_Page_View_Model, redirect?:string, message?:string, message_type?:bool|string, flash_data?:array<string, mixed>}
      *
-     * @throws Player_Not_Found_Exception
+     * @throws Player_Not_Found_Exception When the player is missing.
      */
     public function player_page( array $query, array $post, array $flash_data = array() ): array {
         $this->action_guard->assert_capability( 'view_leagues' );

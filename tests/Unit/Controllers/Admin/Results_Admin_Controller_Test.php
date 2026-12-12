@@ -69,6 +69,7 @@ final class Results_Admin_Controller_Test extends TestCase {
             $this->checker_repository,
             $this->checker_presenter,
             $this->competition_service,
+            $this->competition_service,
             $this->season_service,
             $this->checker_dispatcher
         );

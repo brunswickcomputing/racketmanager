@@ -1048,7 +1048,7 @@ class Club_Shortcode_Adapter_Test extends TestCase {
     // ---------------------------------------------------------------------
 
     public function test_adapter_has_no_legacy_cycle_or_service_locator(): void {
-        $adapter = (string) file_get_contents( RACKETMANAGER_PATH . 'src/php/Infrastructure/Wordpress/Shortcodes/Club_Shortcode_Adapter.php' );
+        $adapter = (string) file_get_contents( RACKETMANAGER_PATH . 'src/php/Infrastructure/Wordpress/Shortcodes/Club_Shortcode_Adapter.php' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 
         $this->assertStringNotContainsString( 'Racketmanager\\Public\\', $adapter );
         $this->assertStringNotContainsString( 'legacy_handler', $adapter );
@@ -1197,7 +1197,7 @@ class Club_Shortcode_Adapter_Test extends TestCase {
      */
     private function capture_without_warnings( callable $callback, ?array &$errors ): string {
         $errors = [];
-        set_error_handler(
+        set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
             static function ( int $errno, string $errstr ) use ( &$errors ): bool {
                 $errors[] = $errstr;
 
@@ -1257,7 +1257,7 @@ class Club_Shortcode_Adapter_Test extends TestCase {
         $club_presenter    = new Club_Presenter();
         $option_gateway    = $this->createStub( Option_Gateway_Interface::class );
         $option_gateway->method( 'get_option' )->willReturnCallback(
-            static function ( string $option, mixed $default = false ) use ( $overrides ) {
+            static function ( string $option, mixed $default = false ) use ( $overrides ) { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound
                 if ( 'racketmanager' === $option ) {
                     return [ 'display' => $overrides['display'] ?? [] ];
                 }
@@ -1296,7 +1296,7 @@ class Club_Shortcode_Adapter_Test extends TestCase {
             new Get_Club_Players_Handler( $club_service, $players, $registration, $option_gateway ),
             new Get_Club_Roles_Handler( $club_service ),
             new Get_Club_Role_Modal_Handler( $club_service ),
-            new Get_Club_Competitions_Handler( $club_service, $competitions, $repository, $event_query_service ),
+            new Get_Club_Competitions_Handler( $club_service, $competitions, $competitions, $repository, $event_query_service ),
             new Get_Club_Invoices_Handler( $club_service, $finance, $settings ),
             new Shortcode_View_Presenter( $template_renderer ),
             $overrides['competition_presenter'] ?? new Competition_Shortcode_Presenter( $renderer, new Club_Presenter(), new Player_Presenter() ),

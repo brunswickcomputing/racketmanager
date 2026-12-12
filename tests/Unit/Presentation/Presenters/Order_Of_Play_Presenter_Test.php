@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Presentation\Presenters;
 
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Services\Competition_Service;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\League;
@@ -29,13 +29,13 @@ class Order_Of_Play_Presenter_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->fixture_repository  = $this->createStub( Fixture_Repository_Interface::class );
-        $this->competition_service = $this->createStub( Competition_Service_Interface::class );
+        $this->competition_service = $this->createStub( Competition_Service::class );
         $this->league_repository   = $this->createStub( League_Repository_Interface::class );
         $this->competition_service->method( 'find_league_by_id' )->willReturnCallback( fn( int $id ) => $this->league_repository->find_by_id( $id ) );
         $this->team_service        = $this->createStub( Team_Service_Interface::class );
         $this->option_gateway      = $this->createStub( Option_Gateway_Interface::class );
         $this->option_gateway->method( 'get_option' )->willReturnCallback(
-            fn( string $key, mixed $default = false ) => 'time_format' === $key ? 'H:i' : $default
+            fn( string $key, mixed $default = false ) => 'time_format' === $key ? 'H:i' : $default // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound, WordPress.CodeAnalysis.AssignmentInTernaryCondition.FoundInTernaryCondition
         );
 
         $this->presenter = new Order_Of_Play_Presenter(

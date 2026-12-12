@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\General\Queries;
 
 use Racketmanager\Application\General\DTOs\Memberships_Result;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 
@@ -20,13 +20,13 @@ readonly class Get_Memberships_Handler {
     /**
      * Initialises the instance with optional player and registration service dependencies.
      *
-     * @param Player_Service_Interface|null       $player_service Optional player service dependency.
+     * @param Player_Reader_Interface|null        $player_service Optional player service dependency.
      * @param Registration_Service_Interface|null $registration_service Optional registration service dependency.
      *
      * @return void
      */
     public function __construct(
-        private ?Player_Service_Interface $player_service = null,
+        private ?Player_Reader_Interface $player_service = null,
         private ?Registration_Service_Interface $registration_service = null
     ) {}
 

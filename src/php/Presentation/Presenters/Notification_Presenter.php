@@ -19,7 +19,7 @@ use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Domain\DTO\Export\Export_Criteria;
 use Racketmanager\Application\Notification\Ports\Notification_Presenter_Interface;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
@@ -27,8 +27,28 @@ use stdClass;
 use function __;
 use function sanitize_title;
 
+/**
+ * Notification Presenter.
+ */
 readonly class Notification_Presenter implements Notification_Presenter_Interface {
 
+    /**
+     * Construct.
+     *
+     * @param Team_Repository_Interface            $team_repository Team repository.
+     * @param Club_Repository_Interface            $club_repository Club repository.
+     * @param Tournament_Repository_Interface      $tournament_repository Tournament repository.
+     * @param Fixture_Repository_Interface         $fixture_repository Fixture repository.
+     * @param Fixture_Link_Service_Interface       $fixture_link_service Fixture link service.
+     * @param Team_Service_Interface               $team_service Team service.
+     * @param Competition_Event_Lookup_Interface   $competition_service Competition service.
+     * @param Fixture_Permission_Service_Interface $permission_service Permission service.
+     * @param string                               $site_url Site url.
+     * @param string                               $site_name Site name.
+     * @param League_Query_Service_Interface       $league_query_service League query service.
+     * @param ?Rubber_Repository_Interface         $rubber_repository Rubber repository.
+     * @param ?Option_Gateway_Interface            $option_gateway Option gateway.
+     */
     public function __construct(
         private Team_Repository_Interface $team_repository,
         private Club_Repository_Interface $club_repository,
@@ -36,7 +56,7 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
         private Fixture_Repository_Interface $fixture_repository,
         private Fixture_Link_Service_Interface $fixture_link_service,
         private Team_Service_Interface $team_service,
-        private Competition_Service_Interface $competition_service,
+        private Competition_Event_Lookup_Interface $competition_service,
         private Fixture_Permission_Service_Interface $permission_service,
         private string $site_url,
         private string $site_name,
@@ -50,6 +70,9 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
      * Prepare variables for the match-notification template.
      *
      * Mirrors logic in Email_Shortcode_Adapter::show_match_notification
+     *
+     * @param Fixture $fixture Fixture.
+     * @param array   $args Args.
      */
     public function present_match_notification( Fixture $fixture, array $args ): array {
         $competition_type = $this->normalize_competition_type( $args['competition_type'] ?? '' );
@@ -84,15 +107,16 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
         $competition_data = $this->prepare_competition_data( $fixture, $fixture_details, $args );
         $team_data        = $this->prepare_team_data( $fixture, $fixture_details );
         $this->load_rubbers( $fixture );
-        $match_adapter    = new Fixture_Presentation_Adapter( $fixture, $league, $event, $competition_obj, $home_team_dtls, $away_team_dtls, $link, $is_update_allowed, $prev_home_fixture_title, $prev_away_fixture_title, $this->option_gateway );
+        $match_adapter = new Fixture_Presentation_Adapter( $fixture, $league, $event, $competition_obj, $home_team_dtls, $away_team_dtls, $link, $is_update_allowed, $prev_home_fixture_title, $prev_away_fixture_title, $this->option_gateway );
 
-        $formatter     = $this->date_formatter();
-        $league_name   = ( is_object( $match_adapter->league ?? null ) && method_exists( $match_adapter->league, 'get_name' ) ) ? $match_adapter->league->get_name() : ( $match_adapter->league->name ?? $match_adapter->league->title ?? '' );
-        $comp_name     = ( $args['competition'] ?? '' ) ?: (string) $league_name;
-        $match_date    = $formatter->date( $fixture->get_date() );
-        $match_time    = $formatter->time( $fixture->get_date() );
+        $formatter   = $this->date_formatter();
+        $league_name = ( is_object( $match_adapter->league ?? null ) && method_exists( $match_adapter->league, 'get_name' ) ) ? $match_adapter->league->get_name() : ( $match_adapter->league->name ?? $match_adapter->league->title ?? '' );
+        $comp_name   = ( $args['competition'] ?? '' ) ?: (string) $league_name;
+        $match_date  = $formatter->date( $fixture->get_date() );
+        $match_time  = $formatter->time( $fixture->get_date() );
 
-        return array_merge( array(
+        return array_merge(
+            array(
                 'fixture_details'  => $fixture_details,
                 'match'            => $match_adapter,
                 'organisation'     => $this->site_name,
@@ -103,11 +127,18 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
                 'competition_name' => $comp_name,
                 'match_date'       => $match_date,
                 'match_time'       => $match_time,
-            ), $competition_data, $team_data );
+            ),
+            $competition_data,
+            $team_data
+        );
     }
 
     /**
      * Get team details for a fixture team.
+     *
+     * @param string|int|null $team_id Team id.
+     * @param League          $league League.
+     * @param string          $season Season.
      */
     private function get_team_details_for_fixture( string|int|null $team_id, League $league, string $season ): ?Team_Details_DTO {
         if ( empty( $team_id ) ) {
@@ -126,6 +157,11 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
 
     /**
      * Resolve placeholder title for fixtures
+     *
+     * @param string  $team_ref Team ref.
+     * @param string  $season Season.
+     * @param League  $league League.
+     * @param ?string $fixture_final Fixture final.
      */
     private function resolve_placeholder_title( string $team_ref, string $season, League $league, ?string $fixture_final = null ): ?string {
         $team  = explode( '_', $team_ref );
@@ -143,6 +179,8 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
 
     /**
      * Build the standard placeholder title.
+     *
+     * @param array $team Team.
      */
     private function build_standard_placeholder_title( array $team ): string {
         $group_name = '';
@@ -158,17 +196,24 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
             default => 'th',
         };
 
-        return sprintf( __( '%s%d%s in Group', 'racketmanager' ), ucfirst( $group_name ), $team[1], $position_suffix );
+        // translators: %1$s is the group name, %2$d the team position, %3$s the position suffix.
+        return sprintf( __( '%1$s%2$d%3$s in Group', 'racketmanager' ), ucfirst( $group_name ), $team[1], $position_suffix );
     }
 
     /**
      * Resolve the final placeholder title.
+     *
+     * @param array  $team Team.
+     * @param string $season Season.
+     * @param League $league League.
      */
     private function resolve_final_placeholder_title( array $team, string $season, League $league ): ?string {
-        $criteria      = new Export_Criteria( array(
+        $criteria      = new Export_Criteria(
+            array(
                 'league_id' => (int) $league->get_id(),
                 'season'    => $season,
-            ) );
+            )
+        );
         $prev_fixtures = $this->fixture_repository->find_by_criteria( $criteria );
         if ( empty( $prev_fixtures ) ) {
             return null;
@@ -179,6 +224,11 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
 
     /**
      * Resolve placeholder from previous fixture.
+     *
+     * @param array  $team Team.
+     * @param string $season Season.
+     * @param League $league League.
+     * @param array  $prev_fixtures Prev fixtures.
      */
     private function resolve_placeholder_from_previous_fixture( array $team, string $season, League $league, array $prev_fixtures ): ?string {
         foreach ( $prev_fixtures as $fixture ) {
@@ -186,7 +236,8 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
                 $home_team = $this->get_team_details_for_fixture( $fixture->get_home_team(), $league, $season );
                 $away_team = $this->get_team_details_for_fixture( $fixture->get_away_team(), $league, $season );
 
-                return sprintf( __( 'Winner of %s v %s', 'racketmanager' ), $home_team->team->get_name(), $away_team->team->get_name() );
+                // translators: %1$s and %2$s are team names.
+                return sprintf( __( 'Winner of %1$s v %2$s', 'racketmanager' ), $home_team->team->get_name(), $away_team->team->get_name() );
             }
         }
 
@@ -195,6 +246,11 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
 
     /**
      * Generate fixture title.
+     *
+     * @param ?Team_Details_DTO $home_team Home team.
+     * @param ?Team_Details_DTO $away_team Away team.
+     * @param ?string           $prev_home_title Prev home title.
+     * @param ?string           $prev_away_title Prev away title.
      */
     private function generate_fixture_title( ?Team_Details_DTO $home_team, ?Team_Details_DTO $away_team, ?string $prev_home_title, ?string $prev_away_title ): string {
         $home_title = $home_team ? $home_team->team->get_name() : ( $prev_home_title ?? '' );
@@ -205,6 +261,10 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
 
     /**
      * Prepare competition-specific data.
+     *
+     * @param Fixture             $fixture Fixture.
+     * @param Fixture_Details_DTO $fixture_details Fixture details.
+     * @param array               $args Args.
      */
     private function prepare_competition_data( Fixture $fixture, Fixture_Details_DTO $fixture_details, array $args ): array {
         $competition_type  = $this->normalize_competition_type( $args['competition_type'] ?? '' );
@@ -255,6 +315,9 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
 
     /**
      * Prepare team-specific data.
+     *
+     * @param Fixture             $fixture Fixture.
+     * @param Fixture_Details_DTO $fixture_details Fixture details.
      */
     private function prepare_team_data( Fixture $fixture, Fixture_Details_DTO $fixture_details ): array {
         $home_team_obj = $this->team_repository->find_by_id( (int) $fixture->get_home_team() );
@@ -288,6 +351,13 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
         return array( 'teams' => $teams );
     }
 
+    /**
+     * Get club shortcode.
+     *
+     * @param int $team_id Team id.
+     *
+     * @return string
+     */
     private function get_club_shortcode( int $team_id ): string {
         $team = $this->team_repository->find_by_id( $team_id );
         if ( $team && $team->club_id ) {
@@ -302,17 +372,23 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
 
     /**
      * Populate captain info for a team.
+     *
+     * @param stdClass $team Team.
+     * @param mixed    $team_obj Team obj.
      */
     private function populate_captain_info( stdClass $team, $team_obj ): void {
         $team->captain       = $team_obj->captain ?? '';
         $team->captain_email = $team_obj->contactemail ?? '';
         $team->captain_tel   = $team_obj->contactno ?? '';
-        $team->matchDay      = $team_obj->match_day ?? '';
-        $team->matchTime     = $team_obj->match_time ?? '';
+        $team->matchDay      = $team_obj->match_day ?? ''; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+        $team->matchTime     = $team_obj->match_time ?? ''; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
     }
 
     /**
      * Prepare variables for the result-notification template.
+     *
+     * @param Fixture $fixture Fixture.
+     * @param array   $message_args Message args.
      */
     public function present_result_notification( Fixture $fixture, array $message_args ): array {
         $match_adapter = $this->present_fixture( $fixture );
@@ -325,16 +401,22 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
         }
         $action_url .= 'result/';
 
-        return array_merge( $message_args, array(
-            'match'        => $match_adapter,
-            'organisation' => $this->site_name,
-            'site_url'     => $this->site_url,
-            'action_url'   => $action_url,
-        ) );
+        return array_merge(
+            $message_args,
+            array(
+                'match'        => $match_adapter,
+                'organisation' => $this->site_name,
+                'site_url'     => $this->site_url,
+                'action_url'   => $action_url,
+            )
+        );
     }
 
     /**
      * Prepare variables for captain result approval notification.
+     *
+     * @param Fixture $fixture Fixture.
+     * @param array   $args Args.
      */
     public function present_captain_result_approval_notification( Fixture $fixture, array $args ): array {
         $match_adapter = $this->present_fixture( $fixture );
@@ -347,19 +429,24 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
         }
         $action_url .= 'result/';
 
-        return array_merge( $args, array(
-            'match'        => $match_adapter,
-            'organisation' => $this->site_name,
-            'action_url'   => $action_url,
-        ) );
+        return array_merge(
+            $args,
+            array(
+                'match'        => $match_adapter,
+                'organisation' => $this->site_name,
+                'action_url'   => $action_url,
+            )
+        );
     }
 
     /**
      * Build championship action URL.
+     *
+     * @param Fixture_Presentation_Adapter $match Match.
      */
     private function build_championship_action_url( Fixture_Presentation_Adapter $match ): string {
         $league_name = ( is_object( $match->league ?? null ) && method_exists( $match->league, 'get_name' ) ) ? $match->league->get_name() : ( $match->league->name ?? $match->league->title ?? '' );
-        $url = '/' . __( 'match', 'racketmanager' ) . '/' . sanitize_title( (string) $league_name ) . '/' . $match->league->current_season['name'] . '/' . $match->final_round . '/' . sanitize_title( $match->teams['home']->title ) . '-vs-' . sanitize_title( $match->teams['away']->title ) . '/';
+        $url         = '/' . __( 'match', 'racketmanager' ) . '/' . sanitize_title( (string) $league_name ) . '/' . $match->league->current_season['name'] . '/' . $match->final_round . '/' . sanitize_title( $match->teams['home']->title ) . '-vs-' . sanitize_title( $match->teams['away']->title ) . '/';
         if ( ! empty( $match->leg ) ) {
             $url .= 'leg-' . $match->leg . '/';
         }
@@ -369,6 +456,8 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
 
     /**
      * Build standard action URL.
+     *
+     * @param Fixture_Presentation_Adapter $match Match.
      */
     private function build_standard_action_url( Fixture_Presentation_Adapter $match ): string {
         $league_name = ( is_object( $match->league ?? null ) && method_exists( $match->league, 'get_name' ) ) ? $match->league->get_name() : ( $match->league->name ?? $match->league->title ?? '' );
@@ -377,6 +466,9 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
 
     /**
      * Prepare variables for the date-change-notification template.
+     *
+     * @param Fixture $fixture Fixture.
+     * @param array   $message_args Message args.
      */
     public function present_date_change_notification( Fixture $fixture, array $message_args ): array {
         $match_adapter    = $this->present_fixture( $fixture );
@@ -388,7 +480,7 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
         $match_link       = '';
         $rules_link       = $this->site_url . '/rules/' . $competition_type . '-rules/';
 
-        $league_name      = (string) ( ( is_object( $match_adapter->league ?? null ) && method_exists( $match_adapter->league, 'get_name' ) ) ? $match_adapter->league->get_name() : ( $match_adapter->league->name ?? $match_adapter->league->title ?? '' ) );
+        $league_name = (string) ( ( is_object( $match_adapter->league ?? null ) && method_exists( $match_adapter->league, 'get_name' ) ) ? $match_adapter->league->get_name() : ( $match_adapter->league->name ?? $match_adapter->league->title ?? '' ) );
 
         if ( 'tournament' === $competition_type && $tournament_id ) {
             $tournament = $this->tournament_repository->find_by_id( $tournament_id );
@@ -417,22 +509,25 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
         $original_date = $formatter->date_change( $raw_orig_date );
         $comp_name     = ( $message_args['competition'] ?? '' ) ?: $league_name;
 
-        return array_merge( $message_args, array(
-            'match'            => $match_adapter,
-            'competition_name' => $comp_name,
-            'match_date'       => $match_date,
-            'new_date'         => $match_date,
-            'original_date'    => $original_date,
-            'organisation'     => $this->site_name,
-            'site_url'         => $this->site_url,
-            'tournament_link'  => $tournament_link,
-            'competition_link' => $competition_link,
-            'draw_link'        => $draw_link,
-            'action_url'       => $match_link,
-            'rules_link'       => $rules_link,
-            'email_from'       => $message_args['emailfrom'] ?? ( $message_args['email_from'] ?? '' ),
-            'from_email'       => $message_args['emailfrom'] ?? ( $message_args['email_from'] ?? '' ),
-        ) );
+        return array_merge(
+            $message_args,
+            array(
+                'match'            => $match_adapter,
+                'competition_name' => $comp_name,
+                'match_date'       => $match_date,
+                'new_date'         => $match_date,
+                'original_date'    => $original_date,
+                'organisation'     => $this->site_name,
+                'site_url'         => $this->site_url,
+                'tournament_link'  => $tournament_link,
+                'competition_link' => $competition_link,
+                'draw_link'        => $draw_link,
+                'action_url'       => $match_link,
+                'rules_link'       => $rules_link,
+                'email_from'       => $message_args['emailfrom'] ?? ( $message_args['email_from'] ?? '' ),
+                'from_email'       => $message_args['emailfrom'] ?? ( $message_args['email_from'] ?? '' ),
+            )
+        );
     }
 
     /**
@@ -442,6 +537,9 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
      * maps it to an immutable row view model, so no presentation state is written onto the aggregate.
      * Team ids are compared as integers (Fixture stores them as strings, League_Team ids are ints) and
      * team titles fall back to the team repository when the fixture has no team details loaded.
+     *
+     * @param object|array $fixture Fixture.
+     * @param int|string   $team_id Team id.
      */
     public function present_send_fixtures_match( object|array $fixture, int|string $team_id ): Send_Fixtures_Match_Row_View_Model {
         $formatter  = $this->date_formatter();
@@ -473,12 +571,26 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
             home_team: is_int( $home_team ) || is_string( $home_team ) ? $home_team : null,
             away_team: is_int( $away_team ) || is_string( $away_team ) ? $away_team : null,
             teams: [
-                'home' => (object) [ 'title' => $home_team_title, 'name' => $home_team_title ],
-                'away' => (object) [ 'title' => $away_team_title, 'name' => $away_team_title ],
+                'home' => (object) [
+                    'title' => $home_team_title,
+                    'name'  => $home_team_title,
+                ],
+                'away' => (object) [
+                    'title' => $away_team_title,
+                    'name'  => $away_team_title,
+                ],
             ],
         );
     }
 
+    /**
+     * Read match field.
+     *
+     * @param object|array $match Match.
+     * @param string       $field Field.
+     *
+     * @return mixed
+     */
     private function read_match_field( object|array $match, string $field ): mixed {
         if ( is_array( $match ) ) {
             return $match[ $field ] ?? null;
@@ -487,6 +599,15 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
         return $match->$field ?? null;
     }
 
+    /**
+     * Resolve send fixtures team title.
+     *
+     * @param mixed  $teams Teams.
+     * @param string $side Side.
+     * @param mixed  $team_id Team id.
+     *
+     * @return string
+     */
     private function resolve_send_fixtures_team_title( mixed $teams, string $side, mixed $team_id ): string {
         $team = null;
         if ( is_array( $teams ) ) {
@@ -509,60 +630,86 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
         return $team_entity ? (string) $team_entity->title : '';
     }
 
+    /**
+     * Date formatter.
+     *
+     * @return Email_Date_Formatter
+     */
     private function date_formatter(): Email_Date_Formatter {
         return new Email_Date_Formatter( $this->option_gateway );
     }
 
     /**
      * Prepare variables for club player notification template.
+     *
+     * @param array $args Args.
      */
     public function present_club_player_notification( array $args ): array {
         $club       = (string) ( $args['club'] ?? '' );
         $player     = (string) ( $args['player'] ?? '' );
         $action_url = $this->site_url . '/clubs/' . Seo_Slug::encode( $club ) . '/' . Seo_Slug::encode( $player ) . '/';
 
-        return array_merge( $args, array(
-            'action'        => $args['action'] ?? false,
-            'club'          => $club,
-            'player'        => $player,
-            'organisation'  => $this->site_name,
-            'action_url'    => $action_url,
-            'requestor'     => $args['requestor'] ?? false,
-            'btm'           => $args['btm'] ?? false,
-            'email_subject' => $this->site_name . ' - ' . __( 'Club Player Request', 'racketmanager' ) . ' - ' . $club,
-        ) );
+        return array_merge(
+            $args,
+            array(
+                'action'        => $args['action'] ?? false,
+                'club'          => $club,
+                'player'        => $player,
+                'organisation'  => $this->site_name,
+                'action_url'    => $action_url,
+                'requestor'     => $args['requestor'] ?? false,
+                'btm'           => $args['btm'] ?? false,
+                'email_subject' => $this->site_name . ' - ' . __( 'Club Player Request', 'racketmanager' ) . ' - ' . $club,
+            )
+        );
     }
 
     /**
      * Prepare variables for team withdrawn email template.
+     *
+     * @param object $team Team.
+     * @param object $league League.
+     * @param string $season Season.
+     * @param array  $args Args.
      */
     public function present_team_withdrawn_email( object $team, object $league, string $season, array $args ): array {
-        return array_merge( $args, array(
-            'team'          => $team,
-            'league'        => $league,
-            'season'        => $season,
-            'organisation'  => $this->site_name,
-            'email_subject' => $args['subject'] ?? false,
-            'email_from'    => $args['from'] ?? false,
-        ) );
+        return array_merge(
+            $args,
+            array(
+                'team'          => $team,
+                'league'        => $league,
+                'season'        => $season,
+                'organisation'  => $this->site_name,
+                'email_subject' => $args['subject'] ?? false,
+                'email_from'    => $args['from'] ?? false,
+            )
+        );
     }
 
     /**
      * Prepare variables for withdrawn team match template.
+     *
+     * @param array $args Args.
      */
     public function present_withdrawn_team_match( array $args ): array {
-        return array_merge( $args, array(
-            'is_tournament' => $args['is_tournament'] ?? false,
-            'event'         => $args['event'] ?? '',
-            'round'         => $args['round'] ?? '',
-            'organisation'  => $this->site_name,
-            'email_from'    => $args['emailfrom'] ?? '',
-            'email_subject' => $args['subject'] ?? null,
-        ) );
+        return array_merge(
+            $args,
+            array(
+                'is_tournament' => $args['is_tournament'] ?? false,
+                'event'         => $args['event'] ?? '',
+                'round'         => $args['round'] ?? '',
+                'organisation'  => $this->site_name,
+                'email_from'    => $args['emailfrom'] ?? '',
+                'email_subject' => $args['subject'] ?? null,
+            )
+        );
     }
 
     /**
      * Prepare variables for event constitution template.
+     *
+     * @param object  $event Event.
+     * @param ?string $season Season.
      */
     public function present_event_constitution( object $event, ?string $season = null ): array {
         $league_urls = [];
@@ -580,19 +727,28 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
 
     /**
      * Prepare variables for the team-withdrawn-notification template.
+     *
+     * @param Fixture $fixture Fixture.
+     * @param array   $message_args Message args.
      */
     public function present_team_withdrawn_notification( Fixture $fixture, array $message_args ): array {
         $match_adapter = $this->present_fixture( $fixture );
 
-        return array_merge( $message_args, array(
-            'match'        => $match_adapter,
-            'organisation' => $this->site_name,
-            'site_url'     => $this->site_url,
-        ) );
+        return array_merge(
+            $message_args,
+            array(
+                'match'        => $match_adapter,
+                'organisation' => $this->site_name,
+                'site_url'     => $this->site_url,
+            )
+        );
     }
 
     /**
      * Prepare variables for the result-outstanding-notification template.
+     *
+     * @param Fixture $fixture Fixture.
+     * @param array   $args Args.
      */
     public function present_result_outstanding_notification( Fixture $fixture, array $args ): array {
         $match_adapter = $this->present_fixture( $fixture );
@@ -607,19 +763,36 @@ readonly class Notification_Presenter implements Notification_Presenter_Interfac
             $action_url .= 'result/';
         }
 
-        return array_merge( $args, array(
-            'match'        => $match_adapter,
-            'organisation' => $this->site_name,
-            'action_url'   => $action_url,
-        ) );
+        return array_merge(
+            $args,
+            array(
+                'match'        => $match_adapter,
+                'organisation' => $this->site_name,
+                'action_url'   => $action_url,
+            )
+        );
     }
 
+    /**
+     * Load rubbers.
+     *
+     * @param Fixture $fixture Fixture.
+     *
+     * @return void
+     */
     private function load_rubbers( Fixture $fixture ): void {
         if ( $this->rubber_repository && null === $fixture->rubbers && $fixture->get_id() > 0 ) {
             $fixture->set_rubbers( $this->rubber_repository->find_by_fixture_id( $fixture->get_id() ) );
         }
     }
 
+    /**
+     * Present fixture.
+     *
+     * @param Fixture $fixture Fixture.
+     *
+     * @return Fixture_Presentation_Adapter
+     */
     private function present_fixture( Fixture $fixture ): Fixture_Presentation_Adapter {
         $this->load_rubbers( $fixture );
         return Fixture_Presentation_Adapter::from_fixture( $fixture, $this->competition_service, $this->team_service, $this->fixture_link_service, $this->permission_service );

@@ -5,8 +5,9 @@ namespace Racketmanager\Application\Club\Queries;
 
 use Racketmanager\Application\Club\DTOs\Club_Competitions_Result;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Team_Reader_Interface;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
@@ -23,18 +24,20 @@ class Get_Club_Competitions_Handler {
     /**
      * Initialises the service with dependencies for club, competition, repository, and event query operations.
      *
-     * @param Club_Service_Interface           $club_service Club service dependency.
-     * @param Competition_Service_Interface    $competition_service Competition service dependency.
-     * @param Competition_Repository_Interface $competition_repository Competition repository dependency.
-     * @param Event_Query_Service_Interface    $event_query_service Event query service dependency.
+     * @param Club_Service_Interface            $club_service Club service dependency.
+     * @param Competition_Event_Query_Interface $competition_event Competition event port.
+     * @param Competition_Finder_Interface      $competition_finder Competition finder port.
+     * @param Competition_Repository_Interface  $competition_repository Competition repository dependency.
+     * @param Event_Team_Reader_Interface       $event_query_service Event query service dependency.
      *
      * @return void
      */
     public function __construct(
         private readonly Club_Service_Interface $club_service,
-        private readonly Competition_Service_Interface $competition_service,
+        private readonly Competition_Event_Query_Interface $competition_event,
+        private readonly Competition_Finder_Interface $competition_finder,
         private readonly Competition_Repository_Interface $competition_repository,
-        private readonly Event_Query_Service_Interface $event_query_service
+        private readonly Event_Team_Reader_Interface $event_query_service
     ) {
     }
 
@@ -83,7 +86,7 @@ class Get_Club_Competitions_Handler {
         $competitions_data = [];
 
         foreach ( self::COMPETITION_TYPES as $type ) {
-            $competitions = $this->competition_service->get_by_criteria( [ 'type' => $type ] );
+            $competitions = $this->competition_finder->get_by_criteria( [ 'type' => $type ] );
 
             foreach ( $competitions as $competition ) {
                 $competition_data = $this->gather_competition_data_for_club( $club, $competition );
@@ -105,7 +108,7 @@ class Get_Club_Competitions_Handler {
      * @return array|null Competition data with matching events and teams, or null when no event contains teams for the club.
      */
     private function gather_competition_data_for_club( object $club, object $competition ): ?array {
-        $events      = $this->competition_service->get_events_for_competition( (int) $competition->get_id() );
+        $events      = $this->competition_event->get_events_for_competition( (int) $competition->get_id() );
         $events_data = [];
 
         foreach ( $events as $event ) {

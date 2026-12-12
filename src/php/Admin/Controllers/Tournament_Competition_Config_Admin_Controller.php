@@ -19,28 +19,32 @@ use Racketmanager\Exceptions\Invalid_Argument_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Config_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use stdClass;
 
+/**
+ * Tournament Competition Config Admin Controller.
+ */
 final readonly class Tournament_Competition_Config_Admin_Controller {
 
     /**
-     * @param Tournament_Service_Interface  $tournament_service
-     * @param Competition_Service_Interface $competition_service
-     * @param Club_Service_Interface        $club_service
-     * @param Action_Guard_Interface        $action_guard
-     * @param Http_Request_Interface        $request
+     * @param Tournament_Lookup_Interface  $tournament_lookup Tournament lookup port.
+     * @param Competition_Config_Interface $competition_service Competition service.
+     * @param Club_Service_Interface       $club_service Club service.
+     * @param Action_Guard_Interface       $action_guard Action guard.
+     * @param Http_Request_Interface       $request Request.
      */
     public function __construct(
-        private Tournament_Service_Interface $tournament_service,
-        private Competition_Service_Interface $competition_service,
+        private Tournament_Lookup_Interface $tournament_lookup,
+        private Competition_Config_Interface $competition_service,
         private Club_Service_Interface $club_service,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
     ) {
     }
 
+    // phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.Missing -- thrown inside try and caught.
     /**
      * Handle the display of the tournament competition config page.
      *
@@ -64,7 +68,7 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
             $tournament_id = isset( $query['tournament'] ) ? intval( $query['tournament'] ) : null;
             $tournament    = null;
             if ( $tournament_id ) {
-                $tournament = $this->tournament_service->get_tournament( $tournament_id );
+                $tournament = $this->tournament_lookup->get_tournament( $tournament_id );
             }
 
             if ( isset( $post['updateCompetitionConfig'] ) ) {
@@ -85,11 +89,13 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
 
         return $result;
     }
+    // phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.Missing
 
+    // phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.Missing -- thrown inside try and caught.
     /**
      * Handle the update of the competition config.
      *
-     * @param object               $competition
+     * @param object               $competition Competition.
      * @param array<string, mixed> $post Posted form data.
      * @return array{message?:string, message_type?:bool|string, redirect?:string, view_model?:Tournament_Competition_Config_Page_View_Model}
      */
@@ -114,7 +120,12 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
                 $result = array(
                     'message'      => __( 'Competition updated', 'racketmanager' ),
                     'message_type' => 'success',
-                    'redirect'     => add_query_arg( array( 'message' => rawurlencode( __( 'Competition updated', 'racketmanager' ) ), 'message_type' => 'success' ) ),
+                    'redirect'     => add_query_arg(
+                        array(
+                            'message'      => rawurlencode( __( 'Competition updated', 'racketmanager' ) ),
+                            'message_type' => 'success',
+                        )
+                    ),
                 );
             } else {
                 $result = array(
@@ -136,6 +147,7 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
 
         return $result;
     }
+    // phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.Missing
 
     /**
      * Get config input from POST.
@@ -146,7 +158,7 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
     private function get_config_input( array $post ): stdClass {
         $config = new stdClass();
 
-        // General settings
+        // General settings.
         $config->name             = $this->get_text_input( $post, 'competition_title' );
         $config->sport            = $this->get_text_input( $post, 'sport' );
         $config->type             = $this->get_text_input( $post, 'type' );
@@ -163,63 +175,63 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
         $config->teams_per_league = $this->get_int_input( $post, 'teams_per_league' );
         $config->max_leagues      = $this->get_int_input( $post, 'max_leagues' );
 
-        // Flags
-        $config->is_championship         = $this->get_bool_input( $post, 'is_championship' );
-        $config->is_prom_relg            = $this->get_bool_input( $post, 'is_prom_relg' );
-        $config->is_ratings              = $this->get_bool_input( $post, 'is_ratings' );
-        $config->is_invitations          = $this->get_bool_input( $post, 'is_invitations' );
-        $config->is_online_entries       = $this->get_bool_input( $post, 'is_online_entries' );
-        $config->is_registration_allowed = $this->get_bool_input( $post, 'is_registration_allowed' );
-        $config->is_manual_entry         = $this->get_bool_input( $post, 'is_manual_entry' );
-        $config->is_fees                 = $this->get_bool_input( $post, 'is_fees' );
-        $config->is_invoice_send_enabled = $this->get_bool_input( $post, 'is_invoice_send_enabled' );
-        $config->is_public               = $this->get_bool_input( $post, 'is_public' );
-        $config->is_hidden               = $this->get_bool_input( $post, 'is_hidden' );
-        $config->is_player_entry         = $this->get_bool_input( $post, 'is_player_entry' );
-        $config->is_player_registration  = $this->get_bool_input( $post, 'is_player_registration' );
-        $config->is_consolation          = $this->get_bool_input( $post, 'is_consolation' );
+        // Flags.
+        $config->is_championship           = $this->get_bool_input( $post, 'is_championship' );
+        $config->is_prom_relg              = $this->get_bool_input( $post, 'is_prom_relg' );
+        $config->is_ratings                = $this->get_bool_input( $post, 'is_ratings' );
+        $config->is_invitations            = $this->get_bool_input( $post, 'is_invitations' );
+        $config->is_online_entries         = $this->get_bool_input( $post, 'is_online_entries' );
+        $config->is_registration_allowed   = $this->get_bool_input( $post, 'is_registration_allowed' );
+        $config->is_manual_entry           = $this->get_bool_input( $post, 'is_manual_entry' );
+        $config->is_fees                   = $this->get_bool_input( $post, 'is_fees' );
+        $config->is_invoice_send_enabled   = $this->get_bool_input( $post, 'is_invoice_send_enabled' );
+        $config->is_public                 = $this->get_bool_input( $post, 'is_public' );
+        $config->is_hidden                 = $this->get_bool_input( $post, 'is_hidden' );
+        $config->is_player_entry           = $this->get_bool_input( $post, 'is_player_entry' );
+        $config->is_player_registration    = $this->get_bool_input( $post, 'is_player_registration' );
+        $config->is_consolation            = $this->get_bool_input( $post, 'is_consolation' );
         $config->is_points_carried_forward = $this->get_bool_input( $post, 'is_points_carried_forward' );
-        $config->is_multiple_groups_entry = $this->get_bool_input( $post, 'is_multiple_groups_entry' );
-        $config->is_external_id_required  = $this->get_bool_input( $post, 'is_external_id_required' );
-        $config->is_bonus_points_allowed  = $this->get_bool_input( $post, 'is_bonus_points_allowed' );
-        $config->is_team_ranking         = $this->get_bool_input( $post, 'is_team_ranking' );
+        $config->is_multiple_groups_entry  = $this->get_bool_input( $post, 'is_multiple_groups_entry' );
+        $config->is_external_id_required   = $this->get_bool_input( $post, 'is_external_id_required' );
+        $config->is_bonus_points_allowed   = $this->get_bool_input( $post, 'is_bonus_points_allowed' );
+        $config->is_team_ranking           = $this->get_bool_input( $post, 'is_team_ranking' );
 
         $config->rules = $this->get_text_input( $post, 'rules' );
 
-        // Points
-        $config->point_for_win                = $this->get_float_input( $post, 'point_for_win' );
-        $config->point_for_draw               = $this->get_float_input( $post, 'point_for_draw' );
-        $config->point_for_loss               = $this->get_float_input( $post, 'point_for_loss' );
-        $config->point_for_overtime_win       = $this->get_float_input( $post, 'point_for_overtime_win' );
-        $config->point_for_overtime_loss      = $this->get_float_input( $post, 'point_for_overtime_loss' );
-        $config->rubber_point_for_win         = $this->get_float_input( $post, 'rubber_point_for_win' );
-        $config->rubber_point_for_draw        = $this->get_float_input( $post, 'rubber_point_for_draw' );
-        $config->rubber_point_for_loss        = $this->get_float_input( $post, 'rubber_point_for_loss' );
-        $config->set_point_for_win            = $this->get_float_input( $post, 'set_point_for_win' );
-        $config->set_point_for_draw           = $this->get_float_input( $post, 'set_point_for_draw' );
-        $config->set_point_for_loss           = $this->get_float_input( $post, 'set_point_for_loss' );
-        $config->game_point_for_win           = $this->get_float_input( $post, 'game_point_for_win' );
-        $config->game_point_for_draw          = $this->get_float_input( $post, 'game_point_for_draw' );
-        $config->game_point_for_loss          = $this->get_float_input( $post, 'game_point_for_loss' );
-        $config->points_per_match_won         = $this->get_float_input( $post, 'points_per_match_won' );
-        $config->points_per_rubber_won        = $this->get_float_input( $post, 'points_per_rubber_won' );
-        $config->points_per_set_won           = $this->get_float_input( $post, 'points_per_set_won' );
-        $config->points_per_game_won          = $this->get_float_input( $post, 'points_per_game_won' );
+        // Points.
+        $config->point_for_win                   = $this->get_float_input( $post, 'point_for_win' );
+        $config->point_for_draw                  = $this->get_float_input( $post, 'point_for_draw' );
+        $config->point_for_loss                  = $this->get_float_input( $post, 'point_for_loss' );
+        $config->point_for_overtime_win          = $this->get_float_input( $post, 'point_for_overtime_win' );
+        $config->point_for_overtime_loss         = $this->get_float_input( $post, 'point_for_overtime_loss' );
+        $config->rubber_point_for_win            = $this->get_float_input( $post, 'rubber_point_for_win' );
+        $config->rubber_point_for_draw           = $this->get_float_input( $post, 'rubber_point_for_draw' );
+        $config->rubber_point_for_loss           = $this->get_float_input( $post, 'rubber_point_for_loss' );
+        $config->set_point_for_win               = $this->get_float_input( $post, 'set_point_for_win' );
+        $config->set_point_for_draw              = $this->get_float_input( $post, 'set_point_for_draw' );
+        $config->set_point_for_loss              = $this->get_float_input( $post, 'set_point_for_loss' );
+        $config->game_point_for_win              = $this->get_float_input( $post, 'game_point_for_win' );
+        $config->game_point_for_draw             = $this->get_float_input( $post, 'game_point_for_draw' );
+        $config->game_point_for_loss             = $this->get_float_input( $post, 'game_point_for_loss' );
+        $config->points_per_match_won            = $this->get_float_input( $post, 'points_per_match_won' );
+        $config->points_per_rubber_won           = $this->get_float_input( $post, 'points_per_rubber_won' );
+        $config->points_per_set_won              = $this->get_float_input( $post, 'points_per_set_won' );
+        $config->points_per_game_won             = $this->get_float_input( $post, 'points_per_game_won' );
         $config->points_deducted_per_match_lost  = $this->get_float_input( $post, 'points_deducted_per_match_lost' );
         $config->points_deducted_per_rubber_lost = $this->get_float_input( $post, 'points_deducted_per_rubber_lost' );
         $config->points_deducted_per_set_lost    = $this->get_float_input( $post, 'points_deducted_per_set_lost' );
         $config->points_deducted_per_game_lost   = $this->get_float_input( $post, 'points_deducted_per_game_lost' );
 
-        // Fees
+        // Fees.
         $config->fee_description = $this->get_text_input( $post, 'fee_description' );
         $config->fee             = $this->get_float_input( $post, 'fee' );
         $config->fee_player      = $this->get_float_input( $post, 'fee_player' );
 
-        // Ratings
+        // Ratings.
         $config->wtn_min = $this->get_float_input( $post, 'wtn_min' );
         $config->wtn_max = $this->get_float_input( $post, 'wtn_max' );
 
-        // Matches
+        // Matches.
         $config->scoring                  = $this->get_text_input( $post, 'scoring' );
         $config->num_sets                 = $this->get_int_input( $post, 'num_sets' );
         $config->num_rubbers              = $this->get_int_input( $post, 'num_rubbers' );
@@ -260,71 +272,71 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
      * Get text input from POST.
      *
      * @param array<string, mixed> $post Posted form data.
-     * @param string               $key
+     * @param string               $key Key.
      * @return string|null
      */
     private function get_text_input( array $post, string $key ): ?string {
-        return isset( $post[$key] ) ? sanitize_text_field( wp_unslash( $post[$key] ) ) : null;
+        return isset( $post[ $key ] ) ? sanitize_text_field( wp_unslash( $post[ $key ] ) ) : null;
     }
 
     /**
      * Get int input from POST.
      *
      * @param array<string, mixed> $post Posted form data.
-     * @param string               $key
+     * @param string               $key Key.
      * @return int|null
      */
     private function get_int_input( array $post, string $key ): ?int {
-        return isset( $post[$key] ) ? intval( $post[$key] ) : null;
+        return isset( $post[ $key ] ) ? intval( $post[ $key ] ) : null;
     }
 
     /**
      * Get bool input from POST.
      *
      * @param array<string, mixed> $post Posted form data.
-     * @param string               $key
+     * @param string               $key Key.
      * @return bool|null
      */
     private function get_bool_input( array $post, string $key ): ?bool {
-        return isset( $post[$key] ) ? filter_var( wp_unslash( $post[$key] ), FILTER_VALIDATE_BOOLEAN ) : null;
+        return isset( $post[ $key ] ) ? filter_var( wp_unslash( $post[ $key ] ), FILTER_VALIDATE_BOOLEAN ) : null;
     }
 
     /**
      * Get float input from POST.
      *
      * @param array<string, mixed> $post Posted form data.
-     * @param string               $key
+     * @param string               $key Key.
      * @return float|null
      */
     private function get_float_input( array $post, string $key ): ?float {
-        return isset( $post[$key] ) ? floatval( $post[$key] ) : null;
+        return isset( $post[ $key ] ) ? floatval( $post[ $key ] ) : null;
     }
 
     /**
      * Get array input from POST.
      *
      * @param array<string, mixed> $post Posted form data.
-     * @param string               $key
+     * @param string               $key Key.
      * @return array|null
      */
     private function get_array_input( array $post, string $key ): ?array {
-        return isset( $post[$key] ) && is_array( $post[$key] ) ? array_map( 'intval', $post[$key] ) : null;
+        return isset( $post[ $key ] ) && is_array( $post[ $key ] ) ? array_map( 'intval', $post[ $key ] ) : null;
     }
 
     /**
      * Build view model.
      *
-     * @param Competition          $competition
-     * @param Tournament|null      $tournament
+     * @param Competition          $competition Competition.
+     * @param Tournament|null      $tournament Tournament.
      * @param array<string, mixed> $query Query parameters.
      *
      * @return Tournament_Competition_Config_Page_View_Model
      */
     private function build_view_model( Competition $competition, ?Tournament $tournament, array $query ): Tournament_Competition_Config_Page_View_Model {
-        $tab           = isset( $query['tab'] ) ? sanitize_text_field( wp_unslash( $query['tab'] ) ) : 'general';
-        $rules_options = $this->competition_service->get_rules_options( $competition->get_type() );
-        $clubs         = $this->club_service->get_clubs( array( 'type' => 'affiliated' ) );
-        $events        = $this->competition_service->get_events_for_competition( $competition->get_id() );
+        $tab               = isset( $query['tab'] ) ? sanitize_text_field( wp_unslash( $query['tab'] ) ) : 'general';
+        $rules_options     = $this->competition_service->get_rules_options( $competition->get_type() );
+        $clubs             = $this->club_service->get_clubs( array( 'type' => 'affiliated' ) );
+        $events            = $this->competition_service->get_events_for_competition( $competition->get_id() );
         $config            = (object) $competition->get_settings();
         $config->type      = $competition->get_type();
         $config->age_group = $competition->age_group ?? null;

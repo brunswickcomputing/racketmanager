@@ -30,7 +30,7 @@ use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Wp_Admin_Redirector;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Primary_League_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Services\Admin\Event\Event_Action_Dispatcher;
@@ -45,7 +45,7 @@ use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Services\Team_Service;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Application\Admin\Ports\Tournament_Draw_Admin_Controller_Interface;
 use ReflectionClass;
 use stdClass;
@@ -63,7 +63,7 @@ final class Admin_Tournament_Test extends TestCase {
 
     private League_Service_Interface $league_service;
     private League_Team_Admin_Service_Interface $team_admin_service;
-    private Tournament_Service_Interface $contact_tournament_service;
+    private Tournament_Service $contact_tournament_service;
     private Competition_Service $config_competition_service;
     private Club_Service $config_club_service;
     private Team_Service $team_service;
@@ -85,7 +85,7 @@ final class Admin_Tournament_Test extends TestCase {
         $this->league_service     = $this->createMock( League_Service_Interface::class );
         $this->team_admin_service = $this->createMock( League_Team_Admin_Service_Interface::class );
         $teams_controller         = new Teams_Admin_Controller(
-            $this->createStub( Tournament_Service_Interface::class ),
+            $this->createStub( Tournament_Service::class ),
             $this->league_service,
             $this->team_admin_service,
             $guard,
@@ -111,7 +111,9 @@ final class Admin_Tournament_Test extends TestCase {
 
         $contact_controller = new Contact_Admin_Controller(
             $this->contact_tournament_service,
+            $this->contact_tournament_service,
             $contact_league_service,
+            $contact_competition_service,
             $contact_competition_service,
             $tournament_dispatcher,
             $league_dispatcher,
@@ -123,7 +125,7 @@ final class Admin_Tournament_Test extends TestCase {
         $this->config_competition_service = $this->createMock( Competition_Service::class );
         $this->config_club_service        = $this->createStub( Club_Service::class );
         $config_controller                = new Tournament_Competition_Config_Admin_Controller(
-            $this->createStub( Tournament_Service_Interface::class ),
+            $this->createStub( Tournament_Service::class ),
             $this->config_competition_service,
             $this->config_club_service,
             $guard,
@@ -134,7 +136,7 @@ final class Admin_Tournament_Test extends TestCase {
         $this->team_service      = $this->createMock( Team_Service::class );
         $this->team_club_service = $this->createStub( Club_Service::class );
         $team_controller         = new Tournament_Team_Admin_Controller(
-            $this->createStub( Tournament_Service_Interface::class ),
+            $this->createStub( Tournament_Service::class ),
             $this->createStub( League_Service_Interface::class ),
             $this->team_service,
             $this->team_club_service,
@@ -150,10 +152,10 @@ final class Admin_Tournament_Test extends TestCase {
             $guard,
             $this->createStub( Event_Repository_Interface::class ),
             $this->createStub( \Racketmanager\Services\League_Service::class ),
-            $this->createStub( Event_Query_Service_Interface::class )
+            $this->createStub( Event_Primary_League_Interface::class )
         );
         $event_config_controller = new Tournament_Event_Config_Admin_Controller(
-            $this->createStub( Tournament_Service_Interface::class ),
+            $this->createStub( Tournament_Service::class ),
             $this->createStub( Competition_Service::class ),
             $guard,
             $this->createStub( Event_Repository_Interface::class ),
@@ -164,7 +166,7 @@ final class Admin_Tournament_Test extends TestCase {
         $real_event_screen = new Admin_Event( new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $event_container ), $this->actions, $this->screens );
 
         $this->event_screen_called = false;
-        $event_screen_closure      = function() use ( $real_event_screen ): Admin_Event {
+        $event_screen_closure      = function () use ( $real_event_screen ): Admin_Event {
             $this->event_screen_called = true;
             return $real_event_screen;
         };

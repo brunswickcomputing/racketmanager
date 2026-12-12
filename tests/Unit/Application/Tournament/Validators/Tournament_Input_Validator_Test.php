@@ -3,9 +3,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Application\Tournament\Validators;
 
+use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\Tournament\Validators\Tournament_Input_Validator;
 use Racketmanager\Domain\Competition\Competition;
 use RuntimeException;
@@ -65,23 +66,23 @@ final class Tournament_Input_Validator_Test extends TestCase {
         $competition = $this->createStub( Competition::class );
         $competition->method( 'get_id' )->willReturn( 10 );
 
-        $comp_service = $this->createMock( Competition_Service_Interface::class );
+        $comp_service = $this->createMockForIntersectionOfInterfaces( array( Competition_Event_Query_Interface::class, Competition_Lookup_Interface::class ) );
         $comp_service->expects( $this->once() )
             ->method( 'get_by_id' )
             ->with( 10 )
             ->willReturn( $competition );
 
-        $validator = new Tournament_Input_Validator( competition_service: $comp_service );
+        $validator = new Tournament_Input_Validator( competition_lookup: $comp_service, competition_event: $comp_service );
         $validator->competition( 10 );
         $this->assertFalse( $validator->has_errors() );
 
-        $failing_service = $this->createMock( Competition_Service_Interface::class );
+        $failing_service = $this->createMockForIntersectionOfInterfaces( array( Competition_Event_Query_Interface::class, Competition_Lookup_Interface::class ) );
         $failing_service->expects( $this->once() )
             ->method( 'get_by_id' )
             ->with( 999 )
             ->willThrowException( new RuntimeException( 'Not found' ) );
 
-        $invalid = new Tournament_Input_Validator( competition_service: $failing_service );
+        $invalid = new Tournament_Input_Validator( competition_lookup: $failing_service, competition_event: $failing_service );
         $invalid->competition( 999 );
         $this->assertTrue( $invalid->has_errors() );
         $this->assertSame( [ 'competition' ], $invalid->get_error_fields() );
@@ -93,13 +94,13 @@ final class Tournament_Input_Validator_Test extends TestCase {
         $competition = $this->createStub( Competition::class );
         $competition->method( 'get_id' )->willReturn( 10 );
 
-        $comp_service = $this->createMock( Competition_Service_Interface::class );
+        $comp_service = $this->createMockForIntersectionOfInterfaces( array( Competition_Event_Query_Interface::class, Competition_Lookup_Interface::class ) );
         $comp_service->expects( $this->once() )
             ->method( 'get_competition' )
             ->with( 'summer cup', 'name' )
             ->willReturn( $competition );
 
-        $validator = new Tournament_Input_Validator( competition_service: $comp_service );
+        $validator = new Tournament_Input_Validator( competition_lookup: $comp_service, competition_event: $comp_service );
         $validator->competition( 'summer-cup' );
         $this->assertFalse( $validator->has_errors() );
     }
@@ -220,39 +221,41 @@ final class Tournament_Input_Validator_Test extends TestCase {
     }
 
     public function test_entry_events_validation_with_null_and_empty(): void {
-        $comp_service = $this->createMock( Competition_Service_Interface::class );
+        $comp_service = $this->createMockForIntersectionOfInterfaces( array( Competition_Event_Query_Interface::class, Competition_Lookup_Interface::class ) );
         $comp_service->expects( $this->never() )->method( 'get_events_for_competition' );
 
-        $validator = new Tournament_Input_Validator( competition_service: $comp_service );
+        $validator = new Tournament_Input_Validator( competition_lookup: $comp_service, competition_event: $comp_service );
         $validator->entry_events( null, 10, '2026' );
         $this->assertFalse( $validator->has_errors() );
 
-        $comp_service_empty = $this->createMock( Competition_Service_Interface::class );
+        $comp_service_empty = $this->createMockForIntersectionOfInterfaces( array( Competition_Event_Query_Interface::class, Competition_Lookup_Interface::class ) );
         $comp_service_empty->expects( $this->once() )
             ->method( 'get_events_for_competition' )
             ->with( 10, '2026' )
             ->willReturn( [ (object) [ 'id' => 101 ], (object) [ 'id' => 102 ] ] );
 
-        $validator_empty = new Tournament_Input_Validator( competition_service: $comp_service_empty );
+        $validator_empty = new Tournament_Input_Validator( competition_lookup: $comp_service_empty, competition_event: $comp_service_empty );
         $validator_empty->entry_events( [], 10, '2026' );
         $this->assertFalse( $validator_empty->has_errors() );
     }
 
     public function test_entry_events_validation_with_valid_and_invalid_ids(): void {
-        $comp_service = $this->createMock( Competition_Service_Interface::class );
+        $comp_service = $this->createMockForIntersectionOfInterfaces( array( Competition_Event_Query_Interface::class, Competition_Lookup_Interface::class ) );
         $comp_service->expects( $this->exactly( 2 ) )
             ->method( 'get_events_for_competition' )
             ->with( 10, '2026' )
-            ->willReturn( [
-                (object) [ 'id' => 101, 'name' => 'Men\'s Singles' ],
-                (object) [ 'id' => 102, 'name' => 'Ladies\' Singles' ],
-            ] );
+            ->willReturn(
+                [
+                    (object) [ 'id' => 101, 'name' => 'Men\'s Singles' ],
+                    (object) [ 'id' => 102, 'name' => 'Ladies\' Singles' ],
+                ]
+            );
 
-        $valid = new Tournament_Input_Validator( competition_service: $comp_service );
+        $valid = new Tournament_Input_Validator( competition_lookup: $comp_service, competition_event: $comp_service );
         $valid->entry_events( [ 101, 102 ], 10, '2026' );
         $this->assertFalse( $valid->has_errors() );
 
-        $invalid = new Tournament_Input_Validator( competition_service: $comp_service );
+        $invalid = new Tournament_Input_Validator( competition_lookup: $comp_service, competition_event: $comp_service );
         $invalid->entry_events( [ 101, 999 ], 10, '2026' );
         $this->assertTrue( $invalid->has_errors() );
         $this->assertSame( [ 'tournament_entry_events' ], $invalid->get_error_fields() );
@@ -260,13 +263,13 @@ final class Tournament_Input_Validator_Test extends TestCase {
     }
 
     public function test_entry_events_validation_fails_closed_when_competition_lookup_throws(): void {
-        $comp_service = $this->createMock( Competition_Service_Interface::class );
+        $comp_service = $this->createMockForIntersectionOfInterfaces( array( Competition_Event_Query_Interface::class, Competition_Lookup_Interface::class ) );
         $comp_service->expects( $this->once() )
             ->method( 'get_events_for_competition' )
             ->with( 999, '2026' )
             ->willThrowException( new RuntimeException( 'Competition not found' ) );
 
-        $validator = new Tournament_Input_Validator( competition_service: $comp_service );
+        $validator = new Tournament_Input_Validator( competition_lookup: $comp_service, competition_event: $comp_service );
         $validator->entry_events( [ 101 ], 999, '2026' );
 
         $this->assertTrue( $validator->has_errors() );

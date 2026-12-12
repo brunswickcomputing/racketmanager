@@ -11,11 +11,12 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Presentation;
 
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
+use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Account\Ports\User_Favourites_Gateway_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Handler;
@@ -24,7 +25,7 @@ use Racketmanager\Application\Ports\Manage_Url_Resolver_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Email_Shortcode_Presenter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Invoice_Presenter_Interface;
@@ -156,7 +157,7 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 $c->get( Fixture_Repository_Interface::class ),
                 $c->get( Fixture_Link_Service_Interface::class ),
                 $c->get( Team_Service_Interface::class ),
-                $c->get( Competition_Service_Interface::class ),
+                $c->get( Competition_Event_Lookup_Interface::class ),
                 $c->get( Fixture_Permission_Service_Interface::class ),
                 $this->site_url(),
                 $this->site_name(),
@@ -171,8 +172,8 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
             Email_Shortcode_Presenter_Interface::class,
             Email_Shortcode_Presenter::class,
             fn( Simple_Container $c ): Email_Shortcode_Presenter_Interface => new Email_Shortcode_Presenter(
-                tournament_service: $c->get( Tournament_Service_Interface::class ),
-                competition_service: $c->get( Competition_Service_Interface::class ),
+                tournament_lookup: $c->get( Tournament_Lookup_Interface::class ),
+                competition_service: $c->get( Competition_Event_Lookup_Interface::class ),
                 team_service: $c->get( Team_Service_Interface::class ),
                 fixture_link_service: $c->get( Fixture_Link_Service_Interface::class ),
                 permission_service: $c->get( Fixture_Permission_Service_Interface::class ),
@@ -230,7 +231,7 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
             Order_Of_Play_Presenter::class,
             fn( Simple_Container $c ): Order_Of_Play_Presenter => new Order_Of_Play_Presenter(
                 fixture_repository: $c->get( Fixture_Repository_Interface::class ),
-                competition_service: $c->get( Competition_Service_Interface::class ),
+                competition_lookup: $c->get( Competition_Lookup_Interface::class ),
                 team_service: $c->get( Team_Service_Interface::class ),
                 option_gateway: $c->get( Option_Gateway_Interface::class )
             )
@@ -316,7 +317,7 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
         $container->set(
             Matches_List_Presenter::class,
             fn( Simple_Container $c ): Matches_List_Presenter => new Matches_List_Presenter(
-                $c->get( Competition_Service_Interface::class ),
+                $c->get( Competition_Event_Lookup_Interface::class ),
                 $c->get( Team_Service_Interface::class ),
                 $c->get( View_Renderer_Interface::class ),
                 $c->get( Tournament_Presenter::class ),
@@ -333,7 +334,7 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
             fn( Simple_Container $c ): Match_Shortcode_Presenter => new Match_Shortcode_Presenter(
                 $c->get( Shortcode_View_Presenter_Interface::class ),
                 $c->get( Fixture_Presenter::class ),
-                $c->get( Player_Service_Interface::class )
+                $c->get( Player_Reader_Interface::class )
             )
         );
     }

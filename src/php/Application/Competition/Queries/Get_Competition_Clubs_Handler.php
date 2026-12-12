@@ -6,7 +6,9 @@ namespace Racketmanager\Application\Competition\Queries;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Competition\DTOs\Competition_Clubs_Result;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Overview_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Participant_Query_Interface;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Competition\Competition;
@@ -25,15 +27,19 @@ readonly class Get_Competition_Clubs_Handler {
     /**
      * Initialises the service with required competition, club, player statistics, and season dependencies.
      *
-     * @param Competition_Service_Interface        $competition_service Competition service dependency.
-     * @param Club_Service_Interface               $club_service Club service dependency.
-     * @param Player_Stats_Service_Interface       $player_stats_service Player statistics service dependency.
-     * @param Competition_Season_Service_Interface $competition_season_service Competition season service dependency.
+     * @param Competition_Lookup_Interface            $competition_lookup Competition lookup port.
+     * @param Competition_Overview_Query_Interface    $competition_overview Competition overview port.
+     * @param Competition_Participant_Query_Interface $competition_participant Competition participant port.
+     * @param Club_Service_Interface                  $club_service Club service dependency.
+     * @param Player_Stats_Service_Interface          $player_stats_service Player statistics service dependency.
+     * @param Competition_Season_Service_Interface    $competition_season_service Competition season service dependency.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Lookup_Interface $competition_lookup,
+        private Competition_Overview_Query_Interface $competition_overview,
+        private Competition_Participant_Query_Interface $competition_participant,
         private Club_Service_Interface $club_service,
         private Player_Stats_Service_Interface $player_stats_service,
         private Competition_Season_Service_Interface $competition_season_service
@@ -84,7 +90,7 @@ readonly class Get_Competition_Clubs_Handler {
             $comp_id = Seo_Slug::decode( $comp_id );
         }
 
-        return $this->competition_service->get_by_id( $comp_id );
+        return $this->competition_lookup->get_by_id( $comp_id );
     }
 
     /**
@@ -111,7 +117,7 @@ readonly class Get_Competition_Clubs_Handler {
             return [ $club, null ];
         }
 
-        $clubs = $this->competition_service->get_club_details_for_competition( (int) $competition->get_id(), $season_int );
+        $clubs = $this->competition_overview->get_club_details_for_competition( (int) $competition->get_id(), $season_int );
 
         return [ null, $clubs ];
     }
@@ -149,7 +155,7 @@ readonly class Get_Competition_Clubs_Handler {
     private function hydrate_club( object $club, Competition $competition, ?string $season_name ): void {
         $club_id = method_exists( $club, 'get_id' ) ? $club->get_id() : ( $club->id ?? null );
 
-        $teams = $this->competition_service->get_teams_by_query(
+        $teams = $this->competition_participant->get_teams_by_query(
             $competition,
             [
                 'club'   => $club_id,
@@ -161,7 +167,7 @@ readonly class Get_Competition_Clubs_Handler {
         $matches = $this->get_grouped_matches( $competition, $club_id, $season_name, 'next' );
         $results = $this->get_grouped_matches( $competition, $club_id, $season_name, 'latest' );
 
-        $players = $this->competition_service->get_players_for_competition_query(
+        $players = $this->competition_participant->get_players_for_competition_query(
             $competition,
             [
                 'club'   => $club_id,
@@ -199,7 +205,7 @@ readonly class Get_Competition_Clubs_Handler {
      * @return array<string, array> Grouped matches indexed by date string (YYYY-MM-DD).
      */
     private function get_grouped_matches( Competition $competition, int|string|null $club_id, ?string $season_name, string $time ): array {
-        $matches = $this->competition_service->get_matches_for_competition(
+        $matches = $this->competition_participant->get_matches_for_competition(
             $competition,
             [
                 'season'  => $season_name,

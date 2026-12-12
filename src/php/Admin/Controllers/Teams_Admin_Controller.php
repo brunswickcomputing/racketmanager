@@ -18,7 +18,7 @@ use Racketmanager\Application\League\Ports\League_Team_Admin_Service_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 
 /**
  * Controller for the admin teams management screen.
@@ -41,7 +41,7 @@ final readonly class Teams_Admin_Controller {
     /**
      * Initialises the service with required tournament, league, team administration, and action guard dependencies.
      *
-     * @param Tournament_Service_Interface        $tournament_service Tournament service dependency.
+     * @param Tournament_Lookup_Interface         $tournament_lookup Tournament lookup port.
      * @param League_Service_Interface            $league_service League service dependency.
      * @param League_Team_Admin_Service_Interface $league_team_admin_service League team administration service dependency.
      * @param Action_Guard_Interface              $action_guard Action guard dependency.
@@ -50,7 +50,7 @@ final readonly class Teams_Admin_Controller {
      * @return void
      */
     public function __construct(
-        private Tournament_Service_Interface $tournament_service,
+        private Tournament_Lookup_Interface $tournament_lookup,
         private League_Service_Interface $league_service,
         private League_Team_Admin_Service_Interface $league_team_admin_service,
         private Action_Guard_Interface $action_guard,
@@ -90,7 +90,7 @@ final readonly class Teams_Admin_Controller {
 
         $tournament = null;
         if ( $tournament_id ) {
-            $tournament = $this->tournament_service->get_tournament( $tournament_id );
+            $tournament = $this->tournament_lookup->get_tournament( $tournament_id );
         }
 
         // POST: add selected teams, then PRG redirect back to the originating screen.

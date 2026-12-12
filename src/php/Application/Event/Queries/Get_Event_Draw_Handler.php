@@ -3,8 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Event\Queries;
 
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_Fixture_Query_Interface;
 use Racketmanager\Application\Event\DTOs\Event_Draw_Result;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 use Racketmanager\Domain\Competition\Event;
@@ -27,19 +27,19 @@ readonly class Get_Event_Draw_Handler {
      * Initialise the service with dependencies used to retrieve competition, league, fixture detail,
      * event query, and league query data.
      *
-     * @param Competition_Service_Interface    $competition_service Competition service used to validate the event competition context.
-     * @param League_Service_Interface|null    $league_service League service used to retrieve league data for championship events.
-     * @param Fixture_Detail_Service_Interface $fixture_detail_service Fixture detail service used to retrieve fixture details for championship events.
-     * @param Event_Query_Service_Interface    $event_query_service Event query service used to retrieve event data.
-     * @param League_Query_Service_Interface   $league_query_service League query service used to retrieve league data for non-championship events.
+     * @param Competition_Event_Lookup_Interface   $competition_service Competition service used to validate the event competition context.
+     * @param League_Service_Interface|null        $league_service League service used to retrieve league data for championship events.
+     * @param Fixture_Detail_Service_Interface     $fixture_detail_service Fixture detail service used to retrieve fixture details for championship events.
+     * @param Event_Season_Fixture_Query_Interface $event_query_service Event query service used to retrieve event data.
+     * @param League_Query_Service_Interface       $league_query_service League query service used to retrieve league data for non-championship events.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Event_Lookup_Interface $competition_service,
         private ?League_Service_Interface $league_service,
         private Fixture_Detail_Service_Interface $fixture_detail_service,
-        private Event_Query_Service_Interface $event_query_service,
+        private Event_Season_Fixture_Query_Interface $event_query_service,
         private League_Query_Service_Interface $league_query_service
     ) {}
 

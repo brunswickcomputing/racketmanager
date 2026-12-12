@@ -4,8 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Event\Queries;
 
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_Team_Roster_Query_Interface;
 use Racketmanager\Application\Event\DTOs\Event_Teams_Result;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
 use Racketmanager\Domain\Team\Team;
@@ -30,18 +30,18 @@ readonly class Get_Event_Teams_Handler {
     /**
      * Initialises the instance with the required service dependencies.
      *
-     * @param Competition_Service_Interface  $competition_service Competition service dependency.
-     * @param Player_Stats_Service_Interface $player_stats_service Player statistics service dependency.
-     * @param Team_Service_Interface|null    $team_service Optional team service dependency.
-     * @param Event_Query_Service_Interface  $event_query_service Event query service dependency.
+     * @param Competition_Event_Lookup_Interface       $competition_service Competition service dependency.
+     * @param Player_Stats_Service_Interface           $player_stats_service Player statistics service dependency.
+     * @param Team_Service_Interface|null              $team_service Optional team service dependency.
+     * @param Event_Season_Team_Roster_Query_Interface $event_query_service Event query service dependency.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Event_Lookup_Interface $competition_service,
         private Player_Stats_Service_Interface $player_stats_service,
         private ?Team_Service_Interface $team_service,
-        private Event_Query_Service_Interface $event_query_service
+        private Event_Season_Team_Roster_Query_Interface $event_query_service
     ) {}
 
     /**

@@ -5,7 +5,8 @@ namespace Racketmanager\Application\Competition\Queries;
 
 use Racketmanager\Application\Competition\DTOs\Competition_Events_Result;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
@@ -20,13 +21,15 @@ readonly class Get_Competition_Events_Handler {
     /**
      * Initialises the instance with competition and season services.
      *
-     * @param Competition_Service_Interface        $competition_service The competition service dependency.
+     * @param Competition_Event_Query_Interface    $competition_event Competition event port.
+     * @param Competition_Lookup_Interface         $competition_lookup Competition lookup port.
      * @param Competition_Season_Service_Interface $competition_season_service The competition season service dependency.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Event_Query_Interface $competition_event,
+        private Competition_Lookup_Interface $competition_lookup,
         private Competition_Season_Service_Interface $competition_season_service
     ) {}
 
@@ -51,7 +54,7 @@ readonly class Get_Competition_Events_Handler {
         }
 
         try {
-            $competition = $this->competition_service->get_by_id( $comp_id );
+            $competition = $this->competition_lookup->get_by_id( $comp_id );
         } catch ( Competition_Not_Found_Exception $e ) {
             return Competition_Events_Result::error( $e->getMessage() );
         }
@@ -62,7 +65,7 @@ readonly class Get_Competition_Events_Handler {
         $season_int  = $query->season ?? ( ( is_numeric( $season_name ) ) ? (int) $season_name : null );
 
         try {
-            $events = $this->competition_service->get_events_with_details_for_competition( (int) $competition->get_id(), $season_int );
+            $events = $this->competition_event->get_events_with_details_for_competition( (int) $competition->get_id(), $season_int );
             $events = $this->filter_by_allowlist( $competition, $season_name, $events );
 
             $template = '' !== $query->template ? 'events-' . $query->template : 'events';
@@ -75,7 +78,6 @@ readonly class Get_Competition_Events_Handler {
         } catch ( Season_Not_Found_Exception $e ) {
             $result = Competition_Events_Result::error( $e->getMessage() );
         }
-
 
         return $result;
     }

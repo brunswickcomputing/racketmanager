@@ -447,7 +447,10 @@ class Competition_Entry_Flow_Test extends TestCase {
         $handler = new Get_Competition_Entry_Handler(
             club_entry_selection: $club_entry_selection,
             competition_service: $this->createStub( Competition_Service::class ),
-            tournament_service: $this->createStub( Tournament_Service::class ),
+            tournament_event: $this->createStub( Tournament_Service::class ),
+            tournament_lookup: $this->createStub( Tournament_Service::class ),
+            tournament_overview: $this->createStub( Tournament_Service::class ),
+            tournament_player: $this->createStub( Tournament_Service::class ),
             player_service: $this->createStub( Player_Service::class ),
             club_service: $this->createStub( Club_Service::class ),
             team_service: $this->createStub( Team_Service::class ),
@@ -467,7 +470,10 @@ class Competition_Entry_Flow_Test extends TestCase {
         $handler = new Get_Competition_Entry_Handler(
             club_entry_selection: $club_entry_selection,
             competition_service: $this->createStub( Competition_Service::class ),
-            tournament_service: $tournament_service,
+            tournament_event: $tournament_service,
+            tournament_lookup: $tournament_service,
+            tournament_overview: $tournament_service,
+            tournament_player: $tournament_service,
             player_service: $this->createStub( Player_Service::class ),
             club_service: $this->createStub( Club_Service::class ),
             team_service: $this->createStub( Team_Service::class ),

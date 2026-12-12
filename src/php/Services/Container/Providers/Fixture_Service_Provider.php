@@ -3,8 +3,9 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Container\Providers;
 
+use Racketmanager\Services\Competition_Service;
+use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Application\Fixture\Listeners\Fixture_Result_Recorded_Listener;
 use Racketmanager\Application\Fixture\Listeners\Fixture_Scheduled_Listener;
@@ -30,7 +31,6 @@ use Racketmanager\Application\Matches\Queries\Get_Latest_Results_Handler;
 use Racketmanager\Application\Matches\Queries\Get_Match_Detail_Handler;
 use Racketmanager\Application\Matches\Queries\Get_Match_Header_Handler;
 use Racketmanager\Application\Matches\Queries\Get_Match_Score_Handler;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
@@ -224,7 +224,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
                 $c->get( League_Repository_Interface::class ),
                 $c->get( Team_Repository_Interface::class ),
                 $c->get( Rubber_Repository_Interface::class ),
-                $c->get( Competition_Service_Interface::class ),
+                $c->get( Competition_Service::class ),
                 $c->get( Team_Service_Interface::class ),
                 $c->get( Fixture_Permission_Service_Interface::class ),
                 $c->get( Fixture_Link_Service_Interface::class )
@@ -582,7 +582,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
             Get_Match_Detail_Handler::class,
             fn( Simple_Container $c ): Get_Match_Detail_Handler => new Get_Match_Detail_Handler(
                 $c->get( Fixture_Detail_Service_Interface::class ),
-                $c->get( Player_Service_Interface::class )
+                $c->get( Player_Reader_Interface::class )
             )
         );
     }

@@ -9,7 +9,7 @@ use Racketmanager\Exceptions\Template_Not_Found_Exception;
 use Racketmanager\Presentation\View_Models\Matches_List_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Match_Card_View_Model;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
@@ -25,7 +25,7 @@ readonly class Matches_List_Presenter {
     /**
      * Constructor
      *
-     * @param Competition_Service_Interface             $competition_service   competition service.
+     * @param Competition_Event_Lookup_Interface        $competition_service   competition service.
      * @param Team_Service_Interface                    $team_service          team service.
      * @param View_Renderer_Interface                   $renderer              view renderer interface.
      * @param Tournament_Presenter                      $tournament_presenter  tournament presenter.
@@ -36,7 +36,7 @@ readonly class Matches_List_Presenter {
      * @param Rubber_Repository_Interface|null          $rubber_repository     rubber repository interface.
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Event_Lookup_Interface $competition_service,
         private Team_Service_Interface $team_service,
         private View_Renderer_Interface $renderer,
         private Tournament_Presenter $tournament_presenter,
@@ -163,8 +163,8 @@ readonly class Matches_List_Presenter {
      */
     private function league_key( Fixture_Presentation_Adapter $match ): string {
         $title = (string) ( ( isset( $match->league ) && method_exists( $match->league, 'get_name' ) )
-            ? $match->league->get_name()
-            : ( $match->league->name ?? $match->league->title ?? '' ) );
+        ? $match->league->get_name()
+        : ( $match->league->name ?? $match->league->title ?? '' ) );
         if ( '' === $title && ! empty( $match->league_id ) ) {
             $league = $this->competition_service->find_league_by_id( (int) $match->league_id );
             $title  = $this->league_name( $league );
@@ -202,6 +202,13 @@ readonly class Matches_List_Presenter {
         return (string) ( $league->name ?? $league->title ?? '' );
     }
 
+    /**
+     * League title.
+     *
+     * @param mixed $league League.
+     *
+     * @return string
+     */
     private function league_title( mixed $league ): string {
         return $this->league_name( $league );
     }

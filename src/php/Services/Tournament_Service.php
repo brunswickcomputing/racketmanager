@@ -7,7 +7,17 @@ use ArrayAccess;
 use DateMalformedStringException;
 use LogicException;
 use Racketmanager\Application\Competition\Competition_Message_Lookup;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Draw_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Event_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Finder_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Fixture_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Overview_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Player_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Scheduled_Tasks_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Plan_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Setup_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Listing_Interface;
 use Racketmanager\Application\Tournament\Tournament_Message_Lookup;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Application\Tournament\DTO\Tournament_Draw_Data_DTO;
@@ -71,7 +81,7 @@ use WP_Error;
  * and raises domain-specific exceptions when required tournament, competition, club,
  * or league dependencies cannot be found.
  */
-class Tournament_Service implements Tournament_Service_Interface {
+class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Finder_Interface, Tournament_Overview_Query_Interface, Tournament_Event_Query_Interface, Tournament_Draw_Query_Interface, Tournament_Player_Query_Interface, Tournament_Fixture_Query_Interface, Tournament_Scheduled_Tasks_Interface, Tournament_Plan_Interface, Tournament_Setup_Interface, Tournament_Listing_Interface {
     private RacketManager $racketmanager;
     private Tournament_Repository_Interface $tournament_repository;
     private Charge_Repository_Interface $charge_repository;
@@ -504,7 +514,7 @@ class Tournament_Service implements Tournament_Service_Interface {
      * @return bool|WP_Error True when validation succeeds, or a WP_Error containing validation errors.
      */
     private function validate_tournament( Tournament_Request_DTO $tournament ): bool|WP_Error {
-        $validator = new Tournament_Input_Validator( competition_service: $this->competition_service );
+        $validator = new Tournament_Input_Validator( competition_lookup: $this->competition_service, competition_event: $this->competition_service );
         $validator->name( $tournament->name )
                   ->competition( $tournament->competition_id )
                   ->season( $tournament->season )
@@ -1537,7 +1547,7 @@ class Tournament_Service implements Tournament_Service_Interface {
             $order_of_play[ $idx ]['court']      = $court_name;
             $order_of_play[ $idx ]['start_time'] = $start_time;
             foreach ( $court_schedule->slots as $slot_num => $slot ) {
-                $order_of_play[ $idx ]['matches'][ $slot_num ]  = $slot->fixture_id;
+                $order_of_play[ $idx ]['matches'][ $slot_num ] = $slot->fixture_id;
                 $time           = strtotime( $start_time ) + $slot->start_time;
                 $new_date       = gmdate( 'Y-m-d H:i:s', $time );
                 $fixture_update = $this->fixture_service->update_fixture_finals_data( $slot->fixture_id, $new_date, $court_name );

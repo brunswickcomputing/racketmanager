@@ -7,7 +7,7 @@ use Racketmanager\Application\League\DTOs\League_Players_Result;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Query_Service_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use stdClass;
@@ -23,7 +23,7 @@ readonly class Get_League_Players_Handler {
      *
      * @param League_Service_Interface       $league_service League service dependency.
      * @param League_Repository_Interface    $league_repository League repository dependency.
-     * @param Player_Service_Interface       $player_service Player service dependency.
+     * @param Player_Reader_Interface        $player_service Player service dependency.
      * @param Player_Query_Service_Interface $player_query_service Player query service dependency.
      * @param Player_Stats_Service_Interface $player_stats_service Player statistics service dependency.
      * @param League_Query_Service_Interface $league_query_service League query service dependency.
@@ -33,7 +33,7 @@ readonly class Get_League_Players_Handler {
     public function __construct(
         private League_Service_Interface $league_service,
         private League_Repository_Interface $league_repository,
-        private Player_Service_Interface $player_service,
+        private Player_Reader_Interface $player_service,
         private Player_Query_Service_Interface $player_query_service,
         private Player_Stats_Service_Interface $player_stats_service,
         private League_Query_Service_Interface $league_query_service

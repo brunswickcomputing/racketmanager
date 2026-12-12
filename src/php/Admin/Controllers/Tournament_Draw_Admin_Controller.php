@@ -13,7 +13,8 @@ use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Draw_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Throwable;
 
@@ -25,7 +26,8 @@ final readonly class Tournament_Draw_Admin_Controller implements Tournament_Draw
     /**
      * Initialises the championship finals dependencies.
      *
-     * @param Tournament_Service_Interface            $tournament_service Provides tournament data and operations.
+     * @param Tournament_Draw_Query_Interface         $tournament_draw Tournament draw port.
+     * @param Tournament_Lookup_Interface             $tournament_lookup Tournament lookup port.
      * @param League_Service_Interface                $league_service Provides league data and operations.
      * @param Draw_Action_Dispatcher_Interface        $draw_action_dispatcher Dispatches draw-related actions.
      * @param Action_Guard_Interface                  $action_guard Validates whether actions are allowed.
@@ -35,7 +37,8 @@ final readonly class Tournament_Draw_Admin_Controller implements Tournament_Draw
      * @return void
      */
     public function __construct(
-        private Tournament_Service_Interface $tournament_service,
+        private Tournament_Draw_Query_Interface $tournament_draw,
+        private Tournament_Lookup_Interface $tournament_lookup,
         private League_Service_Interface $league_service,
         private Draw_Action_Dispatcher_Interface $draw_action_dispatcher,
         private Action_Guard_Interface $action_guard,
@@ -71,7 +74,7 @@ final readonly class Tournament_Draw_Admin_Controller implements Tournament_Draw
         $tournament_id = isset( $query['tournament'] ) ? (int) $query['tournament'] : null;
         $league_id     = isset( $query['league'] ) ? (int) $query['league'] : ( isset( $query['league_id'] ) ? (int) $query['league_id'] : ( isset( $post['league_id'] ) ? (int) $post['league_id'] : null ) );
 
-        $tournament = $this->tournament_service->get_tournament( $tournament_id );
+        $tournament = $this->tournament_lookup->get_tournament( $tournament_id );
 
         $league = $this->league_service->get_league( $league_id );
         if ( ! $league ) {
@@ -80,7 +83,7 @@ final readonly class Tournament_Draw_Admin_Controller implements Tournament_Draw
 
         $response = $this->dispatch_action( $tournament_id, $league_id, $post );
 
-        $data = $this->tournament_service->get_draw_data( $tournament, $league, $query, $post, $response->tab_override );
+        $data = $this->tournament_draw->get_draw_data( $tournament, $league, $query, $post, $response->tab_override );
 
         $finals = $this->finals_presenter->present_finals( $data->finals, $tournament, $league, $data->season );
 

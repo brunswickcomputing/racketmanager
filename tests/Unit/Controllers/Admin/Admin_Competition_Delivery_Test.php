@@ -3,7 +3,6 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
@@ -27,6 +26,7 @@ use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Finance_Service;
 use Racketmanager\Services\Season_Service;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Services\View\Php_View_Renderer;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
@@ -55,10 +55,16 @@ final class Admin_Competition_Delivery_Test extends TestCase {
         $this->backup_globals();
         $GLOBALS['wp_stubs_current_user_can'] = true;
 
-        add_filter( 'racketmanager_sports', static fn( array $sports ): array => array_merge( $sports, array(
-            'tennis'    => 'Tennis',
-            'badminton' => 'Badminton',
-        ) ) );
+        add_filter(
+            'racketmanager_sports',
+            static fn( array $sports ): array => array_merge(
+                $sports,
+                array(
+                    'tennis'    => 'Tennis',
+                    'badminton' => 'Badminton',
+                )
+            )
+        );
 
         $this->redirector          = $this->createMock( Admin_Redirector_Interface::class );
         $this->renderer            = $this->createMock( View_Renderer_Interface::class );
@@ -201,9 +207,11 @@ final class Admin_Competition_Delivery_Test extends TestCase {
         $competition       = $this->createStub( Competition::class );
         $competition->method( 'get_id' )->willReturn( 1 );
         $competition->method( 'get_type' )->willReturn( 'league' );
-        $competition->method( 'get_seasons' )->willReturn( array(
-            '2025' => array( 'name' => '2025' ),
-        ) );
+        $competition->method( 'get_seasons' )->willReturn(
+            array(
+                '2025' => array( 'name' => '2025' ),
+            )
+        );
         $competition->method( 'get_season_by_name' )->willReturn( null );
 
         $this->competition_service->expects( self::once() )
@@ -231,7 +239,8 @@ final class Admin_Competition_Delivery_Test extends TestCase {
         $tournament_service->expects( self::once() )->method( 'get_tournament' )->with( 999999 )->willThrowException(
             new Tournament_Not_Found_Exception( 'Tournament not found' )
         );
-        $this->container->set( Tournament_Service_Interface::class, fn() => $tournament_service );
+        $this->container->set( Tournament_Service::class, fn() => $tournament_service );
+        $this->container->set( Tournament_Lookup_Interface::class, fn() => $tournament_service );
         $this->screen = $this->container->get( Admin_Competition::class );
         $this->renderer->expects( self::never() )->method( 'render' );
         $_GET = array( 'competition_id' => '1', 'tournament' => '999999' );
@@ -267,8 +276,10 @@ final class Admin_Competition_Delivery_Test extends TestCase {
         $this->club_service->method( 'get_clubs' )->willReturn( array() );
         $this->renderer->expects( self::once() )->method( 'render' )->with(
             'admin/includes/competition-config',
-            self::callback( static fn( $vm ) => $vm instanceof Tournament_Competition_Config_Page_View_Model
-                && 'events' === $vm->tab && array( $event ) === $vm->events )
+            self::callback(
+                static fn( $vm ) => $vm instanceof Tournament_Competition_Config_Page_View_Model
+                && 'events' === $vm->tab && array( $event ) === $vm->events
+            )
         );
         $_GET = array( 'competition_id' => '1', 'tab' => 'events' );
         $this->screen->display_config_page();
@@ -279,19 +290,27 @@ final class Admin_Competition_Delivery_Test extends TestCase {
         $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
         $this->competition_service->expects( self::never() )->method( 'amend_details' );
         $this->club_service->method( 'get_clubs' )->willReturn( array() );
-        $this->flash_store->method( 'pop' )->willReturn( array( 'flash_data' => array( 'form_data' => array(
-            'competition_title' => '<b>Retained</b>',
-            'default_match_start_time' => '19:30',
-            'min_start_time_weekday' => '18:00',
-        ) ) ) );
+        $this->flash_store->method( 'pop' )->willReturn(
+            array(
+                'flash_data' => array(
+                    'form_data' => array(
+                        'competition_title' => '<b>Retained</b>',
+                        'default_match_start_time' => '19:30',
+                        'min_start_time_weekday' => '18:00',
+                    ),
+                ),
+            )
+        );
         $this->renderer->expects( self::once() )->method( 'render' )->with(
             'admin/includes/competition-config',
-            self::callback( static fn( $vm ) => $vm instanceof Tournament_Competition_Config_Page_View_Model
+            self::callback(
+                static fn( $vm ) => $vm instanceof Tournament_Competition_Config_Page_View_Model
                 && 'Retained' === $vm->title
                 && 'Original' === $vm->competition->name
                 && 19 === $vm->config->default_match_start_time['hour']
                 && 30 === $vm->config->default_match_start_time['minutes']
-                && '18:00' === $vm->config->start_time['weekday']['min'] )
+                && '18:00' === $vm->config->start_time['weekday']['min']
+            )
         );
         $_GET['competition_id'] = '1';
         $this->screen->display_config_page();
@@ -357,25 +376,27 @@ final class Admin_Competition_Delivery_Test extends TestCase {
 
     public function test_post_season_modify_redirects_and_sets_flash(): void {
         $competition = Competition_Test_Factory::create( 1, 'Premier League', Competition_Type::LEAGUE );
-        $competition->set_seasons( array(
-            '2025' => array(
-                'name'             => '2025',
-                'grade'            => 'B',
-                'date_open'        => '2025-01-01',
-                'date_end'         => '2025-06-30',
-                'date_closing'     => '2025-01-15',
-                'date_start'       => '2025-02-01',
-                'max_teams'        => 10,
-                'teams_per_club'   => 2,
-                'teams_prom_relg'  => 2,
-                'lowest_promotion' => 1,
-                'num_match_days'   => 10,
-                'round_length'     => 7,
-                'home_away_diff'   => 0,
-                'filler_weeks'     => 0,
-                'match_dates'      => array(),
-            ),
-        ) );
+        $competition->set_seasons(
+            array(
+                '2025' => array(
+                    'name'             => '2025',
+                    'grade'            => 'B',
+                    'date_open'        => '2025-01-01',
+                    'date_end'         => '2025-06-30',
+                    'date_closing'     => '2025-01-15',
+                    'date_start'       => '2025-02-01',
+                    'max_teams'        => 10,
+                    'teams_per_club'   => 2,
+                    'teams_prom_relg'  => 2,
+                    'lowest_promotion' => 1,
+                    'num_match_days'   => 10,
+                    'round_length'     => 7,
+                    'home_away_diff'   => 0,
+                    'filler_weeks'     => 0,
+                    'match_dates'      => array(),
+                ),
+            )
+        );
 
         $this->guard->expects( self::once() )->method( 'assert_allowed' );
         $this->competition_service->expects( self::once() )->method( 'update_season' )->with( $competition, self::isArray() )->willReturn( true );
@@ -417,12 +438,14 @@ final class Admin_Competition_Delivery_Test extends TestCase {
 
     public function test_get_season_modify_page_renders_view_model(): void {
         $competition = Competition_Test_Factory::create( 1, 'Premier League', Competition_Type::LEAGUE );
-        $competition->set_seasons( array(
-            '2025' => array(
-                'name'  => '2025',
-                'grade' => 'A',
-            ),
-        ) );
+        $competition->set_seasons(
+            array(
+                '2025' => array(
+                    'name'  => '2025',
+                    'grade' => 'A',
+                ),
+            )
+        );
 
         $this->competition_service->expects( self::once() )
             ->method( 'get_by_id' )
@@ -450,11 +473,13 @@ final class Admin_Competition_Delivery_Test extends TestCase {
             ->method( 'render' )
             ->with(
                 'admin/includes/season-edit',
-                self::callback( static fn( $vm ) => $vm instanceof Season_Modify_Page_View_Model
+                self::callback(
+                    static fn( $vm ) => $vm instanceof Season_Modify_Page_View_Model
                     && 12 === $vm->current_season->fee_id
                     && '15.00' === $vm->current_season->fee_competition
                     && '5.00' === $vm->current_season->fee_event
-                    && 'active' === $vm->current_season->fee_status )
+                    && 'active' === $vm->current_season->fee_status
+                )
             );
 
         $_GET['competition_id'] = '1';
@@ -560,15 +585,17 @@ final class Admin_Competition_Delivery_Test extends TestCase {
         $this->competition_service->method( 'get_events_for_competition' )->willReturn( array() );
         $this->competition_service->method( 'get_rules_options' )->willReturn( array() );
         $this->club_service->method( 'get_clubs' )->willReturn( array() );
-        $this->flash_store->method( 'pop' )->willReturn( array(
-            'flash_data' => array(
-                'form_data' => array(
-                    'competition_title' => 'Flashed Modified Title',
-                    'max_teams'         => '12',
-                    'sport'             => 'tennis',
+        $this->flash_store->method( 'pop' )->willReturn(
+            array(
+                'flash_data' => array(
+                    'form_data' => array(
+                        'competition_title' => 'Flashed Modified Title',
+                        'max_teams'         => '12',
+                        'sport'             => 'tennis',
+                    ),
                 ),
-            ),
-        ) );
+            )
+        );
 
         $real_renderer = new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
         $this->container->set( View_Renderer_Interface::class, static fn() => $real_renderer );
@@ -606,24 +633,28 @@ final class Admin_Competition_Delivery_Test extends TestCase {
         $this->competition_service->method( 'get_events_for_competition' )->willReturn( array() );
         $this->club_service->method( 'get_clubs' )->willReturn( array() );
 
-        $this->flash_store->method( 'pop' )->willReturn( array(
-            'message'      => 'Validation failed: Season name is required',
-            'message_type' => true,
-            'flash_data'   => array(
-                'errors'    => array( 'season' => 'Season is required' ),
-                'form_data' => array( 'max_teams' => '8' ),
-            ),
-        ) );
+        $this->flash_store->method( 'pop' )->willReturn(
+            array(
+                'message'      => 'Validation failed: Season name is required',
+                'message_type' => true,
+                'flash_data'   => array(
+                    'errors'    => array( 'season' => 'Season is required' ),
+                    'form_data' => array( 'max_teams' => '8' ),
+                ),
+            )
+        );
 
         $view_model = null;
         $this->renderer->expects( self::once() )
             ->method( 'render' )
             ->with(
                 'admin/includes/season-edit',
-                self::callback( function ( $data ) use ( &$view_model ) {
-                    $view_model = $data;
-                    return $data instanceof Season_Modify_Page_View_Model;
-                } )
+                self::callback(
+                    function ( $data ) use ( &$view_model ) {
+                        $view_model = $data;
+                        return $data instanceof Season_Modify_Page_View_Model;
+                    }
+                )
             );
 
         $_GET['competition_id'] = '1';
@@ -691,17 +722,19 @@ final class Admin_Competition_Delivery_Test extends TestCase {
         $this->competition_service->method( 'get_events_for_competition' )->willReturn( array() );
         $this->club_service->method( 'get_clubs' )->willReturn( array() );
 
-        $this->flash_store->method( 'pop' )->willReturn( array(
-            'message'      => 'Unauthorized action',
-            'message_type' => true,
-            'flash_data'   => array(
-                'errors'    => array(
-                    'general' => 'Unauthorized action',
-                    'custom_unmapped' => 'Unique unmapped error message',
+        $this->flash_store->method( 'pop' )->willReturn(
+            array(
+                'message'      => 'Unauthorized action',
+                'message_type' => true,
+                'flash_data'   => array(
+                    'errors'    => array(
+                        'general' => 'Unauthorized action',
+                        'custom_unmapped' => 'Unique unmapped error message',
+                    ),
+                    'form_data' => array( 'season' => '2025' ),
                 ),
-                'form_data' => array( 'season' => '2025' ),
-            ),
-        ) );
+            )
+        );
 
         $real_renderer = new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
         $this->container->set( View_Renderer_Interface::class, static fn() => $real_renderer );

@@ -3,10 +3,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Event\Queries;
 
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_Selector_Interface;
 use Racketmanager\Application\Event\DTOs\Event_Partner_Result;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
@@ -27,16 +27,16 @@ readonly class Get_Event_Partner_Handler {
     /**
      * Initialises the instance with required service dependencies.
      *
-     * @param Competition_Service_Interface $competition_service Competition service dependency.
-     * @param Player_Service_Interface      $player_service Player service dependency.
-     * @param Event_Query_Service_Interface $event_query_service Event query service dependency.
+     * @param Competition_Event_Lookup_Interface $competition_service Competition service dependency.
+     * @param Player_Reader_Interface            $player_service Player service dependency.
+     * @param Event_Season_Selector_Interface    $event_query_service Event query service dependency.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
-        private Player_Service_Interface $player_service,
-        private Event_Query_Service_Interface $event_query_service
+        private Competition_Event_Lookup_Interface $competition_service,
+        private Player_Reader_Interface $player_service,
+        private Event_Season_Selector_Interface $event_query_service
     ) {}
 
     /**

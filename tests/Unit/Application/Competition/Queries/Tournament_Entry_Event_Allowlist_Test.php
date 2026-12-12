@@ -3,16 +3,19 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Application\Competition\Queries;
 
+use Racketmanager\Application\Tournament\Ports\Tournament_Player_Query_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Event_Query_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Overview_Query_Interface;
 use DateTimeImmutable;
 use DateTimeZone;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Club_Team_Query_Interface;
 use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Entry_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Entry_Query;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Services\Club_Service;
@@ -144,29 +147,32 @@ class Tournament_Entry_Event_Allowlist_Test extends TestCase {
             ]
         );
 
-        $tournament_service = $this->createStub( Tournament_Service_Interface::class );
+        $tournament_service = $this->createStubForIntersectionOfInterfaces( array( Tournament_Event_Query_Interface::class, Tournament_Lookup_Interface::class, Tournament_Overview_Query_Interface::class, Tournament_Player_Query_Interface::class ) );
         $tournament_service->method( 'get_tournament_by_name' )->willReturn( $tournament );
         $tournament_service->method( 'get_fees' )->willReturn( (object) [ 'competition' => 5, 'event' => 10 ] );
         $tournament_service->method( 'get_events_for_tournament' )->willReturn( $all_events );
         $tournament_service->method( 'get_player_entry_for_event' )->willReturn( null );
 
-        $comp_service = $this->createStub( Competition_Service_Interface::class );
+        $comp_service = $this->createStub( Competition_Event_Lookup_Interface::class );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
 
-        $player_service = $this->createStub( Player_Service_Interface::class );
+        $player_service = $this->createStub( Player_Reader_Interface::class );
         $player_service->method( 'get_player' )->willReturn( $player );
 
         return new Get_Competition_Entry_Handler(
             club_entry_selection: $this->createStub( Club_Entry_Selection_Service::class ),
             competition_service: $comp_service,
-            tournament_service: $tournament_service,
+            tournament_event: $tournament_service,
+            tournament_lookup: $tournament_service,
+            tournament_overview: $tournament_service,
+            tournament_player: $tournament_service,
             player_service: $player_service,
             club_service: $this->createStub( Club_Service::class ),
             team_service: $this->createStub( Team_Service::class ),
             registration_service: $this->createStub( Registration_Service::class ),
             competition_entry_service: $this->createStub( Competition_Entry_Service::class ),
             finance_service: $this->createStub( Finance_Service::class ),
-            event_query_service: $this->createStub( Event_Query_Service_Interface::class )
+            event_query_service: $this->createStub( Event_Club_Team_Query_Interface::class )
         );
     }
 }

@@ -4,13 +4,13 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Application\Event\Queries;
 
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_Player_Query_Interface;
 use Racketmanager\Application\Event\DTOs\Event_Players_Result;
 use Racketmanager\Application\Event\Queries\Get_Event_Players_Handler;
 use Racketmanager\Application\Event\Queries\Get_Event_Players_Query;
 use Racketmanager\Application\Player\Ports\Player_Query_Service_Interface;
-use Racketmanager\Application\Player\Ports\Player_Service_Interface;
+use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
@@ -27,26 +27,26 @@ final class Get_Event_Players_Handler_Test extends TestCase {
     /**
      * Create a handler instance with supplied or stubbed dependencies.
      *
-     * @param Competition_Service_Interface|null  $competition_service Competition service.
-     * @param Player_Service_Interface|null       $player_service Player service.
+     * @param Competition_Event_Lookup_Interface|null  $competition_service Competition service.
+     * @param Player_Reader_Interface|null       $player_service Player service.
      * @param Player_Query_Service_Interface|null $player_query_service Player query service.
      * @param Player_Stats_Service_Interface|null $player_stats_service Player statistics service.
-     * @param Event_Query_Service_Interface|null  $event_query_service Event query service.
+     * @param Event_Season_Player_Query_Interface|null  $event_query_service Event query service.
      * @return Get_Event_Players_Handler
      */
     private function create_handler(
-        ?Competition_Service_Interface $competition_service = null,
-        ?Player_Service_Interface $player_service = null,
+        ?Competition_Event_Lookup_Interface $competition_service = null,
+        ?Player_Reader_Interface $player_service = null,
         ?Player_Query_Service_Interface $player_query_service = null,
         ?Player_Stats_Service_Interface $player_stats_service = null,
-        ?Event_Query_Service_Interface $event_query_service = null
+        ?Event_Season_Player_Query_Interface $event_query_service = null
     ): Get_Event_Players_Handler {
         return new Get_Event_Players_Handler(
-            $competition_service ?? $this->createStub( Competition_Service_Interface::class ),
-            $player_service ?? $this->createStub( Player_Service_Interface::class ),
+            $competition_service ?? $this->createStub( Competition_Event_Lookup_Interface::class ),
+            $player_service ?? $this->createStub( Player_Reader_Interface::class ),
             $player_query_service ?? $this->createStub( Player_Query_Service_Interface::class ),
             $player_stats_service ?? $this->createStub( Player_Stats_Service_Interface::class ),
-            $event_query_service ?? $this->createStub( Event_Query_Service_Interface::class )
+            $event_query_service ?? $this->createStub( Event_Season_Player_Query_Interface::class )
         );
     }
 
@@ -127,7 +127,7 @@ final class Get_Event_Players_Handler_Test extends TestCase {
      * Test that event lookup failure via Competition_Not_Found_Exception returns an error result.
      */
     public function test_returns_error_when_competition_service_throws_competition_not_found(): void {
-        $competition_service = $this->createMock( Competition_Service_Interface::class );
+        $competition_service = $this->createMock( Competition_Event_Lookup_Interface::class );
         $competition_service->expects( $this->once() )
             ->method( 'get_event_by_id' )
             ->with( 99 )
@@ -148,13 +148,13 @@ final class Get_Event_Players_Handler_Test extends TestCase {
     public function test_resolves_event_by_event_name_when_event_id_is_null(): void {
         $event = $this->create_event( id: 5, name: 'Mixed Doubles', season: '2026' );
 
-        $competition_service = $this->createMock( Competition_Service_Interface::class );
+        $competition_service = $this->createMock( Competition_Event_Lookup_Interface::class );
         $competition_service->expects( $this->once() )
             ->method( 'get_event_by_id' )
             ->with( 'Mixed Doubles' )
             ->willReturn( $event );
 
-        $event_query_service = $this->createMock( Event_Query_Service_Interface::class );
+        $event_query_service = $this->createMock( Event_Season_Player_Query_Interface::class );
         $event_query_service->expects( $this->once() )
             ->method( 'set_season' )
             ->with( $event, '2026' );
@@ -184,13 +184,13 @@ final class Get_Event_Players_Handler_Test extends TestCase {
         // Event ID 1, but entry_events restricts to event ID 999.
         $event = $this->create_event( id: 1, name: 'Disallowed Event', season: '2026', entry_events: [ 999 ] );
 
-        $competition_service = $this->createMock( Competition_Service_Interface::class );
+        $competition_service = $this->createMock( Competition_Event_Lookup_Interface::class );
         $competition_service->expects( $this->once() )
             ->method( 'get_event_by_id' )
             ->with( 1 )
             ->willReturn( $event );
 
-        $event_query_service = $this->createMock( Event_Query_Service_Interface::class );
+        $event_query_service = $this->createMock( Event_Season_Player_Query_Interface::class );
         $event_query_service->expects( $this->once() )
             ->method( 'set_season' )
             ->with( $event, '2026' );
@@ -215,10 +215,10 @@ final class Get_Event_Players_Handler_Test extends TestCase {
         $event  = $this->create_event( id: 1, season: '2026' );
         $player = Player_Test_Factory::create( id: 42, firstname: 'Roger', surname: 'Federer' );
 
-        $competition_service = $this->createStub( Competition_Service_Interface::class );
+        $competition_service = $this->createStub( Competition_Event_Lookup_Interface::class );
         $competition_service->method( 'get_event_by_id' )->willReturn( $event );
 
-        $player_service = $this->createMock( Player_Service_Interface::class );
+        $player_service = $this->createMock( Player_Reader_Interface::class );
         $player_service->expects( $this->once() )
             ->method( 'get_player' )
             ->with( 42 )
@@ -244,10 +244,10 @@ final class Get_Event_Players_Handler_Test extends TestCase {
         $event  = $this->create_event( id: 1, season: '2026' );
         $player = Player_Test_Factory::create( id: 42, firstname: 'Roger', surname: 'Federer' );
 
-        $competition_service = $this->createStub( Competition_Service_Interface::class );
+        $competition_service = $this->createStub( Competition_Event_Lookup_Interface::class );
         $competition_service->method( 'get_event_by_id' )->willReturn( $event );
 
-        $player_service = $this->createMock( Player_Service_Interface::class );
+        $player_service = $this->createMock( Player_Reader_Interface::class );
         $player_service->expects( $this->once() )
             ->method( 'get_player' )
             ->with( 42 )
@@ -272,10 +272,10 @@ final class Get_Event_Players_Handler_Test extends TestCase {
         $event  = $this->create_event( id: 1, season: '2026' );
         $player = Player_Test_Factory::create( id: 7, firstname: 'Rafael', surname: 'Nadal' );
 
-        $competition_service = $this->createStub( Competition_Service_Interface::class );
+        $competition_service = $this->createStub( Competition_Event_Lookup_Interface::class );
         $competition_service->method( 'get_event_by_id' )->willReturn( $event );
 
-        $player_service = $this->createMock( Player_Service_Interface::class );
+        $player_service = $this->createMock( Player_Reader_Interface::class );
         $player_service->expects( $this->once() )
             ->method( 'get_player_by_name' )
             ->with( 'Nadal, Rafael' )
@@ -299,10 +299,10 @@ final class Get_Event_Players_Handler_Test extends TestCase {
     public function test_returns_error_when_player_service_throws_player_not_found(): void {
         $event = $this->create_event( id: 1, season: '2026' );
 
-        $competition_service = $this->createStub( Competition_Service_Interface::class );
+        $competition_service = $this->createStub( Competition_Event_Lookup_Interface::class );
         $competition_service->method( 'get_event_by_id' )->willReturn( $event );
 
-        $player_service = $this->createMock( Player_Service_Interface::class );
+        $player_service = $this->createMock( Player_Reader_Interface::class );
         $player_service->expects( $this->once() )
             ->method( 'get_player' )
             ->with( 99 )
@@ -326,10 +326,10 @@ final class Get_Event_Players_Handler_Test extends TestCase {
     public function test_returns_error_when_player_service_throws_player_not_found_by_name(): void {
         $event = $this->create_event( id: 1, season: '2026' );
 
-        $competition_service = $this->createStub( Competition_Service_Interface::class );
+        $competition_service = $this->createStub( Competition_Event_Lookup_Interface::class );
         $competition_service->method( 'get_event_by_id' )->willReturn( $event );
 
-        $player_service = $this->createMock( Player_Service_Interface::class );
+        $player_service = $this->createMock( Player_Reader_Interface::class );
         $player_service->expects( $this->once() )
             ->method( 'get_player_by_name' )
             ->with( 'Missing Player' )
@@ -353,10 +353,10 @@ final class Get_Event_Players_Handler_Test extends TestCase {
     public function test_returns_error_when_player_service_returns_non_object(): void {
         $event = $this->create_event( id: 1, season: '2026' );
 
-        $competition_service = $this->createStub( Competition_Service_Interface::class );
+        $competition_service = $this->createStub( Competition_Event_Lookup_Interface::class );
         $competition_service->method( 'get_event_by_id' )->willReturn( $event );
 
-        $player_service = $this->createMock( Player_Service_Interface::class );
+        $player_service = $this->createMock( Player_Reader_Interface::class );
         $player_service->expects( $this->once() )
             ->method( 'get_player_by_name' )
             ->with( 'Ghost Player' )
@@ -397,10 +397,10 @@ final class Get_Event_Players_Handler_Test extends TestCase {
             'lost'   => 1,
         ];
 
-        $competition_service = $this->createStub( Competition_Service_Interface::class );
+        $competition_service = $this->createStub( Competition_Event_Lookup_Interface::class );
         $competition_service->method( 'get_event_by_id' )->willReturn( $event );
 
-        $player_service = $this->createMock( Player_Service_Interface::class );
+        $player_service = $this->createMock( Player_Reader_Interface::class );
         $player_service->expects( $this->once() )
             ->method( 'get_player' )
             ->with( 10 )
@@ -446,10 +446,10 @@ final class Get_Event_Players_Handler_Test extends TestCase {
         $player1 = Player_Test_Factory::create( id: 1, firstname: 'Roger', surname: 'Federer' );
         $player2 = Player_Test_Factory::create( id: 2, firstname: 'Rafael', surname: 'Nadal' );
 
-        $competition_service = $this->createStub( Competition_Service_Interface::class );
+        $competition_service = $this->createStub( Competition_Event_Lookup_Interface::class );
         $competition_service->method( 'get_event_by_id' )->willReturn( $event );
 
-        $event_query_service = $this->createMock( Event_Query_Service_Interface::class );
+        $event_query_service = $this->createMock( Event_Season_Player_Query_Interface::class );
         $event_query_service->expects( $this->once() )
             ->method( 'get_players' )
             ->with( $event, [ 'season' => '2026' ] )
@@ -484,10 +484,10 @@ final class Get_Event_Players_Handler_Test extends TestCase {
         $event  = $this->create_event( id: 1, season: '2026', with_current_season: false );
         $player = Player_Test_Factory::create( id: 5, firstname: 'Andy', surname: 'Murray' );
 
-        $competition_service = $this->createStub( Competition_Service_Interface::class );
+        $competition_service = $this->createStub( Competition_Event_Lookup_Interface::class );
         $competition_service->method( 'get_event_by_id' )->willReturn( $event );
 
-        $player_service = $this->createMock( Player_Service_Interface::class );
+        $player_service = $this->createMock( Player_Reader_Interface::class );
         $player_service->expects( $this->once() )
             ->method( 'get_player' )
             ->with( 5 )
@@ -519,10 +519,10 @@ final class Get_Event_Players_Handler_Test extends TestCase {
     public function test_season_fallback_passes_null_season_to_get_players(): void {
         $event = $this->create_event( id: 1, season: '2026', with_current_season: false );
 
-        $competition_service = $this->createStub( Competition_Service_Interface::class );
+        $competition_service = $this->createStub( Competition_Event_Lookup_Interface::class );
         $competition_service->method( 'get_event_by_id' )->willReturn( $event );
 
-        $event_query_service = $this->createMock( Event_Query_Service_Interface::class );
+        $event_query_service = $this->createMock( Event_Season_Player_Query_Interface::class );
         $event_query_service->expects( $this->once() )
             ->method( 'get_players' )
             ->with( $event, [ 'season' => null ] )

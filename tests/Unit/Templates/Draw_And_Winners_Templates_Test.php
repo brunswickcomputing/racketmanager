@@ -78,10 +78,12 @@ class Draw_And_Winners_Templates_Test extends TestCase {
     }
 
     private function render_and_capture_warnings( callable $render_callback, array &$warnings ): string {
-        set_error_handler( function ( $errno, $errstr, $errfile, $errline ) use ( &$warnings ) {
-            $warnings[] = "$errstr on $errfile:$errline";
-            return true;
-        } );
+        set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+            function ( $errno, $errstr, $errfile, $errline ) use ( &$warnings ) {
+                $warnings[] = "$errstr on $errfile:$errline";
+                return true;
+            }
+        );
 
         try {
             return (string) $render_callback();
@@ -172,7 +174,7 @@ class Draw_And_Winners_Templates_Test extends TestCase {
             new Club_Presenter(),
             new Player_Presenter()
         );
-        $handler   = new Get_Competition_Winners_Handler( $comp_service, $this->competition_season_service() );
+        $handler   = new Get_Competition_Winners_Handler( $comp_service, $comp_service, $this->competition_season_service() );
         $result    = $handler->handle( new Get_Competition_Winners_Query( competition_id: 10, season: 2026 ) );
 
         $this->assertFalse( $result->is_error() );
@@ -180,10 +182,14 @@ class Draw_And_Winners_Templates_Test extends TestCase {
 
         $warnings = [];
         $output   = $this->render_and_capture_warnings(
-            fn() => $this->template_renderer->render( $result->template, [
-                'competition' => $result->competition,
-                'winners'     => $winners_vm,
-            ], 'competition' ),
+            fn() => $this->template_renderer->render(
+                $result->template,
+                [
+                    'competition' => $result->competition,
+                    'winners'     => $winners_vm,
+                ],
+                'competition'
+            ),
             $warnings
         );
 
@@ -215,7 +221,7 @@ class Draw_And_Winners_Templates_Test extends TestCase {
         $tourn_service->method( 'get_tournament' )->willReturn( $tournament );
         $tourn_service->method( 'get_winners_for_tournament' )->willReturn( [ 'MAIN' => [ $winner_item ] ] );
 
-        $handler = new Get_Tournament_Winners_Handler( $tourn_service );
+        $handler = new Get_Tournament_Winners_Handler( $tourn_service, $tourn_service );
         $result  = $handler->handle( new Get_Tournament_Winners_Query( tournament_id: 55 ) );
         $adapter = new Tournament_Shortcode_Adapter( tournament_presenter: new Tournament_Presenter(), player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(), request: new Wp_Http_Request() );
         $vm      = $adapter->present_winners( $result );
@@ -267,10 +273,12 @@ class Draw_And_Winners_Templates_Test extends TestCase {
         $event->set_current_season( [ 'name' => '2025' ] );
 
         $championship = $this->createStub( Championship::class );
-        $championship->method( 'get_finals' )->willReturn( [
-            [ 'key' => 'final', 'name' => 'Final' ],
-            [ 'key' => 'semi', 'name' => 'Semi Final' ],
-        ] );
+        $championship->method( 'get_finals' )->willReturn(
+            [
+                [ 'key' => 'final', 'name' => 'Final' ],
+                [ 'key' => 'semi', 'name' => 'Semi Final' ],
+            ]
+        );
 
         $league = new League();
         $league->set_id( 81 );
@@ -309,37 +317,45 @@ class Draw_And_Winners_Templates_Test extends TestCase {
 
     public function test_event_draw_handler_resolves_raw_fixtures_and_renders_team_entry_points_legs_and_byes(): void {
         // Semi: single-leg team-entry fixture won by home (points shown, persisted sets ignored for team entry).
-        $semi = $this->make_fixture( [
-            'id'          => 701,
-            'home_team'   => '11',
-            'away_team'   => '12',
-            'winner_id'   => 11,
-            'home_points' => '3',
-            'away_points' => '1',
-            'custom'      => [ 'sets' => [ [ 'player1' => '6', 'player2' => '4', 'tiebreak' => '', 'completed' => '1', 'settype' => '' ] ] ],
-        ] );
+        $semi = $this->make_fixture(
+            [
+                'id'          => 701,
+                'home_team'   => '11',
+                'away_team'   => '12',
+                'winner_id'   => 11,
+                'home_points' => '3',
+                'away_points' => '1',
+                'custom'      => [ 'sets' => [ [ 'player1' => '6', 'player2' => '4', 'tiebreak' => '', 'completed' => '1', 'settype' => '' ] ] ],
+            ]
+        );
         // Semi: bye fixture (away -1), withdrawn home team.
-        $bye = $this->make_fixture( [
-            'id'        => 702,
-            'home_team' => '13',
-            'away_team' => '-1',
-        ] );
+        $bye = $this->make_fixture(
+            [
+                'id'        => 702,
+                'home_team' => '13',
+                'away_team' => '-1',
+            ]
+        );
         // Final: two-legged tie; leg 1 is skipped, leg 2 renders aggregate tie points.
         $leg1 = $this->make_fixture( [ 'id' => 703, 'home_team' => '11', 'away_team' => '13', 'leg' => 1 ] );
-        $leg2 = $this->make_fixture( [
-            'id'              => 704,
-            'home_team'       => '13',
-            'away_team'       => '11',
-            'leg'             => 2,
-            'winner_id_tie'   => 11,
-            'home_points_tie' => 2.5,
-            'away_points_tie' => 5.5,
-        ] );
+        $leg2 = $this->make_fixture(
+            [
+                'id'              => 704,
+                'home_team'       => '13',
+                'away_team'       => '11',
+                'leg'             => 2,
+                'winner_id_tie'   => 11,
+                'home_points_tie' => 2.5,
+                'away_points_tie' => 5.5,
+            ]
+        );
 
-        [ $event, $league, $comp_service, $league_service, $competition ] = $this->build_cup_event_context( [
-            'semi'  => [ $semi, $bye ],
-            'final' => [ $leg1, $leg2 ],
-        ] );
+        [ $event, $league, $comp_service, $league_service, $competition ] = $this->build_cup_event_context(
+            [
+                'semi'  => [ $semi, $bye ],
+                'final' => [ $leg1, $leg2 ],
+            ]
+        );
 
         $teams = [
             '11' => $this->make_team( 11, 'Rayleigh Mens 1' ),
@@ -449,20 +465,24 @@ class Draw_And_Winners_Templates_Test extends TestCase {
         $home = new Team_Details_DTO( $this->make_team( 41, 'Alpha' ) );
         $away = new Team_Details_DTO( $this->make_team( 42, 'Beta' ) );
 
-        $walkover = Draw_Presenter::present_fixture( (object) [
-            'fixture'   => $this->make_fixture( [ 'id' => 1, 'home_team' => '41', 'away_team' => '42', 'winner_id' => 41, 'status' => Fixture_Status::WALKOVER->value ] ),
-            'home_team' => $home,
-            'away_team' => $away,
-        ] );
+        $walkover = Draw_Presenter::present_fixture(
+            (object) [
+                'fixture'   => $this->make_fixture( [ 'id' => 1, 'home_team' => '41', 'away_team' => '42', 'winner_id' => 41, 'status' => Fixture_Status::WALKOVER->value ] ),
+                'home_team' => $home,
+                'away_team' => $away,
+            ]
+        );
         $this->assertSame( 'Walkover', $walkover->away->match_message_text );
         $this->assertSame( 'match-warning', $walkover->away->match_message_class );
         $this->assertSame( 'winner', $walkover->home->winner_class );
 
-        $tie = Draw_Presenter::present_fixture( (object) [
-            'fixture'   => $this->make_fixture( [ 'id' => 2, 'home_team' => '41', 'away_team' => '42', 'winner_id' => -1 ] ),
-            'home_team' => $home,
-            'away_team' => $away,
-        ] );
+        $tie = Draw_Presenter::present_fixture(
+            (object) [
+                'fixture'   => $this->make_fixture( [ 'id' => 2, 'home_team' => '41', 'away_team' => '42', 'winner_id' => -1 ] ),
+                'home_team' => $home,
+                'away_team' => $away,
+            ]
+        );
         $this->assertSame( 'T', $tie->home->match_status_text );
         $this->assertSame( 'Not played', $tie->away->match_message_text );
     }
@@ -572,7 +592,7 @@ class Draw_And_Winners_Templates_Test extends TestCase {
         $tournament_service->method( 'get_draw_details_for_tournament' )->willReturn( $event );
 
         $presenter = new Tournament_Presenter();
-        $handler   = new Get_Tournament_Draws_Handler( $tournament_service );
+        $handler   = new Get_Tournament_Draws_Handler( $tournament_service, $tournament_service, $tournament_service );
 
         $result  = $handler->handle( new Get_Tournament_Draws_Query( tournament_id: 20, draw_id: 'mens-doubles' ) );
         $adapter = new Tournament_Shortcode_Adapter( tournament_presenter: $presenter, player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(), request: new Wp_Http_Request() );
@@ -642,11 +662,15 @@ class Draw_And_Winners_Templates_Test extends TestCase {
 
         $warnings = [];
         $output_single = $this->render_and_capture_warnings(
-            fn() => $this->template_renderer->render( 'includes/championship-draw-team', [
-                'tournament' => $tournament,
-                'team'       => $team_single,
-                'match'      => $match,
-            ], '' ),
+            fn() => $this->template_renderer->render(
+                'includes/championship-draw-team',
+                [
+                    'tournament' => $tournament,
+                    'team'       => $team_single,
+                    'match'      => $match,
+                ],
+                ''
+            ),
             $warnings
         );
         $this->assertSame( [], $warnings );
@@ -665,12 +689,16 @@ class Draw_And_Winners_Templates_Test extends TestCase {
         ];
 
         $output_doubles = $this->render_and_capture_warnings(
-            fn() => $this->template_renderer->render( 'includes/championship-draw-team', [
-                'tournament'  => $tournament,
-                'team'        => $team_doubles,
-                'match'       => $match,
-                'player_urls' => $player_urls,
-            ], '' ),
+            fn() => $this->template_renderer->render(
+                'includes/championship-draw-team',
+                [
+                    'tournament'  => $tournament,
+                    'team'        => $team_doubles,
+                    'match'       => $match,
+                    'player_urls' => $player_urls,
+                ],
+                ''
+            ),
             $warnings
         );
         $this->assertSame( [], $warnings );

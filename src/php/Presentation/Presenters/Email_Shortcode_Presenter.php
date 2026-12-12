@@ -11,11 +11,11 @@ use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Email_Shortcode_Presenter_Interface;
 use Racketmanager\Presentation\Formatters\Email_Date_Formatter;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use stdClass;
 use function __;
 use function admin_url;
@@ -31,8 +31,8 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
     /**
      * Initialises the service with required dependencies and site configuration.
      *
-     * @param Tournament_Service_Interface         $tournament_service Tournament service dependency.
-     * @param Competition_Service_Interface        $competition_service Competition service dependency.
+     * @param Tournament_Lookup_Interface          $tournament_lookup Tournament lookup port.
+     * @param Competition_Event_Lookup_Interface   $competition_service Competition service dependency.
      * @param Team_Service_Interface               $team_service Team service dependency.
      * @param Fixture_Link_Service_Interface       $fixture_link_service Fixture link service dependency.
      * @param Fixture_Permission_Service_Interface $permission_service Fixture permission service dependency.
@@ -44,8 +44,8 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
      * @return void
      */
     public function __construct(
-        private Tournament_Service_Interface $tournament_service,
-        private Competition_Service_Interface $competition_service,
+        private Tournament_Lookup_Interface $tournament_lookup,
+        private Competition_Event_Lookup_Interface $competition_service,
         private Team_Service_Interface $team_service,
         private Fixture_Link_Service_Interface $fixture_link_service,
         private Fixture_Permission_Service_Interface $permission_service,
@@ -229,7 +229,7 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
             $action_url .= '/' . __( 'match', 'racketmanager' ) . '/' . sanitize_title( $league_name ) . '/' . $season_name . '/' . ( $match->final_round ?? '' ) . '/' . sanitize_title( $match->teams['home']->title ?? '' ) . '-vs-' . sanitize_title( $match->teams['away']->title ?? '' );
         } elseif ( isset( $match->league->event->competition->is_tournament ) && $match->league->event->competition->is_tournament ) {
             $tournament_code = ( $match->league->event->competition->id ?? '' ) . ',' . ( $match->season ?? '' );
-            $tournament      = $this->tournament_service->get_tournament( $tournament_code, 'shortcode' );
+            $tournament      = $this->tournament_lookup->get_tournament( $tournament_code, 'shortcode' );
             $action_url     .= '/' . __( 'tournament', 'racketmanager' ) . '/' . sanitize_title( $tournament->name ) . '/' . __( 'match', 'racketmanager' ) . '/' . $match->id . '/';
         } else {
             $action_url .= '/' . __( 'match', 'racketmanager' ) . '/' . sanitize_title( $league_name ) . '/' . $season_name . '/day' . ( $match->match_day ?? '' ) . '/' . sanitize_title( $match->teams['home']->title ?? '' ) . '-vs-' . sanitize_title( $match->teams['away']->title ?? '' );
@@ -305,7 +305,7 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
         $league_name = $this->league_name( $match->league ?? null );
 
         if ( 'tournament' === $competition_type ) {
-            $tournament      = $this->tournament_service->get_tournament( $tournament_param );
+            $tournament      = $this->tournament_lookup->get_tournament( $tournament_param );
             $tournament_path = new Tournament_Presenter()->get_link( $tournament );
             $tournament_link = '<a href="' . $this->site_url . $tournament_path . '">' . $tournament->name . '</a>';
             $draw_link       = '<a href="' . $this->site_url . $tournament_path . 'draw/' . Seo_Slug::encode( $match->league->event->name ?? '' ) . '/">' . ( $match->league->event->name ?? '' ) . '</a>';
@@ -445,7 +445,7 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
         $league_name = $this->league_name( $match->league ?? null );
 
         if ( 'tournament' === $competition_type ) {
-            $tournament      = $this->tournament_service->get_tournament( $tournament_param );
+            $tournament      = $this->tournament_lookup->get_tournament( $tournament_param );
             $tournament_path = new Tournament_Presenter()->get_link( $tournament );
             $tournament_link = '<a href="' . $this->site_url . $tournament_path . '">' . $tournament->name . '</a>';
             $draw_link       = '<a href="' . $this->site_url . $tournament_path . 'draw/' . Seo_Slug::encode( $match->league->event->name ?? '' ) . '/">' . ( $match->league->event->name ?? '' ) . '</a>';
@@ -582,6 +582,8 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
 
     /**
      * Resolve league name string from league object or array.
+     *
+     * @param mixed $league League.
      */
     private function league_name( mixed $league ): string {
         if ( is_object( $league ) ) {

@@ -17,14 +17,26 @@ use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Mode
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Competition_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 
+/**
+ * Competition Config Admin Controller.
+ */
 final readonly class Competition_Config_Admin_Controller {
 
+    /**
+     * Construct.
+     *
+     * @param Competition_Lookup_Interface            $competition_lookup Competition lookup.
+     * @param Tournament_Lookup_Interface             $tournament_lookup Tournament lookup.
+     * @param Competition_Action_Dispatcher_Interface $competition_action_dispatcher Competition action dispatcher.
+     * @param Action_Guard_Interface                  $action_guard Action guard.
+     * @param Admin_Competition_Page_Presenter        $pages Pages.
+     */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
-        private Tournament_Service_Interface $tournament_service,
+        private Competition_Lookup_Interface $competition_lookup,
+        private Tournament_Lookup_Interface $tournament_lookup,
         private Competition_Action_Dispatcher_Interface $competition_action_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Admin_Competition_Page_Presenter $pages,
@@ -32,11 +44,13 @@ final readonly class Competition_Config_Admin_Controller {
     }
 
     /**
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
-     * @param array<string, mixed> $flash_data
+     * @param array<string, mixed> $query Query.
+     * @param array<string, mixed> $post Post.
+     * @param array<string, mixed> $flash_data Flash data.
      *
      * @return array{view_model?: Tournament_Competition_Config_Page_View_Model, redirect?: string, message?: string, message_type?: bool|string, flash_data?: array<string, mixed>}
+     *
+     * @throws Competition_Not_Found_Exception When the competition is not found.
      */
     public function config_page( array $query, array $post, array $flash_data = array() ): array {
         $this->action_guard->assert_capability( 'edit_leagues' );
@@ -62,18 +76,18 @@ final readonly class Competition_Config_Admin_Controller {
 
         $competition_id = isset( $query['competition_id'] ) ? intval( $query['competition_id'] ) : null;
         if ( ! $competition_id ) {
-            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) );
+            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
-        $competition = $this->competition_service->get_by_id( $competition_id );
+        $competition = $this->competition_lookup->get_by_id( $competition_id );
         if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) );
+            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         $tournament    = null;
         $tournament_id = isset( $query['tournament'] ) ? intval( $query['tournament'] ) : null;
         if ( $tournament_id ) {
-            $tournament = $this->tournament_service->get_tournament( $tournament_id );
+            $tournament = $this->tournament_lookup->get_tournament( $tournament_id );
         }
 
         $tab = isset( $query['tab'] ) ? sanitize_text_field( wp_unslash( strval( $query['tab'] ) ) ) : 'general';

@@ -5,7 +5,7 @@ namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Admin\Controllers\League_Standings_Admin_Controller;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
@@ -15,7 +15,6 @@ use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Enums\Team_Profile;
 use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
-use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
@@ -55,7 +54,7 @@ final class Admin_League_Regression_Test extends TestCase {
 		$this->plugin->container  = $this->container;
 		$GLOBALS['racketmanager'] = $this->plugin;
 		$this->warnings           = array();
-		set_error_handler(
+		set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
 			function ( int $severity, string $message ): bool {
 				$this->warnings[] = $message;
 				return true;
@@ -377,15 +376,17 @@ final class Admin_League_Regression_Test extends TestCase {
 			->method( 'get_matches' )
 			->with(
 				$event,
-				self::callback( static function ( array $args ) use ( &$captured_args ): bool {
-					$captured_args = $args;
-					return true;
-				} )
+				self::callback(
+                    static function ( array $args ) use ( &$captured_args ): bool {
+                        $captured_args = $args;
+                        return true;
+                    }
+                )
 			)
 			->willReturn( array() );
 
 		$this->container->set( Event_Repository_Interface::class, fn() => $event_repository );
-		$this->container->set( Event_Query_Service_Interface::class, fn() => $event_query_service );
+		$this->container->set( Event_Query_Service::class, fn() => $event_query_service );
 		$_GET         = array( 'event_id' => '10', 'season' => '2026' );
 
 		ob_start();

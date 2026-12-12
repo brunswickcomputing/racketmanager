@@ -18,7 +18,7 @@ use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Application\Common\Match_Day_Lookup;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Service_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 
 /**
  * Coordinates the tournament team administration workflow.
@@ -32,7 +32,7 @@ final readonly class Tournament_Team_Admin_Controller {
     /**
      * Initialises the instance with the services required to manage tournaments, leagues, teams, clubs, action authorisation, and league queries.
      *
-     * @param Tournament_Service_Interface   $tournament_service Service for tournament-related operations.
+     * @param Tournament_Lookup_Interface    $tournament_lookup Tournament lookup port.
      * @param League_Service_Interface       $league_service Service for league-related operations.
      * @param Team_Service_Interface         $team_service Service for team-related operations.
      * @param Club_Service_Interface         $club_service Service for club-related operations.
@@ -42,7 +42,7 @@ final readonly class Tournament_Team_Admin_Controller {
      * @return void
      */
     public function __construct(
-        private Tournament_Service_Interface $tournament_service,
+        private Tournament_Lookup_Interface $tournament_lookup,
         private League_Service_Interface $league_service,
         private Team_Service_Interface $team_service,
         private Club_Service_Interface $club_service,
@@ -95,7 +95,7 @@ final readonly class Tournament_Team_Admin_Controller {
         $tournament    = null;
         if ( $tournament_id ) {
             try {
-                $tournament = $this->tournament_service->get_tournament( $tournament_id );
+                $tournament = $this->tournament_lookup->get_tournament( $tournament_id );
             } catch ( Tournament_Not_Found_Exception $e ) {
                 return array(
                     'message'      => $e->getMessage(),

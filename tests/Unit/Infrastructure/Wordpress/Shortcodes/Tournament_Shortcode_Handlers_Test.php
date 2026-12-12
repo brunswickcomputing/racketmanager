@@ -93,7 +93,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $this->tournament_service->method( 'get_active_tournament' )->willReturn( $active_tournament );
 
         $latest_handler = new Get_Latest_Tournament_Handler( $this->tournament_service );
-        $handler        = new Get_Tournament_Handler( $this->tournament_service, $latest_handler );
+        $handler        = new Get_Tournament_Handler( $this->tournament_service, $this->tournament_service, $latest_handler );
 
         $result = $handler->handle( new Get_Tournament_Query() );
         $vm     = $this->adapter->present_tournament( $result );
@@ -105,7 +105,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $this->tournament_service->method( 'get_active_tournament' )->willReturn( null );
 
         $latest_handler = new Get_Latest_Tournament_Handler( $this->tournament_service );
-        $handler        = new Get_Tournament_Handler( $this->tournament_service, $latest_handler );
+        $handler        = new Get_Tournament_Handler( $this->tournament_service, $this->tournament_service, $latest_handler );
 
         $result = $handler->handle( new Get_Tournament_Query() );
         $vm     = $this->adapter->present_tournament( $result );
@@ -131,7 +131,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $this->tournament_service->method( 'get_tournaments' )
             ->willReturn( [ $details ] );
 
-        $handler = new Get_Tournament_Handler( $this->tournament_service );
+        $handler = new Get_Tournament_Handler( $this->tournament_service, $this->tournament_service );
         $result  = $handler->handle( new Get_Tournament_Query( tournament: 'Summer Open', template: 'custom' ) );
         $vm      = $this->adapter->present_tournament( $result );
 
@@ -144,7 +144,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $had_wp_query = array_key_exists( 'wp_query', $GLOBALS );
         $previous_wp_query = $GLOBALS['wp_query'] ?? null;
         $previous_can_user = $GLOBALS['wp_stubs_current_user_can'] ?? null;
-        $GLOBALS['wp_query'] = (object) [ 'post' => (object) [ 'ID' => 77 ] ];
+        $GLOBALS['wp_query'] = (object) [ 'post' => (object) [ 'ID' => 77 ] ]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
         try {
             $view_presenter = new Shortcode_View_Presenter(
@@ -170,7 +170,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
                 $service = $this->createStub( Tournament_Service::class );
                 $service->method( 'get_tournament_with_details' )->willReturn( $details );
                 $service->method( 'get_tournaments' )->willReturn( [ $tournament ] );
-                $handler    = new Get_Tournament_Handler( $service );
+                $handler    = new Get_Tournament_Handler( $service, $service );
                 $result     = $handler->handle( new Get_Tournament_Query( tournament: 'Summer Open' ) );
                 $view_model = $this->adapter->present_tournament( $result );
 
@@ -201,7 +201,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         } finally {
             $GLOBALS['wp_stubs_current_user_can'] = $previous_can_user;
             if ( $had_wp_query ) {
-                $GLOBALS['wp_query'] = $previous_wp_query;
+                $GLOBALS['wp_query'] = $previous_wp_query; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
             } else {
                 unset( $GLOBALS['wp_query'] );
             }
@@ -212,7 +212,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $this->tournament_service->method( 'get_tournament_with_details' )
             ->willThrowException( new Tournament_Not_Found_Exception( 'Tournament not found' ) );
 
-        $handler = new Get_Tournament_Handler( $this->tournament_service );
+        $handler = new Get_Tournament_Handler( $this->tournament_service, $this->tournament_service );
         $result  = $handler->handle( new Get_Tournament_Query( tournament: 'Missing Tourn' ) );
         $vm      = $this->adapter->present_tournament( $result );
 
@@ -250,19 +250,21 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $tournament = $this->createStub( Tournament::class );
         $tournament->method( 'get_id' )->willReturn( 10 );
 
-        $overview = new \Racketmanager\Domain\DTO\Tournament\Tournament_Overview_DTO( [
-            'id'              => 10,
-            'name'            => 'Tournament 10',
-            'venue_name'      => 'Main Club',
-            'num_events'      => 2,
-            'num_entries'     => 10,
-            'phase'           => 'open',
-            'date_open'       => '2026-01-01',
-            'date_closing'    => '2026-02-01',
-            'date_withdrawal' => '2026-02-05',
-            'date_start'      => '2026-03-01',
-            'date_end'        => '2026-03-10',
-        ] );
+        $overview = new \Racketmanager\Domain\DTO\Tournament\Tournament_Overview_DTO(
+            [
+                'id'              => 10,
+                'name'            => 'Tournament 10',
+                'venue_name'      => 'Main Club',
+                'num_events'      => 2,
+                'num_entries'     => 10,
+                'phase'           => 'open',
+                'date_open'       => '2026-01-01',
+                'date_closing'    => '2026-02-01',
+                'date_withdrawal' => '2026-02-05',
+                'date_start'      => '2026-03-01',
+                'date_end'        => '2026-03-10',
+            ]
+        );
 
         $this->tournament_service->method( 'get_tournament_overview' )
             ->willReturn( $overview );
@@ -295,7 +297,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
     // -------------------------------------------------------------------------
 
     public function test_events_handler_missing_id_returns_error(): void {
-        $handler = new Get_Tournament_Events_Handler( $this->tournament_service );
+        $handler = new Get_Tournament_Events_Handler( $this->tournament_service, $this->tournament_service );
         $result  = $handler->handle( new Get_Tournament_Events_Query() );
         $vm      = $this->adapter->present_events( $result );
 
@@ -309,7 +311,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
         $this->tournament_service->method( 'get_events_with_details_for_tournament' )->willReturn( [] );
 
-        $handler = new Get_Tournament_Events_Handler( $this->tournament_service );
+        $handler = new Get_Tournament_Events_Handler( $this->tournament_service, $this->tournament_service );
         $result  = $handler->handle( new Get_Tournament_Events_Query( tournament_id: 5 ) );
         $vm      = $this->adapter->present_events( $result );
 
@@ -340,7 +342,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
             new Wp_Http_Request(),
             competition_service: $competition_service
         );
-        $handler = new Get_Tournament_Events_Handler( $this->tournament_service );
+        $handler = new Get_Tournament_Events_Handler( $this->tournament_service, $this->tournament_service );
         $result  = $handler->handle( new Get_Tournament_Events_Query( tournament_id: 5, event_id: 'Mens Singles' ) );
         $vm      = $adapter->present_events( $result );
 
@@ -356,7 +358,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $this->tournament_service->method( 'get_event_details_for_tournament' )
             ->willThrowException( new Event_Not_Found_Exception( 'Event missing' ) );
 
-        $handler = new Get_Tournament_Events_Handler( $this->tournament_service );
+        $handler = new Get_Tournament_Events_Handler( $this->tournament_service, $this->tournament_service );
         $result  = $handler->handle( new Get_Tournament_Events_Query( tournament_id: 5, event_id: 'Bad' ) );
         $vm      = $this->adapter->present_events( $result );
 
@@ -369,7 +371,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
     // -------------------------------------------------------------------------
 
     public function test_draws_handler_missing_id_returns_error(): void {
-        $handler = new Get_Tournament_Draws_Handler( $this->tournament_service );
+        $handler = new Get_Tournament_Draws_Handler( $this->tournament_service, $this->tournament_service, $this->tournament_service );
         $result  = $handler->handle( new Get_Tournament_Draws_Query() );
         $vm      = $this->adapter->present_draws( $result );
 
@@ -383,7 +385,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
         $this->tournament_service->method( 'get_events_with_details_for_tournament' )->willReturn( [] );
 
-        $handler = new Get_Tournament_Draws_Handler( $this->tournament_service );
+        $handler = new Get_Tournament_Draws_Handler( $this->tournament_service, $this->tournament_service, $this->tournament_service );
         $result  = $handler->handle( new Get_Tournament_Draws_Query( tournament_id: 7 ) );
         $vm      = $this->adapter->present_draws( $result );
 
@@ -403,7 +405,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
             ->with( 7 )
             ->willReturn( [] );
 
-        $handler = new Get_Tournament_Draws_Handler( $service );
+        $handler = new Get_Tournament_Draws_Handler( $service, $service, $service );
         $result  = $handler->handle( new Get_Tournament_Draws_Query( tournament_id: 7 ) );
         $vm      = $this->adapter->present_draws( $result );
 
@@ -422,7 +424,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
         $this->tournament_service->method( 'get_draw_details_for_tournament' )->willReturn( $draw );
 
-        $handler = new Get_Tournament_Draws_Handler( $this->tournament_service );
+        $handler = new Get_Tournament_Draws_Handler( $this->tournament_service, $this->tournament_service, $this->tournament_service );
         $result  = $handler->handle( new Get_Tournament_Draws_Query( tournament_id: 7, draw_id: 'Draw 1' ) );
         $vm      = $this->adapter->present_draws( $result );
 
@@ -456,7 +458,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
     }
 
     public function test_players_handler_missing_id_returns_error(): void {
-        $handler = new Get_Tournament_Players_Handler( $this->tournament_service );
+        $handler = new Get_Tournament_Players_Handler( $this->tournament_service, $this->tournament_service );
         $result  = $handler->handle( new Get_Tournament_Players_Query() );
         $vm      = $this->adapter->present_players( $result );
 
@@ -470,7 +472,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
         $this->tournament_service->method( 'get_players_for_tournament' )->willReturn( [] );
 
-        $handler = new Get_Tournament_Players_Handler( $this->tournament_service );
+        $handler = new Get_Tournament_Players_Handler( $this->tournament_service, $this->tournament_service );
         $result  = $handler->handle( new Get_Tournament_Players_Query( tournament_id: 3 ) );
         $vm      = $this->adapter->present_players( $result );
 
@@ -487,7 +489,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $this->tournament_service->method( 'get_player_details_for_tournament' )
             ->willReturn( $player );
 
-        $handler = new Get_Tournament_Players_Handler( $this->tournament_service );
+        $handler = new Get_Tournament_Players_Handler( $this->tournament_service, $this->tournament_service );
         $result  = $handler->handle( new Get_Tournament_Players_Query( tournament_id: 3, player_id: 'john smith' ) );
         $vm      = $this->adapter->present_players( $result );
 
@@ -512,7 +514,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
         $this->tournament_service->method( 'get_player_details_for_tournament' )->willReturn( $player );
 
-        $handler = new Get_Tournament_Players_Handler( $this->tournament_service );
+        $handler = new Get_Tournament_Players_Handler( $this->tournament_service, $this->tournament_service );
         $result  = $handler->handle( new Get_Tournament_Players_Query( tournament_id: 3, player_id: 7 ) );
         $vm      = $adapter->present_players( $result );
 
@@ -534,7 +536,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
         $this->tournament_service->method( 'get_player_details_for_tournament' )->willReturn( $player );
 
-        $handler = new Get_Tournament_Players_Handler( $this->tournament_service );
+        $handler = new Get_Tournament_Players_Handler( $this->tournament_service, $this->tournament_service );
         $result  = $handler->handle( new Get_Tournament_Players_Query( tournament_id: 3, player_id: 7 ) );
         $vm      = $adapter->present_players( $result );
 
@@ -550,7 +552,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $this->tournament_service->method( 'get_player_details_for_tournament' )
             ->willThrowException( new Player_Not_Found_Exception( 'Player missing' ) );
 
-        $handler = new Get_Tournament_Players_Handler( $this->tournament_service );
+        $handler = new Get_Tournament_Players_Handler( $this->tournament_service, $this->tournament_service );
         $result  = $handler->handle( new Get_Tournament_Players_Query( tournament_id: 3, player_id: 99 ) );
         $vm      = $this->adapter->present_players( $result );
 
@@ -563,7 +565,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
     // -------------------------------------------------------------------------
 
     public function test_winners_handler_missing_id_returns_error(): void {
-        $handler = new Get_Tournament_Winners_Handler( $this->tournament_service );
+        $handler = new Get_Tournament_Winners_Handler( $this->tournament_service, $this->tournament_service );
         $result  = $handler->handle( new Get_Tournament_Winners_Query() );
         $vm      = $this->adapter->present_winners( $result );
 
@@ -577,7 +579,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
         $this->tournament_service->method( 'get_winners_for_tournament' )->willReturn( [] );
 
-        $handler = new Get_Tournament_Winners_Handler( $this->tournament_service );
+        $handler = new Get_Tournament_Winners_Handler( $this->tournament_service, $this->tournament_service );
         $result  = $handler->handle( new Get_Tournament_Winners_Query( tournament_id: '8' ) );
         $vm      = $this->adapter->present_winners( $result );
 
@@ -589,7 +591,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
     // -------------------------------------------------------------------------
 
     public function test_matches_handler_missing_id_returns_error(): void {
-        $handler = new Get_Tournament_Matches_Handler( $this->tournament_service );
+        $handler = new Get_Tournament_Matches_Handler( $this->tournament_service, $this->tournament_service );
         $result  = $handler->handle( new Get_Tournament_Matches_Query() );
         $vm      = $this->adapter->present_matches( $result );
 
@@ -603,7 +605,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
         $this->tournament_service->method( 'get_fixtures_by_date_for_tournament' )->willReturn( [] );
 
-        $handler = new Get_Tournament_Matches_Handler( $this->tournament_service );
+        $handler = new Get_Tournament_Matches_Handler( $this->tournament_service, $this->tournament_service );
         $result  = $handler->handle( new Get_Tournament_Matches_Query( tournament_id: 9 ) );
         $vm      = $this->adapter->present_matches( $result );
 
@@ -722,11 +724,13 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
             ->willReturn( [] );
 
         $handler = new Get_Tournament_Withdrawal_Handler( $this->tournament_service );
-        $result  = $handler->handle( new Get_Tournament_Withdrawal_Query(
-            tournament_id: '44',
-            player_id: '77',
-            modal: 'true'
-        ) );
+        $result  = $handler->handle(
+            new Get_Tournament_Withdrawal_Query(
+                tournament_id: '44',
+                player_id: '77',
+                modal: 'true'
+            )
+        );
         $vm = $this->adapter->present_withdrawal( $result );
 
         $this->assertSame( 'withdrawal-modal', $vm->template );
@@ -740,7 +744,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
     // -------------------------------------------------------------------------
 
     public function test_real_presenter_render_with_view_model(): void {
-        $view_renderer = new class implements View_Renderer_Interface {
+        $view_renderer = new class() implements View_Renderer_Interface {
             public function render( string $template_path, object|array $view_model, array $additional_vars = [] ): void {
             }
 

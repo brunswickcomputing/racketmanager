@@ -92,10 +92,12 @@ class Team_List_Render_Regression_Test extends TestCase {
      * Helper to render a template and collect any PHP notices or warnings.
      */
     private function render_and_capture_warnings( callable $render_callback, array &$warnings ): string {
-        set_error_handler( function ( $errno, $errstr, $errfile, $errline ) use ( &$warnings ) {
-            $warnings[] = "$errstr on $errfile:$errline";
-            return true;
-        } );
+        set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+            function ( $errno, $errstr, $errfile, $errline ) use ( &$warnings ) {
+                $warnings[] = "$errstr on $errfile:$errline";
+                return true;
+            }
+        );
 
         try {
             return (string) $render_callback();
@@ -279,7 +281,7 @@ class Team_List_Render_Regression_Test extends TestCase {
             $this->event_query_service( $event_repository )
         );
 
-        $event = new class extends Event {
+        $event = new class() extends Event {
             public function __construct() {
                 $this->set_id( 40 );
                 $this->set_name( 'Championship Cup Event' );
@@ -380,7 +382,7 @@ class Team_List_Render_Regression_Test extends TestCase {
             )
         );
 
-        $event = new class extends Event {
+        $event = new class() extends Event {
             public function __construct() {
                 $this->set_id( 50 );
                 $this->set_name( 'Division 1 Event' );
@@ -433,11 +435,12 @@ class Team_List_Render_Regression_Test extends TestCase {
         $handler = new Get_Club_Competitions_Handler(
             $club_service,
             $comp_service,
+            $comp_service,
             $comp_repo,
             $this->event_query_service()
         );
 
-        $club = new class extends Club {
+        $club = new class() extends Club {
             public function __construct() {
                 $this->set_id( 12 );
                 $this->set_name( 'Westcliff Hardcourt' );

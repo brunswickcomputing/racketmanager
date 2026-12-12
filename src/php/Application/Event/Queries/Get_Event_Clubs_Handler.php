@@ -4,8 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Event\Queries;
 
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_Club_Query_Interface;
 use Racketmanager\Application\Event\DTOs\Event_Clubs_Result;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
 use Racketmanager\Domain\Club\Club;
@@ -29,18 +29,18 @@ readonly class Get_Event_Clubs_Handler {
     /**
      * Initialises the service with required competition, club, player statistics, and event query dependencies.
      *
-     * @param Competition_Service_Interface  $competition_service Competition service dependency.
-     * @param Club_Service_Interface         $club_service Club service dependency.
-     * @param Player_Stats_Service_Interface $player_stats_service Player statistics service dependency.
-     * @param Event_Query_Service_Interface  $event_query_service Event query service dependency.
+     * @param Competition_Event_Lookup_Interface $competition_service Competition service dependency.
+     * @param Club_Service_Interface             $club_service Club service dependency.
+     * @param Player_Stats_Service_Interface     $player_stats_service Player statistics service dependency.
+     * @param Event_Season_Club_Query_Interface  $event_query_service Event query service dependency.
      *
      * @return void
      */
     public function __construct(
-        private Competition_Service_Interface $competition_service,
+        private Competition_Event_Lookup_Interface $competition_service,
         private Club_Service_Interface $club_service,
         private Player_Stats_Service_Interface $player_stats_service,
-        private Event_Query_Service_Interface $event_query_service
+        private Event_Season_Club_Query_Interface $event_query_service
     ) {}
 
     /**

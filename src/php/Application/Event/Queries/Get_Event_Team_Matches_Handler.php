@@ -3,17 +3,33 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Event\Queries;
 
-use Racketmanager\Application\Competition\Ports\Competition_Service_Interface;
-use Racketmanager\Application\Competition\Ports\Event_Query_Service_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
+use Racketmanager\Application\Competition\Ports\Event_Season_Match_Query_Interface;
 use Racketmanager\Application\Event\DTOs\Event_Team_Matches_Result;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 
+/**
+ * Get Event Team Matches Handler.
+ */
 class Get_Event_Team_Matches_Handler {
+    /**
+     * Construct.
+     *
+     * @param Competition_Event_Lookup_Interface $competition_service Competition service.
+     * @param Event_Season_Match_Query_Interface $event_query_service Event query service.
+     */
     public function __construct(
-        private readonly Competition_Service_Interface $competition_service,
-        private readonly Event_Query_Service_Interface $event_query_service
+        private readonly Competition_Event_Lookup_Interface $competition_service,
+        private readonly Event_Season_Match_Query_Interface $event_query_service
     ) {}
 
+    /**
+     * Handle.
+     *
+     * @param Get_Event_Team_Matches_Query $query Query.
+     *
+     * @return Event_Team_Matches_Result
+     */
     public function handle( Get_Event_Team_Matches_Query $query ): Event_Team_Matches_Result {
         $identifier = $query->event_id ?? $query->event_name;
         if ( null === $identifier || '' === $identifier ) {

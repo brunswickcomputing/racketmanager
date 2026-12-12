@@ -15,7 +15,7 @@ use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Admin\View_Models\Contact_Page_View_Model;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\League;
-use Racketmanager\Admin\DTO\Tournament_Contact_Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Tournament_Contact_Action_Result_DTO;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Contact_Request_DTO;

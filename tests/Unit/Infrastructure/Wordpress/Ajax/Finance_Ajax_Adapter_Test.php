@@ -19,7 +19,7 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Request_Guard;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Controller;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
+use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
@@ -49,23 +49,23 @@ class Finance_Ajax_Adapter_Test extends TestCase {
         $response_factory = $this->createStub( Json_Response_Factory_Interface::class );
         $response_factory->method( 'create_success_response' )->willReturnCallback(
             static function ( $data, $status = null ) {
-                return new Response( $data, $status ?? 200 );
+                return new Json_Result( $data, $status ?? 200 );
             }
         );
         $response_factory->method( 'create_error_response' )->willReturnCallback(
             static function ( $data, $status = null ) {
-                return new Response( $data, $status ?? 400 );
+                return new Json_Result( $data, $status ?? 400 );
             }
         );
         $response_factory->method( 'create_raw_response' )->willReturnCallback(
             static function ( $content, $status = null ) {
-                return new Response( $content, $status ?? 200 );
+                return new Json_Result( $content, $status ?? 200 );
             }
         );
 
         $template_renderer = $this->createStub( \Racketmanager\Presentation\View\Shortcode_Template_Renderer::class );
         $template_renderer->method( 'render' )->willReturnCallback(
-            static function ( $template, $vars, $type ) {
+            static function ( $template, $vars ) {
                 $inv = $vars['invoice'] ?? null;
                 $id  = $inv instanceof \Racketmanager\Domain\Finance\Invoice ? $inv->get_id() : ( $inv->invoice->id ?? '' );
                 return 'rendered:' . $template . ':' . $id;
@@ -245,7 +245,7 @@ class Finance_Ajax_Adapter_Test extends TestCase {
         $response_factory = $this->createStub( Json_Response_Factory_Interface::class );
         $response_factory->method( 'create_raw_response' )->willReturnCallback(
             static function ( $content, $status = null ) {
-                return new Response( $content, $status ?? 200 );
+                return new Json_Result( $content, $status ?? 200 );
             }
         );
 
@@ -254,9 +254,13 @@ class Finance_Ajax_Adapter_Test extends TestCase {
         $query_handler = $this->createMock( Get_Purchase_Order_Handler::class );
         $query_handler->expects( $this->once() )
             ->method( 'handle' )
-            ->with( $this->callback( function ( Get_Purchase_Order_Query $query ): bool {
-                return 42 === $query->id && 'poModal' === $query->modal;
-            } ) )
+            ->with(
+                $this->callback(
+                    function ( Get_Purchase_Order_Query $query ): bool {
+                        return 42 === $query->id && 'poModal' === $query->modal;
+                    }
+                )
+            )
             ->willReturn( new Purchase_Order_Result( modal: 'poModal' ) );
 
         $presenter = $this->createMock( Shortcode_View_Presenter_Interface::class );
@@ -287,16 +291,20 @@ class Finance_Ajax_Adapter_Test extends TestCase {
         $response_factory = $this->createStub( Json_Response_Factory_Interface::class );
         $response_factory->method( 'create_success_response' )->willReturnCallback(
             static function ( $data, $status = null ) {
-                return new Response( $data, $status ?? 200 );
+                return new Json_Result( $data, $status ?? 200 );
             }
         );
 
         $command_handler = $this->createMock( Set_Purchase_Order_Handler::class );
         $command_handler->expects( $this->once() )
             ->method( 'handle' )
-            ->with( $this->callback( function ( Set_Purchase_Order_Command $command ): bool {
-                return 42 === $command->invoice_id && 'PO-123' === $command->purchase_order && 'poModal' === $command->modal;
-            } ) )
+            ->with(
+                $this->callback(
+                    function ( Set_Purchase_Order_Command $command ): bool {
+                        return 42 === $command->invoice_id && 'PO-123' === $command->purchase_order && 'poModal' === $command->modal;
+                    }
+                )
+            )
             ->willReturn( true );
 
         $adapter = $this->make_adapter(
@@ -334,9 +342,12 @@ class Finance_Ajax_Adapter_Test extends TestCase {
 
     public function test_direct_construction_without_required_args_fails_fast(): void {
         $this->expectException( \ArgumentCountError::class );
-        $this->assertInstanceOf( Finance_Ajax_Adapter::class, new Finance_Ajax_Adapter(
-            $this->security_service,
-            $this->createStub( Json_Response_Factory_Interface::class )
-        ) );
+        $this->assertInstanceOf(
+            Finance_Ajax_Adapter::class,
+            new Finance_Ajax_Adapter(
+                $this->security_service,
+                $this->createStub( Json_Response_Factory_Interface::class )
+            )
+        );
     }
 }

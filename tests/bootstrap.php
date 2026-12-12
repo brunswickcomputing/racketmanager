@@ -23,8 +23,8 @@ if ( ! class_exists( 'Racketmanager\\Application\\Tournament\\DTO\\Draw_Action_R
     require_once __DIR__ . '/../src/php/Application/Tournament/DTO/Draw_Action_Request_DTO.php';
 }
 
-if ( ! class_exists( 'Racketmanager\\Admin\\DTO\\Championship\\Draw_Action_Response_DTO' ) ) {
-    require_once __DIR__ . '/../src/php/Admin/DTO/Championship/Draw_Action_Response_DTO.php';
+if ( ! class_exists( 'Racketmanager\\Application\\Admin\\DTO\\Championship\\Draw_Action_Response_DTO' ) ) {
+    require_once __DIR__ . '/../src/php/Application/Admin/DTO/Championship/Draw_Action_Response_DTO.php';
 }
 
 if ( ! interface_exists( 'Racketmanager\\Application\\Admin\\Ports\\Action_Guard_Interface' ) ) {
@@ -47,8 +47,8 @@ if ( ! class_exists( 'Racketmanager\\Admin\\Controllers\\Admin_Redirect_Url_Buil
     require_once __DIR__ . '/../src/php/Admin/Controllers/Admin_Redirect_Url_Builder.php';
 }
 
-if ( ! class_exists( 'Racketmanager\\Admin\\DTO\\Tournament_Contact_Action_Result_DTO' ) ) {
-    require_once __DIR__ . '/../src/php/Admin/DTO/Tournament_Contact_Action_Result_DTO.php';
+if ( ! class_exists( 'Racketmanager\\Application\\Admin\\DTO\\Tournament_Contact_Action_Result_DTO' ) ) {
+    require_once __DIR__ . '/../src/php/Application/Admin/DTO/Tournament_Contact_Action_Result_DTO.php';
 }
 
 if ( ! class_exists( 'Racketmanager\\Admin\\Presenters\\Admin_Message_Mapper' ) ) {

@@ -19,9 +19,41 @@ final class Wp_Scheduler_Test extends TestCase {
             $GLOBALS['wp_stubs_next_scheduled_callback'],
             $GLOBALS['wp_stubs_clear_scheduled_hook_callback'],
             $GLOBALS['wp_stubs_schedule_event_callback'],
+            $GLOBALS['wp_stubs_schedule_single_event_callback'],
             $GLOBALS['wp_recurring_events']
         );
         parent::tearDown();
+    }
+
+    public function test_schedule_single_event_returns_true_on_success(): void {
+        $seen = null;
+        $GLOBALS['wp_stubs_schedule_single_event_callback'] = static function ( int $timestamp, string $hook, array $args ) use ( &$seen ): bool {
+            $seen = array( $timestamp, $hook, $args );
+            return true;
+        };
+        $this->assertTrue( ( new Wp_Scheduler() )->schedule_single_event( 123, 'rm_hook', array( 1 ) ) );
+        $this->assertSame( array( 123, 'rm_hook', array( 1 ) ), $seen );
+    }
+
+    public function test_schedule_single_event_returns_false_on_false(): void {
+        $GLOBALS['wp_stubs_schedule_single_event_callback'] = static fn(): bool => false;
+        $this->assertFalse( ( new Wp_Scheduler() )->schedule_single_event( 1, 'rm_hook', array() ) );
+    }
+
+    public function test_schedule_single_event_returns_false_on_wp_error(): void {
+        $GLOBALS['wp_stubs_schedule_single_event_callback'] = static fn() => new \WP_Error( 'fail', 'failed' );
+        $this->assertFalse( ( new Wp_Scheduler() )->schedule_single_event( 1, 'rm_hook', array() ) );
+    }
+
+    public function test_clear_event_delegates_to_clear_scheduled_event(): void {
+        $cleared = false;
+        $GLOBALS['wp_stubs_next_scheduled_callback']       = static fn(): int => 1700000000;
+        $GLOBALS['wp_stubs_clear_scheduled_hook_callback'] = static function () use ( &$cleared ): int {
+            $cleared = true;
+            return 1;
+        };
+        ( new Wp_Scheduler() )->clear_event( 'rm_hook', array( 5 ) );
+        $this->assertTrue( $cleared );
     }
 
     public function test_clear_scheduled_event_clears_hook_when_scheduled(): void {

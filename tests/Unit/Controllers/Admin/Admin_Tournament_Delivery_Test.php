@@ -11,7 +11,7 @@ use Racketmanager\Application\Admin\Ports\Tournament_Draw_Admin_Controller_Inter
 use Racketmanager\Admin\Controllers\Tournament_Information_Admin_Controller;
 use Racketmanager\Admin\Flash\Admin_Flash_Message_Store;
 use Racketmanager\Admin\View_Models\Competitions_Page_View_Model;
-use Racketmanager\Admin\View_Models\Tournament_Draw_Page_View_Model;
+use Racketmanager\Application\Admin\DTO\Tournament_Draw_Page_View_Model;
 use Racketmanager\Admin\View_Models\Tournament_Information_Page_View_Model;
 use Racketmanager\Application\Admin\Ports\Index_Action_Dispatcher_Interface;
 use Racketmanager\Domain\Tournament\Tournament;
@@ -41,6 +41,7 @@ interface Admin_Draw_Controller_Mock_Interface extends Tournament_Draw_Admin_Con
  * separation of the Admin_Tournament screen seam using the real controller, dispatcher and delivery adapters.
  */
 #[AllowMockObjectsWithoutExpectations]
+// phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound -- helper stubs share the file.
 final class Admin_Tournament_Delivery_Test extends TestCase {
     use Creates_Admin_Delivery_Container;
     use Manages_Wordpress_Globals;

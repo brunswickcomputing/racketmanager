@@ -13,7 +13,6 @@ use Racketmanager\Application\Tournament\Queries\Get_Tournament_Query;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Details_DTO;
 use Racketmanager\Domain\Tournament\Tournament;
-use Racketmanager\Infrastructure\Wordpress\Request\Request_Context;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
@@ -25,11 +24,9 @@ final class Get_Tournament_Handler_Test extends TestCase {
         parent::setUp();
         $this->backup_globals();
         $_GET = [];
-        Request_Context::set_query_vars( null );
     }
 
     protected function tearDown(): void {
-        Request_Context::set_query_vars( null );
         $this->restore_globals();
         parent::tearDown();
     }
@@ -104,7 +101,7 @@ final class Get_Tournament_Handler_Test extends TestCase {
         $this->assertFalse( $result->is_error() );
     }
 
-    public function test_handle_resolves_tab_from_query_vars_via_request_context(): void {
+    public function test_handle_uses_tab_from_query(): void {
         $tournament_service = $this->createMockForIntersectionOfInterfaces( array( Tournament_Finder_Interface::class, Tournament_Lookup_Interface::class ) );
         $query_vars         = $this->createMock( Query_Vars_Interface::class );
 
@@ -124,22 +121,13 @@ final class Get_Tournament_Handler_Test extends TestCase {
         $tournament_service->method( 'get_tournaments' )
             ->willReturn( [] );
 
-        $query_vars->method( 'has' )
-            ->willReturnCallback( fn( string $key ) => 'tab' === $key );
-        $query_vars->method( 'get' )
-            ->willReturnCallback(
-                function ( string $key, mixed $fallback = null ): mixed {
-                    return 'tab' === $key ? 'draws' : $fallback;
-                }
-            );
-
         $handler = new Get_Tournament_Handler(
             tournament_finder: $tournament_service,
             tournament_lookup: $tournament_service,
             query_vars: $query_vars
         );
 
-        $query  = new Get_Tournament_Query( tournament: 42 );
+        $query  = new Get_Tournament_Query( tournament: 42, tab: 'draws' );
         $result = $handler->handle( $query );
 
         $this->assertFalse( $result->is_error() );

@@ -865,18 +865,6 @@ parameters:
 			path: src/php/Application/Player/Validators/Player_Input_Validator.php
 
 		-
-			message: '#^Property Racketmanager\\Application\\Tournament\\Notifications\\Send_Tournament_Partner_Removed_Email_Handler\:\:\$racketmanager on left side of \?\? is not nullable nor uninitialized\.$#'
-			identifier: nullCoalesce.initializedProperty
-			count: 1
-			path: src/php/Application/Tournament/Notifications/Send_Tournament_Partner_Removed_Email_Handler.php
-
-		-
-			message: '#^Property Racketmanager\\Application\\Tournament\\Notifications\\Send_Tournament_Payment_Receipt_Email_Handler\:\:\$racketmanager on left side of \?\? is not nullable nor uninitialized\.$#'
-			identifier: nullCoalesce.initializedProperty
-			count: 1
-			path: src/php/Application/Tournament/Notifications/Send_Tournament_Payment_Receipt_Email_Handler.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>competition_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -899,18 +887,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: src/php/Application/Tournament/Notifications/Send_Tournament_Payment_Receipt_Email_Handler.php
-
-		-
-			message: '#^Property Racketmanager\\Application\\Tournament\\Notifications\\Send_Tournament_Pending_Entry_Email_Handler\:\:\$racketmanager on left side of \?\? is not nullable nor uninitialized\.$#'
-			identifier: nullCoalesce.initializedProperty
-			count: 1
-			path: src/php/Application/Tournament/Notifications/Send_Tournament_Pending_Entry_Email_Handler.php
-
-		-
-			message: '#^Property Racketmanager\\Application\\Tournament\\Notifications\\Send_Tournament_Unpaid_Entry_Email_Handler\:\:\$racketmanager on left side of \?\? is not nullable nor uninitialized\.$#'
-			identifier: nullCoalesce.initializedProperty
-			count: 1
-			path: src/php/Application/Tournament/Notifications/Send_Tournament_Unpaid_Entry_Email_Handler.php
 
 		-
 			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Tournament\\Tournament and ''get_end_date'' will always evaluate to true\.$#'
@@ -1703,18 +1679,6 @@ parameters:
 			identifier: nullCoalesce.variable
 			count: 1
 			path: src/php/Infrastructure/Wordpress/Request/Wp_Http_Request.php
-
-		-
-			message: '#^Attribute class JetBrains\\PhpStorm\\NoReturn does not exist\.$#'
-			identifier: attribute.notFound
-			count: 3
-			path: src/php/Infrastructure/Wordpress/Response/Json_Response_Factory.php
-
-		-
-			message: '#^Attribute class JetBrains\\PhpStorm\\NoReturn does not exist\.$#'
-			identifier: attribute.notFound
-			count: 3
-			path: src/php/Infrastructure/Wordpress/Response/Logging_Json_Response_Factory.php
 
 		-
 			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\League and ''get_name'' will always evaluate to true\.$#'

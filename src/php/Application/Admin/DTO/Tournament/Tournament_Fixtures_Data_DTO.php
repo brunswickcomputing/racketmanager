@@ -1,7 +1,7 @@
 <?php
 declare( strict_types=1 );
 
-namespace Racketmanager\Admin\DTO\Tournament;
+namespace Racketmanager\Application\Admin\DTO\Tournament;
 
 /**
  * Carries immutable tournament fixture data for form rendering and submission handling.

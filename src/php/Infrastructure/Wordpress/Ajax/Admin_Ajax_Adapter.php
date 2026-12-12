@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
+use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\Domain\DTO\League\Save_Add_Points_Command;
 use Racketmanager\Exceptions\Clubs_Not_Found_Exception;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
@@ -11,7 +12,6 @@ use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
@@ -89,9 +89,9 @@ class Admin_Ajax_Adapter {
      *
      * @param array $request Request data used to create the add-points command, including the league table entry identifier and points adjustment.
      *
-     * @return Response Success response when the points are saved or no table entry is provided, error response on security, capability, or lookup failure.
+     * @return Json_Result Success response when the points are saved or no table entry is provided, error response on security, capability, or lookup failure.
      */
-    public function save_add_points( array $request = [] ): Response {
+    public function save_add_points( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -127,9 +127,9 @@ class Admin_Ajax_Adapter {
      *
      * @param array $request Request data containing the team identifier and nonce validation data.
      *
-     * @return Response Response containing the resolved home stadium value, or a security error response when nonce validation fails.
+     * @return Json_Result Response containing the resolved home stadium value, or a security error response when nonce validation fails.
      */
-    public function insert_home_stadium( array $request = [] ): Response {
+    public function insert_home_stadium( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -152,9 +152,9 @@ class Admin_Ajax_Adapter {
      *
      * @param array $request Request data, optionally including a competition_id value.
      *
-     * @return Response Success response containing the event dropdown output, or an error response if nonce validation fails.
+     * @return Json_Result Success response containing the event dropdown output, or an error response if nonce validation fails.
      */
-    public function get_event_dropdown( array $request = [] ): Response {
+    public function get_event_dropdown( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -171,9 +171,9 @@ class Admin_Ajax_Adapter {
      *
      * @param array $request Request data, optionally including an event_id value.
      *
-     * @return Response Success response containing the league dropdown output, or an error response if nonce validation fails.
+     * @return Json_Result Success response containing the league dropdown output, or an error response if nonce validation fails.
      */
-    public function get_league_dropdown( array $request = [] ): Response {
+    public function get_league_dropdown( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -190,9 +190,9 @@ class Admin_Ajax_Adapter {
      *
      * @param array $request Request data, optionally including a league_id value.
      *
-     * @return Response Success response containing the season dropdown output, or an error response if nonce validation fails.
+     * @return Json_Result Success response containing the season dropdown output, or an error response if nonce validation fails.
      */
-    public function set_season_dropdown( array $request = [] ): Response {
+    public function set_season_dropdown( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -209,9 +209,9 @@ class Admin_Ajax_Adapter {
      *
      * @param array $request Request data, optionally including league_id and season values.
      *
-     * @return Response Success response containing the match dropdown output, or an error response if nonce validation fails.
+     * @return Json_Result Success response containing the match dropdown output, or an error response if nonce validation fails.
      */
-    public function set_match_dropdown( array $request = [] ): Response {
+    public function set_match_dropdown( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -235,9 +235,9 @@ class Admin_Ajax_Adapter {
      *
      * @param array $request Request data, optionally including a name value to search for.
      *
-     * @return Response Success response containing whether the team exists, or an error response if nonce validation fails.
+     * @return Json_Result Success response containing whether the team exists, or an error response if nonce validation fails.
      */
-    public function check_team_exists( array $request = [] ): Response {
+    public function check_team_exists( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -260,9 +260,9 @@ class Admin_Ajax_Adapter {
      *
      * @param array $request Request data containing the eventId value.
      *
-     * @return Response Success response confirming the constitution was emailed, or an error response if validation, capability, or event lookup fails.
+     * @return Json_Result Success response confirming the constitution was emailed, or an error response if validation, capability, or event lookup fails.
      */
-    public function email_constitution( array $request = [] ): Response {
+    public function email_constitution( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -294,9 +294,9 @@ class Admin_Ajax_Adapter {
      *
      * @param array $request Request data containing competitionId and season values.
      *
-     * @return Response Success response containing the notification result message, or an error response if validation, capability, competition, season, or entry type checks fail.
+     * @return Json_Result Success response containing the notification result message, or an error response if validation, capability, competition, season, or entry type checks fail.
      */
-    public function notify_competition_entries_open( array $request = [] ): Response {
+    public function notify_competition_entries_open( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -346,9 +346,9 @@ class Admin_Ajax_Adapter {
      *
      * @param array $request Request data, including the tournamentId value.
      *
-     * @return Response Success response with the number of notifications sent, or an error response if nonce validation, capability checks, notification sending, or tournament validation fails.
+     * @return Json_Result Success response with the number of notifications sent, or an error response if nonce validation, capability checks, notification sending, or tournament validation fails.
      */
-    public function notify_tournament_entries_open( array $request = [] ): Response {
+    public function notify_tournament_entries_open( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -381,9 +381,9 @@ class Admin_Ajax_Adapter {
      *
      * @param array $request Request data containing the match identifier.
      *
-     * @return Response Success response containing the notification result message, or an error response when validation fails.
+     * @return Json_Result Success response containing the notification result message, or an error response when validation fails.
      */
-    public function notify_teams_fixture( array $request = [] ): Response {
+    public function notify_teams_fixture( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -416,9 +416,9 @@ class Admin_Ajax_Adapter {
      *
      * @param array $request Request data containing the event identifier.
      *
-     * @return Response Success response when fixture emails are sent, or an error response when validation fails, the event is not found, or no notification is sent.
+     * @return Json_Result Success response when fixture emails are sent, or an error response when validation fails, the event is not found, or no notification is sent.
      */
-    public function send_fixtures( array $request = [] ): Response {
+    public function send_fixtures( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -452,9 +452,9 @@ class Admin_Ajax_Adapter {
      *
      * @param array $request Request data containing the tournament grade and start date.
      *
-     * @return Response Success response containing the calculated tournament dates, or an error response when validation fails or settings are unavailable.
+     * @return Json_Result Success response containing the calculated tournament dates, or an error response when validation fails or settings are unavailable.
      */
-    public function set_tournament_dates( array $request = [] ): Response {
+    public function set_tournament_dates( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -497,9 +497,9 @@ class Admin_Ajax_Adapter {
      *
      * @param string ...$capabilities Capabilities that grant permission to perform the action.
      *
-     * @return Response|null Null when the user has permission, or an error response when permission is denied.
+     * @return Json_Result|null Null when the user has permission, or an error response when permission is denied.
      */
-    private function check_capability( string ...$capabilities ): ?Response {
+    private function check_capability( string ...$capabilities ): ?Json_Result {
         if ( array_any( $capabilities, fn( $capability ) => $this->security_service->current_user_can( $capability ) ) ) {
             return null;
         }
@@ -525,9 +525,9 @@ class Admin_Ajax_Adapter {
      * @param string      $action Nonce action used for verification.
      * @param string|null $override_msg Optional message to use instead of the nonce failure message.
      *
-     * @return Response|null Error response when nonce verification fails, or null when the nonce is valid.
+     * @return Json_Result|null Error response when nonce verification fails, or null when the nonce is valid.
      */
-    private function nonce_failure_response( array $request = [], string $field = self::DEFAULT_NONCE_FIELD, string $action = self::DEFAULT_NONCE_ACTION, ?string $override_msg = null ): ?Response {
+    private function nonce_failure_response( array $request = [], string $field = self::DEFAULT_NONCE_FIELD, string $action = self::DEFAULT_NONCE_ACTION, ?string $override_msg = null ): ?Json_Result {
         $details = $this->verify_nonce_details( $request, $field, $action );
         if ( null === $details ) {
             return null;

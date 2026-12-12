@@ -12,7 +12,7 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Account_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Infrastructure\Wordpress\Response\Json_Response_Factory;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
+use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\RacketManager;
 use Racketmanager\Domain\Communication\Ports\Message_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
@@ -37,7 +37,7 @@ class Account_Ajax_Controller_Test extends TestCase {
     private function assert_controller_delegates(
         string $adapter_method,
         callable $callback,
-        Response $response,
+        Json_Result $response,
         string $expected_output,
         string $controller_method
     ): void {
@@ -73,7 +73,7 @@ class Account_Ajax_Controller_Test extends TestCase {
             static fn( array $req ): bool => ( $req['security'] ?? '' ) === 'test_nonce'
                 && ( $req['log'] ?? '' ) === 'john'
                 && ( $req['get_key'] ?? '' ) === '1',
-            new Response( array( 'msg' => 'ok' ), 200 ),
+            new Json_Result( array( 'msg' => 'ok' ), 200 ),
             '{"msg":"ok"}',
             'login'
         );
@@ -85,7 +85,7 @@ class Account_Ajax_Controller_Test extends TestCase {
         $this->assert_controller_delegates(
             'add_favourite',
             static fn( array $req ): bool => ( $req['type'] ?? '' ) === 'club' && ( $req['id'] ?? 0 ) === 10,
-            new Response( array( 'msg' => 'ok' ), 200 ),
+            new Json_Result( array( 'msg' => 'ok' ), 200 ),
             '{"msg":"ok"}',
             'add_favourite'
         );
@@ -97,7 +97,7 @@ class Account_Ajax_Controller_Test extends TestCase {
         $this->assert_controller_delegates(
             'update_account',
             static fn( array $req ): bool => ( $req['username'] ?? '' ) === 'test@example.com',
-            new Response( array( 'msg' => 'ok' ), 200 ),
+            new Json_Result( array( 'msg' => 'ok' ), 200 ),
             '{"msg":"ok"}',
             'update_account'
         );
@@ -109,7 +109,7 @@ class Account_Ajax_Controller_Test extends TestCase {
         $this->assert_controller_delegates(
             'reset_password',
             static fn( array $req ): bool => ( $req['user_login'] ?? '' ) === 'test@example.com',
-            new Response( array( 'msg' => 'ok' ), 200 ),
+            new Json_Result( array( 'msg' => 'ok' ), 200 ),
             '{"msg":"ok"}',
             'reset_password'
         );

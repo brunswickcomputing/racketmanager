@@ -141,6 +141,8 @@ use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Application\Ports\Site_Info_Interface;
+use Racketmanager\Application\Ports\Template_Renderer_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Competition_Repository;
@@ -1160,8 +1162,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Tournament_Repository_Interface::class ),
                 $c->get( Player_Repository_Interface::class ),
                 $c->get( Mailer_Interface::class ),
-                $c->get( Option_Service::class ),
-                $this->app
+                $c->get( Site_Info_Interface::class ),
+                $c->get( Template_Renderer_Interface::class )
             )
         );
 
@@ -1173,8 +1175,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Player_Repository_Interface::class ),
                 $c->get( Charge_Repository_Interface::class ),
                 $c->get( Mailer_Interface::class ),
-                $c->get( Option_Service::class ),
-                $this->app
+                $c->get( Site_Info_Interface::class ),
+                $c->get( Template_Renderer_Interface::class )
             )
         );
 
@@ -1184,8 +1186,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Tournament_Repository_Interface::class ),
                 $c->get( Player_Repository_Interface::class ),
                 $c->get( Mailer_Interface::class ),
-                $c->get( Option_Service::class ),
-                $this->app
+                $c->get( Site_Info_Interface::class ),
+                $c->get( Template_Renderer_Interface::class )
             )
         );
 
@@ -1195,8 +1197,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Tournament_Repository_Interface::class ),
                 $c->get( Player_Repository_Interface::class ),
                 $c->get( Mailer_Interface::class ),
-                $c->get( Option_Service::class ),
-                $this->app
+                $c->get( Site_Info_Interface::class ),
+                $c->get( Template_Renderer_Interface::class )
             )
         );
     }

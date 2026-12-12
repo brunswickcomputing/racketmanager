@@ -46,7 +46,7 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Request_Guard;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Controller;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
+use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\RacketManager;
@@ -136,13 +136,13 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         );
         $response_factory = $this->createStub( Json_Response_Factory_Interface::class );
         $response_factory->method( 'create_success_response' )->willReturnCallback(
-            static fn( $data = null, $status = null ) => new Response( $data, $status ?? 200 )
+            static fn( $data = null, $status = null ) => new Json_Result( $data, $status ?? 200 )
         );
         $response_factory->method( 'create_error_response' )->willReturnCallback(
-            static fn( $data = null, $status = null ) => new Response( $data, $status ?? 400 )
+            static fn( $data = null, $status = null ) => new Json_Result( $data, $status ?? 400 )
         );
         $response_factory->method( 'create_raw_response' )->willReturnCallback(
-            static fn( $content, $status = null ) => new Response( $content, $status ?? 200 )
+            static fn( $content, $status = null ) => new Json_Result( $content, $status ?? 200 )
         );
 
         if ( null === $view_presenter ) {
@@ -1224,7 +1224,7 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
         $response_factory = $this->createMock( Json_Response_Factory_Interface::class );
         $response_factory->method( 'create_success_response' )->willReturnCallback(
-            static fn( $data = null, $status = null ) => new Response( $data, $status ?? 200 )
+            static fn( $data = null, $status = null ) => new Json_Result( $data, $status ?? 200 )
         );
 
         $adapter = new Frontend_Ajax_Adapter(
@@ -1266,7 +1266,7 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
         $response_factory = $this->createMock( Json_Response_Factory_Interface::class );
         $response_factory->method( 'create_raw_response' )->willReturnCallback(
-            static fn( $content, $status = null ) => new Response( $content, $status ?? 200 )
+            static fn( $content, $status = null ) => new Json_Result( $content, $status ?? 200 )
         );
 
         $view_presenter = $this->createMock( Shortcode_View_Presenter::class );
@@ -1363,7 +1363,7 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
         $response_factory = $this->createMock( Json_Response_Factory_Interface::class );
         $response_factory->method( 'create_success_response' )->willReturnCallback(
-            static fn( $data = null, $status = null ) => new Response( $data, $status ?? 200 )
+            static fn( $data = null, $status = null ) => new Json_Result( $data, $status ?? 200 )
         );
 
         $adapter = new Frontend_Ajax_Adapter(

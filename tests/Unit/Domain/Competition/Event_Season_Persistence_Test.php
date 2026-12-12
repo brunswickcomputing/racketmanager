@@ -96,14 +96,14 @@ final class Event_Season_Persistence_Test extends TestCase {
                 'name'           => 'Open',
                 'type'           => 'singles',
                 'competition_id' => 10,
-                'settings'       => json_encode( $settings ),
-                'seasons'        => json_encode( $seasons ),
+                'settings'       => wp_json_encode( $settings ),
+                'seasons'        => wp_json_encode( $seasons ),
             )
         );
 
 		$this->assertSame( $settings, $event->get_settings() );
 		$this->assertSame( $seasons, $event->get_seasons() );
-		$this->assertSame( json_encode( $seasons ), $event->get_seasons_json() );
+		$this->assertSame( wp_json_encode( $seasons ), $event->get_seasons_json() );
 		$this->assertFalse( $event->update_seasons( $seasons ) );
 		$this->assertTrue( $event->update_seasons( array( '2027' => array( 'name' => '2027' ) ) ) );
 		$this->assertSame( '{"2027":{"name":"2027"}}', $event->get_seasons_json() );
@@ -115,7 +115,9 @@ final class Event_Season_Persistence_Test extends TestCase {
 				'name'           => 'Open',
 				'type'           => 'singles',
 				'competition_id' => 10,
+				// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Legacy payload fixture verifies serialized settings are rejected without deserialization.
 				'settings'       => serialize( array( 'mode' => 'knockout' ) ),
+				// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Legacy payload fixture verifies serialized seasons are rejected without deserialization.
 				'seasons'        => serialize( array( '2026' => array( 'name' => '2026' ) ) ),
 			)
 		);
@@ -135,7 +137,7 @@ final class Event_Season_Persistence_Test extends TestCase {
 		$invalid_name = "Broken\xB1";
 		$event = Event::from_object( (object) array( 'name' => 'Open', 'type' => 'singles', 'competition_id' => 10, 'seasons' => array( '2026' => array( 'name' => $invalid_name ) ) ) );
 		$expected = function_exists( 'mb_convert_encoding' ) ? 'Broken?' : "Broken\u{FFFD}";
-		$this->assertSame( json_encode( array( '2026' => array( 'name' => $expected ) ) ), $event->get_seasons_json() );
+		$this->assertSame( wp_json_encode( array( '2026' => array( 'name' => $expected ) ) ), $event->get_seasons_json() );
 		$this->assertSame( $expected, $event->get_seasons()['2026']['name'] );
 	}
 
@@ -611,7 +613,7 @@ final class Event_Season_Persistence_Test extends TestCase {
 			$guard,
 			$season_service,
 			$event_repo,
-			new Competition_Season_Handler( $comp_service, $finance_service, $season_service, $event_repo, new Competition_Config_Validator_Factory( $comp_service ) )
+			new Competition_Season_Handler( $comp_service, $finance_service, $season_service, $event_repo, new Competition_Config_Validator_Factory( $comp_service ), new \Racketmanager\Infrastructure\Wordpress\Wp_Scheduler() )
 		);
 
 		$query  = array();
@@ -701,7 +703,7 @@ final class Event_Season_Persistence_Test extends TestCase {
 			$guard,
 			$season_service,
 			$event_repo,
-			new Competition_Season_Handler( $comp_service, $finance_service, $season_service, $event_repo, new Competition_Config_Validator_Factory( $comp_service ) )
+			new Competition_Season_Handler( $comp_service, $finance_service, $season_service, $event_repo, new Competition_Config_Validator_Factory( $comp_service ), new \Racketmanager\Infrastructure\Wordpress\Wp_Scheduler() )
 		);
 
 		$query  = array();

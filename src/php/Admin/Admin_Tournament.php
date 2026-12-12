@@ -23,7 +23,7 @@ use Racketmanager\Admin\Controllers\Tournament_Tournaments_Admin_Controller;
 use Racketmanager\Admin\View_Models\Competitions_Page_View_Model;
 use Racketmanager\Admin\View_Models\Contact_Page_View_Model;
 use Racketmanager\Application\Admin\Ports\Admin_Message_Service_Interface;
-use Racketmanager\Admin\View_Models\Tournament_Draw_Page_View_Model;
+use Racketmanager\Application\Admin\DTO\Tournament_Draw_Page_View_Model;
 use Racketmanager\Admin\View_Models\Tournament_Information_Page_View_Model;
 use Racketmanager\Admin\View_Models\Tournament_Fixtures_Page_View_Model;
 use Racketmanager\Admin\View_Models\Tournament_Modify_Page_View_Model;

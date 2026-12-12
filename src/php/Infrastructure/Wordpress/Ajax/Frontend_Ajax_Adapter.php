@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
+use Racketmanager\Application\Ports\Json_Result;
 use DomainException;
 use Exception;
 use LogicException;
@@ -24,7 +25,6 @@ use Racketmanager\Exceptions\Team_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Infrastructure\Security\Target_Season_Validator;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
@@ -137,9 +137,9 @@ class Frontend_Ajax_Adapter {
     /**
      * Creates an unauthorised error response for users who are not logged in.
      *
-     * @return Response Error response indicating that authentication is required to access the feature.
+     * @return Json_Result Error response indicating that authentication is required to access the feature.
      */
-    public function logged_out(): Response {
+    public function logged_out(): Json_Result {
         $msg = __( 'Must be logged in to access this feature', 'racketmanager' );
 
         return $this->response_factory->create_error_response(
@@ -155,9 +155,9 @@ class Frontend_Ajax_Adapter {
     /**
      * Creates an unauthorised error response for users who are not logged in, including a modal alert message indicating that authentication is required.
      *
-     * @return Response Error response with a 401 status code and modal alert content for unauthenticated access.
+     * @return Json_Result Error response with a 401 status code and modal alert content for unauthenticated access.
      */
-    public function logged_out_modal(): Response {
+    public function logged_out_modal(): Json_Result {
         $msg    = __( 'Must be logged in to access this feature', 'racketmanager' );
         $output = Public_Api::show_alert( $msg, 'danger', 'modal' );
 
@@ -175,10 +175,10 @@ class Frontend_Ajax_Adapter {
      *
      * @param array $request Request data containing the nonce, event ID, team ID, and team entry fields to validate and update.
      *
-     * @return Response Success response with the update message when the team is updated, or an error response containing validation or processing details.
+     * @return Json_Result Success response with the update message when the team is updated, or an error response containing validation or processing details.
      * @throws Exception When an unexpected error occurs during team update processing.
      */
-    public function update_team( array $request = [] ): Response {
+    public function update_team( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( $request, self::NONCE_FIELD, 'team-update' );
         if ( $security_error ) {
             return $security_error;
@@ -256,9 +256,9 @@ class Frontend_Ajax_Adapter {
      *
      * @param array $request Request data used to update the player.
      *
-     * @return Response Response indicating success, warning, nonce failure, or validation error.
+     * @return Json_Result Response indicating success, warning, nonce failure, or validation error.
      */
-    public function update_player( array $request = [] ): Response {
+    public function update_player( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( $request, self::NONCE_FIELD, 'racketmanager_update-player' );
         if ( $security_error ) {
             return $security_error;
@@ -301,9 +301,9 @@ class Frontend_Ajax_Adapter {
      *
      * @param array $request Request data containing the event and team identifiers.
      *
-     * @return Response Response containing the team information on success, or validation error details on failure.
+     * @return Json_Result Response containing the team information on success, or validation error details on failure.
      */
-    public function get_team_event_info( array $request = [] ): Response {
+    public function get_team_event_info( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -338,10 +338,10 @@ class Frontend_Ajax_Adapter {
      *
      * @param array $request Request data used to submit the cup entry.
      *
-     * @return Response Response indicating success, nonce failure, login requirement, or validation error.
+     * @return Json_Result Response indicating success, nonce failure, login requirement, or validation error.
      * @throws Throwable When an unexpected error occurs during cup entry submission.
      */
-    public function cup_entry( array $request = [] ): Response {
+    public function cup_entry( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( $request, self::NONCE_FIELD, 'racketmanager_cup-entry' );
         if ( $security_error ) {
             return $security_error;
@@ -393,10 +393,10 @@ class Frontend_Ajax_Adapter {
      *
      * @param array $request Request data used to submit the league entry.
      *
-     * @return Response Response indicating success, nonce failure, authentication failure, or validation error.
+     * @return Json_Result Response indicating success, nonce failure, authentication failure, or validation error.
      * @throws Throwable When an unexpected error occurs during cup entry submission.
      */
-    public function league_entry( array $request = [] ): Response {
+    public function league_entry( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( $request, self::NONCE_FIELD, 'racketmanager_league-entry' );
         if ( $security_error ) {
             return $security_error;
@@ -447,11 +447,11 @@ class Frontend_Ajax_Adapter {
      *
      * @param array $request Request data used to search for players.
      *
-     * @return Response Raw response containing the rendered search results or alert markup, or a nonce failure response.
+     * @return Json_Result Raw response containing the rendered search results or alert markup, or a nonce failure response.
      *
      * @throws Plugin_Exception When the search presenter is not available.
      */
-    public function search_players( array $request = [] ): Response {
+    public function search_players( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_non_modal_html_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -493,10 +493,10 @@ class Frontend_Ajax_Adapter {
      *
      * @param array $request Request data containing the target reference, target ID, tab name, and optional link or season values.
      *
-     * @return Response Raw response containing rendered tab content or an error message.
+     * @return Json_Result Raw response containing rendered tab content or an error message.
      * @throws Plugin_Exception When the target, tab, link ID, or target reference is invalid or missing.
      */
-    public function tab_data( array $request = [] ): Response {
+    public function tab_data( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_plain_text_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -629,9 +629,9 @@ class Frontend_Ajax_Adapter {
      *
      * @param array $request Request data containing the club and event identifiers.
      *
-     * @return Response Raw response containing the generated team order players output, or a nonce failure response.
+     * @return Json_Result Raw response containing the generated team order players output, or a nonce failure response.
      */
-    public function show_team_order_players( array $request = [] ): Response {
+    public function show_team_order_players( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_non_modal_html_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -660,9 +660,9 @@ class Frontend_Ajax_Adapter {
      *
      * @param array $request Request data containing event, team, match, rubber, player, WTN, and optional team assignment values.
      *
-     * @return Response Response containing validation results, updated rubber details, assignment status, or validation errors.
+     * @return Json_Result Response containing validation results, updated rubber details, assignment status, or validation errors.
      */
-    public function validate_team_order( array $request = [] ): Response {
+    public function validate_team_order( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -850,9 +850,9 @@ class Frontend_Ajax_Adapter {
      *
      * @param array $request Request data used to determine the team edit modal content.
      *
-     * @return Response Raw response containing the rendered team edit modal content, or a nonce failure response.
+     * @return Json_Result Raw response containing the rendered team edit modal content, or a nonce failure response.
      */
-    public function show_team_edit_modal( array $request = [] ): Response {
+    public function show_team_edit_modal( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_html_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -883,9 +883,9 @@ class Frontend_Ajax_Adapter {
      *
      * @param array $request Request data containing the event and optional team identifiers.
      *
-     * @return Response Raw response containing the dropdown markup, or a nonce failure response.
+     * @return Json_Result Raw response containing the dropdown markup, or a nonce failure response.
      */
-    public function get_event_team_match_dropdown( array $request = [] ): Response {
+    public function get_event_team_match_dropdown( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_non_modal_html_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -913,9 +913,9 @@ class Frontend_Ajax_Adapter {
      *
      * @param array $request Request data used to retrieve player details.
      *
-     * @return Response Response containing player details or a nonce failure response.
+     * @return Json_Result Response containing player details or a nonce failure response.
      */
-    public function get_player_details( array $request = [] ): Response {
+    public function get_player_details( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( $request );
         if ( $security_error ) {
             return $security_error;
@@ -958,9 +958,9 @@ class Frontend_Ajax_Adapter {
      * @param string      $action Nonce action used for verification.
      * @param string|null $override_msg Optional message used to replace the default nonce failure message.
      *
-     * @return Response|null Error response for nonce failure, or null when the nonce is valid.
+     * @return Json_Result|null Error response for nonce failure, or null when the nonce is valid.
      */
-    private function nonce_failure_response( array $request = [], string $field = self::DEFAULT_NONCE_FIELD, string $action = self::DEFAULT_NONCE_ACTION, ?string $override_msg = null ): ?Response {
+    private function nonce_failure_response( array $request = [], string $field = self::DEFAULT_NONCE_FIELD, string $action = self::DEFAULT_NONCE_ACTION, ?string $override_msg = null ): ?Json_Result {
         $details = $this->verify_nonce_details( $request, $field, $action );
         if ( null === $details ) {
             return null;
@@ -983,9 +983,9 @@ class Frontend_Ajax_Adapter {
      * @param string $field Request field name used to locate the nonce.
      * @param string $action Nonce action used for verification.
      *
-     * @return Response|null Raw HTML error response for a nonce failure, or null when the nonce is valid.
+     * @return Json_Result|null Raw HTML error response for a nonce failure, or null when the nonce is valid.
      */
-    private function nonce_failure_non_modal_html_response( array $request = [], string $field = self::DEFAULT_NONCE_FIELD, string $action = self::DEFAULT_NONCE_ACTION ): ?Response {
+    private function nonce_failure_non_modal_html_response( array $request = [], string $field = self::DEFAULT_NONCE_FIELD, string $action = self::DEFAULT_NONCE_ACTION ): ?Json_Result {
         $details = $this->verify_nonce_details( $request, $field, $action );
         if ( null === $details ) {
             return null;
@@ -1007,9 +1007,9 @@ class Frontend_Ajax_Adapter {
      * @param string $field Request field name used to locate the nonce.
      * @param string $action Nonce action used during verification.
      *
-     * @return Response|null Plain text nonce failure response, or null when the nonce is valid.
+     * @return Json_Result|null Plain text nonce failure response, or null when the nonce is valid.
      */
-    private function nonce_failure_plain_text_response( array $request = [], string $field = self::DEFAULT_NONCE_FIELD, string $action = self::DEFAULT_NONCE_ACTION ): ?Response {
+    private function nonce_failure_plain_text_response( array $request = [], string $field = self::DEFAULT_NONCE_FIELD, string $action = self::DEFAULT_NONCE_ACTION ): ?Json_Result {
         $details = $this->verify_nonce_details( $request, $field, $action );
         if ( null === $details ) {
             return null;
@@ -1031,9 +1031,9 @@ class Frontend_Ajax_Adapter {
      * @param string $field Request field name containing the nonce value.
      * @param string $action Nonce action used during verification.
      *
-     * @return Response|null Raw HTML error response for nonce failure, or null when the nonce is valid.
+     * @return Json_Result|null Raw HTML error response for nonce failure, or null when the nonce is valid.
      */
-    private function nonce_failure_html_response( array $request = [], string $field = self::DEFAULT_NONCE_FIELD, string $action = self::DEFAULT_NONCE_ACTION ): ?Response {
+    private function nonce_failure_html_response( array $request = [], string $field = self::DEFAULT_NONCE_FIELD, string $action = self::DEFAULT_NONCE_ACTION ): ?Json_Result {
         $details = $this->verify_nonce_details( $request, $field, $action );
         if ( null === $details ) {
             return null;

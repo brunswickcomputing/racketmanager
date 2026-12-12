@@ -9,9 +9,9 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Login\Services;
 
+use Racketmanager\Application\Ports\Site_Info_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
 use Racketmanager\Exceptions\Template_Renderer_Missing_Exception;
-use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use WP_Error;
 use WP_User;
 
@@ -23,11 +23,11 @@ readonly class Auth_Service {
     /**
      * Auth_Service constructor.
      *
-     * @param Option_Service                   $option_service    Option service.
+     * @param Site_Info_Interface              $site_info         Site information.
      * @param Template_Renderer_Interface|null $template_renderer Template renderer.
      */
     public function __construct(
-        private Option_Service $option_service,
+        private Site_Info_Interface $site_info,
         private ?Template_Renderer_Interface $template_renderer = null
     ) {
     }
@@ -125,12 +125,12 @@ readonly class Auth_Service {
      */
     public function format_new_user_notification_email( array $wp_new_user_notification_email, WP_User $user ): array {
         $key                                       = get_password_reset_key( $user );
-        $vars['site_name']                         = $this->option_service->get_site_name();
-        $vars['site_url']                          = $this->option_service->get_site_url();
+        $vars['site_name']                         = $this->site_info->get_site_name();
+        $vars['site_url']                          = $this->site_info->get_site_url();
         $vars['user_login']                        = $user->user_login;
         $vars['display_name']                      = $user->display_name;
-        $vars['action_url']                        = $this->option_service->get_site_url() . '/member-password-reset/?key=' . $key . '&login=' . rawurlencode( $user->user_login );
-        $vars['email_link']                        = $this->option_service->get_admin_email();
+        $vars['action_url']                        = $this->site_info->get_site_url() . '/member-password-reset/?key=' . $key . '&login=' . rawurlencode( $user->user_login );
+        $vars['email_link']                        = $this->site_info->get_admin_email();
         $wp_new_user_notification_email['message'] = $this->render_template( 'email-welcome', $vars, 'email' );
         $wp_new_user_notification_email['headers'] = 'Content-Type: text/html; charset=UTF-8';
 
@@ -156,11 +156,11 @@ readonly class Auth_Service {
      * @return string Formatted email HTML message.
      */
     public function format_retrieve_password_email( string $key, string $user_login, object $user_data ): string {
-        $vars['site_name']    = $this->option_service->get_site_name();
-        $vars['site_url']     = $this->option_service->get_site_url();
+        $vars['site_name']    = $this->site_info->get_site_name();
+        $vars['site_url']     = $this->site_info->get_site_url();
         $vars['user_login']   = $user_login;
         $vars['display_name'] = $user_data->display_name;
-        $vars['action_url']   = $this->option_service->get_site_url() . '/member-password-reset/?key=' . $key . '&login=' . rawurlencode( $user_login );
+        $vars['action_url']   = $this->site_info->get_site_url() . '/member-password-reset/?key=' . $key . '&login=' . rawurlencode( $user_login );
         return $this->render_template( 'email-password-reset', $vars, 'email' );
     }
 
@@ -173,11 +173,11 @@ readonly class Auth_Service {
      * @return array
      */
     public function format_password_change_email( array $password_change_mail, array $user_data ): array {
-        $vars['site_name']               = $this->option_service->get_site_name();
-        $vars['site_url']                = $this->option_service->get_site_url();
+        $vars['site_name']               = $this->site_info->get_site_name();
+        $vars['site_url']                = $this->site_info->get_site_url();
         $vars['user_login']              = $user_data['user_login'];
         $vars['display_name']            = $user_data['display_name'];
-        $vars['email_link']              = $this->option_service->get_admin_email();
+        $vars['email_link']              = $this->site_info->get_admin_email();
         $password_change_mail['message'] = $this->render_template( 'email-password-change', $vars, 'email' );
         return $password_change_mail;
     }
@@ -188,8 +188,8 @@ readonly class Auth_Service {
      * @return string Formatted email message.
      */
     public function format_privacy_personal_data_email(): string {
-        $vars['site_name'] = $this->option_service->get_site_name();
-        $vars['site_url']  = $this->option_service->get_site_url();
+        $vars['site_name'] = $this->site_info->get_site_name();
+        $vars['site_url']  = $this->site_info->get_site_url();
         return $this->render_template( 'email-privacy-personal-data', $vars, 'email' );
     }
 
@@ -199,8 +199,8 @@ readonly class Auth_Service {
      * @return string Formatted email message.
      */
     public function format_user_request_action_email(): string {
-        $vars['site_name'] = $this->option_service->get_site_name();
-        $vars['site_url']  = $this->option_service->get_site_url();
+        $vars['site_name'] = $this->site_info->get_site_name();
+        $vars['site_url']  = $this->site_info->get_site_url();
         return $this->render_template( 'email-user-request-action', $vars, 'email' );
     }
 

@@ -9,7 +9,7 @@ namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Cup_Draw_Page_View_Model;
 use Racketmanager\Admin\View_Models\League_Standings_Page_View_Model;
-use Racketmanager\Admin\View_Models\Tournament_Draw_Page_View_Model;
+use Racketmanager\Application\Admin\DTO\Tournament_Draw_Page_View_Model;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use stdClass;
 

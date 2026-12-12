@@ -23,9 +23,8 @@ final class Draw_Action_Dispatcher_Test extends TestCase {
         $guard->expects( self::never() )->method( 'assert_allowed' );
         $dispatcher = new Draw_Action_Dispatcher( $handler, $guard, new Generate_Tournament_Bracket_Handler( $handler ) );
 
-        $this->expectException( \InvalidArgumentException::class );
-        $this->expectExceptionMessage( 'Expected Draw_Action_Request_DTO.' );
-        $dispatcher->handle( new \stdClass() );
+        $this->expectException( \TypeError::class );
+        $dispatcher->handle( new \stdClass() ); // @phpstan-ignore argument.type
     }
 
     public function test_bracket_action_uses_injected_handler_only_after_guard(): void {
@@ -33,19 +32,27 @@ final class Draw_Action_Dispatcher_Test extends TestCase {
         $legacy_service->expects( self::never() )->method( 'set_championship_fixtures' );
         $bracket_service = $this->createMock( Draw_Action_Handler_Interface::class );
         $bracket_service->expects( self::once() )->method( 'set_championship_fixtures' )
-            ->with( self::callback( static fn( Draw_Action_Request_DTO $dto ): bool =>
-                $dto->tournament_id === 5 && $dto->league_id === 12 && $dto->season === '2026'
-                && $dto->post['rounds'][0]['key'] === 'Final'
-            ) )
+            ->with(
+                self::callback(
+                    static fn( Draw_Action_Request_DTO $dto ): bool =>
+                    5 === $dto->tournament_id && 12 === $dto->league_id && '2026' === $dto->season
+                    && 'Final' === $dto->post['rounds'][0]['key']
+                )
+            )
             ->willReturn( new Action_Result_DTO( 'Fixtures replaced', Admin_Message_Type::SUCCESS ) );
         $guard = $this->createMock( Action_Guard_Interface::class );
         $guard->expects( self::once() )->method( 'assert_allowed' )
             ->with( 'racketmanager_nonce', 'racketmanager_add_championship-fixtures', 'edit_matches' );
         $dispatcher = new Draw_Action_Dispatcher( $legacy_service, $guard, new Generate_Tournament_Bracket_Handler( $bracket_service ) );
-        $dto = new Draw_Action_Request_DTO( 5, 12, '2026', [
-            'action' => 'replace',
-            'rounds' => [ [ 'round' => 1, 'key' => 'Final', 'match_date' => '2026-07-20', 'num_matches' => 1 ] ],
-        ] );
+        $dto = new Draw_Action_Request_DTO(
+            5,
+            12,
+            '2026',
+            [
+                'action' => 'replace',
+                'rounds' => [ [ 'round' => 1, 'key' => 'Final', 'match_date' => '2026-07-20', 'num_matches' => 1 ] ],
+            ]
+        );
         $response = $dispatcher->handle( $dto );
         self::assertSame( 'Fixtures replaced', $response->message );
         self::assertSame( 'fixtures', $response->tab_override );
@@ -68,23 +75,36 @@ final class Draw_Action_Dispatcher_Test extends TestCase {
         $handler = new class( $calls ) implements Draw_Action_Handler_Interface {
             /** @var array<int,array{method:string,args:array}> */
             public array $calls;
-            public function __construct( array &$calls ) { $this->calls = &$calls; }
+            public function __construct( array &$calls ) {
+                $this->calls = &$calls; }
 
-            public function handle_league_teams_action( Draw_Action_Request_DTO $dto ): Action_Result_DTO { $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() ); return new Action_Result_DTO(); }
-            public function add_teams_to_league( Draw_Action_Request_DTO $dto ): Action_Result_DTO { $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() ); return new Action_Result_DTO(); }
-            public function manage_fixtures_in_league( Draw_Action_Request_DTO $dto ): Action_Result_DTO { $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() ); return new Action_Result_DTO(); }
+            public function handle_league_teams_action( Draw_Action_Request_DTO $dto ): Action_Result_DTO {
+                $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() );
+                return new Action_Result_DTO(); }
+            public function add_teams_to_league( Draw_Action_Request_DTO $dto ): Action_Result_DTO {
+                $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() );
+                return new Action_Result_DTO(); }
+            public function manage_fixtures_in_league( Draw_Action_Request_DTO $dto ): Action_Result_DTO {
+                $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() );
+                return new Action_Result_DTO(); }
 
             public function rank_teams( Draw_Action_Request_DTO $dto, string $mode ): Action_Result_DTO {
                 $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array( 'mode' => $mode ) );
                 return new Action_Result_DTO( 'ok', Admin_Message_Type::SUCCESS );
             }
 
-            public function start_finals( Draw_Action_Request_DTO $dto ): Action_Result_DTO { $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() ); return new Action_Result_DTO(); }
-            public function update_final_results( Draw_Action_Request_DTO $dto ): Action_Result_DTO { $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() ); return new Action_Result_DTO(); }
-            public function set_championship_fixtures( Draw_Action_Request_DTO $dto ): Action_Result_DTO { $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() ); return new Action_Result_DTO(); }
+            public function start_finals( Draw_Action_Request_DTO $dto ): Action_Result_DTO {
+                $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() );
+                return new Action_Result_DTO(); }
+            public function update_final_results( Draw_Action_Request_DTO $dto ): Action_Result_DTO {
+                $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() );
+                return new Action_Result_DTO(); }
+            public function set_championship_fixtures( Draw_Action_Request_DTO $dto ): Action_Result_DTO {
+                $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() );
+                return new Action_Result_DTO(); }
         };
 
-        $guard = new class implements Action_Guard_Interface {
+        $guard = new class() implements Action_Guard_Interface {
             public function assert_allowed( string $nonce_field, string $nonce_action, string $capability ): void {
                 // no-op for unit test
             }
@@ -123,20 +143,36 @@ final class Draw_Action_Dispatcher_Test extends TestCase {
         $handler = new class( $calls ) implements Draw_Action_Handler_Interface {
             /** @var array<int,array{method:string,args:array}> */
             public array $calls;
-            public function __construct( array &$calls ) { $this->calls = &$calls; }
+            public function __construct( array &$calls ) {
+                $this->calls = &$calls; }
 
-            public function handle_league_teams_action( Draw_Action_Request_DTO $dto ): Action_Result_DTO { $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() ); return new Action_Result_DTO(); }
-            public function add_teams_to_league( Draw_Action_Request_DTO $dto ): Action_Result_DTO { $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() ); return new Action_Result_DTO(); }
-            public function manage_fixtures_in_league( Draw_Action_Request_DTO $dto ): Action_Result_DTO { $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() ); return new Action_Result_DTO(); }
-            public function rank_teams( Draw_Action_Request_DTO $dto, string $mode ): Action_Result_DTO { $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array( 'mode' => $mode ) ); return new Action_Result_DTO(); }
-            public function start_finals( Draw_Action_Request_DTO $dto ): Action_Result_DTO { $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() ); return new Action_Result_DTO(); }
-            public function update_final_results( Draw_Action_Request_DTO $dto ): Action_Result_DTO { $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() ); return new Action_Result_DTO(); }
-            public function set_championship_fixtures( Draw_Action_Request_DTO $dto ): Action_Result_DTO { $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() ); return new Action_Result_DTO(); }
+            public function handle_league_teams_action( Draw_Action_Request_DTO $dto ): Action_Result_DTO {
+                $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() );
+                return new Action_Result_DTO(); }
+            public function add_teams_to_league( Draw_Action_Request_DTO $dto ): Action_Result_DTO {
+                $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() );
+                return new Action_Result_DTO(); }
+            public function manage_fixtures_in_league( Draw_Action_Request_DTO $dto ): Action_Result_DTO {
+                $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() );
+                return new Action_Result_DTO(); }
+            public function rank_teams( Draw_Action_Request_DTO $dto, string $mode ): Action_Result_DTO {
+                $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array( 'mode' => $mode ) );
+                return new Action_Result_DTO(); }
+            public function start_finals( Draw_Action_Request_DTO $dto ): Action_Result_DTO {
+                $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() );
+                return new Action_Result_DTO(); }
+            public function update_final_results( Draw_Action_Request_DTO $dto ): Action_Result_DTO {
+                $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() );
+                return new Action_Result_DTO(); }
+            public function set_championship_fixtures( Draw_Action_Request_DTO $dto ): Action_Result_DTO {
+                $this->calls[] = array( 'method' => __FUNCTION__, 'args' => array() );
+                return new Action_Result_DTO(); }
         };
 
         $guard = new class( $guard_calls ) implements Action_Guard_Interface {
             public int $guard_calls;
-            public function __construct( int &$guard_calls ) { $this->guard_calls = &$guard_calls; }
+            public function __construct( int &$guard_calls ) {
+                $this->guard_calls = &$guard_calls; }
             public function assert_allowed( string $nonce_field, string $nonce_action, string $capability ): void {
                 ++$this->guard_calls;
             }

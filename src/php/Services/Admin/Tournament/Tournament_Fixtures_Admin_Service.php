@@ -11,7 +11,7 @@ namespace Racketmanager\Services\Admin\Tournament;
 
 use Racketmanager\Application\Tournament\Ports\Tournament_Fixtures_Admin_Service_Interface;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
-use Racketmanager\Admin\DTO\Tournament\Tournament_Fixtures_Data_DTO;
+use Racketmanager\Application\Admin\DTO\Tournament\Tournament_Fixtures_Data_DTO;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Fixture_Service;

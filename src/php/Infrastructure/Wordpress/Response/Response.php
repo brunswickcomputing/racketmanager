@@ -3,89 +3,62 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Response;
 
+use Racketmanager\Application\Ports\Json_Result;
+
 /**
- * Encapsulate a response that can be sent to the browser
+ * Maps an Application Json_Result to WordPress output.
  */
-class Response {
+final readonly class Response {
     /**
-     * @var mixed
-     */
-    private mixed $content;
-
-    /**
-     * @var int|null
-     */
-    private ?int $status_code;
-
-    /**
-     * @var array
-     */
-    private array $headers;
-
-    /**
-     * Response constructor.
+     * Constructor.
      *
-     * @param mixed $content
-     * @param int|null $status_code
-     * @param array $headers
+     * @param Json_Result $result Result to send.
      */
-    public function __construct( mixed $content, ?int $status_code = null, array $headers = [] ) {
-        $this->content     = $content;
-        $this->status_code = $status_code;
-        $this->headers     = $headers;
+    public function __construct( private Json_Result $result ) {
     }
 
     /**
-     * Send the response and headers
+     * Map a result to a sendable response.
+     *
+     * @param Json_Result $result Result to send.
+     * @return self
+     */
+    public static function from_result( Json_Result $result ): self {
+        return new self( $result );
+    }
+
+    /**
+     * Send the response and headers.
      *
      * @return void
      */
     public function send(): void {
-        if ( is_array( $this->content ) && isset( $this->content['success'] ) ) {
-            $data = $this->content['data'] ?? null;
-            if ( $this->content['success'] ) {
-                wp_send_json_success( $data, $this->status_code );
+        $content     = $this->result->content;
+        $status_code = $this->result->status_code;
+        if ( is_array( $content ) && isset( $content['success'] ) ) {
+            $data = $content['data'] ?? null;
+            if ( $content['success'] ) {
+                wp_send_json_success( $data, $status_code );
             } else {
-                wp_send_json_error( $data, $this->status_code );
+                wp_send_json_error( $data, $status_code );
             }
         }
 
-        foreach ( $this->headers as $name => $value ) {
+        foreach ( $this->result->headers as $name => $value ) {
             header( "$name: $value" );
         }
 
-        if ( $this->status_code ) {
-            status_header( $this->status_code );
+        if ( $status_code ) {
+            status_header( $status_code );
         }
 
-        if ( is_array( $this->content ) || is_object( $this->content ) ) {
+        if ( is_array( $content ) || is_object( $content ) ) {
             if ( ! headers_sent() ) {
                 header( 'Content-Type: application/json; charset=UTF-8' );
             }
-            echo wp_json_encode( $this->content );
+            echo wp_json_encode( $content );
         } else {
-            echo $this->content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            echo $content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         }
-    }
-
-    /**
-     * @return mixed
-     */
-    public function get_content(): mixed {
-        return $this->content;
-    }
-
-    /**
-     * @return int|null
-     */
-    public function get_status_code(): ?int {
-        return $this->status_code;
-    }
-
-    /**
-     * @return array
-     */
-    public function get_headers(): array {
-        return $this->headers;
     }
 }

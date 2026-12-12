@@ -14,9 +14,8 @@ use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
 use Racketmanager\Domain\Tournament\Tournament;
-use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\Public\Shortcodes;
-use Racketmanager\RacketManager;
+use Racketmanager\Application\Ports\Site_Info_Interface;
+use Racketmanager\Application\Ports\Template_Renderer_Interface;
 
 final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase {
     private Invoice_Repository_Interface $invoice_repository;
@@ -24,8 +23,8 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
     private Player_Repository_Interface $player_repository;
     private Charge_Repository_Interface $charge_repository;
     private Mailer_Interface $mailer;
-    private Option_Service $option_service;
-    private RacketManager $app;
+    private Site_Info_Interface $site_info;
+    private Template_Renderer_Interface $template_renderer;
 
     protected function setUp(): void {
         parent::setUp();
@@ -34,8 +33,8 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
         $this->player_repository     = $this->createStub( Player_Repository_Interface::class );
         $this->charge_repository     = $this->createStub( Charge_Repository_Interface::class );
         $this->mailer                = $this->createStub( Mailer_Interface::class );
-        $this->option_service        = $this->createStub( Option_Service::class );
-        $this->app                   = $this->createStub( RacketManager::class );
+        $this->site_info = $this->createStub( Site_Info_Interface::class );
+        $this->template_renderer = $this->createStub( Template_Renderer_Interface::class );
     }
 
     public function test_handle_returns_false_if_invoice_not_found(): void {
@@ -47,8 +46,8 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
             $this->player_repository,
             $this->charge_repository,
             $this->mailer,
-            $this->option_service,
-            $this->app
+            $this->site_info,
+            $this->template_renderer
         );
 
         $invoice_repository->expects( $this->once() )
@@ -68,8 +67,8 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
             $this->player_repository,
             $this->charge_repository,
             $this->mailer,
-            $this->option_service,
-            $this->app
+            $this->site_info,
+            $this->template_renderer
         );
 
         $invoice = $this->createStub( Invoice::class );
@@ -87,10 +86,9 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
     public function test_handle_renders_receipt_and_sends_email(): void {
         $player_repository     = $this->createMock( Player_Repository_Interface::class );
         $tournament_repository = $this->createMock( Tournament_Repository_Interface::class );
-        $option_service        = $this->createMock( Option_Service::class );
-        $shortcodes            = $this->createMock( Shortcodes::class );
+        $site_info = $this->createMock( Site_Info_Interface::class );
+        $template_renderer = $this->createMock( Template_Renderer_Interface::class );
         $mailer                = $this->createMock( Mailer_Interface::class );
-        $this->app->shortcodes = $shortcodes;
 
         $handler = new Send_Tournament_Payment_Receipt_Email_Handler(
             $this->invoice_repository,
@@ -98,8 +96,8 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
             $player_repository,
             $this->charge_repository,
             $mailer,
-            $option_service,
-            $this->app
+            $site_info,
+            $template_renderer
         );
 
         $charge = (object) array(
@@ -136,13 +134,13 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
             ->with( 5 )
             ->willReturn( $tournament );
 
-        $option_service->expects( $this->once() )
+        $site_info->expects( $this->once() )
             ->method( 'get_confirmation_email' )
             ->with( 'tournament' )
             ->willReturn( 'secretary@example.com' );
 
-        $shortcodes->expects( $this->once() )
-            ->method( 'load_template' )
+        $template_renderer->expects( $this->once() )
+            ->method( 'render' )
             ->with(
                 'tournament-payment-receipt',
                 $this->callback(
@@ -173,14 +171,102 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
         $this->assertTrue( $handler->handle( $invoice ) );
     }
 
+    public function test_handle_renders_receipt_and_sends_email_falls_back_to_admin_email(): void {
+        $player_repository     = $this->createMock( Player_Repository_Interface::class );
+        $tournament_repository = $this->createMock( Tournament_Repository_Interface::class );
+        $site_info = $this->createMock( Site_Info_Interface::class );
+        $template_renderer = $this->createMock( Template_Renderer_Interface::class );
+        $mailer                = $this->createMock( Mailer_Interface::class );
+
+        $handler = new Send_Tournament_Payment_Receipt_Email_Handler(
+            $this->invoice_repository,
+            $tournament_repository,
+            $player_repository,
+            $this->charge_repository,
+            $mailer,
+            $site_info,
+            $template_renderer
+        );
+
+        $charge = (object) array(
+            'competition_id' => 5,
+            'competition'    => (object) array( 'type' => 'tournament', 'name' => 'Club Championships' ),
+            'season'         => '2024',
+        );
+
+        $invoice = $this->createStub( Invoice::class );
+        $invoice->method( 'get_id' )->willReturn( 101 );
+        $invoice->method( 'get_invoice_number' )->willReturn( 2024001 );
+        $invoice->method( 'get_billable_type' )->willReturn( 'player' );
+        $invoice->method( 'get_billable_id' )->willReturn( 10 );
+        $invoice->method( 'get_amount' )->willReturn( '30.00' );
+        $invoice->method( 'get_date' )->willReturn( '2024-05-01' );
+        $invoice->method( 'get_payment_reference' )->willReturn( 'pi_123456789' );
+        $invoice->method( 'get_charge' )->willReturn( $charge );
+        $invoice->method( 'get_charge_id' )->willReturn( 5 );
+
+        $player = $this->createStub( Player::class );
+        $player->method( 'get_fullname' )->willReturn( 'John Entrant' );
+        $player->method( 'get_email' )->willReturn( 'entrant@example.com' );
+
+        $tournament = $this->createStub( Tournament::class );
+        $tournament->method( 'get_name' )->willReturn( 'Club Championships' );
+
+        $player_repository->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( 10 )
+            ->willReturn( $player );
+
+        $tournament_repository->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( 5 )
+            ->willReturn( $tournament );
+
+        $site_info->method( 'get_admin_email' )->willReturn( 'admin@example.com' );
+        $site_info->expects( $this->once() )
+            ->method( 'get_confirmation_email' )
+            ->with( 'tournament' )
+            ->willReturn( '' );
+
+        $template_renderer->expects( $this->once() )
+            ->method( 'render' )
+            ->with(
+                'tournament-payment-receipt',
+                $this->callback(
+                    function ( array $args ) {
+                        return 'Club Championships' === $args['tournament_name']
+                        && $args['invoice'] instanceof Invoice;
+                    }
+                ),
+                'email'
+            )
+            ->willReturn( '<html lang="en-gb">Receipt HTML</html>' );
+
+        $mailer->expects( $this->once() )
+            ->method( 'send' )
+            ->with(
+                $this->stringContains( 'entrant@example.com' ),
+                $this->stringContains( 'Payment Receipt - Club Championships' ),
+                '<html lang="en-gb">Receipt HTML</html>',
+                $this->callback(
+                    function ( array $headers ) {
+                        return in_array( 'From: admin@example.com', $headers, true )
+                        || count( array_filter( $headers, fn( $h ) => str_contains( $h, 'admin@example.com' ) ) ) > 0;
+                    }
+                )
+            )
+            ->willReturn( true );
+
+        $this->assertTrue( $handler->handle( $invoice ) );
+    }
+
     public function test_handle_resolves_charge_from_repository_when_not_on_invoice(): void {
         $player_repository     = $this->createMock( Player_Repository_Interface::class );
         $tournament_repository = $this->createMock( Tournament_Repository_Interface::class );
         $charge_repository     = $this->createMock( Charge_Repository_Interface::class );
-        $option_service        = $this->createStub( Option_Service::class );
-        $shortcodes            = $this->createStub( Shortcodes::class );
+        $site_info = $this->createStub( Site_Info_Interface::class );
+        $template_renderer = $this->createStub( Template_Renderer_Interface::class );
         $mailer                = $this->createMock( Mailer_Interface::class );
-        $this->app->shortcodes = $shortcodes;
 
         $handler = new Send_Tournament_Payment_Receipt_Email_Handler(
             $this->invoice_repository,
@@ -188,8 +274,8 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
             $player_repository,
             $charge_repository,
             $mailer,
-            $option_service,
-            $this->app
+            $site_info,
+            $template_renderer
         );
 
         $charge = new Charge();
@@ -228,10 +314,10 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
             ->with( 7 )
             ->willReturn( $tournament );
 
-        $option_service->method( 'get_confirmation_email' )
+        $site_info->method( 'get_confirmation_email' )
             ->willReturn( 'secretary@example.com' );
 
-        $shortcodes->method( 'load_template' )
+        $template_renderer->method( 'render' )
             ->willReturn( '<html>Receipt</html>' );
 
         $mailer->expects( $this->once() )
@@ -245,10 +331,9 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
         $player_repository     = $this->createMock( Player_Repository_Interface::class );
         $tournament_repository = $this->createMock( Tournament_Repository_Interface::class );
         $charge_repository     = $this->createStub( Charge_Repository_Interface::class );
-        $option_service        = $this->createStub( Option_Service::class );
-        $shortcodes            = $this->createStub( Shortcodes::class );
+        $site_info = $this->createStub( Site_Info_Interface::class );
+        $template_renderer = $this->createStub( Template_Renderer_Interface::class );
         $mailer                = $this->createMock( Mailer_Interface::class );
-        $this->app->shortcodes = $shortcodes;
 
         $handler = new Send_Tournament_Payment_Receipt_Email_Handler(
             $this->invoice_repository,
@@ -256,8 +341,8 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
             $player_repository,
             $charge_repository,
             $mailer,
-            $option_service,
-            $this->app
+            $site_info,
+            $template_renderer
         );
 
         $charge = (object) array(
@@ -299,10 +384,10 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
                 }
             );
 
-        $option_service->method( 'get_confirmation_email' )
+        $site_info->method( 'get_confirmation_email' )
             ->willReturn( 'secretary@example.com' );
 
-        $shortcodes->method( 'load_template' )
+        $template_renderer->method( 'render' )
             ->willReturn( '<html>Receipt</html>' );
 
         $mailer->expects( $this->once() )

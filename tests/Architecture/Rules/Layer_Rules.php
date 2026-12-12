@@ -40,20 +40,10 @@ final class Layer_Rules {
     private const array SUPERGLOBALS = [ '_POST', '_GET', '_REQUEST', '_SERVER', '_COOKIE', '_FILES' ];
 
     /**
-     * Shared Admin DTOs that application command handlers and services depend on
-     * following the domain DTO relocation (audit backlog Step 1).
-     *
-     * Only these 4 explicit shared DTO contracts are excepted from application.no_presentation_imports
-     * and services.no_presentation_imports. All other Admin/Presentation classes and other Admin DTOs
-     * (e.g. Results\Admin_Results_Match_DTO) remain strictly forbidden.
+     * Every class under Presentation\ or Admin\, plus the top-level Racketmanager\Admin god class itself.
+     * Transport DTOs shared with Application live under Application\Admin\DTO, so no exception is needed.
      */
-    private const string SHARED_ADMIN_DTOS_PATTERN = 'DTO\\\\(Tournament_Action_Result_DTO|Tournament_Contact_Action_Result_DTO|Championship\\\\Draw_Action_Response_DTO|Tournament\\\\Tournament_Fixtures_Data_DTO)$';
-
-    /**
-     * Every class under Presentation\ or Admin\, plus the top-level Racketmanager\Admin god class itself,
-     * excepting only the 4 shared Admin DTOs used across application/services.
-     */
-    private const string PRESENTATION_OR_ADMIN = '/^Racketmanager\\\\(Presentation\\\\|Admin\\\\(?!' . self::SHARED_ADMIN_DTOS_PATTERN . ')|Admin$)/i';
+    private const string PRESENTATION_OR_ADMIN = '/^Racketmanager\\\\(Presentation\\\\|Admin\\\\|Admin$)/i';
 
     /** Every concrete class under Services\ — interfaces are excluded by the pattern, but new interfaces must not be declared in Services\ (see Ports_Location_Test); provenance: audit 2026-11, N1/N9. */
     private const string CONCRETE_SERVICES = '/^Racketmanager\\\\Services\\\\(?!.*_Interface$)/i';
@@ -632,7 +622,7 @@ final class Layer_Rules {
                 [ self::APPLICATION ],
                 Rule_Kind::FORBIDDEN_DEPENDENCY,
                 self::APPLICATION_FORBIDDEN_OUTER,
-                Rule_Mode::RATCHET
+                Rule_Mode::STRICT
             ),
             new Layer_Rule(
                 'application.no_wordpress_functions',

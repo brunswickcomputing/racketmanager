@@ -6,7 +6,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Controller;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
+use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\RacketManager;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
@@ -28,7 +28,7 @@ class Club_Ajax_Controller_Test extends TestCase {
     private function assert_controller_delegates(
         string $adapter_method,
         callable $callback,
-        Response $response,
+        Json_Result $response,
         string $expected_output,
         string $controller_method
     ): void {
@@ -61,7 +61,7 @@ class Club_Ajax_Controller_Test extends TestCase {
         $this->assert_controller_delegates(
             'update_club',
             static fn( array $req ): bool => ( $req['club_id'] ?? 0 ) === 12,
-            new Response( array( 'msg' => 'ok' ), 200 ),
+            new Json_Result( array( 'msg' => 'ok' ), 200 ),
             '{"msg":"ok"}',
             'update_club'
         );
@@ -73,7 +73,7 @@ class Club_Ajax_Controller_Test extends TestCase {
         $this->assert_controller_delegates(
             'club_player_request',
             static fn( array $req ): bool => ( $req['club'] ?? 0 ) === 9,
-            new Response( array( 'msg' => 'ok' ), 200 ),
+            new Json_Result( array( 'msg' => 'ok' ), 200 ),
             '{"msg":"ok"}',
             'club_player_request'
         );
@@ -85,7 +85,7 @@ class Club_Ajax_Controller_Test extends TestCase {
         $this->assert_controller_delegates(
             'club_player_remove',
             static fn( array $req ): bool => ( $req['club_player'] ?? array() ) === array( 3, 4 ),
-            new Response( 'removed', 200 ),
+            new Json_Result( 'removed', 200 ),
             'removed',
             'club_player_remove'
         );
@@ -97,7 +97,7 @@ class Club_Ajax_Controller_Test extends TestCase {
         $this->assert_controller_delegates(
             'show_club_role_modal',
             static fn( array $req ): bool => ( $req['clubRoleId'] ?? 0 ) === 9 && ( $req['modal'] ?? '' ) === 'roleModal',
-            new Response( '<div>modal</div>', 200 ),
+            new Json_Result( '<div>modal</div>', 200 ),
             '<div>modal</div>',
             'show_club_role_modal'
         );
@@ -109,7 +109,7 @@ class Club_Ajax_Controller_Test extends TestCase {
         $this->assert_controller_delegates(
             'set_club_role',
             static fn( array $req ): bool => ( $req['clubRoleId'] ?? 0 ) === 9 && ( $req['userId'] ?? 0 ) === 5,
-            new Response( array( 'msg' => 'ok' ), 200 ),
+            new Json_Result( array( 'msg' => 'ok' ), 200 ),
             '{"msg":"ok"}',
             'set_club_role'
         );

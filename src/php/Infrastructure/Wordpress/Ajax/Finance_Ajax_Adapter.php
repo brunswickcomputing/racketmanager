@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
+use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\Application\Finance\Commands\Set_Purchase_Order_Handler;
 use Racketmanager\Infrastructure\Wordpress\Request\Finance\Finance_Request_Parser;
 use Racketmanager\Infrastructure\Wordpress\Request\General\General_Request_Parser;
@@ -12,7 +13,6 @@ use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\Public_Api;
@@ -55,9 +55,9 @@ class Finance_Ajax_Adapter {
      * The response includes a localised login-required message and modal alert markup,
      * and is returned with an unauthorised HTTP status code.
      *
-     * @return Response Error response indicating that the user must be logged in.
+     * @return Json_Result Error response indicating that the user must be logged in.
      */
-    public function logged_out_modal(): Response {
+    public function logged_out_modal(): Json_Result {
         $msg    = __( 'Must be logged in to access this feature', 'racketmanager' );
         $output = Public_Api::show_alert( $msg, 'danger', 'modal' );
 
@@ -76,9 +76,9 @@ class Finance_Ajax_Adapter {
      *
      * @param array $request Request data used for nonce validation and purchase order lookup.
      *
-     * @return Response Raw response containing the rendered purchase order modal or an error response.
+     * @return Json_Result Raw response containing the rendered purchase order modal or an error response.
      */
-    public function show_purchase_order_modal( array $request = [] ): Response {
+    public function show_purchase_order_modal( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_html_response( self::DEFAULT_NONCE_FIELD, self::DEFAULT_NONCE_ACTION, $request );
         if ( $security_error ) {
             return $security_error;
@@ -109,9 +109,9 @@ class Finance_Ajax_Adapter {
      *
      * @param array $request Request data used to build the purchase order command.
      *
-     * @return Response Success response containing updated purchase order details, or error response when validation, security, saving, or invoice lookup fails.
+     * @return Json_Result Success response containing updated purchase order details, or error response when validation, security, saving, or invoice lookup fails.
      */
-    public function set_purchase_order( array $request = [] ): Response {
+    public function set_purchase_order( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( self::NONCE_FIELD, 'purchase-order-update', null, $request );
         if ( $security_error ) {
             return $security_error;
@@ -165,9 +165,9 @@ class Finance_Ajax_Adapter {
      * @param string|null $override_msg Optional message used to replace the default failure message.
      * @param array       $request Request data used to retrieve and validate the nonce value.
      *
-     * @return Response|null Error response for the nonce failure, or null when no failure details are available.
+     * @return Json_Result|null Error response for the nonce failure, or null when no failure details are available.
      */
-    private function nonce_failure_response( string $field, string $action, ?string $override_msg = null, array $request = [] ): ?Response {
+    private function nonce_failure_response( string $field, string $action, ?string $override_msg = null, array $request = [] ): ?Json_Result {
         $details = $this->verify_nonce_details( $field, $action, $request );
         if ( null === $details ) {
             return null;
@@ -186,9 +186,9 @@ class Finance_Ajax_Adapter {
      * @param string $action Nonce action used during verification.
      * @param array  $request Request data containing the nonce field and related values.
      *
-     * @return Response|null Raw HTML response containing the nonce failure alert, or null when nonce verification does not fail.
+     * @return Json_Result|null Raw HTML response containing the nonce failure alert, or null when nonce verification does not fail.
      */
-    private function nonce_failure_html_response( string $field, string $action, array $request = [] ): ?Response {
+    private function nonce_failure_html_response( string $field, string $action, array $request = [] ): ?Json_Result {
         $details = $this->verify_nonce_details( $field, $action, $request );
         if ( null === $details ) {
             return null;

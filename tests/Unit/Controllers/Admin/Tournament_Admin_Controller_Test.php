@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Racketmanager\Admin\Controllers\Tournament_Admin_Controller;
 use Racketmanager\Admin\View_Models\Tournament_Modify_Page_View_Model;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
-use Racketmanager\Admin\DTO\Tournament_Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Tournament_Action_Result_DTO;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Services\Admin\Tournament\Tournament_Action_Dispatcher;

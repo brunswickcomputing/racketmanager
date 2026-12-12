@@ -9,7 +9,6 @@ use Racketmanager\Application\Tournament\Ports\Tournament_Finder_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Domain\Shared\Seo_Slug;
-use Racketmanager\Infrastructure\Wordpress\Request\Request_Context;
 use function __;
 
 /**
@@ -96,7 +95,7 @@ readonly class Get_Tournament_Handler {
             } elseif ( ! empty( $query->match_day ) ) {
                 $tab = 'matches';
             } else {
-                $tab = Request_Context::tab( $this->query_vars ) ?: 'overview';
+                $tab = 'overview';
             }
         }
 

@@ -83,52 +83,6 @@ final class Request_Context_Test extends TestCase {
         $this->assertNull( Request_Context::player_id() );
     }
 
-    public function test_tab_reads_from_get_parameter(): void {
-        $_GET['tab'] = 'matches';
-
-        $query_vars = $this->createMock( Query_Vars_Interface::class );
-        $query_vars->expects( $this->never() )->method( 'get' );
-
-        $result = Request_Context::tab( $query_vars );
-        $this->assertSame( 'matches', $result );
-    }
-
-    public function test_tab_reads_from_passed_query_vars(): void {
-        $query_vars = $this->createMock( Query_Vars_Interface::class );
-        $query_vars->expects( $this->once() )
-            ->method( 'has' )
-            ->with( 'tab' )
-            ->willReturn( true );
-        $query_vars->expects( $this->once() )
-            ->method( 'get' )
-            ->with( 'tab' )
-            ->willReturn( 'draws' );
-
-        $result = Request_Context::tab( $query_vars );
-        $this->assertSame( 'draws', $result );
-    }
-
-    public function test_tab_reads_from_static_query_vars(): void {
-        $query_vars = $this->createMock( Query_Vars_Interface::class );
-        $query_vars->expects( $this->once() )
-            ->method( 'has' )
-            ->with( 'tab' )
-            ->willReturn( true );
-        $query_vars->expects( $this->once() )
-            ->method( 'get' )
-            ->with( 'tab' )
-            ->willReturn( 'overview' );
-
-        Request_Context::set_query_vars( $query_vars );
-
-        $result = Request_Context::tab();
-        $this->assertSame( 'overview', $result );
-    }
-
-    public function test_tab_returns_null_when_not_found(): void {
-        $this->assertNull( Request_Context::tab() );
-    }
-
     public function test_post_and_request_helpers_return_superglobals(): void {
         $_POST = [ 'test_field' => 'value1' ];
         $_REQUEST = [ 'nonce_field' => 'value2' ];

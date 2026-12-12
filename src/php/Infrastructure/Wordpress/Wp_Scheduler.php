@@ -10,10 +10,38 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress;
 
+use Racketmanager\Application\Ports\Scheduler_Interface;
+
 /**
  * Encapsulates WordPress cron scheduling and hook clearing operations.
  */
-final class Wp_Scheduler {
+final class Wp_Scheduler implements Scheduler_Interface {
+    /**
+     * Clear a scheduled event if one exists.
+     *
+     * @param string            $name Event hook name.
+     * @param array<int, mixed> $args Event arguments.
+     *
+     * @return void
+     */
+    public function clear_event( string $name, array $args ): void {
+        self::clear_scheduled_event( $name, $args );
+    }
+
+    /**
+     * Schedule a single event.
+     *
+     * @param int               $timestamp Unix timestamp.
+     * @param string            $name      Event hook name.
+     * @param array<int, mixed> $args      Event arguments.
+     *
+     * @return bool True when scheduled.
+     */
+    public function schedule_single_event( int $timestamp, string $name, array $args ): bool {
+        $res = wp_schedule_single_event( $timestamp, $name, $args );
+        return ! ( false === $res || is_wp_error( $res ) );
+    }
+
     /**
      * Clear scheduled event hook.
      *

@@ -365,8 +365,8 @@ class Modular_Service_Providers_Test extends TestCase {
             $this->createStub( \Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface::class ),
             $this->createStub( \Racketmanager\Domain\Player\Ports\Player_Repository_Interface::class ),
             $this->createStub( \Racketmanager\Application\Mail\Mailer_Interface::class ),
-            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
-            $this->app
+            $this->createStub( \Racketmanager\Application\Ports\Site_Info_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Ports\Template_Renderer_Interface::class )
         );
 
         $provider = new Competition_Service_Provider( $this->app );

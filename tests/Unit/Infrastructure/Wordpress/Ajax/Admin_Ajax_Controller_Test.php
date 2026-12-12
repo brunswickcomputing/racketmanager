@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
+use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
 require_once __DIR__ . '/../../../../wp-stubs.php';
@@ -40,11 +40,14 @@ final class Admin_Ajax_Controller_Test extends TestCase {
         $controller = new Admin_Ajax_Controller( $this->createStub( Admin_Ajax_Adapter::class ), new Wp_Http_Request() );
         $request    = $controller->get_request();
 
-        $this->assertSame( [
-            'action'        => 'racketmanager_get_event_dropdown',
-            'shared'        => 'from_post',
-            'competitionId' => '10',
-        ], $request );
+        $this->assertSame(
+            [
+                'action'        => 'racketmanager_get_event_dropdown',
+                'shared'        => 'from_post',
+                'competitionId' => '10',
+            ],
+            $request
+        );
     }
 
     public function test_save_add_points_passes_request_to_adapter(): void {
@@ -54,7 +57,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
         $adapter->expects( $this->once() )
             ->method( 'save_add_points' )
             ->with( [ 'racketmanager_nonce' => 'valid', 'matchId' => '5' ] )
-            ->willReturn( new Response( [ 'msg' => 'saved' ], 200 ) );
+            ->willReturn( new Json_Result( [ 'msg' => 'saved' ], 200 ) );
 
         $this->expectOutputString( '{"msg":"saved"}' );
 
@@ -69,7 +72,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
         $adapter->expects( $this->once() )
             ->method( 'get_event_dropdown' )
             ->with( [ 'security' => 'sec_nonce', 'competitionId' => '2' ] )
-            ->willReturn( new Response( '<select></select>', 200 ) );
+            ->willReturn( new Json_Result( '<select></select>', 200 ) );
 
         $this->expectOutputString( '<select></select>' );
 
@@ -84,7 +87,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
         $adapter->expects( $this->once() )
             ->method( 'get_league_dropdown' )
             ->with( [ 'security' => 'sec_nonce', 'eventId' => '3' ] )
-            ->willReturn( new Response( '<select></select>', 200 ) );
+            ->willReturn( new Json_Result( '<select></select>', 200 ) );
 
         $this->expectOutputString( '<select></select>' );
 
@@ -99,7 +102,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
         $adapter->expects( $this->once() )
             ->method( 'set_season_dropdown' )
             ->with( [ 'security' => 'sec_nonce', 'leagueId' => '4' ] )
-            ->willReturn( new Response( '<select></select>', 200 ) );
+            ->willReturn( new Json_Result( '<select></select>', 200 ) );
 
         $this->expectOutputString( '<select></select>' );
 
@@ -114,7 +117,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
         $adapter->expects( $this->once() )
             ->method( 'set_match_dropdown' )
             ->with( [ 'security' => 'sec_nonce', 'leagueId' => '4' ] )
-            ->willReturn( new Response( '<select></select>', 200 ) );
+            ->willReturn( new Json_Result( '<select></select>', 200 ) );
 
         $this->expectOutputString( '<select></select>' );
 
@@ -129,7 +132,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
         $adapter->expects( $this->once() )
             ->method( 'check_team_exists' )
             ->with( [ 'security' => 'sec_nonce', 'title' => 'Team A' ] )
-            ->willReturn( new Response( [ 'exists' => false ], 200 ) );
+            ->willReturn( new Json_Result( [ 'exists' => false ], 200 ) );
 
         $this->expectOutputString( '{"exists":false}' );
 
@@ -144,7 +147,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
         $adapter->expects( $this->once() )
             ->method( 'notify_competition_entries_open' )
             ->with( [ 'security' => 'sec_nonce', 'competitionId' => '1' ] )
-            ->willReturn( new Response( [ 'msg' => 'sent' ], 200 ) );
+            ->willReturn( new Json_Result( [ 'msg' => 'sent' ], 200 ) );
 
         $this->expectOutputString( '{"msg":"sent"}' );
 
@@ -159,7 +162,7 @@ final class Admin_Ajax_Controller_Test extends TestCase {
         $adapter->expects( $this->once() )
             ->method( 'send_fixtures' )
             ->with( [ 'security' => 'sec_nonce', 'eventId' => '2' ] )
-            ->willReturn( new Response( [ 'msg' => 'sent' ], 200 ) );
+            ->willReturn( new Json_Result( [ 'msg' => 'sent' ], 200 ) );
 
         $this->expectOutputString( '{"msg":"sent"}' );
 

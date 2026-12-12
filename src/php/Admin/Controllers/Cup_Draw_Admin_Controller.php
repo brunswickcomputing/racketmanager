@@ -15,7 +15,7 @@ use Racketmanager\Admin\View_Models\Cup_Draw_Page_View_Model;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Application\Tournament\DTO\Draw_Action_Request_DTO;
-use Racketmanager\Admin\DTO\Championship\Draw_Action_Response_DTO;
+use Racketmanager\Application\Admin\DTO\Championship\Draw_Action_Response_DTO;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;

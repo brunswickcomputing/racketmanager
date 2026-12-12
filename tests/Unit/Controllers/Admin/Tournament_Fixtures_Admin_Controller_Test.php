@@ -8,8 +8,8 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Racketmanager\Admin\Controllers\Tournament_Fixtures_Admin_Controller;
 use Racketmanager\Admin\View_Models\Tournament_Fixtures_Page_View_Model;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
-use Racketmanager\Admin\DTO\Championship\Draw_Action_Response_DTO;
-use Racketmanager\Admin\DTO\Tournament\Tournament_Fixtures_Data_DTO;
+use Racketmanager\Application\Admin\DTO\Championship\Draw_Action_Response_DTO;
+use Racketmanager\Application\Admin\DTO\Tournament\Tournament_Fixtures_Data_DTO;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
@@ -23,8 +23,7 @@ use ReflectionObject;
 require_once __DIR__ . '/../../../wp-stubs.php';
 
 #[AllowMockObjectsWithoutExpectations]
-final
-class Tournament_Fixtures_Admin_Controller_Test extends TestCase {
+final class Tournament_Fixtures_Admin_Controller_Test extends TestCase {
 
     protected function tearDown(): void {
         unset( $_SERVER['REQUEST_METHOD'] );
@@ -126,9 +125,11 @@ class Tournament_Fixtures_Admin_Controller_Test extends TestCase {
 
         $tournament = $this->create_tournament_instance( 1, 'Club Championship', '2026' );
         $league     = $this->create_mock_league(
-            new class {
-                public function get_finals($key) { return ['key' => $key]; }
-                public function get_final_teams($key) { return []; }
+            new class() {
+                public function get_finals( $key ) {
+                    return [ 'key' => $key ]; }
+                public function get_final_teams( $key ) {
+                    return []; }
             }
         );
 
@@ -148,14 +149,14 @@ class Tournament_Fixtures_Admin_Controller_Test extends TestCase {
 
         $fixtures_admin_service = $this->createMock( Tournament_Fixtures_Admin_Service::class );
         $fixtures_admin_service->method( 'prepare_fixtures_data' )->willReturn(
-            new \Racketmanager\Admin\DTO\Tournament\Tournament_Fixtures_Data_DTO(
+            new Tournament_Fixtures_Data_DTO(
                 league: $league,
                 tournament: $tournament,
                 competition: $league->event->competition,
                 season: '2026',
                 form_title: 'Edit Fixture',
                 submit_title: 'Edit Fixture',
-                fixtures: array($fixture),
+                fixtures: array( $fixture ),
                 edit: true,
                 bulk: false,
                 is_finals: false,
@@ -256,20 +257,20 @@ class Tournament_Fixtures_Admin_Controller_Test extends TestCase {
         return $tournament;
     }
 
-    private function set_property( object $object, string $property_name, mixed $value ): void {
-        $reflection = new ReflectionObject( $object );
+    private function set_property( object $target, string $property_name, mixed $value ): void {
+        $reflection = new ReflectionObject( $target );
 
         while ( false !== $reflection ) {
             if ( $reflection->hasProperty( $property_name ) ) {
                 $property = $reflection->getProperty( $property_name );
                 $property->setAccessible( true );
-                $property->setValue( $object, $value );
+                $property->setValue( $target, $value );
                 return;
             }
 
             $reflection = $reflection->getParentClass();
         }
 
-        self::fail( sprintf( 'Property "%s" not found on %s', $property_name, $object::class ) );
+        self::fail( sprintf( 'Property "%s" not found on %s', $property_name, $target::class ) );
     }
 }

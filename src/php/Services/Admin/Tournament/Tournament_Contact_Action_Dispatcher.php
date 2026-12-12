@@ -11,19 +11,36 @@ namespace Racketmanager\Services\Admin\Tournament;
 
 use Racketmanager\Application\Admin\Ports\Tournament_Contact_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
-use Racketmanager\Admin\DTO\Tournament_Contact_Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Tournament_Contact_Action_Result_DTO;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Tournament_Service;
 
-readonly final class Tournament_Contact_Action_Dispatcher implements Tournament_Contact_Action_Dispatcher_Interface {
+/**
+ * Dispatches tournament contact admin actions.
+ */
+final readonly class Tournament_Contact_Action_Dispatcher implements Tournament_Contact_Action_Dispatcher_Interface {
 
+    /**
+     * Constructor.
+     *
+     * @param Tournament_Service     $tournament_service Tournament service.
+     * @param Action_Guard_Interface $action_guard Action guard.
+     */
     public function __construct(
         private Tournament_Service $tournament_service,
         private Action_Guard_Interface $action_guard,
     ) {
     }
 
+    /**
+     * Handle the contact action.
+     *
+     * @param int|null $tournament_id Tournament id.
+     * @param array    $post Posted data.
+     *
+     * @return Tournament_Contact_Action_Result_DTO
+     */
     public function handle( ?int $tournament_id, array $post ): Tournament_Contact_Action_Result_DTO {
         if ( isset( $post['contactTeamPreview'] ) ) {
             $this->action_guard->assert_allowed( 'racketmanager_nonce', 'racketmanager_contact-teams', 'edit_teams' );

@@ -1,5 +1,6 @@
 <?php
 declare( strict_types=1 );
+// phpcs:disable WordPress.Security.NonceVerification, WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Test fixtures set request globals and capture warnings.
 
 namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
@@ -25,7 +26,7 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Domain\DTO\Competition\Competition_Overview_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
-use Racketmanager\Admin\DTO\Championship\Draw_Action_Response_DTO;
+use Racketmanager\Application\Admin\DTO\Championship\Draw_Action_Response_DTO;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\RacketManager;
 use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
@@ -123,12 +124,16 @@ final class Admin_Cup_Delivery_Test extends TestCase {
 
         $this->redirector->expects( self::once() )
             ->method( 'redirect' )
-            ->with( self::callback( function ( string $url ) {
-                return str_contains( $url, 'page=racketmanager-cups' )
-                    && str_contains( $url, 'view=setup' )
-                    && str_contains( $url, 'competition_id=5' )
-                    && str_contains( $url, 'season=2024' );
-            } ) );
+            ->with(
+                self::callback(
+                    function ( string $url ) {
+                        return str_contains( $url, 'page=racketmanager-cups' )
+                        && str_contains( $url, 'view=setup' )
+                        && str_contains( $url, 'competition_id=5' )
+                        && str_contains( $url, 'season=2024' );
+                    }
+                )
+            );
 
         $this->screen->display_cup_setup_page();
     }
@@ -153,12 +158,16 @@ final class Admin_Cup_Delivery_Test extends TestCase {
 
         $this->redirector->expects( self::once() )
             ->method( 'redirect' )
-            ->with( self::callback( function ( string $url ) {
-                return str_contains( $url, 'page=racketmanager-cups' )
-                    && str_contains( $url, 'view=setup-event' )
-                    && str_contains( $url, 'competition_id=5' )
-                    && str_contains( $url, 'league=12' );
-            } ) );
+            ->with(
+                self::callback(
+                    function ( string $url ) {
+                        return str_contains( $url, 'page=racketmanager-cups' )
+                        && str_contains( $url, 'view=setup-event' )
+                        && str_contains( $url, 'competition_id=5' )
+                        && str_contains( $url, 'league=12' );
+                    }
+                )
+            );
 
         $this->screen->display_setup_event_page();
     }
@@ -183,11 +192,15 @@ final class Admin_Cup_Delivery_Test extends TestCase {
 
         $this->redirector->expects( self::once() )
             ->method( 'redirect' )
-            ->with( self::callback( function ( string $url ) {
-                return str_contains( $url, 'page=racketmanager-cups' )
-                    && str_contains( $url, 'view=plan' )
-                    && str_contains( $url, 'tab=config' );
-            } ) );
+            ->with(
+                self::callback(
+                    function ( string $url ) {
+                        return str_contains( $url, 'page=racketmanager-cups' )
+                        && str_contains( $url, 'view=plan' )
+                        && str_contains( $url, 'tab=config' );
+                    }
+                )
+            );
 
         $this->screen->display_cup_plan_page();
     }
@@ -199,11 +212,13 @@ final class Admin_Cup_Delivery_Test extends TestCase {
 
         $this->draw_action_dispatcher->expects( self::once() )
             ->method( 'handle' )
-            ->willReturn( new Draw_Action_Response_DTO(
-                message: 'Team ranking saved',
-                message_type: Admin_Message_Type::SUCCESS,
-                tab_override: 'preliminary'
-            ) );
+            ->willReturn(
+                new Draw_Action_Response_DTO(
+                    message: 'Team ranking saved',
+                    message_type: Admin_Message_Type::SUCCESS,
+                    tab_override: 'preliminary'
+                )
+            );
 
         $this->flash_store->expects( self::once() )
             ->method( 'set' )
@@ -215,11 +230,15 @@ final class Admin_Cup_Delivery_Test extends TestCase {
 
         $this->redirector->expects( self::once() )
             ->method( 'redirect' )
-            ->with( self::callback( function ( string $url ) {
-                return str_contains( $url, 'page=racketmanager-cups' )
-                    && str_contains( $url, 'view=draw' )
-                    && str_contains( $url, 'tab=preliminary' );
-            } ) );
+            ->with(
+                self::callback(
+                    function ( string $url ) {
+                        return str_contains( $url, 'page=racketmanager-cups' )
+                        && str_contains( $url, 'view=draw' )
+                        && str_contains( $url, 'tab=preliminary' );
+                    }
+                )
+            );
 
         $this->screen->display_cup_draw_page();
     }
@@ -244,10 +263,14 @@ final class Admin_Cup_Delivery_Test extends TestCase {
 
         $this->redirector->expects( self::once() )
             ->method( 'redirect' )
-            ->with( self::callback( function ( string $url ) {
-                return str_contains( $url, 'page=racketmanager-cups' )
-                    && str_contains( $url, 'view=setup' );
-            } ) );
+            ->with(
+                self::callback(
+                    function ( string $url ) {
+                        return str_contains( $url, 'page=racketmanager-cups' )
+                        && str_contains( $url, 'view=setup' );
+                    }
+                )
+            );
 
         $this->screen->display_cup_setup_page();
     }
@@ -272,11 +295,15 @@ final class Admin_Cup_Delivery_Test extends TestCase {
 
         $this->redirector->expects( self::once() )
             ->method( 'redirect' )
-            ->with( self::callback( function ( string $url ) {
-                return str_contains( $url, 'page=racketmanager-cups' )
-                    && str_contains( $url, 'view=plan' )
-                    && str_contains( $url, 'tab=config' );
-            } ) );
+            ->with(
+                self::callback(
+                    function ( string $url ) {
+                        return str_contains( $url, 'page=racketmanager-cups' )
+                        && str_contains( $url, 'view=plan' )
+                        && str_contains( $url, 'tab=config' );
+                    }
+                )
+            );
 
         $this->screen->display_cup_plan_page();
     }
@@ -288,10 +315,12 @@ final class Admin_Cup_Delivery_Test extends TestCase {
 
         $this->draw_action_dispatcher->expects( self::once() )
             ->method( 'handle' )
-            ->willReturn( new Draw_Action_Response_DTO(
-                message: 'Invalid nonce',
-                message_type: Admin_Message_Type::ERROR
-            ) );
+            ->willReturn(
+                new Draw_Action_Response_DTO(
+                    message: 'Invalid nonce',
+                    message_type: Admin_Message_Type::ERROR
+                )
+            );
 
         $this->flash_store->expects( self::once() )
             ->method( 'set' )
@@ -303,10 +332,14 @@ final class Admin_Cup_Delivery_Test extends TestCase {
 
         $this->redirector->expects( self::once() )
             ->method( 'redirect' )
-            ->with( self::callback( function ( string $url ) {
-                return str_contains( $url, 'page=racketmanager-cups' )
-                    && str_contains( $url, 'view=draw' );
-            } ) );
+            ->with(
+                self::callback(
+                    function ( string $url ) {
+                        return str_contains( $url, 'page=racketmanager-cups' )
+                        && str_contains( $url, 'view=draw' );
+                    }
+                )
+            );
 
         $this->screen->display_cup_draw_page();
     }
@@ -530,11 +563,14 @@ final class Admin_Cup_Delivery_Test extends TestCase {
      */
     private function bind_league_repository( League_Repository_Interface $league_repository ): void {
         $this->container->set( League_Repository_Interface::class, fn() => $league_repository );
-        $this->container->set( League_Query_Service_Interface::class, new \Racketmanager\Services\Competition\League_Query_Service(
-            $league_repository,
-            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
-            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class )
-        ) );
+        $this->container->set(
+            League_Query_Service_Interface::class,
+            new \Racketmanager\Services\Competition\League_Query_Service(
+                $league_repository,
+                $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
+                $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class )
+            )
+        );
         $this->screen = $this->create_screen();
     }
 
@@ -577,19 +613,21 @@ final class Admin_Cup_Delivery_Test extends TestCase {
         $this->competition_service->expects( self::once() )->method( 'get_events_for_competition' )->with( 5, 2024 )->willReturn( array() );
         $this->competition_service->expects( self::once() )->method( 'get_matches_for_competition' )->with( $competition, array( 'season' => 2024, 'final' => 'final' ) )->willReturn( array() );
 
-        $this->flash_store->method( 'pop' )->willReturn( array(
-            'message'      => 'Error with plan details',
-            'message_type' => 'error',
-            'flash_data'   => array(
-                'err_flds'  => array( 'start_time', 'timeIncrement' ),
-                'err_msgs'  => array( 'Start time required', 'Time increment required' ),
-                'form_data' => array(
-                    'startTime'           => '11:30',
-                    'timeIncrement'       => '02:00:00',
-                    'numCourtsAvailable'  => 6,
+        $this->flash_store->method( 'pop' )->willReturn(
+            array(
+                'message'      => 'Error with plan details',
+                'message_type' => 'error',
+                'flash_data'   => array(
+                    'err_flds'  => array( 'start_time', 'timeIncrement' ),
+                    'err_msgs'  => array( 'Start time required', 'Time increment required' ),
+                    'form_data' => array(
+                        'startTime'           => '11:30',
+                        'timeIncrement'       => '02:00:00',
+                        'numCourtsAvailable'  => 6,
+                    ),
                 ),
-            ),
-        ) );
+            )
+        );
 
         ob_start();
         try {
@@ -697,11 +735,14 @@ final class Admin_Cup_Delivery_Test extends TestCase {
 
         $league_repository = $this->createStub( League_Repository_Interface::class );
         $league_repository->method( 'query_matches' )->willReturn( 14 );
-        $this->container->set( League_Query_Service_Interface::class, new \Racketmanager\Services\Competition\League_Query_Service(
-            $league_repository,
-            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
-            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class )
-        ) );
+        $this->container->set(
+            League_Query_Service_Interface::class,
+            new \Racketmanager\Services\Competition\League_Query_Service(
+                $league_repository,
+                $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
+                $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class )
+            )
+        );
         $this->screen = $this->create_screen();
 
         $event = new class( array( $champ_league, $non_champ_league ) ) {
@@ -915,12 +956,16 @@ final class Admin_Cup_Delivery_Test extends TestCase {
 
         $this->redirector->expects( self::once() )
             ->method( 'redirect' )
-            ->with( self::callback( function ( string $url ) {
-                return str_contains( $url, 'page=racketmanager-cups' )
-                    && str_contains( $url, 'view=draw' )
-                    && str_contains( $url, 'league=12' )
-                    && str_contains( $url, 'tab=teams' );
-            } ) );
+            ->with(
+                self::callback(
+                    function ( string $url ) {
+                        return str_contains( $url, 'page=racketmanager-cups' )
+                        && str_contains( $url, 'view=draw' )
+                        && str_contains( $url, 'league=12' )
+                        && str_contains( $url, 'tab=teams' );
+                    }
+                )
+            );
 
         $this->screen->handle_display( 'teams' );
     }

@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Tournament\Ports;
 
+use Racketmanager\Application\Admin\DTO\Tournament\Tournament_Fixtures_Data_DTO;
+
 /**
  * Port for preparing the tournament fixtures admin page data.
  */
@@ -16,10 +18,7 @@ interface Tournament_Fixtures_Admin_Service_Interface {
      * @param int|null    $fixture_id    Fixture id.
      * @param string      $view          View.
      *
-     * @return object
-     *
-     * @phpstan-return \Racketmanager\Admin\DTO\Tournament\Tournament_Fixtures_Data_DTO
-     * @todo P1-7 Move transport DTOs to the Application boundary and restore precise native types.
+     * @return Tournament_Fixtures_Data_DTO
      */
-    public function prepare_fixtures_data( ?int $tournament_id, ?int $league_id, ?string $final_key, ?int $fixture_id, string $view ): object;
+    public function prepare_fixtures_data( ?int $tournament_id, ?int $league_id, ?string $final_key, ?int $fixture_id, string $view ): Tournament_Fixtures_Data_DTO;
 }

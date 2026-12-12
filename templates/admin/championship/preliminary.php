@@ -10,7 +10,7 @@ namespace Racketmanager;
 use BackedEnum;
 use Racketmanager\Admin\View_Models\Cup_Draw_Page_View_Model;
 use Racketmanager\Admin\View_Models\League_Standings_Page_View_Model;
-use Racketmanager\Admin\View_Models\Tournament_Draw_Page_View_Model;
+use Racketmanager\Application\Admin\DTO\Tournament_Draw_Page_View_Model;
 use stdClass;
 
 /** @var Tournament_Draw_Page_View_Model|Cup_Draw_Page_View_Model|League_Standings_Page_View_Model|stdClass $vm */

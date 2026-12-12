@@ -23,7 +23,7 @@ use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Adapter;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
+use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\Public\Shortcodes;
 use Racketmanager\RacketManager;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
@@ -448,7 +448,7 @@ class Ajax_Adapter_Test extends TestCase {
         $resp_factory = $this->createStub( Json_Response_Factory_Interface::class );
         $resp_factory->method( 'create_error_response' )->willReturnCallback(
             static function ( $content, $status = null ) {
-                return new Response( $content, $status ?? 400 );
+                return new Json_Result( $content, $status ?? 400 );
             }
         );
 
@@ -515,6 +515,7 @@ class Ajax_Adapter_Test extends TestCase {
         $club_service->method( 'can_user_update_as_captain' )->willReturn( true );
 
         $comp_service->method( 'get_event_by_id' )->willReturnCallback(
+            // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Callback matches the service signature; the fixture does not depend on the requested id.
             function ( $id ) use ( $event_s ) {
                 return $event_s;
             }
@@ -617,12 +618,13 @@ class Ajax_Adapter_Test extends TestCase {
         $resp_factory = $this->createStub( Json_Response_Factory_Interface::class );
         $resp_factory->method( 'create_raw_response' )->willReturnCallback(
             static function ( $content, $status = null ) {
-                return new Response( $content, $status ?? 200 );
+                return new Json_Result( $content, $status ?? 200 );
             }
         );
 
         $comp_service = $this->createStub( Competition_Service::class );
         $comp_service->method( 'get_by_id' )->willReturnCallback(
+            // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Callback matches the service signature; the fixed fixture does not use the id.
             function ( $id ) {
                 if ( isset( $GLOBALS['test_competition_obj'] ) ) {
                       return $GLOBALS['test_competition_obj'];
@@ -631,6 +633,7 @@ class Ajax_Adapter_Test extends TestCase {
             }
         );
         $comp_service->method( 'get_event_by_id' )->willReturnCallback(
+            // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Callback matches the service signature; the fixed fixture does not use the id.
             function ( $id ) {
                 if ( isset( $GLOBALS['test_event_obj'] ) ) {
                       return $GLOBALS['test_event_obj'];
@@ -646,6 +649,7 @@ class Ajax_Adapter_Test extends TestCase {
         $club_service  = $this->createStub( Club_Service::class );
         $tourn_service = $this->createStub( Tournament_Service::class );
         $tourn_service->method( 'get_tournament' )->willReturnCallback(
+            // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Callback matches the service signature; the fixed fixture does not use the id.
             function ( $id ) {
                 if ( isset( $GLOBALS['test_tournament_obj'] ) ) {
                       return $GLOBALS['test_tournament_obj'];

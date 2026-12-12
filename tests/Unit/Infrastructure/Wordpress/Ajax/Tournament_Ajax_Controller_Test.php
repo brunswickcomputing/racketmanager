@@ -6,7 +6,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Controller;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
+use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\RacketManager;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
@@ -44,7 +44,7 @@ class Tournament_Ajax_Controller_Test extends TestCase {
         $adapter->expects( $this->once() )
             ->method( 'tournament_payment_create' )
             ->with( $this->callback( fn( array $req ) => ( $req['tournament_id'] ?? 0 ) === 8 ) )
-            ->willReturn( new Response( array( 'msg' => 'ok' ), 200 ) );
+            ->willReturn( new Json_Result( array( 'msg' => 'ok' ), 200 ) );
 
         $controller = new Tournament_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request(), $adapter );
         $this->expectOutputString( '{"msg":"ok"}' );
@@ -53,13 +53,14 @@ class Tournament_Ajax_Controller_Test extends TestCase {
 
     public function test_tournament_entry_request_passes_request_to_adapter(): void {
         $_POST = array( 'racketmanager_nonce' => 'nonce', 'tournament_id' => 8, 'playerId' => 3 );
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Test fixture is forwarded to a mocked adapter; nonce validation belongs to the adapter.
         $request = $_POST;
 
         $adapter = $this->createMock( Tournament_Ajax_Adapter::class );
         $adapter->expects( $this->once() )
             ->method( 'tournament_entry_request' )
             ->with( $request )
-            ->willReturn( new Response( array( 'msg' => 'entry' ), 200 ) );
+            ->willReturn( new Json_Result( array( 'msg' => 'entry' ), 200 ) );
 
         $controller = new Tournament_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request(), $adapter );
         $this->expectOutputString( '{"msg":"entry"}' );
@@ -68,13 +69,14 @@ class Tournament_Ajax_Controller_Test extends TestCase {
 
     public function test_confirm_tournament_withdrawal_passes_request_to_adapter(): void {
         $_POST = array( 'security' => 'nonce', 'tournament_id' => 8, 'playerId' => 3 );
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Test fixture is forwarded to a mocked adapter; nonce validation belongs to the adapter.
         $request = $_POST;
 
         $adapter = $this->createMock( Tournament_Ajax_Adapter::class );
         $adapter->expects( $this->once() )
             ->method( 'confirm_tournament_withdrawal' )
             ->with( $request )
-            ->willReturn( new Response( array( 'msg' => 'withdrawal' ), 200 ) );
+            ->willReturn( new Json_Result( array( 'msg' => 'withdrawal' ), 200 ) );
 
         $controller = new Tournament_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request(), $adapter );
         $this->expectOutputString( '{"msg":"withdrawal"}' );

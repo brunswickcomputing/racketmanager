@@ -9,6 +9,7 @@ use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Inter
 use Racketmanager\Application\Competition\Ports\Competition_Season_Command_Interface;
 use Racketmanager\Application\Ports\Competition_Config_Validator_Factory_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Scheduler_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
@@ -16,7 +17,6 @@ use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Exceptions\Charge_Not_Found_Exception;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
-use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use stdClass;
 use Throwable;
@@ -35,6 +35,7 @@ final readonly class Competition_Season_Handler {
      * @param Competition_Season_Service_Interface           $competition_season_service Season service used to manage competition season data.
      * @param Event_Repository_Interface                     $event_repository Event repository used to access event records.
      * @param Competition_Config_Validator_Factory_Interface $validator_factory Factory used to create competition configuration validators.
+     * @param Scheduler_Interface                            $scheduler Scheduler used to queue background events.
      *
      * @return void
      */
@@ -44,6 +45,7 @@ final readonly class Competition_Season_Handler {
         private Competition_Season_Service_Interface $competition_season_service,
         private Event_Repository_Interface $event_repository,
         private Competition_Config_Validator_Factory_Interface $validator_factory,
+        private Scheduler_Interface $scheduler,
     ) {
     }
 
@@ -754,9 +756,9 @@ final readonly class Competition_Season_Handler {
             $year           = intval( gmdate( 'Y', $schedule_date ) );
             $schedule_start = mktime( 0, 0, 1, $month, $day, $year );
             $schedule_name  = 'rm_notify_team_entry_open';
-            Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
-            $res = wp_schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
-            if ( false === $res || is_wp_error( $res ) ) {
+            $this->scheduler->clear_event( $schedule_name, $schedule_args );
+            $res = $this->scheduler->schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
+            if ( ! $res ) {
                 error_log( sprintf( 'Failed to schedule %s event', $schedule_name ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             }
         }
@@ -768,9 +770,9 @@ final readonly class Competition_Season_Handler {
             $year           = (int) substr( $chase_date, 0, 4 );
             $schedule_start = mktime( 0, 0, 1, $month, $day, $year );
             $schedule_name  = 'rm_notify_team_entry_reminder';
-            Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
-            $res = wp_schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
-            if ( false === $res || is_wp_error( $res ) ) {
+            $this->scheduler->clear_event( $schedule_name, $schedule_args );
+            $res = $this->scheduler->schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
+            if ( ! $res ) {
                 error_log( sprintf( 'Failed to schedule %s event', $schedule_name ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             }
         }
@@ -803,8 +805,8 @@ final readonly class Competition_Season_Handler {
 
         $schedule_name = 'rm_calculate_team_ratings';
         $schedule_args = array( $competition_id, intval( $season->name ) );
-        Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
-        wp_schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
+        $this->scheduler->clear_event( $schedule_name, $schedule_args );
+        $this->scheduler->schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
     }
 
     /**
@@ -838,8 +840,8 @@ final readonly class Competition_Season_Handler {
         $schedule_start = mktime( 0, 0, 1, $month, $day, $year );
         $schedule_name  = 'rm_send_invoices';
         $schedule_args  = array( $charge_id );
-        Wp_Scheduler::clear_scheduled_event( $schedule_name, $schedule_args );
-        wp_schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
+        $this->scheduler->clear_event( $schedule_name, $schedule_args );
+        $this->scheduler->schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
     }
 
     /**

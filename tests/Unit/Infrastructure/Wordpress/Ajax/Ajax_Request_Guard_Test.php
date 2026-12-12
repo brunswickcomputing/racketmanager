@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Ajax;
 
+use Racketmanager\Application\Ports\Json_Result;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
@@ -46,7 +47,7 @@ final class Ajax_Request_Guard_Test extends TestCase {
             ->willReturnCallback( static fn( string $cap ): bool => 'edit_leagues' === $cap );
 
         $response_factory = $this->createMock( Json_Response_Factory_Interface::class );
-        $response_factory->expects( $this->never() )->method( 'send_error' );
+        $response_factory->expects( $this->never() )->method( 'create_error_response' );
 
         $guard  = new Ajax_Request_Guard( $security, $response_factory );
         $policy = new Ajax_Action_Policy(
@@ -71,7 +72,7 @@ final class Ajax_Request_Guard_Test extends TestCase {
             ->willReturnCallback( static fn( string $cap ): bool => 'manage_racketmanager' === $cap );
 
         $response_factory = $this->createMock( Json_Response_Factory_Interface::class );
-        $response_factory->expects( $this->never() )->method( 'send_error' );
+        $response_factory->expects( $this->never() )->method( 'create_error_response' );
 
         $guard  = new Ajax_Request_Guard( $security, $response_factory );
         $policy = new Ajax_Action_Policy(
@@ -95,7 +96,7 @@ final class Ajax_Request_Guard_Test extends TestCase {
         $security->expects( $this->never() )->method( 'current_user_can' );
 
         $response_factory = $this->createMock( Json_Response_Factory_Interface::class );
-        $response_factory->expects( $this->never() )->method( 'send_error' );
+        $response_factory->expects( $this->never() )->method( 'create_error_response' );
 
         $guard  = new Ajax_Request_Guard( $security, $response_factory );
         $policy = new Ajax_Action_Policy(
@@ -107,17 +108,18 @@ final class Ajax_Request_Guard_Test extends TestCase {
     }
 
     public function test_allow_returns_false_and_sends_json_403_when_nonce_is_missing(): void {
-        // No $_REQUEST['security'] provided.
+        // The security field is not provided.
         $security = $this->createMock( Security_Service_Interface::class );
         $security->expects( $this->never() )->method( 'verify_nonce' );
 
         $response_factory = $this->createMock( Json_Response_Factory_Interface::class );
         $response_factory->expects( $this->once() )
-            ->method( 'send_error' )
+            ->method( 'create_error_response' )
             ->with(
                 'There was a problem with your request. Please try again or refresh the page',
                 403
-            );
+            )
+            ->willReturn( new Json_Result( null, 403 ) );
 
         $guard  = new Ajax_Request_Guard( $security, $response_factory );
         $policy = new Ajax_Action_Policy(
@@ -135,7 +137,7 @@ final class Ajax_Request_Guard_Test extends TestCase {
         $security->expects( $this->never() )->method( 'verify_nonce' );
 
         $response_factory = $this->createMock( Json_Response_Factory_Interface::class );
-        $response_factory->expects( $this->never() )->method( 'send_error' );
+        $response_factory->expects( $this->never() )->method( 'create_error_response' );
 
         $guard  = new Ajax_Request_Guard( $security, $response_factory );
         $policy = new Ajax_Action_Policy(
@@ -167,11 +169,12 @@ final class Ajax_Request_Guard_Test extends TestCase {
 
         $response_factory = $this->createMock( Json_Response_Factory_Interface::class );
         $response_factory->expects( $this->once() )
-            ->method( 'send_error' )
+            ->method( 'create_error_response' )
             ->with(
                 'Sorry, the action could not be completed. The link or form you are using has expired or is invalid. Please try again, or go back to the previous page and try again',
                 403
-            );
+            )
+            ->willReturn( new Json_Result( null, 403 ) );
 
         $guard  = new Ajax_Request_Guard( $security, $response_factory );
         $policy = new Ajax_Action_Policy(
@@ -191,8 +194,9 @@ final class Ajax_Request_Guard_Test extends TestCase {
 
         $response_factory = $this->createMock( Json_Response_Factory_Interface::class );
         $response_factory->expects( $this->once() )
-            ->method( 'send_error' )
-            ->with( $this->anything(), 403 );
+            ->method( 'create_error_response' )
+            ->with( $this->anything(), 403 )
+            ->willReturn( new Json_Result( null, 403 ) );
 
         $guard  = new Ajax_Request_Guard( $security, $response_factory );
         $policy = new Ajax_Action_Policy(
@@ -217,8 +221,9 @@ final class Ajax_Request_Guard_Test extends TestCase {
 
         $response_factory = $this->createMock( Json_Response_Factory_Interface::class );
         $response_factory->expects( $this->once() )
-            ->method( 'send_error' )
-            ->with( 'You do not have permission to perform this action.', 403 );
+            ->method( 'create_error_response' )
+            ->with( 'You do not have permission to perform this action.', 403 )
+            ->willReturn( new Json_Result( null, 403 ) );
 
         $guard  = new Ajax_Request_Guard( $security, $response_factory );
         $policy = new Ajax_Action_Policy(
@@ -243,7 +248,7 @@ final class Ajax_Request_Guard_Test extends TestCase {
         $security->method( 'current_user_can' )->willReturn( false );
 
         $response_factory = $this->createMock( Json_Response_Factory_Interface::class );
-        $response_factory->expects( $this->never() )->method( 'send_error' );
+        $response_factory->expects( $this->never() )->method( 'create_error_response' );
 
         $guard  = new Ajax_Request_Guard( $security, $response_factory );
         $policy = new Ajax_Action_Policy(

@@ -8,7 +8,7 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Controller;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
+use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\RacketManager;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
@@ -46,12 +46,15 @@ final class Frontend_Ajax_Controller_Test extends TestCase {
         $controller = new Frontend_Ajax_Controller( $this->racketmanager, new Wp_Http_Request() );
         $request    = $controller->get_request();
 
-        $this->assertSame( [
-            'action'   => 'racketmanager_tab_data',
-            'tab'      => 'standings',
-            'shared'   => 'from_post',
-            'targetId' => '42',
-        ], $request );
+        $this->assertSame(
+            [
+                'action'   => 'racketmanager_tab_data',
+                'tab'      => 'standings',
+                'shared'   => 'from_post',
+                'targetId' => '42',
+            ],
+            $request
+        );
     }
 
     public function test_update_team_passes_request_snapshot_to_adapter(): void {
@@ -68,7 +71,7 @@ final class Frontend_Ajax_Controller_Test extends TestCase {
         $adapter->expects( $this->once() )
             ->method( 'update_team' )
             ->with( $expected_request )
-            ->willReturn( new Response( [ 'msg' => 'ok' ], 200 ) );
+            ->willReturn( new Json_Result( [ 'msg' => 'ok' ], 200 ) );
 
         $this->expectOutputString( '{"msg":"ok"}' );
 
@@ -83,7 +86,7 @@ final class Frontend_Ajax_Controller_Test extends TestCase {
         $adapter->expects( $this->once() )
             ->method( 'update_player' )
             ->with( [ 'racketmanager_nonce' => 'nonce123', 'playerId' => '5' ] )
-            ->willReturn( new Response( [ 'msg' => 'ok' ], 200 ) );
+            ->willReturn( new Json_Result( [ 'msg' => 'ok' ], 200 ) );
 
         $this->expectOutputString( '{"msg":"ok"}' );
 
@@ -98,7 +101,7 @@ final class Frontend_Ajax_Controller_Test extends TestCase {
         $adapter->expects( $this->once() )
             ->method( 'cup_entry' )
             ->with( [ 'racketmanager_nonce' => 'cup_nonce', 'competitionId' => '2' ] )
-            ->willReturn( new Response( [ 'msg' => 'ok' ], 200 ) );
+            ->willReturn( new Json_Result( [ 'msg' => 'ok' ], 200 ) );
 
         $this->expectOutputString( '{"msg":"ok"}' );
 
@@ -113,7 +116,7 @@ final class Frontend_Ajax_Controller_Test extends TestCase {
         $adapter->expects( $this->once() )
             ->method( 'league_entry' )
             ->with( [ 'racketmanager_nonce' => 'league_nonce', 'competitionId' => '3' ] )
-            ->willReturn( new Response( [ 'msg' => 'ok' ], 200 ) );
+            ->willReturn( new Json_Result( [ 'msg' => 'ok' ], 200 ) );
 
         $this->expectOutputString( '{"msg":"ok"}' );
 
@@ -128,7 +131,7 @@ final class Frontend_Ajax_Controller_Test extends TestCase {
         $adapter->expects( $this->once() )
             ->method( 'search_players' )
             ->with( [ 'security' => 'sec_nonce', 'search_string' => 'Smith' ] )
-            ->willReturn( new Response( 'HTML', 200 ) );
+            ->willReturn( new Json_Result( 'HTML', 200 ) );
 
         $this->expectOutputString( 'HTML' );
 
@@ -143,7 +146,7 @@ final class Frontend_Ajax_Controller_Test extends TestCase {
         $adapter->expects( $this->once() )
             ->method( 'tab_data' )
             ->with( [ 'security' => 'sec_nonce', 'target' => 'competition', 'targetId' => '1' ] )
-            ->willReturn( new Response( 'HTML', 200 ) );
+            ->willReturn( new Json_Result( 'HTML', 200 ) );
 
         $this->expectOutputString( 'HTML' );
 
@@ -158,7 +161,7 @@ final class Frontend_Ajax_Controller_Test extends TestCase {
         $adapter->expects( $this->once() )
             ->method( 'get_player_details' )
             ->with( [ 'security' => 'sec_nonce', 'name' => 'Smith', 'partnerGender' => 'F' ] )
-            ->willReturn( new Response( [], 200 ) );
+            ->willReturn( new Json_Result( [], 200 ) );
 
         $this->expectOutputString( '[]' );
 
@@ -170,7 +173,7 @@ final class Frontend_Ajax_Controller_Test extends TestCase {
         $adapter = $this->createMock( Frontend_Ajax_Adapter::class );
         $adapter->expects( $this->once() )
             ->method( 'logged_out' )
-            ->willReturn( new Response( [ 'msg' => 'unauth' ], 401 ) );
+            ->willReturn( new Json_Result( [ 'msg' => 'unauth' ], 401 ) );
 
         $this->expectOutputString( '{"msg":"unauth"}' );
 
@@ -182,7 +185,7 @@ final class Frontend_Ajax_Controller_Test extends TestCase {
         $adapter = $this->createMock( Frontend_Ajax_Adapter::class );
         $adapter->expects( $this->once() )
             ->method( 'logged_out_modal' )
-            ->willReturn( new Response( [ 'msg' => 'unauth' ], 401 ) );
+            ->willReturn( new Json_Result( [ 'msg' => 'unauth' ], 401 ) );
 
         $this->expectOutputString( '{"msg":"unauth"}' );
 

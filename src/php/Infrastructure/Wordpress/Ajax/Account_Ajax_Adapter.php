@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
+use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\Application\Auth\Auth_Error_Lookup;
 use Racketmanager\Application\Common\Email_Opt_In_Lookup;
 use Racketmanager\Application\Common\Message_Status_Lookup;
@@ -10,7 +11,6 @@ use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Account\Account_Request_Parser;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Domain\Communication\Ports\Message_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
@@ -52,9 +52,9 @@ class Account_Ajax_Adapter {
     /**
      * Creates an unauthorised error response for users who are not logged in.
      *
-     * @return Response Response indicating that authentication is required to access the requested feature.
+     * @return Json_Result Response indicating that authentication is required to access the requested feature.
      */
-    public function logged_out(): Response {
+    public function logged_out(): Json_Result {
         $msg = __( 'Must be logged in to access this feature', 'racketmanager' );
 
         return $this->response_factory->create_error_response(
@@ -72,9 +72,9 @@ class Account_Ajax_Adapter {
      *
      * @param array $request Request data containing nonce, login credentials, and optional redirect target.
      *
-     * @return Response Response containing an authentication error or the validated redirect URL after successful login.
+     * @return Json_Result Response containing an authentication error or the validated redirect URL after successful login.
      */
-    public function login( array $request = [] ): Response {
+    public function login( array $request = [] ): Json_Result {
         $details = $this->verify_nonce_details( self::DEFAULT_NONCE_FIELD, self::DEFAULT_NONCE_ACTION, $request );
         if ( null !== $details ) {
             $details->status = 403;
@@ -121,9 +121,9 @@ class Account_Ajax_Adapter {
      *
      * @param array $request Request data used to validate the nonce and identify the favourite item to toggle.
      *
-     * @return Response Response containing either a security error or the result of the favourite toggle operation.
+     * @return Json_Result Response containing either a security error or the result of the favourite toggle operation.
      */
-    public function add_favourite( array $request = [] ): Response {
+    public function add_favourite( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( self::DEFAULT_NONCE_FIELD, self::DEFAULT_NONCE_ACTION, null, $request );
         if ( $security_error ) {
             return $this->response_factory->create_error_response( $security_error->get_content()->msg, 500 );
@@ -132,7 +132,7 @@ class Account_Ajax_Adapter {
         $userid          = get_current_user_id();
         $command         = Account_Request_Parser::add_favourite( $request, $userid );
         $meta_key        = 'favourite-' . $command->type;
-        $meta            = get_user_meta( $userid, $meta_key );
+        $meta            = get_user_meta( $userid, $meta_key, false );
         $favourite_found = array_search( strval( $command->id ), $meta, true );
 
         $validator         = new stdClass();
@@ -156,9 +156,9 @@ class Account_Ajax_Adapter {
      *
      * @param array $request Request data containing the nonce fields and optional message_id.
      *
-     * @return Response Error response when nonce validation fails, or success response containing the message status and rendered output.
+     * @return Json_Result Error response when nonce validation fails, or success response containing the message status and rendered output.
      */
-    public function get_user_message( array $request = [] ): Response {
+    public function get_user_message( array $request = [] ): Json_Result {
         $details = $this->verify_nonce_details( self::DEFAULT_NONCE_FIELD, self::DEFAULT_NONCE_ACTION, $request );
         if ( null !== $details ) {
             return $this->response_factory->create_error_response( $details->msg, (int) $details->status );
@@ -178,9 +178,9 @@ class Account_Ajax_Adapter {
      *
      * @param array $request Request data containing the nonce fields and message_id.
      *
-     * @return Response Error response when nonce validation fails, the message_id is missing, or the message cannot be found; otherwise success response containing the deletion status and alert output.
+     * @return Json_Result Error response when nonce validation fails, the message_id is missing, or the message cannot be found; otherwise success response containing the deletion status and alert output.
      */
-    public function delete_message( array $request = [] ): Response {
+    public function delete_message( array $request = [] ): Json_Result {
         $details = $this->verify_nonce_details( self::DEFAULT_NONCE_FIELD, self::DEFAULT_NONCE_ACTION, $request );
         if ( null !== $details ) {
             return $this->response_factory->create_error_response( $details->msg, (int) $details->status );
@@ -211,9 +211,9 @@ class Account_Ajax_Adapter {
      *
      * @param array $request Request data containing nonce fields and the message type to delete.
      *
-     * @return Response Error response when validation fails, the user cannot be resolved, or message type is missing; otherwise success response containing the deletion result, message type, and rendered alert output.
+     * @return Json_Result Error response when validation fails, the user cannot be resolved, or message type is missing; otherwise success response containing the deletion result, message type, and rendered alert output.
      */
-    public function delete_messages( array $request = [] ): Response {
+    public function delete_messages( array $request = [] ): Json_Result {
         $details = $this->verify_nonce_details( self::NONCE_FIELD, 'racketmanager_delete-messages', $request );
         if ( null !== $details ) {
             return $this->response_factory->create_error_response( $details, (int) $details->status );
@@ -276,9 +276,9 @@ class Account_Ajax_Adapter {
      *
      * @param array $request Request data containing the nonce fields and user login or email address.
      *
-     * @return Response Error response when nonce validation fails, the user login is missing, or password reset retrieval fails; otherwise success response with password reset instructions.
+     * @return Json_Result Error response when nonce validation fails, the user login is missing, or password reset retrieval fails; otherwise success response with password reset instructions.
      */
-    public function reset_password( array $request = [] ): Response {
+    public function reset_password( array $request = [] ): Json_Result {
         $details = $this->verify_nonce_details( self::NONCE_FIELD, 'reset_password', $request );
         if ( null !== $details ) {
             $return = array(
@@ -322,9 +322,9 @@ class Account_Ajax_Adapter {
      *
      * @param array $request Request data containing nonce fields and account profile values.
      *
-     * @return Response Error response when nonce validation fails, the user cannot be found, or validation errors are present; otherwise a success response indicating whether the user was updated.
+     * @return Json_Result Error response when nonce validation fails, the user cannot be found, or validation errors are present; otherwise a success response indicating whether the user was updated.
      */
-    public function update_account( array $request = [] ): Response {
+    public function update_account( array $request = [] ): Json_Result {
         $details = $this->verify_nonce_details( self::NONCE_FIELD, 'member_account', $request );
         if ( null !== $details ) {
             return $this->response_factory->create_error_response( $details, (int) $details->status );
@@ -451,9 +451,9 @@ class Account_Ajax_Adapter {
      * @param string|null $override_msg Optional message used to replace the default nonce failure message.
      * @param array       $request Request data containing the nonce value.
      *
-     * @return Response|null Error response when nonce validation fails, or null when validation succeeds.
+     * @return Json_Result|null Error response when nonce validation fails, or null when validation succeeds.
      */
-    private function nonce_failure_response( string $field, string $action, ?string $override_msg = null, array $request = [] ): ?Response {
+    private function nonce_failure_response( string $field, string $action, ?string $override_msg = null, array $request = [] ): ?Json_Result {
         $details = $this->verify_nonce_details( $field, $action, $request );
         if ( null === $details ) {
             return null;

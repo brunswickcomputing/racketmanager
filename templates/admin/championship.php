@@ -9,10 +9,10 @@ namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Cup_Draw_Page_View_Model;
 use Racketmanager\Admin\View_Models\League_Standings_Page_View_Model;
-use Racketmanager\Admin\View_Models\Tournament_Draw_Page_View_Model;
+use Racketmanager\Application\Admin\DTO\Tournament_Draw_Page_View_Model;
 
 /** @var League_Standings_Page_View_Model|Tournament_Draw_Page_View_Model|Cup_Draw_Page_View_Model|\stdClass $vm */
-$tab   = $vm->tab ?? '';
+$tab   = $vm->tab ?? ''; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- template-scoped variable.
 $group = $vm->group ?? '';
 /** @var string $tab */
 /** @var string $group */

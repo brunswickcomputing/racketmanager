@@ -23,7 +23,7 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Request_Guard;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
+use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
@@ -100,13 +100,13 @@ class Admin_Ajax_Adapter_Test extends TestCase {
     private function make_adapter( ?Settings_Service $settings = null ): Admin_Ajax_Adapter {
         $response_factory = $this->createStub( Json_Response_Factory_Interface::class );
         $response_factory->method( 'create_success_response' )->willReturnCallback(
-            static fn( $data = null, $status = null ) => new Response( $data, $status ?? 200 )
+            static fn( $data = null, $status = null ) => new Json_Result( $data, $status ?? 200 )
         );
         $response_factory->method( 'create_error_response' )->willReturnCallback(
-            static fn( $data = null, $status = null ) => new Response( $data, $status ?? 400 )
+            static fn( $data = null, $status = null ) => new Json_Result( $data, $status ?? 400 )
         );
         $response_factory->method( 'create_raw_response' )->willReturnCallback(
-            static fn( $content, $status = null ) => new Response( $content, $status ?? 200 )
+            static fn( $content, $status = null ) => new Json_Result( $content, $status ?? 200 )
         );
 
         return new Admin_Ajax_Adapter(
@@ -198,7 +198,7 @@ class Admin_Ajax_Adapter_Test extends TestCase {
 
         foreach ( $expected_actions as $action ) {
             $this->assertArrayHasKey( 'wp_ajax_racketmanager_' . $action, $GLOBALS['wp_action_hooks'] );
-            $this->assertIsCallable( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_' . $action][0] );
+            $this->assertIsCallable( $GLOBALS['wp_action_hooks'][ 'wp_ajax_racketmanager_' . $action ][0] );
             $this->assertArrayHasKey( $action, $registry->policies() );
         }
     }
@@ -215,7 +215,7 @@ class Admin_Ajax_Adapter_Test extends TestCase {
                 'status'    => 'active',
             ]
         );
-        $league_team->set_entered_state(\Racketmanager\Domain\Enums\Team_Profile::from_value(1));
+        $league_team->set_entered_state( \Racketmanager\Domain\Enums\Team_Profile::from_value( 1 ) );
         $GLOBALS['wp_stubs_league_teams'] = [ 5 => $league_team ];
         $league = League_Test_Factory::from_object( (object) [ 'title' => 'Division 1' ] );
         League_Test_Factory::set_property( $league, 'id', 1 );
@@ -234,11 +234,13 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $this->league_team_repository = $league_team_repo;
         $this->adapter = $this->make_adapter();
 
-        $response = $this->adapter->save_add_points( [
-            'security' => 'valid',
-            'table_id' => 5,
-            'points'   => 3,
-        ] );
+        $response = $this->adapter->save_add_points(
+            [
+                'security' => 'valid',
+                'table_id' => 5,
+                'points'   => 3,
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         unset( $GLOBALS['wp_stubs_league_teams'] );
     }
@@ -246,31 +248,37 @@ class Admin_Ajax_Adapter_Test extends TestCase {
     public function test_save_add_points_empty_table_id_is_noop_success(): void {
         $this->allow_security();
 
-        $response = $this->adapter->save_add_points( [
-            'security' => 'valid',
-            'table_id' => 0,
-            'points'   => 5,
-        ] );
+        $response = $this->adapter->save_add_points(
+            [
+                'security' => 'valid',
+                'table_id' => 0,
+                'points'   => 5,
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
     }
 
     public function test_save_add_points_unauthorized_returns_403(): void {
         $this->allow_security( true, false );
 
-        $response = $this->adapter->save_add_points( [
-            'security' => 'valid',
-            'table_id' => 5,
-        ] );
+        $response = $this->adapter->save_add_points(
+            [
+                'security' => 'valid',
+                'table_id' => 5,
+            ]
+        );
         $this->assertSame( 403, $response->get_status_code() );
     }
 
     public function test_save_add_points_nonce_failure_returns_403(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( false );
 
-        $response = $this->adapter->save_add_points( [
-            'security' => 'invalid',
-            'table_id' => 5,
-        ] );
+        $response = $this->adapter->save_add_points(
+            [
+                'security' => 'invalid',
+                'table_id' => 5,
+            ]
+        );
         $this->assertSame( 403, $response->get_status_code() );
     }
 
@@ -278,10 +286,12 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $this->allow_security();
         $GLOBALS['wp_stubs_league_teams'] = [];
 
-        $response = $this->adapter->save_add_points( [
-            'security' => 'valid',
-            'table_id' => 999,
-        ] );
+        $response = $this->adapter->save_add_points(
+            [
+                'security' => 'valid',
+                'table_id' => 999,
+            ]
+        );
         $this->assertSame( 500, $response->get_status_code() );
         unset( $GLOBALS['wp_stubs_league_teams'] );
     }
@@ -289,50 +299,60 @@ class Admin_Ajax_Adapter_Test extends TestCase {
     public function test_get_event_dropdown_success(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
 
-        $response = $this->adapter->get_event_dropdown( [
-            'security'       => 'valid',
-            'competition_id' => 1,
-        ] );
+        $response = $this->adapter->get_event_dropdown(
+            [
+                'security'       => 'valid',
+                'competition_id' => 1,
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
     }
 
     public function test_get_event_dropdown_nonce_failure_returns_403(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( false );
 
-        $response = $this->adapter->get_event_dropdown( [
-            'security' => 'invalid',
-        ] );
+        $response = $this->adapter->get_event_dropdown(
+            [
+                'security' => 'invalid',
+            ]
+        );
         $this->assertSame( 403, $response->get_status_code() );
     }
 
     public function test_get_league_dropdown_success(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
 
-        $response = $this->adapter->get_league_dropdown( [
-            'security' => 'valid',
-            'event_id' => 2,
-        ] );
+        $response = $this->adapter->get_league_dropdown(
+            [
+                'security' => 'valid',
+                'event_id' => 2,
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
     }
 
     public function test_set_season_dropdown_success(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
 
-        $response = $this->adapter->set_season_dropdown( [
-            'security'  => 'valid',
-            'league_id' => 3,
-        ] );
+        $response = $this->adapter->set_season_dropdown(
+            [
+                'security'  => 'valid',
+                'league_id' => 3,
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
     }
 
     public function test_set_match_dropdown_success(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
 
-        $response = $this->adapter->set_match_dropdown( [
-            'security'  => 'valid',
-            'league_id' => 3,
-            'season'    => '2026',
-        ] );
+        $response = $this->adapter->set_match_dropdown(
+            [
+                'security'  => 'valid',
+                'league_id' => 3,
+                'season'    => '2026',
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
     }
 
@@ -340,11 +360,13 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $this->allow_security();
         $GLOBALS['wp_stubs_league_teams'] = [];
 
-        $response = $this->adapter->save_add_points( [
-            'security' => 'valid',
-            'table_id' => 999,
-            'points'   => 3,
-        ] );
+        $response = $this->adapter->save_add_points(
+            [
+                'security' => 'valid',
+                'table_id' => 999,
+                'points'   => 3,
+            ]
+        );
         $this->assertSame( 500, $response->get_status_code() );
         $this->assertSame( 'League entry not found', $response->get_content() );
     }
@@ -355,10 +377,12 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $team = \Racketmanager\Domain\Team\Team::from_object( (object) [ 'id' => 12, 'title' => 'Home Team', 'stadium' => 'Court 1' ] );
         $GLOBALS['wp_stubs_teams'] = [ 12 => $team ];
 
-        $response = $this->adapter->insert_home_stadium( [
-            'security' => 'valid',
-            'team_id'  => 12,
-        ] );
+        $response = $this->adapter->insert_home_stadium(
+            [
+                'security' => 'valid',
+                'team_id'  => 12,
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertSame( 'Court 1', $response->get_content() );
         unset( $GLOBALS['wp_stubs_teams'] );
@@ -368,10 +392,12 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
         $GLOBALS['wp_stubs_teams'] = [];
 
-        $response = $this->adapter->insert_home_stadium( [
-            'security' => 'valid',
-            'team_id'  => 999,
-        ] );
+        $response = $this->adapter->insert_home_stadium(
+            [
+                'security' => 'valid',
+                'team_id'  => 999,
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertNull( $response->get_content() );
     }
@@ -379,19 +405,23 @@ class Admin_Ajax_Adapter_Test extends TestCase {
     public function test_email_constitution_unauthorized_returns_403(): void {
         $this->allow_security( true, false );
 
-        $response = $this->adapter->email_constitution( [
-            'security' => 'valid',
-            'eventId'  => 1,
-        ] );
+        $response = $this->adapter->email_constitution(
+            [
+                'security' => 'valid',
+                'eventId'  => 1,
+            ]
+        );
         $this->assertSame( 403, $response->get_status_code() );
     }
 
     public function test_email_constitution_missing_event_id_returns_500(): void {
         $this->allow_security();
 
-        $response = $this->adapter->email_constitution( [
-            'security' => 'valid',
-        ] );
+        $response = $this->adapter->email_constitution(
+            [
+                'security' => 'valid',
+            ]
+        );
         $this->assertSame( 500, $response->get_status_code() );
         $this->assertSame( 'Event not specified', $response->get_content() );
     }
@@ -400,10 +430,12 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $this->allow_security();
         $GLOBALS['wp_stubs_events'] = [ 999 => null ];
 
-        $response = $this->adapter->email_constitution( [
-            'security' => 'valid',
-            'eventId'  => 999,
-        ] );
+        $response = $this->adapter->email_constitution(
+            [
+                'security' => 'valid',
+                'eventId'  => 999,
+            ]
+        );
         $this->assertSame( 500, $response->get_status_code() );
         $this->assertSame( 'Event not found', $response->get_content() );
     }
@@ -422,10 +454,12 @@ class Admin_Ajax_Adapter_Test extends TestCase {
             ->method( 'send_constitution' )
             ->with( $event, [ 'name' => '2026' ] );
 
-        $response = $this->adapter->email_constitution( [
-            'security' => 'valid',
-            'eventId'  => 101,
-        ] );
+        $response = $this->adapter->email_constitution(
+            [
+                'security' => 'valid',
+                'eventId'  => 101,
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertSame( 'Constitution emailed', $response->get_content() );
     }
@@ -433,10 +467,12 @@ class Admin_Ajax_Adapter_Test extends TestCase {
     public function test_notify_competition_entries_open_unauthorized_returns_403(): void {
         $this->allow_security( true, false );
 
-        $response = $this->adapter->notify_competition_entries_open( [
-            'security'      => 'valid',
-            'competitionId' => 1,
-        ] );
+        $response = $this->adapter->notify_competition_entries_open(
+            [
+                'security'      => 'valid',
+                'competitionId' => 1,
+            ]
+        );
         $this->assertSame( 403, $response->get_status_code() );
     }
 
@@ -452,11 +488,13 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $this->competition_service = $comp_service;
         $this->adapter             = $this->make_adapter();
 
-        $response = $this->adapter->notify_competition_entries_open( [
-            'security'      => 'valid',
-            'competitionId' => 404,
-            'season'        => 2026,
-        ] );
+        $response = $this->adapter->notify_competition_entries_open(
+            [
+                'security'      => 'valid',
+                'competitionId' => 404,
+                'season'        => 2026,
+            ]
+        );
         $this->assertSame( 404, $response->get_status_code() );
         $this->assertSame( 'Competition not found', $response->get_content() );
     }
@@ -479,11 +517,13 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $this->competition_service = $comp_service;
         $this->adapter             = $this->make_adapter();
 
-        $response = $this->adapter->notify_competition_entries_open( [
-            'security'      => 'valid',
-            'competitionId' => 10,
-            'season'        => 2026,
-        ] );
+        $response = $this->adapter->notify_competition_entries_open(
+            [
+                'security'      => 'valid',
+                'competitionId' => 10,
+                'season'        => 2026,
+            ]
+        );
         $this->assertSame( 500, $response->get_status_code() );
         $this->assertSame( 'Season not found for competition', $response->get_content() );
     }
@@ -501,11 +541,13 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $this->competition_service = $comp_service;
         $this->adapter             = $this->make_adapter();
 
-        $response = $this->adapter->notify_competition_entries_open( [
-            'security'      => 'valid',
-            'competitionId' => 10,
-            'season'        => 2026,
-        ] );
+        $response = $this->adapter->notify_competition_entries_open(
+            [
+                'security'      => 'valid',
+                'competitionId' => 10,
+                'season'        => 2026,
+            ]
+        );
         $this->assertSame( 500, $response->get_status_code() );
         $this->assertSame( 'Invalid competition entry type', $response->get_content() );
     }
@@ -534,11 +576,13 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $this->competition_entry_service = $entry_service;
         $this->adapter                   = $this->make_adapter();
 
-        $response = $this->adapter->notify_competition_entries_open( [
-            'security'      => 'valid',
-            'competitionId' => 10,
-            'season'        => 2026,
-        ] );
+        $response = $this->adapter->notify_competition_entries_open(
+            [
+                'security'      => 'valid',
+                'competitionId' => 10,
+                'season'        => 2026,
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertSame( 'Reminder sent to clubs', $response->get_content() );
     }
@@ -567,11 +611,13 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $this->competition_entry_service = $entry_service;
         $this->adapter                   = $this->make_adapter();
 
-        $response = $this->adapter->notify_competition_entries_open( [
-            'security'      => 'valid',
-            'competitionId' => 10,
-            'season'        => 2026,
-        ] );
+        $response = $this->adapter->notify_competition_entries_open(
+            [
+                'security'      => 'valid',
+                'competitionId' => 10,
+                'season'        => 2026,
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertSame( 'Entries opened to clubs', $response->get_content() );
     }
@@ -600,11 +646,13 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $this->competition_entry_service = $entry_service;
         $this->adapter                   = $this->make_adapter();
 
-        $response = $this->adapter->notify_competition_entries_open( [
-            'security'      => 'valid',
-            'competitionId' => 10,
-            'season'        => 2026,
-        ] );
+        $response = $this->adapter->notify_competition_entries_open(
+            [
+                'security'      => 'valid',
+                'competitionId' => 10,
+                'season'        => 2026,
+            ]
+        );
         $this->assertSame( 500, $response->get_status_code() );
         $this->assertSame( 'No clubs found for notification', $response->get_content() );
     }
@@ -612,10 +660,12 @@ class Admin_Ajax_Adapter_Test extends TestCase {
     public function test_notify_tournament_entries_open_unauthorized_returns_403(): void {
         $this->allow_security( true, false );
 
-        $response = $this->adapter->notify_tournament_entries_open( [
-            'security'     => 'valid',
-            'tournamentId' => 1,
-        ] );
+        $response = $this->adapter->notify_tournament_entries_open(
+            [
+                'security'     => 'valid',
+                'tournamentId' => 1,
+            ]
+        );
         $this->assertSame( 403, $response->get_status_code() );
     }
 
@@ -623,10 +673,12 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $this->allow_security();
         $this->setup_tournament_entry_service_notification( 55, 12 );
 
-        $response = $this->adapter->notify_tournament_entries_open( [
-            'security'     => 'valid',
-            'tournamentId' => 55,
-        ] );
+        $response = $this->adapter->notify_tournament_entries_open(
+            [
+                'security'     => 'valid',
+                'tournamentId' => 55,
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertSame( '12 notifications sent', $response->get_content() );
     }
@@ -635,10 +687,12 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $this->allow_security();
         $this->setup_tournament_entry_service_notification( 55, 0 );
 
-        $response = $this->adapter->notify_tournament_entries_open( [
-            'security'     => 'valid',
-            'tournamentId' => 55,
-        ] );
+        $response = $this->adapter->notify_tournament_entries_open(
+            [
+                'security'     => 'valid',
+                'tournamentId' => 55,
+            ]
+        );
         $this->assertSame( 500, $response->get_status_code() );
         $this->assertSame( 'Notifications not sent', $response->get_content() );
     }
@@ -647,10 +701,12 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $this->allow_security();
         $this->setup_tournament_entry_service_notification( 55, new Tournament_Not_Found_Exception( 'Tournament not found' ) );
 
-        $response = $this->adapter->notify_tournament_entries_open( [
-            'security'     => 'valid',
-            'tournamentId' => 55,
-        ] );
+        $response = $this->adapter->notify_tournament_entries_open(
+            [
+                'security'     => 'valid',
+                'tournamentId' => 55,
+            ]
+        );
         $this->assertSame( 500, $response->get_status_code() );
         $this->assertSame( 'Tournament not found', $response->get_content() );
     }
@@ -658,10 +714,12 @@ class Admin_Ajax_Adapter_Test extends TestCase {
     public function test_notify_teams_fixture_unauthorized_returns_403(): void {
         $this->allow_security( true, false );
 
-        $response = $this->adapter->notify_teams_fixture( [
-            'security' => 'valid',
-            'matchId'  => '100',
-        ] );
+        $response = $this->adapter->notify_teams_fixture(
+            [
+                'security' => 'valid',
+                'matchId'  => '100',
+            ]
+        );
         $this->assertSame( 403, $response->get_status_code() );
     }
 
@@ -669,10 +727,12 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $this->allow_security();
         $this->setup_fixture_notification( 777, true );
 
-        $response = $this->adapter->notify_teams_fixture( [
-            'security' => 'valid',
-            'matchId'  => '777',
-        ] );
+        $response = $this->adapter->notify_teams_fixture(
+            [
+                'security' => 'valid',
+                'matchId'  => '777',
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertSame( [ 'message' => 'Teams notified' ], $response->get_content() );
     }
@@ -681,10 +741,12 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $this->allow_security();
         $this->setup_fixture_notification( 777, false );
 
-        $response = $this->adapter->notify_teams_fixture( [
-            'security' => 'valid',
-            'matchId'  => '777',
-        ] );
+        $response = $this->adapter->notify_teams_fixture(
+            [
+                'security' => 'valid',
+                'matchId'  => '777',
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertSame( [ 'message' => 'No notification' ], $response->get_content() );
     }
@@ -692,10 +754,12 @@ class Admin_Ajax_Adapter_Test extends TestCase {
     public function test_send_fixtures_unauthorized_returns_403(): void {
         $this->allow_security( true, false );
 
-        $response = $this->adapter->send_fixtures( [
-            'security' => 'valid',
-            'eventId'  => 1,
-        ] );
+        $response = $this->adapter->send_fixtures(
+            [
+                'security' => 'valid',
+                'eventId'  => 1,
+            ]
+        );
         $this->assertSame( 403, $response->get_status_code() );
     }
 
@@ -703,10 +767,12 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $this->allow_security();
         $GLOBALS['wp_stubs_events'] = [ 404 => null ];
 
-        $response = $this->adapter->send_fixtures( [
-            'security' => 'valid',
-            'eventId'  => 404,
-        ] );
+        $response = $this->adapter->send_fixtures(
+            [
+                'security' => 'valid',
+                'eventId'  => 404,
+            ]
+        );
         $this->assertSame( 404, $response->get_status_code() );
         $this->assertSame( 'Event not found', $response->get_content() );
     }
@@ -727,10 +793,12 @@ class Admin_Ajax_Adapter_Test extends TestCase {
 
         $adapter = $this->make_adapter();
 
-        $response = $adapter->send_fixtures( [
-            'security' => 'valid',
-            'eventId'  => 100,
-        ] );
+        $response = $adapter->send_fixtures(
+            [
+                'security' => 'valid',
+                'eventId'  => 100,
+            ]
+        );
         $this->assertSame( 500, $response->get_status_code() );
         $this->assertSame( 'No notification', $response->get_content() );
     }
@@ -751,10 +819,12 @@ class Admin_Ajax_Adapter_Test extends TestCase {
 
         $adapter = $this->make_adapter();
 
-        $response = $adapter->send_fixtures( [
-            'security' => 'valid',
-            'eventId'  => 200,
-        ] );
+        $response = $adapter->send_fixtures(
+            [
+                'security' => 'valid',
+                'eventId'  => 200,
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $content = $response->get_content();
         $this->assertSame( 'Captains emailed', $content['msg'] );
@@ -763,19 +833,23 @@ class Admin_Ajax_Adapter_Test extends TestCase {
     public function test_set_tournament_dates_unauthorized_returns_403(): void {
         $this->allow_security( true, false );
 
-        $response = $this->adapter->set_tournament_dates( [
-            'security'  => 'valid',
-            'dateStart' => '2026-06-01',
-        ] );
+        $response = $this->adapter->set_tournament_dates(
+            [
+                'security'  => 'valid',
+                'dateStart' => '2026-06-01',
+            ]
+        );
         $this->assertSame( 403, $response->get_status_code() );
     }
 
     public function test_set_tournament_dates_missing_start_date_returns_500(): void {
         $this->allow_security();
 
-        $response = $this->adapter->set_tournament_dates( [
-            'security' => 'valid',
-        ] );
+        $response = $this->adapter->set_tournament_dates(
+            [
+                'security' => 'valid',
+            ]
+        );
         $this->assertSame( 500, $response->get_status_code() );
         $this->assertSame( 'No start date specified', $response->get_content() );
     }
@@ -785,10 +859,12 @@ class Admin_Ajax_Adapter_Test extends TestCase {
 
         $adapter = $this->make_adapter( new Settings_Service( [] ) );
 
-        $response = $adapter->set_tournament_dates( [
-            'security'  => 'valid',
-            'dateStart' => '2026-06-01',
-        ] );
+        $response = $adapter->set_tournament_dates(
+            [
+                'security'  => 'valid',
+                'dateStart' => '2026-06-01',
+            ]
+        );
         $this->assertSame( 500, $response->get_status_code() );
         $this->assertSame( 'No lead time parameters set', $response->get_content() );
     }
@@ -796,20 +872,24 @@ class Admin_Ajax_Adapter_Test extends TestCase {
     public function test_set_tournament_dates_success(): void {
         $this->allow_security();
 
-        $settings = new Settings_Service( [
-            'championship' => [
-                'open_lead_time'  => '30',
-                'date_closing'    => [ 'A' => '7' ],
-                'date_withdrawal' => [ 'A' => '5' ],
-            ],
-        ] );
+        $settings = new Settings_Service(
+            [
+                'championship' => [
+                    'open_lead_time'  => '30',
+                    'date_closing'    => [ 'A' => '7' ],
+                    'date_withdrawal' => [ 'A' => '5' ],
+                ],
+            ]
+        );
         $adapter  = $this->make_adapter( $settings );
 
-        $response = $adapter->set_tournament_dates( [
-            'security'  => 'valid',
-            'grade'     => 'A',
-            'dateStart' => '2026-06-01',
-        ] );
+        $response = $adapter->set_tournament_dates(
+            [
+                'security'  => 'valid',
+                'grade'     => 'A',
+                'dateStart' => '2026-06-01',
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $content = $response->get_content();
         $this->assertSame( 'Dates set', $content->msg );
@@ -819,10 +899,12 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
         $this->team_repository->method( 'find_id_by_name' )->willReturn( 42 );
 
-        $response = $this->adapter->check_team_exists( [
-            'security' => 'valid',
-            'name'     => 'Leigh 1',
-        ] );
+        $response = $this->adapter->check_team_exists(
+            [
+                'security' => 'valid',
+                'name'     => 'Leigh 1',
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertTrue( $response->get_content() );
     }

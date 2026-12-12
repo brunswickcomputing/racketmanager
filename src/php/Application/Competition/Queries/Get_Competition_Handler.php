@@ -13,7 +13,6 @@ use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Domain\Shared\Seo_Slug;
-use Racketmanager\Infrastructure\Wordpress\Request\Request_Context;
 use function __;
 
 /**
@@ -82,7 +81,7 @@ readonly class Get_Competition_Handler {
 
         $season = $competition_season['name'] ?? '';
 
-        $tab                  = $query->tab ?: ( Request_Context::tab() ?: 'overview' );
+        $tab                  = $query->tab ?: 'overview';
         $is_singular          = $query->is_singular;
         $competition_seo_name = Seo_Slug::encode( $competition->name ?? '' );
         $post_id              = $query->post_id;

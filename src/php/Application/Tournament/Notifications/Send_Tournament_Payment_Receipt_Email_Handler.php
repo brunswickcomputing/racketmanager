@@ -10,8 +10,8 @@ use Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
-use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\RacketManager;
+use Racketmanager\Application\Ports\Site_Info_Interface;
+use Racketmanager\Application\Ports\Template_Renderer_Interface;
 use Throwable;
 
 /**
@@ -26,8 +26,8 @@ final readonly class Send_Tournament_Payment_Receipt_Email_Handler {
      * @param Player_Repository_Interface     $player_repository Repository for player persistence and retrieval.
      * @param Charge_Repository_Interface     $charge_repository Repository for charge persistence and retrieval.
      * @param Mailer_Interface                $mailer Mailer used to send outgoing messages.
-     * @param Option_Service                  $option_service Service used to access application options.
-     * @param RacketManager                   $racketmanager Manager used to handle racket-related operations.
+     * @param Site_Info_Interface             $site_info Site information dependency.
+     * @param Template_Renderer_Interface     $template_renderer Template renderer dependency.
      */
     public function __construct(
         private Invoice_Repository_Interface $invoice_repository,
@@ -35,8 +35,8 @@ final readonly class Send_Tournament_Payment_Receipt_Email_Handler {
         private Player_Repository_Interface $player_repository,
         private Charge_Repository_Interface $charge_repository,
         private Mailer_Interface $mailer,
-        private Option_Service $option_service,
-        private RacketManager $racketmanager,
+        private Site_Info_Interface $site_info,
+        private Template_Renderer_Interface $template_renderer,
     ) {}
 
     /**
@@ -56,8 +56,8 @@ final readonly class Send_Tournament_Payment_Receipt_Email_Handler {
             return false;
         }
         $tournament_name = $this->get_tournament_name( $tournament, $invoice );
-        $site_url        = rtrim( $this->racketmanager->site_url, '/' );
-        $site_name       = $this->racketmanager->site_name;
+        $site_url        = rtrim( $this->site_info->get_site_url(), '/' );
+        $site_name       = $this->site_info->get_site_name();
         $from_email      = $this->resolve_from_email();
 
         $email_subject = $site_name . ' - ' . __( 'Payment Receipt', 'racketmanager' ) . ' - ' . ucfirst( $tournament_name );
@@ -76,7 +76,7 @@ final readonly class Send_Tournament_Payment_Receipt_Email_Handler {
             'contact_email'   => $from_email,
         );
 
-        $email_message = $this->racketmanager->shortcodes->load_template(
+        $email_message = $this->template_renderer->render(
             'tournament-payment-receipt',
             $template_args,
             'email'
@@ -238,9 +238,9 @@ final readonly class Send_Tournament_Payment_Receipt_Email_Handler {
      * Resolve from-email address for tournament communications.
      */
     private function resolve_from_email(): string {
-        $from_email = $this->option_service->get_confirmation_email( 'tournament' );
+        $from_email = $this->site_info->get_confirmation_email( 'tournament' );
         if ( empty( $from_email ) ) {
-            $from_email = $this->racketmanager->admin_email ?? (string) get_option( 'admin_email' );
+            $from_email = $this->site_info->get_admin_email();
         }
 
         return $from_email;

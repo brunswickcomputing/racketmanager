@@ -1,7 +1,7 @@
 <?php
 declare( strict_types=1 );
 
-namespace Racketmanager\Admin\DTO\Championship;
+namespace Racketmanager\Application\Admin\DTO\Championship;
 
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 

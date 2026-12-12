@@ -12,11 +12,12 @@ namespace Racketmanager\Infrastructure\Wordpress\Options;
 
 use Racketmanager\Application\Player\Ports\Player_Roster_Policy_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
+use Racketmanager\Application\Ports\Site_Info_Interface;
 
 /**
  * Service for managing WordPress plugin options and standard site configuration.
  */
-class Option_Service implements Player_Roster_Policy_Interface {
+class Option_Service implements Player_Roster_Policy_Interface, Site_Info_Interface {
 
     private Option_Gateway_Interface $option_gateway;
     private array $options      = [];
@@ -182,5 +183,4 @@ class Option_Service implements Player_Roster_Policy_Interface {
         $rosters = $this->get_options( 'rosters' );
         return is_array( $rosters ) && ! empty( $rosters['btm'] );
     }
-
 }

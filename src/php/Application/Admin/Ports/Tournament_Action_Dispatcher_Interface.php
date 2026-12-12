@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Admin\Ports;
 
+use Racketmanager\Application\Admin\DTO\Tournament_Action_Result_DTO;
+
 /**
  * Port for the Tournament_Action_Dispatcher admin action dispatcher.
  */
@@ -14,9 +16,7 @@ interface Tournament_Action_Dispatcher_Interface {
      * @param int|null             $tournament_id Dispatch context.
      * @param array<string, mixed> $post Dispatch context.
      *
-     * @return \Racketmanager\Admin\DTO\Tournament_Action_Result_DTO
-     *
-     * @todo P1-7 Move transport DTOs to the Application boundary and restore precise native types.
+     * @return Tournament_Action_Result_DTO
      */
-    public function handle( ?int $tournament_id, array $post ): object;
+    public function handle( ?int $tournament_id, array $post ): Tournament_Action_Result_DTO;
 }

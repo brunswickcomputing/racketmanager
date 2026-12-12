@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
+use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use JetBrains\PhpStorm\NoReturn;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 
@@ -40,7 +41,7 @@ readonly class Fixture_Ajax_Controller {
     #[NoReturn]
     public function logged_out(): void {
         $response = $this->adapter->logged_out();
-        $response->send();
+        Response::from_result( $response )->send();
         wp_die();
     }
 
@@ -50,7 +51,7 @@ readonly class Fixture_Ajax_Controller {
     #[NoReturn]
     public function logged_out_modal(): void {
         $response = $this->adapter->logged_out_modal();
-        $response->send();
+        Response::from_result( $response )->send();
         wp_die();
     }
 
@@ -60,7 +61,7 @@ readonly class Fixture_Ajax_Controller {
     #[NoReturn]
     public function print_match_card(): void {
         $response = $this->adapter->print_match_card( $this->get_request() );
-        $response->send();
+        Response::from_result( $response )->send();
         wp_die();
     }
 
@@ -70,7 +71,7 @@ readonly class Fixture_Ajax_Controller {
     #[NoReturn]
     public function fixture_status_options(): void {
         $response = $this->adapter->fixture_status_options( $this->get_request() );
-        $response->send();
+        Response::from_result( $response )->send();
         wp_die();
     }
 
@@ -80,7 +81,7 @@ readonly class Fixture_Ajax_Controller {
     #[NoReturn]
     public function set_fixture_status(): void {
         $response = $this->adapter->set_fixture_status( $this->get_request() );
-        $response->send();
+        Response::from_result( $response )->send();
         wp_die();
     }
 
@@ -90,7 +91,7 @@ readonly class Fixture_Ajax_Controller {
     #[NoReturn]
     public function show_fixture_option(): void {
         $response = $this->adapter->show_fixture_option( $this->get_request() );
-        $response->send();
+        Response::from_result( $response )->send();
         wp_die();
     }
 
@@ -102,7 +103,7 @@ readonly class Fixture_Ajax_Controller {
     #[NoReturn]
     public function set_fixture_date(): void {
         $response = $this->adapter->set_fixture_date( $this->get_request() );
-        $response->send();
+        Response::from_result( $response )->send();
         wp_die();
     }
 
@@ -114,7 +115,7 @@ readonly class Fixture_Ajax_Controller {
     #[NoReturn]
     public function switch_home_away(): void {
         $response = $this->adapter->switch_home_away( $this->get_request() );
-        $response->send();
+        Response::from_result( $response )->send();
         wp_die();
     }
 
@@ -124,7 +125,7 @@ readonly class Fixture_Ajax_Controller {
     #[NoReturn]
     public function reset_fixture_result(): void {
         $response = $this->adapter->reset_fixture_result( $this->get_request() );
-        $response->send();
+        Response::from_result( $response )->send();
         wp_die();
     }
 
@@ -134,7 +135,7 @@ readonly class Fixture_Ajax_Controller {
     #[NoReturn]
     public function rubber_status_options(): void {
         $response = $this->adapter->match_rubber_status_options( $this->get_request() );
-        $response->send();
+        Response::from_result( $response )->send();
         wp_die();
     }
 
@@ -144,7 +145,7 @@ readonly class Fixture_Ajax_Controller {
     #[NoReturn]
     public function set_rubber_status(): void {
         $response = $this->adapter->set_rubber_status( $this->get_request() );
-        $response->send();
+        Response::from_result( $response )->send();
         wp_die();
     }
 
@@ -154,7 +155,7 @@ readonly class Fixture_Ajax_Controller {
     #[NoReturn]
     public function update_fixture_header(): void {
         $response = $this->adapter->update_fixture_header( $this->get_request() );
-        $response->send();
+        Response::from_result( $response )->send();
         wp_die();
     }
 
@@ -164,7 +165,7 @@ readonly class Fixture_Ajax_Controller {
     #[NoReturn]
     public function update_fixture_result(): void {
         $response = $this->adapter->update_fixture_result( $this->get_request() );
-        $response->send();
+        Response::from_result( $response )->send();
         wp_die();
     }
 
@@ -174,7 +175,7 @@ readonly class Fixture_Ajax_Controller {
     #[NoReturn]
     public function update_team_match(): void {
         $response = $this->adapter->update_team_match( $this->get_request() );
-        $response->send();
+        Response::from_result( $response )->send();
         wp_die();
     }
 }

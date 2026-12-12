@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
+use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use JetBrains\PhpStorm\NoReturn;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Throwable;
@@ -304,7 +305,7 @@ readonly class Admin_Ajax_Controller {
      */
     #[NoReturn]
     private function send( object $response ): void {
-        $response->send();
+        Response::from_result( $response )->send();
         wp_die();
     }
 }

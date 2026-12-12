@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
+use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\Application\Tournament\Commands\Create_Tournament_Payment_Command;
 use Racketmanager\Application\Tournament\Commands\Create_Tournament_Payment_Handler;
 use Racketmanager\Application\Tournament\Commands\Submit_Tournament_Entry_Command;
@@ -19,7 +20,6 @@ use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Security\Target_Season_Validator;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Application\Tournament\Validators\Tournament_Entry_Input_Validator;
 use Racketmanager\Application\Tournament\Validators\Tournament_Input_Validator;
@@ -34,10 +34,21 @@ use function preg_match;
  * Adapter for Tournament AJAX requests.
  */
 class Tournament_Ajax_Adapter {
-    private const NONCE_FIELD = 'racketmanager_nonce';
-    private const DEFAULT_NONCE_FIELD = 'security';
+    private const NONCE_FIELD          = 'racketmanager_nonce';
+    private const DEFAULT_NONCE_FIELD  = 'security';
     private const DEFAULT_NONCE_ACTION = 'ajax-nonce';
 
+    /**
+     * Constructor.
+     *
+     * @param Security_Service_Interface        $security_service                  Security service.
+     * @param Json_Response_Factory_Interface   $response_factory                  Response factory.
+     * @param Withdraw_Tournament_Entry_Handler $withdraw_tournament_entry_handler Withdraw handler.
+     * @param Create_Tournament_Payment_Handler $create_tournament_payment_handler Payment handler.
+     * @param Submit_Tournament_Partner_Handler $submit_tournament_partner_handler Partner handler.
+     * @param Submit_Tournament_Entry_Handler   $submit_tournament_entry_handler   Entry handler.
+     * @param Tournament_Service|null           $tournament_service                Tournament service.
+     */
     public function __construct(
         private Security_Service_Interface $security_service,
         private Json_Response_Factory_Interface $response_factory,
@@ -49,7 +60,10 @@ class Tournament_Ajax_Adapter {
     ) {
     }
 
-    public function logged_out(): Response {
+    /**
+     * Logged out.
+     */
+    public function logged_out(): Json_Result {
         $msg = __( 'Must be logged in to access this feature', 'racketmanager' );
 
         return $this->response_factory->create_error_response(
@@ -62,7 +76,10 @@ class Tournament_Ajax_Adapter {
         );
     }
 
-    public function logged_out_modal(): Response {
+    /**
+     * Logged out modal.
+     */
+    public function logged_out_modal(): Json_Result {
         $msg    = __( 'Must be logged in to access this feature', 'racketmanager' );
         $output = Public_Api::show_alert( $msg, 'danger', 'modal' );
 
@@ -75,8 +92,13 @@ class Tournament_Ajax_Adapter {
         );
     }
 
-    public function tournament_entry_request( array $request = [] ): Response {
-        $validator = new Tournament_Entry_Input_Validator();
+    /**
+     * Tournament entry request.
+     *
+     * @param array $request Request data.
+     */
+    public function tournament_entry_request( array $request = [] ): Json_Result {
+        $validator   = new Tournament_Entry_Input_Validator();
         $nonce_error = $this->verify_nonce_details( self::NONCE_FIELD, 'racketmanager_tournament-entry', $request );
         if ( $nonce_error ) {
             $validator->add_error( 'nonce', $nonce_error->msg, $nonce_error->status );
@@ -86,7 +108,7 @@ class Tournament_Ajax_Adapter {
         if ( ! $validator->has_errors() ) {
             $validator = $validator->logged_in_entry();
             if ( ! $validator->has_errors() ) {
-                $command = Tournament_Request_Parser::submit_tournament_entry( $request );
+                $command    = Tournament_Request_Parser::submit_tournament_entry( $request );
                 $tournament = null;
                 if ( $command->tournament_id > 0 && $this->tournament_service ) {
                     try {
@@ -144,7 +166,12 @@ class Tournament_Ajax_Adapter {
         return $this->response_factory->create_error_response( $return, $return->status );
     }
 
-    public function validate_partner( array $request = [] ): Response {
+    /**
+     * Validate partner.
+     *
+     * @param array $request Request data.
+     */
+    public function validate_partner( array $request = [] ): Json_Result {
         $nonce_error = $this->verify_nonce_details( self::NONCE_FIELD, 'racketmanager_team-partner', $request );
         if ( $nonce_error ) {
             return $this->response_factory->create_error_response( $nonce_error, $nonce_error->status );
@@ -178,7 +205,12 @@ class Tournament_Ajax_Adapter {
         return $this->response_factory->create_error_response( $return, $status );
     }
 
-    public function tournament_withdrawal( array $request = [] ): Response {
+    /**
+     * Tournament withdrawal.
+     *
+     * @param array $request Request data.
+     */
+    public function tournament_withdrawal( array $request = [] ): Json_Result {
         $nonce_error = $this->verify_nonce_details( self::DEFAULT_NONCE_FIELD, self::DEFAULT_NONCE_ACTION, $request );
         if ( $nonce_error ) {
             return $this->response_factory->create_raw_response( (string) $nonce_error->msg );
@@ -198,7 +230,12 @@ class Tournament_Ajax_Adapter {
         return $this->response_factory->create_raw_response( $output );
     }
 
-    public function confirm_tournament_withdrawal( array $request = [] ): Response {
+    /**
+     * Confirm tournament withdrawal.
+     *
+     * @param array $request Request data.
+     */
+    public function confirm_tournament_withdrawal( array $request = [] ): Json_Result {
         $nonce_error = $this->verify_nonce_details( self::DEFAULT_NONCE_FIELD, self::DEFAULT_NONCE_ACTION, $request );
         if ( $nonce_error ) {
             return $this->response_factory->create_error_response( $nonce_error, $nonce_error->status );
@@ -213,7 +250,7 @@ class Tournament_Ajax_Adapter {
 
             return $this->response_factory->create_success_response( $output );
         } catch ( Tournament_Not_Found_Exception | Player_Not_Found_Exception $e ) {
-            $validator = Tournament_Input_Validator::from_errors( ['tournament'], [ $e->getMessage() ], 404 );
+            $validator = Tournament_Input_Validator::from_errors( [ 'tournament' ], [ $e->getMessage() ], 404 );
         }
 
         $return = $validator->get_details();
@@ -224,7 +261,12 @@ class Tournament_Ajax_Adapter {
         return $this->response_factory->create_error_response( $return, $validator->get_status() ?: 400 );
     }
 
-    public function team_partner( array $request = [] ): Response {
+    /**
+     * Team partner.
+     *
+     * @param array $request Request data.
+     */
+    public function team_partner( array $request = [] ): Json_Result {
         $nonce_error = $this->verify_nonce_details( self::DEFAULT_NONCE_FIELD, self::DEFAULT_NONCE_ACTION, $request );
         if ( $nonce_error ) {
             $output = Public_Api::show_alert( (string) $nonce_error->msg, 'danger', 'modal' );
@@ -244,7 +286,7 @@ class Tournament_Ajax_Adapter {
         $args['tournament_id'] = $tournament_id;
 
         $valid_season = null;
-        if ( $season_raw !== null ) {
+        if ( null !== $season_raw ) {
             if ( $tournament_id ) {
                 $tournament = null;
                 if ( $this->tournament_service ) {
@@ -270,7 +312,12 @@ class Tournament_Ajax_Adapter {
         return $this->response_factory->create_raw_response( $output );
     }
 
-    public function tournament_payment_create( array $request = [] ): Response {
+    /**
+     * Tournament payment create.
+     *
+     * @param array $request Request data.
+     */
+    public function tournament_payment_create( array $request = [] ): Json_Result {
         $command = Tournament_Request_Parser::create_tournament_payment( $request );
         try {
             $client_secret = $this->create_tournament_payment_handler->handle( $command );
@@ -281,11 +328,18 @@ class Tournament_Ajax_Adapter {
         }
     }
 
+    /**
+     * Verify nonce details.
+     *
+     * @param string $field Nonce field.
+     * @param string $action Nonce action.
+     * @param array  $request Request data.
+     */
     private function verify_nonce_details( string $field, string $action, array $request = [] ): ?stdClass {
         $nonce_set = isset( $request[ $field ] );
         $nonce     = $request[ $field ] ?? '';
         $nonce     = is_string( $nonce ) ? sanitize_text_field( wp_unslash( $nonce ) ) : '';
-        if ( $nonce !== '' && $this->security_service->verify_nonce( $nonce, $action ) ) {
+        if ( '' !== $nonce && $this->security_service->verify_nonce( $nonce, $action ) ) {
             return null;
         }
 

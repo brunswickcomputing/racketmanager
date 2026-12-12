@@ -8,7 +8,7 @@ use Racketmanager\Admin\Presenters\Admin_Championship_Finals_Presenter;
 use Racketmanager\Admin\Presenters\Admin_Date_Presenter;
 use Racketmanager\Admin\View_Models\Cup_Draw_Page_View_Model;
 use Racketmanager\Admin\View_Models\League_Standings_Page_View_Model;
-use Racketmanager\Admin\View_Models\Tournament_Draw_Page_View_Model;
+use Racketmanager\Application\Admin\DTO\Tournament_Draw_Page_View_Model;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Scoring\Set_Score;
 use Racketmanager\Services\View\Php_View_Renderer;
@@ -158,9 +158,9 @@ final class Admin_Championship_Finals_Template_Test extends TestCase {
     }
 
     private function render_chain( string $template_relative_path, array $vars = array() ): string {
-        extract( $vars, EXTR_SKIP );
+        extract( $vars, EXTR_SKIP ); // phpcs:ignore WordPress.PHP.DontExtract.extract_extract -- test harness renders templates with injected vars.
         $errors = array();
-        set_error_handler(
+        set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- captures template warnings.
             static function ( int $errno, string $errstr ) use ( &$errors ): bool {
                 $errors[] = $errstr;
                 return true;

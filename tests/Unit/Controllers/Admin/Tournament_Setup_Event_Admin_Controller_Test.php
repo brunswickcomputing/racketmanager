@@ -14,7 +14,7 @@ use Racketmanager\Tests\Helpers\Event_Test_Factory;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Application\Tournament\DTO\Draw_Action_Request_DTO;
-use Racketmanager\Admin\DTO\Championship\Draw_Action_Response_DTO;
+use Racketmanager\Application\Admin\DTO\Championship\Draw_Action_Response_DTO;
 use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;

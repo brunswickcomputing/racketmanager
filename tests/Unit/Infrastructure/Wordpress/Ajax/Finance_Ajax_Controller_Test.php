@@ -7,7 +7,7 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Controller;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
+use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\RacketManager;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Finance_Service;
@@ -46,10 +46,14 @@ class Finance_Ajax_Controller_Test extends TestCase {
         $adapter = $this->createMock( Finance_Ajax_Adapter::class );
         $adapter->expects( $this->once() )
             ->method( 'show_purchase_order_modal' )
-            ->with( $this->callback( function ( array $req ) {
-                return ( $req['invoiceId'] ?? 0 ) === 42 && ( $req['modal'] ?? '' ) === 'poModal';
-            } ) )
-            ->willReturn( new Response( '<div>po</div>', 200 ) );
+            ->with(
+                $this->callback(
+                    function ( array $req ) {
+                        return ( $req['invoiceId'] ?? 0 ) === 42 && ( $req['modal'] ?? '' ) === 'poModal';
+                    }
+                )
+            )
+            ->willReturn( new Json_Result( '<div>po</div>', 200 ) );
 
         $controller = new Finance_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request(), $adapter );
         $this->expectOutputString( '<div>po</div>' );
@@ -90,10 +94,14 @@ class Finance_Ajax_Controller_Test extends TestCase {
         $adapter = $this->createMock( Finance_Ajax_Adapter::class );
         $adapter->expects( $this->once() )
             ->method( 'set_purchase_order' )
-            ->with( $this->callback( function ( array $req ) {
-                return ( $req['invoiceId'] ?? 0 ) === 42 && ( $req['purchaseOrder'] ?? '' ) === 'PO-123';
-            } ) )
-            ->willReturn( new Response( array( 'msg' => 'ok' ), 200 ) );
+            ->with(
+                $this->callback(
+                    function ( array $req ) {
+                        return ( $req['invoiceId'] ?? 0 ) === 42 && ( $req['purchaseOrder'] ?? '' ) === 'PO-123';
+                    }
+                )
+            )
+            ->willReturn( new Json_Result( array( 'msg' => 'ok' ), 200 ) );
 
         $controller = new Finance_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request(), $adapter );
         $this->expectOutputString( '{"msg":"ok"}' );

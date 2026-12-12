@@ -24,7 +24,7 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Component\Component_Coordinator;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
+use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\RacketManager;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
@@ -56,7 +56,7 @@ final class Ajax_Registration_Policy_Test extends TestCase {
      * }>
      */
     private const array EXPECTED_POLICIES = [
-        // Fixture (14)
+        // Fixture actions: 14.
         'match_card' => [
             'nonce_action' => 'ajax-nonce',
             'nonce_field'  => 'security',
@@ -156,7 +156,7 @@ final class Ajax_Registration_Policy_Test extends TestCase {
             'kind'         => self::KIND_AUTH_WITH_UNAUTH_COMPANION,
         ],
 
-        // Account (8)
+        // Account actions: 8.
         'add_favourite' => [
             'nonce_action' => 'ajax-nonce',
             'nonce_field'  => 'security',
@@ -214,7 +214,7 @@ final class Ajax_Registration_Policy_Test extends TestCase {
             'kind'         => self::KIND_AUTH_WITH_UNAUTH_COMPANION,
         ],
 
-        // Club (5)
+        // Club actions: 5.
         'update_club' => [
             'nonce_action' => 'club-update',
             'nonce_field'  => 'racketmanager_nonce',
@@ -251,7 +251,7 @@ final class Ajax_Registration_Policy_Test extends TestCase {
             'kind'         => self::KIND_AUTH_WITH_UNAUTH_COMPANION,
         ],
 
-        // Finance (2)
+        // Finance actions: 2.
         'purchase_order_modal' => [
             'nonce_action' => 'ajax-nonce',
             'nonce_field'  => 'security',
@@ -267,7 +267,7 @@ final class Ajax_Registration_Policy_Test extends TestCase {
             'kind'         => self::KIND_AUTH_WITH_UNAUTH_COMPANION,
         ],
 
-        // Frontend (12)
+        // Frontend actions: 12.
         'update_team' => [
             'nonce_action' => 'team-update',
             'nonce_field'  => 'racketmanager_nonce',
@@ -353,7 +353,7 @@ final class Ajax_Registration_Policy_Test extends TestCase {
             'kind'         => self::KIND_AUTH_ONLY,
         ],
 
-        // Tournament (6)
+        // Tournament actions: 6.
         'tournament_entry' => [
             'nonce_action' => 'racketmanager_tournament-entry',
             'nonce_field'  => 'racketmanager_nonce',
@@ -397,7 +397,7 @@ final class Ajax_Registration_Policy_Test extends TestCase {
             'kind'         => self::KIND_AUTH_WITH_UNAUTH_COMPANION,
         ],
 
-        // Admin (13)
+        // Admin actions: 13.
         'save_add_points' => [
             'nonce_action' => 'ajax-nonce',
             'nonce_field'  => 'security',
@@ -497,7 +497,7 @@ final class Ajax_Registration_Policy_Test extends TestCase {
      * @var list<string>
      */
     private const array AUTHORITATIVE_ACTIONS = [
-        // Fixture (14)
+        // Fixture actions: 14.
         'match_card',
         'match_rubber_status',
         'set_rubber_status',
@@ -513,7 +513,7 @@ final class Ajax_Registration_Policy_Test extends TestCase {
         'update_match',
         'update_rubbers',
 
-        // Account (8)
+        // Account actions: 8.
         'add_favourite',
         'get_message',
         'delete_message',
@@ -523,18 +523,18 @@ final class Ajax_Registration_Policy_Test extends TestCase {
         'login',
         'update_account',
 
-        // Club (5)
+        // Club actions: 5.
         'update_club',
         'club_player_request',
         'club_players_remove',
         'club_role_modal',
         'set_club_role',
 
-        // Finance (2)
+        // Finance actions: 2.
         'purchase_order_modal',
         'set_purchase_order',
 
-        // Frontend (12)
+        // Frontend actions: 12.
         'update_team',
         'update_player',
         'cup_entry',
@@ -548,7 +548,7 @@ final class Ajax_Registration_Policy_Test extends TestCase {
         'get_event_team_match_dropdown',
         'get_player_details',
 
-        // Tournament (6)
+        // Tournament actions: 6.
         'tournament_entry',
         'tournament_payment_create',
         'tournament_withdrawal',
@@ -556,7 +556,7 @@ final class Ajax_Registration_Policy_Test extends TestCase {
         'team_partner',
         'validate_partner',
 
-        // Admin (13)
+        // Admin actions: 13.
         'save_add_points',
         'insert_home_stadium',
         'get_event_dropdown',
@@ -992,7 +992,7 @@ final class Ajax_Registration_Policy_Test extends TestCase {
 
                     $reflection = new \ReflectionFunction( $cb );
                     $scope      = $reflection->getClosureScopeClass();
-                    if ( $scope !== null && $scope->getName() === Ajax_Registry::class ) {
+                    if ( null !== $scope && $scope->getName() === Ajax_Registry::class ) {
                         continue;
                     }
 
@@ -1011,7 +1011,7 @@ final class Ajax_Registration_Policy_Test extends TestCase {
 
                         $reflection = new \ReflectionFunction( $cb );
                         $scope      = $reflection->getClosureScopeClass();
-                        if ( $scope !== null && $scope->getName() === Ajax_Registry::class ) {
+                        if ( null !== $scope && $scope->getName() === Ajax_Registry::class ) {
                             continue;
                         }
 
@@ -1103,7 +1103,7 @@ final class Ajax_Registration_Policy_Test extends TestCase {
             ->with( self::callback( static fn( Ajax_Action_Policy $p ): bool => 'ajax-nonce' === $p->nonce_action && $p->is_public() ) )
             ->willReturn( true );
 
-        $response_stub    = $this->createStub( Response::class );
+        $response_stub    = new Json_Result( null );
         $allowing_adapter = $this->createMock( Account_Ajax_Adapter::class );
         $allowing_adapter->expects( self::once() )
             ->method( 'login' )
@@ -1124,10 +1124,12 @@ final class Ajax_Registration_Policy_Test extends TestCase {
         $guard             = $this->createMock( Ajax_Request_Guard::class );
         $guard->expects( self::exactly( 10 ) )
             ->method( 'allow' )
-            ->willReturnCallback( function ( Ajax_Action_Policy $policy ) use ( &$captured_policies ): bool {
-                $captured_policies[] = $policy;
-                return false;
-            } );
+            ->willReturnCallback(
+                function ( Ajax_Action_Policy $policy ) use ( &$captured_policies ): bool {
+                    $captured_policies[] = $policy;
+                    return false;
+                }
+            );
 
         // Adapter mocks expecting never() for all 10 guarded nopriv endpoints
         $fixture_adapter = $this->createMock( Fixture_Ajax_Adapter::class );
@@ -1159,7 +1161,7 @@ final class Ajax_Registration_Policy_Test extends TestCase {
             $is_rejector = $this->is_valid_rejector_callback( $cb, $action );
 
             if ( ! $is_rejector ) {
-                $guarded_nopriv_count++;
+                ++$guarded_nopriv_count;
                 self::assertInstanceOf(
                     \Closure::class,
                     $cb,

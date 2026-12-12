@@ -52,12 +52,12 @@ final class Layer_Rules_Test extends TestCase {
         yield 'domain.no_lenient_from_object (non-entity domain file)' => [ 'domain.no_lenient_from_object', 'src/php/Domain/Competition/Scheduling/Schedule_Engine.php', "<?php\nnamespace Racketmanager\\Domain\\Competition\\Scheduling;\nuse Racketmanager\\Domain\\Team\\Team;\nclass Schedule_Engine { function f( \$row ) { return Team::from_object( \$row ); } }", 'Racketmanager\Domain\Team\Team::from_object()' ];
         yield 'domain.no_lenient_from_object (functions.php)' => [ 'domain.no_lenient_from_object', 'functions.php', "<?php\nnamespace Racketmanager;\nuse Racketmanager\\Domain\\Club\\Club;\nfunction f( \$row ) { return Club::from_object( \$row ); }", 'Racketmanager\Domain\Club\Club::from_object()' ];
         yield 'domain.no_presentation_dtos (Admin DTO use)' => [ 'domain.no_presentation_dtos', 'src/php/Domain/Club/Club.php', $ns . "use Racketmanager\\Admin\\DTO\\Action_Result_DTO;\nclass Club {}", 'Racketmanager\Admin\DTO\Action_Result_DTO' ];
-        yield 'domain.no_presentation_dtos (Rest DTO type)' => [ 'domain.no_presentation_dtos', 'src/php/Domain/Club/Club.php', $ns . "class Club { function f( \\Racketmanager\\Presentation\\Rest\\DTO\\Rest_Match_Response \$r ) {} }", 'Racketmanager\Presentation\Rest\DTO\Rest_Match_Response' ];
+        yield 'domain.no_presentation_dtos (Rest DTO type)' => [ 'domain.no_presentation_dtos', 'src/php/Domain/Club/Club.php', $ns . 'class Club { function f( \\Racketmanager\\Presentation\\Rest\\DTO\\Rest_Match_Response $r ) {} }', 'Racketmanager\Presentation\Rest\DTO\Rest_Match_Response' ];
         yield 'domain.no_presentation_dtos (legacy Domain Admin DTO)' => [ 'domain.no_presentation_dtos', 'src/php/Domain/Club/Club.php', $ns . "use Racketmanager\\Domain\\DTO\\Admin\\Action_Result_DTO;\nclass Club {}", 'Racketmanager\Domain\DTO\Admin\Action_Result_DTO' ];
         yield 'domain.no_presentation_dtos (legacy Domain Rest DTO)' => [ 'domain.no_presentation_dtos', 'src/php/Domain/Club/Club.php', $ns . "use Racketmanager\\Domain\\DTO\\Rest\\Rest_Match_Response;\nclass Club {}", 'Racketmanager\Domain\DTO\Rest\Rest_Match_Response' ];
         yield 'domain.no_stdclass (import)' => [ 'domain.no_stdclass', 'src/php/Domain/Club/Club.php', $ns . "use stdClass;\nclass Club {}", 'import stdClass' ];
-        yield 'domain.no_stdclass (new)' => [ 'domain.no_stdclass', 'src/php/Domain/Club/Club.php', $ns . "class Club { function f() { return new \\stdClass(); } }", 'new stdClass' ];
-        yield 'domain.no_stdclass (type)' => [ 'domain.no_stdclass', 'src/php/Domain/Club/Club.php', $ns . "class Club { function f( \\stdClass \$obj ) {} }", 'stdClass' ];
+        yield 'domain.no_stdclass (new)' => [ 'domain.no_stdclass', 'src/php/Domain/Club/Club.php', $ns . 'class Club { function f() { return new \\stdClass(); } }', 'new stdClass' ];
+        yield 'domain.no_stdclass (type)' => [ 'domain.no_stdclass', 'src/php/Domain/Club/Club.php', $ns . 'class Club { function f( \\stdClass $obj ) {} }', 'stdClass' ];
 
         $app = "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\n";
         yield 'application.no_wpdb' => [ 'application.no_wpdb', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f() { global $wpdb; } }', '$wpdb' ];
@@ -155,6 +155,9 @@ final class Layer_Rules_Test extends TestCase {
 
         // December 2026 audit ratchet rules (P1).
         yield 'application.no_outer_layer_imports (infrastructure)' => [ 'application.no_outer_layer_imports', 'src/php/Application/Club/Handlers/H.php', $app . 'use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;' . "\n" . 'class H {}', 'depends on Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry' ];
+        yield 'application.no_outer_layer_imports (admin)' => [ 'application.no_outer_layer_imports', 'src/php/Application/Club/Handlers/H.php', $app . 'use Racketmanager\Admin\DTO\Action_Result_DTO;' . "\n" . 'class H {}', 'depends on Racketmanager\Admin\DTO\Action_Result_DTO' ];
+        yield 'application.no_outer_layer_imports (rest)' => [ 'application.no_outer_layer_imports', 'src/php/Application/Club/Handlers/H.php', $app . 'use Racketmanager\Rest\Club_Controller;' . "\n" . 'class H {}', 'depends on Racketmanager\Rest\Club_Controller' ];
+        yield 'application.no_outer_layer_imports (public)' => [ 'application.no_outer_layer_imports', 'src/php/Application/Club/Handlers/H.php', $app . 'use Racketmanager\Public\Shortcodes;' . "\n" . 'class H {}', 'depends on Racketmanager\Public\Shortcodes' ];
         yield 'application.no_outer_layer_imports (god class)' => [ 'application.no_outer_layer_imports', 'src/php/Application/Club/Handlers/H.php', $app . 'use Racketmanager\RacketManager;' . "\n" . 'class H {}', 'depends on Racketmanager\RacketManager' ];
         yield 'application.no_wordpress_functions' => [ 'application.no_wordpress_functions', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f() { return __( "Save", "racketmanager" ); } }', '__()' ];
         yield 'application.no_wordpress_classes' => [ 'application.no_wordpress_classes', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f(): \WP_Error { return new \WP_Error(); } }', 'WP_Error' ];
@@ -219,6 +222,7 @@ final class Layer_Rules_Test extends TestCase {
         yield 'application.no_presentation_imports allows Application and Domain' => [ 'application.no_presentation_imports', 'src/php/Application/Club/Handlers/H.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\nuse Racketmanager\\Application\\Club\\Queries\\Get_Club_Query;\nuse Racketmanager\\Domain\\Club\\Club;\nclass H { function f( Get_Club_Query \$q ): Club { return new Club(); } }" ];
         yield 'domain.no_outer_layer_imports allows Domain and Exceptions' => [ 'domain.no_outer_layer_imports', 'src/php/Domain/Club/Club.php', $ns . 'use Racketmanager\Domain\Team\Team; use Racketmanager\Exceptions\Not_Found_Exception; use Racketmanager\Domain\Ports\Clock_Interface;' . "\n" . 'class Club {}' ];
         yield 'domain.no_outer_layer_imports allows bounded-context repository ports' => [ 'domain.no_outer_layer_imports', 'src/php/Domain/Club/Club.php', $ns . 'use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;' . "\n" . 'class Club { public function __construct( Club_Repository_Interface $clubs ) {} }' ];
+        yield 'application.no_outer_layer_imports allows Application, Domain and Exceptions' => [ 'application.no_outer_layer_imports', 'src/php/Application/Club/Handlers/H.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\nuse Racketmanager\Application\Ports\Json_Result; use Racketmanager\Application\Ports\Scheduler_Interface; use Racketmanager\Domain\Club\Club; use Racketmanager\Exceptions\Club_Not_Found_Exception;\nclass H {}" ];
         yield 'application.no_concrete_repositories allows interfaces' => [ 'application.no_concrete_repositories', 'src/php/Application/Club/Handlers/H.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\nuse Racketmanager\\Repositories\\Interfaces\\Club_Repository_Interface;\nclass H { public function __construct( private Club_Repository_Interface \$r ) {} }" ];
         yield 'services.no_concrete_repositories allows interfaces' => [ 'services.no_concrete_repositories', 'src/php/Services/Team_Service.php', "<?php\nnamespace Racketmanager\\Services;\nuse Racketmanager\\Repositories\\Interfaces\\Team_Repository_Interface;\nclass Team_Service { public function __construct( private Team_Repository_Interface \$repository ) {} }" ];
         yield 'services.no_concrete_repositories excludes the DI composition root' => [ 'services.no_concrete_repositories', 'src/php/Services/Container/Providers/Team_Service_Provider.php', "<?php\nnamespace Racketmanager\\Services\\Container\\Providers;\nuse Racketmanager\\Repositories\\Team_Repository;\nclass Team_Service_Provider { public function register(): Team_Repository { return new Team_Repository(); } }" ];
@@ -353,6 +357,7 @@ final class Layer_Rules_Test extends TestCase {
                 'application.no_util_static',
                 'application.no_global_wp',
                 'application.no_request_parsing',
+                'application.no_outer_layer_imports',
                 'services.no_wpdb',
                 'services.no_global_racketmanager',
                 'services.no_presentation_imports',
@@ -586,7 +591,7 @@ final class Layer_Rules_Test extends TestCase {
         }
     }
 
-    public function test_shared_admin_dtos_exception_in_application_and_services(): void {
+    public function test_application_admin_dtos_allowed_and_admin_namespace_forbidden(): void {
         $evaluator = new Rule_Evaluator();
         $scopes    = [
             [ 'application.no_presentation_imports', 'src/php/Application/Test.php', 'Racketmanager\\Application\\Test' ],
@@ -594,10 +599,8 @@ final class Layer_Rules_Test extends TestCase {
         ];
 
         $shared_dtos = [
-            'Racketmanager\Admin\DTO\Tournament_Action_Result_DTO',
-            'Racketmanager\Admin\DTO\Tournament_Contact_Action_Result_DTO',
-            'Racketmanager\Admin\DTO\Championship\Draw_Action_Response_DTO',
-            'Racketmanager\Admin\DTO\Tournament\Tournament_Fixtures_Data_DTO',
+            'Racketmanager\Application\Admin\DTO\Tournament\Tournament_Fixtures_Data_DTO',
+            'Racketmanager\Application\Admin\DTO\Tournament_Draw_Page_View_Model',
         ];
 
         $forbidden_classes = [
@@ -609,7 +612,12 @@ final class Layer_Rules_Test extends TestCase {
             'Racketmanager\Admin\DTO\Action_Result_DTO_Evil',
             'Racketmanager\Admin\DTO\Sub\Action_Result_DTO',
             'Racketmanager\Admin\DTO\Evil_DTO',
+            'Racketmanager\Admin\DTO\Tournament_Action_Result_DTO',
+            'Racketmanager\Admin\DTO\Tournament_Contact_Action_Result_DTO',
+            'Racketmanager\Admin\DTO\Championship\Draw_Action_Response_DTO',
             'Racketmanager\Admin\DTO\Draw_Action_Request_DTO',
+            'Racketmanager\Admin\DTO\Tournament\Tournament_Fixtures_Data_DTO',
+            'Racketmanager\Admin\View_Models\Tournament_Draw_Page_View_Model',
             'Racketmanager\Admin\DTO\Results\Admin_Results_Match_DTO',
             'Racketmanager\Admin',
             'Racketmanager\Admin\Admin_Display',

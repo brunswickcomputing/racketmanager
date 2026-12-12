@@ -22,7 +22,7 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Request_Guard;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Controller;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
+use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\RacketManager;
 use Racketmanager\Services\Competition_Entry_Service;
 use Racketmanager\Services\Finance_Service;
@@ -67,17 +67,17 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         $response_factory = $this->createStub( Json_Response_Factory_Interface::class );
         $response_factory->method( 'create_success_response' )->willReturnCallback(
             static function ( $data, $status = null ) {
-                return new Response( $data, $status ?? 200 );
+                return new Json_Result( $data, $status ?? 200 );
             }
         );
         $response_factory->method( 'create_error_response' )->willReturnCallback(
             static function ( $data, $status = null ) {
-                return new Response( $data, $status ?? 400 );
+                return new Json_Result( $data, $status ?? 400 );
             }
         );
         $response_factory->method( 'create_raw_response' )->willReturnCallback(
             static function ( $content, $status = null ) {
-                return new Response( $content, $status ?? 200 );
+                return new Json_Result( $content, $status ?? 200 );
             }
         );
 
@@ -155,13 +155,16 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         $this->competition_entry_service = $this->createMock( Competition_Entry_Service::class );
         $this->competition_entry_service->expects( $this->once() )
             ->method( 'request_tournament_entry' )
-            ->with( $this->callback( static fn( $request ): bool =>
-                $request instanceof Tournament_Entry_Request_DTO
-                && 8 === $request->tournament_id
-                && 3 === $request->player_id
-                && 2 === $request->club_id
-                && '2026' === $request->season
-            ) )
+            ->with(
+                $this->callback(
+                    static fn( $request ): bool =>
+                    $request instanceof Tournament_Entry_Request_DTO
+                    && 8 === $request->tournament_id
+                    && 3 === $request->player_id
+                    && 2 === $request->club_id
+                    && '2026' === $request->season
+                )
+            )
             ->willReturn( new Tournament_Entry_Response_DTO( 200, 'Entered', 'success', '/pay', true ) );
         $this->adapter = $this->make_adapter( $tournament_service );
 
@@ -190,9 +193,13 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         $this->competition_entry_service->expects( $this->never() )->method( 'request_tournament_entry' );
         $adapter = $this->make_adapter( $tournament_service, $handler );
 
-        $response = $adapter->tournament_entry_request( [
-            'racketmanager_nonce' => 'valid', 'tournament_id' => 8, 'event' => [ '7' ],
-        ] );
+        $response = $adapter->tournament_entry_request(
+            [
+                'racketmanager_nonce' => 'valid',
+                'tournament_id' => 8,
+                'event' => [ '7' ],
+            ]
+        );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertSame( [ 'Entered', 'success', true, '/pay' ], $response->get_content() );
     }
@@ -512,9 +519,12 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         $this->competition_entry_service = $this->createMock( Competition_Entry_Service::class );
         $this->competition_entry_service->expects( $this->once() )
             ->method( 'request_tournament_entry' )
-            ->with( $this->callback( static fn( Tournament_Entry_Request_DTO $dto ): bool =>
-                8 === $dto->tournament_id && [ 42 ] === array_keys( $dto->entries )
-            ) )
+            ->with(
+                $this->callback(
+                    static fn( Tournament_Entry_Request_DTO $dto ): bool =>
+                    8 === $dto->tournament_id && [ 42 ] === array_keys( $dto->entries )
+                )
+            )
             ->willReturn( $entry_response );
 
         $adapter = $this->make_adapter( $tournament_service );
@@ -577,13 +587,15 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
             ->method( 'request_tournament_entry' );
 
         $adapter = $this->make_adapter( $tournament_service );
-        $response = $adapter->tournament_entry_request( [
-            'racketmanager_nonce' => 'valid',
-            'tournament_id'       => 8,
-            'playerId'            => 3,
-            'event'               => [ 42 ],
-            'eventFee'            => [ 42 => '10.00' ],
-        ] );
+        $response = $adapter->tournament_entry_request(
+            [
+                'racketmanager_nonce' => 'valid',
+                'tournament_id'       => 8,
+                'playerId'            => 3,
+                'event'               => [ 42 ],
+                'eventFee'            => [ 42 => '10.00' ],
+            ]
+        );
 
         $this->assertSame( 404, $response->get_status_code() );
         $this->assertSame( [ 'tournament' ], $response->get_content()->err_flds );
@@ -677,13 +689,17 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         $this->competition_entry_service = $this->createMock( Competition_Entry_Service::class );
         $this->competition_entry_service->expects( $this->once() )
             ->method( 'request_tournament_entry' )
-            ->with( $this->callback( static function ( Tournament_Entry_Request_DTO $dto ): bool {
-                return 8 === $dto->tournament_id
-                    && 3 === $dto->player_id
-                    && 2 === $dto->club_id
-                    && '2026' === $dto->season
-                    && [ 42 ] === array_keys( $dto->entries );
-            } ) )
+            ->with(
+                $this->callback(
+                    static function ( Tournament_Entry_Request_DTO $dto ): bool {
+                        return 8 === $dto->tournament_id
+                        && 3 === $dto->player_id
+                        && 2 === $dto->club_id
+                        && '2026' === $dto->season
+                        && [ 42 ] === array_keys( $dto->entries );
+                    }
+                )
+            )
             ->willReturn( $entry_response );
 
         $adapter = $this->make_adapter( $tournament_service );
@@ -722,14 +738,18 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         $this->competition_entry_service = $this->createMock( Competition_Entry_Service::class );
         $this->competition_entry_service->expects( $this->once() )
             ->method( 'validate_tournament_partner' )
-            ->with( $this->callback( static function ( Tournament_Partner_Request_DTO $dto ): bool {
-                return 8 === $dto->tournament_id
-                    && 3 === $dto->player_id
-                    && 15 === $dto->partner_id
-                    && 4 === $dto->event_id
-                    && 'Jane Doe' === $dto->partner_name
-                    && 'partner-modal' === $dto->modal;
-            } ) )
+            ->with(
+                $this->callback(
+                    static function ( Tournament_Partner_Request_DTO $dto ): bool {
+                        return 8 === $dto->tournament_id
+                        && 3 === $dto->player_id
+                        && 15 === $dto->partner_id
+                        && 4 === $dto->event_id
+                        && 'Jane Doe' === $dto->partner_name
+                        && 'partner-modal' === $dto->modal;
+                    }
+                )
+            )
             ->willReturn( true );
         $adapter = $this->make_adapter();
 

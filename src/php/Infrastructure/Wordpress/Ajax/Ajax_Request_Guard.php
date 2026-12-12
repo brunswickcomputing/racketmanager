@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
+use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Ajax\Ajax_Nonce_Reader;
@@ -84,7 +85,7 @@ readonly class Ajax_Request_Guard {
      */
     private function deny( Ajax_Failure_Format $format, string $message ): void {
         if ( Ajax_Failure_Format::JSON === $format ) {
-            $this->response_factory->send_error( $message, 403 );
+            Response::from_result( $this->response_factory->create_error_response( $message, 403 ) )->send();
         } else {
             if ( function_exists( 'status_header' ) ) {
                 status_header( 403 );

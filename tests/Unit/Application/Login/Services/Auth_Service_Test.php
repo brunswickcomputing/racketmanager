@@ -6,9 +6,9 @@ namespace Racketmanager\Tests\Unit\Application\Login\Services;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Login\Services\Auth_Service;
+use Racketmanager\Application\Ports\Site_Info_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
 use Racketmanager\Exceptions\Template_Renderer_Missing_Exception;
-use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use stdClass;
 use WP_Error;
@@ -18,7 +18,7 @@ use WP_User;
 final class Auth_Service_Test extends TestCase {
     use Manages_Wordpress_Globals;
 
-    private Option_Service $option_service;
+    private Site_Info_Interface $site_info;
     private Template_Renderer_Interface $renderer;
     private Auth_Service $service;
 
@@ -26,7 +26,7 @@ final class Auth_Service_Test extends TestCase {
         parent::setUp();
         $this->backup_globals();
 
-        $this->option_service = $this->createMock( Option_Service::class );
+        $this->option_service = $this->createMock( Site_Info_Interface::class );
         $this->renderer       = $this->createMock( Template_Renderer_Interface::class );
         $this->service        = new Auth_Service( $this->option_service, $this->renderer );
     }

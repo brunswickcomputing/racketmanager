@@ -6,7 +6,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Controller;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
+use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
 class Fixture_Ajax_Controller_Test extends TestCase {
@@ -39,6 +39,7 @@ class Fixture_Ajax_Controller_Test extends TestCase {
     public function test_fixture_handlers_forward_merged_request_to_adapter(): void {
         $_GET  = array( 'shared' => 'from_get', 'query' => 'get_value' );
         $_POST = array( 'shared' => 'from_post', 'match_id' => 123, 'security' => 'nonce' );
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- This test checks request forwarding to a mocked adapter; nonce validation belongs to the adapter.
         $request = array_merge( $_GET, $_POST );
 
         $adapter = $this->createMock( Fixture_Ajax_Adapter::class );
@@ -55,7 +56,7 @@ class Fixture_Ajax_Controller_Test extends TestCase {
             $adapter->expects( $this->once() )
                 ->method( $method )
                 ->with( $request )
-                ->willReturn( new Response( array( 'msg' => 'ok' ), 200 ) );
+                ->willReturn( new Json_Result( array( 'msg' => 'ok' ), 200 ) );
         }
 
         $controller = new Fixture_Ajax_Controller( $adapter, new Wp_Http_Request() );

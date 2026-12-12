@@ -9,7 +9,7 @@ namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Cup_Draw_Page_View_Model;
 use Racketmanager\Admin\View_Models\League_Standings_Page_View_Model;
-use Racketmanager\Admin\View_Models\Tournament_Draw_Page_View_Model;
+use Racketmanager\Application\Admin\DTO\Tournament_Draw_Page_View_Model;
 use Racketmanager\Domain\Scoring\Set_Score;
 use stdClass;
 
@@ -260,10 +260,10 @@ if ( ! empty( $tournament ) || 'racketmanager-tournaments' === $page ) {
                             } else {
                                 $sets = empty( $match->custom['sets'] ) ? array() : $match->custom['sets'];
                                 for ( $i = 1; $i <= $league->num_sets; $i++ ) {
-                                    $set = $sets[ $i ] ?? array();
-                                    $p1  = '';
-                                    $p2  = '';
-                                    $tb  = '';
+                                    $set   = $sets[ $i ] ?? array();
+                                    $p1    = '';
+                                    $p2    = '';
+                                    $tb    = '';
                                     $score = Set_Score::from( $set );
                                     if ( $score instanceof Set_Score ) {
                                         $p1 = $score->get_home_games();

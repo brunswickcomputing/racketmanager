@@ -117,4 +117,37 @@ final class Get_Competition_Handler_Test extends TestCase {
         $this->assertSame( $competition, $result->competition );
         $this->assertStringContainsString( '/entry-form/autumn-league/2026/ltc/', $competition->entry_link );
     }
+
+    public function test_handle_uses_query_tab_and_defaults_to_overview(): void {
+        $competition = Competition_Test_Factory::create(
+            name: 'Winter League',
+            seasons: Competition_Test_Factory::season_list(
+                '2026',
+                [
+                    'date_open'    => '2020-01-01',
+                    'date_closing' => '2099-01-01',
+                ]
+            )
+        );
+
+        $comp_service = $this->createStub( Competition_Lookup_Interface::class );
+        $comp_service->method( 'get_by_id' )->willReturn( $competition );
+        $club_service = $this->createStub( Club_Service::class );
+        $security     = $this->createStub( Security_Service_Interface::class );
+
+        $handler = new Get_Competition_Handler(
+            $comp_service,
+            $club_service,
+            $this->createStub( Player_Club_Association_Interface::class ),
+            $security,
+            new Settings_Service( [] ),
+            $this->competition_season_service()
+        );
+
+        $default = $handler->handle( new Get_Competition_Query( competition_id: 1, season: '2026' ) );
+        $this->assertSame( 'overview', $default->tab );
+
+        $explicit = $handler->handle( new Get_Competition_Query( competition_id: 1, season: '2026', tab: 'clubs' ) );
+        $this->assertSame( 'clubs', $explicit->tab );
+    }
 }

@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
+use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use JetBrains\PhpStorm\NoReturn;
 use Racketmanager\Application\Finance\Commands\Set_Purchase_Order_Handler;
 use Racketmanager\Application\General\Queries\Get_Purchase_Order_Handler;
@@ -198,7 +199,7 @@ readonly class Finance_Ajax_Controller {
      */
     #[NoReturn]
     private function send( object $response ): void {
-        $response->send();
+        Response::from_result( $response )->send();
         wp_die();
     }
 }

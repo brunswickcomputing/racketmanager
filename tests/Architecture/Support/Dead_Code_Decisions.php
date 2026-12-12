@@ -902,10 +902,10 @@ final class Dead_Code_Decisions {
                     '$match_comments',
                 ],
             ],
-            'Racketmanager\\Infrastructure\\Wordpress\\Response\\Response' => [
+            'Racketmanager\\Application\\Ports\\Json_Result' => [
                 'category' => 'VIEW_MODEL_OR_DTO',
                 'evidence' => 'VERIFIED_VIEW_MODEL',
-                'reason'   => 'Response::get_status_code() is the HTTP status accessor on the infrastructure response wrapper. Named response tests; AJAX adapters use Json_Response_Factory in production.',
+                'reason'   => 'Json_Result::get_status_code() is the HTTP status accessor on the response result. Named response tests; AJAX adapters use Json_Response_Factory in production.',
                 'members'  => [
                     'get_status_code',
                 ],
@@ -1445,7 +1445,7 @@ final class Dead_Code_Decisions {
                 'evidence'    => self::EVIDENCE_REMOVED,
                 'reason'      => 'Unused view model array transformation method; templates receive view model object directly.',
             ],
-            'Racketmanager\\Admin\\View_Models\\Tournament_Draw_Page_View_Model::to_template_vars' => [
+            'Racketmanager\\Application\\Admin\\DTO\\Tournament_Draw_Page_View_Model::to_template_vars' => [
                 'disposition' => 'REMOVED',
                 'category'    => 'DEAD_CODE_PURGED',
                 'evidence'    => self::EVIDENCE_REMOVED,

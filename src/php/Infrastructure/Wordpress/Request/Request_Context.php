@@ -55,26 +55,6 @@ final class Request_Context {
     }
 
     /**
-     * Get tab from GET parameter or query vars.
-     *
-     * @param Query_Vars_Interface|null $query_vars Query variables instance.
-     *
-     * @return string|null
-     */
-    public static function tab( ?Query_Vars_Interface $query_vars = null ): ?string {
-        $qv = $query_vars ?? self::$query_vars;
-        if ( ! empty( $_GET['tab'] ) ) { //phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            $tab = wp_strip_all_tags( wp_unslash( $_GET['tab'] ) ); //phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        } elseif ( $qv?->has( 'tab' ) ) {
-            $tab_val = $qv->get( 'tab' );
-            $tab     = is_string( $tab_val ) ? $tab_val : null;
-        } else {
-            $tab = null;
-        }
-        return $tab;
-    }
-
-    /**
      * Get POST parameters array from superglobal.
      *
      * @return array

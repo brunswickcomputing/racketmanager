@@ -849,22 +849,20 @@ final class Event_Dispatching_Integration_Test extends TestCase {
         $tournament_repo = $this->createStub( \Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface::class );
         $tournament_repo->method( 'find_by_id' )->willReturn( $tournament );
 
-        $option_service = $this->createStub( Option_Service::class );
-        $option_service->method( 'get_confirmation_email' )->willReturn( 'admin@example.com' );
+        $site_info = $this->createStub( \Racketmanager\Application\Ports\Site_Info_Interface::class );
+        $site_info->method( 'get_confirmation_email' )->willReturn( 'admin@example.com' );
+        $site_info->method( 'get_site_url' )->willReturn( 'https://example.com' );
+        $site_info->method( 'get_site_name' )->willReturn( 'Test Site' );
 
-        $racketmanager = $this->createStub( RacketManager::class );
-        $racketmanager->site_url = 'https://example.com';
-        $racketmanager->site_name = 'Test Site';
-        $shortcodes = $this->createStub( \Racketmanager\Public\Shortcodes::class );
-        $shortcodes->method( 'load_template' )->willReturn( 'email body' );
-        $racketmanager->shortcodes = $shortcodes;
+        $renderer = $this->createStub( \Racketmanager\Application\Ports\Template_Renderer_Interface::class );
+        $renderer->method( 'render' )->willReturn( 'email body' );
 
         return new Send_Tournament_Partner_Removed_Email_Handler(
             $tournament_repo,
             $player_repo,
             $mailer,
-            $option_service,
-            $racketmanager
+            $site_info,
+            $renderer
         );
     }
 

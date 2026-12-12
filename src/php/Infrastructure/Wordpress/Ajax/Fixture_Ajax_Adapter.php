@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
+use Racketmanager\Application\Ports\Json_Result;
 use Exception;
 use InvalidArgumentException;
 use Racketmanager\Application\Fixture\Fixture_Message_Lookup;
@@ -27,7 +28,6 @@ use Racketmanager\Exceptions\Fixture_Validation_Exception;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Presentation\Presenters\Fixture_Presenter;
 use Racketmanager\Public_Api;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
@@ -79,10 +79,10 @@ readonly class Fixture_Ajax_Adapter {
      *
      * @param array $post post data.
      *
-     * @return Response
+     * @return Json_Result
      * @throws Fixture_Not_Found_Exception Fixture not found.
      */
-    public function print_match_card( array $post = [] ): Response {
+    public function print_match_card( array $post = [] ): Json_Result {
         if ( ! $this->security_service->verify_nonce( $post['security'] ?? '', 'ajax-nonce' ) ) {
             return $this->response_factory->create_error_response( array( 'msg' => __( 'Security check failed', 'racketmanager' ) ), 403 );
         }
@@ -125,10 +125,10 @@ readonly class Fixture_Ajax_Adapter {
      *
      * @param array $post Submitted fixture result data, including nonce and fixture result fields.
      *
-     * @return Response Success response containing the updated result read model, or an error response when validation or saving fails.
+     * @return Json_Result Success response containing the updated result read model, or an error response when validation or saving fails.
      * @throws Fixture_Not_Found_Exception When the fixture is not found.
      */
-    public function update_fixture_result( array $post = [] ): Response {
+    public function update_fixture_result( array $post = [] ): Json_Result {
         if ( ! $this->security_service->verify_nonce( $post['racketmanager_nonce'] ?? '', 'scores-match' ) ) {
             return $this->response_factory->create_error_response( array( 'msg' => __( 'Security check failed', 'racketmanager' ) ), 403 );
         }
@@ -176,10 +176,10 @@ readonly class Fixture_Ajax_Adapter {
      *
      * @param array $post Submitted request data used to verify security and determine the fixture status options to render.
      *
-     * @return Response Raw rendered modal content on success, or an error response when validation, security, or fixture lookup fails.
+     * @return Json_Result Raw rendered modal content on success, or an error response when validation, security, or fixture lookup fails.
      * @throws Fixture_Not_Found_Exception When the fixture is not found.
      */
-    public function fixture_status_options( array $post = [] ): Response {
+    public function fixture_status_options( array $post = [] ): Json_Result {
         if ( ! $this->security_service->verify_nonce( $post['security'] ?? '', 'ajax-nonce' ) ) {
             return $this->response_factory->create_error_response( array( 'msg' => __( 'Security check failed', 'racketmanager' ) ), 403 );
         }
@@ -213,10 +213,10 @@ readonly class Fixture_Ajax_Adapter {
      *
      * @param array $post Posted request data used to verify security, identify the rubber, and determine status options.
      *
-     * @return Response Raw rendered modal response on success, or an alert response when validation, lookup, or processing fails.
+     * @return Json_Result Raw rendered modal response on success, or an alert response when validation, lookup, or processing fails.
      * @throws Fixture_Not_Found_Exception When the fixture is not found.
      */
-    public function match_rubber_status_options( array $post = [] ): Response {
+    public function match_rubber_status_options( array $post = [] ): Json_Result {
         if ( ! $this->security_service->verify_nonce( $post['security'] ?? '', 'ajax-nonce' ) ) {
             return $this->create_alert_response( __( 'Security check failed', 'racketmanager' ), 403 );
         }
@@ -256,9 +256,9 @@ readonly class Fixture_Ajax_Adapter {
      *
      * @param array $post Status update data for the fixture.
      *
-     * @return Response Response returned after handling the fixture status update.
+     * @return Json_Result Response returned after handling the fixture status update.
      */
-    public function set_fixture_status( array $post = [] ): Response {
+    public function set_fixture_status( array $post = [] ): Json_Result {
         return $this->handle_status_update( 'match-status', $post );
     }
 
@@ -267,11 +267,11 @@ readonly class Fixture_Ajax_Adapter {
      *
      * @param array $post Posted request data containing security, fixture, option, and optional template values.
      *
-     * @return Response Raw modal HTML response when successful, or an alert response when validation, security, lookup, or unexpected errors occur.
+     * @return Json_Result Raw modal HTML response when successful, or an alert response when validation, security, lookup, or unexpected errors occur.
      * @throws Fixture_Not_Found_Exception When the fixture is not found.
      * @throws Fixture_Validation_Exception When the request is invalid.
      */
-    public function show_fixture_option( array $post = [] ): Response {
+    public function show_fixture_option( array $post = [] ): Json_Result {
         if ( ! $this->security_service->verify_nonce( $post['security'] ?? '', 'ajax-nonce' ) ) {
             return $this->create_alert_response( __( 'Security check failed', 'racketmanager' ), 403 );
         }
@@ -334,9 +334,9 @@ readonly class Fixture_Ajax_Adapter {
      *
      * @param array $post Status update data submitted for the rubber.
      *
-     * @return Response Response generated after handling the rubber status update.
+     * @return Json_Result Response generated after handling the rubber status update.
      */
-    public function set_rubber_status( array $post = [] ): Response {
+    public function set_rubber_status( array $post = [] ): Json_Result {
         return $this->handle_status_update( 'match-rubber-status', $post );
     }
 
@@ -345,12 +345,12 @@ readonly class Fixture_Ajax_Adapter {
      *
      * @param array $post Posted fixture date update data.
      *
-     * @return Response Success response containing the updated fixture date data, or an error response when validation, security, lookup, or update fails.
+     * @return Json_Result Success response containing the updated fixture date data, or an error response when validation, security, lookup, or update fails.
      * @throws Fixture_Not_Found_Exception When the fixture is not found.
      * @throws Fixture_Validation_Exception When fixture date validation fails.
      * @throws Fixture_Update_Exception When the fixture date update operation fails.
      */
-    public function set_fixture_date( array $post = [] ): Response {
+    public function set_fixture_date( array $post = [] ): Json_Result {
         if ( ! $this->security_service->verify_nonce( $post['racketmanager_nonce'] ?? '', 'match-option' ) ) {
             return $this->create_alert_response( __( 'Security check failed', 'racketmanager' ), 403 );
         }
@@ -429,12 +429,12 @@ readonly class Fixture_Ajax_Adapter {
      *
      * @param array $post Posted request data containing the nonce and fixture switch details.
      *
-     * @return Response Success response with updated fixture details, or an error response when validation or processing fails.
+     * @return Json_Result Success response with updated fixture details, or an error response when validation or processing fails.
      * @throws Fixture_Not_Found_Exception When the fixture is not found.
      * @throws Fixture_Validation_Exception When the request is invalid.
      * @throws Event_Not_Found_Exception When the event is not found.
      */
-    public function switch_home_away( array $post = [] ): Response {
+    public function switch_home_away( array $post = [] ): Json_Result {
         if ( ! $this->security_service->verify_nonce( $post['racketmanager_nonce'] ?? '', 'match-option' ) ) {
             return $this->response_factory->create_error_response( array( 'msg' => __( 'Security check failed', 'racketmanager' ) ), 403 );
         }
@@ -499,10 +499,10 @@ readonly class Fixture_Ajax_Adapter {
      *
      * @param array $post Submitted request data containing the nonce, fixture identifier, and related reset options.
      *
-     * @return Response Success response with reset details, or error response when security validation fails or the fixture cannot be found.
+     * @return Json_Result Success response with reset details, or error response when security validation fails or the fixture cannot be found.
      * @throws Fixture_Not_Found_Exception When the fixture is not found.
      */
-    public function reset_fixture_result( array $post = [] ): Response {
+    public function reset_fixture_result( array $post = [] ): Json_Result {
         if ( ! $this->security_service->verify_nonce( $post['racketmanager_nonce'] ?? '', 'match-option' ) ) {
             return $this->response_factory->create_error_response( array( 'msg' => __( 'Security check failed', 'racketmanager' ) ), 403 );
         }
@@ -561,11 +561,11 @@ readonly class Fixture_Ajax_Adapter {
      *
      * @param array $post Request data containing the security token, match ID, and optional edit mode flag.
      *
-     * @return Response Response containing the rendered fixture header or validation error details.
+     * @return Json_Result Response containing the rendered fixture header or validation error details.
      * @throws Fixture_Update_Exception When the request security token or match identifier is invalid.
      * @throws Fixture_Not_Found_Exception When the fixture is not found.
      */
-    public function update_fixture_header( array $post = [] ): Response {
+    public function update_fixture_header( array $post = [] ): Json_Result {
         $validator = $this->create_validator();
         $validator->check_security_token( 'security', 'ajax-nonce', $post );
 
@@ -607,11 +607,11 @@ readonly class Fixture_Ajax_Adapter {
      *
      * @param array $post Submitted match result data, including the security token, match identifier, and update action.
      *
-     * @return Response Success response containing updated validation data, rubbers, status, and warnings, or an error response when validation or saving fails.
+     * @return Json_Result Success response containing updated validation data, rubbers, status, and warnings, or an error response when validation or saving fails.
      * @throws Fixture_Not_Found_Exception When the fixture is not found.
      * @throws Fixture_Update_Exception When the request security token or match identifier is invalid.
      */
-    public function update_team_match( array $post = [] ): Response {
+    public function update_team_match( array $post = [] ): Json_Result {
         $validator = $this->create_validator();
         $validator->check_security_token( 'racketmanager_nonce', 'rubbers-match', $post );
 
@@ -687,10 +687,10 @@ readonly class Fixture_Ajax_Adapter {
      * @param string $nonce_action The nonce action used to verify the request.
      * @param array  $post The submitted post data used to build and validate the status update request.
      *
-     * @return Response The success response containing the fixture status read model, or an error response when verification, validation, or lookup fails.
+     * @return Json_Result The success response containing the fixture status read model, or an error response when verification, validation, or lookup fails.
      * @throws Fixture_Not_Found_Exception When the fixture is not found.
      */
-    private function handle_status_update( string $nonce_action, array $post = [] ): Response {
+    private function handle_status_update( string $nonce_action, array $post = [] ): Json_Result {
         if ( ! $this->security_service->verify_nonce( $post['racketmanager_nonce'] ?? '', $nonce_action ) ) {
             return $this->response_factory->create_error_response( array( 'msg' => __( 'Security check failed', 'racketmanager' ) ), 403 );
         }
@@ -733,9 +733,9 @@ readonly class Fixture_Ajax_Adapter {
     /**
      * Creates an unauthorised error response for users who are not logged in.
      *
-     * @return Response The error response indicating that login is required.
+     * @return Json_Result The error response indicating that login is required.
      */
-    public function logged_out(): Response {
+    public function logged_out(): Json_Result {
         $msg = __( 'Must be logged in to access this feature', 'racketmanager' );
 
         return $this->response_factory->create_error_response(
@@ -751,9 +751,9 @@ readonly class Fixture_Ajax_Adapter {
     /**
      * Creates an unauthorised error response for users who are not logged in.
      *
-     * @return Response The error response containing the login-required message and modal alert output.
+     * @return Json_Result The error response containing the login-required message and modal alert output.
      */
-    public function logged_out_modal(): Response {
+    public function logged_out_modal(): Json_Result {
         $msg    = __( 'Must be logged in to access this feature', 'racketmanager' );
         $output = Public_Api::show_alert( $msg, 'danger', 'modal' );
 
@@ -826,9 +826,9 @@ readonly class Fixture_Ajax_Adapter {
      * @param string $message The alert message to display.
      * @param int    $status_code The HTTP status code for the response.
      *
-     * @return Response The raw response containing the rendered alert modal HTML.
+     * @return Json_Result The raw response containing the rendered alert modal HTML.
      */
-    private function create_alert_response( string $message, int $status_code = 200 ): Response {
+    private function create_alert_response( string $message, int $status_code = 200 ): Json_Result {
         $vars = $this->presenter->map_to_alert( $message, 'danger' );
         $html = $this->view_renderer->render_to_string( 'alert-modal', $vars );
         return $this->response_factory->create_raw_response( $html ?: '', $status_code );

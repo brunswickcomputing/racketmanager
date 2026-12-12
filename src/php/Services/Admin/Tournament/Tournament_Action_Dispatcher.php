@@ -12,14 +12,23 @@ namespace Racketmanager\Services\Admin\Tournament;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Factory;
 use Racketmanager\Application\Admin\Ports\Tournament_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
-use Racketmanager\Admin\DTO\Tournament_Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Tournament_Action_Result_DTO;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Updated_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Tournament_Service;
 
+/**
+ * Dispatches tournament admin actions.
+ */
 class Tournament_Action_Dispatcher implements Tournament_Action_Dispatcher_Interface {
 
+    /**
+     * Constructor.
+     *
+     * @param Tournament_Service     $tournament_service Tournament service.
+     * @param Action_Guard_Interface $action_guard Action guard.
+     */
     public function __construct(
         private readonly Tournament_Service $tournament_service,
         private readonly Action_Guard_Interface $action_guard,
@@ -27,11 +36,13 @@ class Tournament_Action_Dispatcher implements Tournament_Action_Dispatcher_Inter
     }
 
     /**
-     * @param int|null $tournament_id
-     * @param array $post
+     * Handle the tournament action.
+     *
+     * @param int|null $tournament_id Tournament id.
+     * @param array    $post Posted data.
      *
      * @return Tournament_Action_Result_DTO
-     * @throws Tournament_Not_Found_Exception
+     * @throws Tournament_Not_Found_Exception If the tournament is not found.
      */
     public function handle( ?int $tournament_id, array $post ): Tournament_Action_Result_DTO {
         if ( isset( $post['addTournament'] ) ) {
@@ -45,6 +56,13 @@ class Tournament_Action_Dispatcher implements Tournament_Action_Dispatcher_Inter
         return new Tournament_Action_Result_DTO();
     }
 
+    /**
+     * Handle add action.
+     *
+     * @param array $post Posted data.
+     *
+     * @return Tournament_Action_Result_DTO
+     */
     private function handle_add( array $post ): Tournament_Action_Result_DTO {
         $this->action_guard->assert_allowed( 'racketmanager_nonce', 'racketmanager_add-tournament', 'edit_teams' );
 
@@ -68,6 +86,15 @@ class Tournament_Action_Dispatcher implements Tournament_Action_Dispatcher_Inter
         );
     }
 
+    /**
+     * Handle edit action.
+     *
+     * @param int|null $tournament_id Tournament id.
+     * @param array    $post Posted data.
+     *
+     * @return Tournament_Action_Result_DTO
+     * @throws Tournament_Not_Found_Exception If the tournament is not found.
+     */
     private function handle_edit( ?int $tournament_id, array $post ): Tournament_Action_Result_DTO {
         $this->action_guard->assert_allowed( 'racketmanager_nonce', 'racketmanager_manage-tournament', 'edit_teams' );
 
@@ -93,7 +120,7 @@ class Tournament_Action_Dispatcher implements Tournament_Action_Dispatcher_Inter
                 message_type: Admin_Message_Type::SUCCESS
             );
         } catch ( Tournament_Not_Found_Exception $e ) {
-            throw new Tournament_Not_Found_Exception( $e->getMessage() );
+            throw new Tournament_Not_Found_Exception( esc_html( $e->getMessage() ) );
         } catch ( Tournament_Not_Updated_Exception $e ) {
             return new Tournament_Action_Result_DTO(
                 intent: Tournament_Action_Result_DTO::INTENT_EDIT,

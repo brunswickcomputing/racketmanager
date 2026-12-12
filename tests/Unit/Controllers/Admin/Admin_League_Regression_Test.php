@@ -527,7 +527,7 @@ final class Admin_League_Regression_Test extends TestCase {
 		$league->point_format        = '%d:%d';
 		$league->sport               = 'tennis';
 		$tournament = (object) array( 'id' => 21 );
-		$vm         = new \Racketmanager\Admin\View_Models\Tournament_Draw_Page_View_Model(
+		$vm         = new \Racketmanager\Application\Admin\DTO\Tournament_Draw_Page_View_Model(
 			tournament: $tournament,
 			league: $league,
 			tab: 'preliminary',

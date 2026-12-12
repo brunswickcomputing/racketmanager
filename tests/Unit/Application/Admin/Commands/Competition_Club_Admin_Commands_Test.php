@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Application\Admin\Commands;
 
+use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 use Racketmanager\Application\Competition\Ports\Competition_Config_Interface;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -983,7 +984,8 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
             $finance_service,
             $season_service,
             $event_repository,
-            $validator_factory
+            $validator_factory,
+            new Wp_Scheduler(),
         );
 
         $command = new Add_Competition_Season_Command(
@@ -1016,7 +1018,8 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
             $finance_service,
             $season_service,
             $event_repository,
-            $validator_factory
+            $validator_factory,
+            new Wp_Scheduler(),
         );
 
         $competition = new Competition(
@@ -1158,7 +1161,8 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
                 $finance_service,
                 $season_service,
                 $event_repository,
-                new Competition_Config_Validator_Factory( $comp_service )
+                new Competition_Config_Validator_Factory( $comp_service ),
+                new \Racketmanager\Infrastructure\Wordpress\Wp_Scheduler()
             )
         );
     }

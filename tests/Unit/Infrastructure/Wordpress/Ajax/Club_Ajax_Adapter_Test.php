@@ -18,7 +18,7 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Request_Guard;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Controller;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
+use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\RacketManager;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
@@ -73,17 +73,17 @@ class Club_Ajax_Adapter_Test extends TestCase {
         $response_factory = $this->createStub( Json_Response_Factory_Interface::class );
         $response_factory->method( 'create_success_response' )->willReturnCallback(
             static function ( $data, $status = null ) {
-                return new Response( $data, $status ?? 200 );
+                return new Json_Result( $data, $status ?? 200 );
             }
         );
         $response_factory->method( 'create_error_response' )->willReturnCallback(
             static function ( $data, $status = null ) {
-                return new Response( $data, $status ?? 400 );
+                return new Json_Result( $data, $status ?? 400 );
             }
         );
         $response_factory->method( 'create_raw_response' )->willReturnCallback(
             static function ( $content, $status = null ) {
-                return new Response( $content, $status ?? 200 );
+                return new Json_Result( $content, $status ?? 200 );
             }
         );
 

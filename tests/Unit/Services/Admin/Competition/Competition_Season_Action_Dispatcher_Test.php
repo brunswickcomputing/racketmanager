@@ -87,7 +87,8 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
                 $finance_service,
                 $this->season_service,
                 $event_repo,
-                new Competition_Config_Validator_Factory( $competition_service )
+                new Competition_Config_Validator_Factory( $competition_service ),
+                new \Racketmanager\Infrastructure\Wordpress\Wp_Scheduler()
             )
         );
     }

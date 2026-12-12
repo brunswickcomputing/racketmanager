@@ -10,7 +10,7 @@ use Racketmanager\Application\Tournament\Commands\Generate_Tournament_Bracket_Ha
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Application\Tournament\DTO\Draw_Action_Request_DTO;
-use Racketmanager\Admin\DTO\Championship\Draw_Action_Response_DTO;
+use Racketmanager\Application\Admin\DTO\Championship\Draw_Action_Response_DTO;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Parser;
 use Throwable;
@@ -47,17 +47,11 @@ readonly class Draw_Action_Dispatcher implements Draw_Action_Dispatcher_Interfac
      * The method returns an empty response for render-only requests or unknown action triggers, converts authorisation failures
      * into an error response, and otherwise delegates execution to the resolved action handler.
      *
-     * @param object $dto Draw action request data containing submitted form values and related context.
+     * @param Draw_Action_Request_DTO $dto Draw action request data containing submitted form values and related context.
      *
      * @return Draw_Action_Response_DTO Response message, message type, and optional tab override for the handled action.
-     *
-     * @phpstan-param Draw_Action_Request_DTO $dto
-     * @throws \InvalidArgumentException If the request is not a draw action DTO.
      */
-    public function handle( object $dto ): object {
-        if ( ! $dto instanceof Draw_Action_Request_DTO ) {
-            throw new \InvalidArgumentException( 'Expected Draw_Action_Request_DTO.' );
-        }
+    public function handle( Draw_Action_Request_DTO $dto ): Draw_Action_Response_DTO {
         $post = $dto->post;
 
         // 0) no-op: nothing to do (render only)

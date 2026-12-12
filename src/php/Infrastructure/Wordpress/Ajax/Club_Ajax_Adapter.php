@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
+use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\Application\Club\Ports\Club_Validator_Factory_Interface;
 use Racketmanager\Application\Club\Ports\Club_Validator_Interface;
 use Racketmanager\Application\Club\Validators\Club_Input_Validator;
@@ -16,7 +17,6 @@ use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Already_Registered_Exception;
 use Racketmanager\Exceptions\Registration_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Club\Club_Request_Parser;
-use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Public_Api;
 use Racketmanager\Services\Club_Service;
@@ -81,9 +81,9 @@ class Club_Ajax_Adapter {
     /**
      * Creates an unauthorised error response for requests made by users who are not logged in.
      *
-     * @return Response Error response indicating that authentication is required.
+     * @return Json_Result Error response indicating that authentication is required.
      */
-    public function logged_out(): Response {
+    public function logged_out(): Json_Result {
         $msg = __( 'Must be logged in to access this feature', 'racketmanager' );
 
         return $this->response_factory->create_error_response(
@@ -99,9 +99,9 @@ class Club_Ajax_Adapter {
     /**
      * Creates an error response for unauthenticated access to a protected feature.
      *
-     * @return Response Error response containing a logged-out alert message and HTTP 401 status.
+     * @return Json_Result Error response containing a logged-out alert message and HTTP 401 status.
      */
-    public function logged_out_modal(): Response {
+    public function logged_out_modal(): Json_Result {
         $msg    = __( 'Must be logged in to access this feature', 'racketmanager' );
         $output = Public_Api::show_alert( $msg, 'danger', 'modal' );
 
@@ -119,9 +119,9 @@ class Club_Ajax_Adapter {
      *
      * @param array $request Request data containing the club identifier, contact details, facilities, founded year, website, address, and match secretary details.
      *
-     * @return Response JSON response indicating whether the club was updated, nothing changed, or validation/security failed.
+     * @return Json_Result JSON response indicating whether the club was updated, nothing changed, or validation/security failed.
      */
-    public function update_club( array $request = [] ): Response {
+    public function update_club( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( self::NONCE_FIELD, 'club-update', __( 'Serious error in club update', 'racketmanager' ), $request );
         if ( $security_error ) {
             return $security_error;
@@ -173,9 +173,9 @@ class Club_Ajax_Adapter {
      *
      * @param array $request Request data used to create the club player registration command and perform validation.
      *
-     * @return Response Response indicating whether the player registration request succeeded or failed.
+     * @return Json_Result Response indicating whether the player registration request succeeded or failed.
      */
-    public function club_player_request( array $request = [] ): Response {
+    public function club_player_request( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( self::NONCE_FIELD, 'club-player-request', null, $request );
         if ( $security_error ) {
             return $security_error;
@@ -220,9 +220,9 @@ class Club_Ajax_Adapter {
      *
      * @param array $request Request data containing the nonce and player registration identifiers to remove.
      *
-     * @return Response Success response indicating whether players were removed or no players were selected.
+     * @return Json_Result Success response indicating whether players were removed or no players were selected.
      */
-    public function club_player_remove( array $request = [] ): Response {
+    public function club_player_remove( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( self::NONCE_FIELD, 'club-player-remove', null, $request );
         if ( $security_error ) {
             return $security_error;
@@ -249,9 +249,9 @@ class Club_Ajax_Adapter {
      *
      * @param array $request Request data containing the club role identifier and modal name.
      *
-     * @return Response Raw response containing the rendered club role modal, or a security error response when nonce validation fails.
+     * @return Json_Result Raw response containing the rendered club role modal, or a security error response when nonce validation fails.
      */
-    public function show_club_role_modal( array $request = [] ): Response {
+    public function show_club_role_modal( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_html_response( self::DEFAULT_NONCE_FIELD, self::DEFAULT_NONCE_ACTION, $request );
         if ( $security_error ) {
             return $security_error;
@@ -276,9 +276,9 @@ class Club_Ajax_Adapter {
      *
      * @param array $request Request data containing nonce, club role, club, user, contact number, and email values.
      *
-     * @return Response JSON response indicating whether the club role was updated, no changes were made, or validation/security failed.
+     * @return Json_Result JSON response indicating whether the club role was updated, no changes were made, or validation/security failed.
      */
-    public function set_club_role( array $request = [] ): Response {
+    public function set_club_role( array $request = [] ): Json_Result {
         $security_error = $this->nonce_failure_response( self::NONCE_FIELD, 'racketmanager_club-role-update', null, $request );
         if ( $security_error ) {
             return $security_error;
@@ -335,9 +335,9 @@ class Club_Ajax_Adapter {
      * @param string|null $override_msg Optional message to use instead of the default failure message.
      * @param array       $request Optional request data used during nonce verification.
      *
-     * @return Response|null Error response when nonce verification fails, or null when verification succeeds.
+     * @return Json_Result|null Error response when nonce verification fails, or null when verification succeeds.
      */
-    private function nonce_failure_response( string $field, string $action, ?string $override_msg = null, array $request = [] ): ?Response {
+    private function nonce_failure_response( string $field, string $action, ?string $override_msg = null, array $request = [] ): ?Json_Result {
         $details = $this->verify_nonce_details( $field, $action, $request );
         if ( null === $details ) {
             return null;
@@ -356,9 +356,9 @@ class Club_Ajax_Adapter {
      * @param string $action The nonce action to verify against.
      * @param array  $request Optional request data used during nonce verification.
      *
-     * @return Response|null Raw HTML response when nonce verification fails, or null when verification succeeds.
+     * @return Json_Result|null Raw HTML response when nonce verification fails, or null when verification succeeds.
      */
-    private function nonce_failure_html_response( string $field, string $action, array $request = [] ): ?Response {
+    private function nonce_failure_html_response( string $field, string $action, array $request = [] ): ?Json_Result {
         $details = $this->verify_nonce_details( $field, $action, $request );
         if ( null === $details ) {
             return null;

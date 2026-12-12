@@ -10,22 +10,21 @@ use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
 use Racketmanager\Domain\Tournament\Tournament;
-use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\Public\Shortcodes;
-use Racketmanager\RacketManager;
+use Racketmanager\Application\Ports\Site_Info_Interface;
+use Racketmanager\Application\Ports\Template_Renderer_Interface;
 
 final class Send_Tournament_Pending_Entry_Email_Handler_Test extends TestCase {
     private Tournament_Repository_Interface $tournament_repository;
     private Mailer_Interface $mailer;
-    private Option_Service $option_service;
-    private RacketManager $app;
+    private Site_Info_Interface $site_info;
+    private Template_Renderer_Interface $template_renderer;
 
     protected function setUp(): void {
         parent::setUp();
         $this->tournament_repository = $this->createStub( Tournament_Repository_Interface::class );
         $this->mailer                = $this->createStub( Mailer_Interface::class );
-        $this->option_service        = $this->createStub( Option_Service::class );
-        $this->app                   = $this->createStub( RacketManager::class );
+        $this->site_info = $this->createStub( Site_Info_Interface::class );
+        $this->template_renderer = $this->createStub( Template_Renderer_Interface::class );
     }
 
     public function test_handle_returns_false_if_player_not_found(): void {
@@ -35,8 +34,8 @@ final class Send_Tournament_Pending_Entry_Email_Handler_Test extends TestCase {
             $this->tournament_repository,
             $player_repository,
             $this->mailer,
-            $this->option_service,
-            $this->app
+            $this->site_info,
+            $this->template_renderer
         );
 
         $player_repository->expects( $this->once() )
@@ -54,8 +53,8 @@ final class Send_Tournament_Pending_Entry_Email_Handler_Test extends TestCase {
             $this->tournament_repository,
             $player_repository,
             $this->mailer,
-            $this->option_service,
-            $this->app
+            $this->site_info,
+            $this->template_renderer
         );
 
         $player = $this->createStub( Player::class );
@@ -72,17 +71,16 @@ final class Send_Tournament_Pending_Entry_Email_Handler_Test extends TestCase {
     public function test_handle_renders_template_and_sends_email(): void {
         $player_repository     = $this->createMock( Player_Repository_Interface::class );
         $tournament_repository = $this->createMock( Tournament_Repository_Interface::class );
-        $option_service        = $this->createMock( Option_Service::class );
-        $shortcodes            = $this->createMock( Shortcodes::class );
+        $site_info = $this->createMock( Site_Info_Interface::class );
+        $template_renderer = $this->createMock( Template_Renderer_Interface::class );
         $mailer                = $this->createMock( Mailer_Interface::class );
-        $this->app->shortcodes = $shortcodes;
 
         $handler = new Send_Tournament_Pending_Entry_Email_Handler(
             $tournament_repository,
             $player_repository,
             $mailer,
-            $option_service,
-            $this->app
+            $site_info,
+            $template_renderer
         );
 
         $player = $this->createStub( Player::class );
@@ -102,13 +100,13 @@ final class Send_Tournament_Pending_Entry_Email_Handler_Test extends TestCase {
             ->with( 1 )
             ->willReturn( $tournament );
 
-        $option_service->expects( $this->once() )
+        $site_info->expects( $this->once() )
             ->method( 'get_confirmation_email' )
             ->with( 'tournament' )
             ->willReturn( 'secretary@example.com' );
 
-        $shortcodes->expects( $this->once() )
-            ->method( 'load_template' )
+        $template_renderer->expects( $this->once() )
+            ->method( 'render' )
             ->with(
                 'tournament-entry-pending',
                 $this->callback(
@@ -130,6 +128,75 @@ final class Send_Tournament_Pending_Entry_Email_Handler_Test extends TestCase {
                 $this->callback(
                     function ( array $headers ) {
                         return count( array_filter( $headers, fn( $h ) => str_contains( $h, 'secretary@example.com' ) ) ) > 0;
+                    }
+                )
+            )
+            ->willReturn( true );
+
+        $this->assertTrue( $handler->handle( 1, 10 ) );
+    }
+
+    public function test_handle_renders_template_and_sends_email_falls_back_to_admin_email(): void {
+        $player_repository     = $this->createMock( Player_Repository_Interface::class );
+        $tournament_repository = $this->createMock( Tournament_Repository_Interface::class );
+        $site_info = $this->createMock( Site_Info_Interface::class );
+        $template_renderer = $this->createMock( Template_Renderer_Interface::class );
+        $mailer                = $this->createMock( Mailer_Interface::class );
+
+        $handler = new Send_Tournament_Pending_Entry_Email_Handler(
+            $tournament_repository,
+            $player_repository,
+            $mailer,
+            $site_info,
+            $template_renderer
+        );
+
+        $player = $this->createStub( Player::class );
+        $player->method( 'get_email' )->willReturn( 'player@example.com' );
+        $player->method( 'get_fullname' )->willReturn( 'John Doe' );
+
+        $tournament = $this->createStub( Tournament::class );
+        $tournament->method( 'get_name' )->willReturn( 'Winter Tournament' );
+
+        $player_repository->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( 10 )
+            ->willReturn( $player );
+
+        $tournament_repository->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( 1 )
+            ->willReturn( $tournament );
+
+        $site_info->method( 'get_admin_email' )->willReturn( 'admin@example.com' );
+        $site_info->expects( $this->once() )
+            ->method( 'get_confirmation_email' )
+            ->with( 'tournament' )
+            ->willReturn( '' );
+
+        $template_renderer->expects( $this->once() )
+            ->method( 'render' )
+            ->with(
+                'tournament-entry-pending',
+                $this->callback(
+                    function ( array $args ) {
+                        return $args['player'] instanceof Player
+                        && 'Winter Tournament' === $args['tournament_name'];
+                    }
+                ),
+                'email'
+            )
+            ->willReturn( '<html lang="en-gb">Pending Entry Body</html>' );
+
+        $mailer->expects( $this->once() )
+            ->method( 'send' )
+            ->with(
+                'John Doe <player@example.com>',
+                $this->stringContains( 'Winter Tournament' ),
+                '<html lang="en-gb">Pending Entry Body</html>',
+                $this->callback(
+                    function ( array $headers ) {
+                        return count( array_filter( $headers, fn( $h ) => str_contains( $h, 'admin@example.com' ) ) ) > 0;
                     }
                 )
             )

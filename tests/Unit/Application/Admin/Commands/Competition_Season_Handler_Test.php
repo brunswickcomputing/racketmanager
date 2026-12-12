@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Application\Admin\Commands;
 
+use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Command_Interface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -15,6 +16,7 @@ use Racketmanager\Application\Competition\Ports\Competition_Season_Config_Valida
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
 use Racketmanager\Application\Ports\Competition_Config_Validator_Factory_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Scheduler_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
@@ -59,7 +61,74 @@ final class Competition_Season_Handler_Test extends TestCase {
             $this->season_service,
             $this->event_repository,
             $this->validator_factory,
+            new Wp_Scheduler(),
         );
+    }
+
+    private function create_handler_with_scheduler( Scheduler_Interface $scheduler ): Competition_Season_Handler {
+        return new Competition_Season_Handler(
+            $this->competition_service,
+            $this->finance_service,
+            $this->season_service,
+            $this->event_repository,
+            $this->validator_factory,
+            $scheduler,
+        );
+    }
+
+    public function test_schedule_team_ratings_clears_then_schedules_with_expected_args(): void {
+        $calls     = array();
+        $scheduler = $this->createMock( Scheduler_Interface::class );
+        $scheduler->method( 'clear_event' )->willReturnCallback(
+            static function ( string $name, array $args ) use ( &$calls ): void {
+                $calls[] = array( 'clear', $name, $args );
+            }
+        );
+        $scheduler->method( 'schedule_single_event' )->willReturnCallback(
+            static function ( int $ts, string $name, array $args ) use ( &$calls ): bool {
+                $calls[] = array( 'schedule', $name, $args );
+                return true;
+            }
+        );
+
+        $method = new \ReflectionMethod( Competition_Season_Handler::class, 'schedule_team_ratings' );
+        $method->invoke( $this->create_handler_with_scheduler( $scheduler ), 7, (object) array( 'name' => '2026', 'date_closing' => '2030-05-10' ) );
+
+        self::assertSame(
+            array(
+                array( 'clear', 'rm_calculate_team_ratings', array( 7, 2026 ) ),
+                array( 'schedule', 'rm_calculate_team_ratings', array( 7, 2026 ) ),
+            ),
+            $calls
+        );
+    }
+
+    public function test_schedule_invoice_send_uses_charge_id_args(): void {
+        $charge = new \Racketmanager\Domain\Finance\Charge();
+        $charge->set_date( '2999-01-01' );
+        $this->finance_service->method( 'get_charge' )->willReturn( $charge );
+        $scheduler = $this->createMock( Scheduler_Interface::class );
+        $scheduler->expects( self::once() )->method( 'clear_event' )->with( 'rm_send_invoices', array( 9 ) );
+        $scheduler->expects( self::once() )->method( 'schedule_single_event' )->with( self::isInt(), 'rm_send_invoices', array( 9 ) )->willReturn( true );
+
+        $method = new \ReflectionMethod( Competition_Season_Handler::class, 'schedule_invoice_send' );
+        $method->invoke( $this->create_handler_with_scheduler( $scheduler ), 9 );
+    }
+
+    public function test_schedule_team_competition_emails_logs_failure_when_scheduler_returns_false(): void {
+        $scheduler = $this->createMock( Scheduler_Interface::class );
+        $scheduler->expects( self::once() )->method( 'clear_event' )->with( 'rm_notify_team_entry_open', array( 3, 2030 ) );
+        $scheduler->expects( self::once() )->method( 'schedule_single_event' )->with( self::isInt(), 'rm_notify_team_entry_open', array( 3, 2030 ) )->willReturn( false );
+
+        $log     = tempnam( sys_get_temp_dir(), 'rmlog' );
+        $old_log = ini_set( 'error_log', $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky
+        $method  = new \ReflectionMethod( Competition_Season_Handler::class, 'schedule_team_competition_emails' );
+        $method->invoke( $this->create_handler_with_scheduler( $scheduler ), 3, (object) array( 'name' => '2030', 'date_open' => '2999-01-01' ) );
+        ini_set( 'error_log', (string) $old_log ); // phpcs:ignore WordPress.PHP.IniSet.Risky
+        $contents = (string) file_get_contents( $log ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+        unlink( $log ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink
+
+        self::assertStringContainsString( 'Failed to schedule rm_notify_team_entry_open event', $contents );
     }
 
     public function test_handle_add_season_validation_failure_returns_flash_data_with_errors_and_form_data(): void {
@@ -261,6 +330,7 @@ final class Competition_Season_Handler_Test extends TestCase {
             $this->season_service,
             $this->event_repository,
             $validator_factory,
+            new Wp_Scheduler(),
         );
         $result  = $handler->handle_add_season( $command );
 
@@ -354,6 +424,7 @@ final class Competition_Season_Handler_Test extends TestCase {
             $this->season_service,
             $this->event_repository,
             $validator_factory,
+            new Wp_Scheduler(),
         );
         $result  = $handler->handle_add_season( $command );
 
@@ -557,6 +628,7 @@ final class Competition_Season_Handler_Test extends TestCase {
             $this->season_service,
             $this->event_repository,
             $validator_factory,
+            new Wp_Scheduler(),
         );
         $result  = $handler->handle_edit_season( $command );
 
@@ -675,6 +747,7 @@ final class Competition_Season_Handler_Test extends TestCase {
             $this->season_service,
             $this->event_repository,
             $validator_factory,
+            new Wp_Scheduler(),
         );
         $result  = $handler->handle_edit_season( $command );
 
@@ -784,6 +857,7 @@ final class Competition_Season_Handler_Test extends TestCase {
             $this->season_service,
             $this->event_repository,
             $validator_factory,
+            new Wp_Scheduler(),
         );
         $result  = $handler->handle_edit_season( $command );
 

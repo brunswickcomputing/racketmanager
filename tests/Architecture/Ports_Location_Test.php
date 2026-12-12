@@ -12,7 +12,7 @@ use Racketmanager\Tests\Architecture\Support\Source_Scanner;
  * and enforcing that interfaces outside Domain/ and Application/ must be explicitly allow-listed.
  *
  * Canonical locations for hexagonal ports are:
- * - Domain ports: src/php/Domain/Ports/
+ * - Domain ports: src/php/Domain/Ports/ and src/php/Domain/<Context>/Ports/
  * - Application ports: src/php/Application/Ports/ and src/php/Application/<Context>/Ports/
  *
  * Legacy locations src/php/Gateways/ and src/php/Services/Contracts/ have been consolidated and deleted.

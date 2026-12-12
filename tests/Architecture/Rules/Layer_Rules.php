@@ -10,7 +10,8 @@ use Racketmanager\Tests\Architecture\Support\Rule_Kind;
 use Racketmanager\Tests\Architecture\Support\Rule_Mode;
 
 /**
- * The architecture guardrail catalogue (docs/ddd-architecture-audit-2026-11.md, Appendix A.1).
+ * The architecture guardrail catalogue. This file is the live catalogue; the audit that tracks remaining debt is
+ * docs/ddd-architecture-audit-2026-12-09.md (its Appendix A is a historical snapshot).
  *
  * Rules are data: add a Layer_Rule here and it runs as its own PHPUnit case in the matching
  * `*_Layer_Test` / `Cross_Cutting_Test` data provider. Rule ids are prefixed by the layer they
@@ -54,7 +55,7 @@ final class Layer_Rules {
      */
     private const string PRESENTATION_OR_ADMIN = '/^Racketmanager\\\\(Presentation\\\\|Admin\\\\(?!' . self::SHARED_ADMIN_DTOS_PATTERN . ')|Admin$)/i';
 
-    /** Every concrete class under Services\ — interfaces declared there are legacy ports and remain allowed (audit 2026-11, N1/N9). */
+    /** Every concrete class under Services\ — interfaces are excluded by the pattern, but new interfaces must not be declared in Services\ (see Ports_Location_Test); provenance: audit 2026-11, N1/N9. */
     private const string CONCRETE_SERVICES = '/^Racketmanager\\\\Services\\\\(?!.*_Interface$)/i';
 
     /** Outer layers and the god class forbidden in Application. */

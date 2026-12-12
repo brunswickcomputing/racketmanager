@@ -4,7 +4,7 @@ This document describes the recommended, future‑proof structure for the Racket
 
 ### Status & related documents (2026-12)
 
-- **[DDD / Hexagonal Architecture Audit — 9 December 2026](ddd-architecture-audit-2026-12-09.md)** — the active source of truth for remaining technical debt. All 46 PHP rules and 3 JS/template rules are strict with empty baselines, so this report covers what the guardrails do not measure: six live defects (`DEF-1` … `DEF-6`), findings by layer (`DOM-*`, `APP-*`, `INF-*`, `DEL-*`, `JS-*`, `QA-*`), a `P0` … `P3` roadmap, the current rule catalogue (Appendix A) and the rules still to be written (Appendix B).
+- **[DDD / Hexagonal Architecture Audit — 9 December 2026](ddd-architecture-audit-2026-12-09.md)** — the active source of truth for remaining technical debt. Most PHP rules are strict and a few are ratchets with a committed baseline (see `tests/Architecture/Rules/Layer_Rules.php` for the live catalogue and counts), so this report covers what the guardrails do not measure: six live defects (`DEF-1` … `DEF-6`), findings by layer (`DOM-*`, `APP-*`, `INF-*`, `DEL-*`, `JS-*`, `QA-*`), a `P0` … `P3` roadmap, the current rule catalogue (Appendix A) and the rules still to be written (Appendix B).
 - **[DDD / Hexagonal Architecture Audit — December 2026 Post-Merge](ddd-architecture-audit-2026-12-post-merge.md)** — historical record of the 9.7.0 branch merge (41 strict rules, empty baseline); its compatibility-alias and `template-tags.php` findings have since been actioned. Superseded for debt tracking by the 9 December 2026 report.
 - **[DDD / Hexagonal Architecture Audit — December 2026](ddd-architecture-audit-2026-12.md)** — historical record, superseded for debt tracking by the post-merge and 9 December 2026 reports; the guardrail figures quoted here are as of 1 December. It documents the five delivery stages executed in December 2026 (elimination of superglobals from Application and Services, repository port decoupling, deprecation and alias purges, container FQCN migration, Application DTO immutability, request parsers in `Infrastructure/Wordpress/Request/`, and extensible template tag dispatching). Its Appendix A catalogues the **architecture guardrail suite** — the `tests/Architecture/` PHPUnit ratchet (**40 rules** in `Rules/Layer_Rules.php`, 39 strict / 1 ratchet with only 352 container string keys in `baseline.json`, run with `vendor/bin/phpunit --testsuite Architecture`) and the Jest ratchet for JS/template legacy patterns (3 rules in `tests/js/architecture/`, all 0 baseline / strict, run with `npm test -- tests/js/architecture`).
 - **[DDD / Hexagonal Architecture Audit — November 2026](ddd-architecture-audit-2026-11.md)** — historical record of the second tier of debt (N1–N12, D1–D4) and aggregate state hardening across all 21 domain entities (`private(set)`); superseded for debt tracking by the December 2026 report.
@@ -52,9 +52,9 @@ wp-content/plugins/racketmanager/
       - Wordpress/Bootstrap/      (`Plugin_Bootstrap` composition root)
       - Gateways/                 (Gateway adapters; e.g., Lta_Wtn_Gateway_Adapter, Wp_Mailer)
     - Presentation/               (Presenters, view models, formatters)
-    - Repositories/               (Data access abstraction; Interfaces/ holds the ports)
+    - Repositories/               (Data access implementations; repository ports live in Domain/<Context>/Ports/)
     - Services/                   (Legacy business logic pending migration; Container/ holds the DI container and providers)
-    - Util/                       (Static helper grab-bag — ratcheted, see audit 2026-11 D4)
+    - Util/                       (Static helper grab-bag; static use is forbidden in Domain/ and Application/ by strict rules)
   - js/
     - index.js                    (Single JS entry point)
     - config/
@@ -85,7 +85,7 @@ wp-content/plugins/racketmanager/
   - js/
     - racketmanager.js            (Built bundle from src/js/index.js)
   - css/
-    - racketmanager.css           (Built CSS)
+    - style.css                   (Built CSS)
 - scss/                           (If using Sass; otherwise css/)
 - js/                             (Legacy file(s) for BC; use only as shims)
   - racketmanager.js              (Thin wrappers delegating to modules)
@@ -113,26 +113,24 @@ Notes
   - `Plugin_Bootstrap` and `Services/Container/` are the only places allowed to call `get_instance()` / read `$GLOBALS['racketmanager']` (`all.no_get_instance_outside_bootstrap`, `services.no_global_racketmanager`).
 
 Suggested responsibilities
-- Public\Assets: Handles enqueueing frontend CSS/JS.
+- Infrastructure\Wordpress\Assets\Asset_Manager: Handles enqueueing frontend CSS/JS.
 - Admin\Assets: Handles admin CSS/JS.
 - Infrastructure\Wordpress\Ajax\*: Each action (e.g. racketmanager_match_status) is a `*_Ajax_Controller` method that validates nonce/capabilities through `Security_Service_Interface`, delegates to a `*_Ajax_Adapter` → Application handler, and responds through `Json_Response_Factory_Interface`; `Ajax_Registry` registers the `wp_ajax_*` hooks.
 - Rest\*: For REST endpoints if/when needed.
 - Application\*: Use-case handlers (commands, queries), domain-facing orchestration, and application ports (`Application/Ports/`, `Application/<Context>/Ports/`).
 - Services\*: Legacy application services, actions, and calculators pending migration into Application/Domain.
 - Infrastructure\*: External secondary adapters (WordPress database/options, payment gateways, mailers, remote API clients).
-- Repositories\*: Data access abstraction (`Repositories/Interfaces/` ports and concrete implementations).
+- Repositories\*: Data access abstraction (concrete implementations; the ports live in `Domain/<Context>/Ports/`).
 - Util\*: Pure helpers.
 
 Services vs Application Layering Rules
-- **Application (`src/php/Application/`)**: Owns use cases, CQRS commands/queries and their handlers, and driven use-case ports (e.g., `Application/Ports/Option_Gateway_Interface`, `Application/Mail/Mailer_Interface`, `Application/Payment/Ports/Payment_Gateway_Interface`, `Application/Export/Ports/Data_Exporter_Interface`, `Application/Account/Ports/User_Favourites_Gateway_Interface`, `Application/Matches/Ports/Fixture_Listing_Finder_Interface`). Application code interacts with the outside world strictly through ports (`Domain/Ports/`, `Application/Ports/`, `Repositories/Interfaces/`).
+- **Application (`src/php/Application/`)**: Owns use cases, CQRS commands/queries and their handlers, and driven use-case ports (e.g., `Application/Ports/Option_Gateway_Interface`, `Application/Mail/Mailer_Interface`, `Application/Payment/Ports/Payment_Gateway_Interface`, `Application/Export/Ports/Data_Exporter_Interface`, `Application/Account/Ports/User_Favourites_Gateway_Interface`, `Application/Matches/Ports/Fixture_Listing_Finder_Interface`). Application code interacts with the outside world strictly through ports (`Domain/<Context>/Ports/`, `Domain/Ports/`, `Application/Ports/`, `Application/<Context>/Ports/`).
 - **Services (`src/php/Services/`)**: Legacy application service and workflow orchestrators pending incremental refactoring into `Application/` handlers or `Domain/` model methods. New contracts must never be introduced in `Services/Contracts/` (legacy contracts have been relocated to canonical ports); new business logic must target `Application/` use cases.
 - **Domain (`src/php/Domain/`)**: Pure domain models and core ports (`Domain/Ports/Clock_Interface`, `Domain/Ports/Rating_Gateway_Interface`). Strictly isolated from external infrastructure, WordPress globals, and outer layer imports.
-- **Infrastructure (`src/php/Infrastructure/`)**: Concrete adapters implementing ports defined by `Domain/Ports/`, `Application/Ports/`, and `Repositories/Interfaces/` (e.g., `Wp_Mailer`, `Wp_Option_Gateway`, `Stripe_Payment_Gateway`, `Lta_Wtn_Gateway_Adapter`), plus the *driving* adapters (`Wordpress/Ajax/`, `Wordpress/Shortcodes/`, `Wordpress/Request/`, `Wordpress/Bootstrap/`). Hook registration (`add_action`, `add_filter`, `add_shortcode`, `add_rewrite_rule`, `register_rest_route`, …) and superglobal parsing belong here and nowhere else.
-- **Ports**: new interfaces go to `Domain/Ports/`, `Application/Ports/` or `Application/<Context>/Ports/` (guarded by `tests/Architecture/Ports_Location_Test.php`). The 17 misplaced application interfaces historically declared under `Services/`, `Infrastructure/`, and `Admin/` were migrated to `Application/Ports/` (audit 2026-11, N9, completed 2026-11-16); legitimate infrastructure/presentation contracts (`Service_Provider_Interface`, `Export_Formatter_Interface`, `Shortcode_Adapter_Interface`, `Component_Coordinator_Interface`, and shortcode presenter contracts) are explicitly allow-listed in `Ports_Location_Test`.
+- **Infrastructure (`src/php/Infrastructure/`)**: Concrete adapters implementing ports defined by `Domain/<Context>/Ports/`, `Domain/Ports/`, `Application/Ports/`, and `Application/<Context>/Ports/` (e.g., `Wp_Mailer`, `Wp_Option_Gateway`, `Stripe_Payment_Gateway`, `Lta_Wtn_Gateway_Adapter`), plus the *driving* adapters (`Wordpress/Ajax/`, `Wordpress/Shortcodes/`, `Wordpress/Request/`, `Wordpress/Bootstrap/`). Hook registration (`add_action`, `add_filter`, `add_shortcode`, `add_rewrite_rule`, `register_rest_route`, …) and superglobal parsing belong here and nowhere else.
+- **Ports**: new interfaces go to `Domain/<Context>/Ports/`, `Domain/Ports/`, `Application/Ports/` or `Application/<Context>/Ports/` (guarded by `tests/Architecture/Ports_Location_Test.php`). The 17 misplaced application interfaces historically declared under `Services/`, `Infrastructure/`, and `Admin/` were migrated to `Application/Ports/` (audit 2026-11, N9, completed 2026-11-16); legitimate infrastructure/presentation contracts (`Service_Provider_Interface`, `Export_Formatter_Interface`, `Shortcode_Adapter_Interface`, `Component_Coordinator_Interface`, and shortcode presenter contracts) are explicitly allow-listed in `Ports_Location_Test`.
 - **Dependency injection**: collaborators are constructor-injected and resolved by `Simple_Container` (autowiring by `::class`). Do not declare `?X_Service $x = null` parameters with a `?? new X()` fallback, and do not register or resolve services by string key (`$c->get('league_service')`) — both are prohibited by architecture guardrails (see below).
-- **Enforced by `tests/Architecture/Rules/Layer_Rules.php`** (37 rules; `vendor/bin/phpunit --testsuite Architecture`):
-  - *Strict (32, must stay at 0):* `domain.no_wpdb`, `domain.no_outer_layer_imports`, `domain.no_superglobals`, `domain.no_wordpress_functions`, `domain.no_untyped_constructor`, `domain.no_lenient_from_object`, `domain.no_public_mutable_properties`, `application.no_wpdb`, `application.no_global_racketmanager`, `application.no_concrete_repositories`, `application.no_presentation_imports`, `application.no_concrete_services`, `application.no_util_static`, `application.no_global_wp`, `services.no_wpdb`, `services.no_global_racketmanager`, `services.no_presentation_imports`, `services.no_wordpress_hooks`, `all.no_legacy_helper_calls`, `all.no_deprecated_helper_calls`, `all.no_get_instance_outside_bootstrap`, `all.no_alias_class_references`, `all.strict_types`, `all.no_extract`, `all.no_fallback_construction`, `templates.no_globals_or_db`, `templates.no_global_racketmanager`, `templates.no_legacy_helper_calls`, `templates.require_vm`, `admin.no_template_require`, `admin.no_admin_display_inheritance`, `scanner.parse_error`.
-  - *Ratchet (5, debt frozen in `tests/Architecture/baseline.json`, may only shrink):* `domain.no_util_static`, `application.no_superglobals`, `services.no_superglobals`, `repositories.no_service_imports`, `all.no_literal_container_keys`.
+- **Enforced by `tests/Architecture/Rules/Layer_Rules.php`** (see the file for the current rule list and strict/ratchet counts; `vendor/bin/phpunit --testsuite Architecture`).
 
 External API clients
 - Location and contracts
@@ -261,33 +259,24 @@ Current setup (2025-11-04)
 - CI: .gitHub/workflows/ci-release.yml runs npm run build:prod and verifies dist/js/racketmanager.js and dist/css/*.css exist; artifacts include dist/** and assets/**.
 
 Example enqueue (frontend)
-- In a Public\Assets class:
+- Abridged from `Infrastructure\Wordpress\Assets\Asset_Manager` (`enqueue_core_frontend_scripts()` and `load_frontend_styles()`); no jQuery dependency. The bundle is an ES module and `ajax_var` is printed by a dependency-less config script:
 
-  public function enqueue() {
-      wp_enqueue_style(
-          'racketmanager',
-          RACKETMANAGER_URL . 'dist/css/racketmanager.css',
-          [],
-          RACKETMANAGER_VER
-      );
+  wp_register_script( 'racketmanager-config', false, [], $version, false );
+  wp_enqueue_script( 'racketmanager-config' );
+  wp_add_inline_script(
+      'racketmanager-config',
+      'window.ajax_var = ' . wp_json_encode(
+          array(
+              'url'        => admin_url( 'admin-ajax.php' ),
+              'ajax_nonce' => wp_create_nonce( 'ajax-nonce' ),
+          )
+      ) . ';'
+  );
 
-      wp_enqueue_script(
-          'racketmanager',
-          RACKETMANAGER_URL . 'dist/js/racketmanager.js',
-          ['jquery', 'jquery-ui-core'],
-          RACKETMANAGER_VER,
-          true
-      );
+  wp_register_script_module( 'racketmanager-module', $this->get_asset_url( 'dist/js/racketmanager.js' ), array(), $version );
+  wp_enqueue_script_module( 'racketmanager-module' );
 
-      wp_localize_script(
-          'racketmanager',
-          'ajax_var',
-          [
-              'url' => admin_url('admin-ajax.php'),
-              'ajax_nonce' => wp_create_nonce('racketmanager_nonce'),
-          ]
-      );
-  }
+  wp_enqueue_style( 'racketmanager', $this->get_asset_url( 'dist/css/style.css' ), false, $version, 'screen' );
 
 - The JS should only ever read AJAX details via getAjaxUrl()/getAjaxNonce().
 
@@ -572,7 +561,7 @@ wp-content/plugins/racketmanager/
   - js/
     - racketmanager.js            (Built bundle from src/js/index.js)
   - css/
-    - racketmanager.css           (Built CSS)
+    - style.css                   (Built CSS)
 - scss/                           (If using Sass; otherwise css/)
 - js/                             (Legacy file(s) for BC; use only as shims)
   - racketmanager.js              (Thin wrappers delegating to modules)
@@ -598,7 +587,7 @@ Notes
     - Registers AJAX/REST controllers.
 
 Suggested responsibilities
-- Public\Assets: Handles enqueueing frontend CSS/JS.
+- Infrastructure\Wordpress\Assets\Asset_Manager: Handles enqueueing frontend CSS/JS.
 - Admin\Assets: Handles admin CSS/JS.
 - Ajax\*: Each action (e.g. racketmanager_match_status) has a controller method that validates nonce/capabilities and returns wp_send_json_* responses.
 - Rest\*: For REST endpoints if/when needed.

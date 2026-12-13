@@ -26,9 +26,9 @@ final class Auth_Service_Test extends TestCase {
         parent::setUp();
         $this->backup_globals();
 
-        $this->option_service = $this->createMock( Site_Info_Interface::class );
+        $this->site_info = $this->createMock( Site_Info_Interface::class );
         $this->renderer       = $this->createMock( Template_Renderer_Interface::class );
-        $this->service        = new Auth_Service( $this->option_service, $this->renderer );
+        $this->service        = new Auth_Service( $this->site_info, $this->renderer );
     }
 
     protected function tearDown(): void {
@@ -108,9 +108,9 @@ final class Auth_Service_Test extends TestCase {
         $user->user_login   = 'member1';
         $user->display_name = 'Member One';
 
-        $this->option_service->method( 'get_site_name' )->willReturn( 'Tennis Org' );
-        $this->option_service->method( 'get_site_url' )->willReturn( 'https://tennis.local' );
-        $this->option_service->method( 'get_admin_email' )->willReturn( 'admin@tennis.local' );
+        $this->site_info->method( 'get_site_name' )->willReturn( 'Tennis Org' );
+        $this->site_info->method( 'get_site_url' )->willReturn( 'https://tennis.local' );
+        $this->site_info->method( 'get_admin_email' )->willReturn( 'admin@tennis.local' );
 
         $GLOBALS['wp_stubs_password_reset_key_return'] = 'reset-key-xyz';
 
@@ -138,7 +138,7 @@ final class Auth_Service_Test extends TestCase {
     }
 
     public function test_format_new_user_notification_throws_when_renderer_is_missing(): void {
-        $service = new Auth_Service( $this->option_service, null );
+        $service = new Auth_Service( $this->site_info, null );
         $user    = new WP_User( 1 );
 
         $this->expectException( Template_Renderer_Missing_Exception::class );
@@ -151,8 +151,8 @@ final class Auth_Service_Test extends TestCase {
         $user_data               = new stdClass();
         $user_data->display_name = 'Test Player';
 
-        $this->option_service->method( 'get_site_name' )->willReturn( 'Club' );
-        $this->option_service->method( 'get_site_url' )->willReturn( 'https://club.local' );
+        $this->site_info->method( 'get_site_name' )->willReturn( 'Club' );
+        $this->site_info->method( 'get_site_url' )->willReturn( 'https://club.local' );
 
         $this->renderer->expects( $this->once() )
             ->method( 'render' )
@@ -180,9 +180,9 @@ final class Auth_Service_Test extends TestCase {
             'display_name' => 'User Nine',
         ];
 
-        $this->option_service->method( 'get_site_name' )->willReturn( 'Club' );
-        $this->option_service->method( 'get_site_url' )->willReturn( 'https://club.local' );
-        $this->option_service->method( 'get_admin_email' )->willReturn( 'admin@club.local' );
+        $this->site_info->method( 'get_site_name' )->willReturn( 'Club' );
+        $this->site_info->method( 'get_site_url' )->willReturn( 'https://club.local' );
+        $this->site_info->method( 'get_admin_email' )->willReturn( 'admin@club.local' );
 
         $this->renderer->expects( $this->once() )
             ->method( 'render' )
@@ -195,8 +195,8 @@ final class Auth_Service_Test extends TestCase {
     }
 
     public function test_format_privacy_personal_data_email(): void {
-        $this->option_service->method( 'get_site_name' )->willReturn( 'Club' );
-        $this->option_service->method( 'get_site_url' )->willReturn( 'https://club.local' );
+        $this->site_info->method( 'get_site_name' )->willReturn( 'Club' );
+        $this->site_info->method( 'get_site_url' )->willReturn( 'https://club.local' );
 
         $this->renderer->expects( $this->once() )
             ->method( 'render' )
@@ -209,8 +209,8 @@ final class Auth_Service_Test extends TestCase {
     }
 
     public function test_format_user_request_action_email(): void {
-        $this->option_service->method( 'get_site_name' )->willReturn( 'Club' );
-        $this->option_service->method( 'get_site_url' )->willReturn( 'https://club.local' );
+        $this->site_info->method( 'get_site_name' )->willReturn( 'Club' );
+        $this->site_info->method( 'get_site_url' )->willReturn( 'https://club.local' );
 
         $this->renderer->expects( $this->once() )
             ->method( 'render' )

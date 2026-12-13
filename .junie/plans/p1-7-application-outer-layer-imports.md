@@ -4,6 +4,9 @@ sessionId: session-261212-102413-ywqk
 
 # Requirements
 
+### Current task: fix deprecation in Auth_Service_Test
+`tests/Unit/Application/Login/Services/Auth_Service_Test.php` assigns `$this->option_service` (a `Site_Info_Interface` mock, since P1-7) without declaring the property, causing 18 PHP 8.2+ "dynamic property" deprecations. Declare a typed property and rename it to match its type. Other tests in the report are unaffected.
+
 ### Overview
 P1-7 closed forbidden `use` statements in `Application/`, but five Application ports still name Admin types in docblocks (APP-3 follow-up debt). Remove them so Application ports reference only Application/Domain types.
 
@@ -37,19 +40,26 @@ P1-7 closed forbidden `use` statements in `Application/`, but five Application p
 
 # Delivery Steps
 
-### ✓ Step 1: Move action result DTOs to Application
+### ✓ Step 1: Declare typed property in Auth_Service_Test
+The 18 deprecations disappear.
+
+- In `Auth_Service_Test.php` add `private Site_Info_Interface&MockObject $site_info;` (plus `$renderer` typing if undeclared) and rename `$this->option_service` to `$this->site_info` throughout.
+- Grep `tests/Unit` for other undeclared `option_service` properties on Site_Info/Option mocks and fix likewise.
+- Run the test file, then full PHPUnit; confirm zero deprecations from it and PHPCS clean.
+
+### ✓ Step 2: Move action result DTOs to Application
 The three Action/Contact/Draw result DTOs live under `Application\Admin\DTO` and their ports use native types.
 
 - Move `Tournament_Action_Result_DTO`, `Tournament_Contact_Action_Result_DTO`, `Draw_Action_Response_DTO` and update namespaces/usages/tests.
 - Update the three dispatcher interfaces and implementers; remove `@todo APP-3`.
 
-### ✓ Step 2: Move fixtures data DTO and draw page view model
+### ✓ Step 3: Move fixtures data DTO and draw page view model
 `Tournament_Fixtures_Data_DTO` and the draw page view model are no longer referenced from Application as Admin types.
 
 - Move or wrap per Key Decisions; update `Tournament_Fixtures_Admin_Service_Interface` and `Tournament_Draw_Admin_Controller_Interface`.
 - Update Admin controllers, templates and unit tests.
 
-### ✓ Step 3: Verify and update docs
+### ✓ Step 4: Verify and update docs
 Application has no Admin references and docs reflect it.
 
 - Grep check; remove the P1-7 caveat and APP-3 debt notes in the audit and `.junie/guidelines.md`.

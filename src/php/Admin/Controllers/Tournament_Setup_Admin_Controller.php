@@ -164,20 +164,7 @@ final readonly class Tournament_Setup_Admin_Controller {
     private function handle_round_dates_post( array $query, array $post, ?int $tournament_id ): array {
         $this->action_guard->assert_allowed( 'racketmanager_nonce', 'racketmanager_add_championship-fixtures', 'edit_matches' );
 
-        $rounds = array();
-        if ( isset( $post['rounds'] ) && is_array( $post['rounds'] ) ) {
-            foreach ( $post['rounds'] as $r_idx => $r_data ) {
-                if ( is_array( $r_data ) ) {
-                    $rounds[ $r_idx ] = array(
-                        'key'         => isset( $r_data['key'] ) ? sanitize_text_field( wp_unslash( strval( $r_data['key'] ) ) ) : '',
-                        'num_matches' => isset( $r_data['num_matches'] ) ? intval( $r_data['num_matches'] ) : 0,
-                        'round'       => isset( $r_data['round'] ) ? intval( $r_data['round'] ) : 0,
-                        'match_date'  => isset( $r_data['match_date'] ) ? sanitize_text_field( wp_unslash( strval( $r_data['match_date'] ) ) ) : '',
-                    );
-                }
-            }
-        }
-
+        $rounds  = $this->sanitise_rounds_input( $post );
         $request = Tournament_Request_Factory::championship_rounds( $post );
 
         try {
@@ -200,7 +187,7 @@ final readonly class Tournament_Setup_Admin_Controller {
                 $post,
                 $tournament_id
             );
-            $redirect_url = add_query_arg( 'updated', 1, $redirect_url );
+            $redirect_url = add_query_arg( 'updated', $response ? 1 : 0, $redirect_url );
 
             return array( 'redirect' => $redirect_url );
         } catch ( Tournament_Not_Found_Exception | Competition_Not_Found_Exception | Season_Not_Found_Exception $e ) {
@@ -281,5 +268,53 @@ final readonly class Tournament_Setup_Admin_Controller {
             errors: $errors,
             rounds: $rounds,
         );
+    }
+
+    /**
+     * Sanitises submitted tournament round data.
+     *
+     * @param array<string, mixed> $post POST data that may contain a rounds collection.
+     *
+     * @return array<array-key, array<string, mixed>> Sanitised round data keyed by the original round index.
+     */
+    private function sanitise_rounds_input( array $post ): array {
+        if ( ! isset( $post['rounds'] ) || ! is_array( $post['rounds'] ) ) {
+            return array();
+        }
+        $rounds = array();
+        foreach ( $post['rounds'] as $index => $round_data ) {
+            if ( is_array( $round_data ) ) {
+                $rounds[ $index ] = $this->sanitise_round( $round_data );
+            }
+        }
+        return $rounds;
+    }
+
+    /**
+     * Sanitises a single round input row.
+     *
+     * @param array<string, mixed> $round_data Raw round data.
+     *
+     * @return array{key:string, num_matches:int, round:int, match_date:string}
+     */
+    private function sanitise_round( array $round_data ): array {
+        return array(
+            'key'         => $this->sanitise_text_value( $round_data, 'key' ),
+            'num_matches' => isset( $round_data['num_matches'] ) ? intval( $round_data['num_matches'] ) : 0,
+            'round'       => isset( $round_data['round'] ) ? intval( $round_data['round'] ) : 0,
+            'match_date'  => $this->sanitise_text_value( $round_data, 'match_date' ),
+        );
+    }
+
+    /**
+     * Sanitises a keyed text value from input data.
+     *
+     * @param array<string, mixed> $data Input data.
+     * @param string               $key Key to read.
+     *
+     * @return string Sanitised text value, or an empty string when the key is absent.
+     */
+    private function sanitise_text_value( array $data, string $key ): string {
+        return isset( $data[ $key ] ) ? sanitize_text_field( wp_unslash( strval( $data[ $key ] ) ) ) : '';
     }
 }

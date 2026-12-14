@@ -130,7 +130,7 @@ final readonly class Tournament_Plan_Admin_Controller {
                 $post,
                 $tournament_id_posted,
                 array(
-                    'plan_saved' => 1,
+                    'plan_saved' => $response ? 1 : 0,
                     'tab'        => 'finals',
                 )
             );

@@ -40,7 +40,7 @@ The remaining debt sits where the rules do not look:
 
 1. **Six live defects**, two of which break user-facing pages, hidden because `tests/wp-stubs.php` still defines plugin functions that production deleted (§3).
 2. **The domain model is still setter-driven** behind large legacy services: 469 `set_*` methods in `Domain/`, four entities over 1,500 lines, and `Services/` classes of up to 2,379 lines reached through ports that mirror them method for method (§4.1, §4.2).
-3. **`Application/` is not framework-free and does not only depend inward**: it imports `Infrastructure\*` in 16 files, `Admin\DTO\*` in 20 and the `RacketManager` root class in 4, and it calls WordPress translation, scheduling and error APIs directly (§4.2).
+3. **`Application/` is not framework-free and does not only depend inward**: it imports `Infrastructure\*` in 16 files, `Admin\DTO\*` in 20 and the `RacketManager` root class in 4 (*snapshot; the class itself was deleted in P2-4*), and it calls WordPress translation, scheduling and error APIs directly (§4.2).
 4. **Guardrail and CI gaps**: no rule covers the items in 3, inline `<script>` in templates, `$GLOBALS` writes, or superglobals outside the request parsers; CI does not run PHPCS, PHPStan or ESLint, and its smoke test checks nothing (§4.6).
 
 ---
@@ -213,12 +213,12 @@ Add each rule in Appendix B as a ratchet and commit its baseline. P1 total: most
 
 P2 total: mostly L/XL, High complexity.
 
-| Item | Action | Size | Complexity | Closes |
-|---|---|---|---|---|
-| P2-1 | Split the mirror ports per use case; move the rules in APP-7 into Domain services or entity methods. | XL | High | APP-1, APP-2, APP-7 (**P2-1 done (2026-12-12)**; APP-2 and APP-7 are done, while APP-1 remains open because concrete god services remain in `Services/`; the wider P2 goal is not yet complete.) |
-| P2-2 | Add translator, current-user, scheduler, logger and transaction-manager ports; route the remaining direct calls through the existing clock, option and settings ports. **Done 2026-12-13** (translation call sites remain in the ratchet baseline). | L | High | APP-4, APP-6 |
-| P2-3 | Replace `WP_Error` / `false` returns with exceptions or result objects. **Done 2026-12-14 for `WP_Error` behind Application ports** (typed `Validation_Failed_Exception` / `Not_Permitted_Exception` / `Database_Operation_Exception`); `Application/` has zero `WP_Error` returns and the ratchet baseline holds no `WP_Error` entries. Remaining debt: `Tournament_Service::add_tournament`/`update_tournament`/`set_tournament_information` and `Season_Service::create_season` still return `WP_Error` (no Application port), the `Services/` `return false` sites, and `Auth_Service` (`WP_User`, `is_wp_error()` on `wp_insert_user`, APP-4). | L | High | APP-8 |
-| P2-4 | Retire the `RacketManager` singleton and `functions.php`; move the rewrite tags to `Infrastructure/Wordpress/`. | L | High | DEL-1, DEL-6 | **Done** |
+| Item | Action | Size | Complexity | Closes | Status |
+|---|---|---|---|---|---|
+| P2-1 | Split the mirror ports per use case; move the rules in APP-7 into Domain services or entity methods. | XL | High | APP-1, APP-2, APP-7 | **Done for APP-2 and APP-7 (2026-12-12)**; APP-1 remains open because concrete god services remain in `Services/`; the wider P2 goal is not yet complete. |
+| P2-2 | Add translator, current-user, scheduler, logger and transaction-manager ports; route the remaining direct calls through the existing clock, option and settings ports. | L | High | APP-4, APP-6 | **Done 2026-12-13** (translation call sites remain in the ratchet baseline). |
+| P2-3 | Replace `WP_Error` / `false` returns with exceptions or result objects.  | L | High | APP-8 | **Done 2026-12-14 for `WP_Error` behind Application ports** (typed `Validation_Failed_Exception` / `Not_Permitted_Exception` / `Database_Operation_Exception`); `Application/` has zero `WP_Error` returns and the ratchet baseline holds no `WP_Error` entries. Remaining debt: `Tournament_Service::add_tournament`/`update_tournament`/`set_tournament_information` and `Season_Service::create_season` still return `WP_Error` (no Application port), the `Services/` `return false` sites, and `Auth_Service` (`WP_User`, `is_wp_error()` on `wp_insert_user`, APP-4). |
+| P2-4 | Retire the `RacketManager` singleton and `functions.php`; move the rewrite tags to `Infrastructure/Wordpress/`. | L | High | DEL-1, DEL-6 | **Done (2026-12-14):**  |
 | P2-5 | Presenters become pure mappers over read models returned by query handlers. | M | Medium | DEL-3 |
 | P2-6 | Fold `Rest/`, `Cli/`, `Public/` and `Sports/` into `Infrastructure/`; move exceptions into their contexts. | M | Low | INF-7 |
 | P2-7 | One migration class per version, with a runner and typed failure reporting. | M | Medium | INF-5 |
@@ -246,7 +246,7 @@ P3 total: mostly L/XL, Medium–High complexity.
 
 ## 7. Next steps
 
-1. **Done (2026-12-13):** P0-1 to P0-8 are complete; the `Racketmanager\RacketManager` test stub was deleted and the full suite passes. P1 follow-ups are closed too; P2-4 removed the last `$GLOBALS['racketmanager']` write (`Plugin_Bootstrap::launch()`); `services.no_global_racketmanager` and `all.no_racketmanager_singleton` keep it gone.
+1. **Done (2026-12-14):** P0-1 to P0-8 are complete; the `Racketmanager\RacketManager` test stub was deleted and the full suite passes. P1 follow-ups are closed too; P2-4 removed the last `$GLOBALS['racketmanager']` write (`Plugin_Bootstrap::launch()`); `services.no_global_racketmanager` and `all.no_racketmanager_singleton` keep it gone.
 2. Trace nonce, capability and ownership checks for the Account, Admin, Frontend, Tournament, Finance and Fixture AJAX controllers (INF-1). Done: documented in `docs/ajax-security-trace-2026-12.md`; central runtime enforcement via `Ajax_Request_Guard` and `Ajax_Registry` completed, asserted by `Ajax_Registration_Policy_Test.php`.
 3. Appendix B ratchets: see P1 above (done).
 

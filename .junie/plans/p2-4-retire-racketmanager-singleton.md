@@ -79,7 +79,7 @@ No class depends on `RacketManager` any more.
 - Update Admin, Ajax controllers, `Component_Coordinator(_Interface)`, `Export_Delivery_Adapter`, Rest, `Public/Shortcodes`, `Club_Repository`, `Services/*` and providers to take specific ports/`Option_Service`.
 - Fix affected tests.
 
-### * Step 4: Delete singleton, add guardrail and update audit
+### ✓ Step 4: Delete singleton, add guardrail and update audit
 The singleton is removed and the rule keeps it from returning.
 
 - Delete `RacketManager.php`, `$GLOBALS['racketmanager']` and `get_instance()` fallback in `Plugin_Bootstrap`; update `racketmanager.php`.

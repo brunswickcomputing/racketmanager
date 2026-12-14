@@ -10,6 +10,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories\Concerns;
 
+use Racketmanager\Exceptions\Plugin_Exception;
+
 /**
  * Shared transaction helpers for repositories holding a `$this->wpdb` connection.
  *
@@ -74,7 +76,7 @@ trait Wpdb_Transactions {
      */
     private function transaction_state(): ?Transaction_State {
         // @phpstan-ignore booleanAnd.rightAlwaysTrue
-        if ( isset( $this->wpdb ) && $this->wpdb ) {
+        if ( isset( $this->wpdb ) ) {
             return Transaction_State::for_connection( $this->wpdb );
         }
         return null;
@@ -87,12 +89,12 @@ trait Wpdb_Transactions {
      * @param string            $statement Savepoint statement.
      *
      * @return void
-     * @throws \RuntimeException When the statement fails; the outer transaction becomes rollback-only.
+     * @throws Plugin_Exception When the statement fails; the outer transaction becomes rollback-only.
      */
     private function run_savepoint_statement( Transaction_State $state, string $statement ): void {
         if ( false === $this->wpdb->query( $statement ) ) {
             $state->mark_rollback_only();
-            throw new \RuntimeException( esc_html( 'Savepoint statement failed: ' . $statement ) );
+            throw new Plugin_Exception( esc_html( 'Savepoint statement failed: ' . $statement ) );
         }
     }
 
@@ -105,7 +107,7 @@ trait Wpdb_Transactions {
      */
     private function run_transaction_statement( string $statement ): void {
         // @phpstan-ignore booleanAnd.rightAlwaysTrue
-        if ( isset( $this->wpdb ) && $this->wpdb ) {
+        if ( isset( $this->wpdb ) ) {
             $this->wpdb->query( $statement );
         }
     }

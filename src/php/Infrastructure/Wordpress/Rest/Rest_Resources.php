@@ -394,220 +394,416 @@ class Rest_Resources extends WP_REST_Controller {
     public function get_item_permissions_check( $request ): bool|WP_Error {
         return $this->adapter->check_resource_permissions( $request, 'public' );
     }
+
     /**
-     * Get a collection of standings
+     * Retrieve standings for the REST request.
      *
-     * @param WP_REST_Request $request Full data about the request.
-     * @return WP_Error|WP_REST_Response
+     * @param WP_REST_Request $request Request containing standings filters.
+     *
+     * @return WP_Error|WP_REST_Response Standings response, or an error when the request parameters are invalid.
+     * @throws Throwable If an uncaught dependency call fails while preparing or building the standings response.
      */
     public function get_standings( WP_REST_Request $request ): WP_Error|WP_REST_Response {
-        $query    = $this->adapter->prepare_standings_query_from_request( $request );
-        $season   = $query->season;
-        $club     = $query->club;
-        $events   = array();
-        $league   = null;
-        $club_id  = null;
-        $club_obj = null;
-        if ( $club ) {
-            $club_name = Seo_Slug::decode( $club );
-            try {
-                $club_obj = $this->club_service?->get_club_by_shortcode( $club_name );
-                $club_id  = $club_obj?->id;
-            } catch ( Club_Not_Found_Exception $e ) {
-                return new WP_Error( 'rest_invalid_param', esc_html( $e->getMessage() ), array( 'status' => 400 ) );
-            }
-        }
-        $is_league        = false;
-        $competition_name = $query->competition;
-        $event_name       = $query->event;
-        $league_name      = $query->league;
-        $error_message    = null;
+        $query  = $this->adapter->prepare_standings_query_from_request( $request );
+        $season = $query->season;
 
-        if ( $competition_name ) {
-            $competition_name = Seo_Slug::decode( $competition_name );
-            try {
-                $events = $this->competition_service?->get_events_for_competition( $competition_name, null !== $season && '' !== $season ? (int) $season : null ) ?? array();
-            } catch ( Competition_Not_Found_Exception $e ) {
-                $error_message = $e->getMessage();
-            }
-        } elseif ( $event_name ) {
-            $event_name = Seo_Slug::decode( $event_name );
-            if ( empty( $event_name ) ) {
-                $error_message = __( 'Event id not found', 'racketmanager' );
-            } else {
-                $event = $this->resolve_event( $event_name, 'name' );
-                if ( ! $event ) {
-                    $error_message = __( 'Event not found', 'racketmanager' );
-                } else {
-                    $season_error = $this->validate_season_presence( $season, $event->get_seasons() );
-                    if ( $season_error ) {
-                        $error_message = $season_error;
-                    } else {
-                        $events[] = $event;
-                    }
-                }
-            }
-        } elseif ( $league_name ) {
-            $league = Seo_Slug::decode( $league_name );
-            $league = $this->resolve_league( $league );
-            if ( $league ) {
-                $is_league = true;
-                $events[]  = $league->event;
-            }
-        } else {
-            $error_message = __( 'The standings grouping is missing', 'racketmanager' );
+        try {
+            $club = $this->resolve_club_filter( $query->club );
+        } catch ( Club_Not_Found_Exception | Throwable $e ) {
+            return $this->invalid_param_error( $e->getMessage() );
         }
-        if ( null !== $error_message ) {
-            return new WP_Error( 'rest_invalid_param', esc_html( (string) $error_message ), array( 'status' => 400 ) );
+
+        $scope = $this->resolve_standings_scope( $query, $season );
+        if ( $scope instanceof WP_Error ) {
+            return $scope;
         }
+        [ $events, $league ] = $scope;
+
         $data = array();
         foreach ( $events as $event ) {
             $event = is_object( $event ) ? $event : $this->resolve_event( $event );
-            if ( $event ) {
-                if ( empty( $is_league ) ) {
-                    $leagues = $this->event_query()->get_leagues( $event );
-                } else {
-                    $leagues = array( $league );
+            if ( ! $event ) {
+                continue;
+            }
+            foreach ( $this->get_leagues_for_event( $event, $league ) as $league_item ) {
+                $league_item = $this->resolve_league( $league_item->id );
+                if ( null === $league_item ) {
+                    continue;
                 }
-                foreach ( $leagues as $league_item ) {
-                    $league_item = $this->resolve_league( $league_item->id );
-                    if ( null === $league_item ) {
-                        continue;
-                    }
-                    $teams = $this->league_query()->get_league_teams(
-                        $league_item,
-                        array(
-                            'season' => $season,
-                            'club'   => $club_id,
-                        )
-                    );
-                    $i     = 0;
-                    foreach ( $teams as $team ) {
-                        if ( $team instanceof League_Team ) {
-                            $team->set_league( $league_item->title );
-                        } else {
-                            $team->league = $league_item->title;
-                        }
-                        $teams[ $i ] = $team;
-                        ++$i;
-                    }
-                    if ( $teams ) {
-                        foreach ( $teams as $team ) {
-                            $data[] = $this->adapter->build_standing_response( $team, ! empty( $club_obj ) ? $club_obj : null );
-                        }
-                    }
-                }
+                array_push( $data, ...$this->build_league_standings( $league_item, $season, $club ) );
             }
         }
 
         return $this->adapter->prepare_standings_response( $data );
+    }
+
+    /**
+     * Resolve a club slug to its matching club object.
+     *
+     * @param string|null $club_slug Club slug to decode and look up.
+     *
+     * @return object|null Matching club object, or null when no slug is provided or no club is found.
+     * @throws Throwable If slug decoding or club lookup fails.
+     */
+    private function resolve_club_filter( ?string $club_slug ): ?object {
+        if ( empty( $club_slug ) ) {
+            return null;
+        }
+        return $this->club_service?->get_club_by_shortcode( Seo_Slug::decode( $club_slug ) );
+    }
+
+    /**
+     * Resolve the standings scope from the query grouping.
+     *
+     * Uses competition before event before league when more than one grouping value is present, and returns an error when no grouping is provided.
+     *
+     * @param object $query Query object containing competition, event, or league grouping values.
+     * @param mixed  $season Season context used when resolving competition or event scopes.
+     *
+     * @return array|WP_Error Resolved standings scope, or an error when the scope cannot be resolved.
+     * @throws Throwable If a called scope resolver or error builder throws during resolution.
+     */
+    private function resolve_standings_scope( object $query, mixed $season ): array|WP_Error {
+        if ( $query->competition ) {
+            $scope = $this->resolve_competition_scope( $query->competition, $season );
+        } elseif ( $query->event ) {
+            $scope = $this->resolve_event_scope( $query->event, $season );
+        } elseif ( $query->league ) {
+            $scope = $this->resolve_league_scope( $query->league );
+        } else {
+            $scope = $this->invalid_param_error( __( 'The standings grouping is missing', 'racketmanager' ) );
+        }
+        return $scope;
+    }
+
+    /**
+     * Resolve the competition event scope for the given competition and season.
+     *
+     * @param string $competition_slug Competition slug used to locate matching events.
+     * @param mixed  $season Season filter or value used to constrain the competition events.
+     *
+     * @return array|WP_Error Array containing resolved competition events and a null placeholder, or a WP_Error when the competition is invalid.
+     */
+    private function resolve_competition_scope( string $competition_slug, mixed $season ): array|WP_Error {
+        try {
+            return array( $this->resolve_competition_events( $competition_slug, $season ), null );
+        } catch ( Competition_Not_Found_Exception | Throwable $e ) {
+            return $this->invalid_param_error( $e->getMessage() );
+        }
+    }
+
+    /**
+     * Resolve an event slug and season into a single-event scope.
+     *
+     * @param string $event_slug Event slug to resolve.
+     * @param mixed  $season Season context used to resolve the event.
+     *
+     * @return array{0: array{0: mixed}, 1: null}|WP_Error Single-event scope on success, or an error when the event cannot be resolved.
+     */
+    private function resolve_event_scope( string $event_slug, mixed $season ): array|WP_Error {
+        try {
+            $event = $this->resolve_single_event( $event_slug, $season );
+        } catch ( Throwable ) {
+            $event = null;
+        }
+
+        return $event instanceof WP_Error ? $event : array( array( $event ), null );
+    }
+
+    /**
+     * Resolve the league scope for an encoded league slug.
+     *
+     * @param string $league_slug Encoded league slug to resolve.
+     *
+     * @return array{0: array<int, mixed>, 1: object}|WP_Error League event scope and league object, or an error when the league cannot be found.
+     */
+    private function resolve_league_scope( string $league_slug ): array|WP_Error {
+        $league = $this->resolve_league( Seo_Slug::decode( $league_slug ) );
+        if ( ! $league ) {
+            return $this->invalid_param_error( __( 'League not found', 'racketmanager' ) );
+        }
+        return array( array( $league->event ), $league );
+    }
+
+    /**
+     * Resolve the events for a competition and season.
+     *
+     * @param string $competition_slug Encoded competition slug to resolve.
+     * @param mixed  $season Season value to normalise before lookup.
+     *
+     * @return array List of competition events, or an empty array when no competition service is available.
+     * @throws Throwable If slug decoding, season normalisation, or event lookup fails.
+     */
+    private function resolve_competition_events( string $competition_slug, mixed $season ): array {
+        return $this->competition_service?->get_events_for_competition(
+            Seo_Slug::decode( $competition_slug ),
+            $this->normalise_season( $season )
+        ) ?? array();
+    }
+
+    /**
+     * Resolve a single event from its slug and validate its season availability.
+     *
+     * Returns an invalid parameter error object when the slug cannot be decoded, the event cannot be found, or the event does not include the requested season.
+     *
+     * @param string $event_slug URL-safe event slug to decode and resolve.
+     * @param mixed  $season Season value to validate against the resolved event.
+     *
+     * @return object Resolved event object or an invalid parameter error object.
+     * @throws Throwable If event resolution, season validation, or error creation fails.
+     */
+    private function resolve_single_event( string $event_slug, mixed $season ): object {
+        $event_name = Seo_Slug::decode( $event_slug );
+        if ( empty( $event_name ) ) {
+            return $this->invalid_param_error( __( 'Event id not found', 'racketmanager' ) );
+        }
+        $event   = $this->resolve_event( $event_name, 'name' );
+        $message = $event
+            ? $this->validate_season_presence( $season, $event->get_seasons() )
+            : __( 'Event not found', 'racketmanager' );
+        return $message ? $this->invalid_param_error( $message ) : $event;
+    }
+
+    /**
+     * Resolve the leagues for an event.
+     *
+     * @param Competition_Event $event Event used to look up leagues when no league is provided.
+     * @param object|null       $league League to return directly when available.
+     *
+     * @return array<int, object> List of leagues for the event.
+     */
+    private function get_leagues_for_event( Competition_Event $event, ?object $league ): array {
+        return null !== $league ? array( $league ) : $this->event_query()->get_leagues( $event );
+    }
+
+    /**
+     * Build the standing response list for a league.
+     *
+     * Sets the league name on each team before passing it to the response adapter.
+     *
+     * @param object      $league League object containing the league title.
+     * @param mixed       $season Season filter used to retrieve league teams.
+     * @param object|null $club Optional club filter.
+     *
+     * @return list<mixed> Standing response payloads.
+     * @throws Throwable When retrieving teams or building standing responses fails.
+     */
+    private function build_league_standings( object $league, mixed $season, ?object $club ): array {
+        $teams = $this->league_query()->get_league_teams(
+            $league,
+            array(
+                'season' => $season,
+                'club'   => $club?->id,
+            )
+        );
+
+        $standings = array();
+        foreach ( $teams as $team ) {
+            if ( $team instanceof League_Team ) {
+                $team->set_league( $league->title );
+            } else {
+                $team->league = $league->title;
+            }
+            $standings[] = $this->adapter->build_standing_response( $team, $club );
+        }
+
+        return $standings;
+    }
+
+    /**
+     * Normalise a season value to an integer or null.
+     *
+     * @param mixed $season Season value to normalize.
+     *
+     * @return int|null Normalized season value, or null when the value is null or empty.
+     */
+    private function normalise_season( mixed $season ): ?int {
+        return null !== $season && '' !== $season ? (int) $season : null;
+    }
+
+    /**
+     * Create a REST invalid parameter error.
+     *
+     * @param string $message Error message to display.
+     *
+     * @return WP_Error REST error with a 400 status code.
+     */
+    private function invalid_param_error( string $message ): WP_Error {
+        return new WP_Error( 'rest_invalid_param', esc_html( $message ), array( 'status' => 400 ) );
     }
     /**
      * Get a collection of matches
      *
      * @param WP_REST_Request $request Full data about the request.
      * @return WP_Error|WP_REST_Response
-     * @throws LogicException If the matches query service has not been configured.
+     * @throws LogicException | Throwable If the matches query service has not been configured.
      */
     public function get_matches( WP_REST_Request $request ): WP_Error|WP_REST_Response {
         $this->adapter->clear_title_caches();
-        $matches    = null;
-        $match_args = array();
-        $query      = $this->adapter->prepare_matches_query_from_request( $request );
-        $season     = $query->season;
-        $club       = $query->club;
-        $home       = $query->home;
-        if ( $club ) {
-            $club_name = Seo_Slug::decode( $club );
-            try {
-                $club_obj           = $this->club_service?->get_club_by_shortcode( $club_name );
-                $match_args['club'] = $club_obj?->id;
-                if ( $home ) {
-                    $match_args['home_club'] = $club_obj?->id;
-                }
-            } catch ( Club_Not_Found_Exception $e ) {
-                return new WP_Error( 'rest_invalid_param', esc_html( $e->getMessage() ), array( 'status' => 400 ) );
-            }
-        }
-        $match_args['season'] = $season;
-        if ( null !== $query->days ) {
-            $match_args['time']    = 'latest';
-            $match_args['days']    = $query->days;
-            $match_args['history'] = $query->days;
-        }
-        $competition_name = $query->competition;
-        $event_name       = $query->event;
-        $league_name      = $query->league;
-        $error_message    = null;
+        $query = $this->adapter->prepare_matches_query_from_request( $request );
 
-        if ( $competition_name ) {
-            $competition_name = Seo_Slug::decode( $competition_name );
-            if ( empty( $competition_name ) ) {
-                $error_message = __( 'Competition not specified', 'racketmanager' );
-            } else {
-                $competition = null;
-                if ( $this->competition_service ) {
-                    try {
-                        $competition = is_numeric( $competition_name )
-                            ? $this->competition_service->get_by_id( (int) $competition_name )
-                            : $this->competition_service->get_competition( (string) $competition_name, 'name' );
-                    } catch ( Competition_Not_Found_Exception | UnexpectedValueException | LogicException ) {
-                        $competition = null;
-                    }
-                }
-                if ( ! $competition ) {
-                    $error_message = __( 'Competition not found', 'racketmanager' );
-                } else {
-                    $season_error = $this->validate_season_presence( $season, $competition->get_seasons() );
-                    if ( $season_error ) {
-                        $error_message = $season_error;
-                    } else {
-                        $match_args['competition_id'] = $competition->id;
-                        if ( null === $this->fixture_repository ) {
-                            throw new LogicException( 'The fixture repository is not registered.' );
-                        }
-                        $matches = $this->fixture_repository->find_all( $match_args );
-                    }
-                }
-            }
-        } elseif ( $event_name ) {
-            $event_name = Seo_Slug::decode( $event_name );
-            if ( empty( $event_name ) ) {
-                $error_message = __( 'Event id not found', 'racketmanager' );
-            } else {
-                $event = $this->resolve_event( $event_name, 'name' );
-                if ( ! $event ) {
-                    $error_message = __( 'Event not found', 'racketmanager' );
-                } else {
-                    $season_error = $this->validate_season_presence( $season, $event->get_seasons() );
-                    if ( $season_error ) {
-                        $error_message = $season_error;
-                    } else {
-                        $matches = $this->event_query()->get_matches( $event, $match_args );
-                    }
-                }
-            }
-        } elseif ( $league_name ) {
-            $league = Seo_Slug::decode( $league_name );
-            $league = $this->resolve_league( $league );
-            if ( $league ) {
-                $matches = $this->league_query()->get_matches( $league, $match_args );
-            } else {
-                $error_message = __( 'League not found', 'racketmanager' );
-            }
+        $match_args = $this->build_club_match_args( $query->club, (bool) $query->home );
+        if ( $match_args instanceof WP_Error ) {
+            return $match_args;
+        }
+        $match_args['season'] = $query->season;
+        $match_args           = array_merge( $match_args, $this->build_days_match_args( $query->days ) );
+
+        if ( $query->competition ) {
+            $matches = $this->find_matches_by_competition( $query->competition, $query->season, $match_args );
+        } elseif ( $query->event ) {
+            $matches = $this->find_matches_by_event( $query->event, $query->season, $match_args );
+        } elseif ( $query->league ) {
+            $matches = $this->find_matches_by_league( $query->league, $match_args );
         } else {
-            $error_message = __( 'The matches grouping is missing', 'racketmanager' );
+            $matches = $this->invalid_param_error( __( 'The matches grouping is missing', 'racketmanager' ) );
         }
-        if ( null !== $error_message ) {
-            return new WP_Error( 'rest_invalid_param', esc_html( (string) $error_message ), array( 'status' => 400 ) );
+
+        if ( $matches instanceof WP_Error ) {
+            return $matches;
         }
-        $data = array();
-        if ( is_array( $matches ) ) {
-            foreach ( $matches as $match ) {
-                $data[] = $this->adapter->build_match_response( $match );
-            }
+        return $this->adapter->prepare_matches_response( $this->build_matches_data( $matches ) );
+    }
+
+    /**
+     * Find matches for a competition.
+     *
+     * @param string $competition_slug Encoded competition slug or id.
+     * @param mixed  $season Season to validate against the competition.
+     * @param array  $match_args Match query arguments.
+     *
+     * @return mixed Matches, or a WP_Error when the competition is invalid.
+     * @throws LogicException If the fixture repository has not been registered.
+     */
+    private function find_matches_by_competition( string $competition_slug, mixed $season, array $match_args ): mixed {
+        $competition_name = Seo_Slug::decode( $competition_slug );
+        if ( empty( $competition_name ) ) {
+            return $this->invalid_param_error( __( 'Competition not specified', 'racketmanager' ) );
         }
-        return $this->adapter->prepare_matches_response( $data );
+        $competition = $this->resolve_competition( $competition_name );
+        if ( ! $competition ) {
+            return $this->invalid_param_error( __( 'Competition not found', 'racketmanager' ) );
+        }
+        $season_error = $this->validate_season_presence( $season, $competition->get_seasons() );
+        if ( $season_error ) {
+            return $this->invalid_param_error( $season_error );
+        }
+        $match_args['competition_id'] = $competition->id;
+        if ( null === $this->fixture_repository ) {
+            throw new LogicException( 'The fixture repository is not registered.' );
+        }
+        return $this->fixture_repository->find_all( $match_args );
+    }
+
+    /**
+     * Resolve a competition by id or name.
+     *
+     * @param string $competition_name Competition id or name.
+     *
+     * @return object|null Competition, or null when not found.
+     */
+    private function resolve_competition( string $competition_name ): ?object {
+        if ( ! $this->competition_service ) {
+            return null;
+        }
+        try {
+            return is_numeric( $competition_name )
+                ? $this->competition_service->get_by_id( (int) $competition_name )
+                : $this->competition_service->get_competition( $competition_name, 'name' );
+        } catch ( Competition_Not_Found_Exception | UnexpectedValueException | LogicException ) {
+            return null;
+        }
+    }
+
+    /**
+     * Find matches for an event.
+     *
+     * @param string $event_slug Encoded event slug.
+     * @param mixed  $season Season to validate against the event.
+     * @param array  $match_args Match query arguments.
+     *
+     * @return int|array|WP_Error Matches, or a WP_Error when the event is invalid.
+     * @throws Throwable If the event is invalid.
+     */
+    private function find_matches_by_event( string $event_slug, mixed $season, array $match_args ): int|array|WP_Error {
+        try {
+            $event = $this->resolve_single_event( $event_slug, $season );
+        } catch ( Throwable ) {
+            $event = null;
+        }
+        return $event instanceof WP_Error ? $event : $this->event_query()->get_matches( $event, $match_args );
+    }
+
+    /**
+     * Find matches for a league.
+     *
+     * @param string $league_slug Encoded league slug.
+     * @param array  $match_args Match query arguments.
+     *
+     * @return int|array|WP_Error Matches, or a WP_Error when the league is not found.
+     */
+    private function find_matches_by_league( string $league_slug, array $match_args ): int|array|WP_Error {
+        $league = $this->resolve_league( Seo_Slug::decode( $league_slug ) );
+        if ( ! $league ) {
+            return $this->invalid_param_error( 'Invalid league slug.' );
+        }
+        return $this->league_query()->get_matches( $league, $match_args );
+    }
+
+    /**
+     * Map matches into response data.
+     *
+     * @param mixed $matches Matches returned by the query.
+     *
+     * @return list<mixed> Match response payloads.
+     */
+    private function build_matches_data( mixed $matches ): array {
+        if ( ! is_array( $matches ) ) {
+            return array();
+        }
+        return array_values( array_map( fn( $match ) => $this->adapter->build_match_response( $match ), $matches ) );
+    }
+
+    /**
+     * Build the club-related match arguments.
+     *
+     * @param string|null $club Club slug filter.
+     * @param bool        $home Whether to restrict to home matches for the club.
+     *
+     * @return array|WP_Error Match arguments, or an error when the club cannot be found.
+     */
+    private function build_club_match_args( ?string $club, bool $home ): array|WP_Error {
+        if ( empty( $club ) ) {
+            return array();
+        }
+        try {
+            $club_obj = $this->resolve_club_filter( $club );
+        } catch ( Club_Not_Found_Exception | Throwable ) {
+            return $this->invalid_param_error( 'Invalid club slug.' );
+        }
+        $args = array( 'club' => $club_obj?->id );
+        if ( $home ) {
+            $args['home_club'] = $club_obj?->id;
+        }
+        return $args;
+    }
+
+    /**
+     * Build the days-related match arguments.
+     *
+     * @param int|null $days Number of days to look back.
+     *
+     * @return array Match arguments.
+     */
+    private function build_days_match_args( ?int $days ): array {
+        if ( null === $days ) {
+            return array();
+        }
+        return array(
+            'time'    => 'latest',
+            'days'    => $days,
+            'history' => $days,
+        );
     }
     /**
      * Prepare the match for the REST response
@@ -848,7 +1044,7 @@ class Rest_Resources extends WP_REST_Controller {
             return array();
         }
         foreach ( $leagues as $i => $league ) {
-            $leagues[ $i ] = is_object( $league ) ? Seo_Slug::encode( $league->title ?? '' ) : Seo_Slug::encode( (string) $league );
+            $leagues[ $i ] = is_object( $league ) ? Seo_Slug::encode( $league->title ?? '' ) : Seo_Slug::encode( strval( $league ) );
         }
         return $leagues;
     }
@@ -863,8 +1059,12 @@ class Rest_Resources extends WP_REST_Controller {
             return array();
         }
         foreach ( $seasons as $i => $season ) {
-            $name          = is_object( $season ) ? ( method_exists( $season, 'get_name' ) ? $season->get_name() : ( $season->name ?? '' ) ) : (string) $season;
-            $seasons[ $i ] = Seo_Slug::encode( (string) $name );
+            if ( method_exists( $season, 'get_name' ) ) {
+                $name = is_object( $season ) ? ( $season->get_name() ) : (string) $season;
+            } else {
+                $name = is_object( $season ) ? ( $season->name ?? '' ) : (string) $season;
+            }
+            $seasons[ $i ] = Seo_Slug::encode( $name );
         }
         return $seasons;
     }
